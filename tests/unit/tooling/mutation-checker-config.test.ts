@@ -184,7 +184,7 @@ describe('mutation shard slicing', () => {
     '.github/workflows/mutation-testing.yml',
     '.github/workflows/mutation-testing-full.yml',
   ];
-  const CACHE_TOTAL = /mutation-incremental-shard-\$\{\{ matrix\.index \}\}-of(\d+)-/g;
+  const BASELINE_KEY = /mutation-incremental-baseline-\$\{\{ (hashFiles\([^)]*\)) \}\}-/g;
 
   const workflowTotals = WORKFLOWS.map((workflow) => {
     const text = fs.readFileSync(path.join(projectRoot, workflow), 'utf8');
@@ -196,7 +196,9 @@ describe('mutation shard slicing', () => {
         .filter((entry) => entry !== '')
         .map(Number),
       totals: [...text.matchAll(/MUTATION_SHARD_TOTAL=(\d+)/g)].map((match) => Number(match[1])),
-      cacheTotals: [...text.matchAll(CACHE_TOTAL)].map((match) => Number(match[1])),
+      baselineHashes: [...text.matchAll(BASELINE_KEY)].map((match) => match[1]),
+      perShardCaches: text.split('mutation-incremental-shard-').length - 1,
+      text,
     };
   });
   const TOTAL = workflowTotals[0]?.totals[0] ?? 0;
@@ -223,14 +225,67 @@ describe('mutation shard slicing', () => {
   const scoredLoad = (files: string[]): number =>
     files.reduce((sum, file) => sum + Math.max(1, packed.scored[file] ?? 0), 0);
 
-  it('runs one shard count everywhere the matrix, the totals and the cache keys name it', () => {
+  it('runs one shard count everywhere the matrix and the totals name it', () => {
     expect(TOTAL).toBeGreaterThan(1);
-    for (const { indexes, totals, cacheTotals } of workflowTotals) {
+    for (const { indexes, totals } of workflowTotals) {
       expect(indexes).toEqual(Array.from({ length: TOTAL }, (_unused, index) => index));
       expect(totals.length).toBeGreaterThanOrEqual(2);
       expect(new Set(totals)).toEqual(new Set([TOTAL]));
-      expect(cacheTotals.length).toBeGreaterThanOrEqual(1);
-      expect(new Set(cacheTotals)).toEqual(new Set([TOTAL]));
+    }
+  });
+
+  it('restores, slices, refreshes and saves the baseline in order, at one path, per run', () => {
+    const inOrder = (job: string, steps: string[]): number[] => {
+      const at = steps.map((step) => job.indexOf(step));
+      expect(at.every((position) => position >= 0)).toBe(true);
+      return at;
+    };
+    const sorted = (positions: number[]): number[] => [...positions].sort((a, b) => a - b);
+    for (const { text } of workflowTotals) {
+      const mergeJob = text.slice(text.indexOf('\n  merge:'));
+      const merge = inOrder(mergeJob, [
+        'actions/cache/restore@',
+        'make merge-mutation-baseline',
+        'actions/cache/save@',
+        'make merge-mutation-reports',
+      ]);
+      expect(merge).toEqual(sorted(merge));
+      const keyLines = text
+        .split('\n')
+        .filter((line) => line.includes('mutation-incremental-baseline-'));
+      expect(keyLines.filter((line) => line.includes('matrix.index'))).toEqual([]);
+      expect(text.split('uses: actions/cache/').length).toBe(
+        text.split('path: reports/mutation-baseline.json').length
+      );
+    }
+    const pullRequest = workflowTotals[0]?.text ?? '';
+    const shardJob = pullRequest.slice(0, pullRequest.indexOf('\n  merge:'));
+    const shard = inOrder(shardJob, [
+      'actions/cache/restore@',
+      'make slice-mutation-baseline',
+      'make test-mutation-shard',
+    ]);
+    expect(shard).toEqual(sorted(shard));
+  });
+
+  it('shares one incremental baseline that no shard index or packing input invalidates', () => {
+    const hashes = workflowTotals.flatMap(({ baselineHashes }) => baselineHashes);
+    for (const { baselineHashes, perShardCaches } of workflowTotals) {
+      expect(baselineHashes.length).toBeGreaterThanOrEqual(2);
+      expect(perShardCaches).toBe(0);
+    }
+    expect(new Set(hashes).size).toBe(1);
+    const [hash = ''] = hashes;
+    for (const input of [
+      'stryker.config.mjs',
+      'jest.mutation.config.ts',
+      'tsconfig.json',
+      'bun.lock',
+    ]) {
+      expect(hash).toContain(`'${input}'`);
+    }
+    for (const packingInput of ['mutation-scope.mjs', 'mutation-related-tests.mjs', '.github/']) {
+      expect(hash).not.toContain(packingInput);
     }
   });
 

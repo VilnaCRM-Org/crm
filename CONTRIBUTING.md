@@ -573,23 +573,29 @@ mutants at run time with the instrumenter the pinned Stryker core resolves (abou
 scope), so they all derive the same packing from the same commit; the merge fails if a sharded file
 is missing from its owner's report.
 On pull requests the shards run
-**incrementally** (`MUTATION_INCREMENTAL=1` → Stryker `--incremental`): each shard restores its own
-`reports/stryker-incremental-<index>.json` from an `actions/cache` rolling key and only re-runs
-mutants the diff touches — the report still lists every mutant, so the gate stays exact. That key
-carries a hash of the mutation configuration, because Stryker's incremental file invalidates only
-on source and test changes: without it a shard would reuse statuses decided under different
-classification settings and skip the checker for them entirely. The first
-run (cold cache) is a full sharded pass that seeds the cache; a `push:` trigger on `main` refreshes
-it so PRs branch off a warm base. A final `merge and enforce gate` job runs
-`make merge-mutation-reports`, which unions the shard reports and enforces the Stryker `break`
-threshold (read live from `stryker.config.mjs`) over the whole set. A missing shard report makes the
-merge fail closed. The merge math is unit-tested in `tests/unit/mutation-report.test.ts`. Shards run
-against a lean dev-only container (`make start-dev`) because mutation tests mock all backends and
-need neither Mockoon nor Apollo.
+**incrementally** (`MUTATION_INCREMENTAL=1` → Stryker `--incremental`): every shard restores one
+shared incremental baseline from an `actions/cache` rolling key, cuts its own files out of it with
+`make slice-mutation-baseline`, and only re-runs mutants the diff touches — the report still lists
+every mutant, so the gate stays exact. One baseline rather than one cache per matrix index means a
+repack never sends a moved file cold (issue #409). The key carries a hash of the mutation
+configuration, because Stryker's incremental file invalidates only on source and test changes:
+without it a shard would reuse statuses decided under different classification settings and skip
+the checker for them entirely. It hashes nothing about the split, so a new shard count or packing
+keeps the baseline. The first run (no baseline) is a full sharded pass; the merge job then runs
+`make merge-mutation-baseline` and saves the union of the shard reports as the next baseline,
+keeping a failed shard's previous results only while their test files are unchanged, and a
+`push:` trigger on `main` refreshes it so PRs branch off a warm base. Only the merge job saves it, so
+a run cancelled by a newer push saves nothing and the next run redoes that work from the last
+completed baseline. A final
+`merge and enforce gate` job runs `make merge-mutation-reports`, which unions the shard reports
+and enforces the Stryker `break` threshold (read live from `stryker.config.mjs`) over the whole
+set. A missing shard report makes the merge fail closed. The merge math is unit-tested in
+`tests/unit/mutation-report.test.ts`. Shards run against a lean dev-only container
+(`make start-dev`) because mutation tests mock all backends and need neither Mockoon nor Apollo.
 
 `mutation-testing-full.yml` runs weekly (`schedule:` + `workflow_dispatch`) as the authoritative
 pass: the same 76-way matrix, but **cold and from scratch** so the score can't inherit stale reused
-results, and it saves a fresh incremental cache for PRs. Tune its cadence (e.g. nightly
+results, and its merge job saves the fresh baseline PRs restore. Tune its cadence (e.g. nightly
 `0 3 * * *`) against CI cost. It is not a pull-request required check.
 
 **Scope, threshold band, and ratchet policy.** `stryker.config.mjs` sets
@@ -614,16 +620,19 @@ make test-mutation                                   # full, gated, single-proce
 make start-dev
 make test-mutation-shard MUTATION_SHARD_INDEX=0 MUTATION_SHARD_TOTAL=76  # repeat for 1..75
 # PR mode (incremental): only mutants the diff touches re-run
+make slice-mutation-baseline MUTATION_SHARD_INDEX=0 MUTATION_SHARD_TOTAL=76  # needs reports/mutation-baseline.json
 make test-mutation-shard MUTATION_SHARD_INDEX=0 MUTATION_SHARD_TOTAL=76 MUTATION_INCREMENTAL=1
 make merge-mutation-reports MUTATION_SHARD_TOTAL=76
+make merge-mutation-baseline                         # union the shard reports into the baseline
 ```
 
 To change the shard count, keep the `index` matrix in both `mutation-testing.yml` and
-`mutation-testing-full.yml` and the merge job's `MUTATION_SHARD_TOTAL` in lock-step (`index` must be
-`[0 .. TOTAL-1]`), together with every `-of<N>-` cache-key segment so no shard restores a cache
-scoped to another split; `tests/unit/tooling/mutation-checker-config.test.ts` fails when they
-disagree or when the heaviest cold shard at that count passes 240 mutants, and a mismatch that
-reached CI would still fail closed at the merge gate rather than passing silently.
+`mutation-testing-full.yml` and every `MUTATION_SHARD_TOTAL` in them (the shard job's slice and run
+steps and the merge job's) in lock-step (`index` must be `[0 .. TOTAL-1]`). The incremental
+baseline's cache key carries no shard count, so a new count keeps the baseline;
+`tests/unit/tooling/mutation-checker-config.test.ts` fails when they disagree or when the heaviest
+cold shard at that count passes 240 mutants, and a mismatch that reached CI would still fail closed
+at the merge gate rather than passing silently.
 
 **Lighthouse runs as a matrix.** `performance-testing.yml` runs the desktop and mobile audits as two
 parallel matrix cells (`lighthouse desktop` / `lighthouse mobile`) instead of sequentially in one

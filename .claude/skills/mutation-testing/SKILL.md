@@ -138,11 +138,16 @@ exactly the same files.
 
 ## Sharded incremental CI
 
-Reconcile sharding (feasible cold runs) with Stryker `--incremental` (fast warm PRs): each shard
-keeps its **own** `incrementalFile` (`reports/stryker-incremental-<index>.json`) restored from a
-rolling `actions/cache` key (unique run-id key + prefix `restore-keys`). A `push: main` trigger keeps
+Reconcile sharding (feasible cold runs) with Stryker `--incremental` (fast warm PRs): keep **one**
+shared incremental baseline, not one cache per matrix index. The merge job unions the shard reports
+into it (`make merge-mutation-baseline`, renumbering test ids that every shard starts from zero) and
+saves it under a rolling `actions/cache` key (unique run-id key + prefix `restore-keys`); each shard
+restores it and writes its own `incrementalFile` (`reports/stryker-incremental-<index>.json`) with
+`make slice-mutation-baseline`. Per-index caches sent every file a repack moved cold (issue #409),
+and an unsliced baseline makes Stryker carry the whole scope into each shard report. Hash only what
+classifies a mutant into the key, never the shard count or packing. A `push: main` trigger keeps
 the base warm; the scheduled workflow runs cold and from scratch as the authoritative baseline and to
-refresh the caches. The merge gate always scores the full set, so incremental never weakens it.
+refresh it. The merge gate always scores the full set, so incremental never weakens it.
 
 ## Accessibility scope
 

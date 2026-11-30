@@ -297,9 +297,10 @@ Load test scenarios (configurable in `./test/load/config.json.dist`):
 76-way matrix (`make test-mutation-shard`, lean `make start-dev` container) and a final
 `merge and enforce gate` job merges the per-shard JSON reports and re-enforces the same `break`
 threshold read from `stryker.config.mjs` (`make merge-mutation-reports`). On pull requests the shards
-run **incrementally** (`MUTATION_INCREMENTAL=1`, per-shard `actions/cache`), so only mutants the diff
-touches re-run while the gate still scores the whole set; `mutation-testing-full.yml` runs the same
-matrix weekly, cold and from scratch, as the authoritative baseline. Lighthouse desktop/mobile run as
+run **incrementally** (`MUTATION_INCREMENTAL=1`, from one shared incremental baseline), so only
+mutants the diff touches re-run while the gate still scores the whole set;
+`mutation-testing-full.yml` runs the same matrix weekly, cold and from scratch, as the authoritative
+baseline. Lighthouse desktop/mobile run as
 a parallel matrix (`performance-testing.yml`). Every workflow declares `concurrency` with
 `cancel-in-progress: true` (release/sandbox workflows use `false`) so a new push cancels the previous
 run. No gate is weakened. See "CI speed and the mutation-testing gate" in `CONTRIBUTING.md` for the
@@ -378,8 +379,9 @@ File size was a poor proxy too: under the 30-shard
 size packing a cold shard 11 drew 253 mutants and met the 15-minute kill switch before it finished.
 `tests/unit/tooling/mutation-checker-config.test.ts` fails when the heaviest cold shard at the
 workflows' count passes 240 scored mutants, so scope growth reddens a unit test before a shard meets
-the kill switch, and it fails when the two matrices, their `MUTATION_SHARD_TOTAL`s and the `-of<N>-`
-cache-key segments disagree.
+the kill switch, and it fails when the two matrices and their `MUTATION_SHARD_TOTAL`s (the slice,
+run and merge steps) disagree, or when the shared baseline's cache key names a shard index or
+hashes a packing input.
 
 The shard count is a wall-clock lever: the split is balanced over the whole mutate scope, but an
 incremental run only re-runs the mutants a diff invalidates, and those cluster by area. A diff
@@ -569,8 +571,10 @@ token modules, route maps), and a sharded file whose only mutants are static is 
 `ignoreStatic`.
 
 **The merge is ownership-authoritative.** Shard membership is packed by mutant count, so editing a
-file can move it to a different shard — while its previous owner still carries the old result in
-the incremental report it restored by key prefix. Merging on "first occurrence wins" then lets a
+file can move it to a different shard. Each shard now slices the shared baseline to the files it
+owns, so its report should hold no other file; a report that does carry one (an unsliced or stale
+incremental file, which is what every shard restored by key prefix before issue #409) would keep a
+moved file's old result. Merging on "first occurrence wins" then lets a
 status decided against different source outrank the shard that actually re-ran the file, which is
 how a run once reported three survivors that every owning shard had already scored as `Ignored`.
 `merge-mutation-reports.ts` therefore rebuilds the same packing through the same
@@ -582,6 +586,31 @@ leaves to no shard stay in its view as `unsharded`: they have no owner, so a res
 incremental report still carries for one is discarded, and the merge prints how many there are.
 Do not "fix" a disagreement between shards by re-running until the ordering favours the answer
 you want.
+
+**One incremental baseline, sliced per shard (issue #409).** Each shard used to restore the
+incremental report its own matrix index saved, so a repack sent every moved file cold even when
+another index's cache held reusable results for it. Merging `main` into PR #402 repacked 77% of
+the files that way, and shard 14 ran all 15 of its files cold, `observability-core.ts` (44
+mutants, 35 related test files) among them, until the kill switch stopped it. Now the merge job
+runs `make merge-mutation-baseline`, which unions the shard reports into one Stryker incremental
+report and saves it as one cache, and every shard restores that baseline and runs
+`make slice-mutation-baseline` before Stryker. The union gives each distinct test one id, keyed the
+way Stryker matches tests (file, start position, name), and rewrites every `coveredBy` and
+`killedBy` to it, because each shard numbers its tests from zero. The slice keeps the shard's
+files and the test files their mutants point at: Stryker carries every result of a file outside
+its mutate scope into its own report, so a shard handed the whole baseline would report the whole
+scope. A file whose shard failed keeps its previous result only while every test file behind that
+result is unchanged; a result decided against a test that has since changed would otherwise be
+reused without a re-run, because the baseline would already hold the new test source. The cache
+key hashes what decides how a mutant is classified (the Stryker and Jest mutation configs, the
+tsconfig chain, the lockfile, the container inputs) and nothing about the split, so changing the
+shard count or the packing no longer starts every shard cold. The weekly full run still mutates
+cold and from scratch, and its merge job refreshes the baseline. Only the merge job saves the
+baseline, so a run that a newer push cancels (`cancel-in-progress: true`) saves nothing and the next
+run redoes the finished shards' work from the last completed baseline; no run is colder than that.
+Never save per shard under the baseline prefix: `restore-keys` returns the newest match, so the next
+run would restore one shard's slice as the whole baseline and send every other file cold. The
+logic is in `scripts/ci/mutation-baseline.ts`, unit-tested in `tests/unit/mutation-baseline.test.ts`.
 
 **How this number was reached, and why the earlier one was not comparable.** The previously
 recorded baseline (92.5%, `break` = 90) was measured before honest classification: 2405 of its 2410

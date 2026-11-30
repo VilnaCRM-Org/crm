@@ -120,19 +120,10 @@ jobs:
       - name: Start dev container
         run: make start-dev
 
-      # No cache restore: this pass runs cold and from scratch so the score cannot
-      # inherit stale reused results. --incremental still writes a fresh cache.
+      # No baseline restore: this pass runs cold and from scratch so the score cannot
+      # inherit stale reused results. The merge job turns its reports into the baseline.
       - name: Run full mutation shard
         run: make test-mutation-shard MUTATION_SHARD_INDEX=${{ matrix.index }} MUTATION_SHARD_TOTAL=76 MUTATION_INCREMENTAL=1
-
-      # Key must match mutation-testing.yml so pull requests can restore it, and
-      # must carry the mutation-config, tsconfig-chain, dependency and container
-      # hash so any change to how mutants are classified starts cold.
-      - name: Save refreshed mutation incremental cache
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: reports/stryker-incremental-${{ matrix.index }}.json
-          key: mutation-incremental-shard-${{ matrix.index }}-of76-${{ hashFiles('stryker.config.mjs', 'stryker.shard.config.mjs', 'jest.mutation.config.ts', 'tsconfig.stryker.json', 'tsconfig.json', 'tsconfig.paths.json', 'scripts/ci/mutation-scope.mjs', 'scripts/ci/mutation-related-tests.mjs', 'package.json', 'bun.lock', 'Dockerfile', 'docker-compose.yml', 'Makefile', '.github/workflows/mutation-testing.yml') }}-${{ github.run_id }}
 
       - name: Upload shard report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -169,14 +160,6 @@ jobs:
         with:
           node-version-file: '.nvmrc'
 
-      - name: Fail if any mutation shard did not succeed
-        if: needs.shard.result != 'success'
-        env:
-          SHARD_RESULT: ${{ needs.shard.result }}
-        run: |
-          echo "::error::Mutation shards did not all succeed (result=$SHARD_RESULT); failing the gate."
-          exit 1
-
       - name: Download shard reports
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -184,8 +167,36 @@ jobs:
           path: reports/mutation
           merge-multiple: true
 
+      # Only a file whose shard failed this time keeps a previous result, and only while
+      # the test files behind it are unchanged; every other file comes from this cold pass.
+      - name: Restore mutation incremental baseline
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: reports/mutation-baseline.json
+          key: mutation-incremental-baseline-${{ hashFiles('stryker.config.mjs', 'stryker.shard.config.mjs', 'jest.mutation.config.ts', 'tsconfig.stryker.json', 'tsconfig.json', 'tsconfig.paths.json', 'package.json', 'bun.lock', 'Dockerfile', 'docker-compose.yml', 'Makefile') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            mutation-incremental-baseline-${{ hashFiles('stryker.config.mjs', 'stryker.shard.config.mjs', 'jest.mutation.config.ts', 'tsconfig.stryker.json', 'tsconfig.json', 'tsconfig.paths.json', 'package.json', 'bun.lock', 'Dockerfile', 'docker-compose.yml', 'Makefile') }}-
+
       - name: Start dev container
         run: make start-dev
+
+      # Key must match mutation-testing.yml so pull requests branch off this baseline.
+      - name: Refresh mutation incremental baseline
+        run: make merge-mutation-baseline
+
+      - name: Save mutation incremental baseline
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: reports/mutation-baseline.json
+          key: mutation-incremental-baseline-${{ hashFiles('stryker.config.mjs', 'stryker.shard.config.mjs', 'jest.mutation.config.ts', 'tsconfig.stryker.json', 'tsconfig.json', 'tsconfig.paths.json', 'package.json', 'bun.lock', 'Dockerfile', 'docker-compose.yml', 'Makefile') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Fail if any mutation shard did not succeed
+        if: ${{ !cancelled() && needs.shard.result != 'success' }}
+        env:
+          SHARD_RESULT: ${{ needs.shard.result }}
+        run: |
+          echo "::error::Mutation shards did not all succeed (result=$SHARD_RESULT); failing the gate."
+          exit 1
 
       - name: Merge reports and enforce mutation-score gate
         run: make merge-mutation-reports MUTATION_SHARD_TOTAL=76
