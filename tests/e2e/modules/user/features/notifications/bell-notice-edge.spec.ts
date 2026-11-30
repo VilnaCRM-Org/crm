@@ -13,6 +13,7 @@ import {
   expectSuccessOutcome,
   noticeCardOf,
   openLoadedSettings,
+  openLoadedSettingsDirectly,
   saveEditedName,
   text,
 } from '@tests/e2e/modules/user/features/settings/utils/settings-page';
@@ -75,25 +76,28 @@ const passTwoFrames = (page: Page): Promise<void> =>
 
 test.describe('Bell notice entrance (NFR-6, issue #391)', () => {
   for (const size of SIZES) {
-    for (const { preference, title, started } of MOTIONS) {
-      test(`${title} at ${size.width} × ${size.height}`, async ({ page }) => {
-        const fullName = buildFullName();
-        await page.emulateMedia({ reducedMotion: preference });
-        await signInToSettings(page);
-        await stubProfile(page, { UpdateUser: [replyWithSaved({ initials: fullName })] });
-        await openLoadedSettings(page);
-        await expectShellReady(page);
-        await page.setViewportSize(size);
-        const startedAnimations = await recordNoticeAnimations(page);
+    test.describe(() => {
+      test.use({ viewport: size });
 
-        await saveEditedName(page, fullName, buildPassword());
-        await expectSuccessOutcome(page, text.saved);
-        await expect(noticeCardOf(page)).toBeVisible();
+      for (const { preference, title, started } of MOTIONS) {
+        test(`${title} at ${size.width} × ${size.height}`, async ({ page }) => {
+          const fullName = buildFullName();
+          await page.emulateMedia({ reducedMotion: preference });
+          await signInToSettings(page);
+          await stubProfile(page, { UpdateUser: [replyWithSaved({ initials: fullName })] });
+          await openLoadedSettingsDirectly(page);
+          await expectShellReady(page);
+          const startedAnimations = await recordNoticeAnimations(page);
 
-        await passTwoFrames(page);
-        expect(await startedAnimations()).toBe(started);
-      });
-    }
+          await saveEditedName(page, fullName, buildPassword());
+          await expectSuccessOutcome(page, text.saved);
+          await expect(noticeCardOf(page)).toBeVisible();
+
+          await passTwoFrames(page);
+          expect(await startedAnimations()).toBe(started);
+        });
+      }
+    });
   }
 });
 

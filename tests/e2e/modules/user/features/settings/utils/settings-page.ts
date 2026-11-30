@@ -87,6 +87,11 @@ export async function openLoadedSettings(page: Page): Promise<void> {
   await expect(nameField(page)).toHaveValue(PROFILE_NODE.initials);
 }
 
+export async function openLoadedSettingsDirectly(page: Page): Promise<void> {
+  await page.goto(ROUTE_PATHS.settings, { waitUntil: 'domcontentloaded' });
+  await expect(nameField(page)).toHaveValue(PROFILE_NODE.initials);
+}
+
 export async function expectEveryPasswordFieldEmpty(page: Page): Promise<void> {
   await expect(currentPasswordField(page)).toHaveValue('');
   await expect(newPasswordField(page)).toHaveValue('');
