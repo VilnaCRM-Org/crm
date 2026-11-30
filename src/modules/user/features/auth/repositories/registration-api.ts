@@ -8,7 +8,7 @@ import type {
   CreateUserMutationVariables,
 } from '@/api/generated/graphql';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import { ApiError, ApiErrorCodes } from '@/modules/user/lib/api-errors';
+import { ApiError, ApiErrorCodes, ConflictError } from '@/modules/user/lib/api-errors';
 import type UserServiceErrorTransformer from '@/modules/user/transformers';
 import type { SignUpDto } from '@/modules/user/types/user/sign-up-dto';
 import { HttpError } from '@/services/https-client/http-error';
@@ -19,8 +19,6 @@ import type ApiErrorFactory from './api-error-factory';
 import BaseAPI from './base-api';
 import CREATE_USER from './create-user-mutation';
 import type { RequestOptions } from './types';
-
-const EMAIL_TAKEN_STATUS = 409;
 
 @injectable()
 export default class RegistrationAPI extends BaseAPI {
@@ -90,7 +88,10 @@ export default class RegistrationAPI extends BaseAPI {
   }
 
   private normalizeError(error: unknown): unknown {
-    const status = this.isEmailTaken(error) ? EMAIL_TAKEN_STATUS : this.networkStatus(error);
+    if (this.isEmailTaken(error)) {
+      return new ConflictError('Registration conflict. The e-mail address is registered.', 'email');
+    }
+    const status = this.networkStatus(error);
     return typeof status === 'number'
       ? new HttpError({ status, message: 'Registration request failed', cause: error })
       : error;

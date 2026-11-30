@@ -11,6 +11,7 @@ import HttpErrorGuard from '@/services/https-client/http-error-guard';
 import ApiErrorFactory from '@auth/repositories/api-error-factory';
 import ApiStatusErrorFactory from '@auth/repositories/api-status-error-factory';
 import { buildClientMutationId, buildUser, buildUserId } from '@tests/builders';
+import { assertInstanceOf } from '@tests/utils/assert-result';
 
 import server, { GRAPHQL_URL } from '../../../../mocks/server';
 
@@ -109,7 +110,7 @@ describe('RegistrationAPI Integration', () => {
   });
 
   describe('error handling', () => {
-    it('maps a 409 duplicate-email response to a ConflictError', async () => {
+    it('maps a transport 409 to a ConflictError that names no field', async () => {
       server.use(
         http.post(GRAPHQL_URL, () =>
           HttpResponse.json(
@@ -126,10 +127,15 @@ describe('RegistrationAPI Integration', () => {
         )
       );
 
-      await expect(registrationAPI.register(credentials)).rejects.toBeInstanceOf(ConflictError);
+      const rejection = await registrationAPI
+        .register(credentials)
+        .catch((caught: unknown) => caught);
+
+      assertInstanceOf(rejection, ConflictError);
+      expect(rejection.field).toBeUndefined();
     });
 
-    it('maps a 200 already-registered violation to a ConflictError', async () => {
+    it('maps a 200 already-registered violation to a ConflictError on the e-mail', async () => {
       const message = 'This email address is already registered';
       server.use(
         http.post(GRAPHQL_URL, () =>
@@ -145,7 +151,12 @@ describe('RegistrationAPI Integration', () => {
         )
       );
 
-      await expect(registrationAPI.register(credentials)).rejects.toBeInstanceOf(ConflictError);
+      const rejection = await registrationAPI
+        .register(credentials)
+        .catch((caught: unknown) => caught);
+
+      assertInstanceOf(rejection, ConflictError);
+      expect(rejection.field).toBe('email');
     });
 
     it('throws an ApiError on a GraphQL error response without a status', async () => {

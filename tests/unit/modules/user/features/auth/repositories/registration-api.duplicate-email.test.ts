@@ -8,6 +8,7 @@ import ApiErrorFactory from '@auth/repositories/api-error-factory';
 import ApiStatusErrorFactory from '@auth/repositories/api-status-error-factory';
 import RegistrationAPI from '@auth/repositories/registration-api';
 import { buildUser } from '@tests/builders';
+import { assertInstanceOf } from '@tests/utils/assert-result';
 
 type ApolloClientLike = import('@apollo/client').ApolloClient<
   import('@apollo/client').NormalizedCacheObject
@@ -28,21 +29,21 @@ describe('RegistrationAPI — an address user-service already has', () => {
   it.each([
     ['en', 'email: This email address is already registered'],
     ['uk', 'email: Ця email-адреса вже зареєстрована'],
-  ])('reports a conflict for the %s violation', async (_locale, message) => {
+  ])('reports a conflict on the e-mail for the %s violation', async (_locale, message) => {
     const rejection = await rejectionFor(message);
 
-    expect(rejection).toBeInstanceOf(ConflictError);
-    expect((rejection as ConflictError).message).toBe(
-      'Registration conflict. Resource already exists.'
-    );
+    assertInstanceOf(rejection, ConflictError);
+    expect(rejection.message).toBe('Registration conflict. The e-mail address is registered.');
+    expect(rejection.field).toBe('email');
   });
 
-  it('reports a conflict when the address is one of several violations', async () => {
+  it('reports a conflict on the e-mail when it is one of several violations', async () => {
     const rejection = await rejectionFor(
       'password: This value is too weak.\nemail: This email address is already registered'
     );
 
-    expect(rejection).toBeInstanceOf(ConflictError);
+    assertInstanceOf(rejection, ConflictError);
+    expect(rejection.field).toBe('email');
   });
 
   it.each([

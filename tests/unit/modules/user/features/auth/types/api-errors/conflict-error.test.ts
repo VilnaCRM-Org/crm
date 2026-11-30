@@ -24,6 +24,19 @@ describe('ConflictError', () => {
       expect(error.name).toBe('ConflictError');
     });
 
+    it('names no conflicting field unless one is given', () => {
+      expect(new ConflictError().field).toBeUndefined();
+      expect(new ConflictError('Email already registered').field).toBeUndefined();
+    });
+
+    it('carries the conflicting field it is given', () => {
+      const error = new ConflictError('Email already registered', 'email');
+
+      expect(error.field).toBe('email');
+      expect(error.message).toBe('Email already registered');
+      expect(error.status).toBe(409);
+    });
+
     it('should create error with empty message', () => {
       const error = new ConflictError('');
 

@@ -13,8 +13,10 @@ import {
 } from './constants/constants';
 import { fillEmailInput, fillInitialsInput, fillPasswordInput } from './utils/fill-form';
 import getFormFields from './utils/get-form-fields';
-import { serverErrorResponse, successResponse } from './utils/responses';
+import { emailTakenResponse, serverErrorResponse, successResponse } from './utils/responses';
 
+const emailUsedText: string = t('sign_up.errors.email_used');
+const genericErrorText: string = t('sign_up.errors.signup_error');
 const successDescription: string = t('notifications.success.description');
 const errorTitle: string = t('notifications.error.title');
 const confettiImageName: string = t('notifications.success.images.confetti');
@@ -91,18 +93,49 @@ test.describe('Registration Form', () => {
   });
 });
 
-test.describe('Registration Form loader behaviour', () => {
+async function fillValidRegistration(page: Page): Promise<Locator> {
+  const { initialsInput, emailInput, passwordInput, signupButton } = getFormFields(page);
+  await fillInput(initialsInput, userData.fullName);
+  await fillInput(emailInput, userData.email);
+  await fillInput(passwordInput, userData.password);
+  return signupButton;
+}
+
+test.describe('Registration Form error text', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto(REGISTRATION_URL);
   });
 
-  async function fillValidRegistration(page: Page): Promise<Locator> {
-    const { initialsInput, emailInput, passwordInput, signupButton } = getFormFields(page);
-    await fillInput(initialsInput, userData.fullName);
-    await fillInput(emailInput, userData.email);
-    await fillInput(passwordInput, userData.password);
-    return signupButton;
-  }
+  test('names the used e-mail when user-service reports the address as registered', async ({
+    page,
+  }) => {
+    await page.route(REGISTRATION_API_URL, emailTakenResponse);
+
+    const signupButton = await fillValidRegistration(page);
+    await signupButton.click();
+
+    await expect(errorHeadingOf(page)).toBeFocused();
+    await expect(page.getByRole('alert')).toHaveText(emailUsedText);
+  });
+
+  test('keeps the generic error text for a conflict that names no field', async ({ page }) => {
+    await page.route(
+      REGISTRATION_API_URL,
+      serverErrorResponse(409, { errors: [{ message: 'User already exists' }] })
+    );
+
+    const signupButton = await fillValidRegistration(page);
+    await signupButton.click();
+
+    await expect(errorHeadingOf(page)).toBeFocused();
+    await expect(page.getByRole('alert')).toHaveText(genericErrorText);
+  });
+});
+
+test.describe('Registration Form loader behaviour', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto(REGISTRATION_URL);
+  });
 
   test('shows the in-button busy state and aria-busy while the request is in flight', async ({
     page,

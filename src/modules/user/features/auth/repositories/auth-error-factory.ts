@@ -1,10 +1,11 @@
 import { inject, injectable } from 'tsyringe';
 
+import { ConflictError } from '@/modules/user/lib/api-errors';
 import type { UiError } from '@/services/error';
 import type ErrorParser from '@/utils/error/error-parser';
 import ERROR_UTILS_TOKENS from '@/utils/error/tokens';
 
-import type { AuthError, AuthErrorKind } from '../types/auth-error';
+import type { AuthError, AuthErrorKind, FieldIssue } from '../types/auth-error';
 
 const KIND_BY_CODE: Readonly<Record<string, AuthErrorKind>> = {
   AUTH_INVALID: 'authentication',
@@ -27,12 +28,20 @@ export default class AuthErrorFactory {
   public fromUiError(error: UiError, cause?: unknown): AuthError {
     const parsed = this.errorParser.parseHttpError(cause);
     const status = this.statusOf(parsed.cause);
+    const issues = this.issuesOf(cause);
     return {
       kind: KIND_BY_CODE[parsed.code] ?? 'unknown',
       displayMessage: error.displayMessage,
       retryable: error.retryable,
       ...(status === undefined ? {} : { status }),
+      ...(issues === undefined ? {} : { issues }),
     };
+  }
+
+  private issuesOf(cause: unknown): readonly FieldIssue[] | undefined {
+    return cause instanceof ConflictError && cause.field !== undefined
+      ? [{ path: cause.field, message: cause.message }]
+      : undefined;
   }
 
   private statusOf(original: unknown): number | undefined {

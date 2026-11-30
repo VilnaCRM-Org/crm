@@ -2,6 +2,7 @@ import registrationErrorMapper, {
   EMAIL_ALREADY_USED_KEY,
   GENERIC_SIGNUP_ERROR_KEY,
 } from '@/modules/user/features/auth/utils/map-registration-error';
+import type { AuthError } from '@auth/types/auth-error';
 
 describe('mapRegistrationError', () => {
   describe('EMAIL_ALREADY_USED_KEY constant', () => {
@@ -17,14 +18,45 @@ describe('mapRegistrationError', () => {
   });
 
   describe('registrationErrorMapper.displayText', () => {
-    it('names the used e-mail for a conflict', () => {
+    const emailIssue = { path: 'email', message: 'taken' };
+    const initialsIssue = { path: 'initials', message: 'taken' };
+    const conflictOn = (issues?: (typeof emailIssue)[]): AuthError => ({
+      kind: 'conflict',
+      displayMessage: 'Resource already exists',
+      retryable: false,
+      ...(issues === undefined ? {} : { issues }),
+    });
+
+    it('names the used e-mail for a conflict on the e-mail', () => {
+      expect(registrationErrorMapper.displayText(conflictOn([emailIssue]))).toBe(
+        EMAIL_ALREADY_USED_KEY
+      );
+    });
+
+    it('names the used e-mail when the e-mail is one of several conflicting fields', () => {
+      expect(registrationErrorMapper.displayText(conflictOn([initialsIssue, emailIssue]))).toBe(
+        EMAIL_ALREADY_USED_KEY
+      );
+    });
+
+    it.each([
+      ['names no field', undefined],
+      ['names another field', [initialsIssue]],
+    ])('keeps the generic text of a conflict that %s', (_case, issues) => {
+      expect(registrationErrorMapper.displayText(conflictOn(issues))).toBe(
+        'Resource already exists'
+      );
+    });
+
+    it('keeps the message of an error that is not a conflict, even on the e-mail', () => {
       expect(
         registrationErrorMapper.displayText({
-          kind: 'conflict',
-          displayMessage: 'Resource already exists',
+          kind: 'validation',
+          displayMessage: 'Invalid data provided',
           retryable: false,
+          issues: [emailIssue],
         })
-      ).toBe(EMAIL_ALREADY_USED_KEY);
+      ).toBe('Invalid data provided');
     });
 
     it('keeps the message of any other error', () => {

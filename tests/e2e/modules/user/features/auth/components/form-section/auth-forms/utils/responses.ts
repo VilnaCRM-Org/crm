@@ -4,6 +4,8 @@ import fulfillCreateUserSuccess from '@tests/e2e/utils/create-user-response';
 
 import { userData } from '../constants/constants';
 
+const ALREADY_REGISTERED = 'This email address is already registered';
+
 export async function successResponse(route: Route): Promise<void> {
   await fulfillCreateUserSuccess(userData)(route);
 }
@@ -17,3 +19,19 @@ export const serverErrorResponse =
       headers: { 'Content-Type': 'application/json' },
     });
   };
+
+export async function emailTakenResponse(route: Route): Promise<void> {
+  await route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      data: { createUser: null },
+      errors: [
+        {
+          message: `email: ${ALREADY_REGISTERED}`,
+          extensions: { status: 422, violations: [{ path: 'email', message: ALREADY_REGISTERED }] },
+        },
+      ],
+    }),
+  });
+}

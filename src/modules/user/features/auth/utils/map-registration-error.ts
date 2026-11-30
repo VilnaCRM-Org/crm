@@ -16,7 +16,7 @@ const ERROR_PATTERNS = [
 class RegistrationErrorMapper {
   public displayText(error: AuthError | null): string | null {
     if (error === null) return null;
-    return error.kind === 'conflict' ? EMAIL_ALREADY_USED_KEY : error.displayMessage;
+    return this.isEmailConflict(error) ? EMAIL_ALREADY_USED_KEY : error.displayMessage;
   }
 
   public map(rawError: string | null | undefined): MessageKey | null {
@@ -28,6 +28,10 @@ class RegistrationErrorMapper {
     );
 
     return matchedPattern ? matchedPattern.messageKey : GENERIC_SIGNUP_ERROR_KEY;
+  }
+
+  private isEmailConflict(error: AuthError): boolean {
+    return error.kind === 'conflict' && error.issues?.some(({ path }) => path === 'email') === true;
   }
 }
 
