@@ -456,6 +456,20 @@ EOF
   assert_log_contains 'docker compose exec -T -e MUTATION_SHARD_TOTAL=4 dev bun scripts/ci/merge-mutation-reports.ts'
 }
 
+@test "merge-mutation-baseline unions the shard reports in the dev container" {
+  reset_command_log
+  run_make_target merge-mutation-baseline
+  [ "$status" -eq 0 ]
+  assert_log_contains 'docker compose exec -T dev bun scripts/ci/merge-mutation-baseline.ts'
+}
+
+@test "slice-mutation-baseline writes one shard's slice in the dev container" {
+  reset_command_log
+  run_make_target slice-mutation-baseline MUTATION_SHARD_INDEX=2 MUTATION_SHARD_TOTAL=4
+  [ "$status" -eq 0 ]
+  assert_log_contains 'docker compose exec -T -e MUTATION_SHARD_INDEX=2 -e MUTATION_SHARD_TOTAL=4 dev bun scripts/ci/slice-mutation-baseline.ts'
+}
+
 @test "test-mutation-shard appends --incremental when MUTATION_INCREMENTAL=1" {
   reset_command_log
   run_make_target test-mutation-shard MUTATION_SHARD_INDEX=1 MUTATION_SHARD_TOTAL=4 MUTATION_INCREMENTAL=1

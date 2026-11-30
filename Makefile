@@ -935,6 +935,12 @@ test-mutation-shard: ## Run mutation shard MUTATION_SHARD_INDEX of MUTATION_SHAR
 merge-mutation-reports: ## Merge mutation shard reports and re-enforce the Stryker break gate in the running dev container
 	$(DOCKER_COMPOSE) exec -T -e MUTATION_SHARD_TOTAL=$(MUTATION_SHARD_TOTAL) dev bun scripts/ci/merge-mutation-reports.ts
 
+merge-mutation-baseline: ## Union the mutation shard reports into one incremental baseline in the running dev container
+	$(DOCKER_COMPOSE) exec -T dev bun scripts/ci/merge-mutation-baseline.ts
+
+slice-mutation-baseline: ## Write the incremental baseline slice for shard MUTATION_SHARD_INDEX in the running dev container
+	$(DOCKER_COMPOSE) exec -T -e MUTATION_SHARD_INDEX=$(MUTATION_SHARD_INDEX) -e MUTATION_SHARD_TOTAL=$(MUTATION_SHARD_TOTAL) dev bun scripts/ci/slice-mutation-baseline.ts
+
 wait-for-prod-health: ## Wait for the prod container to reach a healthy state.
 	@echo "Waiting for prod container to become healthy (timeout: 60s)..."
 	@for i in $$(seq 1 30); do \
