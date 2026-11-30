@@ -190,7 +190,32 @@ describe('Auth Store Integration', () => {
 
       const state = useAuthStore.getState();
       expect(state.registerLoading).toBe(false);
-      expect(state.registerError).toBeTruthy();
+      expect(state.registerError).toMatchObject({ kind: 'conflict' });
+      expect(state.registerError).not.toHaveProperty('issues');
+    });
+
+    it('names the e-mail on the conflict reported for a registered address', async () => {
+      const message = 'This email address is already registered';
+      server.use(
+        http.post(GRAPHQL_URL, () =>
+          HttpResponse.json({
+            data: { createUser: null },
+            errors: [
+              {
+                message: `email: ${message}`,
+                extensions: { status: 422, violations: [{ path: 'email', message }] },
+              },
+            ],
+          })
+        )
+      );
+
+      await authActions.registerUser(registrationCredentials);
+
+      expect(useAuthStore.getState().registerError).toMatchObject({
+        kind: 'conflict',
+        issues: [{ path: 'email' }],
+      });
     });
 
     it('should handle network failure', async () => {

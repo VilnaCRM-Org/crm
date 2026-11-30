@@ -214,6 +214,20 @@ The initials stay a DOM text node and no exception entry exists: the rule runs u
 - `tests/unit/modules/user/features/settings/hooks/use-chip-label.test.tsx` pins the label in both
   locales, and every test that names the chip asserts the full name.
 
+### The recovery-codes copy button and WCAG 2.5.3 (owner decision, 2026-11-23)
+
+After a copy, "Скопіювати коди" reads "Коди скопійовано" for 3 s (FR-30 as amended on 2026-11-23).
+The text not shown is `aria-hidden` and invisible, so the accessible name always equals the visible
+text, and SC 2.5.3 Label in Name holds in both states. What changes is the name itself: a
+speech-input user who says "Скопіювати коди" during those 3 s does not reach the button until it
+reads that again. The owner chose the text swap over the separate line of 2026-11-18; the polite
+status region announces the result in both cases, and focus stays on the button. No exception entry
+exists: `label-content-name-mismatch` passes in both states.
+
+- `tests/unit/modules/user/features/settings/components/two-factor-settings/copy-button.test.tsx`
+  finds the same button by "Скопіювати коди" before a copy and by "Коди скопійовано" during the
+  hold, and by "Скопіювати коди" again after 3 s.
+
 ## Adding coverage
 
 - **A new `UI*` component**: add a row to `componentCases` in

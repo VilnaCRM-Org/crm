@@ -6,10 +6,12 @@ import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import RegistrationAPI from '@/modules/user/features/auth/repositories/registration-api';
 import { ApiError, ConflictError } from '@/modules/user/lib/api-errors';
+import type UserServiceErrorTransformer from '@/modules/user/transformers';
 import HttpErrorGuard from '@/services/https-client/http-error-guard';
 import ApiErrorFactory from '@auth/repositories/api-error-factory';
 import ApiStatusErrorFactory from '@auth/repositories/api-status-error-factory';
 import { buildClientMutationId, buildUser, buildUserId } from '@tests/builders';
+import { assertInstanceOf } from '@tests/utils/assert-result';
 
 import server, { GRAPHQL_URL } from '../../../../mocks/server';
 
@@ -108,7 +110,7 @@ describe('RegistrationAPI Integration', () => {
   });
 
   describe('error handling', () => {
-    it('maps a 409 duplicate-email response to a ConflictError', async () => {
+    it('maps a transport 409 to a ConflictError that names no field', async () => {
       server.use(
         http.post(GRAPHQL_URL, () =>
           HttpResponse.json(
@@ -125,7 +127,36 @@ describe('RegistrationAPI Integration', () => {
         )
       );
 
-      await expect(registrationAPI.register(credentials)).rejects.toBeInstanceOf(ConflictError);
+      const rejection = await registrationAPI
+        .register(credentials)
+        .catch((caught: unknown) => caught);
+
+      assertInstanceOf(rejection, ConflictError);
+      expect(rejection.field).toBeUndefined();
+    });
+
+    it('maps a 200 already-registered violation to a ConflictError on the e-mail', async () => {
+      const message = 'This email address is already registered';
+      server.use(
+        http.post(GRAPHQL_URL, () =>
+          HttpResponse.json({
+            data: { createUser: null },
+            errors: [
+              {
+                message: `email: ${message}`,
+                extensions: { status: 422, violations: [{ path: 'email', message }] },
+              },
+            ],
+          })
+        )
+      );
+
+      const rejection = await registrationAPI
+        .register(credentials)
+        .catch((caught: unknown) => caught);
+
+      assertInstanceOf(rejection, ConflictError);
+      expect(rejection.field).toBe('email');
     });
 
     it('throws an ApiError on a GraphQL error response without a status', async () => {
@@ -144,7 +175,8 @@ describe('RegistrationAPI Integration', () => {
         .mockRejectedValue(new ApolloError({ graphQLErrors: [{ message: 'no status' } as never] }));
       const api = new RegistrationAPI(
         { mutate } as unknown as ApolloClientLike,
-        new ApiErrorFactory(new ApiStatusErrorFactory(), new HttpErrorGuard())
+        new ApiErrorFactory(new ApiStatusErrorFactory(), new HttpErrorGuard()),
+        container.resolve<UserServiceErrorTransformer>(AUTH_TOKENS.UserServiceErrorTransformer)
       );
 
       await expect(api.register(credentials)).rejects.toBeInstanceOf(ApiError);

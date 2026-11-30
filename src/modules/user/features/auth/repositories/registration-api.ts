@@ -8,7 +8,8 @@ import type {
   CreateUserMutationVariables,
 } from '@/api/generated/graphql';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import { ApiError, ApiErrorCodes } from '@/modules/user/lib/api-errors';
+import { ApiError, ApiErrorCodes, ConflictError } from '@/modules/user/lib/api-errors';
+import type UserServiceErrorTransformer from '@/modules/user/transformers';
 import type { SignUpDto } from '@/modules/user/types/user/sign-up-dto';
 import { HttpError } from '@/services/https-client/http-error';
 import type { RegistrationResponse } from '@auth/types/api-responses';
@@ -24,7 +25,9 @@ export default class RegistrationAPI extends BaseAPI {
   constructor(
     @inject(AUTH_TOKENS.ApolloClient)
     private readonly apolloClient: ApolloClient<NormalizedCacheObject>,
-    @inject(AUTH_TOKENS.ApiErrorFactory) apiErrorFactory: ApiErrorFactory
+    @inject(AUTH_TOKENS.ApiErrorFactory) apiErrorFactory: ApiErrorFactory,
+    @inject(AUTH_TOKENS.UserServiceErrorTransformer)
+    private readonly errors: UserServiceErrorTransformer
   ) {
     super(apiErrorFactory);
   }
@@ -85,10 +88,21 @@ export default class RegistrationAPI extends BaseAPI {
   }
 
   private normalizeError(error: unknown): unknown {
-    const networkError = (error as { networkError?: { statusCode?: number } }).networkError;
-    const status = networkError?.statusCode;
+    if (this.isEmailTaken(error)) {
+      return new ConflictError('Registration conflict. The e-mail address is registered.', 'email');
+    }
+    const status = this.networkStatus(error);
     return typeof status === 'number'
       ? new HttpError({ status, message: 'Registration request failed', cause: error })
       : error;
+  }
+
+  private networkStatus(error: unknown): number | undefined {
+    return (error as { networkError?: { statusCode?: number } }).networkError?.statusCode;
+  }
+
+  private isEmailTaken(error: unknown): boolean {
+    const { violations } = this.errors.normalize(error);
+    return violations.items.some(({ path, reason }) => path === 'email' && reason === 'taken');
   }
 }

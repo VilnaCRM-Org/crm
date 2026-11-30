@@ -1,4 +1,5 @@
 import { ApiError } from '@/modules/user';
+import type { ConflictError as ConflictErrorClass } from '@/modules/user/lib/api-errors';
 import ErrorParser from '@/utils/error/error-parser';
 import type AuthErrorFactoryClass from '@auth/repositories/auth-error-factory';
 import loadIsolated from '@tests/unit/utils/isolated-module';
@@ -11,6 +12,21 @@ const loadFactory = (): Promise<AuthErrorFactoryClass> =>
   loadIsolated(async () => {
     const { default: AuthErrorFactory } = await import('@auth/repositories/auth-error-factory');
     return new AuthErrorFactory(new ErrorParser());
+  });
+
+interface IsolatedConflict {
+  readonly factory: AuthErrorFactoryClass;
+  readonly Conflict: typeof ConflictErrorClass;
+}
+
+// The factory and the parser recognise the error classes of their own module registry, so the
+// error is built from the same isolated load.
+const loadWithConflict = (): Promise<IsolatedConflict> =>
+  loadIsolated(async () => {
+    const { default: AuthErrorFactory } = await import('@auth/repositories/auth-error-factory');
+    const { default: IsolatedErrorParser } = await import('@/utils/error/error-parser');
+    const { ConflictError } = await import('@/modules/user/lib/api-errors');
+    return { factory: new AuthErrorFactory(new IsolatedErrorParser()), Conflict: ConflictError };
   });
 
 describe('AuthErrorFactory', () => {
@@ -87,5 +103,35 @@ describe('AuthErrorFactory', () => {
     const built = factory.fromUiError(UI_ERROR, cause);
 
     expect(Object.hasOwn(built, 'status')).toBe(false);
+  });
+
+  it('names the conflicting field of a conflict as an issue', async () => {
+    const { factory, Conflict } = await loadWithConflict();
+
+    expect(factory.fromUiError(UI_ERROR, new Conflict('taken', 'email'))).toStrictEqual({
+      kind: 'conflict',
+      displayMessage: 'Boom',
+      retryable: true,
+      status: 409,
+      issues: [{ path: 'email', message: 'taken' }],
+    });
+  });
+
+  it('omits the issues of a conflict that names no field', async () => {
+    const { factory, Conflict } = await loadWithConflict();
+
+    const built = factory.fromUiError(UI_ERROR, new Conflict('taken'));
+
+    expect(built.kind).toBe('conflict');
+    expect(Object.hasOwn(built, 'issues')).toBe(false);
+  });
+
+  it('omits the issues of an error that is not a conflict, whatever it carries', async () => {
+    const { factory } = await loadWithConflict();
+    const cause = Object.assign(new ApiError({ code: 'VALIDATION_ERROR', message: 'x' }), {
+      field: 'email',
+    });
+
+    expect(Object.hasOwn(factory.fromUiError(UI_ERROR, cause), 'issues')).toBe(false);
   });
 });
