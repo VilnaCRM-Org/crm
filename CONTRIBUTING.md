@@ -586,7 +586,13 @@ keeps the baseline. The first run (no baseline) is a full sharded pass; the merg
 keeping a failed shard's previous results only while their test files are unchanged, and a
 `push:` trigger on `main` refreshes it so PRs branch off a warm base. Only the merge job saves it, so
 a run cancelled by a newer push saves nothing and the next run redoes that work from the last
-completed baseline. A final
+completed baseline. Refreshing and saving the baseline are bookkeeping, not the gate: both steps
+continue on error under a 2-minute step timeout, the save runs only after a successful refresh, and
+a run that saved nothing leaves a `::warning::` annotation while the gate still decides on the shard
+reports. A previous result is carried forward when every test file behind it is unchanged or absent
+from this run's reports. Absent is safe: the carried result keeps the old source of those test files
+in the baseline, and Stryker compares that source with the current test file the next time it
+reuses the result, so a changed test still re-runs the mutant. A final
 `merge and enforce gate` job runs `make merge-mutation-reports`, which unions the shard reports
 and enforces the Stryker `break` threshold (read live from `stryker.config.mjs`) over the whole
 set. A missing shard report makes the merge fail closed. The merge math is unit-tested in
@@ -633,6 +639,17 @@ baseline's cache key carries no shard count, so a new count keeps the baseline;
 `tests/unit/tooling/mutation-checker-config.test.ts` fails when they disagree or when the heaviest
 cold shard at that count passes 240 mutants, and a mismatch that reached CI would still fail closed
 at the merge gate rather than passing silently.
+
+**Discarding a bad baseline.** The baseline scripts (`scripts/ci/mutation-baseline*.ts`,
+`scripts/ci/restored-baseline.ts` and the merge and slice entry points) are deliberately outside the
+cache key, so changing them keeps the saved baseline. A malformed baseline already counts as a cache
+miss. When a fix must also discard a well-formed baseline that an earlier version of the scripts
+wrote, delete the saved caches by key prefix; the next run is a cold pass that seeds a fresh one:
+
+```bash
+gh cache list --key mutation-incremental-baseline- --limit 100 --json id --jq '.[].id' \
+  | xargs -r -n1 gh cache delete
+```
 
 **Lighthouse runs as a matrix.** `performance-testing.yml` runs the desktop and mobile audits as two
 parallel matrix cells (`lighthouse desktop` / `lighthouse mobile`) instead of sequentially in one

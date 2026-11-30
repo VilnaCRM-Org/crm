@@ -268,6 +268,30 @@ describe('mutation shard slicing', () => {
     expect(shard).toEqual(sorted(shard));
   });
 
+  it('keeps a failed baseline refresh or save out of the mutation-score verdict', () => {
+    for (const { text } of workflowTotals) {
+      const mergeJob = text.slice(text.indexOf('\n  merge:'));
+      const stepOf = (name: string): string => {
+        const start = mergeJob.indexOf(`- name: ${name}\n`);
+        expect(start).toBeGreaterThanOrEqual(0);
+        const next = mergeJob.indexOf('\n      - name:', start + 1);
+        return mergeJob.slice(start, next < 0 ? undefined : next);
+      };
+      const refresh = stepOf('Refresh mutation incremental baseline');
+      const save = stepOf('Save mutation incremental baseline');
+      for (const step of [refresh, save]) {
+        expect(step).toContain('continue-on-error: true');
+        expect(step).toMatch(/\n {8}timeout-minutes: [1-9]\n/);
+      }
+      expect(refresh).toContain('id: refresh-baseline');
+      expect(save).toContain("if: ${{ steps.refresh-baseline.outcome == 'success' }}");
+      const warn = stepOf('Warn when the incremental baseline was not saved');
+      expect(warn).toContain("if: ${{ !cancelled() && steps.save-baseline.outcome != 'success' }}");
+      expect(warn).toContain('::warning::');
+      expect(stepOf('Merge reports and enforce mutation-score gate')).not.toContain('if:');
+    }
+  });
+
   it('shares one incremental baseline that no shard index or packing input invalidates', () => {
     const hashes = workflowTotals.flatMap(({ baselineHashes }) => baselineHashes);
     for (const { baselineHashes, perShardCaches } of workflowTotals) {

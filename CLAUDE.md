@@ -608,6 +608,10 @@ shard count or the packing no longer starts every shard cold. The weekly full ru
 cold and from scratch, and its merge job refreshes the baseline. Only the merge job saves the
 baseline, so a run that a newer push cancels (`cancel-in-progress: true`) saves nothing and the next
 run redoes the finished shards' work from the last completed baseline; no run is colder than that.
+Refreshing and saving are bookkeeping, not the gate: both continue on error under a 2-minute step
+timeout, the save waits for a successful refresh, and a run that saved nothing leaves a
+`::warning::` while the gate still decides on the shard reports. Discarding a baseline a buggy
+script wrote is a cache purge ("Discarding a bad baseline" in `CONTRIBUTING.md`).
 Never save per shard under the baseline prefix: `restore-keys` returns the newest match, so the next
 run would restore one shard's slice as the whole baseline and send every other file cold. The
 logic is in `scripts/ci/mutation-baseline.ts`, unit-tested in `tests/unit/mutation-baseline.test.ts`.

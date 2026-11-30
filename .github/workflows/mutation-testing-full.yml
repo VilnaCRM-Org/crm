@@ -182,13 +182,24 @@ jobs:
 
       # Key must match mutation-testing.yml so pull requests branch off this baseline.
       - name: Refresh mutation incremental baseline
+        id: refresh-baseline
+        continue-on-error: true
+        timeout-minutes: 2
         run: make merge-mutation-baseline
 
       - name: Save mutation incremental baseline
+        id: save-baseline
+        if: ${{ steps.refresh-baseline.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 2
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: reports/mutation-baseline.json
           key: mutation-incremental-baseline-${{ hashFiles('stryker.config.mjs', 'stryker.shard.config.mjs', 'jest.mutation.config.ts', 'tsconfig.stryker.json', 'tsconfig.json', 'tsconfig.paths.json', 'package.json', 'bun.lock', 'Dockerfile', 'docker-compose.yml', 'Makefile') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Warn when the incremental baseline was not saved
+        if: ${{ !cancelled() && steps.save-baseline.outcome != 'success' }}
+        run: echo "::warning::The mutation incremental baseline was not refreshed or saved; the next run restores the previous one."
 
       - name: Fail if any mutation shard did not succeed
         if: ${{ !cancelled() && needs.shard.result != 'success' }}
