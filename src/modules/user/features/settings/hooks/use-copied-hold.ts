@@ -12,8 +12,7 @@ export default function useCopiedHold({ status, message }: CopiedHoldRequest): b
   }, [status, message]);
 
   useEffect(() => {
-    if (!held) return undefined;
-    const timer = setTimeout(() => setHeld(false), HOLD_MS);
+    const timer = held ? setTimeout(() => setHeld(false), HOLD_MS) : undefined;
     return (): void => clearTimeout(timer);
   }, [held, status, message]);
 
