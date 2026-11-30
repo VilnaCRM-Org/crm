@@ -35,6 +35,24 @@ describe('useCopiedHold', () => {
     expect(result.current).toBe(false);
   });
 
+  it.each([
+    ['before a copy', IDLE],
+    ['for a failed copy', FAILED],
+  ])('starts no hold timer %s', (_case, request) => {
+    follow(request);
+
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('stops the hold timer once a repeat copy fails', () => {
+    const { rerender } = follow(COPIED);
+    expect(jest.getTimerCount()).toBe(1);
+
+    rerender(FAILED);
+
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
   it('holds a copy for exactly 3 s', () => {
     const { result } = follow(COPIED);
     elapse(2999);

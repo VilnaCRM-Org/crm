@@ -9,9 +9,13 @@ export default function useCopiedHold({ status, message }: CopiedHoldRequest): b
 
   useEffect(() => {
     if (status !== 'idle') setHeld(status === 'copied');
+  }, [status, message]);
+
+  useEffect(() => {
+    if (!held) return undefined;
     const timer = setTimeout(() => setHeld(false), HOLD_MS);
     return (): void => clearTimeout(timer);
-  }, [status, message]);
+  }, [held, status, message]);
 
   return held;
 }
