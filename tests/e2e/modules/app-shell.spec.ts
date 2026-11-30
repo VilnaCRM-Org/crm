@@ -91,6 +91,24 @@ const groupLabelFitOf = (scope: Locator): Promise<GroupLabelFit> =>
     };
   }, labelOf('settings'));
 
+interface GroupRowGeometry {
+  readonly rowHeight: number;
+  readonly chevronMidY: number;
+}
+
+const groupRowGeometryOf = (scope: Locator): Promise<GroupRowGeometry> =>
+  scope.evaluate((root, name): GroupRowGeometry => {
+    const link = [...root.querySelectorAll('a')].find((anchor) => anchor.textContent === name);
+    const glyph = link?.parentElement?.querySelector('button[aria-expanded] svg');
+    if (!link || !glyph) throw new Error('The Settings group header is not rendered');
+    const chevron = glyph.getBoundingClientRect();
+
+    return {
+      rowHeight: link.getBoundingClientRect().height,
+      chevronMidY: chevron.top + chevron.height / 2,
+    };
+  }, labelOf('settings'));
+
 interface LabelEdge {
   readonly x: number;
   readonly y: number;
@@ -363,6 +381,28 @@ test.describe('App shell on desktop (issue #362)', () => {
 
     expect(fit.lines).toBe(1);
     expect(fit.overshoot).toBeLessThanOrEqual(1);
+  });
+
+  test('keeps the drawer Settings row at 48 px with its chevron in place, open or closed', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await openProtected(page, ROUTE_PATHS.home);
+    await burgerOf(page).click();
+    await expect(drawerOf(page)).toBeVisible();
+    const expand = drawerOf(page).getByRole('button', { name: shellText.groupExpand, exact: true });
+    await expect(expand).toHaveAttribute('aria-expanded', 'false');
+    const closed = await groupRowGeometryOf(drawerOf(page));
+
+    await expand.click();
+    await expect(
+      drawerOf(page).getByRole('button', { name: shellText.groupCollapse, exact: true })
+    ).toHaveAttribute('aria-expanded', 'true');
+    const open = await groupRowGeometryOf(drawerOf(page));
+
+    expect(closed.rowHeight).toBe(48);
+    expect(open.rowHeight).toBe(48);
+    expect(open.chevronMidY).toBeCloseTo(closed.chevronMidY, 0);
   });
 
   for (const startPath of [ROUTE_PATHS.settings, ROUTE_PATHS.home]) {
