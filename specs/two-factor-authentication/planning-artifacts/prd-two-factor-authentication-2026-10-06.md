@@ -4,8 +4,8 @@ workflowType: prd
 stepsCompleted: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 project_name: crm
 date: 2026-10-06
-revised: 2026-11-23
-iteration: 19
+revised: 2026-11-30
+iteration: 20
 feature: two-factor-authentication
 issue: https://github.com/VilnaCRM-Org/crm/issues/331
 author: 'pm (John), autonomous run'
@@ -94,6 +94,8 @@ revisions:
     FR-40 codes failure text, NFR-10 marked for its fade'
   - '2026-11-23: owner decision on copy feedback: the codes button text changes for 3 s and the line
     and its fade are gone (FR-30, NFR-10)'
+  - '2026-11-30: FR-30 wording: the codes button keeps one size in both states, the width of its
+    longer text, so it is wider at rest than on 2026-11-18'
 ---
 
 # PRD: two-factor authentication for the user module
@@ -104,7 +106,7 @@ challenge page as drawn, auto-submit), 2026-11-05 (owner decisions: the settings
 split, the shell from 768 px), 2026-11-10 (the 2026-11-04 decisions marked where they apply),
 2026-11-12, 2026-11-13, 2026-11-16 and 2026-11-17 (gate findings and supersession marks),
 2026-11-18 (owner decision: the codes copy feedback),
-2026-11-23 (owner decision: the codes button text)
+2026-11-23 (owner decision: the codes button text), 2026-11-30 (FR-30 wording)
 **Feature:** `two-factor-authentication`
 
 > **Owner decisions of 2026-11-05 (from the owner's hand test of #377).** Both land in #377, not in
@@ -1046,8 +1048,10 @@ known status is on. Focus moves to the `h3`.
 > down instead of covering a code. The original text above is kept as the record of the plan.
 
 > **Amended 2026-11-23 (owner decision, copy feedback).** The line "Коди скопійовано" is gone: the
-> button's own text reads "Коди скопійовано" for 3 s instead, at the same size and colours, with no
-> fade. The status announcement, the failure line and its slot stay as amended on 2026-11-18.
+> button's own text reads "Коди скопійовано" for 3 s instead, with no fade and the same colours. The
+> button keeps one size in both states, the width of the longer of its two texts, so at rest it is
+> wider than the 2026-11-18 button (wording clarified 2026-11-30). The status announcement, the
+> failure line and its slot stay as amended on 2026-11-18.
 
 - Given a resolved confirm with eight codes, when it settles, then the list shows eight items in
   response order and focus is on the `h3`.
