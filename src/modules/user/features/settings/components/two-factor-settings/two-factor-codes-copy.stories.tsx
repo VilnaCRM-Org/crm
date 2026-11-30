@@ -51,7 +51,8 @@ const copyResultStory = (decorator: Decorator, region: string, story: string): S
     const copy = canvasElement.querySelector<HTMLButtonElement>('button');
     if (copy !== null) await userEvent.click(copy);
     const status = canvasElement.querySelector<HTMLElement>('[role="status"]');
-    if (status !== null) await waitForText(status, region);
+    if (status === null) throw new Error('The copy button renders no status region');
+    await waitForText(status, region);
   },
   parameters: { docs: { description: { story } } },
 });
