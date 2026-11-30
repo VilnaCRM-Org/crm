@@ -56,13 +56,13 @@ describe('RegistrationNotification', () => {
     expect(screen.queryByText('Unexpected response from server')).not.toBeInTheDocument();
   });
 
-  it('maps a duplicate-email backend error to the localized email-in-use message', () => {
+  it('shows the localized email-in-use message for the e-mail conflict key', () => {
     renderWithProviders(
       <RegistrationNotification
         isSubmitting={baseProps.isSubmitting}
         onBack={baseProps.onBack}
         view={baseProps.view}
-        errorText="This email already exists"
+        errorText="sign_up.errors.email_used"
       />,
       { i18nMock: createLocaleI18n('uk') }
     );

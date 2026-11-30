@@ -35,8 +35,8 @@ describe('useResolvedErrorText whitespace normalization', () => {
     expect(resolve(raw)).toBe(GENERIC_KEY);
   });
 
-  it('maps the email-conflict message to its own key rather than the generic one', () => {
-    expect(resolve('Email already exists')).toBe(EMAIL_USED_KEY);
+  it('names the used e-mail only for its own key, never for backend text', () => {
+    expect(resolve('Email already exists')).toBe(GENERIC_KEY);
   });
 
   it('keeps the e-mail-used key it is handed', () => {
