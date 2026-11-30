@@ -1,7 +1,8 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { type BaselineReport, mergeBaseline } from './mutation-baseline';
+import { type BaselineReport, isBaselineReport, mergeBaseline } from './mutation-baseline';
+import { restoredBaseline } from './restored-baseline';
 
 const SHARD_FILE = /^mutation-shard-\d+\.json$/;
 
@@ -9,19 +10,11 @@ const SHARD_FILE = /^mutation-shard-\d+\.json$/;
 const REPORTS_DIR = resolve(process.cwd(), 'reports', 'mutation');
 const BASELINE = resolve(process.cwd(), 'reports', 'mutation-baseline.json');
 
-function readJson(file: string): BaselineReport {
-  return JSON.parse(readFileSync(file, 'utf8')) as BaselineReport;
-}
-
-/** The baseline the cache restored, or none. A corrupt one is not reused: the shards run cold. */
-function previousBaseline(): BaselineReport | undefined {
-  if (!existsSync(BASELINE)) return undefined;
-  try {
-    return readJson(BASELINE);
-  } catch (error) {
-    console.warn(`Ignoring the restored baseline, which is not valid JSON: ${String(error)}`);
-    return undefined;
-  }
+/** A shard report this run produced; one that is not a Stryker report fails the job. */
+function readShardReport(file: string): BaselineReport {
+  const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
+  if (!isBaselineReport(parsed)) throw new Error(`${file} is not shaped like a Stryker report.`);
+  return parsed;
 }
 
 function shardReports(): BaselineReport[] {
@@ -29,10 +22,10 @@ function shardReports(): BaselineReport[] {
   return names
     .filter((name) => SHARD_FILE.test(name))
     .sort((a, b) => a.localeCompare(b, 'en'))
-    .map((name) => readJson(join(REPORTS_DIR, name)));
+    .map((name) => readShardReport(join(REPORTS_DIR, name)));
 }
 
-const previous = previousBaseline();
+const previous = restoredBaseline(BASELINE);
 const reports = shardReports();
 const { report, summary } = mergeBaseline(reports, previous, (file) =>
   existsSync(resolve(process.cwd(), file))

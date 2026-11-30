@@ -1,13 +1,19 @@
 /**
  * @jest-environment @stryker-mutator/jest-runner/jest-env/node
  */
+import { mkdtempSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import path from 'path';
+
 import {
   type BaselineMutant,
   type BaselineReport,
   type BaselineTest,
+  isBaselineReport,
   mergeBaseline,
   sliceBaseline,
 } from '../../scripts/ci/mutation-baseline';
+import { restoredBaseline } from '../../scripts/ci/restored-baseline';
 
 function test(id: string, name: string, line = 1, column = 2): BaselineTest {
   return { id, name, location: { start: { line, column } } };
@@ -305,5 +311,62 @@ describe('sliceBaseline', () => {
 
   it('writes an empty slice for a shard the baseline knows nothing about', () => {
     expect(sliceBaseline(baseline, ['src/new.ts'])).toMatchObject({ files: {}, testFiles: {} });
+  });
+});
+
+describe('isBaselineReport', () => {
+  it('accepts a report whose files hold mutant arrays, with or without test files', () => {
+    expect(isBaselineReport(shardA)).toBe(true);
+    expect(isBaselineReport({ files: { 'src/a.ts': { mutants: [] } } })).toBe(true);
+  });
+
+  it.each([
+    ['null', null],
+    ['an array', []],
+    ['an object without files', {}],
+    ['files that is an array', { files: [] }],
+    ['a file without mutants', { files: { 'src/a.ts': {} } }],
+    ['a mutant that is not an object', { files: { 'src/a.ts': { mutants: [1] } } }],
+    ['test files that is not an object', { files: {}, testFiles: [] }],
+    ['a test file without tests', { files: {}, testFiles: { 't.test.ts': { source: '' } } }],
+    ['a test that is not an object', { files: {}, testFiles: { 't.test.ts': { tests: ['x'] } } }],
+  ])('rejects %s', (_label, value) => {
+    expect(isBaselineReport(value)).toBe(false);
+  });
+});
+
+describe('restoredBaseline', () => {
+  const restored = (content: string): string => {
+    const file = path.join(mkdtempSync(path.join(tmpdir(), 'baseline-')), 'mutation-baseline.json');
+    writeFileSync(file, content);
+    return file;
+  };
+
+  it('reads a restored report', () => {
+    expect(restoredBaseline(restored(JSON.stringify(shardA)))).toEqual(shardA);
+  });
+
+  it('treats a missing file as no baseline', () => {
+    expect(restoredBaseline(path.join(tmpdir(), 'no-such-dir', 'baseline.json'))).toBeUndefined();
+  });
+
+  it('treats invalid JSON as a cache miss and says so', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    expect(restoredBaseline(restored('{ not json'))).toBeUndefined();
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringMatching(/^Ignoring the restored baseline, which is not valid JSON: /)
+    );
+    warn.mockRestore();
+  });
+
+  it('treats JSON that is not a Stryker report as a cache miss and says so', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    expect(restoredBaseline(restored('null'))).toBeUndefined();
+    expect(warn).toHaveBeenCalledWith(
+      'Ignoring the restored baseline, which is not shaped like a Stryker report.'
+    );
+    warn.mockRestore();
   });
 });

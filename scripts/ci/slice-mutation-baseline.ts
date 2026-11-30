@@ -1,7 +1,8 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { type BaselineReport, sliceBaseline } from './mutation-baseline';
+import { sliceBaseline } from './mutation-baseline';
+import { restoredBaseline } from './restored-baseline';
 import { shardMutateFiles } from './mutation-scope.mjs';
 
 /** Fixed path; never taken from argv so it stays path-injection safe. */
@@ -19,18 +20,7 @@ const total = shardSetting('MUTATION_SHARD_TOTAL');
 const index = shardSetting('MUTATION_SHARD_INDEX');
 const incrementalFile = resolve(process.cwd(), 'reports', `stryker-incremental-${index}.json`);
 
-/** The baseline the cache restored, or none. A corrupt one is not reused: the shard runs cold. */
-function restoredBaseline(): BaselineReport | undefined {
-  if (!existsSync(BASELINE)) return undefined;
-  try {
-    return JSON.parse(readFileSync(BASELINE, 'utf8')) as BaselineReport;
-  } catch (error) {
-    console.warn(`Ignoring the restored baseline, which is not valid JSON: ${String(error)}`);
-    return undefined;
-  }
-}
-
-const baseline = restoredBaseline();
+const baseline = restoredBaseline(BASELINE);
 if (baseline !== undefined) {
   const files: readonly string[] = (await shardMutateFiles(total, index)) ?? [];
   const slice = sliceBaseline(baseline, files);
@@ -40,5 +30,6 @@ if (baseline !== undefined) {
       `have reusable results in the baseline.`
   );
 } else {
+  rmSync(incrementalFile, { force: true });
   console.log(`Shard ${index} of ${total}: no incremental baseline was restored; it runs cold.`);
 }

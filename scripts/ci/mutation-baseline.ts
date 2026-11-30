@@ -136,3 +136,26 @@ export function sliceBaseline(baseline: BaselineReport, files: readonly string[]
   }
   return { ...baseline, files: sliced, testFiles };
 }
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isFileEntry(value: unknown): boolean {
+  return isRecord(value) && Array.isArray(value.mutants) && value.mutants.every(isRecord);
+}
+
+function isTestFileEntry(value: unknown): boolean {
+  return isRecord(value) && Array.isArray(value.tests) && value.tests.every(isRecord);
+}
+
+/**
+ * Whether parsed JSON has the shape the merge and the slice read: `files` mapping to entries with a
+ * `mutants` array, and `testFiles`, when present, mapping to entries with a `tests` array.
+ */
+export function isBaselineReport(value: unknown): value is BaselineReport {
+  if (!isRecord(value) || !isRecord(value.files)) return false;
+  if (!Object.values(value.files).every(isFileEntry)) return false;
+  if (value.testFiles === undefined) return true;
+  return isRecord(value.testFiles) && Object.values(value.testFiles).every(isTestFileEntry);
+}
