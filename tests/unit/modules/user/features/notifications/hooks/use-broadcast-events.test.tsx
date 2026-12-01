@@ -24,7 +24,10 @@ const setup = (
   return { repository, report, view: renderHook(() => useBroadcastEvents(report), { wrapper }) };
 };
 
-const send = (): void => FakeEventSource.last().send(JSON.stringify(buildBroadcastEvent()));
+const send = (): void => {
+  FakeEventSource.last().open();
+  FakeEventSource.last().emit('crm.broadcast', JSON.stringify(buildBroadcastEvent()));
+};
 
 describe('useBroadcastEvents', () => {
   beforeEach(() => {
@@ -65,7 +68,7 @@ describe('useBroadcastEvents', () => {
 
     await waitFor(() => expect(second).toHaveBeenCalledTimes(1));
     expect(first).not.toHaveBeenCalled();
-    expect(FakeEventSource.opened.map(({ readyState }) => readyState)).toEqual([2, 1]);
+    expect(FakeEventSource.opened.map(({ closes }) => closes)).toEqual([1, 0]);
   });
 
   it('keeps one stream across renders and closes it on unmount', () => {

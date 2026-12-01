@@ -11,6 +11,9 @@ import { clearConfigBlock, writeConfigBlock } from '@tests/utils/config-block';
 const frame = (overrides: Parameters<typeof buildBroadcastEvent>[0] = {}): string =>
   JSON.stringify(buildBroadcastEvent(overrides));
 
+const emit = (source: FakeEventSource, text: string, id?: string): void =>
+  source.emit('crm.broadcast', text, id);
+
 describe('broadcast events into the notification history', () => {
   beforeEach(() => {
     FakeEventSource.opened = [];
@@ -35,14 +38,15 @@ describe('broadcast events into the notification history', () => {
     const report = jest.fn();
     const before = await inMemoryNotificationRepository.countUnread();
     const { result, unmount } = renderHook(() => useBroadcastEvents(report));
+    FakeEventSource.last().open();
 
-    act(() => FakeEventSource.last().send(frame()));
+    act(() => emit(FakeEventSource.last(), frame()));
     await waitFor(() => expect(result.current).toBe(1));
     expect(await inMemoryNotificationRepository.countUnread()).toBe(before + 1);
 
     const failure = new Error('record failed');
     jest.spyOn(inMemoryNotificationRepository, 'record').mockRejectedValue(failure);
-    act(() => FakeEventSource.last().send(frame()));
+    act(() => emit(FakeEventSource.last(), frame()));
     await waitFor(() =>
       expect(report).toHaveBeenCalledWith('app-shell:notifications-record', failure)
     );
@@ -55,13 +59,14 @@ describe('broadcast events into the notification history', () => {
     const record = jest.spyOn(inMemoryNotificationRepository, 'record');
     const { result, unmount } = renderHook(() => useBroadcastEvents(jest.fn()));
     const values = { window: '02:00' };
+    FakeEventSource.last().open();
 
     act(() =>
-      FakeEventSource.last().send(frame({ data: { code: 'maintenance_planned', values } }))
+      emit(FakeEventSource.last(), frame({ data: { code: 'maintenance_planned', values } }))
     );
     [[7], null, 'Google', { window: 2 }].forEach((dropped) =>
       act(() =>
-        FakeEventSource.last().send(frame({ data: { code: 'new_version', values: dropped } }))
+        emit(FakeEventSource.last(), frame({ data: { code: 'new_version', values: dropped } }))
       )
     );
     await waitFor(() => expect(result.current).toBe(5));
@@ -82,7 +87,7 @@ describe('broadcast events into the notification history', () => {
     const base = 'https://events.example';
     const stop = new Client({ base, parser: new Parser(), receive }).open();
     const source = FakeEventSource.last();
-    source.onopen?.();
+    source.open();
 
     const repeated = frame();
     const foreign = JSON.stringify({ ...buildBroadcastEvent(), type: 'other' });
@@ -95,12 +100,12 @@ describe('broadcast events into the notification history', () => {
       frame({ id: '' }),
       frame({ data: null }),
       noSuchDay,
-    ].forEach((text, index) => source.send(text, String(index)));
-    source.send(foreign, '');
-    Array.from({ length: 500 }, () => frame()).forEach((text) => source.send(text, '900'));
+    ].forEach((text, index) => emit(source, text, String(index)));
+    emit(source, foreign, '');
+    Array.from({ length: 500 }, () => frame()).forEach((text) => emit(source, text, '900'));
     expect(receive).toHaveBeenCalledTimes(501);
 
-    source.fail(0);
+    source.fail(FakeEventSource.CONNECTING);
     source.fail(FakeEventSource.CLOSED);
     jest.advanceTimersByTime(500);
     expect(FakeEventSource.last().url).toContain('lastEventId=900');

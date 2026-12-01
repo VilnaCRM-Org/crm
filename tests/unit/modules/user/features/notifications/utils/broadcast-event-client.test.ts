@@ -15,6 +15,9 @@ const open = (
   return { receive, stop: client.open(), source: () => FakeEventSource.last() };
 };
 
+const emit = (text: string, id?: string): void =>
+  FakeEventSource.last().emit('crm.broadcast', text, id);
+
 const frame = (overrides: Parameters<typeof buildBroadcastEvent>[0] = {}): string =>
   JSON.stringify(buildBroadcastEvent(overrides));
 
@@ -67,7 +70,8 @@ describe('BroadcastEventClient', () => {
   it('reopens without a cursor while the service sends no id', () => {
     const { source } = open();
 
-    source().send(frame(), '');
+    source().open();
+    emit(frame(), '');
     source().fail(FakeEventSource.CLOSED);
     jest.advanceTimersByTime(30_000);
 
@@ -77,8 +81,9 @@ describe('BroadcastEventClient', () => {
   it('hands over a valid event and ignores an invalid one', () => {
     const { receive, source } = open();
 
-    source().send(frame({ data: { code: 'maintenance_planned' } }));
-    source().send('garbage');
+    source().open();
+    emit(frame({ data: { code: 'maintenance_planned' } }));
+    emit('garbage');
 
     expect(receive).toHaveBeenCalledTimes(1);
     expect(receive).toHaveBeenCalledWith({
@@ -92,9 +97,10 @@ describe('BroadcastEventClient', () => {
     const { receive, source } = open();
     const repeated = frame();
 
-    source().send(repeated, '4');
-    source().send(repeated, '5');
-    source().send(frame(), '6');
+    source().open();
+    emit(repeated, '4');
+    emit(repeated, '5');
+    emit(frame(), '6');
 
     expect(receive).toHaveBeenCalledTimes(2);
   });
@@ -102,13 +108,14 @@ describe('BroadcastEventClient', () => {
   it('remembers the newest 500 ids and forgets the oldest beyond them', () => {
     const { receive, source } = open();
     const first = frame({ id: 'first' });
-    source().send(first);
-    for (let index = 0; index < 499; index += 1) source().send(frame({ id: `id-${index}` }));
-    source().send(first);
+    source().open();
+    emit(first);
+    for (let index = 0; index < 499; index += 1) emit(frame({ id: `id-${index}` }));
+    emit(first);
     expect(receive).toHaveBeenCalledTimes(500);
 
-    source().send(frame({ id: 'one-more' }));
-    source().send(first);
+    emit(frame({ id: 'one-more' }));
+    emit(first);
 
     expect(receive).toHaveBeenCalledTimes(502);
   });
@@ -116,7 +123,7 @@ describe('BroadcastEventClient', () => {
   it('leaves reconnecting to the browser while the stream is not closed', () => {
     const { source } = open();
 
-    source().fail(0);
+    source().fail(FakeEventSource.CONNECTING);
     jest.advanceTimersByTime(60_000);
 
     expect(FakeEventSource.opened).toHaveLength(1);
@@ -124,8 +131,9 @@ describe('BroadcastEventClient', () => {
 
   it('opens a closed stream again after the last id it saw, invalid frames included', () => {
     const { source } = open();
-    source().send(frame(), '41');
-    source().send('garbage', '42');
+    source().open();
+    emit(frame(), '41');
+    emit('garbage', '42');
 
     source().fail(FakeEventSource.CLOSED);
     jest.advanceTimersByTime(499);
@@ -148,7 +156,7 @@ describe('BroadcastEventClient', () => {
       expect(FakeEventSource.opened).toHaveLength(index + 2);
     });
 
-    source().onopen?.();
+    source().open();
     source().fail(FakeEventSource.CLOSED);
     jest.advanceTimersByTime(500);
 

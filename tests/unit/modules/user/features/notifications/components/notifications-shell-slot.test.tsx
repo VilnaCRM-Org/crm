@@ -142,8 +142,10 @@ describe('NotificationsShellSlot', () => {
   });
 
   describe('with a notification events service', () => {
-    const broadcast = (): void =>
-      FakeEventSource.last().send(JSON.stringify(buildBroadcastEvent()));
+    const broadcast = (): void => {
+      FakeEventSource.last().open();
+      FakeEventSource.last().emit('crm.broadcast', JSON.stringify(buildBroadcastEvent()));
+    };
 
     beforeEach(() => {
       FakeEventSource.opened = [];
