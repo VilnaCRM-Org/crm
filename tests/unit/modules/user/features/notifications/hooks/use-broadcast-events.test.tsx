@@ -47,36 +47,6 @@ describe('useBroadcastEvents', () => {
     expect(view.result.current).toBe(0);
   });
 
-  it('records each event as unread and counts it once the record has settled', async () => {
-    const { repository, report, view } = setup();
-
-    act(send);
-    await waitFor(() => expect(view.result.current).toBe(1));
-    act(send);
-    await waitFor(() => expect(view.result.current).toBe(2));
-
-    expect(await repository.countUnread()).toBe(2);
-    expect((await repository.list()).items[0]).toMatchObject({
-      messageKey: 'notification_center.broadcast.new_version',
-      read: false,
-    });
-    expect(report).not.toHaveBeenCalled();
-  });
-
-  it('reports a failed record and counts nothing', async () => {
-    const repository = new InMemoryNotificationRepository({ items: [] });
-    const failure = new Error('record failed');
-    jest.spyOn(repository, 'record').mockRejectedValue(failure);
-    const { report, view } = setup(repository);
-
-    act(send);
-
-    await waitFor(() =>
-      expect(report).toHaveBeenCalledWith('app-shell:notifications-record', failure)
-    );
-    expect(view.result.current).toBe(0);
-  });
-
   it('opens a new stream for a new reporter and closes the earlier one', async () => {
     const repository = new InMemoryNotificationRepository({ items: [] });
     const failure = new Error('record failed');

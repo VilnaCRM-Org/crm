@@ -12,6 +12,11 @@ export interface BroadcastEventReader {
 
 export type BroadcastEventReceiver = (draft: NotificationRecordDraft) => void;
 
+export interface BroadcastRecorder {
+  readonly received: number;
+  readonly receive: BroadcastEventReceiver;
+}
+
 export type BroadcastEventStop = () => void;
 
 export interface BroadcastEventClientOptions {
