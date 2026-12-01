@@ -32,10 +32,11 @@ export default class SocialLinkProvider {
   }
 
   public start(id: SocialLinkProviderId, signal: AbortSignal): Promise<SocialLinkStartOutcome> {
-    const { rest, starts } = this.deps;
+    const { rest, starts, session } = this.deps;
+    const token = session.currentToken();
     return this.settle(
       async () => starts.toStart(await rest.start(id, signal)),
-      (caught) => this.startFailure(caught, signal),
+      (caught) => this.startFailure(caught, signal, token),
       'start'
     );
   }
@@ -67,10 +68,14 @@ export default class SocialLinkProvider {
     }
   }
 
-  private startFailure(caught: unknown, signal: AbortSignal): SocialLinkFailureOutcome {
+  private startFailure(
+    caught: unknown,
+    signal: AbortSignal,
+    token: string | null
+  ): SocialLinkFailureOutcome {
     const { session, starts } = this.deps;
     if (!starts.endsSession(caught)) return starts.toFailure(caught, signal);
-    session.endSession();
+    session.endSessionFor(token);
     return ABORTED;
   }
 

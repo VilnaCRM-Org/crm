@@ -18,28 +18,29 @@ import type UnseenFailureReporter from '@/services/observability/unseen-failure-
 
 const { signal } = new AbortController();
 const authorizationUrl = 'https://provider.example/authorize';
+const startToken = 'token-at-start';
 
 const build = (): {
   provider: SocialLinkProvider;
   repository: Record<'list' | 'unlink', jest.Mock>;
   rest: Record<'start', jest.Mock>;
   report: jest.Mock;
-  endSession: jest.Mock;
+  endSessionFor: jest.Mock;
 } => {
   const repository = { list: jest.fn(), unlink: jest.fn() };
   const rest = { start: jest.fn() };
   const report = jest.fn();
-  const endSession = jest.fn();
+  const endSessionFor = jest.fn();
   const errors = new UserServiceErrorTransformer(new FieldViolationParser());
   const provider = new SocialLinkProvider({
     repository: repository as unknown as GraphQLSocialLinkRepository,
     rest: rest as unknown as RestSocialLinkRepository,
     transformer: new GraphQLSocialLinkTransformer(errors),
     starts: new SocialLinkStartTransformer(errors),
-    session: { endSession },
+    session: { currentToken: (): string => startToken, endSessionFor },
     unseenFailures: { report } as unknown as UnseenFailureReporter,
   });
-  return { provider, repository, rest, report, endSession };
+  return { provider, repository, rest, report, endSessionFor };
 };
 
 const unavailable = { kind: 'failed', reason: 'unavailable' };
@@ -178,7 +179,7 @@ describe('SocialLinkProvider', () => {
   });
 
   it('ends the session and shows nothing when the link start is refused with a 401', async () => {
-    const { provider, rest, report, endSession } = build();
+    const { provider, rest, report, endSessionFor } = build();
     rest.start.mockRejectedValue(
       new HttpError({
         status: 401,
@@ -188,12 +189,13 @@ describe('SocialLinkProvider', () => {
     );
 
     await expect(provider.start('google', signal)).resolves.toEqual({ kind: 'aborted' });
-    expect(endSession).toHaveBeenCalledTimes(1);
+    expect(endSessionFor).toHaveBeenCalledTimes(1);
+    expect(endSessionFor).toHaveBeenCalledWith(startToken);
     expect(report).not.toHaveBeenCalled();
   });
 
   it('keeps the session when a refusal is not an ended session', async () => {
-    const { provider, rest, endSession } = build();
+    const { provider, rest, endSessionFor } = build();
     rest.start.mockRejectedValue(
       new HttpError({
         status: 401,
@@ -206,7 +208,7 @@ describe('SocialLinkProvider', () => {
       kind: 'failed',
       reason: 'two_factor',
     });
-    expect(endSession).not.toHaveBeenCalled();
+    expect(endSessionFor).not.toHaveBeenCalled();
   });
 
   it('reports nothing for an empty start, which still fails generically', async () => {

@@ -3,7 +3,8 @@ export interface SocialLinkSessionState {
 }
 
 export interface SocialLinkSessionEnder {
-  endSession(): void;
+  currentToken(): string | null;
+  endSessionFor(token: string | null): void;
 }
 
 export interface SocialLinkSession {

@@ -116,10 +116,12 @@ describe('SessionLinkFactory', () => {
     expect(headers[0]).toBeUndefined();
   });
 
-  it('ends the session on demand, in the order logout() uses', () => {
-    const { factory, clearUser, signOut, setState, signedOut } = harness({ token: buildToken() });
+  it('ends the session for the token it still holds, in the order logout() uses', () => {
+    const token = buildToken();
+    const { factory, clearUser, signOut, setState, signedOut } = harness({ token });
 
-    factory.endSession();
+    expect(factory.currentToken()).toBe(token);
+    factory.endSessionFor(token);
 
     expect(setState).toHaveBeenCalledWith(signedOut);
     expect(clearUser.mock.invocationCallOrder[0]).toBeLessThan(
@@ -128,6 +130,28 @@ describe('SessionLinkFactory', () => {
     expect(signOut.mock.invocationCallOrder[0]).toBeLessThan(
       setState.mock.invocationCallOrder[0] as number
     );
+  });
+
+  it.each([
+    ['a token that has since been replaced', (): string => buildToken()],
+    ['no token', (): null => null],
+  ])('keeps the session when asked to end it for %s', (_case, tokenOf) => {
+    const { factory, clearUser, signOut, setState } = harness({ token: buildToken() });
+
+    factory.endSessionFor(tokenOf());
+
+    expect(clearUser).not.toHaveBeenCalled();
+    expect(signOut).not.toHaveBeenCalled();
+    expect(setState).not.toHaveBeenCalled();
+  });
+
+  it('keeps the session when no session is held', () => {
+    const { factory, setState } = harness({ token: null });
+
+    expect(factory.currentToken()).toBeNull();
+    factory.endSessionFor(null);
+
+    expect(setState).not.toHaveBeenCalled();
   });
 
   it('ends the session like logout() on a transport 401 and passes the error on', async () => {

@@ -48,7 +48,7 @@ describe('user settings registrar', () => {
   it('bundles the social link collaborators into one provider dependency', () => {
     const child = container.createChildContainer();
     const unseenFailures = { report: jest.fn() };
-    const session = { endSession: jest.fn() };
+    const session = { currentToken: jest.fn(), endSessionFor: jest.fn() };
     userSettingsRegistrar.register(child);
     child.register(AUTH_TOKENS.ApolloClient, { useValue: {} });
     child.register(AUTH_TOKENS.UserServiceErrorTransformer, { useValue: {} });

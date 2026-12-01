@@ -235,6 +235,24 @@ describe('SocialLinkProvider over the container clients (integration)', () => {
       expect(started).toHaveLength(1);
     });
 
+    it('ends the session and shows nothing for a 401 to the session that started', async () => {
+      answerStart(() => problem(401, { detail: 'Authentication required.' }));
+
+      await expect(start()).resolves.toEqual({ kind: 'aborted' });
+      expect(useAuthStore.getState().token).toBeNull();
+    });
+
+    it('keeps a newer session when a 401 arrives for the token it replaced', async () => {
+      const newer = buildToken();
+      answerStart(() => {
+        useAuthStore.setState({ ...CLEARED_AUTH_STATE, token: newer });
+        return problem(401, { detail: 'Authentication required.' });
+      });
+
+      await expect(start()).resolves.toEqual({ kind: 'aborted' });
+      expect(useAuthStore.getState().token).toBe(newer);
+    });
+
     it('sends no Authorization header once the session has no token', async () => {
       useAuthStore.setState(CLEARED_AUTH_STATE);
       const started = answerStart(() => HttpResponse.json({ authorization_url: authorizationUrl }));

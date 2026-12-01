@@ -339,8 +339,9 @@ Figma section `6242:41691` is the source of truth; the frames are 1440 (`313:102
   `TWO_FACTOR_CODE_INVALID`; any other `FORBIDDEN`, such as `Access Denied.`, is generic); each
   shows a notice (`reauthenticate`, `two_factor`) and nothing prompts for a code yet.
   A link start refused with a 401 other than the wrong-code answer ends the session through
-  `SessionLinkFactory.endSession()`, the same steps the GraphQL link takes on a 401, and shows
-  nothing. An unlink answered
+  `SessionLinkFactory.endSessionFor(token)`, the same steps the GraphQL link takes on a 401, and
+  shows nothing. Like the GraphQL link, it ends the session only while the store still holds the
+  token the start was sent with, so a late 401 never signs out a newer session. An unlink answered
   `SOCIAL_IDENTITY_NOT_FOUND` is already done, so the tile shows unlinked. An attempt ends on its
   answer, on the next click, when the card goes away, or 600 s after the popup leaves for the
   provider. That is how long user-service keeps the flow (`OAUTH_STATE_TTL_SECONDS`, the
