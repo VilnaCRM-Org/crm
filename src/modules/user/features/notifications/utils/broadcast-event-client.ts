@@ -16,6 +16,8 @@ export default class BroadcastEventClient {
 
   private attempt = 0;
 
+  private opened = false;
+
   private cursor = '';
 
   constructor(private readonly options: BroadcastEventClientOptions) {}
@@ -33,6 +35,7 @@ export default class BroadcastEventClient {
     this.source = source;
     source.onopen = (): void => {
       this.attempt = 0;
+      this.opened = true;
     };
     source.onerror = (): void => this.recover(source);
     source.addEventListener('complete', () => source.close());
@@ -63,7 +66,10 @@ export default class BroadcastEventClient {
   }
 
   private recover(source: EventSource): void {
-    if (source.readyState !== window.EventSource.CLOSED) return;
+    const browserRetries = this.opened && source.readyState !== window.EventSource.CLOSED;
+    this.opened = false;
+    if (browserRetries) return;
+    source.close();
     const ceiling = Math.min(MAX_DELAY_MS, FIRST_DELAY_MS * 2 ** this.attempt);
     this.attempt += 1;
     this.timer = window.setTimeout(() => this.connect(), ceiling * (0.5 + Math.random() / 2));

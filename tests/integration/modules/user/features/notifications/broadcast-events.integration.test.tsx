@@ -143,6 +143,32 @@ describe('broadcast events into the notification history', () => {
     });
   });
 
+  it('takes over a failed browser reconnect and keeps the cursor across take-overs', async () => {
+    jest.useFakeTimers();
+    jest.spyOn(Math, 'random').mockReturnValue(0);
+    const position = buildBroadcastPosition();
+    const { view } = mount();
+    deliver(resultOf(), position);
+    await waitFor(() => expect(view.result.current).toBe(1));
+
+    act(() => FakeEventSource.last().fail(FakeEventSource.CONNECTING));
+    act(() => FakeEventSource.last().open());
+    act(() => FakeEventSource.last().fail(FakeEventSource.CONNECTING));
+    act(() => jest.advanceTimersByTime(60_000));
+    expect(FakeEventSource.opened).toHaveLength(1);
+    act(() => FakeEventSource.last().fail(FakeEventSource.CONNECTING));
+    act(() => jest.advanceTimersByTime(500));
+    expect(FakeEventSource.opened).toHaveLength(2);
+    expect(variablesOf(FakeEventSource.last()).lastEventId).toBe(position);
+    act(() => FakeEventSource.last().fail(FakeEventSource.CLOSED));
+    act(() => jest.advanceTimersByTime(999));
+    expect(FakeEventSource.opened).toHaveLength(2);
+    act(() => jest.advanceTimersByTime(1));
+
+    expect(FakeEventSource.opened).toHaveLength(3);
+    expect(variablesOf(FakeEventSource.last()).lastEventId).toBe(position);
+  });
+
   it.each([
     ['no id', '', undefined],
     ['the maximum', MAXIMUM_CURSOR, MAXIMUM_CURSOR],

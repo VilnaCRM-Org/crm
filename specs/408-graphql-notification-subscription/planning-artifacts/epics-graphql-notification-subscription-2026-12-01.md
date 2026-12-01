@@ -970,6 +970,11 @@ NFR-15; AD-2, AD-3; architecture §3.4, §4.6.
 **Tests:** U-CLI-30, U-CLI-31, U-CLI-33, U-CLI-24 (extended), I-4. Every test Story 1.5 added
 stays unchanged and green.
 
+**Code facts (2026-12-01+):** `recover` now calls `source.close()` on a source that is already
+`CLOSED` after a 503, and the fake counts every `close()`. U-CLI-29 therefore asserts that stop
+leaves the first source's `closes` as it was and closes the last source once, not the literal
+`[0, 1]` that Story 1.5 first wrote.
+
 **Gates:** coverage 100 % in both roots (I-4 reaches both outcomes of both conditions in
 `recover`), mutation (architecture §7.5: `opened = false` field to `true` by U-CLI-31;
 `opened = true` in `onopen` to `false` by U-CLI-16; `opened = false` in `recover` to `true` by

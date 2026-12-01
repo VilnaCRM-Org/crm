@@ -511,9 +511,88 @@ describe('BroadcastEventClient', () => {
     const { stop, source } = start();
     source().fail(FakeEventSource.CLOSED);
     advance(500);
+    const [first, last] = [FakeEventSource.opened[0], FakeEventSource.last()];
+    const firstCloses = first?.closes;
 
     stop();
 
-    expect(FakeEventSource.opened.map(({ closes }) => closes)).toEqual([0, 1]);
+    expect(FakeEventSource.opened).toHaveLength(2);
+    expect(first?.closes).toBe(firstCloses);
+    expect(last.closes).toBe(1);
+    expect(last.readyState).toBe(FakeEventSource.CLOSED);
+  });
+
+  it('takes over a failed browser reconnect, closing the source and keeping the cursor', () => {
+    const { source } = start();
+    source().open();
+    const position = buildBroadcastPosition();
+    arriveAt(source(), buildBroadcastEvent(), position);
+    source().fail(FakeEventSource.CONNECTING);
+    expect(source().closes).toBe(0);
+    expect(jest.getTimerCount()).toBe(0);
+
+    source().fail(FakeEventSource.CONNECTING);
+
+    expect(source().closes).toBe(1);
+    expect(source().readyState).toBe(FakeEventSource.CLOSED);
+    expect(jest.getTimerCount()).toBe(1);
+    advance(499);
+    expect(FakeEventSource.opened).toHaveLength(1);
+    advance(1);
+    expect(FakeEventSource.opened).toHaveLength(2);
+    expect(variablesOf(source())).toEqual({ types: ['crm.broadcast'], lastEventId: position });
+  });
+
+  it('takes over a first request that cannot connect, with growing delays and no cursor', () => {
+    const { source } = start();
+
+    source().fail(FakeEventSource.CONNECTING);
+    expect(source().closes).toBe(1);
+    advance(499);
+    expect(FakeEventSource.opened).toHaveLength(1);
+    advance(1);
+    expect(FakeEventSource.opened).toHaveLength(2);
+    expect(variablesOf(source())).toEqual({ types: ['crm.broadcast'] });
+
+    source().fail(FakeEventSource.CONNECTING);
+    expect(source().closes).toBe(1);
+    advance(999);
+    expect(FakeEventSource.opened).toHaveLength(2);
+    advance(1);
+
+    expect(FakeEventSource.opened).toHaveLength(3);
+  });
+
+  it('leaves a cut to the browser again once a taken-over source has opened', () => {
+    const { source } = start();
+    source().open();
+    source().fail(FakeEventSource.CONNECTING);
+    source().fail(FakeEventSource.CONNECTING);
+    advance(500);
+    expect(FakeEventSource.opened).toHaveLength(2);
+
+    source().open();
+    source().fail(FakeEventSource.CONNECTING);
+    advance(60_000);
+
+    expect(source().closes).toBe(0);
+    expect(jest.getTimerCount()).toBe(0);
+    expect(FakeEventSource.opened).toHaveLength(2);
+    source().fail(FakeEventSource.CLOSED);
+    advance(499);
+    expect(FakeEventSource.opened).toHaveLength(2);
+    advance(1);
+    expect(FakeEventSource.opened).toHaveLength(3);
+  });
+
+  it('reports nothing for a take-over', () => {
+    const { refuse, source } = start();
+    source().open();
+
+    source().fail(FakeEventSource.CONNECTING);
+    source().fail(FakeEventSource.CONNECTING);
+    advance(500);
+
+    expect(refuse).not.toHaveBeenCalled();
   });
 });
