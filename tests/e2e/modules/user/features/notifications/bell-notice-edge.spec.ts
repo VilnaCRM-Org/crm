@@ -15,6 +15,7 @@ import {
   openLoadedSettings,
   openLoadedSettingsDirectly,
   saveEditedName,
+  submitEditedNameByKeyboard,
   text,
 } from '@tests/e2e/modules/user/features/settings/utils/settings-page';
 import { expectShellReady } from '@tests/e2e/utils/app-shell';
@@ -89,7 +90,7 @@ test.describe('Bell notice entrance (NFR-6, issue #391)', () => {
           await expectShellReady(page);
           const startedAnimations = await recordNoticeAnimations(page);
 
-          await saveEditedName(page, fullName, buildPassword());
+          await submitEditedNameByKeyboard(page, fullName, buildPassword());
           await expectSuccessOutcome(page, text.saved);
           await expect(noticeCardOf(page)).toBeVisible();
 
