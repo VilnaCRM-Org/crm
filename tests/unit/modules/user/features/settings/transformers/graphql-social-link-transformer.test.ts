@@ -164,6 +164,8 @@ describe('GraphQLSocialLinkTransformer', () => {
     ['state_expired', 'expired'],
     ['provider_unavailable', 'unavailable'],
     ['anything_else', 'generic'],
+    ['constructor', 'generic'],
+    ['__proto__', 'generic'],
     [undefined, 'generic'],
   ])('reads the refusal %s as %s', (errorCode, reason) => {
     expect(transformer.toFailure(refusal(errorCode), failureOf('unknown'))).toEqual({
