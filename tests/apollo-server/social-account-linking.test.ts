@@ -1,83 +1,77 @@
 import { ApolloServer } from '@apollo/server';
 
+import { buildClientMutationId, buildTotpCode } from '@tests/builders';
+
 import { formatError } from '../../docker/apollo-server/lib/format-error';
 import { resolvers } from '../../docker/apollo-server/lib/resolvers';
 import {
-  __socialLinkTest__,
   clearSocialLinks,
+  linkSocialIdentity,
 } from '../../docker/apollo-server/lib/social-link-resolvers';
 
 import {
   assertSingleResponse,
-  oauthEnvSandbox,
+  PASSWORD_RESET_SDL,
   PINNED_SDL_FIXTURE,
   PROFILE_SDL_FIXTURE,
-  PASSWORD_RESET_SDL,
   SOCIAL_SDL,
   type SingleBody,
 } from './mock-schema-fixtures';
 import { TWO_FACTOR_SDL_FIXTURES } from './two-factor-fixtures';
 
-const LIST = '{ linkedSocialProviders }';
+const LIST = `
+  query SocialIdentities($first: Int) {
+    socialIdentities(first: $first) {
+      edges { node { id _id provider createdAt lastUsedAt } cursor }
+      pageInfo { endCursor startCursor hasNextPage hasPreviousPage }
+      totalCount
+    }
+  }
+`;
 
-const mutation = (name: string, selection: string): string =>
-  `mutation Run($input: ${name}Input!) {
-    ${name}(input: $input) { user { ${selection} } clientMutationId }
-  }`;
+const UNLINK = `
+  mutation UnlinkSocialIdentityUser($input: unlinkSocialIdentityUserInput!) {
+    unlinkSocialIdentityUser(input: $input) { user { id success } clientMutationId }
+  }
+`;
 
-const INITIATE = mutation('initiateSocialLinkUser', 'authorizationUrl state');
-const COMPLETE = mutation('completeSocialLinkUser', 'success');
-const UNLINK = mutation('unlinkSocialProviderUser', 'success');
-const SIGN_IN = mutation('completeSocialSignInUser', 'success');
+const LINKED_AT = '2026-12-01T10:00:00+00:00';
+const LATER = '2026-12-01T10:05:00+00:00';
 
 type Result = SingleBody['singleResult'];
 
-describe('pending social account linking on the mock', () => {
+describe('social identities on the mock', () => {
   let server: ApolloServer;
-  const oauthEnv = oauthEnvSandbox();
 
-  const execute = async (query: string, input?: Record<string, string>): Promise<Result> => {
-    const response = await server.executeOperation({ query, variables: { input } });
+  const execute = async (query: string, variables: Record<string, unknown>): Promise<Result> => {
+    const response = await server.executeOperation({ query, variables });
     assertSingleResponse(response.body);
     return response.body.singleResult;
   };
 
-  const initiate = async (provider = 'google'): Promise<{ url: URL; state: string }> => {
-    const result = await execute(INITIATE, { provider });
-    const { user } = result.data?.initiateSocialLinkUser as { user: Record<string, string> };
-    return { url: new URL(user.authorizationUrl ?? ''), state: user.state ?? '' };
+  const providers = async (): Promise<unknown> => {
+    const { data } = await execute(LIST, { first: 10 });
+    const { edges } = data?.socialIdentities as { edges: { node: { provider: string } }[] };
+    return edges.map(({ node }) => node.provider);
   };
 
-  const link = async (provider = 'google', code = 'c'): Promise<Result> => {
-    const { state } = await initiate(provider);
-    return execute(COMPLETE, { provider, code, state });
-  };
-
-  const linked = async (): Promise<unknown> => (await execute(LIST)).data?.linkedSocialProviders;
-
-  const expectRefused = async (
-    run: () => Promise<Result>,
-    status: number,
-    errorCode: string
-  ): Promise<void> => {
+  const expectNotFound = async (provider: string): Promise<void> => {
     const log = jest.spyOn(console, 'error').mockImplementation(() => undefined);
 
-    const { errors } = await run();
+    const { data, errors } = await execute(UNLINK, { input: { provider } });
 
-    expect(errors?.[0]?.extensions).toMatchObject({
-      code: 'BAD_USER_INPUT',
-      status,
-      error_code: errorCode,
-    });
+    expect(data?.unlinkSocialIdentityUser).toBeNull();
+    expect(errors).toHaveLength(1);
+    expect(errors?.[0]?.message).toBe('Social identity not found.');
+    expect(errors?.[0]?.extensions).toEqual({ code: 'SOCIAL_IDENTITY_NOT_FOUND' });
     expect(log).toHaveBeenCalledTimes(1);
     expect(log).toHaveBeenCalledWith(
       'GraphQL Error:',
-      expect.objectContaining({ message: errors?.[0]?.message })
+      expect.objectContaining({ message: 'Social identity not found.' })
     );
   };
 
   beforeEach(async () => {
-    oauthEnv.clear();
     clearSocialLinks();
     server = new ApolloServer({
       typeDefs: [
@@ -95,196 +89,135 @@ describe('pending social account linking on the mock', () => {
 
   afterEach(async () => {
     await server.stop();
-    oauthEnv.restore();
+    clearSocialLinks();
     jest.restoreAllMocks();
   });
 
-  it('starts with nothing linked', async () => {
-    expect(await linked()).toEqual([]);
-  });
-
-  it('sends a provider to the consent page with a marked state', async () => {
-    const { url, state } = await initiate('github');
-
-    expect(state).toMatch(/^link\..+/);
-    expect(url.pathname).toBe('/__mock-oauth/github/authorize');
-    expect(Object.fromEntries(url.searchParams)).toEqual({
-      state,
-      redirect_uri: 'http://localhost:3000/auth/callback/github',
-    });
-  });
-
-  it('sends a provider with a client id to its real screen with the marked state', async () => {
-    process.env.OAUTH_MODE = 'provider';
-    process.env.OAUTH_GITHUB_CLIENT_ID = 'gh-id';
-
-    const { url, state } = await initiate('github');
-
-    expect(url.origin + url.pathname).toBe('https://github.com/login/oauth/authorize');
-    expect(Object.fromEntries(url.searchParams)).toEqual({
-      scope: 'read:user user:email',
-      client_id: 'gh-id',
-      redirect_uri: 'http://localhost:3000/auth/callback/github',
-      state,
-    });
-  });
-
-  it('links and unlinks a provider', async () => {
-    const completed = await link('github');
-    expect(completed.data?.completeSocialLinkUser).toMatchObject({ user: { success: true } });
-    expect(await linked()).toEqual(['github']);
-
-    const removed = await execute(UNLINK, { provider: 'github', clientMutationId: 'm-1' });
-
-    expect(removed.data?.unlinkSocialProviderUser).toEqual({
-      user: { success: true },
-      clientMutationId: 'm-1',
-    });
-    expect(await linked()).toEqual([]);
-  });
-
-  it('consumes a state exactly once, for its own provider', async () => {
-    const { state } = await initiate('google');
-    await execute(COMPLETE, { provider: 'google', code: 'c', state });
-    await expectRefused(
-      () => execute(COMPLETE, { provider: 'google', code: 'c', state }),
-      422,
-      'invalid_state'
-    );
-    jest.restoreAllMocks();
-
-    const other = await initiate('github');
-    await expectRefused(
-      () => execute(COMPLETE, { provider: 'twitter', code: 'c', state: other.state }),
-      422,
-      'invalid_state'
-    );
-    expect(await linked()).toEqual(['google']);
-  });
-
-  it('refuses a second completion once the provider is linked', async () => {
-    const first = await initiate('google');
-    const second = await initiate('google');
-    await execute(COMPLETE, { provider: 'google', code: 'c', state: first.state });
-
-    await expectRefused(
-      () => execute(COMPLETE, { provider: 'google', code: 'c', state: second.state }),
-      409,
-      'provider_already_linked'
-    );
-    expect(await linked()).toEqual(['google']);
-  });
-
-  it.each(['', '   '])('refuses the blank code "%s" and keeps its state', async (code) => {
-    const { state } = await initiate('google');
-
-    await expectRefused(
-      () => execute(COMPLETE, { provider: 'google', code, state }),
-      400,
-      'missing_oauth_parameters'
-    );
-    expect(await linked()).toEqual([]);
-    expect(__socialLinkTest__.pendingLinks.has(state)).toBe(true);
-  });
-
-  it.each(['__proto__', 'constructor', 'toString'])(
-    'links with %s, a code no refusal owns',
-    async (code) => {
-      const result = await link('google', code);
-
-      expect(result.errors).toBeUndefined();
-      expect(result.data?.completeSocialLinkUser).toMatchObject({ user: { success: true } });
-      expect(await linked()).toEqual(['google']);
-    }
-  );
-
-  it('accepts a link state until just before it is ten minutes old', async () => {
-    const now = jest.spyOn(Date, 'now');
-    now.mockReturnValue(1_000);
-    const { state } = await initiate('google');
-    now.mockReturnValue(1_000 + 10 * 60 * 1000 - 1);
-
-    const result = await execute(COMPLETE, { provider: 'google', code: 'c', state });
+  it('starts with an empty connection', async () => {
+    const result = await execute(LIST, { first: 10 });
 
     expect(result.errors).toBeUndefined();
-    expect(await linked()).toEqual(['google']);
+    expect(result.data?.socialIdentities).toEqual({
+      edges: [],
+      pageInfo: { endCursor: null, startCursor: null, hasNextPage: false, hasPreviousPage: false },
+      totalCount: 0,
+    });
   });
 
-  it('answers a link state that is ten minutes old as expired and forgets it', async () => {
-    const now = jest.spyOn(Date, 'now');
-    now.mockReturnValue(1_000);
-    const { state } = await initiate('google');
-    now.mockReturnValue(1_000 + 10 * 60 * 1000);
+  it('lists linked providers in link order with their read model', async () => {
+    linkSocialIdentity('github', LINKED_AT);
+    linkSocialIdentity('google', LATER);
 
-    await expectRefused(
-      () => execute(COMPLETE, { provider: 'google', code: 'c', state }),
-      422,
-      'state_expired'
-    );
-    expect(__socialLinkTest__.pendingLinks.size).toBe(0);
-    expect(await linked()).toEqual([]);
+    const result = await execute(LIST, { first: 10 });
+
+    expect(result.errors).toBeUndefined();
+    expect(result.data?.socialIdentities).toEqual({
+      edges: [
+        {
+          node: {
+            id: '/api/social_identities/github',
+            _id: 'github',
+            provider: 'github',
+            createdAt: LINKED_AT,
+            lastUsedAt: LINKED_AT,
+          },
+          cursor: 'github',
+        },
+        {
+          node: {
+            id: '/api/social_identities/google',
+            _id: 'google',
+            provider: 'google',
+            createdAt: LATER,
+            lastUsedAt: LATER,
+          },
+          cursor: 'google',
+        },
+      ],
+      pageInfo: {
+        endCursor: 'google',
+        startCursor: 'github',
+        hasNextPage: false,
+        hasPreviousPage: false,
+      },
+      totalCount: 2,
+    });
   });
 
-  it('never keeps more than 1000 link states, dropping the oldest first', async () => {
-    const { state: oldest } = await initiate('google');
-    const { state: second } = await initiate('github');
-    for (let count = 2; count < 1000; count += 1) {
-      __socialLinkTest__.issueLink('facebook');
-    }
+  it('unlinks a linked provider and echoes the client mutation id', async () => {
+    const clientMutationId = buildClientMutationId();
+    linkSocialIdentity('github', LINKED_AT);
+    linkSocialIdentity('facebook', LINKED_AT);
 
-    expect(__socialLinkTest__.pendingLinks.has(oldest)).toBe(true);
-    const { state: newest } = await initiate('twitter');
+    const result = await execute(UNLINK, { input: { provider: 'github', clientMutationId } });
 
-    expect(__socialLinkTest__.pendingLinks.size).toBe(1000);
-    expect(__socialLinkTest__.pendingLinks.has(oldest)).toBe(false);
-    expect(__socialLinkTest__.pendingLinks.has(second)).toBe(true);
-    expect(__socialLinkTest__.pendingLinks.has(newest)).toBe(true);
-    await expectRefused(
-      () => execute(COMPLETE, { provider: 'google', code: 'c', state: oldest }),
-      422,
-      'invalid_state'
-    );
+    expect(result.errors).toBeUndefined();
+    expect(result.data?.unlinkSocialIdentityUser).toEqual({
+      user: { id: '/api/social_identities/github', success: true },
+      clientMutationId,
+    });
+    expect(await providers()).toEqual(['facebook']);
   });
 
-  it('never signs in with a link state', async () => {
-    const { state } = await initiate();
+  it('answers a missing client mutation id with null', async () => {
+    linkSocialIdentity('twitter', LINKED_AT);
 
-    await expectRefused(
-      () => execute(SIGN_IN, { provider: 'google', code: 'c', state }),
-      422,
-      'invalid_state'
-    );
+    const result = await execute(UNLINK, { input: { provider: 'twitter' } });
+
+    expect(result.data?.unlinkSocialIdentityUser).toEqual({
+      user: { id: '/api/social_identities/twitter', success: true },
+      clientMutationId: null,
+    });
   });
 
-  it('refuses a provider that is already linked', async () => {
-    await link('google');
+  it('trims and lowercases the provider name like user-service does', async () => {
+    linkSocialIdentity('google', LINKED_AT);
 
-    await expectRefused(
-      () => execute(INITIATE, { provider: 'google' }),
-      409,
-      'provider_already_linked'
-    );
+    const result = await execute(UNLINK, { input: { provider: '  Google ' } });
+
+    expect(result.errors).toBeUndefined();
+    expect(await providers()).toEqual([]);
   });
 
-  it.each([
-    ['mock-expired', 422, 'state_expired'],
-    ['mock-duplicate', 409, 'identity_linked_to_other_user'],
-    ['mock-unavailable', 503, 'provider_unavailable'],
-  ])('answers the %s scenario with %s %s and links nothing', async (code, status, errorCode) => {
-    await expectRefused(() => link('google', code), status, errorCode);
+  it('accepts and ignores a two-factor code on an account without 2FA', async () => {
+    linkSocialIdentity('github', LINKED_AT);
 
-    expect(await linked()).toEqual([]);
+    const result = await execute(UNLINK, {
+      input: { provider: 'github', twoFactorCode: buildTotpCode() },
+    });
+
+    expect(result.errors).toBeUndefined();
+    expect(await providers()).toEqual([]);
   });
 
-  it.each([
-    ['initiate', INITIATE, {}],
-    ['complete', COMPLETE, { code: 'c', state: 's' }],
-    ['unlink', UNLINK, {}],
-  ])('rejects an unsupported provider on %s', async (_name, query, input) => {
-    await expectRefused(
-      () => execute(query, { provider: 'myspace', ...input }),
-      400,
-      'unsupported_provider'
-    );
+  it('refuses a provider that is not linked and keeps the others', async () => {
+    linkSocialIdentity('google', LINKED_AT);
+
+    await expectNotFound('github');
+
+    expect(await providers()).toEqual(['google']);
+  });
+
+  it('refuses a provider it does not know', async () => {
+    await expectNotFound('myspace');
+  });
+
+  it('refuses a second unlink of the same provider', async () => {
+    linkSocialIdentity('facebook', LINKED_AT);
+    await execute(UNLINK, { input: { provider: 'facebook' } });
+
+    await expectNotFound('facebook');
+  });
+
+  it('re-links a provider with its new link time', async () => {
+    linkSocialIdentity('github', LINKED_AT);
+    linkSocialIdentity('github', LATER);
+
+    const { data } = await execute(LIST, { first: 10 });
+
+    expect(data?.socialIdentities).toMatchObject({
+      edges: [{ node: { provider: 'github', createdAt: LATER, lastUsedAt: LATER } }],
+      totalCount: 1,
+    });
   });
 });

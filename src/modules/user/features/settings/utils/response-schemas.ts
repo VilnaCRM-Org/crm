@@ -71,43 +71,35 @@ const PROVIDER_IDS = {
 
 const ProviderSchema = z.enum(PROVIDER_IDS);
 
-const ProvidersSchema = z
-  .array(z.string())
-  .transform((names) => names.flatMap((name) => ProviderSchema.safeParse(name).data ?? []));
-
-const ChangedUserSchema = z
-  .object({ user: z.object({ success: z.boolean() }).nullable() })
+const IdentityEdgeSchema = z
+  .object({ node: z.object({ provider: z.string() }).nullable() })
   .nullable();
 
-export const LinkedSocialProvidersResultSchema = z.object({
-  linkedSocialProviders: ProvidersSchema,
-});
+export const SocialIdentitiesResultSchema = z
+  .object({
+    socialIdentities: z.object({ edges: z.array(IdentityEdgeSchema).nullable() }).nullable(),
+  })
+  .transform(({ socialIdentities }) =>
+    (socialIdentities?.edges ?? []).flatMap(
+      (edge) => ProviderSchema.safeParse(edge?.node?.provider).data ?? []
+    )
+  );
 
 const HTTP_PROTOCOL = /^https?$/;
 
-const LINK_STATE = /^link\../;
+export const SocialLinkStartResultSchema = z.object({
+  authorization_url: z.url({ protocol: HTTP_PROTOCOL }),
+});
 
-const LinkAuthorizationUrlSchema = z.url({ protocol: HTTP_PROTOCOL });
+export const SocialLinkProblemSchema = z.object({
+  detail: z.string().optional(),
+  error_code: z.string().optional(),
+});
 
-export const InitiateSocialLinkResultSchema = z
+export const UnlinkSocialIdentityResultSchema = z
   .object({
-    initiateSocialLinkUser: z
-      .object({
-        user: z
-          .object({
-            authorizationUrl: LinkAuthorizationUrlSchema,
-            state: z.string().regex(LINK_STATE),
-          })
-          .nullable(),
-      })
+    unlinkSocialIdentityUser: z
+      .object({ user: z.object({ success: z.boolean() }).nullable() })
       .nullable(),
   })
-  .nullable();
-
-export const CompleteSocialLinkResultSchema = z
-  .object({ completeSocialLinkUser: ChangedUserSchema })
-  .nullable();
-
-export const UnlinkSocialProviderResultSchema = z
-  .object({ unlinkSocialProviderUser: ChangedUserSchema })
   .nullable();

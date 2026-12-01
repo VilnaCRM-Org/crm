@@ -4,11 +4,12 @@ workflowType: 'architecture'
 bmadCommand: 'create-architecture'
 project_name: 'crm'
 date: '2026-11-23'
-revised: '2026-11-27'
-iteration: 3
+revised: '2026-12-01'
+iteration: 4
 revisionPasses:
   - '2026-11-27 review: why the popup is not watched, and the ending rule (PRD FR6)'
   - '2026-11-27 owner: the tileStyle prop, three linked renderers and two trial toolkit seams (PRD L8, L9)'
+  - '2026-12-01 owner: the user-service v2.9.0 flow — REST start, /auth/social-link relay, GraphQL list and unlink (PRD D1–D3)'
 slug: 'social-account-linking'
 inputDocuments:
   - 'specs/social-account-linking/planning-artifacts/prd-social-account-linking-2026-11-23.md'
@@ -22,55 +23,73 @@ inputDocuments:
 > mount. §2 lists the new pieces and §3 says why the switch is a prop, not a runtime setting, and
 > why each style is built the way it is.
 
+> **Amendment 2026-12-01 — the user-service v2.9.0 contract (product owner, PRD D1–D3).** §1, §2,
+> §3 and §5 now describe the shipped contract. The link starts over REST
+> (`RestSocialLinkRepository`, `HttpsClient` with the opt-in `credentials: 'include'`), user-service
+> finishes it, and the popup returns to crm's public `/auth/social-link` relay route, which every
+> deployment names in `OAUTH_SOCIAL_LINK_REDIRECT_PATH`. The `link.` state, the state guard, the
+> link branch of `/auth/callback/:provider` and `completeSocialLinkUser` are gone; the settings tab
+> matches an answer to its pending attempt by provider alone. The list and the unlink stay on
+> GraphQL. Step-up refusals add the `reauthenticate` and `two_factor` notices (PRD D3).
+
 ## 1. Flow
 
 ```mermaid
 sequenceDiagram
   participant S as Settings tab
   participant P as Popup
-  participant G as user-service (GraphQL)
+  participant U as user-service
   participant V as Provider
+  S->>U: socialIdentities (GraphQL)
   S->>P: window.open (in the click)
-  S->>G: initiateSocialLinkUser(provider)
-  G-->>S: authorizationUrl, state "link.…"
-  S->>P: drop the opener, go to authorizationUrl
+  S->>U: POST /api/social-identities/{provider}/link (Bearer, credentials)
+  U-->>S: authorization_url, Set-Cookie oauth_flow_binding
+  S->>P: drop the opener, go to authorization_url
   P->>V: consent
-  V-->>P: /auth/callback/:provider?code&state
-  P->>S: BroadcastChannel { provider, code, state, error }
-  P->>P: close
-  S->>S: compare state
-  S->>G: completeSocialLinkUser(provider, code, state)
-  G-->>S: success
+  V-->>P: user-service callback
+  P->>U: /api/auth/social/{provider}/callback (cookie)
+  U-->>P: 302 OAUTH_SOCIAL_LINK_REDIRECT_PATH?social_link&provider
+  P->>S: BroadcastChannel { provider, result }
+  P->>P: strip the query, close
+  S->>S: first answer for the pending provider
+  S->>U: unlinkSocialIdentityUser (GraphQL, on request)
 ```
 
 ## 2. Pieces
 
-| Piece            | Where                                                                                         |
-| ---------------- | --------------------------------------------------------------------------------------------- |
-| Pending contract | `src/api/contracts/pending/social-account-linking.graphql` (`# pending-against: v2.8.0`)      |
-| Shared leaves    | `src/modules/user/lib/social-link/`: state guard, channel adapter, window navigator           |
-| Repository       | settings `GraphQLSocialLinkRepository`; the list uses `queryDeduplication: false`             |
-| Transformer      | settings `GraphQLSocialLinkTransformer`; zod results, `error_code` to failure kind            |
-| Data provider    | settings `SocialLinkProvider`: `linked`, `start`, `complete`, `unlink`                        |
-| Hooks            | `use-social-links`, `use-social-link-attempt`, `use-social-unlink`, `use-social-link-settle`  |
-| View             | `social-networks` card and `social-tile`; notifications through `useNotifications().raise`    |
-| Linked tiles     | `social-tile` renders `LINKED_TILES[tileStyle]`; `social-tile-badge`, `-labelled`, `-label`   |
-| Tile styles      | `styles.ts` for `tinted` and the shared tile; `variant-styles.ts` for `badge` and `labelled`  |
-| Trial seams      | `src/components/ui-status-badge`, `ui-outlined-small-button`; `trial` in `docs/ui-toolkit.md` |
-| Trial stories    | `Settings/SocialNetworks/Comparison` (375 to 1440 px); per-style `Settings/SocialTile`        |
-| Popup return     | auth `social-link-return-view` and `use-social-link-return`, chosen by the `link.` prefix     |
-| Local mock       | `docker/apollo-server/lib/social-link-resolvers.ts`                                           |
+| Piece         | Where                                                                                                       |
+| ------------- | ----------------------------------------------------------------------------------------------------------- |
+| Contract      | user-service `v2.9.0`: `socialIdentities`, `unlinkSocialIdentityUser`, the REST link start                  |
+| Shared leaves | `src/modules/user/lib/social-link/`: channel adapter, window navigator                                      |
+| Repositories  | settings `GraphQLSocialLinkRepository` (list, unlink), `RestSocialLinkRepository` (start)                   |
+| Transformers  | `GraphQLSocialLinkTransformer` (`extensions.code`), `SocialLinkStartTransformer` (REST, relay)              |
+| Data provider | settings `SocialLinkProvider`: `linked`, `start`, `returned`, `unlink`                                      |
+| API base URL  | `UserServiceApiUrl`: `apiBaseUrl`, falling back to `REACT_APP_MOCKOON_URL`                                  |
+| Hooks         | `use-social-links`, `use-social-link-attempt`, `use-social-unlink`, `use-social-link-settle`                |
+| View          | `social-networks` card and `social-tile`; notifications through `useNotifications().raise`                  |
+| Linked tiles  | `social-tile` renders `LINKED_TILES[tileStyle]`; `social-tile-badge`, `-labelled`, `-label`                 |
+| Tile styles   | `styles.ts` for `tinted` and the shared tile; `variant-styles.ts` for `badge` and `labelled`                |
+| Trial seams   | `src/components/ui-status-badge`, `ui-outlined-small-button`; `trial` in `docs/ui-toolkit.md`               |
+| Trial stories | `Settings/SocialNetworks/Comparison` (375 to 1440 px); per-style `Settings/SocialTile`                      |
+| Popup return  | auth route `socialLinkReturn` (`/auth/social-link`), `use-social-link-return`, the view                     |
+| Local mocks   | Apollo `social-link-resolvers.ts`; Mockoon link start and consent page in `scripts/mockoon-social-oauth.js` |
 
 ## 3. Why these choices
 
 - **`queryDeduplication: false`** on the list: StrictMode aborts the first request, and a
   deduplicated second one would reuse the aborted answer.
-- **The `link.` prefix** rather than a popup check: `window.opener`, `window.toolbar` and
-  `window.name` are each lost on some return from a provider, and storage is lost when the return
-  lands on another origin. `state` travels in the URL.
+- **A relay route of its own** (2026-12-01) rather than the `link.` prefix: user-service finishes
+  the link and redirects to `OAUTH_SOCIAL_LINK_REDIRECT_PATH`, so crm needs a public page that only
+  relays `?social_link` and `?provider`. It sits outside `ProtectedRoute` because the popup has no
+  session (the token is memory-only), and it never touches GraphQL, so a forged return can raise
+  at most a wrong notice in a tab that has an attempt pending for that provider.
+- **The start is REST, not GraphQL** (PRD D1): user-service v2.9.0 has no GraphQL link start.
+  `HttpsClient` gains an opt-in `credentials` field, because the answer sets the
+  `oauth_flow_binding` cookie the callback checks; no other request changes. The start is never
+  retried: user-service allows five a minute per user.
 - **A change touches one provider** (FR7): the tiles act only once the list has answered, and each
   result adds or removes its own provider, so the order of answers cannot undo a change.
-- **`initiate` checks its signal after it answers** (FR6): an abort that fired during the call has
+- **The start checks its signal after it answers** (FR6): an abort that fired during the call has
   already happened, so a listener added afterwards would never run. It checks `popup.closed` at
   the same point, so a popup closed during the call is never navigated.
 - **`popup.closed` is not watched once the popup leaves** (FR6, 2026-11-27): it is read only in
@@ -80,8 +99,14 @@ sequenceDiagram
   still on the consent page. A watch would settle the attempt `cancelled` and drop the callback
   that arrives later over the `BroadcastChannel`, which still reaches the tab across groups; a
   false `cancelled` that loses a link the user is completing is worse than a silent wait. The wait
-  therefore ends on an answer, the next click or leaving the card, and the tiles are never held
-  while it waits. How the real providers' pages behave stays a check for user-service #520 before
+  therefore ends on an answer, the next click, leaving the card or the flow lifetime, and the
+  tiles are never held while it waits. The lifetime (2026-12-01) is 600 s from the popup leaving,
+  user-service's `OAUTH_STATE_TTL_SECONDS` and the `oauth_flow_binding` cookie's Max-Age. A
+  callback after it, and an invalid state, a missing flow cookie or a provider mismatch, fail on
+  user-service's own problem+json page before the link flow is recognised, so no relay answer
+  ever comes; `socialLinkChannelAdapter.next` then answers `link_session_ended` (`expired`). The
+  state exists before the popup leaves, so the deadline never ends a flow that could still
+  succeed. How the real providers' pages behave stays a check for user-service #520 before
   production.
 - **Closing the popup is best effort** (FR6): every ending calls `popup.close()`. It is certain
   while the popup is `about:blank` (an ending during `initiate`). Once the popup has been on the
@@ -131,4 +156,7 @@ notifications, recorded in the bell history; the prefix instead of `isPopup()`; 
 
 ## 5. Upstream
 
-user-service #520 must settle L3 and L4 and provide the three refusal codes of FR11.
+Settled 2026-12-01 by user-service v2.9.0 (PR #551), which superseded the #520 proposal. Each
+deployment still has to set `OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link` and
+`FRONTEND_BASE_URL` to the crm origin; how the real providers' pages treat the popup (FR6) is
+checked against a real provider before production.

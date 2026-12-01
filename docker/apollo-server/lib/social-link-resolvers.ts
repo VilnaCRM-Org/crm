@@ -1,142 +1,100 @@
 import { GraphQLError } from 'graphql';
-import { v4 as uuidv4 } from 'uuid';
 
-import { authorizationUrlFor, isSocialProvider } from './social-sign-in-resolvers';
+import { isSocialProvider } from './social-sign-in-resolvers';
 import type { SocialProvider } from './social-sign-in-resolvers';
 
-// Local stand-in for the user-service linking operations declared in
-// src/api/contracts/pending/social-account-linking.graphql (specs/social-account-linking). The
-// mock user always has a password, so it never refuses the last sign-in method.
+// Local stand-in for the user-service v2.9.0 linked-identity operations, socialIdentities and
+// unlinkSocialIdentityUser. A link starts and finishes over REST upstream, so the mock only lists
+// and unlinks. The mock user always has a password, so it never refuses the last sign-in method.
 
-interface ProviderInput {
+interface UnlinkInput {
   clientMutationId?: string | null;
   provider: string;
+  twoFactorCode?: string | null;
 }
 
-interface CompleteLinkInput extends ProviderInput {
-  code: string;
-  state: string;
-}
-
-interface ChangedPayload {
+interface UnlinkPayload {
   user: { id: string; success: boolean };
   clientMutationId: string | null;
 }
 
-interface InitiateLinkPayload {
-  user: { id: string; authorizationUrl: string; state: string };
-  clientMutationId: string | null;
-}
-
-interface IssuedLink {
+interface SocialIdentityNode {
+  id: string;
+  _id: string;
   provider: SocialProvider;
-  expiresAt: number;
+  createdAt: string;
+  lastUsedAt: string;
 }
 
-const REFUSALS = new Map<string, [errorCode: string, status: number, message: string]>([
-  ['mock-expired', ['state_expired', 422, 'OAuth state expired']],
-  [
-    'mock-duplicate',
-    ['identity_linked_to_other_user', 409, 'The provider account is linked to another user.'],
-  ],
-  ['mock-unavailable', ['provider_unavailable', 503, 'The mock provider is unavailable.']],
-]);
+interface SocialIdentityConnection {
+  edges: { node: SocialIdentityNode; cursor: string }[];
+  pageInfo: {
+    endCursor: string | null;
+    startCursor: string | null;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
+  totalCount: number;
+}
 
-const STATE_TTL_MS = 10 * 60 * 1000;
-const MAX_PENDING_LINKS = 1000;
-const pendingLinks = new Map<string, IssuedLink>();
-const linkedProviders = new Set<SocialProvider>();
+const linkedProviders = new Map<SocialProvider, string>();
 
-const reject = (errorCode: string, status: number, message: string): never => {
-  throw new GraphQLError(message, {
-    extensions: { code: 'BAD_USER_INPUT', status, error_code: errorCode },
+const identityId = (provider: SocialProvider): string => `/api/social_identities/${provider}`;
+
+const linkedProviderOf = ({ provider }: UnlinkInput): SocialProvider => {
+  const name = provider.trim().toLowerCase();
+  if (isSocialProvider(name) && linkedProviders.has(name)) return name;
+  throw new GraphQLError('Social identity not found.', {
+    extensions: { code: 'SOCIAL_IDENTITY_NOT_FOUND' },
   });
 };
 
-const providerOf = ({ provider }: ProviderInput): SocialProvider =>
-  isSocialProvider(provider)
-    ? provider
-    : reject('unsupported_provider', 400, `Unsupported OAuth provider "${provider}".`);
-
-const rejectLinked = (provider: SocialProvider): void => {
-  if (linkedProviders.has(provider)) {
-    reject('provider_already_linked', 409, 'A provider account is already linked.');
-  }
-};
-
-const rejectBlankCode = ({ code }: CompleteLinkInput): void => {
-  if (code.trim() === '') reject('missing_oauth_parameters', 400, 'Missing OAuth code or state');
-};
-
-const changedPayload = (input: ProviderInput): ChangedPayload => ({
-  user: { id: '/api/users/social-links', success: true },
-  clientMutationId: input.clientMutationId ?? null,
+const nodeOf = ([provider, linkedAt]: [SocialProvider, string]): SocialIdentityNode => ({
+  id: identityId(provider),
+  _id: provider,
+  provider,
+  createdAt: linkedAt,
+  lastUsedAt: linkedAt,
 });
-
-const issueLink = (provider: SocialProvider): string => {
-  const excess = Math.max(0, pendingLinks.size + 1 - MAX_PENDING_LINKS);
-  [...pendingLinks.keys()].slice(0, excess).forEach((state) => pendingLinks.delete(state));
-  const state = `link.${uuidv4()}`;
-  pendingLinks.set(state, { provider, expiresAt: Date.now() + STATE_TTL_MS });
-  return state;
-};
-
-const consumeLink = (input: CompleteLinkInput, provider: SocialProvider): void => {
-  const issued = pendingLinks.get(input.state);
-  pendingLinks.delete(input.state);
-  if (issued?.provider !== provider) {
-    return reject('invalid_state', 422, 'Invalid or already consumed OAuth state');
-  }
-  if (issued.expiresAt <= Date.now()) reject('state_expired', 422, 'OAuth state expired');
-};
 
 export const socialLinkResolvers = {
   Query: {
-    linkedSocialProviders: async (): Promise<SocialProvider[]> => [...linkedProviders],
+    socialIdentities: async (): Promise<SocialIdentityConnection> => {
+      const edges = [...linkedProviders].map((entry) => ({
+        node: nodeOf(entry),
+        cursor: entry[0],
+      }));
+      return {
+        edges,
+        pageInfo: {
+          endCursor: edges.at(-1)?.cursor ?? null,
+          startCursor: edges[0]?.cursor ?? null,
+          hasNextPage: false,
+          hasPreviousPage: false,
+        },
+        totalCount: edges.length,
+      };
+    },
   },
   Mutation: {
-    initiateSocialLinkUser: async (
+    unlinkSocialIdentityUser: async (
       _: unknown,
-      { input }: { input: ProviderInput }
-    ): Promise<InitiateLinkPayload> => {
-      const provider = providerOf(input);
-      rejectLinked(provider);
-      const state = issueLink(provider);
+      { input }: { input: UnlinkInput }
+    ): Promise<UnlinkPayload> => {
+      const provider = linkedProviderOf(input);
+      linkedProviders.delete(provider);
       return {
-        user: {
-          id: `/api/oauth/links/${state}`,
-          authorizationUrl: authorizationUrlFor(provider, state),
-          state,
-        },
+        user: { id: identityId(provider), success: true },
         clientMutationId: input.clientMutationId ?? null,
       };
     },
-    completeSocialLinkUser: async (
-      _: unknown,
-      { input }: { input: CompleteLinkInput }
-    ): Promise<ChangedPayload> => {
-      const provider = providerOf(input);
-      rejectBlankCode(input);
-      consumeLink(input, provider);
-      const refusal = REFUSALS.get(input.code);
-      if (refusal) reject(...refusal);
-      rejectLinked(provider);
-      linkedProviders.add(provider);
-      return changedPayload(input);
-    },
-    unlinkSocialProviderUser: async (
-      _: unknown,
-      { input }: { input: ProviderInput }
-    ): Promise<ChangedPayload> => {
-      linkedProviders.delete(providerOf(input));
-      return changedPayload(input);
-    },
   },
 };
 
-export const clearSocialLinks = (): void => {
-  pendingLinks.clear();
-  linkedProviders.clear();
+export const linkSocialIdentity = (provider: SocialProvider, linkedAt: string): void => {
+  linkedProviders.set(provider, linkedAt);
 };
 
-export const __socialLinkTest__ = { pendingLinks, issueLink };
+export const clearSocialLinks = (): void => {
+  linkedProviders.clear();
+};

@@ -4,18 +4,20 @@ workflowType: 'prd'
 bmadCommand: 'create-prd'
 project_name: 'crm'
 date: '2026-11-23'
-revised: '2026-11-27'
-iteration: 5
+revised: '2026-12-01'
+iteration: 6
 revisionPasses:
   - '2026-11-27 review: FR1, FR4, FR6, FR11 — how an attempt ends, the popup return, the list after a 401'
   - '2026-11-27 review: FR8, NFR2 — the linked border is under 3:1, owner-accepted'
   - '2026-11-27 owner: L8, L9, FR8–FR10, NFR2, NFR4–NFR6 — three linked-tile styles compared in Storybook'
   - '2026-11-27 review: FR10 — closing a result notification returns focus to its tile, not to Save'
+  - '2026-12-01 owner: L3, L4, FR1–FR5, FR9, FR11, NFR3 — the user-service v2.9.0 contract, the /auth/social-link relay and the step-up notices (D1–D3)'
 slug: 'social-account-linking'
 inputDocuments:
   - 'specs/social-sign-in/planning-artifacts/prd-social-sign-in-2026-11-18.md'
   - 'specs/user-settings/planning-artifacts/prd-user-settings-2026-10-06.md'
   - 'user-service #520'
+  - 'user-service v2.9.0 (PR #551)'
 ---
 
 # PRD: Social Account Linking in Settings
@@ -40,6 +42,62 @@ inputDocuments:
 > the settings chunk and what it leaves without browser or visual evidence. The owner picks one
 > style; the losers are removed in one change (epics S4.2).
 
+> **Amendment 2026-12-01 — the user-service v2.9.0 contract (product owner, D1–D3).** user-service
+> v2.9.0 (PR #551, merged 2026-12-01) ships account linking, so the provisional contract goes and
+> both pins move to `v2.9.0`.
+>
+> - **L3 is revised by D1: GraphQL for the list and the unlink, REST only for the link start.**
+>   user-service has no GraphQL link start. The list is `socialIdentities(first: …)`, read as
+>   `edges.node.provider` (lowercase `google`, `github`, `facebook`, `twitter`); the unlink is
+>   `unlinkSocialIdentityUser(input: { provider, clientMutationId })`, selecting `user { success }`;
+>   the start is `POST /api/social-identities/{provider}/link` with the bearer token,
+>   `credentials: 'include'` (user-service sets the `oauth_flow_binding` cookie its callback
+>   checks) and the JSON body `{}`, answered `200 {"authorization_url": "…"}` and never retried
+>   (five starts a minute per user). Read FR1, FR2 and FR9 with these names in place of
+>   `linkedSocialProviders`, `initiateSocialLinkUser` and `unlinkSocialProviderUser`.
+> - **L4 is withdrawn, and FR3 to FR5 are revised by D2: the popup returns to crm's public relay
+>   route.** The provider returns to user-service, which links the account itself and redirects the
+>   popup to `FRONTEND_BASE_URL + OAUTH_SOCIAL_LINK_REDIRECT_PATH` with
+>   `?social_link=<result>&provider=<provider>`. **Every deployment sets
+>   `OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link`**, the `socialLinkReturn` route, outside
+>   `ProtectedRoute`; user-service's own default, `/settings/social-networks`, is not a crm route.
+>   There is no `link.` state, no `code` or `state` handover and no `completeSocialLinkUser`, and
+>   `/auth/callback/:provider` has no link branch left (FR3). The relay page reads `social_link` and
+>   `provider` from each history entry, strips them before the return view first paints, posts
+>   `{ provider, result }` once on the `BroadcastChannel` and closes, or tells the user to return
+>   to settings (FR4). The settings tab takes the first answer for the provider of its own attempt
+>   and treats the result as untrusted text (FR5).
+> - **D3 — step-up refusals are notices only.** The link start and the unlink refuse a sign-in
+>   older than 300 s (REST 403 `Re-authentication required.`, GraphQL `REAUTHENTICATION_REQUIRED`)
+>   and, on a two-factor account, a missing or wrong code (REST 403 `Two-factor code required.` or
+>   401, GraphQL `FORBIDDEN` with the message `Two-factor code required.` or
+>   `TWO_FACTOR_CODE_INVALID`; any other `FORBIDDEN` is generic). Each shows its own notice,
+>   `reauthenticate` (sign in again) or `two_factor` (not available yet while two-factor
+>   authentication is on). The
+>   non-goal "re-authentication before linking" stands: crm explains the refusal and prompts for
+>   nothing; a code prompt is a later design.
+> - **FR11 now reads:**
+>
+>   | Source                                                                                | Failure kind                  |
+>   | ------------------------------------------------------------------------------------- | ----------------------------- |
+>   | popup blocked                                                                         | `blocked`                     |
+>   | relay `cancelled`, popup closed before it leaves                                      | `cancelled`                   |
+>   | relay `link_session_ended`, no answer within the 600 s flow lifetime                  | `expired`                     |
+>   | relay `provider_already_linked`, start 409                                            | `provider_linked`             |
+>   | relay `provider_account_already_linked`                                               | `already_linked`              |
+>   | unlink `LAST_SIGN_IN_METHOD`                                                          | `last_method`                 |
+>   | relay `provider_unavailable`, network, timeout, 5xx, 429                              | `unavailable`                 |
+>   | start 403 re-authentication, unlink `REAUTHENTICATION_REQUIRED`                       | `reauthenticate`              |
+>   | start 403 or 401 two-factor, unlink two-factor `FORBIDDEN`, `TWO_FACTOR_CODE_INVALID` | `two_factor`                  |
+>   | unlink `SOCIAL_IDENTITY_NOT_FOUND`                                                    | none: the tile shows unlinked |
+>   | a list read refused with HTTP 401                                                     | none: the session ends        |
+>   | any other relay result, a malformed answer or `success: false`                        | `generic`                     |
+>
+> - **NFR3** now covers the relay query and the provider identifiers; the SPA no longer sees a
+>   provider `code` or `state`.
+> - **W2 is resolved**: user-service v2.9.0 is the contract, and the "#520" questions in L3, L4 and
+>   §5 are settled by it.
+
 ## 1. Goal
 
 A signed-in user links Google, GitHub, Facebook or Twitter to the account they already have, sees
@@ -55,13 +113,13 @@ HTTP 401 still ends the session, as FR1 and FR11 state.
   on PR #398.
 - **L2 — Popup.** The session token lives in memory only, so sending the settings tab to the
   provider would sign the user out. The provider opens in a popup; the settings tab stays.
-- **L3 — GraphQL only.** The owner's rule for social sign-in holds here. user-service #520 (open)
+- **L3 — GraphQL only** (revised 2026-12-01 by D1; see the amendment). The owner's rule for social sign-in holds here. user-service #520 (open)
   proposes finishing a link in a REST redirect; this plan declares `completeSocialLinkUser` as a
   provisional pending contract instead. #520 also returns `createdAt` and `lastUsedAt` per provider,
   which the card does not show; the contract lists provider names only,
   and the mutations answer `success` alone. Both differences are
   upstream questions to settle before production.
-- **L4 — Marked state.** `initiateSocialLinkUser` issues a `state` that starts with `link.`. The callback
+- **L4 — Marked state** (withdrawn 2026-12-01 by D2; see the amendment). `initiateSocialLinkUser` issues a `state` that starts with `link.`. The callback
   page uses the prefix only to choose the flow, so the popup needs no storage of its own: browsers
   drop `window.opener`, and cross-window `sessionStorage` writes, on some returns from a provider.
   Trust comes from the settings tab comparing the full `state`.
@@ -134,10 +192,14 @@ HTTP 401 still ends the session, as FR1 and FR11 state.
   watch the popup after that. A provider page that sends `Cross-Origin-Opener-Policy` moves the
   popup to another browsing-context group, and the tab's reference then reads `closed` as `true`
   while the user is still on the consent page; a watch would settle `cancelled` and drop the
-  callback that arrives later over the channel, which still reaches the tab. A timeout would cut
-  off a user still at the provider in the same way, so there is none. A popup closed at the
-  provider therefore leaves the wait open until the next click or leaving the card; the tiles are
-  not held while it waits, so no tile stays pending. The next click and leaving the card are
+  callback that arrives later over the channel, which still reaches the tab. A timeout shorter
+  than the flow would cut off a user still at the provider in the same way, so the only deadline
+  is the flow's own lifetime (revision 2026-12-01): 600 s after the popup leaves, user-service's
+  `OAUTH_STATE_TTL_SECONDS` and the `oauth_flow_binding` cookie's Max-Age. A callback after it
+  fails on user-service's own page and never reaches the relay, as do an invalid state, a missing
+  flow cookie and a provider mismatch, so the attempt ends there as `expired`. A popup closed at
+  the provider therefore leaves the wait open until the next click, leaving the card or that
+  deadline; the tiles are not held while it waits, so no tile stays pending. The next click and leaving the card are
   aborts (FR12).
 - **FR7** A refusal that the provider is already linked shows the tile as linked. A result changes only its own provider's tile, so answers that arrive out of order, or an
   older list answer, never undo it.

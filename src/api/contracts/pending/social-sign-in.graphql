@@ -1,4 +1,4 @@
-# pending-against: v2.8.0
+# pending-against: v2.9.0
 extend type Mutation {
   "InitiateSocialSignIns a AuthPayload."
   initiateSocialSignInUser(input: initiateSocialSignInUserInput!): initiateSocialSignInUserPayload

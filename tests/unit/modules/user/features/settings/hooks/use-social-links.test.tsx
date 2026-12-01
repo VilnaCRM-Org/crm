@@ -18,7 +18,7 @@ import { github, google } from './social-link-test-deps';
 const mockProvider = {
   linked: jest.fn(),
   start: jest.fn(),
-  complete: jest.fn(),
+  returned: jest.fn(),
   unlink: jest.fn(),
 };
 const mockUseService = jest.fn((_token: symbol) => mockProvider);
@@ -173,9 +173,8 @@ describe('useSocialLinks', () => {
     mockProvider.start.mockResolvedValue({
       kind: 'started',
       authorizationUrl: 'https://provider.example',
-      state: 'link.a',
     });
-    mockProvider.complete.mockResolvedValue({ kind: 'changed' });
+    mockProvider.returned.mockReturnValue({ kind: 'changed' });
     const popup = {
       opener: null,
       closed: false,
@@ -190,10 +189,7 @@ describe('useSocialLinks', () => {
     await act(async () => {
       pending = result.current.link(google);
     });
-    FakeBroadcastChannel.deliver(
-      { provider: 'google', state: 'link.a', code: 'c', error: null },
-      CHANNEL
-    );
+    FakeBroadcastChannel.deliver({ provider: 'google', result: 'linked' }, CHANNEL);
     await act(() => pending);
     FakeBroadcastChannel.uninstall();
 

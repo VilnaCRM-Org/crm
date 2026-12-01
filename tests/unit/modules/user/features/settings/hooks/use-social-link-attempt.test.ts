@@ -2,7 +2,6 @@ import { act, renderHook } from '@testing-library/react';
 
 import useSocialLinkAttempt from '@/modules/user/features/settings/hooks/use-social-link-attempt';
 import type { SocialLinkTarget } from '@/modules/user/features/settings/types/social-link';
-import { buildToken } from '@tests/builders';
 import FakeBroadcastChannel from '@tests/unit/utils/fake-broadcast-channel';
 
 import {
@@ -21,11 +20,9 @@ interface FakePopup {
 
 const CHANNEL = 'crm.socialLink';
 const authorizationUrl = 'https://provider.example/authorize';
-const state = `link.${buildToken()}`;
-const code = buildToken();
-const started = { kind: 'started', authorizationUrl, state } as const;
+const started = { kind: 'started', authorizationUrl } as const;
 const changed = { kind: 'changed' } as const;
-const answered = { provider: 'google', state, code, error: null };
+const answered = { provider: 'google', result: 'linked' };
 
 const buildPopup = (): FakePopup => ({
   opener: null,
@@ -63,7 +60,7 @@ describe('useSocialLinkAttempt', () => {
 
   const begin = async (test: SocialLinkTestDeps): Promise<ReturnType<typeof render>> => {
     test.start.mockResolvedValue(started);
-    test.complete.mockResolvedValue(changed);
+    test.returned.mockReturnValue(changed);
     const view = render(test);
     void view.link(google);
     await flush();
@@ -92,24 +89,32 @@ describe('useSocialLinkAttempt', () => {
     expect(popup.close).not.toHaveBeenCalled();
     expect(FakeBroadcastChannel.opened[0]?.closed).toBe(false);
     expect(test.hold).toHaveBeenCalledTimes(1);
-    expect(test.complete).not.toHaveBeenCalled();
+    expect(test.returned).not.toHaveBeenCalled();
     expect(test.settle).not.toHaveBeenCalled();
   });
 
-  it('completes the link with the code of its own attempt and settles it', async () => {
+  it('reads the result the popup relayed for its provider and settles it', async () => {
     const test = buildSocialLinkDeps();
     await begin(test);
 
-    FakeBroadcastChannel.deliver(answered, CHANNEL);
+    FakeBroadcastChannel.deliver({ provider: 'google', result: 'cancelled' }, CHANNEL);
     await flush();
 
-    expect(test.complete.mock.calls).toEqual([
-      ['google', { code, state }, test.start.mock.calls[0]?.[1]],
-    ]);
-    expect(test.hold).toHaveBeenCalledTimes(2);
+    expect(test.returned.mock.calls).toEqual([['cancelled']]);
+    expect(test.hold).toHaveBeenCalledTimes(1);
     expect(test.settle.mock.calls).toEqual([
       [{ target: google, intent: 'linked', outcome: changed }],
     ]);
+  });
+
+  it('hands a relay without a result on as null', async () => {
+    const test = buildSocialLinkDeps();
+    await begin(test);
+
+    FakeBroadcastChannel.deliver({ provider: 'google', result: null }, CHANNEL);
+    await flush();
+
+    expect(test.returned.mock.calls).toEqual([[null]]);
   });
 
   it('closes the popup and stops listening once its answer arrives', async () => {
@@ -121,25 +126,6 @@ describe('useSocialLinkAttempt', () => {
 
     expect(popup.close).toHaveBeenCalledTimes(1);
     expect(FakeBroadcastChannel.opened[0]?.closed).toBe(true);
-  });
-
-  it.each([
-    ['a provider refusal', { code, error: 'access_denied' }, 'cancelled'],
-    ['an answer without a code', { code: null, error: null }, 'expired'],
-    ['an answer with an empty code', { code: '', error: null }, 'expired'],
-    ['a malformed answer', { code: 7, error: null }, 'generic'],
-  ])('settles %s without completing', async (_name, answer, reason) => {
-    const test = buildSocialLinkDeps();
-    await begin(test);
-
-    FakeBroadcastChannel.deliver({ ...answered, ...answer }, CHANNEL);
-    await flush();
-
-    expect(test.complete).not.toHaveBeenCalled();
-    expect(popup.close).toHaveBeenCalledTimes(1);
-    expect(test.settle.mock.calls).toEqual([
-      [{ target: google, intent: 'linked', outcome: { kind: 'failed', reason } }],
-    ]);
   });
 
   it('keeps waiting for its answer when the popup reads closed at the provider', async () => {
@@ -161,6 +147,22 @@ describe('useSocialLinkAttempt', () => {
     ]);
   });
 
+  it('settles the link session as ended when no answer arrives within the flow', async () => {
+    jest.useFakeTimers();
+    const test = buildSocialLinkDeps();
+    await begin(test);
+
+    jest.advanceTimersByTime(600_000);
+    await flush();
+
+    expect(test.returned.mock.calls).toEqual([['link_session_ended']]);
+    expect(popup.close).toHaveBeenCalledTimes(1);
+    expect(FakeBroadcastChannel.opened[0]?.closed).toBe(true);
+    expect(test.settle.mock.calls).toEqual([
+      [{ target: google, intent: 'linked', outcome: changed }],
+    ]);
+  });
+
   it('cancels, without leaving, when the popup closed while the link was starting', async () => {
     const test = buildSocialLinkDeps();
     let start: (outcome: unknown) => void = () => undefined;
@@ -172,6 +174,7 @@ describe('useSocialLinkAttempt', () => {
     await pending;
 
     expect(popup.location.replace).not.toHaveBeenCalled();
+    expect(popup.close).toHaveBeenCalledTimes(1);
     expect(FakeBroadcastChannel.opened).toHaveLength(0);
     expect(test.settle.mock.calls).toEqual([
       [{ target: google, intent: 'linked', outcome: cancelled }],
@@ -180,7 +183,7 @@ describe('useSocialLinkAttempt', () => {
 
   it('closes the popup and settles when the link cannot start', async () => {
     const test = buildSocialLinkDeps();
-    const outcome = { kind: 'failed', reason: 'unavailable' } as const;
+    const outcome = { kind: 'failed', reason: 'reauthenticate' } as const;
     test.start.mockResolvedValue(outcome);
 
     await render(test).link(google);
@@ -218,8 +221,6 @@ describe('useSocialLinkAttempt', () => {
     const view = await begin(test);
     const second = buildPopup();
     open.mockReturnValue(second as unknown as Window);
-    const nextState = `link.${buildToken()}-next`;
-    test.start.mockResolvedValue({ ...started, state: nextState });
 
     void view.link(github);
     await flush();
@@ -228,37 +229,30 @@ describe('useSocialLinkAttempt', () => {
     expect(second.close).not.toHaveBeenCalled();
     expect(test.start.mock.calls[0]?.[1].aborted).toBe(true);
     FakeBroadcastChannel.deliver(answered, CHANNEL);
-    FakeBroadcastChannel.deliver({ ...answered, provider: 'github', state: nextState }, CHANNEL);
     await flush();
-    expect(test.complete.mock.calls.map(([id]) => id)).toEqual(['github']);
+    expect(test.returned).not.toHaveBeenCalled();
+    FakeBroadcastChannel.deliver({ provider: 'github', result: 'linked' }, CHANNEL);
+    await flush();
+    expect(test.returned.mock.calls).toEqual([['linked']]);
     expect(test.settle.mock.calls.map(([{ target }]) => target.id)).toEqual(['github']);
   });
 
-  it('ignores the old answer when the same provider is tried again', async () => {
+  it('settles the newer attempt once when the same provider is tried again', async () => {
     const test = buildSocialLinkDeps();
     const view = await begin(test);
     const second = buildPopup();
     open.mockReturnValue(second as unknown as Window);
-    const nextState = `link.${buildToken()}-again`;
-    const nextCode = `${buildToken()}-again`;
-    test.start.mockResolvedValue({ ...started, state: nextState });
     void view.link(google);
     await flush();
 
     FakeBroadcastChannel.deliver(answered, CHANNEL);
     await flush();
-    expect(test.complete).not.toHaveBeenCalled();
-    expect(test.settle).not.toHaveBeenCalled();
-    expect(second.close).not.toHaveBeenCalled();
-    FakeBroadcastChannel.deliver({ ...answered, state: nextState, code: nextCode }, CHANNEL);
-    await flush();
 
-    expect(test.complete.mock.calls).toEqual([
-      ['google', { code: nextCode, state: nextState }, test.start.mock.calls[1]?.[1]],
-    ]);
+    expect(test.returned.mock.calls).toEqual([['linked']]);
     expect(test.settle.mock.calls).toEqual([
       [{ target: google, intent: 'linked', outcome: changed }],
     ]);
+    expect(popup.close).toHaveBeenCalledTimes(1);
     expect(second.close).toHaveBeenCalledTimes(1);
   });
 
@@ -274,7 +268,7 @@ describe('useSocialLinkAttempt', () => {
     await expect(pending).resolves.toBeUndefined();
     expect(popup.close).toHaveBeenCalledTimes(1);
     expect(FakeBroadcastChannel.opened[0]?.closed).toBe(true);
-    expect(test.complete).not.toHaveBeenCalled();
+    expect(test.returned).not.toHaveBeenCalled();
     expect(test.settle).not.toHaveBeenCalled();
   });
 
@@ -292,21 +286,6 @@ describe('useSocialLinkAttempt', () => {
     expect(popup.close).toHaveBeenCalledTimes(1);
     expect(popup.location.replace).not.toHaveBeenCalled();
     expect(FakeBroadcastChannel.opened).toHaveLength(0);
-    expect(test.settle).not.toHaveBeenCalled();
-  });
-
-  it('shows nothing for a link that finishes after the card went away', async () => {
-    const test = buildSocialLinkDeps();
-    let complete: (outcome: unknown) => void = () => undefined;
-    const view = await begin(test);
-    test.complete.mockReturnValue(new Promise((resolve) => (complete = resolve)));
-    FakeBroadcastChannel.deliver(answered, CHANNEL);
-    await flush();
-
-    view.unmount();
-    complete(changed);
-    await flush();
-
     expect(test.settle).not.toHaveBeenCalled();
   });
 

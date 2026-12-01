@@ -2,84 +2,69 @@ import { inject, injectable } from 'tsyringe';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import type { SocialLinkProviderId } from '@/modules/user/types/social-link/social-link-callback';
-import type { UserServiceFailure } from '@/modules/user/types/user-service/user-service-failure';
-import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
-import type UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
 
-import type { GraphQLSocialLinkRepository } from '../repositories';
-import type { GraphQLSocialLinkTransformer } from '../transformers';
 import type {
   SocialLinkChangeOutcome,
-  SocialLinkCode,
-  SocialLinkFailureOutcome,
+  SocialLinkSettledOutcome,
   SocialLinksReadOutcome,
   SocialLinkStartOutcome,
 } from '../types/social-link/outcome';
+import type { SocialLinkProviderDeps } from '../types/social-link/provider-deps';
 
 @injectable()
 export default class SocialLinkProvider {
   constructor(
-    @inject(AUTH_TOKENS.GraphQLSocialLinkRepository)
-    private readonly repository: GraphQLSocialLinkRepository,
-    @inject(AUTH_TOKENS.GraphQLSocialLinkTransformer)
-    private readonly transformer: GraphQLSocialLinkTransformer,
-    @inject(OBSERVABILITY_TOKENS.UnseenFailureReporter)
-    private readonly unseenFailures: UnseenFailureReporter
+    @inject(AUTH_TOKENS.SocialLinkProviderDeps) private readonly deps: SocialLinkProviderDeps
   ) {}
 
   public async linked(signal: AbortSignal): Promise<SocialLinksReadOutcome> {
+    const { repository, transformer } = this.deps;
     try {
-      return this.transformer.toLinked(await this.repository.list(signal));
+      return transformer.toLinked(await repository.list(signal));
     } catch (caught) {
-      return this.transformer.toListFailure(this.failure(caught, signal, 'list'));
+      const failure = transformer.failure(caught, signal);
+      if (failure.reason === 'unknown') this.report(caught, 'list');
+      return transformer.toListFailure(failure);
     }
   }
 
   public start(id: SocialLinkProviderId, signal: AbortSignal): Promise<SocialLinkStartOutcome> {
+    const { rest, starts } = this.deps;
     return this.settle(
-      async () => this.transformer.toStart(await this.repository.initiate(id, signal)),
-      signal,
+      async () => starts.toStart(await rest.start(id, signal)),
+      (caught) => starts.toFailure(caught, signal),
       'start'
     );
   }
 
-  public complete(
-    id: SocialLinkProviderId,
-    code: SocialLinkCode,
-    signal: AbortSignal
-  ): Promise<SocialLinkChangeOutcome> {
-    return this.settle(
-      async () => this.transformer.toCompleted(await this.repository.complete(id, code, signal)),
-      signal,
-      'complete'
-    );
+  public returned(result: string | null): SocialLinkChangeOutcome {
+    return this.deps.starts.toReturned(result);
   }
 
   public unlink(id: SocialLinkProviderId, signal: AbortSignal): Promise<SocialLinkChangeOutcome> {
+    const { repository, transformer } = this.deps;
     return this.settle(
-      async () => this.transformer.toUnlinked(await this.repository.unlink(id, signal)),
-      signal,
+      async () => transformer.toUnlinked(await repository.unlink(id, signal)),
+      (caught) => transformer.toUnlinkFailure(caught, transformer.failure(caught, signal)),
       'unlink'
     );
   }
 
-  private async settle<TOutcome>(
+  private async settle<TOutcome extends SocialLinkSettledOutcome>(
     run: () => Promise<TOutcome>,
-    signal: AbortSignal,
+    fail: (caught: unknown) => TOutcome,
     stage: string
-  ): Promise<TOutcome | SocialLinkFailureOutcome> {
+  ): Promise<TOutcome> {
     try {
       return await run();
     } catch (caught) {
-      return this.transformer.toFailure(caught, this.failure(caught, signal, stage));
+      const outcome = fail(caught);
+      if (outcome.kind === 'failed' && outcome.reason === 'generic') this.report(caught, stage);
+      return outcome;
     }
   }
 
-  private failure(caught: unknown, signal: AbortSignal, stage: string): UserServiceFailure {
-    const failure = this.transformer.failure(caught, signal);
-    if (failure.reason === 'unknown') {
-      this.unseenFailures.report(caught, { source: 'settings:social-link', stage });
-    }
-    return failure;
+  private report(caught: unknown, stage: string): void {
+    this.deps.unseenFailures.report(caught, { source: 'settings:social-link', stage });
   }
 }

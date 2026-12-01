@@ -13,6 +13,7 @@ import type { SchemaSource } from '../../docker/apollo-server/lib/types';
 
 import {
   assertSingleResponse,
+  PASSWORD_RESET_SDL,
   PINNED_SDL_FIXTURE,
   PROFILE_SDL_FIXTURE,
   SOCIAL_SDL,
@@ -26,11 +27,6 @@ const repoOutDir = path.join(repoRoot, 'docker', 'apollo-server', 'out');
 
 const readRepoFile = (relativePath: string): string =>
   fs.readFileSync(path.join(repoRoot, relativePath), 'utf-8');
-
-const PASSWORD_RESET_SDL = fs.readFileSync(
-  path.join(repoPendingDir, 'password-reset.graphql'),
-  'utf-8'
-);
 
 const PROBE_SDL = `extend type Query {
   pendingProbe: Boolean
@@ -146,7 +142,7 @@ describe('pending schema wiring of the mock image', () => {
 
     expect(schemaFilePath).toBe(path.join(repoOutDir, 'schema.graphql'));
     expect(pendingSchemaDir).toBe(repoPendingDir);
-    expect(fs.readdirSync(pendingSchemaDir)).toContain('password-reset.graphql');
+    expect(fs.readdirSync(pendingSchemaDir)).toContain('social-sign-in.graphql');
   });
 
   it('starts the server from the folder its compiled entry runs in', () => {

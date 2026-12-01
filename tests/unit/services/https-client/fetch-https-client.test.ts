@@ -216,6 +216,27 @@ describe('FetchHttpsClient', () => {
     });
   });
 
+  describe('credentials', () => {
+    it('leaves credentials to the fetch default when the request does not ask', async () => {
+      mockFetch.mockResolvedValue(createMockResponse(200, { ok: true }));
+
+      await client.post('/api/link', {}, { schema: passthrough });
+
+      expect(mockFetch.mock.calls[0]?.[1]).not.toHaveProperty('credentials');
+    });
+
+    it.each(['include', 'omit'] as const)(
+      'sends credentials %s when asked',
+      async (credentials) => {
+        mockFetch.mockResolvedValue(createMockResponse(200, { ok: true }));
+
+        await client.post('/api/link', {}, { schema: passthrough, credentials });
+
+        expect(mockFetch.mock.calls[0]?.[1]).toHaveProperty('credentials', credentials);
+      }
+    );
+  });
+
   describe('POST requests', () => {
     it('should make successful POST request with JSON body', async () => {
       const requestData = { name: 'Test', email: 'test@example.com' };
@@ -279,44 +300,6 @@ describe('FetchHttpsClient', () => {
         signal: expect.any(AbortSignal),
       });
     });
-
-    it('should make POST request with AbortSignal', async () => {
-      const controller = new AbortController();
-      const responseData = { success: true };
-
-      mockFetch.mockResolvedValue(createMockResponse(200, responseData));
-
-      await client.post(
-        '/api/test',
-        { data: 'test' },
-        { schema: passthrough, signal: controller.signal }
-      );
-
-      expect(mockFetch).toHaveBeenCalledWith(
-        '/api/test',
-        expect.objectContaining({
-          signal: expect.any(AbortSignal),
-        })
-      );
-    });
-
-    it('should throw AbortError when signal is already aborted before POST request', async () => {
-      const controller = new AbortController();
-      controller.abort();
-
-      await expect(
-        client.post(
-          '/api/test',
-          { data: 'test' },
-          { schema: passthrough, signal: controller.signal }
-        )
-      ).rejects.toMatchObject({
-        name: 'AbortError',
-        message: 'The operation was aborted',
-      });
-
-      expect(mockFetch).not.toHaveBeenCalled();
-    });
   });
 
   describe('PUT requests', () => {
@@ -340,44 +323,6 @@ describe('FetchHttpsClient', () => {
         body: JSON.stringify(requestData),
         signal: expect.any(AbortSignal),
       });
-    });
-
-    it('should make PUT request with AbortSignal', async () => {
-      const controller = new AbortController();
-      const responseData = { success: true };
-
-      mockFetch.mockResolvedValue(createMockResponse(200, responseData));
-
-      await client.put(
-        '/api/test',
-        { data: 'test' },
-        { schema: passthrough, signal: controller.signal }
-      );
-
-      expect(mockFetch).toHaveBeenCalledWith(
-        '/api/test',
-        expect.objectContaining({
-          signal: expect.any(AbortSignal),
-        })
-      );
-    });
-
-    it('should throw AbortError when signal is already aborted before PUT request', async () => {
-      const controller = new AbortController();
-      controller.abort();
-
-      await expect(
-        client.put(
-          '/api/test',
-          { data: 'test' },
-          { schema: passthrough, signal: controller.signal }
-        )
-      ).rejects.toMatchObject({
-        name: 'AbortError',
-        message: 'The operation was aborted',
-      });
-
-      expect(mockFetch).not.toHaveBeenCalled();
     });
   });
 
@@ -403,45 +348,43 @@ describe('FetchHttpsClient', () => {
         signal: expect.any(AbortSignal),
       });
     });
+  });
 
-    it('should make PATCH request with AbortSignal', async () => {
-      const controller = new AbortController();
-      const responseData = { success: true };
+  describe.each(['post', 'put', 'patch'] as const)(
+    '%s requests with a body and a signal',
+    (method) => {
+      it('passes the AbortSignal through', async () => {
+        const controller = new AbortController();
+        mockFetch.mockResolvedValue(createMockResponse(200, { success: true }));
 
-      mockFetch.mockResolvedValue(createMockResponse(200, responseData));
-
-      await client.patch(
-        '/api/test',
-        { data: 'test' },
-        { schema: passthrough, signal: controller.signal }
-      );
-
-      expect(mockFetch).toHaveBeenCalledWith(
-        '/api/test',
-        expect.objectContaining({
-          signal: expect.any(AbortSignal),
-        })
-      );
-    });
-
-    it('should throw AbortError when signal is already aborted before PATCH request', async () => {
-      const controller = new AbortController();
-      controller.abort();
-
-      await expect(
-        client.patch(
+        await client[method](
           '/api/test',
           { data: 'test' },
           { schema: passthrough, signal: controller.signal }
-        )
-      ).rejects.toMatchObject({
-        name: 'AbortError',
-        message: 'The operation was aborted',
+        );
+
+        expect(mockFetch).toHaveBeenCalledWith(
+          '/api/test',
+          expect.objectContaining({ signal: expect.any(AbortSignal) })
+        );
       });
 
-      expect(mockFetch).not.toHaveBeenCalled();
-    });
-  });
+      it('throws AbortError without fetching when the signal is already aborted', async () => {
+        const controller = new AbortController();
+        controller.abort();
+
+        await expect(
+          client[method](
+            '/api/test',
+            { data: 'test' },
+            { schema: passthrough, signal: controller.signal }
+          )
+        ).rejects.toMatchObject({ name: 'AbortError', message: 'The operation was aborted' });
+
+        expect(mockFetch).not.toHaveBeenCalled();
+      });
+    }
+  );
 
   describe('DELETE requests', () => {
     it('should make successful DELETE request without body', async () => {

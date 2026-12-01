@@ -5,7 +5,6 @@ import { ApolloError } from '@apollo/client';
 import type { GraphQLSocialLinkTransformer } from '@/modules/user/features/settings/transformers';
 import type UserServiceErrorTransformer from '@/modules/user/transformers';
 import type { UserServiceFailure } from '@/modules/user/types/user-service/user-service-failure';
-import { buildToken } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 
 const failureOf = (reason: UserServiceFailure['reason']): UserServiceFailure => ({
@@ -27,15 +26,15 @@ const isolatedTransformer = (): Promise<GraphQLSocialLinkTransformer> =>
 
 const GENERIC = { kind: 'failed', reason: 'generic' };
 
-const state = `link.${buildToken()}`;
+const identities = (...providers: string[]): never =>
+  ({ socialIdentities: { edges: providers.map((provider) => ({ node: { provider } })) } }) as never;
 
-const started = (authorizationUrl: string, issued = state): never =>
-  ({ initiateSocialLinkUser: { user: { authorizationUrl, state: issued } } }) as never;
+const TWO_FACTOR_REQUIRED = 'Two-factor code required.';
 
-const refusal = (errorCode?: string): ApolloError =>
+const refusal = (code?: unknown, message = 'refused'): ApolloError =>
   new ApolloError({
     graphQLErrors: [
-      { message: 'refused', ...(errorCode ? { extensions: { error_code: errorCode } } : {}) },
+      { message, ...(code === undefined ? {} : { extensions: { code, status: 403 } }) },
     ],
   });
 
@@ -47,17 +46,25 @@ describe('GraphQLSocialLinkTransformer', () => {
   });
 
   it('reads the linked providers', () => {
-    expect(
-      transformer.toLinked({ linkedSocialProviders: ['google', 'facebook', 'github', 'twitter'] })
-    ).toEqual({ kind: 'listed', linked: { items: ['google', 'facebook', 'github', 'twitter'] } });
+    expect(transformer.toLinked(identities('google', 'facebook', 'github', 'twitter'))).toEqual({
+      kind: 'listed',
+      linked: { items: ['google', 'facebook', 'github', 'twitter'] },
+    });
   });
 
   it('ignores a provider the card does not show', () => {
-    expect(transformer.toLinked({ linkedSocialProviders: ['apple', 'github'] })).toEqual({
+    expect(transformer.toLinked(identities('apple', 'github'))).toEqual({
       kind: 'listed',
       linked: { items: ['github'] },
     });
   });
+
+  it.each([undefined, null, {}, { socialIdentities: { edges: [{ node: { provider: 1 } }] } }])(
+    'refuses the malformed list %j',
+    (payload) => {
+      expect(() => transformer.toLinked(payload as never)).toThrow();
+    }
+  );
 
   it('reads a failed list read as the end of the session only for a 401', () => {
     expect(transformer.toListFailure(failureOf('unauthenticated'))).toEqual({
@@ -84,101 +91,77 @@ describe('GraphQLSocialLinkTransformer', () => {
     expect(errors.normalize.mock.calls).toEqual([[caught, signal]]);
   });
 
-  it.each([undefined, null, {}, { linkedSocialProviders: [1] }])(
-    'refuses the malformed list %j',
-    (payload) => {
-      expect(() => transformer.toLinked(payload as never)).toThrow();
-    }
-  );
-
-  it.each(['https://provider.example/authorize?a=b', 'http://localhost:8080/consent'])(
-    'starts at %s',
-    (authorizationUrl) => {
-      expect(transformer.toStart(started(authorizationUrl))).toEqual({
-        kind: 'started',
-        authorizationUrl,
-        state,
-      });
-    }
-  );
-
-  it.each([
-    ['a script URL', started('javascript:alert(1)')],
-    ['a URL that only ends like http', started('xhttp://provider.example')],
-    ['a URL that only starts like https', started('httpsx://provider.example')],
-    ['a relative URL', started('/authorize')],
-    ['an unmarked state', started('https://provider.example', buildToken())],
-    ['a state that only contains the mark', started('https://provider.example', 'a-link.b')],
-    ['a state that is the mark alone', started('https://provider.example', 'link.')],
-    ['no payload field', {} as never],
-  ])('refuses to start with %s', (_name, payload) => {
-    expect(() => transformer.toStart(payload)).toThrow();
-  });
-
-  it.each([
-    ['no user', { initiateSocialLinkUser: { user: null } } as never],
-    ['no payload', { initiateSocialLinkUser: null } as never],
-    ['nothing', null],
-  ])('answers the contract-legal %s as a generic failure', (_name, payload) => {
-    expect(transformer.toStart(payload)).toEqual(GENERIC);
-  });
-
-  it('reads a completed link', () => {
-    expect(
-      transformer.toCompleted({ completeSocialLinkUser: { user: { success: true } } })
-    ).toEqual({ kind: 'changed' });
-  });
-
   it('reads a removed link', () => {
     expect(
-      transformer.toUnlinked({ unlinkSocialProviderUser: { user: { success: true } } })
+      transformer.toUnlinked({ unlinkSocialIdentityUser: { user: { success: true } } })
     ).toEqual({ kind: 'changed' });
   });
 
   it.each([null, { user: null }, { user: { success: false } }])(
     'answers the unsuccessful answer %j as a generic failure',
     (answer) => {
-      expect(transformer.toCompleted({ completeSocialLinkUser: answer })).toEqual(GENERIC);
-      expect(transformer.toUnlinked({ unlinkSocialProviderUser: answer })).toEqual(GENERIC);
+      expect(transformer.toUnlinked({ unlinkSocialIdentityUser: answer })).toEqual(GENERIC);
     }
   );
 
   it('answers an empty change as a generic failure', () => {
-    expect(transformer.toCompleted(null)).toEqual(GENERIC);
     expect(transformer.toUnlinked(null)).toEqual(GENERIC);
   });
 
   it.each([{}, { user: {} }, { user: { success: 'yes' } }])(
     'refuses the malformed answer %j',
     (answer) => {
-      expect(() => transformer.toCompleted({ completeSocialLinkUser: answer as never })).toThrow();
-      expect(() => transformer.toUnlinked({ unlinkSocialProviderUser: answer as never })).toThrow();
+      expect(() => transformer.toUnlinked({ unlinkSocialIdentityUser: answer as never })).toThrow();
     }
   );
 
   it.each([
-    ['identity_linked_to_other_user', 'already_linked'],
-    ['provider_already_linked', 'provider_linked'],
-    ['last_sign_in_method', 'last_method'],
-    ['invalid_state', 'expired'],
-    ['state_expired', 'expired'],
-    ['provider_unavailable', 'unavailable'],
-    ['anything_else', 'generic'],
+    ['LAST_SIGN_IN_METHOD', 'last_method'],
+    ['REAUTHENTICATION_REQUIRED', 'reauthenticate'],
+    ['FORBIDDEN', 'generic'],
+    ['TWO_FACTOR_CODE_INVALID', 'two_factor'],
+    ['last_sign_in_method', 'generic'],
+    ['ANYTHING_ELSE', 'generic'],
     ['constructor', 'generic'],
     ['__proto__', 'generic'],
     [undefined, 'generic'],
-  ])('reads the refusal %s as %s', (errorCode, reason) => {
-    expect(transformer.toFailure(refusal(errorCode), failureOf('unknown'))).toEqual({
+  ])('reads the unlink refusal %s as %s', (code, reason) => {
+    expect(transformer.toUnlinkFailure(refusal(code), failureOf('unknown'))).toEqual({
       kind: 'failed',
       reason,
     });
   });
 
-  it('reads the refusal code before the status it came with', () => {
-    expect(transformer.toFailure(refusal('invalid_state'), failureOf('server'))).toEqual({
+  it.each([
+    ['FORBIDDEN', TWO_FACTOR_REQUIRED, 'two_factor'],
+    ['FORBIDDEN', 'Access Denied.', 'generic'],
+    ['FORBIDDEN', 'Two-factor code required', 'generic'],
+    ['FORBIDDEN', `${TWO_FACTOR_REQUIRED} `, 'generic'],
+    ['ANYTHING_ELSE', TWO_FACTOR_REQUIRED, 'generic'],
+    [undefined, TWO_FACTOR_REQUIRED, 'generic'],
+  ])('reads the unlink refusal %s with the message %j as %s', (code, message, reason) => {
+    expect(transformer.toUnlinkFailure(refusal(code, message), failureOf('unknown'))).toEqual({
       kind: 'failed',
-      reason: 'expired',
+      reason,
     });
+  });
+
+  it('reads a two-factor refusal before the status it came with', () => {
+    expect(
+      transformer.toUnlinkFailure(refusal('FORBIDDEN', TWO_FACTOR_REQUIRED), failureOf('server'))
+    ).toEqual({ kind: 'failed', reason: 'two_factor' });
+  });
+
+  it('reads a provider that is no longer linked as unlinked', () => {
+    expect(
+      transformer.toUnlinkFailure(refusal('SOCIAL_IDENTITY_NOT_FOUND'), failureOf('unknown'))
+    ).toEqual({ kind: 'changed' });
+  });
+
+  it('reads the refusal code before the status it came with', () => {
+    expect(
+      transformer.toUnlinkFailure(refusal('LAST_SIGN_IN_METHOD'), failureOf('server'))
+    ).toEqual({ kind: 'failed', reason: 'last_method' });
   });
 
   it.each([
@@ -186,24 +169,53 @@ describe('GraphQLSocialLinkTransformer', () => {
     ['server', 'unavailable'],
     ['rate_limited', 'unavailable'],
     ['access_denied', 'generic'],
+    ['reauth_required', 'generic'],
     ['unknown', 'generic'],
   ] as const)('reads a %s failure as %s', (cause, reason) => {
-    expect(transformer.toFailure(new Error('boom'), failureOf(cause))).toEqual({
+    expect(transformer.toUnlinkFailure(new Error('boom'), failureOf(cause))).toEqual({
       kind: 'failed',
       reason,
     });
   });
 
   it.each([undefined, null, 'text', new ApolloError({})])('survives the error %s', (error) => {
-    expect(transformer.toFailure(error, failureOf('unknown'))).toEqual({
+    expect(transformer.toUnlinkFailure(error, failureOf('unknown'))).toEqual(GENERIC);
+  });
+
+  it.each(['SOCIAL_IDENTITY_NOT_FOUND', 'LAST_SIGN_IN_METHOD', undefined])(
+    'shows nothing for %s once the caller gave up',
+    (code) => {
+      expect(transformer.toUnlinkFailure(refusal(code), failureOf('aborted'))).toEqual({
+        kind: 'aborted',
+      });
+    }
+  );
+
+  it.each([new Error('boom'), refusal(), refusal('ANYTHING_ELSE')])(
+    'shows nothing for an ended session without a known refusal',
+    (error) => {
+      expect(transformer.toUnlinkFailure(error, failureOf('unauthenticated'))).toEqual({
+        kind: 'aborted',
+      });
+    }
+  );
+
+  it.each([
+    ['TWO_FACTOR_CODE_INVALID', 'two_factor'],
+    ['REAUTHENTICATION_REQUIRED', 'reauthenticate'],
+  ])('reads the refusal %s that came as a 401 as %s', (code, reason) => {
+    expect(transformer.toUnlinkFailure(refusal(code), failureOf('unauthenticated'))).toEqual({
       kind: 'failed',
-      reason: 'generic',
+      reason,
     });
   });
 
-  it.each(['aborted', 'unauthenticated'] as const)('shows nothing once %s', (reason) => {
-    expect(transformer.toFailure(refusal('invalid_state'), failureOf(reason))).toEqual({
-      kind: 'aborted',
-    });
+  it('reads a provider that is no longer linked as unlinked even for an ended session', () => {
+    expect(
+      transformer.toUnlinkFailure(
+        refusal('SOCIAL_IDENTITY_NOT_FOUND'),
+        failureOf('unauthenticated')
+      )
+    ).toEqual({ kind: 'changed' });
   });
 });

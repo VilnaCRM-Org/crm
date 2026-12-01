@@ -1,0 +1,86 @@
+import { inject, injectable } from 'tsyringe';
+
+import AUTH_TOKENS from '@/modules/user/config/tokens';
+import type UserServiceErrorTransformer from '@/modules/user/transformers';
+
+import type {
+  SocialLinkChangeOutcome,
+  SocialLinkFailedOutcome,
+  SocialLinkFailureKind,
+  SocialLinkFailureOutcome,
+  SocialLinkStartOutcome,
+} from '../types/social-link/outcome';
+import type {
+  SocialLinkHttpFailure,
+  SocialLinkProblem,
+  SocialLinkStartResult,
+} from '../types/social-link/start-result';
+import { SocialLinkProblemSchema } from '../utils/response-schemas';
+
+const RETURN_KINDS = new Map<string, SocialLinkFailureKind>([
+  ['cancelled', 'cancelled'],
+  ['link_session_ended', 'expired'],
+  ['provider_already_linked', 'provider_linked'],
+  ['provider_account_already_linked', 'already_linked'],
+  ['provider_unavailable', 'unavailable'],
+]);
+
+const PROBLEM_KINDS = new Map<string, SocialLinkFailureKind>([
+  ['409 provider_already_linked', 'provider_linked'],
+  ['403 Two-factor code required.', 'two_factor'],
+  ['401 Invalid two-factor code.', 'two_factor'],
+]);
+
+const STATUS_KINDS = new Map<number, SocialLinkFailureKind>([
+  [0, 'unavailable'],
+  [401, 'reauthenticate'],
+  [403, 'reauthenticate'],
+  [429, 'unavailable'],
+]);
+
+const FIRST_SERVER_STATUS = 500;
+
+@injectable()
+export default class SocialLinkStartTransformer {
+  constructor(
+    @inject(AUTH_TOKENS.UserServiceErrorTransformer)
+    private readonly errors: UserServiceErrorTransformer
+  ) {}
+
+  public toStart(payload: SocialLinkStartResult | undefined): SocialLinkStartOutcome {
+    if (payload === undefined) return this.failed('generic');
+    return { kind: 'started', authorizationUrl: payload.authorization_url };
+  }
+
+  public toReturned(result: string | null): SocialLinkChangeOutcome {
+    if (result === 'linked') return { kind: 'changed' };
+    return this.failed(RETURN_KINDS.get(result ?? '') ?? 'generic');
+  }
+
+  public toFailure(caught: unknown, signal: AbortSignal): SocialLinkFailureOutcome {
+    if (this.errors.normalize(caught, signal).reason === 'aborted') return { kind: 'aborted' };
+    const failure = Object(caught) as SocialLinkHttpFailure;
+    return this.failed(failure.name === 'HttpError' ? this.kindOf(failure) : 'generic');
+  }
+
+  private kindOf({ status, cause }: SocialLinkHttpFailure): SocialLinkFailureKind {
+    if (status >= FIRST_SERVER_STATUS) return 'unavailable';
+    const { detail, error_code: code } = this.problemOf(cause);
+    return (
+      PROBLEM_KINDS.get(`${status} ${code ?? detail}`) ?? STATUS_KINDS.get(status) ?? 'generic'
+    );
+  }
+
+  private problemOf(cause: unknown): SocialLinkProblem {
+    const { body } = Object(cause) as { body?: unknown };
+    try {
+      return SocialLinkProblemSchema.parse(JSON.parse(String(body)));
+    } catch {
+      return {};
+    }
+  }
+
+  private failed(reason: SocialLinkFailureKind): SocialLinkFailedOutcome {
+    return { kind: 'failed', reason };
+  }
+}

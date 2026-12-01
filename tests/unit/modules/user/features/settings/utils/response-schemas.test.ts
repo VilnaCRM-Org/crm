@@ -205,94 +205,112 @@ describe('settings response schemas', () => {
     });
   });
 
-  it('keeps the four providers of the linked list and drops any other', async () => {
-    const { LinkedSocialProvidersResultSchema: schema } = await loadSchemas();
+  it('keeps the four providers of the identity list and drops any other', async () => {
+    const { SocialIdentitiesResultSchema: schema } = await loadSchemas();
+    const edges = ['google', 'apple', 'facebook', 'Google', 'github', 'twitter'].map(
+      (provider) => ({ node: { provider } })
+    );
 
-    expect(
-      schema.parse({ linkedSocialProviders: ['google', 'apple', 'facebook', 'github', 'twitter'] })
-    ).toEqual({ linkedSocialProviders: ['google', 'facebook', 'github', 'twitter'] });
+    expect(schema.parse({ socialIdentities: { edges } })).toEqual([
+      'google',
+      'facebook',
+      'github',
+      'twitter',
+    ]);
   });
 
-  it.each([undefined, {}, { linkedSocialProviders: null }, { linkedSocialProviders: [1] }])(
-    'rejects the linked list %j',
-    async (payload) => {
-      const { LinkedSocialProvidersResultSchema: schema } = await loadSchemas();
+  it.each([
+    ['an empty page', { socialIdentities: { edges: [] } }],
+    ['no edges', { socialIdentities: { edges: null } }],
+    ['no connection', { socialIdentities: null }],
+    ['an empty edge', { socialIdentities: { edges: [null] } }],
+    ['an edge without its node', { socialIdentities: { edges: [{ node: null }] } }],
+  ])('reads %s as no linked provider', async (_name, payload) => {
+    const { SocialIdentitiesResultSchema: schema } = await loadSchemas();
 
-      expect(schema.safeParse(payload).success).toBe(false);
-    }
-  );
+    expect(schema.parse(payload)).toEqual([]);
+  });
+
+  it.each([
+    undefined,
+    null,
+    {},
+    { socialIdentities: {} },
+    { socialIdentities: { edges: [{}] } },
+    { socialIdentities: { edges: [{ node: {} }] } },
+    { socialIdentities: { edges: [{ node: { provider: 1 } }] } },
+  ])('rejects the identity list %j', async (payload) => {
+    const { SocialIdentitiesResultSchema: schema } = await loadSchemas();
+
+    expect(schema.safeParse(payload).success).toBe(false);
+  });
 
   it.each(['https://provider.example/authorize?a=b', 'http://localhost:8080/consent'])(
-    'accepts a link that starts at %s with a marked state',
-    async (authorizationUrl) => {
-      const { InitiateSocialLinkResultSchema: schema } = await loadSchemas();
-      const payload = { initiateSocialLinkUser: { user: { authorizationUrl, state: 'link.a' } } };
+    'accepts a link start that leaves for %s',
+    async (url) => {
+      const { SocialLinkStartResultSchema: schema } = await loadSchemas();
 
-      expect(schema.parse(payload)).toEqual(payload);
+      expect(schema.parse({ authorization_url: url, extra: 1 })).toStrictEqual({
+        authorization_url: url,
+      });
     }
   );
 
   it.each([
-    ['a script URL', 'javascript:alert(1)', 'link.a'],
-    ['a scheme that ends like http', 'xhttp://provider.example', 'link.a'],
-    ['a scheme that starts like https', 'httpsx://provider.example', 'link.a'],
-    ['a relative URL', '/authorize', 'link.a'],
-    ['an unmarked state', 'https://provider.example', 'a'],
-    ['a state that only contains the mark', 'https://provider.example', 'a-link.b'],
-    ['a mark without its dot', 'https://provider.example', 'linkab'],
-    ['a state that is the mark alone', 'https://provider.example', 'link.'],
-  ])('rejects a link that starts with %s', async (_name, authorizationUrl, state) => {
-    const { InitiateSocialLinkResultSchema: schema } = await loadSchemas();
+    ['a script URL', 'javascript:alert(1)'],
+    ['a scheme that ends like http', 'xhttp://provider.example'],
+    ['a scheme that starts like https', 'httpsx://provider.example'],
+    ['a relative URL', '/authorize'],
+    ['no URL', undefined],
+  ])('rejects a link start that leaves for %s', async (_name, url) => {
+    const { SocialLinkStartResultSchema: schema } = await loadSchemas();
 
-    expect(
-      schema.safeParse({ initiateSocialLinkUser: { user: { authorizationUrl, state } } }).success
-    ).toBe(false);
+    expect(schema.safeParse({ authorization_url: url }).success).toBe(false);
   });
 
-  it.each([undefined, {}, { initiateSocialLinkUser: {} }])(
-    'rejects the started link %j',
+  it.each([
+    [{}, {}],
+    [
+      { detail: 'Re-authentication required.', status: 403 },
+      { detail: 'Re-authentication required.' },
+    ],
+    [{ error_code: 'provider_already_linked' }, { error_code: 'provider_already_linked' }],
+  ])('reads the problem %j', async (payload, expected) => {
+    const { SocialLinkProblemSchema: schema } = await loadSchemas();
+
+    expect(schema.parse(payload)).toStrictEqual(expected);
+  });
+
+  it.each([null, { detail: 1 }, { error_code: false }])(
+    'rejects the problem %j',
     async (payload) => {
-      const { InitiateSocialLinkResultSchema: schema } = await loadSchemas();
+      const { SocialLinkProblemSchema: schema } = await loadSchemas();
 
       expect(schema.safeParse(payload).success).toBe(false);
     }
   );
 
-  it.each([null, { initiateSocialLinkUser: null }, { initiateSocialLinkUser: { user: null } }])(
-    'accepts the contract-legal empty start %j',
-    async (payload) => {
-      const { InitiateSocialLinkResultSchema: schema } = await loadSchemas();
+  it.each([
+    null,
+    { unlinkSocialIdentityUser: null },
+    { unlinkSocialIdentityUser: { user: null } },
+    { unlinkSocialIdentityUser: { user: { success: true } } },
+    { unlinkSocialIdentityUser: { user: { success: false } } },
+  ])('accepts the contract-legal unlink %j', async (payload) => {
+    const { UnlinkSocialIdentityResultSchema: schema } = await loadSchemas();
 
-      expect(schema.parse(payload)).toEqual(payload);
-    }
-  );
+    expect(schema.parse(payload)).toEqual(payload);
+  });
 
-  describe.each([
-    ['CompleteSocialLinkResultSchema', 'completeSocialLinkUser'],
-    ['UnlinkSocialProviderResultSchema', 'unlinkSocialProviderUser'],
-  ] as const)('%s', (name, field) => {
-    it.each([
-      null,
-      { [field]: null },
-      { [field]: { user: null } },
-      { [field]: { user: { success: true } } },
-      { [field]: { user: { success: false } } },
-    ])('accepts the contract-legal %j', async (payload) => {
-      const schema = (await loadSchemas())[name];
+  it.each([
+    undefined,
+    {},
+    { unlinkSocialIdentityUser: {} },
+    { unlinkSocialIdentityUser: { user: {} } },
+    { unlinkSocialIdentityUser: { user: { success: 'yes' } } },
+  ])('rejects the unlink %j', async (payload) => {
+    const { UnlinkSocialIdentityResultSchema: schema } = await loadSchemas();
 
-      expect(schema.parse(payload)).toEqual(payload);
-    });
-
-    it.each([
-      undefined,
-      {},
-      { [field]: {} },
-      { [field]: { user: {} } },
-      { [field]: { user: { success: 'yes' } } },
-    ])('rejects %j', async (payload) => {
-      const schema = (await loadSchemas())[name];
-
-      expect(schema.safeParse(payload).success).toBe(false);
-    });
+    expect(schema.safeParse(payload).success).toBe(false);
   });
 });

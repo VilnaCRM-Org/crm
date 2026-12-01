@@ -8,6 +8,8 @@ export type SocialLinkFailureKind =
   | 'last_method'
   | 'expired'
   | 'unavailable'
+  | 'reauthenticate'
+  | 'two_factor'
   | 'generic';
 
 export interface LinkedProviderSet {
@@ -28,15 +30,9 @@ export interface SocialLinksReadFailedOutcome {
 
 export type SocialLinksReadOutcome = SocialLinksListedOutcome | SocialLinksReadFailedOutcome;
 
-export interface SocialLinkCode {
-  readonly code: string;
-  readonly state: string;
-}
-
 export interface SocialLinkStartedOutcome {
   readonly kind: 'started';
   readonly authorizationUrl: string;
-  readonly state: string;
 }
 
 export interface SocialLinkChangedOutcome {
@@ -57,3 +53,5 @@ export type SocialLinkFailureOutcome = SocialLinkFailedOutcome | SocialLinkAbort
 export type SocialLinkStartOutcome = SocialLinkStartedOutcome | SocialLinkFailureOutcome;
 
 export type SocialLinkChangeOutcome = SocialLinkChangedOutcome | SocialLinkFailureOutcome;
+
+export type SocialLinkSettledOutcome = SocialLinkStartOutcome | SocialLinkChangeOutcome;

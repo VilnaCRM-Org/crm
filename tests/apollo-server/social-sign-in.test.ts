@@ -1,6 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
-
 import { ApolloServer } from '@apollo/server';
 
 import { formatError } from '../../docker/apollo-server/lib/format-error';
@@ -13,17 +10,13 @@ import {
 import {
   assertSingleResponse,
   oauthEnvSandbox,
+  PASSWORD_RESET_SDL,
   PINNED_SDL_FIXTURE,
   PROFILE_SDL_FIXTURE,
   SOCIAL_SDL,
   type SingleBody,
 } from './mock-schema-fixtures';
 import { TWO_FACTOR_SDL_FIXTURES } from './two-factor-fixtures';
-
-const PASSWORD_RESET_EXTENSION = fs.readFileSync(
-  path.join(__dirname, '..', '..', 'src', 'api', 'contracts', 'pending', 'password-reset.graphql'),
-  'utf-8'
-);
 
 const INITIATE = `
   mutation Initiate($input: initiateSocialSignInUserInput!) {
@@ -88,7 +81,7 @@ describe('pending social sign-in mutations on the mock', () => {
       typeDefs: [
         PINNED_SDL_FIXTURE,
         PROFILE_SDL_FIXTURE,
-        PASSWORD_RESET_EXTENSION,
+        PASSWORD_RESET_SDL,
         ...TWO_FACTOR_SDL_FIXTURES,
         ...SOCIAL_SDL,
       ],

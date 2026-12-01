@@ -10,15 +10,19 @@ import ProfileProvider, {
 } from '@/modules/user/features/settings/data-providers';
 import GraphQLProfileRepository, {
   GraphQLSocialLinkRepository,
+  RestSocialLinkRepository,
 } from '@/modules/user/features/settings/repositories';
 import GraphQLProfileTransformer, {
   GraphQLSocialLinkTransformer,
+  SocialLinkStartTransformer,
 } from '@/modules/user/features/settings/transformers';
 import RegistrationResponseMapper from '@/modules/user/store/registration-response-mapper';
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
 import UserServiceErrorTransformer from '@/modules/user/transformers';
+import HTTP_TOKENS from '@/services/https-client/tokens';
 import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
 import GraphQLUrl from '@/utils/get-graphql-url';
+import UserServiceApiUrl from '@/utils/user-service-api-url';
 import PasswordRecoveryProvider from '@auth/data-providers/password-recovery-provider';
 import { GraphQLPasswordRecoveryRepository } from '@auth/repositories';
 import SessionLinkFactory from '@auth/repositories/session-link-factory';
@@ -64,8 +68,12 @@ const TWO_FACTOR_SETTINGS_TOKENS = [
   AUTH_TOKENS.TwoFactorSettingsProvider,
 ];
 const SOCIAL_LINK_TOKENS = [
+  AUTH_TOKENS.UserServiceApiUrl,
   AUTH_TOKENS.GraphQLSocialLinkRepository,
+  AUTH_TOKENS.RestSocialLinkRepository,
   AUTH_TOKENS.GraphQLSocialLinkTransformer,
+  AUTH_TOKENS.SocialLinkStartTransformer,
+  AUTH_TOKENS.SocialLinkProviderDeps,
   AUTH_TOKENS.SocialLinkProvider,
 ];
 const AUTH_STATE_TOKENS = [
@@ -182,16 +190,20 @@ describe('user module composition root', () => {
       'ProfileProvider',
       'RegistrationAPI',
       'RegistrationResponseMapper',
+      'RestSocialLinkRepository',
       'SandboxDemoSessionProvider',
       'SessionLinkDeps',
       'SessionLinkFactory',
       'SocialLinkProvider',
+      'SocialLinkProviderDeps',
+      'SocialLinkStartTransformer',
       'SocialSignInDeps',
       'SocialSignInProvider',
       'SocialSignInRepository',
       'SocialSignInTransformer',
       'TwoFactorSettingsProvider',
       'UserDisplayNameMapper',
+      'UserServiceApiUrl',
       'UserServiceErrorTransformer',
     ]);
   });
@@ -257,21 +269,37 @@ describe('user module composition root', () => {
     expectAllRegistered(registeredContainer(), TWO_FACTOR_SETTINGS_TOKENS);
   });
 
-  it('binds the social link repository, transformer and provider as singletons', () => {
+  it('binds the social link repositories, transformers and provider as singletons', () => {
     const child = registeredContainer();
 
     expectAllRegistered(child, SOCIAL_LINK_TOKENS);
+    const unseenFailures = {};
     child.register(AUTH_TOKENS.ApolloClient, { useValue: {} });
-    child.register(OBSERVABILITY_TOKENS.UnseenFailureReporter, { useValue: {} });
+    child.register(HTTP_TOKENS.HttpsClient, { useValue: {} });
+    child.register(OBSERVABILITY_TOKENS.UnseenFailureReporter, { useValue: unseenFailures });
+    runtimeConfigRegistrar.register(child);
     const provider = child.resolve(AUTH_TOKENS.SocialLinkProvider);
     expect(provider).toBeInstanceOf(SocialLinkProvider);
     expect(child.resolve(AUTH_TOKENS.SocialLinkProvider)).toBe(provider);
-    const repository = child.resolve(AUTH_TOKENS.GraphQLSocialLinkRepository);
-    expect(repository).toBeInstanceOf(GraphQLSocialLinkRepository);
-    expect(child.resolve(AUTH_TOKENS.GraphQLSocialLinkRepository)).toBe(repository);
-    const transformer = child.resolve(AUTH_TOKENS.GraphQLSocialLinkTransformer);
-    expect(transformer).toBeInstanceOf(GraphQLSocialLinkTransformer);
-    expect(child.resolve(AUTH_TOKENS.GraphQLSocialLinkTransformer)).toBe(transformer);
+    const singletons = [
+      [AUTH_TOKENS.UserServiceApiUrl, UserServiceApiUrl],
+      [AUTH_TOKENS.GraphQLSocialLinkRepository, GraphQLSocialLinkRepository],
+      [AUTH_TOKENS.RestSocialLinkRepository, RestSocialLinkRepository],
+      [AUTH_TOKENS.GraphQLSocialLinkTransformer, GraphQLSocialLinkTransformer],
+      [AUTH_TOKENS.SocialLinkStartTransformer, SocialLinkStartTransformer],
+    ] as const;
+    singletons.forEach(([token, type]) => {
+      const instance = child.resolve(token);
+      expect(instance).toBeInstanceOf(type);
+      expect(child.resolve(token)).toBe(instance);
+    });
+    expect(child.resolve(AUTH_TOKENS.SocialLinkProviderDeps)).toStrictEqual({
+      repository: child.resolve(AUTH_TOKENS.GraphQLSocialLinkRepository),
+      rest: child.resolve(AUTH_TOKENS.RestSocialLinkRepository),
+      transformer: child.resolve(AUTH_TOKENS.GraphQLSocialLinkTransformer),
+      starts: child.resolve(AUTH_TOKENS.SocialLinkStartTransformer),
+      unseenFailures,
+    });
   });
 
   it('binds the session link factory as a singleton over the session link bundle', () => {

@@ -415,6 +415,7 @@ the browser sees one origin:
 | Path            | Goes to                                |
 | --------------- | -------------------------------------- |
 | `/api/graphql`  | Mockoon, which proxies to user-service |
+| Other `/api/…`  | Mockoon, which proxies to user-service |
 | Everything else | The rsbuild dev server, including HMR  |
 
 The one origin avoids CORS: user-service rejects the `X-Request-Id` and `X-Correlation-Id`

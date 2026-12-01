@@ -1,23 +1,28 @@
-# pending-against: v2.8.0
-# Two-factor authentication: sign-in over GraphQL and the five 2FA mutations.
-# Source: VilnaCRM-Org/user-service main at a95c1e854bf21770b7fc630611a8257b0f9c600b
-# (.github/graphql-spec/spec); type bodies in the upstream field order.
-# No release tag declares these operations yet. Follow-up 5.1 deletes this file with the
-# pin bump to the first release that does; `scalar Iterable` is declared here only, once
-# across all pending files.
 extend type Mutation {
+  "SignIns a AuthPayload."
   signInUser(input: signInUserInput!): signInUserPayload
+
+  "CompleteTwoFactors a AuthPayload."
   completeTwoFactorUser(input: completeTwoFactorUserInput!): completeTwoFactorUserPayload
+
+  "SetupTwoFactors a AuthPayload."
   setupTwoFactorUser(input: setupTwoFactorUserInput!): setupTwoFactorUserPayload
+
+  "ConfirmTwoFactors a AuthPayload."
   confirmTwoFactorUser(input: confirmTwoFactorUserInput!): confirmTwoFactorUserPayload
+
+  "DisableTwoFactors a AuthPayload."
   disableTwoFactorUser(input: disableTwoFactorUserInput!): disableTwoFactorUserPayload
+
+  "RegenerateRecoveryCodess a AuthPayload."
   regenerateRecoveryCodesUser(
     input: regenerateRecoveryCodesUserInput!
   ): regenerateRecoveryCodesUserPayload
 }
 
-scalar Iterable
-
+"""
+SignIns a AuthPayload.
+"""
 input signInUserInput {
   clientMutationId: String
   email: String!
@@ -25,11 +30,17 @@ input signInUserInput {
   rememberMe: Boolean
 }
 
+"""
+SignIns a AuthPayload.
+"""
 type signInUserPayload {
   user: signInUserPayloadData
   clientMutationId: String
 }
 
+"""
+SignIns a AuthPayload.
+"""
 type signInUserPayloadData implements Node {
   id: ID!
   _id: String!
@@ -38,6 +49,9 @@ type signInUserPayloadData implements Node {
   accessToken: String
   refreshToken: String
   pendingSessionId: String
+  challengeId: String
+  publicKey: Iterable
+  credentialId: String
   otpauthUri: String
   secret: String
   recoveryCodes: Iterable!
@@ -45,17 +59,31 @@ type signInUserPayloadData implements Node {
   warning: String
 }
 
+"""
+The `Iterable` scalar type represents an array or a Traversable with any kind of data.
+"""
+scalar Iterable
+
+"""
+CompleteTwoFactors a AuthPayload.
+"""
 input completeTwoFactorUserInput {
   clientMutationId: String
   pendingSessionId: String!
   twoFactorCode: String!
 }
 
+"""
+CompleteTwoFactors a AuthPayload.
+"""
 type completeTwoFactorUserPayload {
   user: completeTwoFactorUserPayloadData
   clientMutationId: String
 }
 
+"""
+CompleteTwoFactors a AuthPayload.
+"""
 type completeTwoFactorUserPayloadData implements Node {
   id: ID!
   _id: String!
@@ -64,6 +92,9 @@ type completeTwoFactorUserPayloadData implements Node {
   accessToken: String
   refreshToken: String
   pendingSessionId: String
+  challengeId: String
+  publicKey: Iterable
+  credentialId: String
   otpauthUri: String
   secret: String
   recoveryCodes: Iterable!
@@ -71,15 +102,24 @@ type completeTwoFactorUserPayloadData implements Node {
   warning: String
 }
 
+"""
+SetupTwoFactors a AuthPayload.
+"""
 input setupTwoFactorUserInput {
   clientMutationId: String
 }
 
+"""
+SetupTwoFactors a AuthPayload.
+"""
 type setupTwoFactorUserPayload {
   user: setupTwoFactorUserPayloadData
   clientMutationId: String
 }
 
+"""
+SetupTwoFactors a AuthPayload.
+"""
 type setupTwoFactorUserPayloadData implements Node {
   id: ID!
   _id: String!
@@ -88,6 +128,9 @@ type setupTwoFactorUserPayloadData implements Node {
   accessToken: String
   refreshToken: String
   pendingSessionId: String
+  challengeId: String
+  publicKey: Iterable
+  credentialId: String
   otpauthUri: String
   secret: String
   recoveryCodes: Iterable!
@@ -95,16 +138,25 @@ type setupTwoFactorUserPayloadData implements Node {
   warning: String
 }
 
+"""
+ConfirmTwoFactors a AuthPayload.
+"""
 input confirmTwoFactorUserInput {
   clientMutationId: String
   twoFactorCode: String!
 }
 
+"""
+ConfirmTwoFactors a AuthPayload.
+"""
 type confirmTwoFactorUserPayload {
   user: confirmTwoFactorUserPayloadData
   clientMutationId: String
 }
 
+"""
+ConfirmTwoFactors a AuthPayload.
+"""
 type confirmTwoFactorUserPayloadData implements Node {
   id: ID!
   _id: String!
@@ -113,6 +165,9 @@ type confirmTwoFactorUserPayloadData implements Node {
   accessToken: String
   refreshToken: String
   pendingSessionId: String
+  challengeId: String
+  publicKey: Iterable
+  credentialId: String
   otpauthUri: String
   secret: String
   recoveryCodes: Iterable!
@@ -120,16 +175,25 @@ type confirmTwoFactorUserPayloadData implements Node {
   warning: String
 }
 
+"""
+DisableTwoFactors a AuthPayload.
+"""
 input disableTwoFactorUserInput {
   clientMutationId: String
   twoFactorCode: String!
 }
 
+"""
+DisableTwoFactors a AuthPayload.
+"""
 type disableTwoFactorUserPayload {
   user: disableTwoFactorUserPayloadData
   clientMutationId: String
 }
 
+"""
+DisableTwoFactors a AuthPayload.
+"""
 type disableTwoFactorUserPayloadData implements Node {
   id: ID!
   _id: String!
@@ -138,6 +202,9 @@ type disableTwoFactorUserPayloadData implements Node {
   accessToken: String
   refreshToken: String
   pendingSessionId: String
+  challengeId: String
+  publicKey: Iterable
+  credentialId: String
   otpauthUri: String
   secret: String
   recoveryCodes: Iterable!
@@ -145,15 +212,24 @@ type disableTwoFactorUserPayloadData implements Node {
   warning: String
 }
 
+"""
+RegenerateRecoveryCodess a AuthPayload.
+"""
 input regenerateRecoveryCodesUserInput {
   clientMutationId: String
 }
 
+"""
+RegenerateRecoveryCodess a AuthPayload.
+"""
 type regenerateRecoveryCodesUserPayload {
   user: regenerateRecoveryCodesUserPayloadData
   clientMutationId: String
 }
 
+"""
+RegenerateRecoveryCodess a AuthPayload.
+"""
 type regenerateRecoveryCodesUserPayloadData implements Node {
   id: ID!
   _id: String!
@@ -162,6 +238,9 @@ type regenerateRecoveryCodesUserPayloadData implements Node {
   accessToken: String
   refreshToken: String
   pendingSessionId: String
+  challengeId: String
+  publicKey: Iterable
+  credentialId: String
   otpauthUri: String
   secret: String
   recoveryCodes: Iterable!

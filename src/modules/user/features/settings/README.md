@@ -311,29 +311,52 @@ Figma section `6242:41691` is the source of truth; the frames are 1440 (`313:102
   desktop against 23 px at the top, icon-only tiles below 768 px that fill the columns first
   (Google and GitHub on top, as on the sign-in provider grid), and the Figma heading copy
   "Социальные сети" translated to "Соціальні мережі" / "Social networks".
-- **The tiles link and unlink through a popup** (2026-11-23, against the provisional contract
-  `src/api/contracts/pending/social-account-linking.graphql`, which user-service #520 has not
-  agreed to; the plan is the
+- **The tiles link and unlink through a popup** (on user-service v2.9.0; the plan is the
   [social account linking PRD](../../../../../specs/social-account-linking/planning-artifacts/prd-social-account-linking-2026-11-23.md)).
-  The token lives in memory, so the settings tab never leaves: `useSocialLinkAttempt` opens the
-  popup in the click, asks `initiateSocialLinkUser` for an authorization URL and a `link.…`
-  state, and waits on the `crm.socialLink` `BroadcastChannel`. `/auth/callback/:provider` sees
-  the mark, posts the query and closes; the settings tab completes only the exact state it was
-  issued. An attempt ends on its answer, on the next click, or when the card goes away. A popup
-  closed before it leaves for the provider settles `cancelled`, as a provider `error` does;
-  `popup.closed` is read only then, while the popup is still the tab's `about:blank`. It is not
-  watched at the provider: a provider page that sends `Cross-Origin-Opener-Policy` moves the popup
-  to another browsing-context group, where the reference reads closed while the user is still on
-  the consent page, and the callback still arrives over the channel. Every ending asks the popup
-  to close, which is certain only on `about:blank`; once the popup has been at the provider, the
-  browser can ignore it, the callback page closes itself, and a window abandoned at the provider is
-  the user's to close. The tiles are not held while
-  the popup waits.
+  The list is the `socialIdentities` query and unlinking is `unlinkSocialIdentityUser`, both
+  GraphQL; starting a link is REST, because user-service has no GraphQL start:
+  `RestSocialLinkRepository` posts `{}` to `POST /api/social-identities/{provider}/link` through
+  `HttpsClient` with the bearer token, `credentials: 'include'` (user-service sets the
+  `oauth_flow_binding` cookie the provider callback checks) and no retry (5 starts a minute per
+  user), and reads `authorization_url`. The base URL is `apiBaseUrl`
+  (`APP_CONFIG_API_BASE_URL`), falling back to `REACT_APP_MOCKOON_URL`, read by
+  `UserServiceApiUrl`. The token lives in memory, so the settings tab never leaves:
+  `useSocialLinkAttempt` opens the popup in the click, starts the link, sends the popup to the
+  provider and waits on the `crm.socialLink` `BroadcastChannel`. The provider returns to
+  user-service, which links the account itself and redirects the popup to
+  `FRONTEND_BASE_URL + OAUTH_SOCIAL_LINK_REDIRECT_PATH` with `?social_link=<result>&provider=<p>`.
+  **Every deployment sets `OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link`**, the public
+  `socialLinkReturn` route: it strips the query before the first paint, posts
+  `{ provider, result }` on the channel and closes the popup. The settings tab takes the first
+  answer for the provider it started; there is no state to match and nothing to complete. The
+  results are `linked`, `cancelled`, `link_session_ended` (expired), `provider_already_linked`,
+  `provider_account_already_linked` (already linked to another user) and
+  `provider_unavailable`; anything else is a generic failure. Link start and unlink refuse a
+  sign-in older than five minutes (REST 403 `Re-authentication required.`, GraphQL
+  `REAUTHENTICATION_REQUIRED`) and, with two-factor on, a missing or wrong code (REST 403 / 401,
+  GraphQL `FORBIDDEN` with the message `Two-factor code required.` /
+  `TWO_FACTOR_CODE_INVALID`; any other `FORBIDDEN`, such as `Access Denied.`, is generic); each
+  shows a notice (`reauthenticate`, `two_factor`) and nothing prompts for a code yet. An unlink answered
+  `SOCIAL_IDENTITY_NOT_FOUND` is already done, so the tile shows unlinked. An attempt ends on its
+  answer, on the next click, when the card goes away, or 600 s after the popup leaves for the
+  provider. That is how long user-service keeps the flow (`OAUTH_STATE_TTL_SECONDS`, the
+  `oauth_flow_binding` cookie's lifetime); a callback after it, like an invalid state or a missing
+  flow cookie, fails on user-service's own JSON page and never reaches the relay, so the tab
+  settles `link_session_ended` (`expired`) itself. It cannot cut off a user who could still
+  finish, because the state was created before the popup left. A popup closed before it leaves for the
+  provider settles `cancelled`; `popup.closed` is read only then, while the popup is still the
+  tab's `about:blank`. It is not watched at the provider: a provider page that sends
+  `Cross-Origin-Opener-Policy` moves the popup to another browsing-context group, where the
+  reference reads closed while the user is still on the consent page, and the answer still
+  arrives over the channel. Every ending asks the popup to close, which is certain only on
+  `about:blank`; once the popup has been at the provider, the browser can ignore it, the return
+  page closes itself, and a window abandoned at the provider is the user's to close. The tiles are
+  not held while the popup waits.
   A result changes its own provider's tile alone, raises one notification through
   `useNotifications().raise` (the provider name travels as `messageValues`, and the result is
   recorded in the bell history), and leaves the keyboard on the tile; closing it as the last notice
   row returns the keyboard to the tile's control, unless a profile save was sent since. Until
-  `linkedSocialProviders` answers, and after it fails, the tiles offer nothing to press; a list
+  `socialIdentities` answers, and after it fails, the tiles offer nothing to press; a list
   read refused with a 401 shows nothing, as `session_ended` does on the profile card.
   `SocialLinkProvider` reports a failure that never reached the link through
   `UnseenFailureReporter` (`source: 'settings:social-link'`), as `ProfileProvider` does. A linked

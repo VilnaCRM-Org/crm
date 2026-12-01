@@ -23,6 +23,7 @@ import {
 } from '@tests/e2e/modules/user/features/settings/utils/settings-page';
 import {
   cancelUnlinkButton,
+  confirmUnlinkButton,
   openSocialLinks,
   stubSocialLinks,
   unlinkButton,
@@ -186,11 +187,29 @@ test.describe('WCAG 2.1 AA scans of the settings states (issue #330)', () => {
     await expectNoAxeViolations(page);
   });
 
+  test('an unlink that asks for a fresh sign-in has no axe violations', async ({ page }) => {
+    await stubProfile(page);
+    await stubSocialLinks(page, {
+      linked: ['google', 'github'],
+      unlinkError: 'REAUTHENTICATION_REQUIRED',
+    });
+    await openSocialLinks(page);
+    await unlinkButton(page, 'Google').click();
+    await confirmUnlinkButton(page, 'Google').click();
+    await expectErrorOutcome(
+      page,
+      t('settings.social.failures.reauthenticate', { provider: 'Google' })
+    );
+    await settleAnimations(page);
+
+    await expectNoAxeViolations(page);
+  });
+
   test('the linking popup has no axe violations', async ({ page }) => {
     await page.addInitScript(() => {
       window.close = (): void => undefined;
     });
-    await page.goto('/auth/callback/google?code=c&state=link.s');
+    await page.goto('/auth/social-link?social_link=linked&provider=google');
     await expect(
       page.getByRole('heading', { level: 1, name: t('auth.social.link_title'), exact: true })
     ).toBeVisible();

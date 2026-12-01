@@ -69,7 +69,7 @@ test.describe.parallel('Social account linking visual tests', () => {
       await page.addInitScript(() => {
         window.close = (): void => undefined;
       });
-      await stabilizePage(page, '/auth/callback/google?code=visual&state=link.visual');
+      await stabilizePage(page, '/auth/social-link?social_link=linked&provider=google');
       await expect(
         page.getByRole('heading', { level: 1, name: t('auth.social.link_title'), exact: true })
       ).toBeVisible();

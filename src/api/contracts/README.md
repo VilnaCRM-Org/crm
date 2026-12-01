@@ -35,6 +35,9 @@ Choose the transport by the nature of the endpoint, not by convenience:
 - **Sign-in is GraphQL.** The token exchange is the `signInUser` mutation (and the 2FA
   mutations after it), reached through `GraphQLSignInRepository`; no REST login exists.
 - **When both transports expose the same resource** (today `/api/users`), use GraphQL.
+- **Social account linking starts over REST.** user-service has no GraphQL link start, so the
+  link start is `POST /api/social-identities/{provider}/link`; the linked list and the unlink stay
+  on GraphQL (see "Pending contracts").
 
 The transport is an implementation detail of the **repository** layer. Components and hooks
 never see transport types — they consume repository return types (see the layered architecture
@@ -95,60 +98,69 @@ a duplicate declaration silently, so each pending file opens with `# pending-aga
 codegen` and `make codegen-check`), fails when that header is missing or no longer names
 `GRAPHQL_SCHEMA_VERSION`. The pin bump that brings the declarations in deletes the file.
 
-`src/api/contracts/pending/password-reset.graphql`:
+`v2.9.0` declares password reset, the two-factor operations and the linked-identity operations
+with the inputs and payloads crm selects, so the bump to it deleted `password-reset.graphql`,
+`two-factor-authentication.graphql` and `social-account-linking.graphql`. The mock resolvers stay,
+because the pinned schema now declares the same operations and `scalar Iterable` (`codegen.ts`
+maps it to `unknown`, never `any`). The Apollo mock suites build their servers from upstream
+excerpts of the release in `tests/apollo-server/fixtures/user-service-v2.9.0/`, so they no longer
+read a pending file for those operations.
 
-- **Pending against:** `v2.8.0`.
-- **Upstream source:** `VilnaCRM-Org/user-service@63041e4a` (`.github/graphql-spec/spec` on
-  `main`), unchanged through `f82bbef5`.
-- **Mock answers:** `{ user: null, clientMutationId }` for a valid input; an input violation as
-  one GraphQL error `<property>: <reason>` on HTTP 200, with
-  `extensions: { code: 'BAD_USER_INPUT', status: 422 }`.
-- **Removed by:** the contract pin bump to the first user-service release that declares both
-  mutations (Follow-up 5.3).
+Two-factor mock rows (`docker/apollo-server/lib/two-factor-resolvers.ts`, no state between
+requests):
 
-`src/api/contracts/pending/two-factor-authentication.graphql`:
+- `signInUser` with a valid e-mail answers `accessToken` and `twoFactorEnabled: false`; with the
+  local part `2fa` it answers `pendingSessionId` and `twoFactorEnabled: true`, and no token.
+- `completeTwoFactorUser` with any well-formed code answers `accessToken` and
+  `twoFactorEnabled: true`; a wrong-code 401 comes only from msw and `page.route` (FR-4).
+- `setupTwoFactorUser` answers a fixed `otpauthUri` and a 32-character `secret`.
+- `confirmTwoFactorUser` and `regenerateRecoveryCodesUser` answer the same eight fixed
+  `recoveryCodes`.
+- `disableTwoFactorUser` answers `success: true`.
+- A malformed e-mail or a blank `password` on sign-in, a blank `pendingSessionId` on complete, or
+  a malformed `twoFactorCode` on complete, confirm or disable, answers one GraphQL error
+  `<property>: <reason>` with `extensions: { code: 'BAD_USER_INPUT', status: 422, violations:
+[{ path, message }] }` and no token (FR-4; `violations` is the user-service GraphQL shape). A
+  blank value reads `This value should not be blank.`
 
-- **Pending against:** `v2.8.0`.
-- **Upstream source:** `VilnaCRM-Org/user-service@a95c1e85`
-  (`a95c1e854bf21770b7fc630611a8257b0f9c600b`, `.github/graphql-spec/spec` on `main`). No release
-  tag declares these operations yet. The file holds one `extend type Mutation` with
-  `signInUser`, `completeTwoFactorUser`, `setupTwoFactorUser`, `confirmTwoFactorUser`,
-  `disableTwoFactorUser` and `regenerateRecoveryCodesUser`, their input, payload and payload-data
-  types in the upstream field order, and `scalar Iterable`, which no other pending file declares.
-  `codegen.ts` maps `Iterable` to `unknown`, never `any`.
-- **Mock rows** (`docker/apollo-server/lib/two-factor-resolvers.ts`, no state between requests):
+A recovery code is `XXXX-XXXX` from `A-Z0-9`, in either case. Confirm takes a six-digit code only,
+as upstream does. The mock answers only manual clicking through the local stack. Every other
+upstream answer (401 and 403 on the protected operations, 409, 423, 429, 5xx, no answer) is
+exercised where CI runs it: Playwright `page.route` stubs in the browser lanes and msw handlers in
+the integration suite.
 
-  - `signInUser` with a valid e-mail answers `accessToken` and `twoFactorEnabled: false`; with the
-    local part `2fa` it answers `pendingSessionId` and `twoFactorEnabled: true`, and no token.
-  - `completeTwoFactorUser` with any well-formed code answers `accessToken` and
-    `twoFactorEnabled: true`; a wrong-code 401 comes only from msw and `page.route` (FR-4).
-  - `setupTwoFactorUser` answers a fixed `otpauthUri` and a 32-character `secret`.
-  - `confirmTwoFactorUser` and `regenerateRecoveryCodesUser` answer the same eight fixed
-    `recoveryCodes`.
-  - `disableTwoFactorUser` answers `success: true`.
-  - A malformed e-mail or a blank `password` on sign-in, a blank `pendingSessionId` on complete,
-    or a malformed `twoFactorCode` on complete, confirm or disable, answers one GraphQL error
-    `<property>: <reason>` with `extensions: { code: 'BAD_USER_INPUT', status: 422, violations:
-[{ path, message }] }` and no token (FR-4; `violations` is the user-service GraphQL shape).
-    A blank value reads `This value should not be blank.`
+Social account linking (`specs/social-account-linking/`) spans both transports in `v2.9.0`:
 
-  A recovery code is `XXXX-XXXX` from `A-Z0-9`, in either case. Confirm takes a six-digit code
-  only, as upstream does.
-
-- **Layer split:** the mock answers only manual clicking through the local stack. Every other
-  upstream answer (401 and 403 on the protected operations, 409, 423, 429, 5xx, no answer) is
-  exercised where CI runs it: Playwright `page.route` stubs in the browser lanes and msw handlers
-  in the integration suite.
-- **Removed by:** the contract pin bump to the first user-service release that declares these
-  operations (Follow-up 5.1). The bump deletes this file, because graphql-codegen and Apollo
-  Server merge an identical duplicate declaration silently; the mock resolvers and the
-  `Iterable` mapping stay, since the pinned schema then declares the same operations and scalar.
+- **List (GraphQL):** `socialIdentities(first: …)`, a cursor connection whose
+  `edges.node.provider` is the lowercase provider name (`google`, `github`, `facebook`, `twitter`).
+- **Unlink (GraphQL):** `unlinkSocialIdentityUser(input: { provider, clientMutationId })`,
+  selecting `user { success }`. Refusals carry an upper-case `extensions.code`:
+  `REAUTHENTICATION_REQUIRED`, `SOCIAL_IDENTITY_NOT_FOUND`, `LAST_SIGN_IN_METHOD`,
+  `TWO_FACTOR_CODE_INVALID` and `FORBIDDEN`. `FORBIDDEN` is user-service's code for any 403
+  without a code of its own, so only `FORBIDDEN` with the message `Two-factor code required.`
+  means a missing second factor; any other `FORBIDDEN`, such as `Access Denied.`, is generic.
+- **Link start (REST):** `POST /api/social-identities/{provider}/link` with the session's bearer
+  token and `credentials: 'include'`, because the answer sets the `oauth_flow_binding` cookie. It
+  answers `200 {"authorization_url": "…"}`. user-service has no GraphQL link start.
+- **Link finish (user-service):** the provider returns to user-service, which links the account
+  and redirects the popup to `FRONTEND_BASE_URL + OAUTH_SOCIAL_LINK_REDIRECT_PATH` with
+  `?social_link=<result>&provider=<provider>`. Every deployment sets
+  `OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link`, crm's public `socialLinkReturn` route,
+  which hands the result to the settings tab and closes the popup.
+- **Mock answers:** `docker/apollo-server/lib/social-link-resolvers.ts` lists and unlinks in
+  memory. A provider that is not linked, or that the mock does not know, is refused with
+  `SOCIAL_IDENTITY_NOT_FOUND`. The mock's user always has a password and the mock checks no sign-in
+  age or second factor, so `LAST_SIGN_IN_METHOD`, `REAUTHENTICATION_REQUIRED`, `FORBIDDEN` and
+  `TWO_FACTOR_CODE_INVALID` come only from msw and `page.route`.
+  `scripts/mockoon-social-oauth.js` answers the REST start in Mockoon, in place of the spec's
+  unreachable `oauth.mock.example` example, with a mock link consent page whose links send the
+  popup to `/auth/social-link` with each `social_link` result (see `docs/social-sign-in-local.md`).
 
 `src/api/contracts/pending/social-sign-in.graphql` (`specs/social-sign-in/`):
 
-- **Pending against:** `v2.8.0`.
-- **Upstream source:** none yet; this is a provisional local contract. user-service exposes social
-  sign-in only as REST (`GET /api/auth/social/{provider}` and its callback);
+- **Pending against:** `v2.9.0`.
+- **Upstream source:** none yet; this is a provisional local contract. user-service `v2.9.0` still
+  exposes social sign-in only as REST (`GET /api/auth/social/{provider}` and its callback);
   `initiateSocialSignInUser` and `completeSocialSignInUser` are declared here in its API Platform
   style, for user-service to add. Failures carry the REST `error_code` values in
   `extensions.error_code`. A completion must carry `twoFactorEnabled` `true` or `false`; a missing
@@ -161,31 +173,6 @@ codegen` and `make codegen-check`), fails when that header is missing or no long
   (see `docs/social-sign-in-local.md`).
 - **Removed by:** the contract pin bump to the first user-service release that declares both
   mutations.
-
-`src/api/contracts/pending/social-account-linking.graphql` (`specs/social-account-linking/`):
-
-- **Pending against:** `v2.8.0`.
-- **Upstream source:** none yet; this is a provisional local contract, not a copy of a
-  user-service schema, and user-service has not agreed to it. user-service #520 is open and shaped
-  differently (it finishes a link in a REST redirect), so the query and the mutations may change
-  before production. The list query and the initiate, complete and unlink mutations are declared
-  here in the API Platform style, for user-service to add. A link `state` starts with `link.`.
-- **Refusals:** a schema file cannot declare error codes, so this contract carries them, as the
-  sign-in one does, in `extensions.error_code`: `identity_linked_to_other_user`,
-  `provider_already_linked` and `last_sign_in_method`. The mock answers the first two only,
-  because the mock's user always has a password. `last_sign_in_method` is exercised by the unit
-  tests of the transformer and the provider (`graphql-social-link-transformer.test.ts`,
-  `data-providers/social-link-provider.test.ts`), the msw stubs of the integration suite and the
-  `page.route` stubs of the browser lanes.
-- **Mock answers:** `docker/apollo-server/lib/social-link-resolvers.ts` keeps the links in memory
-  and uses the same consent page as sign-in. Every linking request carries the session's
-  `Authorization: Bearer <token>` (`SessionLinkFactory`), but the mock never reads it: its server
-  context is `{}` (`docker/apollo-server/lib/server.ts`) and it serves one seeded account, so it
-  keeps one set of links for every client. A link `state` follows rules like the sign-in ones
-  (its own refusal codes): used once, for its own provider, refused with a blank `code` (left
-  unused), expired after ten minutes, the newest 1000 kept. A completion for a provider that is
-  already linked is refused with `provider_already_linked`, as a second initiate is.
-- **Removed by:** the contract pin bump to the first user-service release that declares them.
 
 The mock is stateless by default: `requestPasswordResetUser` and `confirmPasswordResetUser`
 answer every valid input with the same payload, so domain refusals, `429`, `503` and aborts are
@@ -209,8 +196,9 @@ which FR-41 points here; "§N", "FR-N" and "Follow-up N" refer to that PRD and i
 bump to the first release that declares the operations (Follow-up 5.1) re-checks each item against
 a real environment before production enablement.
 
-- **MD-1 — Schema source.** The pending file is user-service `main` at `a95c1e85`; a release may
-  differ. Recorded in the pending file header; detected by `make contract-diff` on the pin bump.
+- **MD-1 — Schema source.** The operations come from the `v2.9.0` release; the pending file copied
+  from `main` at `a95c1e85` was deleted by that bump, and `make contract-diff` found no breaking
+  change for them.
 - **MD-2 — Error codes.** Mock errors add `extensions.code`; real errors carry only
   `extensions.status` and `category`, and real domain exceptions carry no `extensions` at all. The
   client never reads `code` (FR-4 test) and classifies a status-less error by its message (§1).

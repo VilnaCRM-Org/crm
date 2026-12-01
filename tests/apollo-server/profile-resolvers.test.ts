@@ -1,6 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
-
 import { ApolloServer } from '@apollo/server';
 
 import { buildClientMutationId, buildEmail, buildFullName, buildPassword } from '@tests/builders';
@@ -10,17 +7,13 @@ import { resolvers } from '../../docker/apollo-server/lib/resolvers';
 
 import {
   assertSingleResponse,
+  PASSWORD_RESET_SDL,
   PINNED_SDL_FIXTURE,
   PROFILE_SDL_FIXTURE,
   SOCIAL_SDL,
   type SingleBody,
 } from './mock-schema-fixtures';
 import { TWO_FACTOR_SDL_FIXTURES } from './two-factor-fixtures';
-
-const PENDING_EXTENSION = fs.readFileSync(
-  path.join(__dirname, '..', '..', 'src', 'api', 'contracts', 'pending', 'password-reset.graphql'),
-  'utf-8'
-);
 
 const SEEDED_ID = '/api/users/0193a9e2-7c1d-7d8e-9f3a-5b6c7d8e9f01';
 const SEEDED_EMAIL = 'olena.petrenko@example.com';
@@ -83,7 +76,7 @@ describe('profile operations on the stateless mock', () => {
       typeDefs: [
         PINNED_SDL_FIXTURE,
         PROFILE_SDL_FIXTURE,
-        PENDING_EXTENSION,
+        PASSWORD_RESET_SDL,
         ...TWO_FACTOR_SDL_FIXTURES,
         ...SOCIAL_SDL,
       ],
@@ -249,23 +242,21 @@ describe('profile operations on the stateless mock', () => {
 
   it('keeps createUser, password reset, 2FA and social operations beside the profile ones', () => {
     expect(Object.keys(resolvers.Mutation).sort()).toEqual([
-      'completeSocialLinkUser',
       'completeSocialSignInUser',
       'completeTwoFactorUser',
       'confirmPasswordResetUser',
       'confirmTwoFactorUser',
       'createUser',
       'disableTwoFactorUser',
-      'initiateSocialLinkUser',
       'initiateSocialSignInUser',
       'regenerateRecoveryCodesUser',
       'requestPasswordResetUser',
       'resendEmailToUser',
       'setupTwoFactorUser',
       'signInUser',
-      'unlinkSocialProviderUser',
+      'unlinkSocialIdentityUser',
       'updateUser',
     ]);
-    expect(Object.keys(resolvers.Query)).toEqual(['users', 'linkedSocialProviders']);
+    expect(Object.keys(resolvers.Query)).toEqual(['users', 'socialIdentities']);
   });
 });

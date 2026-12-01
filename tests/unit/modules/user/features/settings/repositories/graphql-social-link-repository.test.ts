@@ -3,13 +3,10 @@ import 'reflect-metadata';
 import type { ApolloClient, NormalizedCacheObject } from '@apollo/client';
 
 import {
-  CompleteSocialLinkDocument as COMPLETE,
-  InitiateSocialLinkDocument as INITIATE,
-  LinkedSocialProvidersDocument as LIST,
-  UnlinkSocialProviderDocument as UNLINK,
+  SocialIdentitiesDocument as LIST,
+  UnlinkSocialIdentityUserDocument as UNLINK,
 } from '@/api/generated/graphql';
 import { GraphQLSocialLinkRepository } from '@/modules/user/features/settings/repositories';
-import { buildToken } from '@tests/builders';
 
 interface FakeClient {
   readonly query: jest.Mock;
@@ -19,11 +16,11 @@ interface FakeClient {
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 const { signal } = new AbortController();
-const code = { code: buildToken(), state: `link.${buildToken()}` };
+const listed = { socialIdentities: { edges: [{ node: { provider: 'google' } }] } };
 
 const build = (): { repository: GraphQLSocialLinkRepository; client: FakeClient } => {
   const client: FakeClient = {
-    query: jest.fn().mockResolvedValue({ data: { linkedSocialProviders: ['google'] } }),
+    query: jest.fn().mockResolvedValue({ data: listed }),
     mutate: jest.fn().mockResolvedValue({ data: { marker: true } }),
   };
   return {
@@ -34,33 +31,17 @@ const build = (): { repository: GraphQLSocialLinkRepository; client: FakeClient 
   };
 };
 
-const expectSentOnceUncached = (
-  client: FakeClient,
-  mutation: unknown,
-  input: Record<string, string>
-): void => {
-  expect(client.mutate.mock.calls).toEqual([
-    [
-      {
-        mutation,
-        variables: { input: { ...input, clientMutationId: expect.stringMatching(UUID_V4) } },
-        fetchPolicy: 'no-cache',
-        context: { fetchOptions: { signal } },
-      },
-    ],
-  ]);
-};
-
 describe('GraphQLSocialLinkRepository', () => {
-  it('reads the list past the cache and past query deduplication', async () => {
+  it('reads one page of identities past the cache and past query deduplication', async () => {
     const { repository, client } = build();
 
-    await expect(repository.list(signal)).resolves.toEqual({ linkedSocialProviders: ['google'] });
+    await expect(repository.list(signal)).resolves.toEqual(listed);
 
     expect(client.query.mock.calls).toEqual([
       [
         {
           query: LIST,
+          variables: { first: 10 },
           fetchPolicy: 'no-cache',
           context: { fetchOptions: { signal }, queryDeduplication: false },
         },
@@ -68,28 +49,23 @@ describe('GraphQLSocialLinkRepository', () => {
     ]);
   });
 
-  it('starts a link with the provider alone', async () => {
-    const { repository, client } = build();
-
-    await expect(repository.initiate('google', signal)).resolves.toEqual({ marker: true });
-
-    expectSentOnceUncached(client, INITIATE, { provider: 'google' });
-  });
-
-  it('completes a link with the provider, the code and the state', async () => {
-    const { repository, client } = build();
-
-    await expect(repository.complete('github', code, signal)).resolves.toEqual({ marker: true });
-
-    expectSentOnceUncached(client, COMPLETE, { provider: 'github', ...code });
-  });
-
-  it('unlinks with the provider alone', async () => {
+  it('unlinks with the provider and a fresh clientMutationId, past the cache', async () => {
     const { repository, client } = build();
 
     await expect(repository.unlink('twitter', signal)).resolves.toEqual({ marker: true });
 
-    expectSentOnceUncached(client, UNLINK, { provider: 'twitter' });
+    expect(client.mutate.mock.calls).toEqual([
+      [
+        {
+          mutation: UNLINK,
+          variables: {
+            input: { provider: 'twitter', clientMutationId: expect.stringMatching(UUID_V4) },
+          },
+          fetchPolicy: 'no-cache',
+          context: { fetchOptions: { signal } },
+        },
+      ],
+    ]);
   });
 
   it('answers null when the client has no data', async () => {
@@ -102,8 +78,8 @@ describe('GraphQLSocialLinkRepository', () => {
   it('never reuses a clientMutationId', async () => {
     const { repository, client } = build();
 
-    await repository.initiate('google', signal);
-    await repository.initiate('google', signal);
+    await repository.unlink('google', signal);
+    await repository.unlink('google', signal);
 
     const [first, second] = client.mutate.mock.calls.map(
       ([options]) => options.variables.input.clientMutationId

@@ -1,6 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
-
 import { ApolloServer } from '@apollo/server';
 import { faker } from '@faker-js/faker';
 import { GraphQLError } from 'graphql';
@@ -12,6 +9,7 @@ import { resolvers } from '../../docker/apollo-server/lib/resolvers';
 
 import {
   assertSingleResponse,
+  PASSWORD_RESET_SDL,
   PINNED_SDL_FIXTURE,
   PROFILE_SDL_FIXTURE,
   SOCIAL_SDL,
@@ -19,11 +17,6 @@ import {
   type SingleBody,
 } from './mock-schema-fixtures';
 import { TWO_FACTOR_SDL_FIXTURES } from './two-factor-fixtures';
-
-const PENDING_EXTENSION = fs.readFileSync(
-  path.join(__dirname, '..', '..', 'src', 'api', 'contracts', 'pending', 'password-reset.graphql'),
-  'utf-8'
-);
 
 const CONFIRM_RESET = `
   mutation ConfirmPasswordReset($input: confirmPasswordResetUserInput!) {
@@ -43,7 +36,7 @@ const startServer = async (
     typeDefs: [
       PINNED_SDL_FIXTURE,
       PROFILE_SDL_FIXTURE,
-      PENDING_EXTENSION,
+      PASSWORD_RESET_SDL,
       ...TWO_FACTOR_SDL_FIXTURES,
       ...SOCIAL_SDL,
     ],

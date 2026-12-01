@@ -9,6 +9,7 @@ services:
     restart: unless-stopped
     environment:
       REACT_APP_GRAPHQL_URL: http://vilnacrm.localhost/api/graphql
+      REACT_APP_MOCKOON_URL: http://vilnacrm.localhost
     volumes:
       - .:/app
       - node_modules:/app/node_modules

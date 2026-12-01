@@ -1,0 +1,7 @@
+mutation UnlinkSocialIdentityUser($input: unlinkSocialIdentityUserInput!) {
+  unlinkSocialIdentityUser(input: $input) {
+    user {
+      success
+    }
+  }
+}

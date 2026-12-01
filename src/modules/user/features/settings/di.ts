@@ -9,11 +9,17 @@ import ProfileProvider, {
 import GraphQLProfileRepository, {
   GraphQLSocialLinkRepository,
   GraphQLTwoFactorSettingsRepository,
+  RestSocialLinkRepository,
 } from '@/modules/user/features/settings/repositories';
 import GraphQLProfileTransformer, {
   GraphQLSocialLinkTransformer,
   GraphQLTwoFactorSettingsTransformer,
+  SocialLinkStartTransformer,
 } from '@/modules/user/features/settings/transformers';
+import type { SocialLinkProviderDeps } from '@/modules/user/features/settings/types/social-link';
+import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
+import type UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
+import UserServiceApiUrl from '@/utils/user-service-api-url';
 
 class UserSettingsRegistrar implements ModuleRegistrar {
   public register(container: DependencyContainer): void {
@@ -33,14 +39,30 @@ class UserSettingsRegistrar implements ModuleRegistrar {
   }
 
   private registerSocialLink(container: DependencyContainer): void {
+    container.registerSingleton(AUTH_TOKENS.UserServiceApiUrl, UserServiceApiUrl);
     container.registerSingleton(
       AUTH_TOKENS.GraphQLSocialLinkRepository,
       GraphQLSocialLinkRepository
     );
+    container.registerSingleton(AUTH_TOKENS.RestSocialLinkRepository, RestSocialLinkRepository);
     container.registerSingleton(
       AUTH_TOKENS.GraphQLSocialLinkTransformer,
       GraphQLSocialLinkTransformer
     );
+    container.registerSingleton(AUTH_TOKENS.SocialLinkStartTransformer, SocialLinkStartTransformer);
+    container.register<SocialLinkProviderDeps>(AUTH_TOKENS.SocialLinkProviderDeps, {
+      useFactory: (c) => ({
+        repository: c.resolve<GraphQLSocialLinkRepository>(AUTH_TOKENS.GraphQLSocialLinkRepository),
+        rest: c.resolve<RestSocialLinkRepository>(AUTH_TOKENS.RestSocialLinkRepository),
+        transformer: c.resolve<GraphQLSocialLinkTransformer>(
+          AUTH_TOKENS.GraphQLSocialLinkTransformer
+        ),
+        starts: c.resolve<SocialLinkStartTransformer>(AUTH_TOKENS.SocialLinkStartTransformer),
+        unseenFailures: c.resolve<UnseenFailureReporter>(
+          OBSERVABILITY_TOKENS.UnseenFailureReporter
+        ),
+      }),
+    });
     container.registerSingleton(AUTH_TOKENS.SocialLinkProvider, SocialLinkProvider);
   }
 }

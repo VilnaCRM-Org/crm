@@ -21,9 +21,9 @@ const meta: Meta<typeof SocialLinkReturnView> = {
     docs: {
       description: {
         component:
-          'What the linking popup shows after the provider, if the browser does not close it: a ' +
-          'focused heading and where to find the result. The popup never completes the link ' +
-          'itself; the settings tab does.',
+          'What the linking popup shows on /auth/social-link after the provider, if the browser ' +
+          'does not close it: a focused heading and where to find the result. user-service ' +
+          'completes the link; the popup only hands its result to the settings tab.',
       },
     },
   },

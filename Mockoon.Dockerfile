@@ -6,9 +6,9 @@ SHELL ["/bin/ash", "-o", "pipefail", "-c"]
 
 RUN npm install -g @mockoon/cli@9.2.0
 
-ARG OPENAPI_SPEC_SHA256=3e5cfa1337f87cc1806fe06048728b0140f1d00d0f87312e4dd6724544187020
+ARG OPENAPI_SPEC_SHA256=85bc3407ff7e2500732cd2a8404fc1458c841fcf97bb6e8b0a077d5e0eb467ce
 
-ADD https://raw.githubusercontent.com/VilnaCRM-Org/user-service/v2.8.0/.github/openapi-spec/spec.yaml /app/data.yaml
+ADD https://raw.githubusercontent.com/VilnaCRM-Org/user-service/v2.9.0/.github/openapi-spec/spec.yaml /app/data.yaml
 
 RUN echo "${OPENAPI_SPEC_SHA256}  /app/data.yaml" | sha256sum -c - \
     && mockoon-cli import --input /app/data.yaml --output /app/base.json

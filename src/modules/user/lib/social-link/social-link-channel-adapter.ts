@@ -1,61 +1,54 @@
 import type {
-  SocialLinkAnswer,
-  SocialLinkAnswerSettler,
-  SocialLinkAttempt,
-  SocialLinkCallback,
+  SocialLinkProviderId,
+  SocialLinkRelayMessage,
+  SocialLinkReply,
+  SocialLinkReplySettler,
 } from '../../types/social-link/social-link-callback';
 
 const CHANNEL_NAME = 'crm.socialLink';
 
-const REFUSED: SocialLinkAnswer = { kind: 'refused' };
+const LINK_FLOW_LIFETIME_MS = 600_000;
 
-const MISSING: SocialLinkAnswer = { kind: 'missing' };
-
-const MALFORMED: SocialLinkAnswer = { kind: 'malformed' };
+const FLOW_ENDED: SocialLinkReply = { result: 'link_session_ended' };
 
 class SocialLinkChannelAdapter {
-  public post(callback: SocialLinkCallback): void {
+  public post(message: SocialLinkRelayMessage): void {
     const channel = new BroadcastChannel(CHANNEL_NAME);
-    channel.postMessage(callback);
+    channel.postMessage(message);
     channel.close();
   }
 
-  public next(attempt: SocialLinkAttempt, signal: AbortSignal): Promise<SocialLinkAnswer | null> {
+  public next(
+    provider: SocialLinkProviderId,
+    signal: AbortSignal
+  ): Promise<SocialLinkReply | null> {
     if (signal.aborted) return Promise.resolve(null);
-    return new Promise((resolve) => this.listen(attempt, signal, resolve));
+    return new Promise((resolve) => this.listen(provider, signal, resolve));
   }
 
   private listen(
-    attempt: SocialLinkAttempt,
+    provider: SocialLinkProviderId,
     signal: AbortSignal,
-    resolve: SocialLinkAnswerSettler
+    resolve: SocialLinkReplySettler
   ): void {
     const channel = new BroadcastChannel(CHANNEL_NAME);
-    const settle: SocialLinkAnswerSettler = (answer) => {
+    const settle: SocialLinkReplySettler = (reply) => {
+      clearTimeout(deadline);
       channel.close();
-      resolve(answer);
+      resolve(reply);
     };
+    const deadline = setTimeout(() => settle(FLOW_ENDED), LINK_FLOW_LIFETIME_MS);
     channel.onmessage = ({ data }: MessageEvent<unknown>): void => {
-      const answer = this.answerOf(data, attempt);
-      if (answer !== null) settle(answer);
+      const reply = this.replyOf(data, provider);
+      if (reply !== null) settle(reply);
     };
     signal.addEventListener('abort', () => settle(null));
   }
 
-  private answerOf(data: unknown, { provider, state }: SocialLinkAttempt): SocialLinkAnswer | null {
-    const callback = Object(data) as Partial<Record<keyof SocialLinkCallback, unknown>>;
-    if (callback.provider !== provider || callback.state !== state) return null;
-    return this.readingOf(callback.code, callback.error);
-  }
-
-  private readingOf(code: unknown, error: unknown): SocialLinkAnswer {
-    if (!this.isNullableText(code) || !this.isNullableText(error)) return MALFORMED;
-    if (error !== null) return REFUSED;
-    return code === null || code.trim() === '' ? MISSING : { kind: 'code', code };
-  }
-
-  private isNullableText(value: unknown): value is string | null {
-    return value === null || typeof value === 'string';
+  private replyOf(data: unknown, provider: SocialLinkProviderId): SocialLinkReply | null {
+    const message = Object(data) as Partial<Record<keyof SocialLinkRelayMessage, unknown>>;
+    if (message.provider !== provider) return null;
+    return { result: typeof message.result === 'string' ? message.result : null };
   }
 }
 

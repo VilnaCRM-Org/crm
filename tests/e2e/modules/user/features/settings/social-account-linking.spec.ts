@@ -14,12 +14,12 @@ import {
   cancelUnlinkButton,
   confirmUnlinkButton,
   countOf,
-  LINK_CODE,
-  LINK_STATE,
   linkButton,
   openSocialLinks,
   type SocialLinkCall,
   type SocialLinkReplies,
+  type SocialLinkStartProblem,
+  START,
   stubSocialLinks,
   unlinkButton,
   unlinkRow,
@@ -31,6 +31,34 @@ import { expectNextTabStop } from '@tests/utils/a11y/keyboard';
 const GOOGLE = { provider: 'Google' };
 
 const failureOf = (kind: string): string => t(`settings.social.failures.${kind}`, GOOGLE);
+
+const RELAY_FAILURES: readonly (readonly [string, string])[] = [
+  ['link_session_ended', 'expired'],
+  ['provider_already_linked', 'provider_linked'],
+  ['provider_unavailable', 'unavailable'],
+  ['unexpected_result', 'generic'],
+];
+
+const START_REFUSALS: readonly (readonly [string, SocialLinkStartProblem, string])[] = [
+  ['a two-factor account', { status: 403, detail: 'Two-factor code required.' }, 'two_factor'],
+  [
+    'a provider that is already linked',
+    {
+      status: 409,
+      detail: 'This provider is already linked to your account.',
+      error_code: 'provider_already_linked',
+    },
+    'provider_linked',
+  ],
+  ['a rate-limited start', { status: 429, detail: 'Too many requests.' }, 'unavailable'],
+];
+
+const UNLINK_REFUSALS: readonly (readonly [string, string, string])[] = [
+  ['REAUTHENTICATION_REQUIRED', 'Re-authentication required.', 'reauthenticate'],
+  ['FORBIDDEN', 'Two-factor code required.', 'two_factor'],
+  ['FORBIDDEN', 'Access Denied.', 'generic'],
+  ['TWO_FACTOR_CODE_INVALID', 'Invalid two-factor code.', 'two_factor'],
+];
 
 async function open(page: Page, replies: SocialLinkReplies = {}): Promise<SocialLinkCall[]> {
   await signInToSettings(page);
@@ -57,9 +85,8 @@ test.describe('Social account linking', () => {
     await expect(unlinkButton(page, 'Google')).toBeVisible();
     await expect(linkButton(page, 'GitHub')).toBeVisible();
     await expect(page).toHaveURL(/\/settings$/);
-    const completions = calls.filter((call) => call.operation === 'CompleteSocialLink');
-    expect(completions.map((call) => call.input)).toEqual([
-      expect.objectContaining({ provider: 'google', code: LINK_CODE, state: LINK_STATE }),
+    expect(calls.filter((call) => call.operation === START)).toEqual([
+      { operation: START, input: { provider: 'google' } },
     ]);
   });
 
@@ -78,24 +105,55 @@ test.describe('Social account linking', () => {
     await expect(unlinkButton(page, 'Google')).toBeFocused();
   });
 
-  test('explains a cancelled consent and completes nothing', async ({ page }) => {
-    const calls = await open(page, { answer: 'error=access_denied' });
+  test('explains a cancelled consent and links nothing', async ({ page }) => {
+    await open(page, { result: 'cancelled' });
 
     await link(page);
 
     await expectErrorOutcome(page, failureOf('cancelled'));
     await expect(linkButton(page, 'Google')).toBeVisible();
-    expect(countOf(calls, 'CompleteSocialLink')).toBe(0);
   });
 
   test('explains an account that belongs to another user', async ({ page }) => {
-    await open(page, { completeError: 'identity_linked_to_other_user' });
+    await open(page, { result: 'provider_account_already_linked' });
 
     await link(page);
 
     await expectErrorOutcome(page, failureOf('already_linked'));
     await expect(linkButton(page, 'Google')).toBeVisible();
   });
+
+  test('asks for a fresh sign-in before linking and opens no provider', async ({ page }) => {
+    await open(page, { startProblem: { status: 403, detail: 'Re-authentication required.' } });
+
+    await link(page);
+
+    await expectErrorOutcome(page, failureOf('reauthenticate'));
+    await expect(linkButton(page, 'Google')).toBeVisible();
+  });
+
+  for (const [result, kind] of RELAY_FAILURES) {
+    test(`explains a ${result} return and links nothing`, async ({ page }) => {
+      await open(page, { result });
+
+      await link(page);
+
+      await expectErrorOutcome(page, failureOf(kind));
+      await expect(linkButton(page, 'Google')).toBeVisible();
+    });
+  }
+
+  for (const [account, startProblem, kind] of START_REFUSALS) {
+    test(`refuses to start linking for ${account} and opens no provider`, async ({ page }) => {
+      const calls = await open(page, { startProblem });
+
+      await link(page);
+
+      await expectErrorOutcome(page, failureOf(kind));
+      await expect(linkButton(page, 'Google')).toBeVisible();
+      expect(countOf(calls, START)).toBe(1);
+    });
+  }
 
   test('explains a blocked popup and asks user-service nothing', async ({ page }) => {
     await page.addInitScript(() => {
@@ -106,7 +164,7 @@ test.describe('Social account linking', () => {
     await linkButton(page, 'Google').click();
 
     await expectErrorOutcome(page, failureOf('blocked'));
-    expect(countOf(calls, 'InitiateSocialLink')).toBe(0);
+    expect(countOf(calls, START)).toBe(0);
   });
 
   test('unlinks a provider and moves focus to its link button', async ({ page }) => {
@@ -118,7 +176,7 @@ test.describe('Social account linking', () => {
     await expectSuccessOutcome(page, t('settings.social.unlinked', GOOGLE));
     await expect(linkButton(page, 'Google')).toBeFocused();
     await expect(unlinkButton(page, 'GitHub')).toBeVisible();
-    const unlinks = calls.filter((call) => call.operation === 'UnlinkSocialProvider');
+    const unlinks = calls.filter((call) => call.operation === 'UnlinkSocialIdentityUser');
     expect(unlinks.map((call) => call.input)).toEqual([
       expect.objectContaining({ provider: 'google' }),
     ]);
@@ -132,7 +190,7 @@ test.describe('Social account linking', () => {
     await page.keyboard.press('Escape');
     await expect(unlinkRow(page, 'Google')).toHaveCount(0);
     await expect(unlinkButton(page, 'Google')).toBeFocused();
-    expect(countOf(calls, 'UnlinkSocialProvider')).toBe(0);
+    expect(countOf(calls, 'UnlinkSocialIdentityUser')).toBe(0);
 
     await page.keyboard.press('Enter');
     await expectNextTabStop(page, { locator: confirmUnlinkButton(page, 'Google') });
@@ -140,17 +198,45 @@ test.describe('Social account linking', () => {
 
     await expectSuccessOutcome(page, t('settings.social.unlinked', GOOGLE));
     await expect(linkButton(page, 'Google')).toBeFocused();
-    expect(countOf(calls, 'UnlinkSocialProvider')).toBe(1);
+    expect(countOf(calls, 'UnlinkSocialIdentityUser')).toBe(1);
   });
 
   test('explains that the last way to sign in stays linked', async ({ page }) => {
-    await open(page, { linked: ['google'], unlinkError: 'last_sign_in_method' });
+    await open(page, { linked: ['google'], unlinkError: 'LAST_SIGN_IN_METHOD' });
 
     await unlinkButton(page, 'Google').click();
     await confirmUnlinkButton(page, 'Google').click();
 
     await expectErrorOutcome(page, failureOf('last_method'));
     await expect(unlinkButton(page, 'Google')).toBeFocused();
+  });
+
+  for (const [unlinkError, unlinkMessage, kind] of UNLINK_REFUSALS) {
+    test(`explains the unlink refusal ${unlinkError} "${unlinkMessage}" as ${kind}`, async ({
+      page,
+    }) => {
+      await open(page, { linked: ['google', 'github'], unlinkError, unlinkMessage });
+
+      await unlinkButton(page, 'Google').click();
+      await confirmUnlinkButton(page, 'Google').click();
+
+      await expectErrorOutcome(page, failureOf(kind));
+      await expect(unlinkButton(page, 'Google')).toBeFocused();
+    });
+  }
+
+  test('treats a provider that is already gone as unlinked', async ({ page }) => {
+    const calls = await open(page, {
+      linked: ['google', 'github'],
+      unlinkError: 'SOCIAL_IDENTITY_NOT_FOUND',
+    });
+
+    await unlinkButton(page, 'Google').click();
+    await confirmUnlinkButton(page, 'Google').click();
+
+    await expectSuccessOutcome(page, t('settings.social.unlinked', GOOGLE));
+    await expect(linkButton(page, 'Google')).toBeFocused();
+    expect(countOf(calls, 'UnlinkSocialIdentityUser')).toBe(1);
   });
 
   test('offers no linking until the list loads, and recovers on retry', async ({ page }) => {
@@ -165,12 +251,10 @@ test.describe('Social account linking', () => {
     await expect(
       page.getByRole('heading', { level: 2, name: t('settings.social.heading'), exact: true })
     ).toBeFocused();
-    expect(countOf(calls, 'LinkedSocialProviders')).toBe(2);
+    expect(countOf(calls, 'SocialIdentities')).toBe(2);
   });
 
-  test('a link callback never signs anyone in, even in a tab that cannot close', async ({
-    page,
-  }) => {
+  test('a link return never signs anyone in, even in a tab that cannot close', async ({ page }) => {
     await page.addInitScript(() => {
       window.close = (): void => undefined;
     });
@@ -179,13 +263,13 @@ test.describe('Social account linking', () => {
       if (request.url().endsWith('/graphql')) operations.push(request.postData() ?? '');
     });
 
-    await page.goto('/auth/callback/google?code=forged&state=link.forged');
+    await page.goto('/auth/social-link?social_link=linked&provider=google');
 
     await expect(
       page.getByRole('heading', { level: 1, name: t('auth.social.link_title'), exact: true })
     ).toBeFocused();
     await expect(page.getByText(t('auth.social.link_return'), { exact: true })).toBeVisible();
-    await expect(page).toHaveURL(/\/auth\/callback\/google$/);
+    await expect(page).toHaveURL(/\/auth\/social-link$/);
     await expect(page.getByRole('contentinfo')).toBeVisible();
     expect(operations).toEqual([]);
   });

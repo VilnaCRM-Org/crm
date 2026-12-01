@@ -187,16 +187,37 @@ GraphQL URL at it, and the pin bump removes the pending contract.
 
 ## Linking an account in settings
 
-Sign in, open `/settings` and press a tile of the "Соціальні мережі" card: the same consent page
-opens in a popup, with the same modes, client IDs and redirect URIs as above. Both "Allow"
-choices, "Unverified email" and "No email shared" link the account, because only a sign-in reads
-them; "Deny", "Expired state", "Duplicate email" and "Provider unavailable" each give their own
-failure. The mock remembers links until it restarts, as one set for every browser, because it
-serves one account. A link attempt expires like a sign-in one: after ten minutes, or once it is
-used. The mock keeps the newest 1000 pending attempts: it forgets the oldest one only when a new
-attempt starts while 1000 are pending, and an attempt that was completed, or refused at completion for
-anything but a blank `code` or an unknown provider name, has already left the store.
-User-service has no linking API yet (user-service #520 is open), so linking runs against this mock
-and a provisional contract only (`src/api/contracts/pending/social-account-linking.graphql`).
-Planning is in
+Linking follows user-service `v2.9.0`. The `/settings` "Соціальні мережі" card lists linked
+providers with the `socialIdentities` query and unlinks with `unlinkSocialIdentityUser`, both on
+the local Apollo mock, which keeps the linked set in memory until it restarts and starts empty.
+Starting a link is REST, `POST /api/social-identities/{provider}/link` on `apiBaseUrl`, which falls
+back to `REACT_APP_MOCKOON_URL`. The spec's own example answer points at `oauth.mock.example`,
+which does not resolve, so `scripts/mockoon-social-oauth.js` answers the start instead, and its
+credentialed preflight, for a local `Origin` and a bearer token: the authorization URL is a mock
+link consent page on Mockoon, `/__mock-oauth/<provider>/link`. Each link on that page sends the
+popup where user-service would, crm's `/auth/social-link` relay route with
+`?social_link=<result>&provider=<provider>`:
+
+| Link                           | `social_link`                     | Settings notice            |
+| ------------------------------ | --------------------------------- | -------------------------- |
+| Allow                          | `linked`                          | `settings.social.linked`   |
+| Deny                           | `cancelled`                       | `failures.cancelled`       |
+| Link session ended             | `link_session_ended`              | `failures.expired`         |
+| Provider already linked        | `provider_already_linked`         | `failures.provider_linked` |
+| Account linked to another user | `provider_account_already_linked` | `failures.already_linked`  |
+| Provider unavailable           | `provider_unavailable`            | `failures.unavailable`     |
+
+The Apollo mock's list is not told about a mock link, so the tile shows linked until the page
+reloads. The browser lanes stub the start and the GraphQL operations instead
+(`tests/e2e/modules/user/features/settings/utils/social-links-page.ts`).
+
+Against a real user-service, the provider returns to user-service, which links the account and
+redirects the popup to `FRONTEND_BASE_URL + OAUTH_SOCIAL_LINK_REDIRECT_PATH`. Set
+`FRONTEND_BASE_URL` to the crm origin, `OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link`, and
+`CORS_ALLOW_ORIGIN` to admit the crm origin; the start sets a `Secure`, `SameSite=Lax` cookie, so
+crm and the API must be same-site and the API served over HTTPS (or on `localhost`). A link start
+and an unlink also need a sign-in under five minutes old. `make start-local-stack` gives the SPA
+`REACT_APP_MOCKOON_URL=http://vilnacrm.localhost`, and its gateway sends every `/api/` path to
+user-service through Mockoon, so the start, the provider callback and the GraphQL operations share
+the crm origin there. Planning is in
 [`specs/social-account-linking/`](../specs/social-account-linking/planning-artifacts/prd-social-account-linking-2026-11-23.md).

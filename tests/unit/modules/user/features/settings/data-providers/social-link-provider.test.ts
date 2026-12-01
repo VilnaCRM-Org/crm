@@ -3,36 +3,40 @@ import 'reflect-metadata';
 import { ApolloError } from '@apollo/client';
 
 import { SocialLinkProvider } from '@/modules/user/features/settings/data-providers';
-import type { GraphQLSocialLinkRepository } from '@/modules/user/features/settings/repositories';
-import { GraphQLSocialLinkTransformer } from '@/modules/user/features/settings/transformers';
+import type {
+  GraphQLSocialLinkRepository,
+  RestSocialLinkRepository,
+} from '@/modules/user/features/settings/repositories';
+import {
+  GraphQLSocialLinkTransformer,
+  SocialLinkStartTransformer,
+} from '@/modules/user/features/settings/transformers';
 import UserServiceErrorTransformer from '@/modules/user/transformers';
 import FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
+import { HttpError } from '@/services/https-client/http-error';
 import type UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
-import { buildToken } from '@tests/builders';
 
 const { signal } = new AbortController();
-const state = `link.${buildToken()}`;
-const code = { code: buildToken(), state };
 const authorizationUrl = 'https://provider.example/authorize';
 
 const build = (): {
   provider: SocialLinkProvider;
-  repository: Record<'list' | 'initiate' | 'complete' | 'unlink', jest.Mock>;
+  repository: Record<'list' | 'unlink', jest.Mock>;
+  rest: Record<'start', jest.Mock>;
   report: jest.Mock;
 } => {
-  const repository = {
-    list: jest.fn(),
-    initiate: jest.fn(),
-    complete: jest.fn(),
-    unlink: jest.fn(),
-  };
+  const repository = { list: jest.fn(), unlink: jest.fn() };
+  const rest = { start: jest.fn() };
   const report = jest.fn();
-  const provider = new SocialLinkProvider(
-    repository as unknown as GraphQLSocialLinkRepository,
-    new GraphQLSocialLinkTransformer(new UserServiceErrorTransformer(new FieldViolationParser())),
-    { report } as unknown as UnseenFailureReporter
-  );
-  return { provider, repository, report };
+  const errors = new UserServiceErrorTransformer(new FieldViolationParser());
+  const provider = new SocialLinkProvider({
+    repository: repository as unknown as GraphQLSocialLinkRepository,
+    rest: rest as unknown as RestSocialLinkRepository,
+    transformer: new GraphQLSocialLinkTransformer(errors),
+    starts: new SocialLinkStartTransformer(errors),
+    unseenFailures: { report } as unknown as UnseenFailureReporter,
+  });
+  return { provider, repository, rest, report };
 };
 
 const unavailable = { kind: 'failed', reason: 'unavailable' };
@@ -45,7 +49,9 @@ const unauthenticated = (): ApolloError =>
 describe('SocialLinkProvider', () => {
   it('lists the linked providers', async () => {
     const { provider, repository, report } = build();
-    repository.list.mockResolvedValue({ linkedSocialProviders: ['github'] });
+    repository.list.mockResolvedValue({
+      socialIdentities: { edges: [{ node: { provider: 'github' } }] },
+    });
 
     await expect(provider.linked(signal)).resolves.toEqual({
       kind: 'listed',
@@ -86,74 +92,92 @@ describe('SocialLinkProvider', () => {
     expect(report).not.toHaveBeenCalled();
   });
 
-  it.each([
-    [
-      'start',
-      'initiate',
-      (provider: SocialLinkProvider): Promise<unknown> => provider.start('google', signal),
-    ],
-    [
-      'complete',
-      'complete',
-      (provider: SocialLinkProvider): Promise<unknown> => provider.complete('google', code, signal),
-    ],
-    [
-      'unlink',
-      'unlink',
-      (provider: SocialLinkProvider): Promise<unknown> => provider.unlink('google', signal),
-    ],
-  ] as const)('reports a %s failure it never saw as generic', async (stage, method, run) => {
+  it('reports a start failure it never saw as generic', async () => {
+    const { provider, rest, report } = build();
+    const caught = new TypeError('broken');
+    rest.start.mockRejectedValue(caught);
+
+    await expect(provider.start('google', signal)).resolves.toEqual({
+      kind: 'failed',
+      reason: 'generic',
+    });
+    expect(report.mock.calls).toEqual([
+      [caught, { source: 'settings:social-link', stage: 'start' }],
+    ]);
+  });
+
+  it('reports an unlink failure it never saw as generic', async () => {
     const { provider, repository, report } = build();
     const caught = new TypeError('broken');
-    repository[method].mockRejectedValue(caught);
+    repository.unlink.mockRejectedValue(caught);
 
-    await expect(run(provider)).resolves.toEqual({ kind: 'failed', reason: 'generic' });
-    expect(report.mock.calls).toEqual([[caught, { source: 'settings:social-link', stage }]]);
+    await expect(provider.unlink('google', signal)).resolves.toEqual({
+      kind: 'failed',
+      reason: 'generic',
+    });
+    expect(report.mock.calls).toEqual([
+      [caught, { source: 'settings:social-link', stage: 'unlink' }],
+    ]);
   });
 
   it('starts a link', async () => {
-    const { provider, repository } = build();
-    repository.initiate.mockResolvedValue({
-      initiateSocialLinkUser: { user: { authorizationUrl, state } },
-    });
+    const { provider, rest } = build();
+    rest.start.mockResolvedValue({ authorization_url: authorizationUrl });
 
     await expect(provider.start('google', signal)).resolves.toEqual({
       kind: 'started',
       authorizationUrl,
-      state,
     });
-    expect(repository.initiate).toHaveBeenCalledWith('google', signal);
+    expect(rest.start).toHaveBeenCalledWith('google', signal);
   });
 
-  it('completes a link', async () => {
-    const { provider, repository } = build();
-    repository.complete.mockResolvedValue({ completeSocialLinkUser: { user: { success: true } } });
+  it('reads what the popup brought back', () => {
+    const { provider } = build();
 
-    await expect(provider.complete('google', code, signal)).resolves.toEqual({ kind: 'changed' });
-    expect(repository.complete).toHaveBeenCalledWith('google', code, signal);
+    expect(provider.returned('linked')).toEqual({ kind: 'changed' });
+    expect(provider.returned('cancelled')).toEqual({ kind: 'failed', reason: 'cancelled' });
   });
 
   it('unlinks', async () => {
     const { provider, repository } = build();
-    repository.unlink.mockResolvedValue({ unlinkSocialProviderUser: { user: { success: true } } });
+    repository.unlink.mockResolvedValue({ unlinkSocialIdentityUser: { user: { success: true } } });
 
     await expect(provider.unlink('google', signal)).resolves.toEqual({ kind: 'changed' });
     expect(repository.unlink).toHaveBeenCalledWith('google', signal);
   });
 
-  it('turns a refusal and an empty answer into failures it does not report', async () => {
-    const { provider, repository, report } = build();
+  it('turns refusals and an empty start into failures it does not report', async () => {
+    const { provider, repository, rest, report } = build();
     repository.unlink.mockRejectedValue(
       new ApolloError({
-        graphQLErrors: [{ message: 'no', extensions: { error_code: 'last_sign_in_method' } }],
+        graphQLErrors: [
+          { message: 'no', extensions: { code: 'LAST_SIGN_IN_METHOD', status: 409 } },
+        ],
       })
     );
-    repository.initiate.mockResolvedValue(null);
+    rest.start.mockRejectedValueOnce(
+      new HttpError({
+        status: 403,
+        message: '403',
+        cause: { body: JSON.stringify({ detail: 'Re-authentication required.' }) },
+      })
+    );
 
     await expect(provider.unlink('google', signal)).resolves.toEqual({
       kind: 'failed',
       reason: 'last_method',
     });
+    await expect(provider.start('google', signal)).resolves.toEqual({
+      kind: 'failed',
+      reason: 'reauthenticate',
+    });
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it('reports nothing for an empty start, which still fails generically', async () => {
+    const { provider, rest, report } = build();
+    rest.start.mockResolvedValue(undefined);
+
     await expect(provider.start('google', signal)).resolves.toEqual({
       kind: 'failed',
       reason: 'generic',
@@ -162,13 +186,15 @@ describe('SocialLinkProvider', () => {
   });
 
   it('answers aborted when the caller gave up, and reports nothing', async () => {
-    const { provider, repository, report } = build();
+    const { provider, repository, rest, report } = build();
     const controller = new AbortController();
     controller.abort();
-    repository.complete.mockRejectedValue(new DOMException('gone', 'AbortError'));
+    rest.start.mockRejectedValue(new DOMException('gone', 'AbortError'));
+    repository.unlink.mockRejectedValue(new DOMException('gone', 'AbortError'));
     repository.list.mockRejectedValue(new DOMException('gone', 'AbortError'));
 
-    await expect(provider.complete('google', code, controller.signal)).resolves.toEqual({
+    await expect(provider.start('google', controller.signal)).resolves.toEqual({ kind: 'aborted' });
+    await expect(provider.unlink('google', controller.signal)).resolves.toEqual({
       kind: 'aborted',
     });
     await expect(provider.linked(controller.signal)).resolves.toEqual(unavailable);

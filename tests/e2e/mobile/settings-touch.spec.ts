@@ -32,6 +32,7 @@ import {
   confirmUnlinkButton,
   countOf,
   linkButton,
+  START,
   stubSocialLinks,
   unlinkButton,
 } from '@tests/e2e/modules/user/features/settings/utils/social-links-page';
@@ -275,9 +276,12 @@ test.describe('Settings on touch devices (issue #330)', () => {
 
     await expectSuccessOutcome(page, t('settings.social.unlinked', { provider: 'Google' }));
     await expect(linkButton(page, 'Google')).toBeVisible();
-    expect(countOf(calls, 'CompleteSocialLink')).toBe(1);
-    expect(calls.filter((call) => call.operation === 'UnlinkSocialProvider')).toEqual([
-      { operation: 'UnlinkSocialProvider', input: expect.objectContaining({ provider: 'google' }) },
+    expect(countOf(calls, START)).toBe(1);
+    expect(calls.filter((call) => call.operation === 'UnlinkSocialIdentityUser')).toEqual([
+      {
+        operation: 'UnlinkSocialIdentityUser',
+        input: expect.objectContaining({ provider: 'google' }),
+      },
     ]);
     await expectNoHorizontalOverflow(page);
   });

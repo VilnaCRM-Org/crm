@@ -4,13 +4,14 @@ workflowType: 'epics-and-stories'
 bmadCommand: 'create-epics-stories'
 project_name: 'crm'
 date: '2026-11-23'
-revised: '2026-11-27'
-iteration: 5
+revised: '2026-12-01'
+iteration: 6
 revisionPasses:
   - '2026-11-27 review: S2.1, S2.3, S3.1 follow PRD FR1, FR6 and FR11'
   - '2026-11-27 review: S2.2 owns FR4 — the query per history entry, the fallback when the popup cannot close'
   - '2026-11-27 owner: S3.1, S3.2 per tile style; S3.4 the Storybook trial; S4.2 the removal after the pick'
   - '2026-11-27 review: S3.3 — closing a result notification returns focus to its tile'
+  - '2026-12-01 owner: S1.1, S1.2, S2.1–S2.3, S3.3, S4.1 follow the user-service v2.9.0 contract (PRD D1–D3)'
 slug: 'social-account-linking'
 inputDocuments:
   - 'specs/social-account-linking/planning-artifacts/prd-social-account-linking-2026-11-23.md'
@@ -31,6 +32,29 @@ inputDocuments:
 > `labelled` renderers, two trial toolkit seams and the Storybook comparison, with no runtime
 > setting, browser lane or baseline (PRD L9). S4.1 runs the page, so its lanes cover `tinted`
 > only. The new S4.2 follows the owner's pick and removes the losers in one change.
+
+> **Amendment 2026-12-01 — the user-service v2.9.0 contract (product owner, PRD D1–D3).**
+>
+> - **S1.1** moves both pins to `v2.9.0`, deletes the pending `social-account-linking.graphql`
+>   (and `password-reset.graphql` and `two-factor-authentication.graphql`, which v2.9.0 now
+>   declares), records the OpenAPI breaking findings with a reason each, and turns the Apollo mock
+>   into `socialIdentities` and `unlinkSocialIdentityUser`. Mockoon answers the REST start with a
+>   mock link consent page that sends the popup to `/auth/social-link` with each `social_link`
+>   result, and the local stack's gateway sends `/api/` to user-service.
+> - **S1.2** adds `RestSocialLinkRepository` (bearer, `credentials: 'include'`, no retry) and
+>   `SocialLinkStartTransformer`, and maps every row of the amended PRD FR11, including the new
+>   `reauthenticate` and `two_factor` kinds in `en` and `uk`.
+> - **S2.1** loses the state guard: the channel carries `{ provider, result }`, and the tab takes
+>   the first answer for its pending provider.
+> - **S2.2** is the public `socialLinkReturn` route, `/auth/social-link`, with a route-coverage row;
+>   `/auth/callback/:provider` loses its link branch. The relay reads, strips, posts once and
+>   closes as before (FR4).
+> - **S2.3** starts over REST and completes nothing; the answer is the relay result.
+> - **S3.3** adds the two step-up notices (PRD D3).
+> - **S4.1** stubs the REST start with `page.route` and the GraphQL list and unlink by operation
+>   name, drives the relay route, and covers each relay result, each start refusal and each unlink
+>   refusal. Titles and screenshot names stay where the UI did not change; baselines are recorded
+>   in CI only.
 
 Every story also meets NFR1 and carries its own direct tests.
 

@@ -10,3 +10,4 @@ export type {
   SocialLinkTarget,
   UnlinkConfirmation,
 } from './social-links';
+export type { SocialLinkProviderDeps } from './provider-deps';

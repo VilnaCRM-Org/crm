@@ -1,18 +1,22 @@
-import { useLayoutEffect, useRef } from 'react';
-import { useParams } from 'react-router';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 import socialLinkChannelAdapter from '@/modules/user/lib/social-link/social-link-channel-adapter';
-import type { SocialCallbackQuery } from '@auth/types/social-sign-in/social-callback-view';
+import type { SocialLinkRelayMessage } from '@/modules/user/types/social-link/social-link-callback';
 import socialCallbackViewMapper from '@auth/utils/social-callback-view-mapper';
 
-export default function useSocialLinkReturn(query: SocialCallbackQuery): void {
-  const { provider } = useParams();
-  const handed = useRef<SocialCallbackQuery | null>(null);
+function readRelay(): SocialLinkRelayMessage {
+  const params = new URLSearchParams(window.location.search);
+  return { provider: params.get('provider'), result: params.get('social_link') };
+}
+
+export default function useSocialLinkReturn(): void {
+  const [message] = useState(readRelay);
+  const handed = useRef<SocialLinkRelayMessage | null>(null);
   useLayoutEffect(() => {
     socialCallbackViewMapper.stripQuery();
-    if (handed.current === query) return;
-    handed.current = query;
-    socialLinkChannelAdapter.post({ provider, ...query });
+    if (handed.current === message) return;
+    handed.current = message;
+    socialLinkChannelAdapter.post(message);
     window.close();
-  }, [provider, query]);
+  }, [message]);
 }

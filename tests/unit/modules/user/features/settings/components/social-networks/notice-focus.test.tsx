@@ -15,7 +15,7 @@ import { resetClientStores } from '@tests/utils/reset-client-stores';
 const mockProvider = {
   linked: jest.fn(),
   start: jest.fn(),
-  complete: jest.fn(),
+  returned: jest.fn(),
   unlink: jest.fn(),
 };
 
@@ -86,9 +86,8 @@ const answerGoogleLink = async (completed: object): Promise<void> => {
   mockProvider.start.mockResolvedValue({
     kind: 'started',
     authorizationUrl: 'https://provider.example',
-    state: 'link.a',
   });
-  mockProvider.complete.mockResolvedValue(completed);
+  mockProvider.returned.mockReturnValue(completed);
   const popup = {
     opener: null,
     closed: false,
@@ -100,10 +99,7 @@ const answerGoogleLink = async (completed: object): Promise<void> => {
   await mount([], LINK_GOOGLE);
 
   await userEvent.click(button(LINK_GOOGLE));
-  FakeBroadcastChannel.deliver(
-    { provider: 'google', state: 'link.a', code: 'c', error: null },
-    'crm.socialLink'
-  );
+  FakeBroadcastChannel.deliver({ provider: 'google', result: 'linked' }, 'crm.socialLink');
   await screen.findByRole('button', { name: UNLINK_GOOGLE });
   await screen.findByRole('button', { name: CLOSE });
 };

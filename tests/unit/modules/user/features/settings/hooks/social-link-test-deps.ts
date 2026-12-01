@@ -7,7 +7,7 @@ import type {
 export interface SocialLinkTestDeps {
   readonly deps: SocialLinkDeps;
   readonly start: jest.Mock;
-  readonly complete: jest.Mock;
+  readonly returned: jest.Mock;
   readonly unlink: jest.Mock;
   readonly settle: jest.Mock;
   readonly hold: jest.Mock;
@@ -27,7 +27,7 @@ export const github: SocialLinkTarget = {
 };
 
 export const buildSocialLinkDeps = (): SocialLinkTestDeps => {
-  const provider = { start: jest.fn(), complete: jest.fn(), unlink: jest.fn() };
+  const provider = { start: jest.fn(), returned: jest.fn(), unlink: jest.fn() };
   const settle = jest.fn();
   const hold = jest.fn((work: Promise<unknown>) => work);
   const isHeld = jest.fn(() => false);

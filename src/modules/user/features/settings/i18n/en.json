@@ -49,6 +49,8 @@
         "last_method": "{{provider}} is your only way to sign in. Set a password or link another account first.",
         "expired": "The attempt to link {{provider}} expired. Try again.",
         "unavailable": "The service is not responding, so it is not known whether {{provider}} changed. Try again in a minute.",
+        "reauthenticate": "For your security, sign in again, then come back to change the {{provider}} link.",
+        "two_factor": "Changing the {{provider}} link is not available yet while two-factor authentication is on.",
         "generic": "The {{provider}} link could not be changed. Try again."
       }
     },

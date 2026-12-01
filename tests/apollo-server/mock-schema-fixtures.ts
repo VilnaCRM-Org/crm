@@ -131,15 +131,19 @@ export function assertSingleResponse(body: GraphQLResponse['body']): asserts bod
   }
 }
 
-const pendingSdl = (name: string): string =>
-  fs.readFileSync(
-    path.join(__dirname, '..', '..', 'src', 'api', 'contracts', 'pending', `${name}.graphql`),
-    'utf-8'
-  );
+const contractSdl = (...segments: string[]): string =>
+  fs.readFileSync(path.join(__dirname, '..', '..', ...segments), 'utf-8');
 
-export const PASSWORD_RESET_SDL = pendingSdl('password-reset');
+const upstreamSdl = (name: string): string =>
+  contractSdl('tests', 'apollo-server', 'fixtures', 'user-service-v2.9.0', `${name}.graphql`);
 
-// The social extensions the shared resolver map answers; every server built from that map needs
+export const PASSWORD_RESET_SDL = upstreamSdl('password-reset');
+
+export const TWO_FACTOR_SDL = upstreamSdl('two-factor-authentication');
+
+export const SOCIAL_IDENTITIES_SDL = upstreamSdl('social-identities');
+
+// The social operations the shared resolver map answers; every server built from that map needs
 // them in its schema (specs/social-sign-in, specs/social-account-linking).
 export const SOCIAL_SDL = [
   `#graphql
@@ -147,6 +151,6 @@ export const SOCIAL_SDL = [
     id: ID!
   }
 `,
-  pendingSdl('social-sign-in'),
-  pendingSdl('social-account-linking'),
+  contractSdl('src', 'api', 'contracts', 'pending', 'social-sign-in.graphql'),
+  SOCIAL_IDENTITIES_SDL,
 ];

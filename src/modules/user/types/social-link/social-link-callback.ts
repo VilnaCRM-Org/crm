@@ -1,29 +1,13 @@
 export type SocialLinkProviderId = 'google' | 'facebook' | 'github' | 'twitter';
 
-export interface SocialLinkAttempt {
-  readonly provider: SocialLinkProviderId;
-  readonly state: string;
+export interface SocialLinkRelayMessage {
+  readonly provider: string | null;
+  readonly result: string | null;
 }
 
-export interface SocialLinkCallback {
-  readonly provider: string | undefined;
-  readonly state: string | null;
-  readonly code: string | null;
-  readonly error: string | null;
+export interface SocialLinkReply {
+  readonly result: string | null;
 }
-
-export type SocialLinkAnswerFault = 'refused' | 'missing' | 'malformed';
-
-export interface SocialLinkCodeAnswer {
-  readonly kind: 'code';
-  readonly code: string;
-}
-
-export interface SocialLinkFaultAnswer {
-  readonly kind: SocialLinkAnswerFault;
-}
-
-export type SocialLinkAnswer = SocialLinkCodeAnswer | SocialLinkFaultAnswer;
 
 export type SocialLinkLocation = Pick<Location, 'replace'>;
 
@@ -33,4 +17,4 @@ export interface SocialLinkWindow {
   close(): void;
 }
 
-export type SocialLinkAnswerSettler = (answer: SocialLinkAnswer | null) => void;
+export type SocialLinkReplySettler = (reply: SocialLinkReply | null) => void;

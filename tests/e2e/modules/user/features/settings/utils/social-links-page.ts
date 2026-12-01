@@ -5,15 +5,23 @@ import { t } from '@tests/e2e/utils/initialize-localization';
 
 const GRAPHQL_URL = '**/graphql';
 
-export const LINK_STATE = 'link.e2e-state';
-export const LINK_CODE = 'e2e-code';
+const START_URL = '**/api/social-identities/*/link';
+
+export const START = 'StartSocialLink';
+
+export interface SocialLinkStartProblem {
+  readonly status: number;
+  readonly detail: string;
+  readonly error_code?: string;
+}
 
 export interface SocialLinkReplies {
   readonly linked?: readonly string[];
-  readonly answer?: string;
+  readonly result?: string;
   readonly listFailures?: number;
-  readonly completeError?: string;
+  readonly startProblem?: SocialLinkStartProblem;
   readonly unlinkError?: string;
+  readonly unlinkMessage?: string;
 }
 
 export interface SocialLinkCall {
@@ -24,39 +32,32 @@ export interface SocialLinkCall {
 const json = (route: Route, body: unknown): Promise<void> =>
   route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
 
-const refusal = (errorCode: string): object => ({
+const refusal = (code: string, message = 'refused'): object => ({
   data: null,
-  errors: [{ message: 'refused', extensions: { error_code: errorCode } }],
+  errors: [{ message, extensions: { code } }],
 });
 
-const success = (field: string, errorCode: string | undefined): object =>
-  errorCode === undefined ? { data: { [field]: { user: { success: true } } } } : refusal(errorCode);
+const identities = (providers: readonly string[]): object => ({
+  data: { socialIdentities: { edges: providers.map((provider) => ({ node: { provider } })) } },
+});
 
-// The authorization URL is already the provider's redirect back to the SPA, so the popup runs the
-// whole round trip without leaving the app's origin.
-export async function stubSocialLinks(
+const unlinked = ({ unlinkError, unlinkMessage }: SocialLinkReplies): object =>
+  unlinkError === undefined
+    ? { data: { unlinkSocialIdentityUser: { user: { success: true } } } }
+    : refusal(unlinkError, unlinkMessage);
+
+async function routeGraphql(
   page: Page,
-  replies: SocialLinkReplies = {}
-): Promise<SocialLinkCall[]> {
-  const calls: SocialLinkCall[] = [];
-  const answer = replies.answer ?? `code=${LINK_CODE}`;
+  calls: SocialLinkCall[],
+  replies: SocialLinkReplies
+): Promise<void> {
   let failuresLeft = replies.listFailures ?? 0;
-  const responders: Record<string, (input: Record<string, string>) => object> = {
-    LinkedSocialProviders: () => {
+  const responders: Record<string, () => object> = {
+    SocialIdentities: () => {
       failuresLeft -= 1;
-      return failuresLeft >= 0
-        ? refusal('unavailable')
-        : { data: { linkedSocialProviders: replies.linked ?? [] } };
+      return failuresLeft >= 0 ? refusal('UNAVAILABLE') : identities(replies.linked ?? []);
     },
-    InitiateSocialLink: ({ provider }) => {
-      const { origin } = new URL(page.url());
-      const authorizationUrl = `${origin}/auth/callback/${provider}?${answer}&state=${LINK_STATE}`;
-      return {
-        data: { initiateSocialLinkUser: { user: { authorizationUrl, state: LINK_STATE } } },
-      };
-    },
-    CompleteSocialLink: () => success('completeSocialLinkUser', replies.completeError),
-    UnlinkSocialProvider: () => success('unlinkSocialProviderUser', replies.unlinkError),
+    UnlinkSocialIdentityUser: () => unlinked(replies),
   };
   await page.route(GRAPHQL_URL, async (route: Route) => {
     const body = route.request().postDataJSON() as {
@@ -66,10 +67,55 @@ export async function stubSocialLinks(
     const operation = body.operationName ?? '';
     const respond = responders[operation];
     if (respond === undefined) return route.fallback();
-    const input = body.variables?.input ?? {};
-    calls.push({ operation, input });
-    return json(route, respond(input));
+    calls.push({ operation, input: body.variables?.input ?? {} });
+    return json(route, respond());
   });
+}
+
+// user-service would send the popup to the provider and then back to the SPA's relay page, so
+// the stubbed authorization URL is that relay page already and the popup never leaves the origin.
+async function routeStart(
+  page: Page,
+  calls: SocialLinkCall[],
+  replies: SocialLinkReplies
+): Promise<void> {
+  await page.route(START_URL, async (route: Route) => {
+    const request = route.request();
+    const { origin } = new URL(page.url());
+    const provider = new URL(request.url()).pathname.split('/').at(-2) ?? '';
+    const cors = {
+      'Access-Control-Allow-Origin': origin,
+      'Access-Control-Allow-Credentials': 'true',
+      'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Request-Id, X-Correlation-Id',
+    };
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    calls.push({ operation: START, input: { provider } });
+    const problem = replies.startProblem;
+    if (problem !== undefined) {
+      return route.fulfill({
+        status: problem.status,
+        headers: cors,
+        contentType: 'application/problem+json',
+        body: JSON.stringify({ title: 'An error occurred', ...problem }),
+      });
+    }
+    const query = new URLSearchParams({ social_link: replies.result ?? 'linked', provider });
+    return route.fulfill({
+      status: 200,
+      headers: cors,
+      contentType: 'application/json',
+      body: JSON.stringify({ authorization_url: `${origin}/auth/social-link?${query.toString()}` }),
+    });
+  });
+}
+
+export async function stubSocialLinks(
+  page: Page,
+  replies: SocialLinkReplies = {}
+): Promise<SocialLinkCall[]> {
+  const calls: SocialLinkCall[] = [];
+  await routeGraphql(page, calls, replies);
+  await routeStart(page, calls, replies);
   return calls;
 }
 
