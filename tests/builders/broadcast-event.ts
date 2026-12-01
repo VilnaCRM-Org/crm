@@ -111,3 +111,19 @@ export const buildBroadcastDocumentError = (
     },
   ],
 });
+
+export interface BroadcastStreamBlock {
+  readonly event: 'next' | 'complete';
+  readonly id?: string;
+  readonly data?: unknown;
+}
+
+const blockText = (block: BroadcastStreamBlock): string => {
+  if (block.event === 'complete') return 'event: complete\ndata:\n\n';
+  const id = block.id === undefined ? '' : `id: ${block.id}\n`;
+
+  return `event: next\n${id}data: ${JSON.stringify(block.data)}\n\n`;
+};
+
+export const buildBroadcastStreamBody = (blocks: readonly BroadcastStreamBlock[]): string =>
+  `:\n\n${blocks.map(blockText).join('')}`;
