@@ -41,6 +41,17 @@ describe('TileFocusHandler', () => {
     expect(elsewhere).toHaveFocus();
   });
 
+  it('takes no focus before any control was replaced', () => {
+    const handler = new TileFocusHandler();
+    handler.attach(addButton());
+    const elsewhere = addButton();
+    elsewhere.focus();
+
+    handler.restore();
+
+    expect(elsewhere).toHaveFocus();
+  });
+
   it('restores nothing when no control is attached', () => {
     const handler = new TileFocusHandler();
     handler.attach(document.body as HTMLButtonElement)();
