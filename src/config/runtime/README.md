@@ -102,12 +102,20 @@ container entrypoint adds its origin to the CSP `connect-src`.
 
 `notificationEventsUrl` is read by the notifications shell slot (`useBroadcastEvents`) and is off
 by default: while it is absent no stream is opened. While it names notification-service, each
-protected page keeps one server-sent-events stream open for broadcast events only. The stream sends
-no token, no user id and no cross-origin credentials, an event carries a code and no text, and an
-accepted event stays in the in-memory history only: nothing is persisted. The container entrypoint
-adds its origin to the CSP `connect-src`. It has no build-time default, so a malformed value reads
-as absent in the browser and aborts the container start. It names an origin: the stream path is
-resolved from the origin, so a path prefix in the value is dropped.
+protected page keeps one server-sent-events stream open: the GraphQL subscription `events` on
+`/api/graphql` of that origin, for broadcast events only
+([ADR-004](../../../docs/adr/004-notification-service-graphql-only.md)). The named service must
+serve that subscription (notification-service ADR 0021). A service on another origin must list the
+CRM's origin in its `CORS_ALLOWED_ORIGINS`; unset, it sends no CORS header and the browser cannot
+read the stream. When either precondition fails the bell stays quiet and the page backs off, and the
+browser does not reveal which one failed. Each open tab holds one stream, so the origin should be
+served over HTTP/2: at most six HTTP/1.1 connections per origin are shared by all tabs. The stream
+sends no token, no user id and no cross-origin credentials, an event carries a code and at most the
+string values a catalog key interpolates, never free text, and an accepted event stays in the
+in-memory history only: nothing is persisted. The container entrypoint adds its origin to the CSP
+`connect-src`. It has no build-time default, so a malformed value reads as absent in the browser and
+aborts the container start. It names an origin: the request path is always `/api/graphql`, so a path
+prefix in the value is dropped.
 
 `graphqlUrl` falls back to the build-time variable its consumer already read before this module
 existed, so existing deployments behave exactly as before until an `APP_CONFIG_*` value is
