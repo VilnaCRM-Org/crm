@@ -33,12 +33,13 @@ const PROBLEM_KINDS = new Map<string, SocialLinkFailureKind>([
 
 const STATUS_KINDS = new Map<number, SocialLinkFailureKind>([
   [0, 'unavailable'],
-  [401, 'reauthenticate'],
   [403, 'reauthenticate'],
   [429, 'unavailable'],
 ]);
 
 const FIRST_SERVER_STATUS = 500;
+
+const UNAUTHORIZED = 401;
 
 @injectable()
 export default class SocialLinkStartTransformer {
@@ -61,6 +62,13 @@ export default class SocialLinkStartTransformer {
     if (this.errors.normalize(caught, signal).reason === 'aborted') return { kind: 'aborted' };
     const failure = Object(caught) as SocialLinkHttpFailure;
     return this.failed(failure.name === 'HttpError' ? this.kindOf(failure) : 'generic');
+  }
+
+  public endsSession(caught: unknown): boolean {
+    const failure = Object(caught) as SocialLinkHttpFailure;
+    if (failure.name !== 'HttpError' || failure.status !== UNAUTHORIZED) return false;
+    const { detail, error_code: code } = this.problemOf(failure.cause);
+    return !PROBLEM_KINDS.has(`${failure.status} ${code ?? detail}`);
   }
 
   private kindOf({ status, cause }: SocialLinkHttpFailure): SocialLinkFailureKind {

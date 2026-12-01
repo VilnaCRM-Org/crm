@@ -412,11 +412,14 @@ it with `docker compose down` from its own directory, using
 Three containers from `docker-compose.local-stack.yml` sit in front of user-service, which is why
 the browser sees one origin:
 
-| Path            | Goes to                                |
-| --------------- | -------------------------------------- |
-| `/api/graphql`  | Mockoon, which proxies to user-service |
-| Other `/api/…`  | Mockoon, which proxies to user-service |
-| Everything else | The rsbuild dev server, including HMR  |
+| Path            | Goes to                                 |
+| --------------- | --------------------------------------- |
+| `/api/graphql`  | Mockoon, which proxies to user-service  |
+| Other `/api/…`  | Mockoon, which proxies to user-service* |
+| Everything else | The rsbuild dev server, including HMR   |
+
+\* Except `POST /api/social-identities/{provider}/link`, the social link start: that endpoint is a
+local Mockoon overlay that answers with a mock consent page and never reaches user-service.
 
 The one origin avoids CORS: user-service rejects the `X-Request-Id` and `X-Correlation-Id`
 preflight (user-service #514). `.localhost` needs no `/etc/hosts` entry and browsers treat it as a

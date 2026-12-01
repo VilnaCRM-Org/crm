@@ -98,6 +98,39 @@ a duplicate declaration silently, so each pending file opens with `# pending-aga
 codegen` and `make codegen-check`), fails when that header is missing or no longer names
 `GRAPHQL_SCHEMA_VERSION`. The pin bump that brings the declarations in deletes the file.
 
+`src/api/contracts/pending/social-sign-in.graphql` (`specs/social-sign-in/`):
+
+- **Pending against:** `v2.9.0`.
+- **Upstream source:** none yet; this is a provisional local contract. user-service `v2.9.0` still
+  exposes social sign-in only as REST (`GET /api/auth/social/{provider}` and its callback);
+  `initiateSocialSignInUser` and `completeSocialSignInUser` are declared here in its API Platform
+  style, for user-service to add. Failures carry the REST `error_code` values in
+  `extensions.error_code`. A completion must carry `twoFactorEnabled` `true` or `false`; a missing
+  or `null` flag does not say whether a challenge is due, so it is rejected, never read as
+  `false`.
+- **Mock answers:** `docker/apollo-server/lib/social-sign-in-resolvers.ts` issues a state per
+  initiate, consumes it once on complete and checks the provider. `OAUTH_MODE=mock` sends every
+  provider to the Mockoon mock consent page; `OAUTH_MODE=provider` sends a provider to its real
+  screen only when its `OAUTH_<PROVIDER>_CLIENT_ID` is set, and keeps the rest on the mock page
+  (see `docs/social-sign-in-local.md`).
+- **Removed by:** the contract pin bump to the first user-service release that declares both
+  mutations.
+
+The mock is stateless by default: `requestPasswordResetUser` and `confirmPasswordResetUser`
+answer every valid input with the same payload, so domain refusals, `429`, `503` and aborts are
+exercised in the browser lanes (`page.route`) and the integration suite (msw) instead. The dev
+compose alone sets `MAILPIT_API_URL`, which turns on the mail flow: a request for a known address
+mails a single-use, one-hour token through Mailpit, and a confirm rejects a token it never mailed
+(a token whose e-mail Mailpit refused or never received is revoked on the spot), or one already
+used or expired, as a `token` violation (`password-reset-mail.ts`; see
+`CONTRIBUTING.md`, "Password reset e-mails in development"). The test compose and the unit
+suites never set it, so they keep the stateless answers. Deleting one extension
+means removing its file; the two resolvers stay. Deleting the last one removes the folder, so it
+also removes the `codegen.ts` entry, the `Apollo.Dockerfile` copy and the pending folder read in
+`schema-loader.ts`: the mock refuses to start without the folder it was told to read.
+
+## Released in v2.9.0
+
 `v2.9.0` declares password reset, the two-factor operations and the linked-identity operations
 with the inputs and payloads crm selects, so the bump to it deleted `password-reset.graphql`,
 `two-factor-authentication.graphql` and `social-account-linking.graphql`. The mock resolvers stay,
@@ -155,37 +188,6 @@ Social account linking (`specs/social-account-linking/`) spans both transports i
   `scripts/mockoon-social-oauth.js` answers the REST start in Mockoon, in place of the spec's
   unreachable `oauth.mock.example` example, with a mock link consent page whose links send the
   popup to `/auth/social-link` with each `social_link` result (see `docs/social-sign-in-local.md`).
-
-`src/api/contracts/pending/social-sign-in.graphql` (`specs/social-sign-in/`):
-
-- **Pending against:** `v2.9.0`.
-- **Upstream source:** none yet; this is a provisional local contract. user-service `v2.9.0` still
-  exposes social sign-in only as REST (`GET /api/auth/social/{provider}` and its callback);
-  `initiateSocialSignInUser` and `completeSocialSignInUser` are declared here in its API Platform
-  style, for user-service to add. Failures carry the REST `error_code` values in
-  `extensions.error_code`. A completion must carry `twoFactorEnabled` `true` or `false`; a missing
-  or `null` flag does not say whether a challenge is due, so it is rejected, never read as
-  `false`.
-- **Mock answers:** `docker/apollo-server/lib/social-sign-in-resolvers.ts` issues a state per
-  initiate, consumes it once on complete and checks the provider. `OAUTH_MODE=mock` sends every
-  provider to the Mockoon mock consent page; `OAUTH_MODE=provider` sends a provider to its real
-  screen only when its `OAUTH_<PROVIDER>_CLIENT_ID` is set, and keeps the rest on the mock page
-  (see `docs/social-sign-in-local.md`).
-- **Removed by:** the contract pin bump to the first user-service release that declares both
-  mutations.
-
-The mock is stateless by default: `requestPasswordResetUser` and `confirmPasswordResetUser`
-answer every valid input with the same payload, so domain refusals, `429`, `503` and aborts are
-exercised in the browser lanes (`page.route`) and the integration suite (msw) instead. The dev
-compose alone sets `MAILPIT_API_URL`, which turns on the mail flow: a request for a known address
-mails a single-use, one-hour token through Mailpit, and a confirm rejects a token it never mailed
-(a token whose e-mail Mailpit refused or never received is revoked on the spot), or one already
-used or expired, as a `token` violation (`password-reset-mail.ts`; see
-`CONTRIBUTING.md`, "Password reset e-mails in development"). The test compose and the unit
-suites never set it, so they keep the stateless answers. Deleting one extension
-means removing its file; the two resolvers stay. Deleting the last one removes the folder, so it
-also removes the `codegen.ts` entry, the `Apollo.Dockerfile` copy and the pending folder read in
-`schema-loader.ts`: the mock refuses to start without the folder it was told to read.
 
 ### Mock drift (two-factor)
 

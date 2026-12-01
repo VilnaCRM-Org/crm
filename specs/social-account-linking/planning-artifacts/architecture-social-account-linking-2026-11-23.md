@@ -106,7 +106,7 @@ sequenceDiagram
   user-service's own problem+json page before the link flow is recognised, so no relay answer
   ever comes; `socialLinkChannelAdapter.next` then answers `link_session_ended` (`expired`). The
   state exists before the popup leaves, so the deadline never ends a flow that could still
-  succeed. How the real providers' pages behave stays a check for user-service #520 before
+  succeed. How the real providers' pages behave is checked against a real provider before
   production.
 - **Closing the popup is best effort** (FR6): every ending calls `popup.close()`. It is certain
   while the popup is `about:blank` (an ending during `initiate`). Once the popup has been on the

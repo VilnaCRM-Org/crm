@@ -70,13 +70,14 @@ decisions are recorded in `## User Settings decisions` of the [user module READM
 - `data-providers/` — `ProfileProvider`, `TwoFactorSettingsProvider` and `SocialLinkProvider`, the
   translation boundaries.
 - `transformers/` — `GraphQLProfileTransformer`, `GraphQLTwoFactorSettingsTransformer` and
-  `GraphQLSocialLinkTransformer`.
+  `GraphQLSocialLinkTransformer` and `SocialLinkStartTransformer` (the REST start).
 - `repositories/` — `GraphQLProfileRepository` and its three GraphQL document seams, and
   `GraphQLTwoFactorSettingsRepository` with its four (`setup`, `confirm`, `disable` and
   `regenerate-recovery-codes` mutations, each a `.graphql` document beside its typed
-  mutation), and `GraphQLSocialLinkRepository` with one query and three mutations (a provisional
-  local contract that user-service #520 has not agreed to, so they may change; see
-  `src/api/contracts/README.md`).
+  mutation), `GraphQLSocialLinkRepository` with one query (`socialIdentities`) and one mutation
+  (`unlinkSocialIdentityUser`), and `RestSocialLinkRepository` for the link start
+  (`POST /api/social-identities/{provider}/link`); all three are on the user-service v2.9.0
+  contract, see `src/api/contracts/README.md`.
 - `utils/` — `ProfileChangeDetector`, `TileFocusHandler`, the zod `response-schemas`, and the
   container-free chip read: `currentUserSource`, `CurrentUserClient`, `CurrentUserResponseParser`.
 - `types/` — type-only files, grouped by source area (TB-1).
@@ -336,7 +337,10 @@ Figma section `6242:41691` is the source of truth; the frames are 1440 (`313:102
   `REAUTHENTICATION_REQUIRED`) and, with two-factor on, a missing or wrong code (REST 403 / 401,
   GraphQL `FORBIDDEN` with the message `Two-factor code required.` /
   `TWO_FACTOR_CODE_INVALID`; any other `FORBIDDEN`, such as `Access Denied.`, is generic); each
-  shows a notice (`reauthenticate`, `two_factor`) and nothing prompts for a code yet. An unlink answered
+  shows a notice (`reauthenticate`, `two_factor`) and nothing prompts for a code yet.
+  A link start refused with a 401 other than the wrong-code answer ends the session through
+  `SessionLinkFactory.endSession()`, the same steps the GraphQL link takes on a 401, and shows
+  nothing. An unlink answered
   `SOCIAL_IDENTITY_NOT_FOUND` is already done, so the tile shows unlinked. An attempt ends on its
   answer, on the next click, when the card goes away, or 600 s after the popup leaves for the
   provider. That is how long user-service keeps the flow (`OAUTH_STATE_TTL_SECONDS`, the

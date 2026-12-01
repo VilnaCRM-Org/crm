@@ -5,11 +5,14 @@ import type { SocialLinkProviderId } from '@/modules/user/types/social-link/soci
 
 import type {
   SocialLinkChangeOutcome,
+  SocialLinkFailureOutcome,
   SocialLinkSettledOutcome,
   SocialLinksReadOutcome,
   SocialLinkStartOutcome,
 } from '../types/social-link/outcome';
 import type { SocialLinkProviderDeps } from '../types/social-link/provider-deps';
+
+const ABORTED: SocialLinkFailureOutcome = { kind: 'aborted' };
 
 @injectable()
 export default class SocialLinkProvider {
@@ -32,7 +35,7 @@ export default class SocialLinkProvider {
     const { rest, starts } = this.deps;
     return this.settle(
       async () => starts.toStart(await rest.start(id, signal)),
-      (caught) => starts.toFailure(caught, signal),
+      (caught) => this.startFailure(caught, signal),
       'start'
     );
   }
@@ -62,6 +65,13 @@ export default class SocialLinkProvider {
       if (outcome.kind === 'failed' && outcome.reason === 'generic') this.report(caught, stage);
       return outcome;
     }
+  }
+
+  private startFailure(caught: unknown, signal: AbortSignal): SocialLinkFailureOutcome {
+    const { session, starts } = this.deps;
+    if (!starts.endsSession(caught)) return starts.toFailure(caught, signal);
+    session.endSession();
+    return ABORTED;
   }
 
   private report(caught: unknown, stage: string): void {

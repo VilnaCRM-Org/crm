@@ -1,4 +1,4 @@
-# ADR-004: Link social accounts over GraphQL, with a REST link start and a public relay route
+# ADR-005: Link social accounts over GraphQL, with a REST link start and a public relay route
 
 - Status: Approved
 - Deciders: [@kravalg](https://github.com/kravalg)

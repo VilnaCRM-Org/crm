@@ -20,6 +20,7 @@ interface SessionBox {
 }
 
 interface Harness {
+  readonly factory: SessionLinkFactory;
   readonly link: ApolloLink;
   readonly clearUser: jest.Mock;
   readonly signOut: jest.Mock;
@@ -49,6 +50,7 @@ const harness = (session: SessionBox, terminal: ApolloLink | null = null): Harne
     return Observable.of({ data: { field: 'value' } });
   });
   return {
+    factory,
     link: factory.build().concat(terminal ?? recorder),
     clearUser,
     signOut,
@@ -112,6 +114,20 @@ describe('SessionLinkFactory', () => {
     await send(link, name);
 
     expect(headers[0]).toBeUndefined();
+  });
+
+  it('ends the session on demand, in the order logout() uses', () => {
+    const { factory, clearUser, signOut, setState, signedOut } = harness({ token: buildToken() });
+
+    factory.endSession();
+
+    expect(setState).toHaveBeenCalledWith(signedOut);
+    expect(clearUser.mock.invocationCallOrder[0]).toBeLessThan(
+      signOut.mock.invocationCallOrder[0] as number
+    );
+    expect(signOut.mock.invocationCallOrder[0]).toBeLessThan(
+      setState.mock.invocationCallOrder[0] as number
+    );
   });
 
   it('ends the session like logout() on a transport 401 and passes the error on', async () => {

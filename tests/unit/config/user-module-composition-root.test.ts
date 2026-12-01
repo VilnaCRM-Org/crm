@@ -16,6 +16,7 @@ import GraphQLProfileTransformer, {
   GraphQLSocialLinkTransformer,
   SocialLinkStartTransformer,
 } from '@/modules/user/features/settings/transformers';
+import type { SocialLinkProviderDeps } from '@/modules/user/features/settings/types/social-link';
 import RegistrationResponseMapper from '@/modules/user/store/registration-response-mapper';
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
 import UserServiceErrorTransformer from '@/modules/user/transformers';
@@ -273,10 +274,11 @@ describe('user module composition root', () => {
     const child = registeredContainer();
 
     expectAllRegistered(child, SOCIAL_LINK_TOKENS);
-    const unseenFailures = {};
+    const unseenFailures = { marker: 'unseen-failure-reporter' };
     child.register(AUTH_TOKENS.ApolloClient, { useValue: {} });
     child.register(HTTP_TOKENS.HttpsClient, { useValue: {} });
     child.register(OBSERVABILITY_TOKENS.UnseenFailureReporter, { useValue: unseenFailures });
+    child.register(OBSERVABILITY_TOKENS.ObservabilityService, { useValue: {} });
     runtimeConfigRegistrar.register(child);
     const provider = child.resolve(AUTH_TOKENS.SocialLinkProvider);
     expect(provider).toBeInstanceOf(SocialLinkProvider);
@@ -293,13 +295,17 @@ describe('user module composition root', () => {
       expect(instance).toBeInstanceOf(type);
       expect(child.resolve(token)).toBe(instance);
     });
-    expect(child.resolve(AUTH_TOKENS.SocialLinkProviderDeps)).toStrictEqual({
+    const deps = child.resolve<SocialLinkProviderDeps>(AUTH_TOKENS.SocialLinkProviderDeps);
+    expect(deps).toStrictEqual({
       repository: child.resolve(AUTH_TOKENS.GraphQLSocialLinkRepository),
       rest: child.resolve(AUTH_TOKENS.RestSocialLinkRepository),
       transformer: child.resolve(AUTH_TOKENS.GraphQLSocialLinkTransformer),
       starts: child.resolve(AUTH_TOKENS.SocialLinkStartTransformer),
+      session: child.resolve(AUTH_TOKENS.SessionLinkFactory),
       unseenFailures,
     });
+    expect(deps.unseenFailures).toBe(unseenFailures);
+    expect(deps.session).toBeInstanceOf(SessionLinkFactory);
   });
 
   it('binds the session link factory as a singleton over the session link bundle', () => {

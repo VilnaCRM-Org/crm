@@ -16,7 +16,10 @@ import GraphQLProfileTransformer, {
   GraphQLTwoFactorSettingsTransformer,
   SocialLinkStartTransformer,
 } from '@/modules/user/features/settings/transformers';
-import type { SocialLinkProviderDeps } from '@/modules/user/features/settings/types/social-link';
+import type {
+  SocialLinkProviderDeps,
+  SocialLinkSessionEnder,
+} from '@/modules/user/features/settings/types/social-link';
 import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
 import type UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
 import UserServiceApiUrl from '@/utils/user-service-api-url';
@@ -51,19 +54,22 @@ class UserSettingsRegistrar implements ModuleRegistrar {
     );
     container.registerSingleton(AUTH_TOKENS.SocialLinkStartTransformer, SocialLinkStartTransformer);
     container.register<SocialLinkProviderDeps>(AUTH_TOKENS.SocialLinkProviderDeps, {
-      useFactory: (c) => ({
-        repository: c.resolve<GraphQLSocialLinkRepository>(AUTH_TOKENS.GraphQLSocialLinkRepository),
-        rest: c.resolve<RestSocialLinkRepository>(AUTH_TOKENS.RestSocialLinkRepository),
-        transformer: c.resolve<GraphQLSocialLinkTransformer>(
-          AUTH_TOKENS.GraphQLSocialLinkTransformer
-        ),
-        starts: c.resolve<SocialLinkStartTransformer>(AUTH_TOKENS.SocialLinkStartTransformer),
-        unseenFailures: c.resolve<UnseenFailureReporter>(
-          OBSERVABILITY_TOKENS.UnseenFailureReporter
-        ),
-      }),
+      useFactory: (c) => this.socialLinkDeps(c),
     });
     container.registerSingleton(AUTH_TOKENS.SocialLinkProvider, SocialLinkProvider);
+  }
+
+  private socialLinkDeps(c: DependencyContainer): SocialLinkProviderDeps {
+    return {
+      repository: c.resolve<GraphQLSocialLinkRepository>(AUTH_TOKENS.GraphQLSocialLinkRepository),
+      rest: c.resolve<RestSocialLinkRepository>(AUTH_TOKENS.RestSocialLinkRepository),
+      transformer: c.resolve<GraphQLSocialLinkTransformer>(
+        AUTH_TOKENS.GraphQLSocialLinkTransformer
+      ),
+      starts: c.resolve<SocialLinkStartTransformer>(AUTH_TOKENS.SocialLinkStartTransformer),
+      session: c.resolve<SocialLinkSessionEnder>(AUTH_TOKENS.SessionLinkFactory),
+      unseenFailures: c.resolve<UnseenFailureReporter>(OBSERVABILITY_TOKENS.UnseenFailureReporter),
+    };
   }
 }
 

@@ -353,20 +353,32 @@ describe('FetchHttpsClient', () => {
   describe.each(['post', 'put', 'patch'] as const)(
     '%s requests with a body and a signal',
     (method) => {
-      it('passes the AbortSignal through', async () => {
+      it('passes the caller abort through to the signal fetch receives', async () => {
         const controller = new AbortController();
-        mockFetch.mockResolvedValue(createMockResponse(200, { success: true }));
+        const fetchSignal = new Promise<AbortSignal>((resolve) => {
+          mockFetch.mockImplementation(
+            (_url: string, init: RequestInit) =>
+              new Promise((_resolve, reject) => {
+                const { signal } = init;
+                resolve(signal as AbortSignal);
+                signal?.addEventListener('abort', () =>
+                  reject(new DOMException('aborted', 'AbortError'))
+                );
+              })
+          );
+        });
 
-        await client[method](
+        const request = client[method](
           '/api/test',
           { data: 'test' },
           { schema: passthrough, signal: controller.signal }
         );
+        const received = await fetchSignal;
+        expect(received.aborted).toBe(false);
+        controller.abort();
 
-        expect(mockFetch).toHaveBeenCalledWith(
-          '/api/test',
-          expect.objectContaining({ signal: expect.any(AbortSignal) })
-        );
+        expect(received.aborted).toBe(true);
+        await expect(request).rejects.toMatchObject({ name: 'AbortError' });
       });
 
       it('throws AbortError without fetching when the signal is already aborted', async () => {

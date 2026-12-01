@@ -97,7 +97,12 @@ describe('SocialLinkStartTransformer', () => {
     ['a forbidden start without a body', 403, undefined, 'reauthenticate'],
     ['a missing second factor', 403, { detail: 'Two-factor code required.' }, 'two_factor'],
     ['a wrong second factor', 401, { detail: 'Invalid two-factor code.' }, 'two_factor'],
-    ['an ended session', 401, { detail: 'Authentication required.' }, 'reauthenticate'],
+    [
+      'a 401 the provider ends the session for',
+      401,
+      { detail: 'Authentication required.' },
+      'generic',
+    ],
     [
       'a coded detail',
       403,
@@ -117,6 +122,27 @@ describe('SocialLinkStartTransformer', () => {
       kind: 'failed',
       reason,
     });
+  });
+
+  it.each([
+    ['an expired bearer token', 401, { detail: 'Authentication required.' }, true],
+    ['a 401 without a body', 401, undefined, true],
+    ['a coded 401', 401, { error_code: 'x', detail: 'Invalid two-factor code.' }, true],
+    ['a wrong second factor', 401, { detail: 'Invalid two-factor code.' }, false],
+    ['a missing second factor', 403, { detail: 'Two-factor code required.' }, false],
+    ['an old sign-in', 403, { detail: 'Re-authentication required.' }, false],
+    ['a server failure', 500, undefined, false],
+  ])('says whether %s ends the session', (_name, status, body, ends) => {
+    expect(transformer.endsSession(problem(status, body))).toBe(ends);
+  });
+
+  it.each([
+    ['an error that is not an HTTP failure', { name: 'Error', status: 401 }],
+    ['an error without a name', { status: 401 }],
+    ['a plain error', new Error('boom')],
+    ['nothing', undefined],
+  ])('does not end the session for %s', (_name, error) => {
+    expect(transformer.endsSession(error)).toBe(false);
   });
 
   it.each([

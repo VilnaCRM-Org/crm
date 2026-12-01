@@ -84,16 +84,15 @@ in api patch /api/users/confirm request property `token` was restricted to a lis
 #
 # DELETE /api/users/{id}
 # user-service v2.9.0 documents the path id as a uuid with a single-value example enum, moves
-# errors to problem+json and documents the password rules on updates. crm reaches users only over
-# GraphQL (updateUser, resendEmailToUser), never over these REST paths.
+# errors to problem+json, and no longer declares an application/json body on the 204 response. crm
+# never calls DELETE /api/users/{id}; it reaches users only over GraphQL.
 in api delete /api/users/{id} the `path` request parameter `id` was restricted to a list of enum values
 in api delete /api/users/{id} for the `path` request parameter `id`, the `format` was changed from `none` to `uuid`
 in api delete /api/users/{id} removed the media type `application/json` for the response with the status `204`
 #
 # GET /api/users/{id}
-# user-service v2.9.0 documents the path id as a uuid with a single-value example enum, moves
-# errors to problem+json and documents the password rules on updates. crm reaches users only over
-# GraphQL (updateUser, resendEmailToUser), never over these REST paths.
+# user-service v2.9.0 documents the path id as a uuid with a single-value example enum and moves
+# errors to problem+json. crm never calls GET /api/users/{id}; it reaches users only over GraphQL.
 in api get /api/users/{id} the `path` request parameter `id` was restricted to a list of enum values
 in api get /api/users/{id} for the `path` request parameter `id`, the `format` was changed from `none` to `uuid`
 #
@@ -120,8 +119,8 @@ in api put /api/users/{id} added the pattern `^(?!\d).*\s.*$` to the request pro
 in api put /api/users/{id} added the pattern `^(?=.*[0-9])(?=.*[a-z]).{8,64}$` to the request property `newpassword`
 #
 # POST /api/users/{id}/resend-confirmation-email
-# user-service v2.9.0 documents the path id as a uuid with a single-value example enum, moves
-# errors to problem+json and documents the password rules on updates. crm reaches users only over
-# GraphQL (updateUser, resendEmailToUser), never over these REST paths.
+# user-service v2.9.0 documents the path id as a uuid with a single-value example enum and moves
+# errors to problem+json. crm resends confirmation emails over GraphQL resendEmailToUser, never over
+# this REST path.
 in api post /api/users/{id}/resend-confirmation-email the `path` request parameter `id` was restricted to a list of enum values
 in api post /api/users/{id}/resend-confirmation-email for the `path` request parameter `id`, the `format` was changed from `none` to `uuid`

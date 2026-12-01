@@ -70,7 +70,9 @@ const visibleLiveSemantics = (page: Page): Promise<string[]> =>
   );
 
 const settleAnimations = (page: Page): Promise<unknown> =>
-  page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+  page.evaluate(() =>
+    Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)))
+  );
 
 const outletPoliteOf = (alert: Locator): Locator => alert.locator('xpath=preceding-sibling::*[1]');
 

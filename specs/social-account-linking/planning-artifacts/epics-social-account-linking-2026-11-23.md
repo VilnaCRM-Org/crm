@@ -60,45 +60,52 @@ Every story also meets NFR1 and carries its own direct tests.
 
 ## Epic 1 — Contract and data
 
-### S1.1 Pending contract and mock — independent
+### S1.1 Contract pins and mock — independent
 
-- The pending file declares the query and the three mutations; `make codegen-check` is clean.
-- The mock issues `link.` states, consumes each once, checks the provider, refuses an identity
-  linked elsewhere and a provider already linked, and lists links. Its user has a password, so the
+- Both pins are `v2.9.0`, the pending `social-account-linking.graphql` is gone, the OpenAPI
+  breaking findings are approved with a reason each, and `make codegen-check` is clean.
+- The Apollo mock answers `socialIdentities` and `unlinkSocialIdentityUser`: it lists links,
+  refuses an unlink of a provider that is not linked, and its user has a password, so the
   last-method refusal is tested with an intercepted answer.
-- The consent page reaches every FR11 outcome a provider can cause.
+- Mockoon answers `POST /api/social-identities/{provider}/link` with a mock link consent page that
+  sends the popup to `/auth/social-link` with every `social_link` result a provider can cause.
 
 ### S1.2 Repository, transformer, data provider — dependent on S1.1
 
-- Fresh `clientMutationId` per call, `no-cache`, the caller's signal, no retry.
-- Every FR11 row is mapped, through the container in integration as well as in units.
+- A fresh `clientMutationId` per unlink call, `no-cache`, the caller's signal, no retry.
+  `RestSocialLinkRepository` posts `{}` with the bearer token and `credentials: 'include'`.
+- Every FR11 row is mapped, through the container in integration as well as in units, including
+  `reauthenticate` and `two_factor`.
 - An abort is reported as `aborted`, never as a failure.
 
 ## Epic 2 — Popup and attempt
 
-### S2.1 State guard, channel and window leaves — independent
+### S2.1 Channel and window leaves — independent
 
-- A message of another shape or for another attempt is ignored. A message for the attempt whose
-  `code` or `error` is not text reads as malformed, and an empty or whitespace-only `code` as
-  missing (FR11).
+- The channel carries `{ provider, result }`; a message of another shape or for another provider is
+  ignored, and the tab takes the first answer for its pending provider. A `result` that is not text
+  reads as malformed (FR11).
 - The window navigator drops the opener and sends the popup on without a history entry; it never
   watches `popup.closed`, which a provider page can make read `true` while the user is still
   there (FR6).
 - The wait resolves for a signal that was already aborted.
 
-### S2.2 Return view — dependent on S2.1
+### S2.2 Relay route — dependent on S2.1
 
-- `link.`: the query of each history entry is read, so a new entry on the same route is read again;
-  it is stripped before the return view first paints and posted once, StrictMode included (FR4). The window
-  closes when it can, and otherwise tells the user to return to settings; no retry is offered.
-- A `link.` state never reaches `completeSocialSignInUser` (FR3), unit and E2E.
+- `socialLinkReturn` is the public route `/auth/social-link`, with a route-coverage row: the
+  `social_link` and `provider` query of each history entry is read, so a new entry on the same route
+  is read again; it is stripped before the return view first paints and posted once, StrictMode
+  included (FR4). The window closes when it can, and otherwise tells the user to return to
+  settings; no retry is offered.
+- `/auth/callback/:provider` has no link branch (FR3), unit and E2E.
 
 ### S2.3 Attempt hook — dependent on S1.2, S2.1
 
-- FR2, FR5, FR6 and FR12, including an abort during `initiate`, a second click, and a popup closed
-  during `initiate`. Every ending asks the popup to close; that is relied on only while the popup
-  is the blank page; after the provider, the callback page closes itself (FR4). A popup that reads closed while it
-  waits does not end the attempt, and its later answer still completes the link.
+- FR2, FR5, FR6 and FR12, including an abort during the start, a second click, and a popup closed
+  during the start. Every ending asks the popup to close; that is relied on only while the popup
+  is the blank page; after the provider, the relay page closes itself (FR4). A popup that reads
+  closed while it waits does not end the attempt, and its later relay answer is the result.
+- The attempt starts over REST and completes nothing itself.
 
 ## Epic 3 — Card
 
@@ -116,7 +123,7 @@ Every story also meets NFR1 and carries its own direct tests.
 
 ### S3.3 Notifications — dependent on S3.1
 
-- One notification per FR11 result in both locales, announced by the existing live regions;
+- One notification per FR11 result, including the two step-up notices, in both locales, announced by the existing live regions;
   closing the last notification row returns focus to the tile's control (FR10).
 
 ### S3.4 Linked-tile styles (trial) — dependent on S3.1, S3.2

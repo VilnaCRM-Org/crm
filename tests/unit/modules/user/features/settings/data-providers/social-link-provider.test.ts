@@ -24,19 +24,22 @@ const build = (): {
   repository: Record<'list' | 'unlink', jest.Mock>;
   rest: Record<'start', jest.Mock>;
   report: jest.Mock;
+  endSession: jest.Mock;
 } => {
   const repository = { list: jest.fn(), unlink: jest.fn() };
   const rest = { start: jest.fn() };
   const report = jest.fn();
+  const endSession = jest.fn();
   const errors = new UserServiceErrorTransformer(new FieldViolationParser());
   const provider = new SocialLinkProvider({
     repository: repository as unknown as GraphQLSocialLinkRepository,
     rest: rest as unknown as RestSocialLinkRepository,
     transformer: new GraphQLSocialLinkTransformer(errors),
     starts: new SocialLinkStartTransformer(errors),
+    session: { endSession },
     unseenFailures: { report } as unknown as UnseenFailureReporter,
   });
-  return { provider, repository, rest, report };
+  return { provider, repository, rest, report, endSession };
 };
 
 const unavailable = { kind: 'failed', reason: 'unavailable' };
@@ -146,7 +149,7 @@ describe('SocialLinkProvider', () => {
     expect(repository.unlink).toHaveBeenCalledWith('google', signal);
   });
 
-  it('turns refusals and an empty start into failures it does not report', async () => {
+  it('turns refusals into failures it does not report', async () => {
     const { provider, repository, rest, report } = build();
     repository.unlink.mockRejectedValue(
       new ApolloError({
@@ -172,6 +175,38 @@ describe('SocialLinkProvider', () => {
       reason: 'reauthenticate',
     });
     expect(report).not.toHaveBeenCalled();
+  });
+
+  it('ends the session and shows nothing when the link start is refused with a 401', async () => {
+    const { provider, rest, report, endSession } = build();
+    rest.start.mockRejectedValue(
+      new HttpError({
+        status: 401,
+        message: '401',
+        cause: { body: JSON.stringify({ detail: 'Authentication required.' }) },
+      })
+    );
+
+    await expect(provider.start('google', signal)).resolves.toEqual({ kind: 'aborted' });
+    expect(endSession).toHaveBeenCalledTimes(1);
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it('keeps the session when a refusal is not an ended session', async () => {
+    const { provider, rest, endSession } = build();
+    rest.start.mockRejectedValue(
+      new HttpError({
+        status: 401,
+        message: '401',
+        cause: { body: JSON.stringify({ detail: 'Invalid two-factor code.' }) },
+      })
+    );
+
+    await expect(provider.start('google', signal)).resolves.toEqual({
+      kind: 'failed',
+      reason: 'two_factor',
+    });
+    expect(endSession).not.toHaveBeenCalled();
   });
 
   it('reports nothing for an empty start, which still fails generically', async () => {

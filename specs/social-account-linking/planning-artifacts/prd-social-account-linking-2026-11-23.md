@@ -53,8 +53,7 @@ inputDocuments:
 >   the start is `POST /api/social-identities/{provider}/link` with the bearer token,
 >   `credentials: 'include'` (user-service sets the `oauth_flow_binding` cookie its callback
 >   checks) and the JSON body `{}`, answered `200 {"authorization_url": "…"}` and never retried
->   (five starts a minute per user). Read FR1, FR2 and FR9 with these names in place of
->   `linkedSocialProviders`, `initiateSocialLinkUser` and `unlinkSocialProviderUser`.
+>   (five starts a minute per user). FR1, FR2 and FR9 carry these names.
 > - **L4 is withdrawn, and FR3 to FR5 are revised by D2: the popup returns to crm's public relay
 >   route.** The provider returns to user-service, which links the account itself and redirects the
 >   popup to `FRONTEND_BASE_URL + OAUTH_SOCIAL_LINK_REDIRECT_PATH` with
@@ -76,23 +75,7 @@ inputDocuments:
 >   authentication is on). The
 >   non-goal "re-authentication before linking" stands: crm explains the refusal and prompts for
 >   nothing; a code prompt is a later design.
-> - **FR11 now reads:**
->
->   | Source                                                                                | Failure kind                  |
->   | ------------------------------------------------------------------------------------- | ----------------------------- |
->   | popup blocked                                                                         | `blocked`                     |
->   | relay `cancelled`, popup closed before it leaves                                      | `cancelled`                   |
->   | relay `link_session_ended`, no answer within the 600 s flow lifetime                  | `expired`                     |
->   | relay `provider_already_linked`, start 409                                            | `provider_linked`             |
->   | relay `provider_account_already_linked`                                               | `already_linked`              |
->   | unlink `LAST_SIGN_IN_METHOD`                                                          | `last_method`                 |
->   | relay `provider_unavailable`, network, timeout, 5xx, 429                              | `unavailable`                 |
->   | start 403 re-authentication, unlink `REAUTHENTICATION_REQUIRED`                       | `reauthenticate`              |
->   | start 403 or 401 two-factor, unlink two-factor `FORBIDDEN`, `TWO_FACTOR_CODE_INVALID` | `two_factor`                  |
->   | unlink `SOCIAL_IDENTITY_NOT_FOUND`                                                    | none: the tile shows unlinked |
->   | a list read refused with HTTP 401                                                     | none: the session ends        |
->   | any other relay result, a malformed answer or `success: false`                        | `generic`                     |
->
+> - **FR11** is rewritten in place for the new sources.
 > - **NFR3** now covers the relay query and the provider identifiers; the SPA no longer sees a
 >   provider `code` or `state`.
 > - **W2 is resolved**: user-service v2.9.0 is the contract, and the "#520" questions in L3, L4 and
@@ -113,16 +96,14 @@ HTTP 401 still ends the session, as FR1 and FR11 state.
   on PR #398.
 - **L2 — Popup.** The session token lives in memory only, so sending the settings tab to the
   provider would sign the user out. The provider opens in a popup; the settings tab stays.
-- **L3 — GraphQL only** (revised 2026-12-01 by D1; see the amendment). The owner's rule for social sign-in holds here. user-service #520 (open)
-  proposes finishing a link in a REST redirect; this plan declares `completeSocialLinkUser` as a
-  provisional pending contract instead. #520 also returns `createdAt` and `lastUsedAt` per provider,
-  which the card does not show; the contract lists provider names only,
-  and the mutations answer `success` alone. Both differences are
-  upstream questions to settle before production.
-- **L4 — Marked state** (withdrawn 2026-12-01 by D2; see the amendment). `initiateSocialLinkUser` issues a `state` that starts with `link.`. The callback
-  page uses the prefix only to choose the flow, so the popup needs no storage of its own: browsers
-  drop `window.opener`, and cross-window `sessionStorage` writes, on some returns from a provider.
-  Trust comes from the settings tab comparing the full `state`.
+- **L3 — GraphQL for the list and the unlink, REST for the link start** (revised 2026-12-01 by D1).
+  user-service v2.9.0 is the contract. The list is `socialIdentities(first: …)`, read as
+  `edges.node.provider`; the unlink is `unlinkSocialIdentityUser(input: { provider,
+clientMutationId })`, selecting `user { success }`; user-service has no GraphQL link start, so the
+  start is `POST /api/social-identities/{provider}/link`. The card does not show the link dates the
+  list also returns (non-goals).
+- **L4 — Marked state** (withdrawn 2026-12-01 by D2). The `link.` state prefix is gone: the provider
+  returns to user-service, which links the account itself, so crm marks and compares no state.
 - **L5 — Notifications.** Results raise the notifications port (`useNotifications().raise`), as Figma
   `315:11754` draws them, with the provider name as a message value; they are recorded in the bell
   history and never sent to the notification service.
@@ -161,27 +142,31 @@ HTTP 401 still ends the session, as FR1 and FR11 state.
 
 ## 3. Functional requirements
 
-- **FR1** `linkedSocialProviders` is read when the card mounts, never from the Apollo cache. Until it
+- **FR1** `socialIdentities` is read when the card mounts, never from the Apollo cache. Until it
   answers, and if it fails, every tile stays display-only, so the card never offers to link a
   provider that may already be linked. A failure shows a localized message and "Try again"; while
   the retry runs, the message says the list is loading. A read refused with a 401 shows nothing:
   the session ends and `ProtectedRoute` redirects.
-- **FR2** An unlinked tile is a button. Activating it opens the popup synchronously, then calls
-  `initiateSocialLinkUser(provider)`; only an http(s) `authorizationUrl` is followed. A blocked popup
-  shows the `blocked` message and calls nothing.
-- **FR3** The popup returns to `/auth/callback/:provider`. A `state` that starts with `link.` never
-  reaches `completeSocialSignInUser`, whatever is in storage.
+- **FR2** An unlinked tile is a button. Activating it opens the popup synchronously, then posts `{}`
+  to `/api/social-identities/{provider}/link` with the bearer token and `credentials: 'include'`,
+  never retried; only an http(s) `authorization_url` is followed. A blocked popup shows the
+  `blocked` message and calls nothing.
+- **FR3** The popup returns to the public `socialLinkReturn` route, `/auth/social-link`, which
+  user-service reaches through `FRONTEND_BASE_URL + OAUTH_SOCIAL_LINK_REDIRECT_PATH`; every
+  deployment sets `OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link` (user-service's default,
+  `/settings/social-networks`, is not a crm route). `/auth/callback/:provider` has no link branch
+  and nothing reaches `completeSocialSignInUser` from a link.
 - **FR4** The popup reads the query of the history entry it is shown for, so a new entry on the
   same route is read again. It strips the query from the address bar before the return view first
   paints, hands
-  `code`, `state` and `error` to the settings tab once over a same-origin `BroadcastChannel`, and
-  closes. If it cannot close itself, it tells the user to return to settings; it offers no retry.
-- **FR5** The settings tab ignores a message whose provider or `state` is not its own attempt's, and
-  treats every other field as untrusted. It then calls `completeSocialLinkUser` once. A `state` that
-  `initiateSocialLinkUser` did not mark is refused. The popup has no opener once it leaves.
-- **FR6** An attempt ends when `initiateSocialLinkUser` answers with a failure, when its answer
+  `{ provider, result }` (from `social_link` and `provider`) to the settings tab once over a
+  same-origin `BroadcastChannel`, and closes. If it cannot close itself, it tells the user to return to settings; it offers no retry.
+- **FR5** The settings tab takes the first message for the provider of its own attempt and treats
+  the result as untrusted text; anything but a known result is `generic`. A `linked` result updates
+  the tile; nothing else is called. The popup has no opener once it leaves.
+- **FR6** An attempt ends when the link start answers with a failure, when its answer
   arrives, when another one starts, or when the card goes away; nothing it later answers changes the card, even when it ends while
-  `initiateSocialLinkUser` is in flight. Ending stops the channel listener and asks the popup to
+  the link start is in flight. Ending stops the channel listener and asks the popup to
   close. That is certain only while the popup is still the tab's blank page. Once it has been on the
   provider's page, the tab has disowned it (no opener), and a provider that sends
   `Cross-Origin-Opener-Policy` detaches the tab's reference for the rest of the popup's life, so
@@ -213,7 +198,7 @@ HTTP 401 still ends the session, as FR1 and FR11 state.
 - **FR9** The style's unlink control (the bin in `tinted` and `badge`, the pill or its folded
   circle in `labelled`) shows the L6 row, named for its provider, with focus on Cancel. Cancel and
   Escape close it and focus the control; confirming closes it, focuses the control and calls
-  `unlinkSocialProviderUser(provider)` once.
+  `unlinkSocialIdentityUser(provider)` once.
 - **FR10** After a tile changes state, keyboard focus moves to the tile's new control: the link
   button, or the style's unlink control. Closing the last notification row returns focus to the
   control of the tile whose result was raised: the new one after a change or a `provider_linked`
@@ -222,17 +207,20 @@ HTTP 401 still ends the session, as FR1 and FR11 state.
   acted in last owns it.
 - **FR11** Success and failure each raise one notification, announced by the settings live regions:
 
-  | Source                                                  | Failure kind           |
-  | ------------------------------------------------------- | ---------------------- |
-  | popup blocked                                           | `blocked`              |
-  | provider `error`, popup closed before it leaves         | `cancelled`            |
-  | no or a blank `code`, `invalid_state`, `state_expired`  | `expired`              |
-  | `identity_linked_to_other_user` (409)                   | `already_linked`       |
-  | `provider_already_linked` (409)                         | `provider_linked`      |
-  | `last_sign_in_method` (409)                             | `last_method`          |
-  | `provider_unavailable`, network, timeout, 5xx, 429      | `unavailable`          |
-  | HTTP 401                                                | none: the session ends |
-  | anything else, a malformed callback or `success: false` | `generic`              |
+  | Source                                                                                | Failure kind                  |
+  | ------------------------------------------------------------------------------------- | ----------------------------- |
+  | popup blocked                                                                         | `blocked`                     |
+  | relay `cancelled`, popup closed before it leaves                                      | `cancelled`                   |
+  | relay `link_session_ended`, no answer within the 600 s flow lifetime                  | `expired`                     |
+  | relay `provider_already_linked`, start 409                                            | `provider_linked`             |
+  | relay `provider_account_already_linked`                                               | `already_linked`              |
+  | unlink `LAST_SIGN_IN_METHOD`                                                          | `last_method`                 |
+  | relay `provider_unavailable`, network, timeout, 5xx, 429                              | `unavailable`                 |
+  | start 403 re-authentication, unlink `REAUTHENTICATION_REQUIRED`                       | `reauthenticate`              |
+  | start 403 or 401 two-factor, unlink two-factor `FORBIDDEN`, `TWO_FACTOR_CODE_INVALID` | `two_factor`                  |
+  | unlink `SOCIAL_IDENTITY_NOT_FOUND`                                                    | none: the tile shows unlinked |
+  | start 401 other than the two-factor message, a list read refused with HTTP 401        | none: the session ends        |
+  | any other relay result, a malformed answer or `success: false`                        | `generic`                     |
 
 - **FR12** An aborted attempt shows nothing.
 
@@ -249,8 +237,8 @@ HTTP 401 still ends the session, as FR1 and FR11 state.
     bin at rest passes at 4.48:1, and its busy `#D0D4D8` is a disabled state, which is exempt;
   - `labelled`: none; the pill's text is 15.95:1 on white, and its word or glyph, not a border,
     identifies the control.
-- **NFR3** `code`, `state` and provider identifiers never reach logs, Sentry, the DOM or the history
-  of the settings tab.
+- **NFR3** The relay query (`social_link`, `provider`) and provider identifiers never reach logs,
+  Sentry, the DOM or the history of the settings tab; the SPA never sees a provider `code` or `state`.
 - **NFR4** No growth of the auth page's eager path beyond the 1 kB gzip already allowed. The two
   trial seams (L8) and the `badge` and `labelled` renderers load in the lazy settings chunk only.
 - **NFR5** Works in Chromium, Firefox and WebKit on desktop, and in the two mobile projects. During

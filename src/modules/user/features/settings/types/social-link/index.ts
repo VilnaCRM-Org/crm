@@ -11,3 +11,4 @@ export type {
   UnlinkConfirmation,
 } from './social-links';
 export type { SocialLinkProviderDeps } from './provider-deps';
+export type { SocialLinkSessionEnder } from './session';
