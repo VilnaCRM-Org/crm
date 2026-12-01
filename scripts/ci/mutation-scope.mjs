@@ -280,7 +280,8 @@ export function packShards(weights, total, mutants) {
   const files = Object.assign(new Array(total).fill(0), { cap: fileCap(weights.size, total) });
 
   // Code-unit ordering, not localeCompare: the tiebreak decides which shard a file lands in, and
-  // each shard carries its own incremental cache, so it has to agree across every machine's locale.
+  // the shard config, the baseline slice and the merge each recompute the packing on a different
+  // runner, so it has to agree across every machine's locale.
   const heaviestFirst = [...weights]
     .map(([file, weight]) => ({ file, weight }))
     .sort((a, b) => b.weight - a.weight || byPath(a.file, b.file));

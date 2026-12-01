@@ -50,10 +50,11 @@ export interface OwnedShardReports {
 /**
  * Drop every file a shard does not own.
  *
- * A shard restores its incremental cache by key prefix, and Stryker's incremental report keeps
- * entries for files that shard mutated in an earlier run. Shard membership is packed by mutant
- * count, so editing a file can move it to a different shard while its previous owner still carries
- * a copy of the old result. `mergeReportFiles` keeps the first occurrence, so without this filter a status
+ * A shard report can carry files the shard does not own: Stryker keeps every entry of its
+ * incremental file for files outside its mutate scope, and before issue #409 each shard restored
+ * its own index's cache, which still held files a repack had moved away. The slice step now cuts
+ * the shared baseline to the shard's files, so this filter backs it up against an unsliced or stale
+ * incremental file. `mergeReportFiles` keeps the first occurrence, so without this filter a status
  * decided against different source can outrank the shard that actually re-ran the file.
  */
 export function ownedShardReports(
