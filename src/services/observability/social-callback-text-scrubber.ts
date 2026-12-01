@@ -4,6 +4,12 @@ export default class SocialCallbackTextScrubber {
   private readonly patterns: readonly RegExp[] = [
     /(?<=(?:^|[?&\s])(?:code|state)=)[^&#\s]+/gi,
     /(?<=(?:%3f|%26)(?:code|state)%3d)(?:(?!%26|%23)[^&#\s])+/gi,
+    /(?<=\/auth\/social-link(?:\?|\?\S*&)(?:social_link|provider)=)[^&#\s]+/gi,
+    new RegExp(
+      String.raw`(?<=%2fauth%2fsocial-link(?:%3f|%3f\S*%26)(?:social_link|provider)%3d)` +
+        String.raw`(?:(?!%26|%23)[^&#\s])+`,
+      'gi'
+    ),
   ];
 
   public scrub(value: string): string {

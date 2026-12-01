@@ -46,4 +46,64 @@ describe('SocialCallbackTextScrubber', () => {
   ])('keeps %s', (_label, input) => {
     expect(scrub(input)).toBe(input);
   });
+
+  const RELAY = '/auth/social-link';
+  const ENCODED_RELAY = '%2Fauth%2Fsocial-link';
+  const relayRedactions: Readonly<
+    Record<string, { readonly input: string; readonly expected: string }>
+  > = {
+    'a relay query': {
+      input: `${RELAY}?social_link=linked&provider=google`,
+      expected: `${RELAY}?social_link=[redacted]&provider=[redacted]`,
+    },
+    'a relay query with the provider first': {
+      input: `${RELAY}?provider=github&social_link=provider_already_linked`,
+      expected: `${RELAY}?provider=[redacted]&social_link=[redacted]`,
+    },
+    'a full relay URL': {
+      input: `https://crm.example${RELAY}?social_link=linked&provider=google#top`,
+      expected: `https://crm.example${RELAY}?social_link=[redacted]&provider=[redacted]#top`,
+    },
+    'a relay value ended by whitespace': {
+      input: `saw ${RELAY}?provider=google then`,
+      expected: `saw ${RELAY}?provider=[redacted] then`,
+    },
+    'upper-case relay keys': {
+      input: `${RELAY}?SOCIAL_LINK=linked&PROVIDER=google`,
+      expected: `${RELAY}?SOCIAL_LINK=[redacted]&PROVIDER=[redacted]`,
+    },
+    'a percent-encoded relay': {
+      input: `next=${ENCODED_RELAY}%3Fsocial_link%3Dlinked%26provider%3Dgoogle%23x`,
+      expected: `next=${ENCODED_RELAY}%3Fsocial_link%3D[redacted]%26provider%3D[redacted]%23x`,
+    },
+    'a lower-case percent-encoded relay': {
+      input: '%2fauth%2fsocial-link%3fprovider%3dgithub%26social_link%3dlinked',
+      expected: '%2fauth%2fsocial-link%3fprovider%3d[redacted]%26social_link%3d[redacted]',
+    },
+    'an encoded relay value ended by whitespace': {
+      input: `${ENCODED_RELAY}%3Fprovider%3Dgoogle then`,
+      expected: `${ENCODED_RELAY}%3Fprovider%3D[redacted] then`,
+    },
+    'encoded relay key letters': {
+      input: `${RELAY}?%73ocial_link=linked&%70rovider=google`,
+      expected: `${RELAY}?social_link=[redacted]&provider=[redacted]`,
+    },
+  };
+
+  it.each(Object.entries(relayRedactions))('redacts %s', (_label, { input, expected }) => {
+    expect(scrub(input)).toBe(expected);
+  });
+
+  it.each([
+    ['a provider outside the relay route', '/settings?provider=google'],
+    ['a relay key across whitespace', '/auth/social-link?x=1 then&provider=google'],
+    ['an encoded provider outside the relay route', '%2Fsettings%3Fprovider%3Dgoogle'],
+    [
+      'an encoded relay key across whitespace',
+      '%2Fauth%2Fsocial-link%3Fx%3D1 %26provider%3Dgoogle',
+    ],
+    ['a key that only ends in provider', '/auth/social-link?oauth_provider=google'],
+  ])('keeps %s', (_label, input) => {
+    expect(scrub(input)).toBe(input);
+  });
 });

@@ -69,10 +69,13 @@ async function open(page: Page, replies: SocialLinkReplies = {}): Promise<Social
 }
 
 async function link(page: Page): Promise<void> {
-  const opened = page.waitForEvent('popup');
+  const closed = new Promise<void>((resolve) => {
+    page.once('popup', (popup) => {
+      popup.once('close', () => resolve());
+    });
+  });
   await linkButton(page, 'Google').click();
-  const popup = await opened;
-  if (!popup.isClosed()) await popup.waitForEvent('close');
+  await closed;
 }
 
 test.describe('Social account linking', () => {

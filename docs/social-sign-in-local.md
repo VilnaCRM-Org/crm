@@ -217,7 +217,8 @@ redirects the popup to `FRONTEND_BASE_URL + OAUTH_SOCIAL_LINK_REDIRECT_PATH`. Se
 `CORS_ALLOW_ORIGIN` to admit the crm origin; the start sets a `Secure`, `SameSite=Lax` cookie, so
 crm and the API must be same-site and the API served over HTTPS (or on `localhost`). A link start
 and an unlink also need a sign-in under five minutes old. `make start-local-stack` gives the SPA
-`REACT_APP_MOCKOON_URL=http://vilnacrm.localhost`, and its gateway sends every `/api/` path to
-user-service through Mockoon, so the start, the provider callback and the GraphQL operations share
-the crm origin there. Planning is in
+`REACT_APP_MOCKOON_URL=http://vilnacrm.localhost`, and its gateway sends `/api/` paths to Mockoon
+on the crm origin. Mockoon proxies the GraphQL operations to user-service, but its local overlay
+answers the link start (`POST /api/social-identities/{provider}/link`) itself with a mock consent
+page, so a link started on that stack never reaches user-service or a real provider. Planning is in
 [`specs/social-account-linking/`](../specs/social-account-linking/planning-artifacts/prd-social-account-linking-2026-11-23.md).

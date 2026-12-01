@@ -7,6 +7,9 @@ This index lists the Architecture Decision Records for this repository.
 - [ADR-003: Move the toolchain to Bun 1.4, installing with Bun](./003-rust-javascript-toolchain.md)
 - [ADR-005: Link social accounts over GraphQL, with a REST link start and a public relay route](./005-social-account-linking-transport.md)
 
+ADR-004 is reserved for the notification-service ADR in pull request #414, so the gap is
+intentional.
+
 ## Writing a new ADR
 
 Copy [`template.md`](./template.md) to `docs/adr/NNN-kebab-case-slug.md`, fill in every section,

@@ -32,7 +32,23 @@ const FAILURES: readonly (readonly [SocialLinkFailureKind, string])[] = [
     'The service is not responding, so it is not known whether Google changed. ' +
       'Try again in a minute.',
   ],
+  ['reauthenticate', 'For your security, sign in again, then come back to change the Google link.'],
+  [
+    'two_factor',
+    'Changing the Google link is not available yet while two-factor authentication is on.',
+  ],
   ['generic', 'The Google link could not be changed. Try again.'],
+];
+
+const UK_FAILURES: readonly (readonly [SocialLinkFailureKind, string])[] = [
+  [
+    'reauthenticate',
+    'З міркувань безпеки увійдіть ще раз, а потім поверніться, щоб змінити підключення Google.',
+  ],
+  [
+    'two_factor',
+    'Змінити підключення Google поки неможливо, коли увімкнено двофакторну автентифікацію.',
+  ],
 ];
 
 const raised = (): NotificationDraft[] =>
@@ -56,9 +72,12 @@ interface SettleSetup {
   readonly rerender: () => void;
 }
 
-const setup = (returnFocusRef: SocialLinkFocusReturn = { current: null }): SettleSetup => {
+const setup = (
+  returnFocusRef: SocialLinkFocusReturn = { current: null },
+  locale: 'en' | 'uk' = 'en'
+): SettleSetup => {
   const adopt = jest.fn();
-  const i18n = createSettingsLocaleI18n('en', []);
+  const i18n = createSettingsLocaleI18n(locale, []);
   const wrapper = ({ children }: { children: ReactNode }): JSX.Element => (
     <I18nextProvider i18n={i18n}>{children}</I18nextProvider>
   );
@@ -124,6 +143,23 @@ describe('useSocialLinkSettle', () => {
       expect(announced()).toEqual({ polite: '', assertive: message });
     }
   );
+
+  it.each(UK_FAILURES)('announces the %s failure in Ukrainian', (reason, message) => {
+    const { settle, adopt } = setup({ current: null }, 'uk');
+
+    settle({ target: google, intent: 'linked', outcome: { kind: 'failed', reason } });
+
+    expect(adopt).not.toHaveBeenCalled();
+    expect(raised()).toEqual([
+      {
+        kind: 'error',
+        messageKey: `settings.social.failures.${reason}`,
+        messageValues: providerValues,
+        action: undefined,
+      },
+    ]);
+    expect(announced()).toEqual({ polite: '', assertive: message });
+  });
 
   it('shows an account that turns out to be linked already as linked', () => {
     const { settle, adopt } = setup();

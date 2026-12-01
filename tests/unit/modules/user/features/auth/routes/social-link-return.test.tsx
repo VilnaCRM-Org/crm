@@ -1,8 +1,9 @@
 import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { type JSX, type ReactNode, StrictMode } from 'react';
 import { I18nextProvider } from 'react-i18next';
-import { MemoryRouter } from 'react-router';
+import { Link, MemoryRouter, Route, Routes } from 'react-router';
 
 import SocialLinkReturn from '@auth/routes/social-link-return';
 import createLocaleI18n from '@tests/unit/utils/create-locale-i18n';
@@ -66,5 +67,41 @@ describe('SocialLinkReturn page', () => {
       )
     ).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('reads the query again for a new history entry on the same route', async () => {
+    window.history.replaceState(null, '', `${RETURN}?social_link=linked&provider=google`);
+    render(
+      <I18nextProvider i18n={i18n}>
+        <MemoryRouter initialEntries={[RETURN]}>
+          <Routes>
+            <Route
+              path={RETURN}
+              element={
+                <>
+                  <SocialLinkReturn />
+                  <Link to={RETURN}>return again</Link>
+                </>
+              }
+            />
+          </Routes>
+        </MemoryRouter>
+      </I18nextProvider>
+    );
+    expect(posted()).toStrictEqual([{ provider: 'google', result: 'linked' }]);
+
+    window.history.replaceState(
+      null,
+      '',
+      `${RETURN}?social_link=provider_already_linked&provider=github`
+    );
+    await userEvent.click(screen.getByRole('link', { name: 'return again' }));
+
+    expect(posted()).toStrictEqual([
+      { provider: 'google', result: 'linked' },
+      { provider: 'github', result: 'provider_already_linked' },
+    ]);
+    expect(window.location.search).toBe('');
+    expect(window.close).toHaveBeenCalledTimes(2);
   });
 });
