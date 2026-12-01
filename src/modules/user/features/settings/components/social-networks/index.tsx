@@ -44,7 +44,7 @@ function SocialLoadStatus({ status }: SocialLoadStatusProps): JSX.Element {
   return <UILiveStatus message={text[status]} />;
 }
 
-function SocialList({ links, confirmation, headingId, tileStyle }: SocialListProps): JSX.Element {
+function SocialList({ links, confirmation, headingId, linkedTile }: SocialListProps): JSX.Element {
   const { status, linked, busy } = links;
 
   return (
@@ -56,7 +56,7 @@ function SocialList({ links, confirmation, headingId, tileStyle }: SocialListPro
             tile={tile}
             linked={linked.items.includes(tile.id)}
             busy={busy}
-            tileStyle={tileStyle}
+            linkedTile={linkedTile}
             onLink={confirmation.link}
             onUnlink={confirmation.ask}
           />
@@ -84,7 +84,7 @@ function SocialUnlinkRow({ confirmation, busy }: SocialUnlinkRowProps): JSX.Elem
   );
 }
 
-export function SocialNetworksCard({ links, tileStyle }: SocialNetworksCardProps): JSX.Element {
+export function SocialNetworksCard({ links, linkedTile }: SocialNetworksCardProps): JSX.Element {
   const { t } = useTranslation();
   const headingId = useId();
   const headingRef = useRef<HTMLElement>(null);
@@ -107,7 +107,7 @@ export function SocialNetworksCard({ links, tileStyle }: SocialNetworksCardProps
         links={links}
         confirmation={confirmation}
         headingId={headingId}
-        tileStyle={tileStyle}
+        linkedTile={linkedTile}
       />
       <SocialUnlinkRow confirmation={confirmation} busy={links.busy} />
       <SocialLoadStatus status={status} />
@@ -118,9 +118,6 @@ export function SocialNetworksCard({ links, tileStyle }: SocialNetworksCardProps
   );
 }
 
-export default function SocialNetworks({
-  returnFocusRef,
-  tileStyle = 'tinted',
-}: SocialNetworksProps): JSX.Element {
-  return <SocialNetworksCard links={useSocialLinks(returnFocusRef)} tileStyle={tileStyle} />;
+export default function SocialNetworks({ returnFocusRef }: SocialNetworksProps): JSX.Element {
+  return <SocialNetworksCard links={useSocialLinks(returnFocusRef)} />;
 }

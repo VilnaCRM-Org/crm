@@ -12,6 +12,7 @@ revisionPasses:
   - '2026-11-27 owner: L8, L9, FR8–FR10, NFR2, NFR4–NFR6 — three linked-tile styles compared in Storybook'
   - '2026-11-27 review: FR10 — closing a result notification returns focus to its tile, not to Save'
   - '2026-12-01 owner: L3, L4, FR1–FR5, FR9, FR11, NFR3 — the user-service v2.9.0 contract, the /auth/social-link relay and the step-up notices (D1–D3)'
+  - '2026-12-01 gate: L9, NFR4 — Storybook injects the trial renderers; the settings chunk ships neither them nor the trial seams'
 slug: 'social-account-linking'
 inputDocuments:
   - 'specs/social-sign-in/planning-artifacts/prd-social-sign-in-2026-11-18.md'
@@ -128,11 +129,16 @@ clientMutationId })`, selecting `user { success }`; user-service has no GraphQL 
     pill (`439:19822`) is not taken: its text is 3.89:1 and would need an axe exception (NFR2).
   - The toolkit components reach the tiles only through two trial seams,
     `src/components/ui-status-badge` and `src/components/ui-outlined-small-button`.
-- **L9 — Switch (owner, 2026-11-27).** A `tileStyle` prop compared in Storybook; the owner picks;
-  the losers are removed in one change. `SocialNetworks` takes an optional `tileStyle`
-  (`'tinted' | 'badge' | 'labelled'`, default `tinted`) and passes it through
-  `SocialNetworksCard` and `SocialList` to `SocialTile`, where it is required; the settings page
-  never sets it, and no environment variable, runtime setting or flag chooses a style. The
+- **L9 — Switch (owner, 2026-11-27; injection 2026-12-01).** The styles are compared in
+  Storybook; the owner picks; the losers are removed in one change. `SocialNetworksCard` takes an
+  optional `linkedTile` renderer and passes it through `SocialList` to `SocialTile`, which draws
+  a linked tile with the tinted `LinkedTile` when it is given none. Only Storybook passes one:
+  `.storybook/social-tile-styles.ts` maps a story's `tileStyle` arg
+  (`'tinted' | 'badge' | 'labelled'`) to its renderer, and it is the only place outside the
+  stories and their unit tests that imports `BadgeLinkedTile` and `LabelledLinkedTile`. The
+  settings page and `SocialNetworks` take no renderer, so no file the routes reach imports the
+  two trial renderers or the two trial seams, and no environment variable, runtime setting or
+  flag chooses a style. The
   comparison is the `Settings/SocialNetworks/Comparison` stories at 375, 768, 1025, 1100 and
   1440 px, idle and busy, and the per-style `Settings/SocialTile` stories. Evidence limit: during the trial `badge` and
   `labelled` are proven in Storybook, in jsdom unit tests and by jest-axe over every comparison
@@ -240,7 +246,9 @@ clientMutationId })`, selecting `user { success }`; user-service has no GraphQL 
 - **NFR3** The relay query (`social_link`, `provider`) and provider identifiers never reach logs,
   Sentry, the DOM or the history of the settings tab; the SPA never sees a provider `code` or `state`.
 - **NFR4** No growth of the auth page's eager path beyond the 1 kB gzip already allowed. The two
-  trial seams (L8) and the `badge` and `labelled` renderers load in the lazy settings chunk only.
+  trial seams (L8) and the `badge` and `labelled` renderers ship in no production chunk: only
+  Storybook and their unit tests import them (L9), so the lazy settings chunk carries the tinted
+  tile alone.
 - **NFR5** Works in Chromium, Firefox and WebKit on desktop, and in the two mobile projects. During
   the trial this is proven on the page for `tinted` only (L9).
 - **NFR6** Existing visual baselines change only for the social card. The trial adds and changes

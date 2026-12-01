@@ -6,15 +6,12 @@ import { useTranslation } from 'react-i18next';
 import { ReactComponent as UnlinkIcon } from '../../assets/trash-04.svg';
 import useTileFocus from '../../hooks/use-tile-focus';
 import type {
-  LinkedTileRenderers,
   SocialInertTileProps,
   SocialTileControlProps,
   SocialTileProps,
 } from '../../types/components/social-networks';
 
-import BadgeLinkedTile from './social-tile-badge';
 import TileLabel from './social-tile-label';
-import LabelledLinkedTile from './social-tile-labelled';
 import styles from './styles';
 
 function LinkControl({ tile, busy, controlRef, onActivate }: SocialTileControlProps): JSX.Element {
@@ -35,7 +32,12 @@ function LinkControl({ tile, busy, controlRef, onActivate }: SocialTileControlPr
   );
 }
 
-function LinkedTile({ tile, busy, controlRef, onActivate }: SocialTileControlProps): JSX.Element {
+export function LinkedTile({
+  tile,
+  busy,
+  controlRef,
+  onActivate,
+}: SocialTileControlProps): JSX.Element {
   const { t } = useTranslation();
 
   return (
@@ -56,12 +58,6 @@ function LinkedTile({ tile, busy, controlRef, onActivate }: SocialTileControlPro
   );
 }
 
-const LINKED_TILES: LinkedTileRenderers = {
-  tinted: LinkedTile,
-  badge: BadgeLinkedTile,
-  labelled: LabelledLinkedTile,
-};
-
 export function SocialInertTile({ tile }: SocialInertTileProps): JSX.Element {
   const { t } = useTranslation();
 
@@ -76,7 +72,7 @@ export default function SocialTile({
   tile,
   linked,
   busy,
-  tileStyle,
+  linkedTile = LinkedTile,
   onLink,
   onUnlink,
 }: SocialTileProps): JSX.Element {
@@ -86,7 +82,7 @@ export default function SocialTile({
     controlRef.current?.focus();
     act({ id: tile.id, label: tile.label, controlRef });
   };
-  const Control = linked ? LINKED_TILES[tileStyle] : LinkControl;
+  const Control = linked ? linkedTile : LinkControl;
 
   return (
     <Box component="li" sx={styles.item}>

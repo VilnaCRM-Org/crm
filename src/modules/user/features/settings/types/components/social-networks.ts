@@ -10,23 +10,20 @@ import type {
   UnlinkConfirmation,
 } from '../social-link/social-links';
 
-import type { SocialTileStyle } from './social-tile-style';
-
 export interface SocialListProps {
   readonly links: SocialLinks;
   readonly confirmation: UnlinkConfirmation;
   readonly headingId: string;
-  readonly tileStyle: SocialTileStyle;
+  readonly linkedTile?: LinkedTileRenderer | undefined;
 }
 
 export interface SocialNetworksProps {
   readonly returnFocusRef: SocialLinkFocusReturn;
-  readonly tileStyle?: SocialTileStyle;
 }
 
 export interface SocialNetworksCardProps {
   readonly links: SocialLinks;
-  readonly tileStyle: SocialTileStyle;
+  readonly linkedTile?: LinkedTileRenderer | undefined;
 }
 
 export interface SocialTileProvider {
@@ -39,7 +36,7 @@ export interface SocialTileProps {
   readonly tile: SocialTileProvider;
   readonly linked: boolean;
   readonly busy: boolean;
-  readonly tileStyle: SocialTileStyle;
+  readonly linkedTile?: LinkedTileRenderer | undefined;
   readonly onLink: SocialLinkStep;
   readonly onUnlink: SocialLinkStep;
 }
@@ -56,11 +53,7 @@ export interface SocialTileControlProps {
   readonly onActivate: () => void;
 }
 
-export interface LinkedTileRenderers {
-  readonly tinted: ComponentType<SocialTileControlProps>;
-  readonly badge: ComponentType<SocialTileControlProps>;
-  readonly labelled: ComponentType<SocialTileControlProps>;
-}
+export type LinkedTileRenderer = ComponentType<SocialTileControlProps>;
 
 export interface SocialInertTileProps {
   readonly tile: SocialTileProvider;

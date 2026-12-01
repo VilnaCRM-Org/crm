@@ -216,9 +216,18 @@ redirects the popup to `FRONTEND_BASE_URL + OAUTH_SOCIAL_LINK_REDIRECT_PATH`. Se
 `FRONTEND_BASE_URL` to the crm origin, `OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link`, and
 `CORS_ALLOW_ORIGIN` to admit the crm origin; the start sets a `Secure`, `SameSite=Lax` cookie, so
 crm and the API must be same-site and the API served over HTTPS (or on `localhost`). A link start
-and an unlink also need a sign-in under five minutes old. `make start-local-stack` gives the SPA
-`REACT_APP_MOCKOON_URL=http://vilnacrm.localhost`, and its gateway sends `/api/` paths to Mockoon
-on the crm origin. Mockoon proxies the GraphQL operations to user-service, but its local overlay
-answers the link start (`POST /api/social-identities/{provider}/link`) itself with a mock consent
-page, so a link started on that stack never reaches user-service or a real provider. Planning is in
+and an unlink also need a sign-in under five minutes old.
+
+The mock consent page above belongs to the `make start` dev stack only: that Mockoon image loads
+the `scripts/mockoon-social-oauth.js` overlay. `make start-local-stack` gives the SPA
+`REACT_APP_MOCKOON_URL=http://vilnacrm.localhost`, and its gateway sends `/api/` paths to a
+Mockoon that runs `docker/local-stack/sign-in.template.json` with `proxyMode` on. It answers only
+`SignInUser` and proxies everything else to user-service on `host.docker.internal:8081`, the link
+start (`POST /api/social-identities/{provider}/link`) included, so a link started on that stack
+reaches user-service and its provider. user-service reads these settings from its
+`.env.dev.local`, because Symfony's `.env.dev` overrides `.env.local`:
+`FRONTEND_BASE_URL=http://vilnacrm.localhost`,
+`OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link` and a `CORS_ALLOW_ORIGIN` that admits
+`http://vilnacrm.localhost`. For a test with no real provider, wire user-service's
+`DeterministicOAuthProvider` in an untracked `config/services_dev.yaml`. Planning is in
 [`specs/social-account-linking/`](../specs/social-account-linking/planning-artifacts/prd-social-account-linking-2026-11-23.md).

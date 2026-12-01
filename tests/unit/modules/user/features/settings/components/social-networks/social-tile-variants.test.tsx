@@ -1,10 +1,11 @@
 import '@testing-library/jest-dom';
 import { render, screen, within } from '@testing-library/react';
-import type { ComponentProps, JSX } from 'react';
+import type { JSX } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
 import { SocialNetworksCard } from '@/modules/user/features/settings/components/social-networks';
 import type { SocialLinks } from '@/modules/user/features/settings/types/social-link/social-links';
+import { LINKED_TILE_RENDERERS } from '@stories/social-tile-styles';
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 import {
   containerStyleRuleFor,
@@ -14,7 +15,7 @@ import {
 
 import buildSocialLinks from './social-links-fixture';
 
-type SocialTileStyle = ComponentProps<typeof SocialNetworksCard>['tileStyle'];
+type SocialTileStyle = keyof typeof LINKED_TILE_RENDERERS;
 
 const DISABLED = '[aria-disabled="true"]';
 const FORCED = 'forced-colors:active';
@@ -29,7 +30,7 @@ const card = (
   <I18nextProvider i18n={createSettingsLocaleI18n(language, [])}>
     <SocialNetworksCard
       links={buildSocialLinks({ linked: { items: ['github'] }, ...overrides })}
-      tileStyle={tileStyle}
+      linkedTile={LINKED_TILE_RENDERERS[tileStyle]}
     />
   </I18nextProvider>
 );

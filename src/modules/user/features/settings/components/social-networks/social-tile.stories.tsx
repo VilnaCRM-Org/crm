@@ -4,9 +4,11 @@ import type { JSX } from 'react';
 
 import { ReactComponent as Google } from '@/assets/icons/social/google-color.svg';
 import { withStoryList } from '@stories/list-decorators';
+import { LINKED_TILE_RENDERERS, SOCIAL_TILE_STYLES } from '@stories/social-tile-styles';
 import { noop, noopAsync } from '@stories/story-callbacks';
 import waitForText from '@stories/wait-for-text';
 
+import type { SocialTileProps } from '../../types/components/social-networks';
 import type { SocialTileStyle } from '../../types/components/social-tile-style';
 
 import SocialTile from './social-tile';
@@ -20,8 +22,6 @@ const DESKTOP_TILE_WIDTH = 304;
 
 const PHONE_TILE_WIDTH = 158;
 
-const TILE_STYLES: readonly SocialTileStyle[] = ['tinted', 'badge', 'labelled'];
-
 const GOOGLE = { provider: 'Google' };
 
 const IN_LIST = { decorators: [withStoryList(DESKTOP_TILE_WIDTH)] };
@@ -30,10 +30,32 @@ interface ConfirmationStageArgs {
   readonly tileStyle: SocialTileStyle;
 }
 
+type SocialTileStoryArgs = Omit<SocialTileProps, 'linkedTile'> & ConfirmationStageArgs;
+
+function StyledSocialTile({
+  tileStyle,
+  tile,
+  linked,
+  busy,
+  onLink,
+  onUnlink,
+}: SocialTileStoryArgs): JSX.Element {
+  return (
+    <SocialTile
+      tile={tile}
+      linked={linked}
+      busy={busy}
+      linkedTile={LINKED_TILE_RENDERERS[tileStyle]}
+      onLink={onLink}
+      onUnlink={onUnlink}
+    />
+  );
+}
+
 function ConfirmationStage({ tileStyle }: ConfirmationStageArgs): JSX.Element {
   return (
     <SocialNetworksCard
-      tileStyle={tileStyle}
+      linkedTile={LINKED_TILE_RENDERERS[tileStyle]}
       links={{
         status: 'ready',
         linked: { items: ['google', 'github'] },
@@ -55,10 +77,10 @@ const openConfirmation = ({ canvasElement }: { canvasElement: HTMLElement }): Pr
   return waitForText(canvasElement, i18next.t('settings.social.unlink_question', GOOGLE));
 };
 
-const meta: Meta<typeof SocialTile> = {
+const meta: Meta<typeof StyledSocialTile> = {
   title: 'Settings/SocialTile',
-  component: SocialTile,
-  subcomponents: { TileLabel, BadgeLinkedTile, LabelledLinkedTile },
+  component: StyledSocialTile,
+  subcomponents: { SocialTile, TileLabel, BadgeLinkedTile, LabelledLinkedTile },
   tags: ['autodocs'],
   args: {
     tile: { id: 'google', label: 'Google', Icon: Google },
@@ -70,7 +92,7 @@ const meta: Meta<typeof SocialTile> = {
   },
   argTypes: {
     tile: { control: false },
-    tileStyle: { control: 'select', options: TILE_STYLES },
+    tileStyle: { control: 'select', options: SOCIAL_TILE_STYLES },
   },
   parameters: {
     docs: {
@@ -90,7 +112,10 @@ const meta: Meta<typeof SocialTile> = {
           'secondary pill ' +
           '(439:19257, uicomponents-uibutton--outlined), which reads "Відключити" once its ' +
           "tile's content box is at least 16rem wide and folds to a 44 px bin circle below " +
-          'that. Every style has ' +
+          'that. The badge and labelled renderers stay out of the production chunk and ' +
+          'reach the tile only through its `linkedTile` prop, which these stories set from ' +
+          '`.storybook/social-tile-styles.ts`; without it a linked tile is tinted. ' +
+          'Every style has ' +
           'one unlink button named for its provider, aria-disabled while busy, and the same ' +
           'confirmation row, which the ConfirmationOpen stories open.',
       },
@@ -101,7 +126,7 @@ const meta: Meta<typeof SocialTile> = {
 
 export default meta;
 
-type Story = StoryObj<typeof SocialTile>;
+type Story = StoryObj<typeof StyledSocialTile>;
 
 export const NotLinked: Story = { ...IN_LIST };
 

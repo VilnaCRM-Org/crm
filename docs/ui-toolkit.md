@@ -322,7 +322,9 @@ ships a CRM-distinct palette; either one reverses R9.
 The two `trial` rows exist only for the linked social tile trial, S3.4 of the
 [social account linking epics](../specs/social-account-linking/planning-artifacts/epics-social-account-linking-2026-11-23.md):
 the settings card always renders the tinted tile, and the badge and labelled styles that mount
-these seams are compared in Storybook until the product owner picks one. A trial row is removed if
+these seams are compared in Storybook until the product owner picks one. Storybook injects those
+two renderers through the card's `linkedTile` prop from `.storybook/social-tile-styles.ts`, so no
+production chunk imports them or these seams. A trial row is removed if
 its variant loses, together with its seam, prop type, story, seam tests, `uiToolkitSeams` entry
 and `tests/unit/config/eslint-policy.test.ts` pin, in the one change that removes the losing
 variants (S4.2); the winning variant's row turns `adopted`. What each renders:

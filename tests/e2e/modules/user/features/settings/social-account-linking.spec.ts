@@ -51,6 +51,7 @@ const START_REFUSALS: readonly (readonly [string, SocialLinkStartProblem, string
     'provider_linked',
   ],
   ['a rate-limited start', { status: 429, detail: 'Too many requests.' }, 'unavailable'],
+  ['a rejected two-factor code', { status: 401, detail: 'Invalid two-factor code.' }, 'two_factor'],
 ];
 
 const UNLINK_REFUSALS: readonly (readonly [string, string, string])[] = [
@@ -157,6 +158,22 @@ test.describe('Social account linking', () => {
       expect(countOf(calls, START)).toBe(1);
     });
   }
+
+  test('ends the session without a notice when the start is refused as unauthorized', async ({
+    page,
+  }) => {
+    const calls = await open(page, {
+      startProblem: { status: 401, detail: 'Authentication required.' },
+    });
+
+    await link(page);
+
+    await expect(page).toHaveURL(/\/sign-in$/);
+    await expect(page.getByRole('status').filter({ hasText: text.sessionEnded })).toBeVisible();
+    await expect(page.getByText(failureOf('generic'))).toHaveCount(0);
+    await expect(page.getByText(failureOf('two_factor'))).toHaveCount(0);
+    expect(countOf(calls, START)).toBe(1);
+  });
 
   test('explains a blocked popup and asks user-service nothing', async ({ page }) => {
     await page.addInitScript(() => {

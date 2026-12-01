@@ -6,6 +6,7 @@ import type { Viewport, ViewportMap, ViewportType } from 'storybook/viewport';
 import layoutStyles from '@/components/layouts/app-layout.styles';
 import UIShellContent from '@/components/ui-shell-content';
 import { customColors, paletteColors } from '@/styles/colors';
+import { LINKED_TILE_RENDERERS } from '@stories/social-tile-styles';
 import { noop, noopAsync } from '@stories/story-callbacks';
 
 import type { SocialTileStyle } from '../../types/components/social-tile-style';
@@ -89,11 +90,11 @@ function StyleCards({ tileStyle, caption }: ComparisonRow): JSX.Element {
       <Box component="p" sx={STAGE.caption}>
         {caption}
       </Box>
-      <SocialNetworksCard links={LINKED} tileStyle={tileStyle} />
+      <SocialNetworksCard links={LINKED} linkedTile={LINKED_TILE_RENDERERS[tileStyle]} />
       <Box component="p" sx={STAGE.caption}>
         Busy
       </Box>
-      <SocialNetworksCard links={BUSY} tileStyle={tileStyle} />
+      <SocialNetworksCard links={BUSY} linkedTile={LINKED_TILE_RENDERERS[tileStyle]} />
     </Box>
   );
 }
@@ -141,8 +142,10 @@ const meta: Meta<typeof ComparisonStage> = {
           'card, so each card gets the width the page gives it; the tile media queries follow ' +
           'the viewport and the labelled pill follows its own tile, showing "Відключити" from ' +
           'a 16rem tile content box and a 44 px bin circle below that. The settings page ' +
-          'always renders `tinted`; the losing styles are removed in one change once one is ' +
-          'picked.',
+          'always renders `tinted`: the badge and labelled renderers reach the card only ' +
+          'through its `linkedTile` prop, set here from `.storybook/social-tile-styles.ts`, so ' +
+          'neither ships in the settings chunk. The losing styles are removed in one change ' +
+          'once one is picked.',
       },
       story: { inline: false },
     },

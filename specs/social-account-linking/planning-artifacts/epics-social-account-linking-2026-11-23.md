@@ -128,9 +128,10 @@ Every story also meets NFR1 and carries its own direct tests.
 
 ### S3.4 Linked-tile styles (trial) — dependent on S3.1, S3.2
 
-- `SocialNetworks` takes an optional `tileStyle` (default `tinted`) and passes it through
-  `SocialNetworksCard` and `SocialList` to `SocialTile`, where it is required; the settings page
-  never sets it, and a page test pins that it draws `tinted` (PRD L9).
+- `SocialNetworksCard` takes an optional `linkedTile` renderer and passes it through `SocialList`
+  to `SocialTile`, which defaults to the tinted `LinkedTile`; only Storybook passes one, from
+  `.storybook/social-tile-styles.ts`, so the settings chunk ships neither trial renderer nor
+  seam, and a page test pins that the page draws `tinted` (PRD L9, NFR4).
 - `BadgeLinkedTile` and `LabelledLinkedTile` in their own files over `variant-styles.ts`, a tokens
   test that pins every value, and units for FR8, FR9 and FR10 in each style, with FR8 and FR9 in
   both locales.
@@ -158,7 +159,8 @@ Every story also meets NFR1 and carries its own direct tests.
 - Not part of this pull request; it starts once the owner picks a style.
 - The pick is recorded as a dated amendment in all four files of this bundle.
 - One change, with every gate green, removes the losing renderers and their styles, seams,
-  stories and tests, the `tileStyle` prop and the `SocialTileStyle` type, the `uiToolkitSeams`
+  stories and tests, `.storybook/social-tile-styles.ts`, the `linkedTile` prop and the
+  `SocialTileStyle` type, the `uiToolkitSeams`
   entries and ESLint pins of a losing seam, and its `trial` row; the winner's row turns `adopted`.
   `settings.social.linked_badge` goes if `badge` loses.
 - If `badge` or `labelled` wins, it gets every S4.1 lane, and CI re-records the card's baselines.

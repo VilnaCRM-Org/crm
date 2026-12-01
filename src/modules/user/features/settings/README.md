@@ -48,9 +48,9 @@ decisions are recorded in `## User Settings decisions` of the [user module READM
   and is captured through `observabilityCore` (`source: 'settings:current-user'`) unless the
   caller aborted the read. The settings page itself still reads through `ProfileProvider`.
 - `components/social-networks/` — `SocialNetworksCard` and `SocialTile`, which draws a linked tile
-  with one of three renderers (`LinkedTile`, `BadgeLinkedTile` in `social-tile-badge.tsx` and
-  `LabelledLinkedTile` in `social-tile-labelled.tsx`, over `variant-styles.ts`), all sharing
-  `TileLabel`; see [Linked tile styles](#linked-tile-styles).
+  with `LinkedTile` unless Storybook hands it one of the two trial renderers (`BadgeLinkedTile` in
+  `social-tile-badge.tsx` and `LabelledLinkedTile` in `social-tile-labelled.tsx`, over
+  `variant-styles.ts`), all sharing `TileLabel`; see [Linked tile styles](#linked-tile-styles).
 - `hooks/` — `useProfileLoad`, `useProfileSave`, `useSaveSettle`, `useEmailResend`, `useEmailRow`,
   `useProfileFormRules`, `useProfileFormModel`, `useSettledFocus`, `useSectionReveal`,
   `useCollapseFocus`, `useBlurHold`, `useDisplayName`,
@@ -399,11 +399,15 @@ Where the frames contradict each other or the copy, the page follows one reading
 
 A linked social tile has three trial styles (owner, 2026-11-27, L8 and L9 of the
 [social account linking PRD](../../../../../specs/social-account-linking/planning-artifacts/prd-social-account-linking-2026-11-23.md)),
-compared in Storybook through a `tileStyle` prop (`'tinted' | 'badge' | 'labelled'`):
-`SocialNetworks` takes it optionally, default `tinted`, and passes it through
-`SocialNetworksCard` and `SocialList` to `SocialTile`, where it is required. The page never sets
-it, so it always renders `tinted`; no environment variable, runtime setting or flag chooses a
-style. Unlinked, display-only and loading tiles and the unlink row are the same in all three, and
+compared in Storybook. `SocialNetworksCard` takes an optional `linkedTile` renderer and passes it
+through `SocialList` to `SocialTile`, which falls back to the tinted `LinkedTile`. Only the stories
+pass one: `.storybook/social-tile-styles.ts` maps a story's `tileStyle` arg
+(`'tinted' | 'badge' | 'labelled'`) to its renderer, and it, the stories and their unit tests are
+the only importers of `BadgeLinkedTile` and `LabelledLinkedTile`. `SocialNetworks` and the page
+take no renderer, so the page always renders `tinted`, and the lazy settings chunk holds neither
+trial renderer nor the two toolkit seams they mount (PRD NFR4); no environment variable, runtime
+setting or flag chooses a style. Unlinked, display-only and loading tiles and the unlink row are
+the same in all three, and
 so is the contract: the hidden ", підключено" status, one unlink button named
 "Відключити {provider}", `aria-disabled` while busy, the same confirmation row and the same focus
 hand-over through `TileFocusHandler`.
@@ -433,7 +437,8 @@ and 1440 px, idle and busy, and `Settings/SocialTile` shows each style linked, b
 confirmation open; jest-axe runs over every comparison story. Only `tinted` has browser,
 accessibility-lane and visual evidence, because every browser lane runs the page; `badge` and
 `labelled` are proven in Storybook and jsdom only. The owner picks one style, and the losers with
-their seams, stories, tests and the `tileStyle` prop are removed in one change.
+their seams, stories, tests, `.storybook/social-tile-styles.ts` and the `linkedTile` prop are
+removed in one change.
 
 ### The two-factor card
 

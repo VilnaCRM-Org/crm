@@ -10,6 +10,7 @@ revisionPasses:
   - '2026-11-27 review: why the popup is not watched, and the ending rule (PRD FR6)'
   - '2026-11-27 owner: the tileStyle prop, three linked renderers and two trial toolkit seams (PRD L8, L9)'
   - '2026-12-01 owner: the user-service v2.9.0 flow — REST start, /auth/social-link relay, GraphQL list and unlink (PRD D1–D3)'
+  - '2026-12-01 gate: the linkedTile renderer injected from .storybook/social-tile-styles.ts replaces the tileStyle prop (PRD L9, NFR4)'
 slug: 'social-account-linking'
 inputDocuments:
   - 'specs/social-account-linking/planning-artifacts/prd-social-account-linking-2026-11-23.md'
@@ -67,7 +68,7 @@ sequenceDiagram
 | API base URL  | `UserServiceApiUrl`: `apiBaseUrl`, falling back to `REACT_APP_MOCKOON_URL`                                  |
 | Hooks         | `use-social-links`, `use-social-link-attempt`, `use-social-unlink`, `use-social-link-settle`                |
 | View          | `social-networks` card and `social-tile`; notifications through `useNotifications().raise`                  |
-| Linked tiles  | `social-tile` renders `LINKED_TILES[tileStyle]`; `social-tile-badge`, `-labelled`, `-label`                 |
+| Linked tiles  | `social-tile` renders its `linkedTile` prop, default `LinkedTile`; `-badge`, `-labelled` are story-only     |
 | Tile styles   | `styles.ts` for `tinted` and the shared tile; `variant-styles.ts` for `badge` and `labelled`                |
 | Trial seams   | `src/components/ui-status-badge`, `ui-outlined-small-button`; `trial` in `docs/ui-toolkit.md`               |
 | Trial stories | `Settings/SocialNetworks/Comparison` (375 to 1440 px); per-style `Settings/SocialTile`                      |
@@ -124,10 +125,12 @@ sequenceDiagram
 - **One renderer per style, in its own file**: `LinkedTile` stays in `social-tile.tsx`;
   `BadgeLinkedTile` and `LabelledLinkedTile` have their own files and share `TileLabel` and the
   base tile style with it. `styles.ts` is near the rust-code-analysis file limits, so their own
-  styles live in `variant-styles.ts`. Removing the losers (S4.2) is file deletions plus the
-  `tileStyle` prop (on `SocialNetworks`, `SocialNetworksCard`, `SocialList` and `SocialTile`),
-  the `SocialTileStyle` type, `LINKED_TILES` and `LinkedTileRenderers`; the winner becomes the
-  only linked renderer. Every renderer takes the same `SocialTileControlProps`, so the ref,
+  styles live in `variant-styles.ts`. `SocialTile` defaults to `LinkedTile` and imports neither
+  trial renderer; Storybook injects them through the `linkedTile` prop (on `SocialNetworksCard`,
+  `SocialList` and `SocialTile`) from `.storybook/social-tile-styles.ts`, so the settings chunk
+  holds neither them nor the two trial seams (PRD NFR4). Removing the losers (S4.2) is file
+  deletions plus that map, the `linkedTile` prop, the `SocialTileStyle` type and
+  `LinkedTileRenderer`; the winner becomes the only linked renderer. Every renderer takes the same `SocialTileControlProps`, so the ref,
   `TileFocusHandler` and the L6 row are untouched (FR9, FR10).
 - **Real toolkit components behind trial seams**: the status badge and the outlined small pill
   are the toolkit's own, mounted through `src/components/ui-status-badge` and

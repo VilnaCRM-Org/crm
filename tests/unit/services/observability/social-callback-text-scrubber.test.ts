@@ -84,6 +84,26 @@ describe('SocialCallbackTextScrubber', () => {
       input: `${ENCODED_RELAY}%3Fprovider%3Dgoogle then`,
       expected: `${ENCODED_RELAY}%3Fprovider%3D[redacted] then`,
     },
+    'a raw relay path with an encoded query': {
+      input: `${RELAY}%3Fprovider%3Dgoogle%26social_link%3Dlinked`,
+      expected: `${RELAY}%3Fprovider%3D[redacted]%26social_link%3D[redacted]`,
+    },
+    'an encoded relay path with a raw query': {
+      input: `${ENCODED_RELAY}?provider=google&social_link=linked`,
+      expected: `${ENCODED_RELAY}?provider=[redacted]&social_link=[redacted]`,
+    },
+    'a relay path with one slash encoded': {
+      input: '/auth%2fsocial-link?provider=google',
+      expected: '/auth%2fsocial-link?provider=[redacted]',
+    },
+    'an encoded relay path with an encoded question mark and raw keys': {
+      input: `${ENCODED_RELAY}%3Fprovider=google&social_link=linked`,
+      expected: `${ENCODED_RELAY}%3Fprovider=[redacted]&social_link=[redacted]`,
+    },
+    'a raw relay query with an encoded value separator': {
+      input: `${RELAY}?social_link%3Dlinked%26provider%3Dgoogle`,
+      expected: `${RELAY}?social_link%3D[redacted]%26provider%3D[redacted]`,
+    },
     'encoded relay key letters': {
       input: `${RELAY}?%73ocial_link=linked&%70rovider=google`,
       expected: `${RELAY}?social_link=[redacted]&provider=[redacted]`,
@@ -103,6 +123,10 @@ describe('SocialCallbackTextScrubber', () => {
       '%2Fauth%2Fsocial-link%3Fx%3D1 %26provider%3Dgoogle',
     ],
     ['a key that only ends in provider', '/auth/social-link?oauth_provider=google'],
+    ['a mixed relay key that only ends in provider', `${RELAY}%3Foauth_provider%3Dgoogle`],
+    ['a mixed relay route with a longer name', `${ENCODED_RELAY}s?provider=google`],
+    ['a mixed relay key across whitespace', `${ENCODED_RELAY}?x=1 then&provider=google`],
+    ['a mixed provider outside the relay route', '/settings%3Fprovider%3Dgoogle'],
   ])('keeps %s', (_label, input) => {
     expect(scrub(input)).toBe(input);
   });

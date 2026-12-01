@@ -1,17 +1,18 @@
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ComponentProps, JSX } from 'react';
+import type { JSX } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
 import { SocialNetworksCard } from '@/modules/user/features/settings/components/social-networks';
 import type { SocialLinks } from '@/modules/user/features/settings/types/social-link';
+import { LINKED_TILE_RENDERERS } from '@stories/social-tile-styles';
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
 
 import buildSocialLinks from './social-links-fixture';
 
-type SocialTileStyle = ComponentProps<typeof SocialNetworksCard>['tileStyle'];
+type SocialTileStyle = keyof typeof LINKED_TILE_RENDERERS;
 
 const LINKED = { items: ['google', 'github'] } as const;
 
@@ -24,7 +25,7 @@ const card = (
 ): JSX.Element => (
   <I18nextProvider i18n={createSettingsLocaleI18n(language, [])}>
     <main>
-      <SocialNetworksCard links={links} tileStyle={tileStyle} />
+      <SocialNetworksCard links={links} linkedTile={LINKED_TILE_RENDERERS[tileStyle]} />
     </main>
   </I18nextProvider>
 );

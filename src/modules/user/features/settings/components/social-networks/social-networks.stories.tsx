@@ -1,7 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
+import type { JSX } from 'react';
 
+import { LINKED_TILE_RENDERERS, SOCIAL_TILE_STYLES } from '@stories/social-tile-styles';
 import { noop, noopAsync } from '@stories/story-callbacks';
 
+import type { SocialNetworksCardProps } from '../../types/components/social-networks';
+import type { SocialTileStyle } from '../../types/components/social-tile-style';
 import type { SocialLinks } from '../../types/social-link/social-links';
 
 import { SocialNetworksCard } from './index';
@@ -15,14 +19,22 @@ const UNLINKED: SocialLinks = {
   retry: noop,
 };
 
-const meta: Meta<typeof SocialNetworksCard> = {
+interface SocialNetworksStoryArgs extends Omit<SocialNetworksCardProps, 'linkedTile'> {
+  readonly tileStyle: SocialTileStyle;
+}
+
+function StyledSocialNetworksCard({ tileStyle, links }: SocialNetworksStoryArgs): JSX.Element {
+  return <SocialNetworksCard links={links} linkedTile={LINKED_TILE_RENDERERS[tileStyle]} />;
+}
+
+const meta: Meta<typeof StyledSocialNetworksCard> = {
   title: 'Settings/SocialNetworks',
-  component: SocialNetworksCard,
+  component: StyledSocialNetworksCard,
   tags: ['autodocs'],
   args: { links: UNLINKED, tileStyle: 'tinted' },
   argTypes: {
     links: { control: false },
-    tileStyle: { control: 'select', options: ['tinted', 'badge', 'labelled'] },
+    tileStyle: { control: 'select', options: SOCIAL_TILE_STYLES },
   },
   parameters: {
     docs: {
@@ -34,8 +46,9 @@ const meta: Meta<typeof SocialNetworksCard> = {
           'loaded, the tiles are a plain list. Below 768 px the tiles show the icon only and ' +
           'fill the columns first, like the sign-in provider grid. Figma 315:11754. The ' +
           '`tileStyle` control switches the linked tiles between the three trial styles that ' +
-          'Settings/SocialNetworks/Comparison sets side by side; the settings page always ' +
-          'renders `tinted`.',
+          'Settings/SocialNetworks/Comparison sets side by side, handing the card its ' +
+          '`linkedTile` renderer; the settings page passes none, so it always renders `tinted` ' +
+          'and its chunk holds neither trial renderer.',
       },
       story: { inline: false },
     },
@@ -44,7 +57,7 @@ const meta: Meta<typeof SocialNetworksCard> = {
 
 export default meta;
 
-type Story = StoryObj<typeof SocialNetworksCard>;
+type Story = StoryObj<typeof StyledSocialNetworksCard>;
 
 export const NotConnected: Story = {};
 

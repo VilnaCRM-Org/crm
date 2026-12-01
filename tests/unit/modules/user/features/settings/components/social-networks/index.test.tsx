@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ComponentProps, JSX } from 'react';
+import type { JSX } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
 import SocialNetworks, {
@@ -11,6 +11,7 @@ import type {
   SocialLinkFocusReturn,
   SocialLinks,
 } from '@/modules/user/features/settings/types/social-link/social-links';
+import { LINKED_TILE_RENDERERS } from '@stories/social-tile-styles';
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 import {
   doubledClass,
@@ -22,14 +23,14 @@ import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations'
 
 import buildSocialLinks from './social-links-fixture';
 
+type SocialTileStyle = keyof typeof LINKED_TILE_RENDERERS;
+
 const mockUseSocialLinks = jest.fn();
 
 jest.mock('@/modules/user/features/settings/hooks/use-social-links', () => ({
   __esModule: true,
   default: (...args: unknown[]): unknown => mockUseSocialLinks(...args),
 }));
-
-type SocialTileStyle = ComponentProps<typeof SocialNetworksCard>['tileStyle'];
 
 const PROVIDERS = ['Google', 'Facebook', 'GitHub', 'Twitter'];
 
@@ -40,20 +41,16 @@ const card = (
 ): JSX.Element => (
   <I18nextProvider i18n={createSettingsLocaleI18n(language, [])}>
     <main>
-      <SocialNetworksCard links={links} tileStyle={tileStyle} />
+      <SocialNetworksCard links={links} linkedTile={LINKED_TILE_RENDERERS[tileStyle]} />
     </main>
   </I18nextProvider>
 );
 
 const RETURN_FOCUS: SocialLinkFocusReturn = { current: null };
 
-const page = (tileStyle?: SocialTileStyle): JSX.Element => (
+const page = (): JSX.Element => (
   <I18nextProvider i18n={createSettingsLocaleI18n('uk', [])}>
-    {tileStyle === undefined ? (
-      <SocialNetworks returnFocusRef={RETURN_FOCUS} />
-    ) : (
-      <SocialNetworks returnFocusRef={RETURN_FOCUS} tileStyle={tileStyle} />
-    )}
+    <SocialNetworks returnFocusRef={RETURN_FOCUS} />
   </I18nextProvider>
 );
 
@@ -81,7 +78,7 @@ describe('SocialNetworks', () => {
     expect(screen.getByRole('list', { name: 'Соціальні мережі' })).toBeInTheDocument();
   });
 
-  it('draws a linked tile tinted when it is given no tile style', () => {
+  it('draws a linked tile tinted, as no linked-tile renderer reaches the page', () => {
     mockUseSocialLinks.mockReturnValue(buildSocialLinks({ linked: { items: ['github'] } }));
 
     render(page());
@@ -91,22 +88,6 @@ describe('SocialNetworks', () => {
     expect(unlink).toHaveStyle({ color: '#1EAEFF' });
     expect(unlink).not.toHaveClass('MuiButton-root');
     expect(screen.queryByRole('img', { name: 'Підключено', hidden: true })).not.toBeInTheDocument();
-  });
-
-  it('forwards the badge tile style it is given', () => {
-    mockUseSocialLinks.mockReturnValue(buildSocialLinks({ linked: { items: ['github'] } }));
-
-    render(page('badge'));
-
-    expect(screen.getByRole('img', { name: 'Підключено', hidden: true })).toBeInTheDocument();
-  });
-
-  it('forwards the labelled tile style it is given', () => {
-    mockUseSocialLinks.mockReturnValue(buildSocialLinks({ linked: { items: ['github'] } }));
-
-    render(page('labelled'));
-
-    expect(button('Відключити GitHub')).toHaveClass('MuiButton-outlined');
   });
 });
 
