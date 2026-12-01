@@ -106,12 +106,12 @@ describe('FakeEventSource', () => {
 
   it('dispatches emit under any name and lets message reach onmessage too', () => {
     const source = opened();
-    const named = track(source, 'crm.broadcast');
+    const named = track(source, 'named');
     const messages = track(source, 'message');
     const onmessage = jest.fn();
     source.onmessage = onmessage;
 
-    source.emit('crm.broadcast', 'one', '7');
+    source.emit('named', 'one', '7');
     source.emit('message', 'two');
 
     expect(named).toEqual([{ data: 'one', lastEventId: '7' }]);
@@ -126,7 +126,7 @@ describe('FakeEventSource', () => {
     source.onmessage = onmessage;
 
     source.next('x');
-    source.emit('crm.broadcast', 'y');
+    source.emit('named', 'y');
 
     expect(onmessage).not.toHaveBeenCalled();
   });
@@ -147,7 +147,7 @@ describe('FakeEventSource', () => {
       const run = {
         next: (): void => source.next('x'),
         complete: (): void => source.complete(),
-        emit: (): void => source.emit('crm.broadcast', 'x'),
+        emit: (): void => source.emit('named', 'x'),
       }[driver];
 
       expect(run).toThrow(Error);
@@ -158,11 +158,11 @@ describe('FakeEventSource', () => {
     'throws from %s between fail(CONNECTING) and the next open, and dispatches again after it',
     (driver) => {
       const source = opened();
-      const seen = track(source, driver === 'emit' ? 'crm.broadcast' : driver);
+      const seen = track(source, driver === 'emit' ? 'named' : driver);
       const run = {
         next: (): void => source.next('x'),
         complete: (): void => source.complete(),
-        emit: (): void => source.emit('crm.broadcast', 'x'),
+        emit: (): void => source.emit('named', 'x'),
       }[driver];
       source.fail(FakeEventSource.CONNECTING);
 
@@ -215,7 +215,7 @@ describe('FakeEventSource', () => {
 
     source.next('x');
     source.complete();
-    source.emit('crm.broadcast', 'x');
+    source.emit('named', 'x');
     source.open();
     source.fail(FakeEventSource.CLOSED);
     source.fail(FakeEventSource.CONNECTING);

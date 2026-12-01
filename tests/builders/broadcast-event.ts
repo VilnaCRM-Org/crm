@@ -7,6 +7,39 @@ export interface BroadcastEventJson {
   readonly data: unknown;
 }
 
+export interface BroadcastResultJson {
+  readonly data: {
+    readonly events: {
+      readonly id: string;
+      readonly type: string;
+      readonly data: unknown;
+    };
+  };
+}
+
+export interface BroadcastResultOverrides {
+  readonly position?: string;
+  readonly type?: string;
+  readonly envelope?: unknown;
+}
+
+export interface BroadcastErrorJson {
+  readonly data: null;
+  readonly errors: readonly unknown[];
+}
+
+export interface BroadcastValidationErrorOverrides {
+  readonly propertyPath?: string;
+  readonly code?: string;
+  readonly message?: string;
+}
+
+export interface BroadcastDocumentErrorOverrides {
+  readonly message?: string;
+}
+
+const SAFE_HEADROOM = 1_000;
+
 export const buildBroadcastEvent = (
   overrides: Partial<BroadcastEventJson> = {}
 ): BroadcastEventJson => ({
@@ -15,4 +48,66 @@ export const buildBroadcastEvent = (
   occurredAt: '2026-11-23T12:00:00Z',
   data: { code: 'new_version' },
   ...overrides,
+});
+
+export const buildBroadcastPosition = (): string =>
+  faker.number.int({ min: 0, max: Number.MAX_SAFE_INTEGER - SAFE_HEADROOM }).toString();
+
+export const buildBroadcastResult = (
+  overrides: BroadcastResultOverrides = {}
+): BroadcastResultJson => ({
+  data: {
+    events: {
+      id: overrides.position ?? buildBroadcastPosition(),
+      type: overrides.type ?? 'crm.broadcast',
+      data: 'envelope' in overrides ? overrides.envelope : buildBroadcastEvent(),
+    },
+  },
+});
+
+export const buildBroadcastReplay = (
+  cursor: string,
+  envelope: unknown = buildBroadcastEvent()
+): BroadcastResultJson => {
+  if (!Number.isSafeInteger(Number(cursor))) {
+    throw new Error(`A replay needs a safe integer cursor, got ${cursor}`);
+  }
+  const position = String(Number(cursor) + faker.number.int({ min: 1, max: SAFE_HEADROOM }));
+
+  return buildBroadcastResult({ position, envelope });
+};
+
+export const buildBroadcastValidationError = (
+  overrides: BroadcastValidationErrorOverrides = {}
+): BroadcastErrorJson => ({
+  data: null,
+  errors: [
+    {
+      message: faker.lorem.sentence(),
+      locations: [{ line: 1, column: 1 }],
+      path: ['events'],
+      extensions: {
+        code: 'VALIDATION_FAILED',
+        violations: [
+          {
+            propertyPath: overrides.propertyPath ?? 'lastEventId',
+            message: overrides.message ?? faker.lorem.sentence(),
+            code: overrides.code ?? 'format',
+          },
+        ],
+      },
+    },
+  ],
+});
+
+export const buildBroadcastDocumentError = (
+  overrides: BroadcastDocumentErrorOverrides = {}
+): BroadcastErrorJson => ({
+  data: null,
+  errors: [
+    {
+      message: overrides.message ?? faker.lorem.sentence(),
+      locations: [{ line: 1, column: 1 }],
+    },
+  ],
 });

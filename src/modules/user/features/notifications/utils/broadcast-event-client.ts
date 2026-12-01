@@ -1,6 +1,5 @@
-import type { BroadcastEventClientOptions, BroadcastEventStop } from '../types/broadcast-event';
-
-const STREAM_PATH = '/api/events/stream';
+import type { BroadcastEvent, BroadcastEventStop } from '../types/broadcast-event';
+import type { BroadcastEventClientOptions } from '../types/broadcast-subscription';
 
 const FIRST_DELAY_MS = 1_000;
 
@@ -17,7 +16,7 @@ export default class BroadcastEventClient {
 
   private attempt = 0;
 
-  private cursor: string | null = null;
+  private cursor = '';
 
   constructor(private readonly options: BroadcastEventClientOptions) {}
 
@@ -30,27 +29,28 @@ export default class BroadcastEventClient {
   }
 
   private connect(): void {
-    const source = new window.EventSource(this.address());
+    const source = new window.EventSource(this.options.address.resolve(this.cursor));
     this.source = source;
     source.onopen = (): void => {
       this.attempt = 0;
     };
-    source.onerror = (): void => {
-      if (source.readyState === window.EventSource.CLOSED) this.retry();
-    };
-    source.addEventListener(this.options.parser.type, (frame) => this.accept(frame));
+    source.onerror = (): void => this.recover(source);
+    source.addEventListener('complete', () => source.close());
+    source.addEventListener('next', (frame) => this.accept(source, frame));
   }
 
-  private address(): string {
-    const url = new URL(STREAM_PATH, this.options.base);
-    url.searchParams.set('types', this.options.parser.type);
-    if (this.cursor !== null) url.searchParams.set('lastEventId', this.cursor);
-    return url.toString();
+  private accept(source: EventSource, frame: MessageEvent<string>): void {
+    const { refusal, event } = this.options.results.parse(frame.data);
+    if (refusal === undefined) {
+      this.deliver(frame.lastEventId, event);
+      return;
+    }
+    source.close();
+    this.options.refuse(refusal);
   }
 
-  private accept(frame: MessageEvent<string>): void {
-    this.cursor = frame.lastEventId || null;
-    const event = this.options.parser.parse(frame.data);
+  private deliver(position: string, event: BroadcastEvent | null): void {
+    this.cursor = position;
     if (event === null || this.seen.has(event.id)) return;
     this.remember(event.id);
     this.options.receive(event.draft);
@@ -62,7 +62,8 @@ export default class BroadcastEventClient {
     if (oldest !== undefined && this.seen.size > SEEN_LIMIT) this.seen.delete(oldest);
   }
 
-  private retry(): void {
+  private recover(source: EventSource): void {
+    if (source.readyState !== window.EventSource.CLOSED) return;
     const ceiling = Math.min(MAX_DELAY_MS, FIRST_DELAY_MS * 2 ** this.attempt);
     this.attempt += 1;
     this.timer = window.setTimeout(() => this.connect(), ceiling * (0.5 + Math.random() / 2));

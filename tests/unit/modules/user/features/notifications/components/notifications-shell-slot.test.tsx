@@ -28,7 +28,7 @@ import {
 import ShellSlotFactory from '@/routes/shell-slot-factory';
 import type { ProtectedSession } from '@/routes/types/protected-outlet-context';
 import type { ShellSlotModule } from '@/routes/types/shell-slot';
-import { buildBroadcastEvent } from '@tests/builders/broadcast-event';
+import { buildBroadcastResult } from '@tests/builders/broadcast-event';
 import createBellLocaleI18n from '@tests/unit/utils/create-bell-locale-i18n';
 import FakeEventSource from '@tests/unit/utils/fake-event-source';
 import SessionOutlet from '@tests/unit/utils/session-outlet';
@@ -144,7 +144,7 @@ describe('NotificationsShellSlot', () => {
   describe('with a notification events service', () => {
     const broadcast = (): void => {
       FakeEventSource.last().open();
-      FakeEventSource.last().emit('crm.broadcast', JSON.stringify(buildBroadcastEvent()));
+      FakeEventSource.last().next(JSON.stringify(buildBroadcastResult()), '1');
     };
 
     beforeEach(() => {

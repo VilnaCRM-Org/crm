@@ -2,17 +2,43 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 
 import useBroadcastEvents from '@/modules/user/features/notifications/hooks/use-broadcast-events';
 import { inMemoryNotificationRepository } from '@/modules/user/features/notifications/repositories';
-import Client from '@/modules/user/features/notifications/utils/broadcast-event-client';
-import Parser from '@/modules/user/features/notifications/utils/broadcast-event-parser';
-import { buildBroadcastEvent } from '@tests/builders/broadcast-event';
+import {
+  buildBroadcastDocumentError,
+  buildBroadcastEvent,
+  buildBroadcastPosition,
+  buildBroadcastReplay,
+  buildBroadcastResult,
+  buildBroadcastValidationError,
+} from '@tests/builders/broadcast-event';
 import FakeEventSource from '@tests/unit/utils/fake-event-source';
 import { clearConfigBlock, writeConfigBlock } from '@tests/utils/config-block';
 
-const frame = (overrides: Parameters<typeof buildBroadcastEvent>[0] = {}): string =>
-  JSON.stringify(buildBroadcastEvent(overrides));
+const MAXIMUM_CURSOR = '18446744073709551615';
 
-const emit = (source: FakeEventSource, text: string, id?: string): void =>
-  source.emit('crm.broadcast', text, id);
+const resultOf = (envelope = buildBroadcastEvent()): unknown => buildBroadcastResult({ envelope });
+
+const withId = (id: string): ReturnType<typeof buildBroadcastEvent> => buildBroadcastEvent({ id });
+
+const deliver = (body: unknown, id = '1'): void =>
+  act(() =>
+    FakeEventSource.last().next(typeof body === 'string' ? body : JSON.stringify(body), id)
+  );
+
+const variablesOf = (source: FakeEventSource): Record<string, unknown> =>
+  JSON.parse(new URL(source.url).searchParams.get('variables') ?? 'null') as Record<
+    string,
+    unknown
+  >;
+
+const mount = (
+  report = jest.fn()
+): { report: jest.Mock; view: ReturnType<typeof renderHook<number, unknown>> } => {
+  writeConfigBlock(JSON.stringify({ notificationEventsUrl: 'https://events.example' }));
+  const view = renderHook(() => useBroadcastEvents(report));
+  FakeEventSource.last().open();
+
+  return { report, view };
+};
 
 describe('broadcast events into the notification history', () => {
   beforeEach(() => {
@@ -27,49 +53,193 @@ describe('broadcast events into the notification history', () => {
     Reflect.deleteProperty(window, 'EventSource');
   });
 
-  it('opens no stream without the setting', () => {
+  it.each([
+    ['no setting', { flags: {} }],
+    ['a value that is not an absolute http(s) URL', { notificationEventsUrl: '/api/graphql' }],
+  ])('opens no stream for %s', (_name, block) => {
+    writeConfigBlock(JSON.stringify(block));
+
     renderHook(() => useBroadcastEvents(jest.fn()));
 
     expect(FakeEventSource.opened).toHaveLength(0);
   });
 
-  it('adds a broadcast to the history as unread and reports a write that fails', async () => {
-    writeConfigBlock(JSON.stringify({ notificationEventsUrl: 'https://events.example' }));
+  it('adds a result to the history as unread and reports a write that fails', async () => {
     const report = jest.fn();
     const before = await inMemoryNotificationRepository.countUnread();
-    const { result, unmount } = renderHook(() => useBroadcastEvents(report));
-    FakeEventSource.last().open();
+    const { view } = mount(report);
 
-    act(() => emit(FakeEventSource.last(), frame()));
-    await waitFor(() => expect(result.current).toBe(1));
+    deliver(resultOf(), '1');
+    await waitFor(() => expect(view.result.current).toBe(1));
     expect(await inMemoryNotificationRepository.countUnread()).toBe(before + 1);
 
     const failure = new Error('record failed');
     jest.spyOn(inMemoryNotificationRepository, 'record').mockRejectedValue(failure);
-    act(() => emit(FakeEventSource.last(), frame()));
+    deliver(resultOf(), '2');
     await waitFor(() =>
       expect(report).toHaveBeenCalledWith('app-shell:notifications-record', failure)
     );
-    unmount();
+    view.unmount();
     expect(FakeEventSource.last().readyState).toBe(FakeEventSource.CLOSED);
   });
 
-  it('records the string values a broadcast sends and drops values that are not text', async () => {
-    writeConfigBlock(JSON.stringify({ notificationEventsUrl: 'https://events.example' }));
-    const record = jest.spyOn(inMemoryNotificationRepository, 'record');
-    const { result, unmount } = renderHook(() => useBroadcastEvents(jest.fn()));
-    const values = { window: '02:00' };
-    FakeEventSource.last().open();
+  it('records only the valid, new envelopes of a mixed stream as unread', async () => {
+    const before = await inMemoryNotificationRepository.countUnread();
+    const { report, view } = mount();
+    const repeated = withId('repeated');
+    const valid = resultOf(buildBroadcastEvent());
+    const bodies: unknown[] = [
+      resultOf(repeated),
+      resultOf(repeated),
+      'not json',
+      resultOf(buildBroadcastEvent({ type: 'other' })),
+      resultOf(buildBroadcastEvent({ id: '' })),
+      resultOf(buildBroadcastEvent({ data: null })),
+      resultOf(buildBroadcastEvent({ occurredAt: '2026-02-31T12:00:00Z' })),
+      resultOf(buildBroadcastEvent({ occurredAt: 'yesterday' })),
+      { ...(valid as object), errors: 'x' },
+      { ...(resultOf() as object), errors: [] },
+      { ...(resultOf() as object), errors: [{ message: 'partial' }] },
+    ];
 
-    act(() =>
-      emit(FakeEventSource.last(), frame({ data: { code: 'maintenance_planned', values } }))
+    bodies.forEach((body, index) => deliver(body, String(index)));
+
+    await waitFor(() => expect(view.result.current).toBe(3));
+    expect(await inMemoryNotificationRepository.countUnread()).toBe(before + 3);
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it('remembers exactly 500 envelope ids through the hook', async () => {
+    const { view } = mount();
+    const arrive = (id: string): void => deliver(resultOf(withId(id)), id);
+
+    Array.from({ length: 500 }, (_unused, index) => `w-${index + 1}`).forEach(arrive);
+    arrive('w-1');
+    arrive('w-501');
+    arrive('w-1');
+    arrive('w-501');
+
+    await waitFor(() => expect(view.result.current).toBe(502));
+  });
+
+  it('leaves a cut to the browser and reopens after a 503 at the last cursor', async () => {
+    jest.useFakeTimers();
+    jest.spyOn(Math, 'random').mockReturnValue(0);
+    const position = buildBroadcastPosition();
+    const { view } = mount();
+
+    deliver(resultOf(), position);
+    await waitFor(() => expect(view.result.current).toBe(1));
+    act(() => FakeEventSource.last().fail(FakeEventSource.CONNECTING));
+    act(() => jest.advanceTimersByTime(60_000));
+    expect(FakeEventSource.opened).toHaveLength(1);
+    act(() => FakeEventSource.last().fail(FakeEventSource.CLOSED));
+    act(() => jest.advanceTimersByTime(500));
+
+    expect(FakeEventSource.opened).toHaveLength(2);
+    expect(variablesOf(FakeEventSource.last())).toEqual({
+      types: ['crm.broadcast'],
+      lastEventId: position,
+    });
+  });
+
+  it.each([
+    ['no id', '', undefined],
+    ['the maximum', MAXIMUM_CURSOR, MAXIMUM_CURSOR],
+    ['one above the maximum', '18446744073709551616', undefined],
+  ])('reopens after %s with the right lastEventId', async (_name, id, expected) => {
+    jest.useFakeTimers();
+    jest.spyOn(Math, 'random').mockReturnValue(0);
+    const { view } = mount();
+    deliver(resultOf(), id);
+    await waitFor(() => expect(view.result.current).toBe(1));
+
+    act(() => FakeEventSource.last().fail(FakeEventSource.CLOSED));
+    act(() => jest.advanceTimersByTime(500));
+
+    const variables = variablesOf(FakeEventSource.last());
+    const keys = expected === undefined ? ['types'] : ['types', 'lastEventId'];
+    expect(variables.lastEventId).toBe(expected);
+    expect(Object.keys(variables)).toEqual(keys);
+  });
+
+  it('records a replayed envelope once after a reopen and records a new one', async () => {
+    jest.useFakeTimers();
+    jest.spyOn(Math, 'random').mockReturnValue(0);
+    const position = buildBroadcastPosition();
+    const recorded = buildBroadcastEvent();
+    const { view } = mount();
+    deliver(buildBroadcastResult({ envelope: recorded, position }), position);
+    await waitFor(() => expect(view.result.current).toBe(1));
+
+    act(() => FakeEventSource.last().fail(FakeEventSource.CLOSED));
+    act(() => jest.advanceTimersByTime(500));
+    FakeEventSource.last().open();
+    deliver(buildBroadcastReplay(position, recorded), String(Number(position) + 1));
+    deliver(buildBroadcastReplay(position), String(Number(position) + 2));
+
+    await waitFor(() => expect(view.result.current).toBe(2));
+  });
+
+  it.each([
+    [
+      'a validation error',
+      buildBroadcastValidationError(),
+      'Notification subscription refused: VALIDATION_FAILED lastEventId format',
+    ],
+    [
+      'a document error',
+      buildBroadcastDocumentError(),
+      'Notification subscription refused: document_error',
+    ],
+    [
+      'a validation error with a property path out of bound',
+      buildBroadcastValidationError({ propertyPath: 'not valid!' }),
+      'Notification subscription refused: VALIDATION_FAILED format',
+    ],
+  ])('reports %s once, closes, and records and reopens nothing', async (_name, body, message) => {
+    jest.useFakeTimers();
+    const before = await inMemoryNotificationRepository.countUnread();
+    const { report } = mount();
+
+    deliver(body);
+    act(() => jest.advanceTimersByTime(60_000));
+
+    expect(report).toHaveBeenCalledTimes(1);
+    expect(report).toHaveBeenCalledWith(
+      'app-shell:notifications-subscription',
+      expect.objectContaining({ message })
     );
-    [[7], null, 'Google', { window: 2 }].forEach((dropped) =>
-      act(() =>
-        emit(FakeEventSource.last(), frame({ data: { code: 'new_version', values: dropped } }))
-      )
+    expect(FakeEventSource.opened).toHaveLength(1);
+    expect(FakeEventSource.last().closes).toBe(1);
+    expect(await inMemoryNotificationRepository.countUnread()).toBe(before);
+  });
+
+  it('closes on complete with nothing recorded, reported or reopened', async () => {
+    jest.useFakeTimers();
+    const before = await inMemoryNotificationRepository.countUnread();
+    const { report } = mount();
+
+    act(() => FakeEventSource.last().complete());
+    act(() => jest.advanceTimersByTime(60_000));
+
+    expect(report).not.toHaveBeenCalled();
+    expect(FakeEventSource.opened).toHaveLength(1);
+    expect(FakeEventSource.last().closes).toBe(1);
+    expect(await inMemoryNotificationRepository.countUnread()).toBe(before);
+  });
+
+  it('records the string values a result sends and drops values that are not text', async () => {
+    const record = jest.spyOn(inMemoryNotificationRepository, 'record');
+    const { view } = mount();
+    const values = { window: '02:00' };
+    const sent = (data: unknown): unknown => resultOf(buildBroadcastEvent({ data }));
+
+    deliver(sent({ code: 'maintenance_planned', values }), '1');
+    [[7], null, 'Google', { window: 2 }].forEach((dropped, index) =>
+      deliver(sent({ code: 'new_version', values: dropped }), String(index + 2))
     );
-    await waitFor(() => expect(result.current).toBe(5));
+    await waitFor(() => expect(view.result.current).toBe(5));
 
     const drafts = record.mock.calls.map(([set]) => set.items[0]);
     expect(drafts[0]).toMatchObject({
@@ -77,38 +247,5 @@ describe('broadcast events into the notification history', () => {
     });
     drafts.slice(1).forEach((draft) => expect(draft).not.toHaveProperty('messageValues'));
     expect(drafts).toHaveLength(5);
-    unmount();
-  });
-
-  it('drops unknown, repeated and unreadable events and resumes a closed stream', () => {
-    jest.useFakeTimers();
-    jest.spyOn(Math, 'random').mockReturnValue(0);
-    const receive = jest.fn();
-    const base = 'https://events.example';
-    const stop = new Client({ base, parser: new Parser(), receive }).open();
-    const source = FakeEventSource.last();
-    source.open();
-
-    const repeated = frame();
-    const foreign = JSON.stringify({ ...buildBroadcastEvent(), type: 'other' });
-    const noSuchDay = frame({ occurredAt: '2026-02-31T12:00:00Z' });
-    [
-      repeated,
-      repeated,
-      'garbage',
-      foreign,
-      frame({ id: '' }),
-      frame({ data: null }),
-      noSuchDay,
-    ].forEach((text, index) => emit(source, text, String(index)));
-    emit(source, foreign, '');
-    Array.from({ length: 500 }, () => frame()).forEach((text) => emit(source, text, '900'));
-    expect(receive).toHaveBeenCalledTimes(501);
-
-    source.fail(FakeEventSource.CONNECTING);
-    source.fail(FakeEventSource.CLOSED);
-    jest.advanceTimersByTime(500);
-    expect(FakeEventSource.last().url).toContain('lastEventId=900');
-    stop();
   });
 });

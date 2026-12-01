@@ -6,8 +6,7 @@ export interface BroadcastEvent {
 }
 
 export interface BroadcastEventReader {
-  readonly type: string;
-  parse(text: string): BroadcastEvent | null;
+  parse(envelope: unknown): BroadcastEvent | null;
 }
 
 export type BroadcastEventReceiver = (draft: NotificationRecordDraft) => void;
@@ -18,9 +17,3 @@ export interface BroadcastRecorder {
 }
 
 export type BroadcastEventStop = () => void;
-
-export interface BroadcastEventClientOptions {
-  readonly base: string;
-  readonly parser: BroadcastEventReader;
-  readonly receive: BroadcastEventReceiver;
-}
