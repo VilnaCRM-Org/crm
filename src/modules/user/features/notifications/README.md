@@ -142,10 +142,10 @@ repository through `useNotificationRepository()`.
 - `useBroadcastEvents(report)` opens the GraphQL subscription `events` while the
   `notificationEventsUrl` setting names a service, records each event as unread through
   `useBroadcastRecorder`, reports a refused subscription as `app-shell:notifications-subscription`
-  (a `BroadcastRefusalSignal`), and returns how many events have settled; the slot adds it to the
+  (a `BroadcastRefusalSignal`), and returns how many events were recorded; the slot adds it to the
   recorder's revision, so the bell reloads for either.
-- `useBroadcastRecorder(report)` records one broadcast draft, counts the settled ones and reports
-  a rejected write as `app-shell:notifications-record`.
+- `useBroadcastRecorder(report)` records one broadcast draft, counts the drafts whose write
+  succeeded and reports a rejected write as `app-shell:notifications-record` without counting it.
 
 ## Broadcast events
 

@@ -186,6 +186,14 @@ describe('BroadcastResultParser', () => {
     });
   });
 
+  it('leaves out only a property path that is out of bound', async () => {
+    expect(await refusalWith('VALIDATION_FAILED', 'last event', 'format')).toStrictEqual({
+      code: 'VALIDATION_FAILED',
+      propertyPath: undefined,
+      violation: 'format',
+    });
+  });
+
   it('keeps a 64-character value and every character the token allows', async () => {
     const value = `${'a'.repeat(32)}${'B'.repeat(16)}${'_.-'.repeat(5)}9`;
 

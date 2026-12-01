@@ -110,15 +110,20 @@ describe('broadcast events into the notification history', () => {
   });
 
   it('remembers exactly 500 envelope ids through the hook', async () => {
+    const record = jest.spyOn(inMemoryNotificationRepository, 'record');
     const { view } = mount();
     const arrive = (id: string): void => deliver(resultOf(withId(id)), id);
 
     Array.from({ length: 500 }, (_unused, index) => `w-${index + 1}`).forEach(arrive);
     arrive('w-1');
+
+    expect(record).toHaveBeenCalledTimes(500);
+
     arrive('w-501');
     arrive('w-1');
     arrive('w-501');
 
+    expect(record).toHaveBeenCalledTimes(502);
     await waitFor(() => expect(view.result.current).toBe(502));
   });
 
