@@ -25,6 +25,11 @@ export default class TileFocusHandler implements TileFocus {
     this.lost = false;
   }
 
+  public release(): void {
+    window.removeEventListener('focus', this.watch);
+    window.removeEventListener('blur', this.watch);
+  }
+
   private handOver(): void {
     this.controlRef.current?.focus();
     window.addEventListener('focus', this.watch);
@@ -32,8 +37,7 @@ export default class TileFocusHandler implements TileFocus {
   }
 
   private readonly watch = (event: Event): void => {
-    window.removeEventListener('focus', this.watch);
-    window.removeEventListener('blur', this.watch);
+    this.release();
     if (event.type === 'focus') this.reclaim();
   };
 

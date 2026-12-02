@@ -4,7 +4,7 @@ workflowType: product-brief
 stepsCompleted: [1, 2, 3, 4, 5, 6]
 project_name: crm
 date: 2026-10-06
-revised: 2026-11-27
+revised: 2026-12-01
 feature: user-settings
 issue: https://github.com/VilnaCRM-Org/crm/issues/330
 author: 'analyst (Mary), autonomous run'
@@ -39,10 +39,21 @@ inputDocuments:
 > мережі" tiles link a provider through a popup and unlink it after an inline confirmation, as
 > planned in
 > [`specs/social-account-linking/`](../../social-account-linking/planning-artifacts/prd-social-account-linking-2026-11-23.md).
-> user-service has no linking API yet: G6 is user-service #520, still open and shaped differently,
-> so the tiles run against a provisional pending contract and the local mock, and that contract is
-> agreed with #520, and the pin bumped, before linking reaches production. §4, §6, follow-ups 2
+> On 2026-11-23 user-service had no linking API: G6 was user-service #520, open and shaped
+> differently, so the tiles ran against a provisional pending contract and the local mock until
+> #520 agreed one; superseded 2026-12-01 by the amendment below. §4, §6, follow-ups 2
 > and 4 and decisions D2a, D2b and D5 say so in place.
+>
+> **Amendment 2026-12-01 (G6 settled by user-service v2.9.0).** user-service v2.9.0 (PR #551,
+> which superseded the #520 proposal) serves signed-in social linking: the GraphQL
+> `socialIdentities` list and `unlinkSocialIdentityUser` mutation, and the REST
+> `POST /api/social-identities/{provider}/link` start, whose provider callback user-service
+> finishes and redirects to crm's public relay route `/auth/social-link`. G6 is settled, D2b's
+> contract is no longer provisional (the contract pins are at v2.9.0 and the pending linking schema
+> is gone), and Follow-up 5.5 is closed. Production enablement still needs each user-service
+> deployment to set `OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link` (W9 of the
+> [social-account-linking readiness](../../social-account-linking/planning-artifacts/readiness-social-account-linking-2026-11-23.md)).
+> The passages that called the contract provisional are updated in place.
 
 Predecessor: [research](./research-user-settings-2026-10-06.md), the evidence base, cited as
 "research §N". Ids `U1`-`U11` (user, binding), `D1`-`D18` and `R1`-`R28` (main agent) and
@@ -195,8 +206,8 @@ Every control works by touch, and focus moves to the first field in error, scrol
   GitHub and Twitter tiles. Since 2026-11-23 (D2b) a tile links its provider through a popup and
   a linked tile unlinks it after an inline confirmation; until the list of linked providers
   answers, and after it fails, each tile is display-only and says that linking is not available.
-  The operations are a provisional pending contract that user-service #520 (G6) has not agreed
-  yet, so linking runs only against the local mock until it does.
+  The operations are user-service v2.9.0's (G6 settled 2026-12-01 by PR #551, which superseded
+  #520); until then they were a provisional pending contract run against the local mock.
 
 ### Outcomes the User Can See
 
@@ -333,9 +344,8 @@ existing baseline renders a field error.
 ### Out of Scope for v1
 
 - Avatar upload, crop and removal (D2, G5): no backend anywhere.
-- Production linking of social networks: the social-account-linking bundle runs it against a
-  provisional contract and the local mock until user-service serves link, list and unlink (G6,
-  user-service #520).
+- Building the social linking actions: the social-account-linking bundle builds them, against
+  user-service v2.9.0 since 2026-12-01 (G6 settled, PR #551).
 - The app-shell sidebar, header and user menu with its "user settings" entry (D3).
 - Delete account and a sessions list: neither designed nor planned.
 - The 2FA card itself (2FA bundle); special handling for OAuth-created users (P2).
@@ -346,10 +356,9 @@ existing baseline renders a field error.
    surface (G1, widening #513 or a sibling) and the release is deployed.
 2. Contract pin bump to that release; no schema change is expected for the profile card (D5).
 3. Avatar upload once user-service stores avatars (G5).
-4. Social networks link, list and unlink in production once user-service serves them (G6,
-   user-service #520): the tiles link and unlink against a provisional pending contract since
-   2026-11-23 (D2b), and that contract is agreed with #520, and the pin bumped to the release that
-   declares it, before production.
+4. Social networks link, list and unlink: closed 2026-12-01. user-service v2.9.0 (PR #551) serves
+   them, the pin is bumped to it, and the tiles (D2b) use that contract; production needs only each
+   deployment's `OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link`.
 5. App-shell navigation: a user-menu entry replacing the home link (D3).
 6. OAuth-created users and password-free profile changes, once user-service allows (P1, P2, G4).
 7. Client throttling of "Надіслати повторно", tied to the upstream limiter (P4, #470).
@@ -420,10 +429,10 @@ readiness; nothing already tracked (research §4.9) is filed again.
 | D1       | v1: `/settings` card with name, e-mail and resend, password, toasts, 2FA slot        |
 | D2       | No avatar or social networks (social part superseded 2026-10-21, D2a); monogram      |
 | D2a      | Superseded 2026-11-23 by D2b: the social networks card renders UI-only, no actions   |
-| D2b      | 2026-11-23: the tiles link and unlink; provisional contract, agreed with #520 first  |
+| D2b      | 2026-11-23: the tiles link and unlink; v2.9.0 contract since 2026-12-01 (G6 settled) |
 | D3       | No app-shell menu; one flag-gated home link, shared with 2FA                         |
 | D4       | Current user from `users(first: 1)`; its `id` addresses both mutations               |
-| D5       | No schema extension for the profile card (v2.8.0); D2b's linking contract is pending |
+| D5       | No schema extension for the profile card (v2.8.0); D2b's linking contract is v2.9.0  |
 | D6       | Current password on every Save; only changed fields; e-mail by normalised diff       |
 | D7       | One success toast per changed aspect; form re-reads the result, clears passwords     |
 | D8, R3   | Errors become field errors or toasts in crm copy; wrong password known by text       |

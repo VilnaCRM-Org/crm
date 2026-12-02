@@ -4,7 +4,7 @@ workflowType: architecture
 stepsCompleted: [1, 2, 3, 4, 5, 6, 7, 8]
 project_name: crm
 date: 2026-10-06
-revised: 2026-11-27
+revised: 2026-12-01
 iteration: 12
 feature: user-settings
 issue: https://github.com/VilnaCRM-Org/crm/issues/330
@@ -24,7 +24,8 @@ inputDocuments:
 (FR/NFR reconciliation), 2026-11-17 (the flag-removal commit cited as 62ddc565), 2026-11-18
 (owner decision: resend inert only during an e-mail-section save), 2026-11-23 (owner decision
 D2b: the social tiles link and unlink) and 2026-11-27 (D2b written into §2, §3, §5, §7, §8,
-§13, §15 and §17 in place) **Feature:** `user-settings`
+§13, §15 and §17 in place) and 2026-12-01 (G6 settled by user-service v2.9.0; D2b's contract no
+longer provisional) **Feature:** `user-settings`
 
 > **Owner decisions of 2026-11-02 and 2026-11-03, and Figma correction of 2026-11-04.** They
 > supersede this document's text where the two differ; the earlier text is kept as the record of the
@@ -55,10 +56,21 @@ D2b: the social tiles link and unlink) and 2026-11-27 (D2b written into §2, §3
 > **Owner decision of 2026-11-23 (D2b, social tiles link and unlink).** `SocialNetworks` links a
 > provider through a popup and unlinks it after an inline confirmation; the
 > [social-account-linking architecture](../../social-account-linking/planning-artifacts/architecture-social-account-linking-2026-11-23.md)
-> owns that design. Its operations are a provisional pending contract, because user-service has no
-> signed-in link, list or unlink yet (G6, user-service #520), so they run against the local mock
-> until #520 agrees them; G6 blocks the production enablement of linking only (§15.1). The
+> owns that design. On 2026-11-23 its operations were a provisional pending contract, because
+> user-service had no signed-in link, list or unlink (G6, user-service #520), so they ran against
+> the local mock until #520 agreed them; superseded 2026-12-01 by the amendment below. The
 > `SocialNetworks` passages of §2, §3, §5, §7, §8, §13, §15 and §17 say so in place.
+>
+> **Amendment 2026-12-01 (G6 settled by user-service v2.9.0).** user-service v2.9.0 (PR #551,
+> which superseded the #520 proposal) serves signed-in social linking: the GraphQL
+> `socialIdentities` list and `unlinkSocialIdentityUser` mutation, and the REST
+> `POST /api/social-identities/{provider}/link` start, whose provider callback user-service
+> finishes and redirects to crm's public relay route `/auth/social-link`. G6 is settled, D2b's
+> contract is no longer provisional (the contract pins are at v2.9.0 and the pending linking schema
+> is gone), and Follow-up 5.5 is closed. Production enablement still needs each user-service
+> deployment to set `OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link` (W9 of the
+> [social-account-linking readiness](../../social-account-linking/planning-artifacts/readiness-social-account-linking-2026-11-23.md)).
+> The passages that called the contract provisional are updated in place.
 
 Predecessors: [research](./research-user-settings-2026-10-06.md) (cited "research §N"),
 [brief](./brief-user-settings-2026-10-06.md) ("brief §N") and the authoritative
@@ -2273,8 +2285,8 @@ stays in `aria-describedby`, and `UIPasswordPolicyRules` renders only while the 
 value, held 200 ms after an empty field blurs (§7.2). (4) The profile column gains a
 `SocialNetworks` card after `UserProfileSettings`, so the desktop grid's second column stays free
 for 2FA ("Соціальні мережі", Figma `476:46530`, `386:27239`, `386:27457`; §7.2), which closes G-1
-for the view (§17.3). Since 2026-11-23 (D2b) its tiles link and unlink against the provisional
-contract and the local mock until user-service serves G6 (#520).
+for the view (§17.3). Since 2026-11-23 (D2b) its tiles link and unlink, against user-service
+v2.9.0 since 2026-12-01 (G6 settled, PR #551).
 
 `ProfileSkeleton`, `ProfileLoadError`, `ProfileHeader`, `ProfileForm`, `EmailStatusRow` and
 `ClearButton` are child components drawn inside the board's `UserProfileSettings [component]`
@@ -2318,10 +2330,11 @@ other than through a hook.
   mobile `386:27457`) with four tiles, Google, Facebook, GitHub and Twitter, the items of a
   `<ul role="list">` labelled by the heading. A tile links its provider through a popup and a
   linked tile unlinks it after an inline confirmation, as the social-account-linking architecture
-  specifies, against the provisional contract
-  `src/api/contracts/pending/social-account-linking.graphql`: user-service has no signed-in link,
-  list or unlink yet (G6, user-service #520), so the actions run against the local mock until it
-  does. Until the list of linked providers answers, and after it fails, every tile is
+  specifies, against the user-service v2.9.0 contract (G6 settled 2026-12-01 by PR #551: GraphQL
+  `socialIdentities` and `unlinkSocialIdentityUser`, the REST link start and the
+  `/auth/social-link` relay). Until then the actions ran against the provisional
+  `src/api/contracts/pending/social-account-linking.graphql`, now removed, and the local mock.
+  Until the list of linked providers answers, and after it fails, every tile is
   display-only and carries a visually hidden status from `settings.social.*`, ", linking not
   available yet" / ", підключення поки недоступне" (the separator lives in the catalog). A failed
   list adds a localized message and a "Спробувати ще раз" button under the tiles; while the retry
@@ -3153,12 +3166,15 @@ G1 to G8 (user-service #513 to #522) and #514, linked by Story 4.6.
 | G3  | Own unchanged e-mail rejected by `UniqueEmail`; regression test first  | nothing         |
 | G4  | Profile update without the current password; OAuth users               | nothing         |
 | G5  | Avatar field, upload and storage                                       | nothing         |
-| G6  | Signed-in social link, list and unlink                                 | linking in prod |
+| G6  | Signed-in social link, list and unlink (settled 2026-12-01, v2.9.0)    | nothing         |
 | G7  | GraphQL `updateUser` and `deleteUser` bypass the limiters              | nothing         |
 | G8  | Machine-readable `extensions.code` on domain errors (one issue w/ 2FA) | nothing         |
 
-G6 (user-service #520) blocks only the production enablement of social linking (D2b): the tiles
-link and unlink against a provisional contract and the local mock until #520 agrees it, so no
+G6 is settled (2026-12-01): user-service v2.9.0 (PR #551, which superseded #520) serves the link,
+list and unlink the tiles use (D2b). Until then it blocked only the production enablement of
+linking, and the tiles ran against a provisional contract and the local mock. Production now needs
+only each deployment's `OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link` (W9 of the
+social-account-linking readiness), so no
 implementation work, in this feature or in the social-account-linking bundle, waits on it.
 
 G8 also names the wrong-password exception and the owner refusal, the messages §5.4 matches by
@@ -3305,10 +3321,10 @@ box (§17.2) and the gaps of §17.3.
 - **G-1.** `SocialNetworks [component]` is built Figma-exact (`476:46530`, `386:27239`,
   `386:27457`): four tiles in a `<ul role="list">` labelled by "Соціальні мережі" (2026-10-21,
   product owner; §7.2, PRD FR-7a). Since 2026-11-23 (D2b) the tiles link and unlink through the
-  social-account-linking bundle's own repository, Data provider and hooks, against a provisional
-  contract until user-service serves G6 (#520, Follow-up 5.5); the board draws no popup or
+  social-account-linking bundle's own repository, Data provider and hooks, against user-service
+  v2.9.0 since 2026-12-01 (G6 settled, PR #551; Follow-up 5.5 closed); the board draws no popup or
   callback for it. `UserSocialNetworkEntity [type]` stays unbuilt: the card reads provider names
-  only, and #520's per-provider dates are not shown.
+  only, and the per-provider dates are not shown.
 - **G-2.** The component-level "User profile" card (header menu with "user settings" and
   "Log-out" to the BFF) is app-shell work (D3, Follow-up 5.6); the home link stands in for its
   "user settings" entry and touches no BFF.

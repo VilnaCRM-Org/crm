@@ -3,7 +3,7 @@ status: complete
 workflowType: autonomous-planning
 project_name: crm
 date: 2026-10-06
-revised: 2026-11-27
+revised: 2026-12-01
 feature: user-settings
 issue: https://github.com/VilnaCRM-Org/crm/issues/330
 ---
@@ -137,7 +137,7 @@ the 2026-10-08 Miro layer contract (M2 is rule TB-1).
 | D1   | v1 scope: `/settings` profile card (name, e-mail + resend, password), toasts, 2FA slot                               |
 | D2   | Superseded 2026-10-21 for the social card (D2a): no avatar upload or social networks section; decorative monogram    |
 | D2a  | Superseded 2026-11-23 by D2b: the social networks card renders UI-only with no actions (PRD FR-7a); no linking       |
-| D2b  | 2026-11-23: the social tiles link and unlink (`specs/social-account-linking/`) on a provisional, unagreed contract   |
+| D2b  | 2026-11-23: the social tiles link and unlink (`specs/social-account-linking/`); contract v2.9.0 since 2026-12-01     |
 | D3   | No app-shell navigation; one flag-gated home link to `/settings`, shared with 2FA                                    |
 | D4   | Current user from `users(first: 1)`; its IRI `id` addresses both mutations                                           |
 | D5   | No pending schema extension for the profile card: its operations are in pinned v2.8.0 (D2b adds linking)             |
@@ -209,7 +209,7 @@ the 2026-10-08 Miro layer contract (M2 is rule TB-1).
 | us #517        | Current password checked against the new-password rules | no     |
 | us #518        | Profile changes without the password; social-only users | no     |
 | us #519        | Avatar storage and upload (G5)                          | no     |
-| us #520        | Link, list and unlink social providers (G6, D2b)        | Prod   |
+| us #520        | Link, list, unlink; settled 2026-12-01 by us #551       | no     |
 | us #521        | GraphQL `updateUser` and `deleteUser` skip the limiters | no     |
 | us #522        | Stable `extensions.code` on GraphQL errors (G8, 2FA)    | no     |
 
@@ -606,7 +606,21 @@ the requirement, not the other way round.
 The owner made the "Соціальні мережі" tiles working controls: a tile links its provider through a
 popup and a linked tile unlinks it after an inline confirmation. The plan is its own bundle,
 [`specs/social-account-linking/`](../../social-account-linking/planning-artifacts/prd-social-account-linking-2026-11-23.md),
-and D2b supersedes D2a. user-service has no linking API yet: #520 (G6) is open and shaped
-differently, so the tiles run against a provisional pending contract and the local mock, and #520
-now blocks production linking ("Prod" above). D5 holds for the profile card only. The brief, the
+and D2b supersedes D2a. user-service had no linking API then: #520 (G6) was open and shaped
+differently, so the tiles ran against a provisional pending contract and the local mock, and #520
+blocked production linking until the amendment of 2026-12-01 below. D5 holds for the profile card
+only. The brief, the
 PRD, the architecture and the epics carry the decision in place, written on 2026-11-27.
+
+## Amendment 2026-12-01 (G6 settled by user-service v2.9.0)
+
+user-service v2.9.0 (PR #551, which superseded the #520 proposal) serves signed-in social linking:
+the GraphQL `socialIdentities` list and `unlinkSocialIdentityUser` mutation, and the REST
+`POST /api/social-identities/{provider}/link` start, whose provider callback user-service finishes
+and redirects to crm's public relay route `/auth/social-link`. G6 is settled, D2b's contract is no
+longer provisional (the contract pins are at v2.9.0 and the pending linking schema is gone), and
+Follow-up 5.5 is closed, so us #520 blocks nothing ("no" above). Production enablement still needs
+each user-service deployment to set `OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link` (W9 of the
+[social-account-linking readiness](../../social-account-linking/planning-artifacts/readiness-social-account-linking-2026-11-23.md)).
+The brief, the PRD, the architecture, the epics, the research and the readiness record carry the
+amendment in place.

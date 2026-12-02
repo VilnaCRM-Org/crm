@@ -7,7 +7,10 @@ const addButton = (): HTMLButtonElement => {
 };
 
 describe('TileFocusHandler', () => {
-  afterEach(() => document.body.replaceChildren());
+  afterEach(() => {
+    window.dispatchEvent(new FocusEvent('blur'));
+    document.body.replaceChildren();
+  });
 
   it('hands the focus of a replaced control to its successor, once', () => {
     const handler = new TileFocusHandler();
@@ -196,6 +199,43 @@ describe('TileFocusHandler', () => {
       windowEvent('focus');
 
       expect(document.body).toHaveFocus();
+    });
+
+    it('reclaims nothing once released', () => {
+      const handler = new TileFocusHandler();
+      const successor = handedOver(handler);
+      successor.blur();
+
+      handler.release();
+      windowEvent('focus');
+
+      expect(document.body).toHaveFocus();
+    });
+
+    it('leaves no window listener behind once released', () => {
+      const added = jest.spyOn(window, 'addEventListener');
+      const removed = jest.spyOn(window, 'removeEventListener');
+      const handler = new TileFocusHandler();
+      handedOver(handler);
+
+      handler.release();
+
+      expect(removed.mock.calls).toEqual(added.mock.calls);
+      expect(removed).toHaveBeenCalledTimes(2);
+      added.mockRestore();
+      removed.mockRestore();
+    });
+
+    it('releases nothing when no hand-over is pending', () => {
+      const removed = jest.spyOn(window, 'removeEventListener');
+      const handler = new TileFocusHandler();
+
+      expect(() => handler.release()).not.toThrow();
+      expect(removed.mock.calls).toEqual([
+        ['focus', expect.any(Function)],
+        ['blur', expect.any(Function)],
+      ]);
+      removed.mockRestore();
     });
 
     it.each(['focus', 'blur'] as const)('leaves no window listener behind after a %s', (type) => {

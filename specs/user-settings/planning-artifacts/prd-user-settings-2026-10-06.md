@@ -3,7 +3,7 @@ status: complete
 workflowType: prd
 project_name: crm
 date: 2026-10-06
-revised: 2026-11-27
+revised: 2026-12-01
 iteration: 11
 feature: user-settings
 issue: https://github.com/VilnaCRM-Org/crm/issues/330
@@ -21,7 +21,8 @@ inputDocuments:
 2026-11-16 (FR-12 and FR-13, the shipped per-section reveal and collapse), 2026-11-17 (FR-13's
 focus sentence marked and a collapse criterion added; the flag-removal commit cited as 62ddc565),
 2026-11-23 (owner decision D2b: the social tiles link and unlink) and 2026-11-27 (D2b written into
-§2, §3, §4, FR-7a, §8, §9, §10, §12 and §13 in place, with its provisional contract)
+§2, §3, §4, FR-7a, §8, §9, §10, §12 and §13 in place, with its provisional contract) and
+2026-12-01 (G6 settled by user-service v2.9.0; D2b's contract no longer provisional)
 **Feature:** `user-settings`
 
 > **Owner decisions of 2026-11-02 and 2026-11-03, and Figma correction of 2026-11-04.** They
@@ -63,10 +64,21 @@ focus sentence marked and a collapse criterion added; the flag-removal commit ci
 > tiles link a provider through a popup and unlink it after an inline confirmation; the
 > requirements are the
 > [social-account-linking PRD](../../social-account-linking/planning-artifacts/prd-social-account-linking-2026-11-23.md).
-> user-service has no signed-in link, list or unlink yet (G6, user-service #520, open and shaped
-> differently), so the tiles run against a provisional pending contract and the local mock, and
-> that contract is agreed with #520 before linking reaches production; G6 blocks the production
-> enablement of linking only (§8). §2, §3, §4, FR-7a, §8, §9, §10, §12 and §13 say so in place.
+> On 2026-11-23 user-service had no signed-in link, list or unlink (G6, user-service #520, open and
+> shaped differently), so the tiles ran against a provisional pending contract and the local mock
+> until #520 agreed one; superseded 2026-12-01 by the amendment below. §2, §3, §4, FR-7a, §8, §9,
+> §10, §12 and §13 say so in place.
+>
+> **Amendment 2026-12-01 (G6 settled by user-service v2.9.0).** user-service v2.9.0 (PR #551,
+> which superseded the #520 proposal) serves signed-in social linking: the GraphQL
+> `socialIdentities` list and `unlinkSocialIdentityUser` mutation, and the REST
+> `POST /api/social-identities/{provider}/link` start, whose provider callback user-service
+> finishes and redirects to crm's public relay route `/auth/social-link`. G6 is settled, D2b's
+> contract is no longer provisional (the contract pins are at v2.9.0 and the pending linking schema
+> is gone), and Follow-up 5.5 is closed. Production enablement still needs each user-service
+> deployment to set `OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link` (W9 of the
+> [social-account-linking readiness](../../social-account-linking/planning-artifacts/readiness-social-account-linking-2026-11-23.md)).
+> The passages that called the contract provisional are updated in place.
 
 Predecessors: [research](./research-user-settings-2026-10-06.md), the evidence base cited as
 "research §N", and [brief](./brief-user-settings-2026-10-06.md), the vision, journeys, scope and
@@ -171,10 +183,10 @@ feature before settings uses them (D11).
 ### Non-goals
 
 - Avatar upload, crop and removal (D2, G5).
-- Production linking of social accounts until user-service serves link, list and unlink (G6,
-  user-service #520). The social networks card is a goal (FR-7a), and its tiles link and unlink
-  against a provisional contract and the local mock (D2b), as the social-account-linking PRD
-  specifies; that bundle, not this one, builds the actions.
+- Building the social linking actions in this bundle. The social networks card is a goal
+  (FR-7a), and its tiles link and unlink against user-service v2.9.0 (D2b; G6 settled 2026-12-01,
+  PR #551, which superseded #520), as the social-account-linking PRD specifies; that bundle, not
+  this one, builds the actions.
 - The app-shell sidebar, header and user menu with its "user settings" entry (D3).
 - Delete account, a sessions list, and the 2FA card itself (2FA bundle, #331).
 - Special handling for OAuth-created users (P2, G4); a `me` query or JWT decoding (D4, G2).
@@ -200,7 +212,7 @@ Settled before this stage; the architecture and epics stages treat them as fixed
 | U7, U10      | Repository conventions bind; decisions in the module README     | research §5.7  |
 | D1, D2       | Name, e-mail, resend, password, toasts, slot; no avatar/socials | research §1    |
 | D2a          | Superseded 2026-11-23 by D2b: social card UI-only, no actions   | owner decision |
-| D2b          | 2026-11-23: tiles link, unlink; contract provisional until #520 | owner decision |
+| D2b          | 2026-11-23: tiles link, unlink; contract v2.9.0 from 2026-12-01 | owner decision |
 | D3           | No shell menu; one flag-gated home link shared with 2FA         | research §1    |
 | D4, D5       | `users(first: 1)` and its IRI; no profile schema extension      | research §4.3  |
 | D6, P1       | Current password on every Save; only changed fields are sent    | research §4.4  |
@@ -248,8 +260,8 @@ only stacking and toast placement change.
    "Пароль" over the empty current and new password with eye toggles, the four policy rules
    shown while the new password has focus or a value (FR-10); then "Зберегти зміни" and
    "Очистити". The 2FA column sits to the right when its flag is on, and the "Соціальні мережі"
-   card follows, whose tiles link and unlink a provider against the provisional contract (FR-7a,
-   amended 2026-10-21; D2b, 2026-11-23).
+   card follows, whose tiles link and unlink a provider against the user-service v2.9.0 contract
+   (FR-7a, amended 2026-10-21; D2b, 2026-11-23; contract settled 2026-12-01).
 3. Name, then current password, then Save: the spinner shows, "Збереження…" is announced, the
    toast "Зміни збережено" appears bottom-right, the header shows the new name, both password
    fields empty and the form is pristine.
@@ -464,9 +476,10 @@ Amendment 2026-10-21 (product owner; supersedes the §2 non-goal and D2's "no so
 card"): a second card "Соціальні мережі" renders Figma-exact (desktop `476:46530`, tablet
 `386:27239`, mobile `386:27457`) with four tiles, Google, Facebook, GitHub and Twitter. Until the
 list of linked providers answers, and after it fails, its tiles have no working action; otherwise
-they link and unlink (D2b, 2026-11-23) as the social-account-linking PRD specifies, against a
-provisional contract, because user-service has no signed-in link, list or unlink yet (G6,
-user-service #520; Follow-up 5.5). The tiles are the items of a `<ul role="list">` labelled by
+they link and unlink (D2b, 2026-11-23) as the social-account-linking PRD specifies, against the
+user-service v2.9.0 contract (G6 settled 2026-12-01 by PR #551, which superseded #520; Follow-up
+5.5 closed). Until 2026-12-01 that contract was provisional. The tiles are the items of a
+`<ul role="list">` labelled by
 the card's heading. While they have no working action, each carries a visually hidden status from
 the `settings.social.*` keys, ", linking not available yet" / ", підключення поки недоступне" (the
 separator lives in the catalog). The four brand icons move from `@auth/assets/social-links/` to
@@ -1425,12 +1438,15 @@ Filed against user-service after readiness, never during planning; nothing alrea
 | G3  | Own unchanged e-mail rejected by `UniqueEmail`; regression test      | nothing         |
 | G4  | Profile update without the current password; OAuth users             | nothing         |
 | G5  | Avatar field, upload and storage                                     | nothing         |
-| G6  | Signed-in social link, list and unlink                               | linking in prod |
+| G6  | Signed-in social link, list and unlink (settled 2026-12-01, v2.9.0)  | nothing         |
 | G7  | GraphQL `updateUser` and `deleteUser` bypass the limiters            | nothing         |
 | G8  | Machine-readable `extensions.code` on domain errors, shared with 2FA | nothing         |
 
-G6 (user-service #520) blocks only the production enablement of social linking (D2b): the FR-7a
-tiles link and unlink against a provisional contract and the local mock until #520 agrees it, so
+G6 is settled (2026-12-01): user-service v2.9.0 (PR #551, which superseded #520) serves the link,
+list and unlink the FR-7a tiles use (D2b). Until then it blocked only the production enablement of
+linking, and the tiles ran against a provisional contract and the local mock. Production now needs
+only each deployment's `OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link` (W9 of the
+social-account-linking readiness), so
 no implementation work, in this feature or in the social-account-linking bundle, waits on it.
 
 G8 is one issue for both bundles; whichever session files first, the other comments. G9 and G10
@@ -1444,10 +1460,10 @@ Not dispatched with this feature; no story waits for them.
    CORS admits `Authorization`, `X-Request-Id` and `X-Correlation-Id` (#514, research §4.5) or
    the API is served same-origin.
 2. Bump the contract pin to that release; no schema change is expected for the profile (D5).
-3. Avatar upload once user-service has it (G5). Social networks link, list and unlink reach
-   production once user-service serves them (G6, user-service #520): the FR-7a tiles link and
-   unlink against a provisional contract since 2026-11-23 (D2b), and that contract is agreed with
-   #520, and the pin bumped to the release that declares it, first.
+3. Avatar upload once user-service has it (G5). Social networks link, list and unlink: closed
+   2026-12-01. user-service v2.9.0 (PR #551) serves them, the pin is bumped to it, and the FR-7a
+   tiles (D2b) use that contract; production needs only each deployment's
+   `OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link`.
 4. App-shell navigation with a user-menu entry replacing the home link (D3).
 5. OAuth-created users and password-free profile changes once upstream allows (P1, P2, G4).
 6. Client throttling of "Надіслати повторно" tied to the upstream limiter (P4, #470).
@@ -1474,7 +1490,7 @@ None blocks v1; each default holds until the design owner answers (research §8.
 | Monogram and pencil badge        | decorative (badge amended 2026-10-21), hidden from AT |
 | Optional hint under the password | FR-10 text, visually hidden (amended 2026-10-21)      |
 | Toast timing                     | no timer; close, action or overflow only (FR-20)      |
-| Social networks card             | tiles link and unlink, provisional contract (D2b)     |
+| Social networks card             | tiles link and unlink, v2.9.0 contract (D2b)          |
 
 ## 11. Traceability
 
@@ -1561,9 +1577,10 @@ Follow-ups 5.1 to 5.13 hold the deferred work. Appended last so the section numb
 architecture cite do not move.
 
 - Avatar upload, crop and removal (D2, G5; Follow-up 5.4).
-- Production social networks link, list and unlink (G6, user-service #520; Follow-up 5.5). The
-  card renders since the 2026-10-21 amendment (FR-7a), and its tiles link and unlink against a
-  provisional contract since 2026-11-23 (D2b), built by the social-account-linking bundle.
+- The social networks link, list and unlink actions, built by the social-account-linking bundle,
+  not this one. The card renders since the 2026-10-21 amendment (FR-7a), and its tiles link and
+  unlink since 2026-11-23 (D2b), against user-service v2.9.0 since 2026-12-01 (G6 settled, PR
+  #551; Follow-up 5.5 closed).
 - The app-shell sidebar, header and user menu with its "user settings" entry (D3; Follow-up 5.6);
   the home link of FR-4 is the only entry point.
 - The two-factor authentication sign-in challenge: it is #331's own page (Figma `72:4846`, "Назад",

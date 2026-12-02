@@ -3,7 +3,7 @@ status: complete
 workflowType: epics-and-stories
 project_name: crm
 date: 2026-10-06
-revised: 2026-11-27
+revised: 2026-12-01
 iteration: 11
 feature: user-settings
 issue: https://github.com/VilnaCRM-Org/crm/issues/330
@@ -23,7 +23,8 @@ inputDocuments:
 correction below), 2026-11-05 (FR/NFR reconciliation), 2026-11-16 (Stories 3.4 and 4.4, the
 per-section reveal and collapse), 2026-11-17 (Story 3.5's focus criteria marked; the
 flag-removal commit cited as 62ddc565), 2026-11-23 (owner decision D2b: the social tiles link and
-unlink) and 2026-11-27 (D2b written into FR-7a, UX-DR-5, Story 3.1 and Follow-up 5.5 in place)
+unlink), 2026-11-27 (D2b written into FR-7a, UX-DR-5, Story 3.1 and Follow-up 5.5 in place) and
+2026-12-01 (G6 settled by user-service v2.9.0; Follow-up 5.5 closed)
 **Feature:** `user-settings`
 
 > **Owner decisions of 2026-11-02 and 2026-11-03, and Figma correction of 2026-11-04.** They
@@ -55,10 +56,21 @@ unlink) and 2026-11-27 (D2b written into FR-7a, UX-DR-5, Story 3.1 and Follow-up
 > **Owner decision of 2026-11-23 (D2b, social tiles link and unlink).** The "Соціальні мережі"
 > tiles link a provider through a popup and unlink it after an inline confirmation; the
 > [social-account-linking epics](../../social-account-linking/planning-artifacts/epics-social-account-linking-2026-11-23.md)
-> hold those stories. user-service has no signed-in link, list or unlink yet (G6, user-service
-> #520), so they run against a provisional pending contract and the local mock, and that contract
-> is agreed with #520 before linking reaches production. FR-7a, UX-DR-5, Story 3.1 and Follow-up
-> 5.5 say so in place.
+> hold those stories. On 2026-11-23 user-service had no signed-in link, list or unlink (G6,
+> user-service #520), so they ran against a provisional pending contract and the local mock until
+> #520 agreed one; superseded 2026-12-01 by the amendment below. FR-7a, UX-DR-5, Story 3.1 and
+> Follow-up 5.5 say so in place.
+>
+> **Amendment 2026-12-01 (G6 settled by user-service v2.9.0).** user-service v2.9.0 (PR #551,
+> which superseded the #520 proposal) serves signed-in social linking: the GraphQL
+> `socialIdentities` list and `unlinkSocialIdentityUser` mutation, and the REST
+> `POST /api/social-identities/{provider}/link` start, whose provider callback user-service
+> finishes and redirects to crm's public relay route `/auth/social-link`. G6 is settled, D2b's
+> contract is no longer provisional (the contract pins are at v2.9.0 and the pending linking schema
+> is gone), and Follow-up 5.5 is closed. Production enablement still needs each user-service
+> deployment to set `OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link` (W9 of the
+> [social-account-linking readiness](../../social-account-linking/planning-artifacts/readiness-social-account-linking-2026-11-23.md)).
+> The passages that called the contract provisional are updated in place.
 
 Predecessors: [research](./research-user-settings-2026-10-06.md),
 [brief](./brief-user-settings-2026-10-06.md), [PRD](./prd-user-settings-2026-10-06.md) and
@@ -328,7 +340,7 @@ used by settings alone (R16).
 - FR-7a (added 2026-10-21; actions 2026-11-23, D2b): a "Соціальні мережі" card, Figma-exact,
   four tiles in a labelled list. Until the list of linked providers answers, and after it fails,
   each tile carries a hidden "linking not available yet" status and no action; otherwise the tiles
-  link and unlink against a provisional contract (G6, user-service #520).
+  link and unlink against user-service v2.9.0 (G6 settled 2026-12-01, PR #551).
 - FR-8: one form, two `h2` sections, labelled fields with `autocomplete`, eye toggles, Save and
   Clear; Enter submits. Amended 2026-10-21: the name is a row above "Особисті дані", labelled
   "Ваше ПІБ" (`settings.profile.full_name`), so that `h2` heads only the e-mail.
@@ -1983,13 +1995,15 @@ I want to see, link and unlink my social accounts,
 So that I can sign in with them.
 
 **Dispatch:** Planned and built by the social-account-linking bundle (owner, 2026-11-23, D2b).
-**Status:** The tiles link, list and unlink against a provisional pending contract and the local
-mock; production is blocked upstream (G6, user-service #520).
+**Status:** Closed 2026-12-01. The tiles link, list and unlink against user-service v2.9.0
+(PR #551, which superseded #520), so G6 is settled; until then they ran against a provisional
+pending contract and the local mock. Production needs only each deployment's
+`OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link` (W9 of the social-account-linking readiness).
 
 **Acceptance Criteria:**
 
 - Given the card of PRD FR-7a and Story 3.1, when the follow-up is planned, then link, list and unlink and their results are wired into that card under their own PRD (`specs/social-account-linking/`), not a PRD amendment here; results raise the settings notifications. Amended 2026-10-21 (product owner): the card itself already renders (PRD FR-7a, Story 3.1), so only the actions needed planning.
-- Given user-service releasing signed-in link, list and unlink (#520), when the contract pin moves to that release, then the provisional contract is reconciled with it before linking reaches production.
+- Given user-service releasing signed-in link, list and unlink, when the contract pin moves to that release, then the provisional contract is reconciled with it before linking reaches production. Met 2026-12-01: the pin is at v2.9.0 (PR #551, which superseded #520), and the pending linking schema is replaced by its `socialIdentities`, `unlinkSocialIdentityUser` and REST link start.
 
 ### Follow-up 5.6: Reach settings from app-shell navigation (D3)
 

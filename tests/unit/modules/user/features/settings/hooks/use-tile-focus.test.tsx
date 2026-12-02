@@ -62,6 +62,23 @@ describe('useTileFocus', () => {
     expect(screen.getByRole('button', { name: 'elsewhere' })).toHaveFocus();
   });
 
+  it('stops watching the window once the card unmounts', () => {
+    const added = jest.spyOn(window, 'addEventListener');
+    const removed = jest.spyOn(window, 'removeEventListener');
+    const { rerender, unmount } = render(<Probe linked={false} />);
+    screen.getByRole('button', { name: 'link' }).focus();
+    rerender(<Probe linked />);
+    const watches = added.mock.calls.filter(([type]) => type === 'focus' || type === 'blur');
+    expect(watches).toHaveLength(2);
+    removed.mockClear();
+
+    unmount();
+
+    expect(removed.mock.calls).toEqual(expect.arrayContaining(watches));
+    added.mockRestore();
+    removed.mockRestore();
+  });
+
   it('exposes the live control', () => {
     const { rerender } = render(<Probe linked={false} />);
     rerender(<Probe linked />);

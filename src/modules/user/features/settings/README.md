@@ -406,7 +406,7 @@ A linked social tile has three trial styles (owner, 2026-11-27, L8 and L9 of the
 [social account linking PRD](../../../../../specs/social-account-linking/planning-artifacts/prd-social-account-linking-2026-11-23.md)),
 compared in Storybook. `SocialNetworksCard` takes an optional `linkedTile` renderer and passes it
 through `SocialList` to `SocialTile`, which falls back to the tinted `LinkedTile`. Only the stories
-pass one: `.storybook/social-tile-styles.ts` maps a story's `tileStyle` arg
+and unit tests pass one: `.storybook/social-tile-styles.ts` maps a story's `tileStyle` arg
 (`'tinted' | 'badge' | 'labelled'`) to its renderer, and it, the stories and their unit tests are
 the only importers of `BadgeLinkedTile` and `LabelledLinkedTile`. `SocialNetworks` and the page
 take no renderer, so the page always renders `tinted`, and the lazy settings chunk holds neither

@@ -419,7 +419,8 @@ the browser sees one origin:
 | Everything else | The rsbuild dev server, including HMR  |
 
 That includes the social link start, `POST /api/social-identities/{provider}/link`: this Mockoon
-runs `sign-in.template.json`, which proxies it to user-service and on to the provider. Only the
+runs `sign-in.template.json`, which proxies it to user-service; the popup, not Mockoon, then goes
+to the provider. Only the
 `make start` dev stack's Mockoon loads the `scripts/mockoon-social-oauth.js` overlay that answers
 the start with a mock consent page. Linking here therefore needs user-service configured for crm,
 in its `.env.dev.local`, because Symfony's `.env.dev` overrides `.env.local`:

@@ -178,7 +178,7 @@ test.describe('Social account linking', () => {
     });
   }
 
-  test('ends the session without a notice when the start is refused as unauthorized', async ({
+  test('ends the session and shows the sign-in notice when the start is unauthorized', async ({
     page,
   }) => {
     const calls = await open(page, {

@@ -3,7 +3,7 @@ status: complete
 workflowType: implementation-readiness
 project_name: crm
 date: 2026-10-06
-revised: 2026-11-27
+revised: 2026-12-01
 feature: user-settings
 issue: https://github.com/VilnaCRM-Org/crm/issues/330
 iteration: 6
@@ -30,6 +30,18 @@ PASS verdict above covered the bundle before those amendments; iteration 4 adds 
 **Iteration 5 (2026-11-04).** Records the owner decisions of 2026-11-02 and 2026-11-03 and the
 Figma correction of 2026-11-04, in the block under the heading below. Like iteration 4, it adds no
 new verdict: the iteration-3 PASS covered the bundle before them.
+
+> **Amendment 2026-12-01 (G6 settled by user-service v2.9.0).** user-service v2.9.0 (PR #551,
+> which superseded the #520 proposal) serves signed-in social linking: the GraphQL
+> `socialIdentities` list and `unlinkSocialIdentityUser` mutation, and the REST
+> `POST /api/social-identities/{provider}/link` start, whose provider callback user-service
+> finishes and redirects to crm's public relay route `/auth/social-link`. G6 is settled, D2b's
+> contract is no longer provisional (the contract pins are at v2.9.0 and the pending linking schema
+> is gone), and Follow-up 5.5 is closed. Production enablement still needs each user-service
+> deployment to set `OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link` (W9 of the
+> [social-account-linking readiness](../../social-account-linking/planning-artifacts/readiness-social-account-linking-2026-11-23.md)).
+> Amendment 1 below is updated in place, so no artifact of this bundle contradicts the settled
+> contract and the "no contradiction with an upstream decision" check holds.
 
 # Implementation readiness: user settings, final review
 
@@ -589,8 +601,9 @@ in place, keeping the superseded text visible; one requirement remains for each.
    buttons (`oauth-providers.ts`). Supersedes the PRD §2 non-goal, D2's "no social card", UX-DR-5,
    architecture G-1, Follow-up 5.5's "PRD amendment first" and Story 1.1's "only the eye icons
    move"; new PRD FR-7a. Amended 2026-11-23 (D2b): the tiles link and unlink providers on a
-   provisional contract (`specs/social-account-linking/`); they stay display-only only until the
-   list of linked providers answers, and after it fails, when a retry button sits under them.
+   provisional contract (`specs/social-account-linking/`), which is user-service v2.9.0's since
+   2026-12-01 (amendment at the top); they stay display-only only until the list of linked
+   providers answers, and after it fails, when a retry button sits under them.
 2. **Full-name row** (product owner). The name is a row above the "Особисті дані" `h2`, as in
    Figma `315:11316`, labelled "Ваше ПІБ" / "Your full name" (`settings.profile.full_name`), not
    the reused sign-up label; the `h2` heads only the e-mail, and the skeleton follows the same

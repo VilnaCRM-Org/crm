@@ -5,7 +5,7 @@ bmadCommand: 'create-architecture'
 project_name: 'crm'
 date: '2026-11-23'
 revised: '2026-12-01'
-iteration: 4
+iteration: 5
 revisionPasses:
   - '2026-11-27 review: why the popup is not watched, and the ending rule (PRD FR6)'
   - '2026-11-27 owner: the tileStyle prop, three linked renderers and two trial toolkit seams (PRD L8, L9)'
@@ -18,11 +18,12 @@ inputDocuments:
 
 # Architecture: Social Account Linking in Settings
 
-> **Amendment 2026-11-27 — three linked-tile styles (product owner).** A linked tile renders one of
-> three renderers chosen by a `tileStyle` prop that only Storybook sets (PRD L8, L9); the settings
-> page always renders `tinted`. Two trial seams carry the toolkit components the other two styles
-> mount. §2 lists the new pieces and §3 says why the switch is a prop, not a runtime setting, and
-> why each style is built the way it is.
+> **Amendment 2026-11-27, revised 2026-12-01 — three linked-tile styles (product owner).** A linked
+> tile renders one of three renderers; only Storybook chooses one, by injecting it as the optional
+> `linkedTile` renderer from `.storybook/social-tile-styles.ts` (PRD L8, L9). The settings page
+> passes none and always renders `tinted`, so production code never imports the other two. Two
+> trial seams carry the toolkit components those styles mount. §2 lists the pieces and §3 says why
+> the choice is an injected renderer, not a runtime setting, and why each style is built as it is.
 
 > **Amendment 2026-12-01 — the user-service v2.9.0 contract (product owner, PRD D1–D3).** §1, §2,
 > §3 and §5 now describe the shipped contract. The link starts over REST
@@ -117,8 +118,10 @@ sequenceDiagram
   (FR4); a window abandoned at the provider stays the user's to close.
 - **Channel messages are narrowed by hand**: any same-origin page can post to the channel, and zod
   would reach the auth paint path through the callback page.
-- **The tile style is a prop compared in Storybook, not a runtime setting** (PRD L9, owner
-  2026-11-27): the styles are compared once, side by side at five widths, and the owner picks.
+- **The tile style is a renderer injected only in Storybook, not a runtime setting** (PRD L9,
+  owner 2026-11-27; injection 2026-12-01): `SocialTile` takes an optional `linkedTile` renderer
+  and falls back to the tinted one, and only the stories and their unit tests pass another, so
+  production code never imports the trial styles. The styles are compared once, side by side at five widths, and the owner picks.
   A runtime setting would add a container-start check, a boot guard, a schema entry and a browser
   lane per style, all deleted again after the pick. The cost is the evidence limit in PRD L9:
   `badge` and `labelled` have no real-page browser or visual evidence during the trial.
