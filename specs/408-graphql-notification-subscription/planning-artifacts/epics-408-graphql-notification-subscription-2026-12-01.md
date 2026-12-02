@@ -334,7 +334,8 @@ Epic-level; the story-level map closes this document.
 ## Epic List
 
 1. **Epic 1: The bell receives broadcasts through the GraphQL subscription.** A signed-in user
-   keeps seeing each "maintenance planned" and "new version" broadcast exactly once, with the same
+   keeps seeing each "maintenance planned" and "new version" broadcast once (within the 500-id
+   dedupe window, FR-8), with the same
    text, badge and history row as today, while the browser reads it from the notification-service
    subscription `events` on `/api/graphql` instead of the REST stream. A refused subscription is
    closed for good and reported to operators; a failing service is retried with a bounded,
@@ -372,7 +373,8 @@ builds, Lighthouse and visual baselines run in CI only.
 
 ## Epic 1: The bell receives broadcasts through the GraphQL subscription
 
-A signed-in user keeps seeing each broadcast exactly once while the browser reads it from the
+A signed-in user keeps seeing each broadcast once, within the 500-id dedupe window (FR-8), while
+the browser reads it from the
 GraphQL subscription `events` on `/api/graphql`. Stories 1.1 to 1.4 add or reshape pieces without
 changing what the page does; Story 1.5 switches the transport; Story 1.6 bounds the browser's
 retries. FR-1 to FR-16 and FR-19 are delivered here, together with the unit-level half of FR-17.

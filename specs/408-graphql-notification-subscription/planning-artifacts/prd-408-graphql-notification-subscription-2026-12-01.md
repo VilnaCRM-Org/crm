@@ -143,7 +143,8 @@ git diff --stat origin/main -- src/modules/user/features/notifications/component
 
 - A user with the setting on sees each broadcast once, with the same text, badge and history row as
   today (brief G-3).
-- A user never sees a broadcast twice when a producer retries or the stream resumes.
+- A user does not see a broadcast twice when a producer retries or the stream resumes within the
+  500-id dedupe window (FR-8); a repeat beyond the window is the accepted limit BR-13.
 - A user's page never reopens a stream the browser closed (an answer that drives the source to
   `CLOSED`) faster than the jittered backoff allows. While the service is unreachable at the
   network level, the browser makes at most one reconnect of its own and the page's jittered

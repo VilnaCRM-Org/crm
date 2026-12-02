@@ -208,7 +208,8 @@ tabs open.
   notice in the bell, with its badge and history row.
 - **After the change:** the same notice, the same text in `uk` and `en`, the same badge and the
   same history row. Nothing in his experience changes, which is the goal.
-- **What he needs:** each notice once, even when a producer retries; no gap after a dropped
+- **What he needs:** each notice once, even when a producer retries (within the 500-id dedupe
+  window); no gap after a dropped
   connection once the stream has delivered an event (a stream that drops before its first event
   resumes live only, the known limit in journey 5); and no slowdown while the service is down.
 
