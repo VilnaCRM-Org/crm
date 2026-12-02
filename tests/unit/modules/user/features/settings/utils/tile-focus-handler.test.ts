@@ -146,9 +146,25 @@ describe('TileFocusHandler', () => {
       return second;
     };
 
+    beforeEach(() => jest.useFakeTimers());
+
+    afterEach(() => jest.useRealTimers());
+
     const windowEvent = (type: 'focus' | 'blur'): void => {
       window.dispatchEvent(new FocusEvent(type));
+      jest.runOnlyPendingTimers();
     };
+
+    it('reclaims after the browser has restored its own focus, not during the event', () => {
+      const successor = handedOver();
+
+      window.dispatchEvent(new FocusEvent('focus'));
+      expect(successor).toHaveFocus();
+      successor.blur();
+      jest.runOnlyPendingTimers();
+
+      expect(successor).toHaveFocus();
+    });
 
     it('gives the successor back the focus that fell to the page', () => {
       const successor = handedOver();

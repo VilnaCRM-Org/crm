@@ -38,7 +38,7 @@ export default class TileFocusHandler implements TileFocus {
 
   private readonly watch = (event: Event): void => {
     this.release();
-    if (event.type === 'focus') this.reclaim();
+    if (event.type === 'focus') window.setTimeout(() => this.reclaim(), 0);
   };
 
   private reclaim(): void {
