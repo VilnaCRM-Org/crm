@@ -67,6 +67,7 @@ async function link(page: Page): Promise<void> {
   });
   await linkButton(page, 'Google').click();
   await closed;
+  await page.bringToFront();
 }
 
 test.describe('Social account linking', () => {
