@@ -133,6 +133,77 @@ describe('TileFocusHandler', () => {
     expect(() => handler.hold()).not.toThrow();
   });
 
+  describe('while the browser still ignores the hand-over', () => {
+    beforeEach(() => jest.useFakeTimers());
+
+    afterEach(() => jest.useRealTimers());
+
+    const ignoringFocus = (
+      ignored: number
+    ): { successor: HTMLButtonElement; calls: () => number } => {
+      const successor = addButton();
+      const real = successor.focus.bind(successor);
+      let calls = 0;
+      successor.focus = (): void => {
+        calls += 1;
+        if (calls > ignored) real();
+      };
+      return { successor, calls: () => calls };
+    };
+
+    const handOverTo = (successor: HTMLButtonElement): TileFocusHandler => {
+      const handler = new TileFocusHandler();
+      const first = addButton();
+      const detach = handler.attach(first);
+      first.focus();
+      detach();
+      first.remove();
+      handler.attach(successor);
+      handler.restore();
+      return handler;
+    };
+
+    it('tries again every 50 ms until the successor takes the focus', () => {
+      const { successor, calls } = ignoringFocus(2);
+      handOverTo(successor);
+
+      expect(successor).not.toHaveFocus();
+      jest.advanceTimersByTime(49);
+      expect(calls()).toBe(1);
+      jest.advanceTimersByTime(1);
+      expect(calls()).toBe(2);
+      expect(successor).not.toHaveFocus();
+      jest.advanceTimersByTime(50);
+
+      expect(successor).toHaveFocus();
+      expect(calls()).toBe(3);
+      jest.advanceTimersByTime(1000);
+      expect(calls()).toBe(3);
+    });
+
+    it('gives up after twenty more tries', () => {
+      const { successor, calls } = ignoringFocus(Number.POSITIVE_INFINITY);
+      handOverTo(successor);
+
+      jest.advanceTimersByTime(5000);
+
+      expect(calls()).toBe(21);
+      expect(document.body).toHaveFocus();
+    });
+
+    it('takes no focus the user moved elsewhere in the meantime', () => {
+      const { successor, calls } = ignoringFocus(1);
+      handOverTo(successor);
+      const elsewhere = addButton();
+      elsewhere.focus();
+
+      jest.advanceTimersByTime(1000);
+
+      expect(calls()).toBe(1);
+      expect(elsewhere).toHaveFocus();
+    });
+  });
+
   describe('once the window regains focus', () => {
     const handedOver = (handler = new TileFocusHandler()): HTMLButtonElement => {
       const first = addButton();

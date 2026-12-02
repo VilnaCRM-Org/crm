@@ -1,5 +1,8 @@
 import type { TileFocus, TileControlBox } from '../types/components/social-networks';
 
+const RETRY_MS = 50;
+const RETRY_LIMIT = 20;
+
 export default class TileFocusHandler implements TileFocus {
   public readonly controlRef: TileControlBox = { current: null };
 
@@ -31,7 +34,7 @@ export default class TileFocusHandler implements TileFocus {
   }
 
   private handOver(): void {
-    this.controlRef.current?.focus();
+    this.focusSuccessor(RETRY_LIMIT);
     window.addEventListener('focus', this.watch);
     window.addEventListener('blur', this.watch);
   }
@@ -40,6 +43,17 @@ export default class TileFocusHandler implements TileFocus {
     this.release();
     if (event.type === 'focus') window.setTimeout(() => this.reclaim(), 0);
   };
+
+  private focusSuccessor(left: number): void {
+    this.controlRef.current?.focus();
+    if (left > 0 && this.unfocused()) {
+      window.setTimeout(() => this.retry(left - 1), RETRY_MS);
+    }
+  }
+
+  private retry(left: number): void {
+    if (this.unfocused()) this.focusSuccessor(left);
+  }
 
   private reclaim(): void {
     if (this.unfocused()) this.controlRef.current?.focus();
