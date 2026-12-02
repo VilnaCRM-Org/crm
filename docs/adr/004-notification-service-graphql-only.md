@@ -30,8 +30,9 @@ new dependency.
   fails on any `graphql*` or `@apollo/*` module reachable from the shell slot.
 - The browser's own resume: an `EventSource` stores the `id:` line and sends it as `Last-Event-ID`
   on its own reconnect, so the page does not have to track a position for the common fault.
-- The request is built from constants and a validated cursor, so the service never sees a
-  malformed one from this page.
+- A request the page builds uses constants and validates its `lastEventId` variable, so a page
+  reopen never sends a malformed cursor. The browser's own reconnect does not pass through the
+  page: it repeats the same URL and sends the stored `Last-Event-ID` header separately.
 - The notifications feature may not import the auth feature's Apollo client, and a second client
   would put Apollo into the chunk every protected page loads.
 

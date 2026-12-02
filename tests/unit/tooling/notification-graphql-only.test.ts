@@ -18,11 +18,25 @@ const walk = (path: string): string[] =>
   );
 
 const tracked = (path: string): string[] =>
-  execFileSync('git', ['-c', `safe.directory=${root}`, 'ls-files', '-z', '--', path], {
-    cwd: root,
-    encoding: 'utf8',
-    maxBuffer: 32 * 1024 * 1024,
-  })
+  execFileSync(
+    'git',
+    [
+      '-c',
+      `safe.directory=${root}`,
+      'ls-files',
+      '-z',
+      '--cached',
+      '--others',
+      '--exclude-standard',
+      '--',
+      path,
+    ],
+    {
+      cwd: root,
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
+    }
+  )
     .split('\0')
     .filter((file) => file !== '')
     .filter((file) => lstatSync(join(root, file), { throwIfNoEntry: false }) !== undefined);

@@ -51,4 +51,13 @@ describe('buildBroadcastReplay', () => {
       'A replay needs a safe integer cursor with room above it, got abc'
     );
   });
+
+  it.each(['0x10', '1e3', ' 7', '', '-1'])(
+    'throws for %j, which Number() would coerce but is not a decimal cursor',
+    (cursor) => {
+      expect(() => buildBroadcastReplay(cursor)).toThrow(
+        `A replay needs a safe integer cursor with room above it, got ${cursor}`
+      );
+    }
+  );
 });

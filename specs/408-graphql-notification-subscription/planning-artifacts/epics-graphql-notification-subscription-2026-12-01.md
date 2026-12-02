@@ -969,7 +969,7 @@ NFR-15; AD-2, AD-3; architecture §3.4, §4.6.
 - `tests/integration/n/broadcast-events.integration.test.tsx` (MODIFY): I-4 in its full form.
 
 **Tests:** U-CLI-30, U-CLI-31, U-CLI-33, U-CLI-24 (extended), I-4. Every test Story 1.5 added
-stays unchanged and green.
+stays unchanged and green, except U-CLI-29, whose assertion this story rewrites (see below).
 
 **Code facts (2026-12-01+):** `recover` now calls `source.close()` on a source that is already
 `CLOSED` after a 503, and the fake counts every `close()`. U-CLI-29 therefore asserts that stop

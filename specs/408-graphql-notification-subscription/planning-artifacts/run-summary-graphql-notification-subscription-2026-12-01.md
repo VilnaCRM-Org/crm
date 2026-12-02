@@ -64,8 +64,7 @@ limits).
 ## Bundle
 
 Directory:
-`/home/dima/Desktop/crm-worktrees/408-graphql-subscription/specs/408-graphql-notification-subscription/planning-artifacts`,
-in worktree `/home/dima/Desktop/crm-worktrees/408-graphql-subscription` on branch
+`specs/408-graphql-notification-subscription/planning-artifacts/`, on branch
 `feat/408-graphql-notification-subscription` at `origin/main` `59a3a299`. File names follow the
 repository convention `<type>-graphql-notification-subscription-2026-12-01.md`.
 

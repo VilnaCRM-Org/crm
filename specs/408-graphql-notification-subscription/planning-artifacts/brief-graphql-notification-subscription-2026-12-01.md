@@ -4,6 +4,9 @@ workflowType: product-brief
 stepsCompleted: [1, 2, 3, 4, 5, 6]
 project_name: crm
 date: 2026-12-01
+revision: 2
+revised: 2026-12-01
+iteration: 2
 feature: graphql-notification-subscription
 issue: 408
 issueUrl: https://github.com/VilnaCRM-Org/crm/issues/408
@@ -28,6 +31,10 @@ table (G1-G14), risks (R1-R15) and open choices (C1-C10) bind this brief. The fo
 committed [notification-visibility-variants brief][nvv-brief], which planned the bell this change
 rewires. Decisions this stage took on its own are marked `> Assumption:`; later stages may overturn
 them with a recorded reason.
+
+Revision 2 was written after the PRD and the architecture. It narrows KPI-8 to the first reconnect
+after a cut and points to architecture AD-3 and §3.4 and to PRD FR-12, which own the take-over
+rule. The rest of the brief is unchanged from revision 1.
 
 [research]: ./research-graphql-notification-subscription-2026-12-01.md
 [nvv-brief]: ../../notification-visibility-variants/planning-artifacts/brief-notification-visibility-variants-2026-11-11.md

@@ -69,7 +69,9 @@ export const buildBroadcastReplay = (
   cursor: string,
   envelope: unknown = buildBroadcastEvent()
 ): BroadcastResultJson => {
-  const position = Number(cursor) + faker.number.int({ min: 1, max: SAFE_HEADROOM });
+  const position = /^\d+$/u.test(cursor)
+    ? Number(cursor) + faker.number.int({ min: 1, max: SAFE_HEADROOM })
+    : Number.NaN;
   if (!Number.isSafeInteger(position)) {
     throw new Error(`A replay needs a safe integer cursor with room above it, got ${cursor}`);
   }
@@ -112,11 +114,9 @@ export const buildBroadcastDocumentError = (
   ],
 });
 
-export interface BroadcastStreamBlock {
-  readonly event: 'next' | 'complete';
-  readonly id?: string;
-  readonly data?: unknown;
-}
+export type BroadcastStreamBlock =
+  | { readonly event: 'next'; readonly id?: string; readonly data: unknown }
+  | { readonly event: 'complete'; readonly id?: string; readonly data?: unknown };
 
 const blockText = (block: BroadcastStreamBlock): string => {
   if (block.event === 'complete') return 'event: complete\ndata:\n\n';
