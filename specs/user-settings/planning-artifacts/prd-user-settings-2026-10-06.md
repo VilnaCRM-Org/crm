@@ -4,7 +4,7 @@ workflowType: prd
 project_name: crm
 date: 2026-10-06
 revised: 2026-12-01
-iteration: 11
+iteration: 12
 feature: user-settings
 issue: https://github.com/VilnaCRM-Org/crm/issues/330
 author: 'pm (John), autonomous run'

@@ -8,6 +8,7 @@ const addButton = (): HTMLButtonElement => {
 
 describe('TileFocusHandler', () => {
   afterEach(() => {
+    jest.restoreAllMocks();
     window.dispatchEvent(new FocusEvent('blur'));
     document.body.replaceChildren();
   });
@@ -222,8 +223,6 @@ describe('TileFocusHandler', () => {
 
       expect(removed.mock.calls).toEqual(added.mock.calls);
       expect(removed).toHaveBeenCalledTimes(2);
-      added.mockRestore();
-      removed.mockRestore();
     });
 
     it('releases nothing when no hand-over is pending', () => {
@@ -235,7 +234,6 @@ describe('TileFocusHandler', () => {
         ['focus', expect.any(Function)],
         ['blur', expect.any(Function)],
       ]);
-      removed.mockRestore();
     });
 
     it.each(['focus', 'blur'] as const)('leaves no window listener behind after a %s', (type) => {
@@ -250,8 +248,6 @@ describe('TileFocusHandler', () => {
         ['blur', expect.any(Function)],
       ]);
       expect(removed.mock.calls).toEqual(added.mock.calls);
-      added.mockRestore();
-      removed.mockRestore();
     });
   });
 });

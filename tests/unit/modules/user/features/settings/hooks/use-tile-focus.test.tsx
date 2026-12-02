@@ -21,6 +21,8 @@ function Probe({ linked }: { linked: boolean }): JSX.Element {
 }
 
 describe('useTileFocus', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   it('leaves the focus alone on mount', () => {
     render(<Probe linked={false} />);
 
@@ -75,8 +77,6 @@ describe('useTileFocus', () => {
     unmount();
 
     expect(removed.mock.calls).toEqual(expect.arrayContaining(watches));
-    added.mockRestore();
-    removed.mockRestore();
   });
 
   it('exposes the live control', () => {

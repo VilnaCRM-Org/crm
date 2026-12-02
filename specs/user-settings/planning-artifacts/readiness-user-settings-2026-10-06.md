@@ -31,6 +31,9 @@ PASS verdict above covered the bundle before those amendments; iteration 4 adds 
 Figma correction of 2026-11-04, in the block under the heading below. Like iteration 4, it adds no
 new verdict: the iteration-3 PASS covered the bundle before them.
 
+**Iteration 6 (2026-12-01).** Records that user-service v2.9.0 settled G6, in the amendment below.
+Like iterations 4 and 5, it adds no new verdict: the iteration-3 PASS covered the bundle before it.
+
 > **Amendment 2026-12-01 (G6 settled by user-service v2.9.0).** user-service v2.9.0 (PR #551,
 > which superseded the #520 proposal) serves signed-in social linking: the GraphQL
 > `socialIdentities` list and `unlinkSocialIdentityUser` mutation, and the REST
