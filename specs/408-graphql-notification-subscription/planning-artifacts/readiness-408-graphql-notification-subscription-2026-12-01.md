@@ -16,11 +16,11 @@ issueUrl: https://github.com/VilnaCRM-Org/crm/issues/408
 author: 'pm + sm, autonomous run'
 round: 2
 inputDocuments:
-  - specs/408-graphql-notification-subscription/planning-artifacts/research-graphql-notification-subscription-2026-12-01.md
-  - specs/408-graphql-notification-subscription/planning-artifacts/brief-graphql-notification-subscription-2026-12-01.md
-  - specs/408-graphql-notification-subscription/planning-artifacts/prd-graphql-notification-subscription-2026-12-01.md
-  - specs/408-graphql-notification-subscription/planning-artifacts/architecture-graphql-notification-subscription-2026-12-01.md
-  - specs/408-graphql-notification-subscription/planning-artifacts/epics-graphql-notification-subscription-2026-12-01.md
+  - specs/408-graphql-notification-subscription/planning-artifacts/research-408-graphql-notification-subscription-2026-12-01.md
+  - specs/408-graphql-notification-subscription/planning-artifacts/brief-408-graphql-notification-subscription-2026-12-01.md
+  - specs/408-graphql-notification-subscription/planning-artifacts/prd-408-graphql-notification-subscription-2026-12-01.md
+  - specs/408-graphql-notification-subscription/planning-artifacts/architecture-408-graphql-notification-subscription-2026-12-01.md
+  - specs/408-graphql-notification-subscription/planning-artifacts/epics-408-graphql-notification-subscription-2026-12-01.md
   - https://github.com/VilnaCRM-Org/crm/issues/408
   - https://github.com/VilnaCRM-Org/crm/pull/402
   - notification-service@d436ffba:docs/streaming-protocol.md
@@ -37,11 +37,11 @@ Inputs: the [research][research], the [brief][brief], the [PRD][prd] (revision 4
 [architecture][arch] (revision 3) and the [epics][epics] (revision 2: three epics, twelve
 stories). Decisions this stage took on the owner's behalf are marked `> Assumption:`.
 
-[research]: ./research-graphql-notification-subscription-2026-12-01.md
-[brief]: ./brief-graphql-notification-subscription-2026-12-01.md
-[prd]: ./prd-graphql-notification-subscription-2026-12-01.md
-[arch]: ./architecture-graphql-notification-subscription-2026-12-01.md
-[epics]: ./epics-graphql-notification-subscription-2026-12-01.md
+[research]: ./research-408-graphql-notification-subscription-2026-12-01.md
+[brief]: ./brief-408-graphql-notification-subscription-2026-12-01.md
+[prd]: ./prd-408-graphql-notification-subscription-2026-12-01.md
+[arch]: ./architecture-408-graphql-notification-subscription-2026-12-01.md
+[epics]: ./epics-408-graphql-notification-subscription-2026-12-01.md
 
 **Evidence base.** Worktree `/home/dima/Desktop/crm-worktrees/408-graphql-subscription` at
 `59a3a299` (origin/main, unchanged since round 1), read with `git grep`, `git show`, `sed` and
@@ -78,21 +78,21 @@ on the fake that Story 1.4 rewrites.
 
 ## 1. Document discovery
 
-| Type          | File                                                           | Status        |
-| ------------- | -------------------------------------------------------------- | ------------- |
-| Research      | `research-graphql-notification-subscription-2026-12-01.md`     | whole         |
-| Brief         | `brief-graphql-notification-subscription-2026-12-01.md`        | whole         |
-| PRD           | `prd-graphql-notification-subscription-2026-12-01.md`          | whole, rev. 4 |
-| Architecture  | `architecture-graphql-notification-subscription-2026-12-01.md` | whole, rev. 3 |
-| Epics/stories | `epics-graphql-notification-subscription-2026-12-01.md`        | whole, rev. 2 |
-| UX            | none                                                           | n/a           |
+| Type          | File                                                               | Status        |
+| ------------- | ------------------------------------------------------------------ | ------------- |
+| Research      | `research-408-graphql-notification-subscription-2026-12-01.md`     | whole         |
+| Brief         | `brief-408-graphql-notification-subscription-2026-12-01.md`        | whole         |
+| PRD           | `prd-408-graphql-notification-subscription-2026-12-01.md`          | whole, rev. 4 |
+| Architecture  | `architecture-408-graphql-notification-subscription-2026-12-01.md` | whole, rev. 3 |
+| Epics/stories | `epics-408-graphql-notification-subscription-2026-12-01.md`        | whole, rev. 2 |
+| UX            | none                                                               | n/a           |
 
 No sharded copies and no duplicates exist. The missing UX document is deliberate (PRD §6.3) and
 is assessed in §4.
 
 > Assumption: the BMAD step file names its output `implementation-readiness-report-<date>.md`; the
 > run's convention (`specs/<slug>/planning-artifacts/<type>-<slug>-<date>.md`) wins, so this report
-> overwrites `readiness-graphql-notification-subscription-2026-12-01.md`.
+> overwrites `readiness-408-graphql-notification-subscription-2026-12-01.md`.
 
 ## 2. PRD analysis
 

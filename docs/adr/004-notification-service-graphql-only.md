@@ -154,4 +154,4 @@ The page reads the response body and parses the event stream itself.
 - [notification-service ADR 0021, GraphQL subscriptions over server-sent
   events](https://github.com/VilnaCRM-Org/notification-service/blob/e0dd2f36/docs/adr/0021-graphql-subscriptions-over-server-sent-events.md)
 - [notification-service streaming protocol](https://github.com/VilnaCRM-Org/notification-service/blob/e0dd2f36/docs/streaming-protocol.md)
-- [Planning bundle: architecture](../../specs/408-graphql-notification-subscription/planning-artifacts/architecture-graphql-notification-subscription-2026-12-01.md)
+- [Planning bundle: architecture](../../specs/408-graphql-notification-subscription/planning-artifacts/architecture-408-graphql-notification-subscription-2026-12-01.md)

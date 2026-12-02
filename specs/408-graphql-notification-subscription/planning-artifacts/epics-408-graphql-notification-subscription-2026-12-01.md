@@ -15,11 +15,11 @@ author: 'pm + sm, autonomous run'
 revision: 3
 revised: '2026-12-01'
 inputDocuments:
-  - specs/408-graphql-notification-subscription/planning-artifacts/prd-graphql-notification-subscription-2026-12-01.md
-  - specs/408-graphql-notification-subscription/planning-artifacts/architecture-graphql-notification-subscription-2026-12-01.md
-  - specs/408-graphql-notification-subscription/planning-artifacts/research-graphql-notification-subscription-2026-12-01.md
-  - specs/408-graphql-notification-subscription/planning-artifacts/brief-graphql-notification-subscription-2026-12-01.md
-  - specs/408-graphql-notification-subscription/planning-artifacts/readiness-graphql-notification-subscription-2026-12-01.md
+  - specs/408-graphql-notification-subscription/planning-artifacts/prd-408-graphql-notification-subscription-2026-12-01.md
+  - specs/408-graphql-notification-subscription/planning-artifacts/architecture-408-graphql-notification-subscription-2026-12-01.md
+  - specs/408-graphql-notification-subscription/planning-artifacts/research-408-graphql-notification-subscription-2026-12-01.md
+  - specs/408-graphql-notification-subscription/planning-artifacts/brief-408-graphql-notification-subscription-2026-12-01.md
+  - specs/408-graphql-notification-subscription/planning-artifacts/readiness-408-graphql-notification-subscription-2026-12-01.md
   - https://github.com/VilnaCRM-Org/crm/pull/402
   - specs/notification-visibility-variants/planning-artifacts/epics-notification-visibility-variants-2026-11-11.md
   - src/modules/user/features/notifications/README.md
@@ -55,11 +55,11 @@ Decisions this stage took on the owner's behalf are marked `> Assumption:` and i
 Revision 2 applies the [implementation-readiness][readiness] round 1 findings that name this
 document (IR-1, IR-2, IR-4, IR-5, IR-7, IR-9); the revision log closes the document.
 
-[research]: ./research-graphql-notification-subscription-2026-12-01.md
-[brief]: ./brief-graphql-notification-subscription-2026-12-01.md
-[prd]: ./prd-graphql-notification-subscription-2026-12-01.md
-[arch]: ./architecture-graphql-notification-subscription-2026-12-01.md
-[readiness]: ./readiness-graphql-notification-subscription-2026-12-01.md
+[research]: ./research-408-graphql-notification-subscription-2026-12-01.md
+[brief]: ./brief-408-graphql-notification-subscription-2026-12-01.md
+[prd]: ./prd-408-graphql-notification-subscription-2026-12-01.md
+[arch]: ./architecture-408-graphql-notification-subscription-2026-12-01.md
+[readiness]: ./readiness-408-graphql-notification-subscription-2026-12-01.md
 [nvv-epics]: ../../notification-visibility-variants/planning-artifacts/epics-notification-visibility-variants-2026-11-11.md
 
 **Evidence base.** CRM worktree `/home/dima/Desktop/crm-worktrees/408-graphql-subscription`,

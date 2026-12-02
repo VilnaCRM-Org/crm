@@ -29,9 +29,9 @@ revision: 4
 revised: 2026-12-01
 iteration: 4
 inputDocuments:
-  - specs/408-graphql-notification-subscription/planning-artifacts/research-graphql-notification-subscription-2026-12-01.md
-  - specs/408-graphql-notification-subscription/planning-artifacts/brief-graphql-notification-subscription-2026-12-01.md
-  - specs/408-graphql-notification-subscription/planning-artifacts/readiness-graphql-notification-subscription-2026-12-01.md
+  - specs/408-graphql-notification-subscription/planning-artifacts/research-408-graphql-notification-subscription-2026-12-01.md
+  - specs/408-graphql-notification-subscription/planning-artifacts/brief-408-graphql-notification-subscription-2026-12-01.md
+  - specs/408-graphql-notification-subscription/planning-artifacts/readiness-408-graphql-notification-subscription-2026-12-01.md
   - https://github.com/VilnaCRM-Org/crm/issues/408
   - https://github.com/VilnaCRM-Org/crm/pull/402
   - specs/notification-visibility-variants/planning-artifacts/prd-notification-visibility-variants-2026-11-11.md
@@ -77,8 +77,8 @@ applies the implementation-readiness round 1 findings that implicate this PRD (t
 the sequencing with open PR #402, the browser-matrix reference, the stub's `405` branch and the
 `complete` builder); §15 lists them.
 
-[research]: ./research-graphql-notification-subscription-2026-12-01.md
-[brief]: ./brief-graphql-notification-subscription-2026-12-01.md
+[research]: ./research-408-graphql-notification-subscription-2026-12-01.md
+[brief]: ./brief-408-graphql-notification-subscription-2026-12-01.md
 [nvv-prd]: ../../notification-visibility-variants/planning-artifacts/prd-notification-visibility-variants-2026-11-11.md
 
 **Evidence base.** CRM worktree `/home/dima/Desktop/crm-worktrees/408-graphql-subscription`, branch

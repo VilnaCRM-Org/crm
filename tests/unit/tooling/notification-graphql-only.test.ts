@@ -54,7 +54,7 @@ const everything = listed(SOURCE);
 const featureCode = listed(FEATURE).filter(isScript);
 
 const apiLiterals = (file: string): string[] =>
-  [...textOf(file).matchAll(/(['"`])(\/api\/[^'"`\r\n]*)\1/gu)].map(
+  [...textOf(file).matchAll(/(['"`])([^'"`\r\n]*\/api\/[^'"`\r\n]*)\1/gu)].map(
     ([, , literal]) => `${file}: ${literal}`
   );
 

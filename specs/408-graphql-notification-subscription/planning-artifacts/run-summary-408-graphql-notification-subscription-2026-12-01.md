@@ -7,12 +7,12 @@ feature: graphql-notification-subscription
 issue: 408
 issueUrl: https://github.com/VilnaCRM-Org/crm/issues/408
 inputDocuments:
-  - specs/408-graphql-notification-subscription/planning-artifacts/research-graphql-notification-subscription-2026-12-01.md
-  - specs/408-graphql-notification-subscription/planning-artifacts/brief-graphql-notification-subscription-2026-12-01.md
-  - specs/408-graphql-notification-subscription/planning-artifacts/prd-graphql-notification-subscription-2026-12-01.md
-  - specs/408-graphql-notification-subscription/planning-artifacts/architecture-graphql-notification-subscription-2026-12-01.md
-  - specs/408-graphql-notification-subscription/planning-artifacts/epics-graphql-notification-subscription-2026-12-01.md
-  - specs/408-graphql-notification-subscription/planning-artifacts/readiness-graphql-notification-subscription-2026-12-01.md
+  - specs/408-graphql-notification-subscription/planning-artifacts/research-408-graphql-notification-subscription-2026-12-01.md
+  - specs/408-graphql-notification-subscription/planning-artifacts/brief-408-graphql-notification-subscription-2026-12-01.md
+  - specs/408-graphql-notification-subscription/planning-artifacts/prd-408-graphql-notification-subscription-2026-12-01.md
+  - specs/408-graphql-notification-subscription/planning-artifacts/architecture-408-graphql-notification-subscription-2026-12-01.md
+  - specs/408-graphql-notification-subscription/planning-artifacts/epics-408-graphql-notification-subscription-2026-12-01.md
+  - specs/408-graphql-notification-subscription/planning-artifacts/readiness-408-graphql-notification-subscription-2026-12-01.md
 ---
 
 # Run summary: the broadcast bell over the notification-service GraphQL subscription
@@ -66,7 +66,7 @@ limits).
 Directory:
 `specs/408-graphql-notification-subscription/planning-artifacts/`, on branch
 `feat/408-graphql-notification-subscription` at `origin/main` `59a3a299`. File names follow the
-repository convention `<type>-graphql-notification-subscription-2026-12-01.md`.
+repository convention `<type>-408-graphql-notification-subscription-2026-12-01.md`.
 
 | Artifact     | File                     | Notes                           |
 | ------------ | ------------------------ | ------------------------------- |
@@ -80,12 +80,12 @@ repository convention `<type>-graphql-notification-subscription-2026-12-01.md`.
 
 Each `…` stands for `graphql-notification-subscription-2026-12-01.md`.
 
-[research]: ./research-graphql-notification-subscription-2026-12-01.md
-[brief]: ./brief-graphql-notification-subscription-2026-12-01.md
-[prd]: ./prd-graphql-notification-subscription-2026-12-01.md
-[arch]: ./architecture-graphql-notification-subscription-2026-12-01.md
-[epics]: ./epics-graphql-notification-subscription-2026-12-01.md
-[readiness]: ./readiness-graphql-notification-subscription-2026-12-01.md
+[research]: ./research-408-graphql-notification-subscription-2026-12-01.md
+[brief]: ./brief-408-graphql-notification-subscription-2026-12-01.md
+[prd]: ./prd-408-graphql-notification-subscription-2026-12-01.md
+[arch]: ./architecture-408-graphql-notification-subscription-2026-12-01.md
+[epics]: ./epics-408-graphql-notification-subscription-2026-12-01.md
+[readiness]: ./readiness-408-graphql-notification-subscription-2026-12-01.md
 
 ## Subagent Execution Log
 

@@ -12,7 +12,7 @@ issue: 408
 issueUrl: https://github.com/VilnaCRM-Org/crm/issues/408
 author: 'analyst, autonomous run'
 inputDocuments:
-  - specs/408-graphql-notification-subscription/planning-artifacts/research-graphql-notification-subscription-2026-12-01.md
+  - specs/408-graphql-notification-subscription/planning-artifacts/research-408-graphql-notification-subscription-2026-12-01.md
   - https://github.com/VilnaCRM-Org/crm/issues/408
   - https://github.com/VilnaCRM-Org/notification-service/issues/26
   - specs/notification-visibility-variants/planning-artifacts/brief-notification-visibility-variants-2026-11-11.md
@@ -36,7 +36,7 @@ Revision 2 was written after the PRD and the architecture. It narrows KPI-8 to t
 after a cut and points to architecture AD-3 and §3.4 and to PRD FR-12, which own the take-over
 rule. The rest of the brief is unchanged from revision 1.
 
-[research]: ./research-graphql-notification-subscription-2026-12-01.md
+[research]: ./research-408-graphql-notification-subscription-2026-12-01.md
 [nvv-brief]: ../../notification-visibility-variants/planning-artifacts/brief-notification-visibility-variants-2026-11-11.md
 
 > **Owner decision, 2026-12-01** (issue #408, rewritten the same day). The CRM talks to
@@ -255,7 +255,8 @@ This change adds, removes and restyles nothing that a user sees:
   `notification_center.broadcast.*` keys and still records the kind `success`. There is no new i18n
   key (research §5.6).
 - **No component change.** `notifications-shell-slot.tsx`, the bell, the badge and the history
-  panel are untouched (research §6.1). Only `utils/`, `types/` and `hooks/` change.
+  panel are untouched (research §6.1). Only `utils/`, `types/` and `hooks/` change, plus a
+  type-only change to `src/routes/types/shell-slot.ts` that adds the reporting source.
 - **No baseline or score change.** In the e2e, visual and Lighthouse stacks the setting is empty
   (`docker-compose.test.yml:21`), so no stream opens and no baseline or Lighthouse score can move.
 - **No design or a11y work.** No Figma frame is involved, so the `figma-design-check` gate has
@@ -482,7 +483,7 @@ stage:
 | BR-11 | Deployed service lacks the subscription: bell quiet          | docs precondition        |
 | BR-12 | A gateway path prefix in the setting is dropped              | task 2 (R12)             |
 | BR-13 | 500-id window shorter than a producer retry horizon          | task 3 (R14)             |
-| BR-14 | Cross-origin reconnect with `Last-Event-ID` preflights       | service allows (R15)     |
+| BR-14 | An engine might preflight a `Last-Event-ID` reconnect        | service allows (R15)     |
 
 BR-11 is the only risk the research did not list. An operator who upgrades the CRM while pointing
 the setting at a notification-service build from before ADR 0021 would get a refused or unknown
@@ -490,8 +491,10 @@ route. Under the working position the page would back off quietly, and the bell 
 broadcasts.
 
 > Assumption: BR-11 is mitigated by documentation rather than code. The runtime README and the PR
-> state that the setting must name a notification-service that serves the `events` subscription,
-> and the telemetry assumption in §7 makes the fault findable. The service's first GraphQL-capable
+> state that the setting must name a notification-service that serves the `events` subscription.
+> A service without `/api/graphql` answers with an HTTP failure, not an error result, so the page
+> backs off and reports nothing: this fault is findable only through the docs and the reconnect
+> backoff, not through telemetry. The service's first GraphQL-capable
 > release is not pinned here, because nothing in the CRM reads a service version.
 
 ## 10. Open Questions Forwarded
