@@ -413,14 +413,11 @@ origin, in the GET form, with exactly two query parameters: `query`, holding the
 subscription document, and `variables`, a JSON object. The request carries no other parameter.
 
 ```text
-subscription ($types: [String!]!, $lastEventId: String) {
-  events(types: $types, lastEventId: $lastEventId) {
-    id
-    type
-    data
-  }
-}
+subscription ($types: [String!]!, $lastEventId: String) { events(types: $types, lastEventId: $lastEventId) { id type data } }
 ```
+
+The document is this single line, character for character; `DOCUMENT` in
+`broadcast-subscription-url.ts` holds it.
 
 - Given the setting `https://notify.example`, when the slot mounts, then exactly one `EventSource`
   is constructed and its URL has origin `https://notify.example`, path `/api/graphql`, and
