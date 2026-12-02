@@ -209,7 +209,8 @@ tabs open.
 - **After the change:** the same notice, the same text in `uk` and `en`, the same badge and the
   same history row. Nothing in his experience changes, which is the goal.
 - **What he needs:** each notice once, even when a producer retries; no gap after a dropped
-  connection; and no slowdown while the service is down.
+  connection once the stream has delivered an event (a stream that drops before its first event
+  resumes live only, the known limit in journey 5); and no slowdown while the service is down.
 
 ### Secondary Users
 
@@ -362,7 +363,8 @@ KPI-8 was narrowed by architecture AD-3 to the first reconnect after a cut: a se
 > Assumption: the brief keeps its round-0 position everywhere else and points to AD-3 here rather
 > than restating the take-over rule, because the PRD (FR-12) and the architecture (§3.4) own it.
 
-KPI-2 to KPI-8 are each proven by a named unit or integration test that kills the matching mutants.
+KPI-2 to KPI-4 and KPI-6 to KPI-8 are each proven by a named unit or integration test that kills
+the matching mutants. KPI-5's cursor guarantee holds by construction, not by a test.
 KPI-1 is a repository grep, and an e2e request check adds browser-level evidence (§7).
 
 ## 7. MVP Scope

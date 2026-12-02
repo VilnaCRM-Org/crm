@@ -749,8 +749,9 @@ mocked. Its design and the reasons are in §9.
   document and `JSON.parse(variables)` deep-equals `{ types: ['crm.broadcast'] }`.
 - Given the route handler, when it answers the subscription request, then it fulfills status `200`,
   `content-type: text/event-stream`, `cache-control: no-cache`, and a body that starts with `:\n\n`
-  (SP:424-427). It has no `405` branch: an `EventSource` always sends `Accept: text/event-stream`,
-  which the second bullet asserts, so such a branch could never run (revision 4).
+  (SP:424-427). It has no `405` branch: the HTML standard lets a user agent set `Accept`, and the target
+  engines' `EventSource` sends `Accept: text/event-stream`, which the second bullet asserts, so
+  such a branch could never run there (revision 4).
 - Given the body's subscription result with code `new_version`, when it is delivered, then the bell
   badge reads `2` (the in-memory seed's one unread row plus one) and the bell's accessible
   description is `unreadDescription(2)`.
@@ -1020,8 +1021,8 @@ one canned response per test that ends the stream on purpose.
 - The app's own origin is in `connect-src` as `'self'`, so the CSP needs no change and the spec
   exercises the real enforced policy; same-origin means no CORS precondition applies.
 - `page.route('**/api/graphql?**', …)` can `fulfill` a `200` `text/event-stream` body. The stub
-  needs no `405` branch for a missing `Accept` (the service's GET rule, SP:353): an `EventSource`
-  always sends `Accept: text/event-stream`, and test 1 asserts that header (revision 4).
+  needs no `405` branch for a missing `Accept` (the service's GET rule, SP:353): the target engines'
+  `EventSource` sends `Accept: text/event-stream`, and test 1 asserts that header (revision 4).
   The app's user-service GraphQL is a different origin and path (`/graphql`, port 4000), and the
   existing current-user stub falls back on non-POST requests
   (`tests/e2e/utils/current-user-backend.ts:10`), so no stub swallows the subscription.
