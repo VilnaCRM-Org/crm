@@ -34,8 +34,9 @@ jobs:
           persist-credentials: false
 
       # Issue #174: this was pinned to a `main`-branch commit, so the pinned code never
-      # corresponded to a reviewed release. Repinned to the 1.5.0 release-tag commit; both
-      # revisions declare the same inputs, so the repin is input-compatible.
+      # corresponded to a reviewed release. Repinned to the 1.6.0 release-tag commit (bumped
+      # from 1.5.0); its action.yml was checked and still declares GITHUB_TOKEN and
+      # ignorePaths, so the pin is input-compatible.
       #
       # `GITHUB_TOKEN`, not `githubToken`: the action declares the former, and Actions maps
       # input names verbatim (`INPUT_GITHUBTOKEN` vs `INPUT_GITHUB_TOKEN`), so the old spelling
