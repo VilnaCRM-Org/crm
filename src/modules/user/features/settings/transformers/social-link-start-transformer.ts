@@ -17,7 +17,7 @@ import type {
 } from '../types/social-link/start-result';
 import { SocialLinkProblemSchema } from '../utils/response-schemas';
 
-const RETURN_KINDS = new Map<string, SocialLinkFailureKind>([
+const RETURN_KINDS = new Map<string | null, SocialLinkFailureKind>([
   ['cancelled', 'cancelled'],
   ['link_session_ended', 'expired'],
   ['provider_already_linked', 'provider_linked'],
@@ -55,7 +55,7 @@ export default class SocialLinkStartTransformer {
 
   public toReturned(result: string | null): SocialLinkChangeOutcome {
     if (result === 'linked') return { kind: 'changed' };
-    return this.failed(RETURN_KINDS.get(result ?? '') ?? 'generic');
+    return this.failed(RETURN_KINDS.get(result) ?? 'generic');
   }
 
   public toFailure(caught: unknown, signal: AbortSignal): SocialLinkFailureOutcome {

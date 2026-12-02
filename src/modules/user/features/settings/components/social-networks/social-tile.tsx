@@ -76,17 +76,17 @@ export default function SocialTile({
   onLink,
   onUnlink,
 }: SocialTileProps): JSX.Element {
-  const { controlRef, attach } = useTileFocus(linked);
+  const focus = useTileFocus(linked);
   const act = linked ? onUnlink : onLink;
   const activate = (): void => {
-    controlRef.current?.focus();
-    act({ id: tile.id, label: tile.label, controlRef });
+    focus.hold();
+    act({ id: tile.id, label: tile.label, controlRef: focus.controlRef });
   };
   const Control = linked ? linkedTile : LinkControl;
 
   return (
     <Box component="li" sx={styles.item}>
-      <Control tile={tile} busy={busy} controlRef={attach} onActivate={activate} />
+      <Control tile={tile} busy={busy} controlRef={focus.attach} onActivate={activate} />
     </Box>
   );
 }

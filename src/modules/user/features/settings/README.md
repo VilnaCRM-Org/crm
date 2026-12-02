@@ -360,7 +360,12 @@ Figma section `6242:41691` is the source of truth; the frames are 1440 (`313:102
   A result changes its own provider's tile alone, raises one notification through
   `useNotifications().raise` (the provider name travels as `messageValues`, and the result is
   recorded in the bell history), and leaves the keyboard on the tile; closing it as the last notice
-  row returns the keyboard to the tile's control, unless a profile save was sent since. Until
+  row returns the keyboard to the tile's control, unless a profile save was sent since. The tile
+  remembers that its control was pressed, so when its control is replaced it hands the keyboard to
+  the new one if the old one held it or if it had fallen to the page meanwhile; while the popup
+  takes the window's focus the page can land on `<body>` when the window comes back, so the next
+  window `focus` puts it back on the new control, once, and only from `<body>` (a window `blur`
+  first cancels that). Focus the user moved to another control is never taken. Until
   `socialIdentities` answers, and after it fails, the tiles offer nothing to press; a list
   read refused with a 401 shows nothing, as `session_ended` does on the profile card.
   `SocialLinkProvider` reports a failure that never reached the link through

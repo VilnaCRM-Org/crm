@@ -3,17 +3,45 @@ import type { TileFocus, TileControlBox } from '../types/components/social-netwo
 export default class TileFocusHandler implements TileFocus {
   public readonly controlRef: TileControlBox = { current: null };
 
+  private held = false;
+
   private lost = false;
 
   public readonly attach = (node: HTMLButtonElement | null): (() => void) => {
     this.controlRef.current = node;
     return (): void => {
-      this.lost = document.activeElement === node;
+      this.lost = document.activeElement === node || (this.held && this.unfocused());
     };
   };
 
+  public hold(): void {
+    this.held = true;
+    this.controlRef.current?.focus();
+  }
+
   public restore(): void {
-    if (this.lost) this.controlRef.current?.focus();
+    if (this.lost) this.handOver();
+    this.held = false;
     this.lost = false;
+  }
+
+  private handOver(): void {
+    this.controlRef.current?.focus();
+    window.addEventListener('focus', this.watch);
+    window.addEventListener('blur', this.watch);
+  }
+
+  private readonly watch = (event: Event): void => {
+    window.removeEventListener('focus', this.watch);
+    window.removeEventListener('blur', this.watch);
+    if (event.type === 'focus') this.reclaim();
+  };
+
+  private reclaim(): void {
+    if (this.unfocused()) this.controlRef.current?.focus();
+  }
+
+  private unfocused(): boolean {
+    return document.activeElement === document.body;
   }
 }

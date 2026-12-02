@@ -34,22 +34,12 @@ const failureOf = (kind: string): string => t(`settings.social.failures.${kind}`
 
 const RELAY_FAILURES: readonly (readonly [string, string])[] = [
   ['link_session_ended', 'expired'],
-  ['provider_already_linked', 'provider_linked'],
   ['provider_unavailable', 'unavailable'],
   ['unexpected_result', 'generic'],
 ];
 
 const START_REFUSALS: readonly (readonly [string, SocialLinkStartProblem, string])[] = [
   ['a two-factor account', { status: 403, detail: 'Two-factor code required.' }, 'two_factor'],
-  [
-    'a provider that is already linked',
-    {
-      status: 409,
-      detail: 'This provider is already linked to your account.',
-      error_code: 'provider_already_linked',
-    },
-    'provider_linked',
-  ],
   ['a rate-limited start', { status: 429, detail: 'Too many requests.' }, 'unavailable'],
   ['a rejected two-factor code', { status: 401, detail: 'Invalid two-factor code.' }, 'two_factor'],
 ];
@@ -146,6 +136,35 @@ test.describe('Social account linking', () => {
       await expect(linkButton(page, 'Google')).toBeVisible();
     });
   }
+
+  test('shows a provider_already_linked return as linked', async ({ page }) => {
+    await open(page, { result: 'provider_already_linked' });
+
+    await link(page);
+
+    await expectErrorOutcome(page, failureOf('provider_linked'));
+    await expect(unlinkButton(page, 'Google')).toBeVisible();
+    await expect(linkButton(page, 'Google')).toHaveCount(0);
+  });
+
+  test('refuses to start linking a provider that is already linked and shows it linked', async ({
+    page,
+  }) => {
+    const calls = await open(page, {
+      startProblem: {
+        status: 409,
+        detail: 'This provider is already linked to your account.',
+        error_code: 'provider_already_linked',
+      },
+    });
+
+    await link(page);
+
+    await expectErrorOutcome(page, failureOf('provider_linked'));
+    await expect(unlinkButton(page, 'Google')).toBeVisible();
+    await expect(linkButton(page, 'Google')).toHaveCount(0);
+    expect(countOf(calls, START)).toBe(1);
+  });
 
   for (const [account, startProblem, kind] of START_REFUSALS) {
     test(`refuses to start linking for ${account} and opens no provider`, async ({ page }) => {

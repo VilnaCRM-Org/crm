@@ -1,16 +1,17 @@
 import '@testing-library/jest-dom';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { JSX } from 'react';
 
 import useTileFocus from '@/modules/user/features/settings/hooks/use-tile-focus';
 
 function Probe({ linked }: { linked: boolean }): JSX.Element {
-  const { controlRef, attach } = useTileFocus(linked);
+  const focus = useTileFocus(linked);
+  const { controlRef, attach } = focus;
   const name = linked ? 'unlink' : 'link';
 
   return (
     <>
-      <button key={name} type="button" ref={attach}>
+      <button key={name} type="button" ref={attach} onClick={() => focus.hold()}>
         {name}
       </button>
       <button type="button">elsewhere</button>
@@ -36,6 +37,18 @@ describe('useTileFocus', () => {
     rerender(<Probe linked={!linked} />);
 
     expect(screen.getByRole('button', { name: next })).toHaveFocus();
+  });
+
+  it('gives the new control the focus that fell to the page while the tile settled', () => {
+    const { rerender } = render(<Probe linked={false} />);
+    const link = screen.getByRole('button', { name: 'link' });
+    fireEvent.click(link);
+    expect(link).toHaveFocus();
+    link.blur();
+
+    rerender(<Probe linked />);
+
+    expect(screen.getByRole('button', { name: 'unlink' })).toHaveFocus();
   });
 
   it('never takes the focus from another element, nor later', () => {

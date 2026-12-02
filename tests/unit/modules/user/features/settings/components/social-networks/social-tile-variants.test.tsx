@@ -4,8 +4,9 @@ import type { JSX } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
 import { SocialNetworksCard } from '@/modules/user/features/settings/components/social-networks';
+import Badge from '@/modules/user/features/settings/components/social-networks/social-tile-badge';
+import Pill from '@/modules/user/features/settings/components/social-networks/social-tile-labelled';
 import type { SocialLinks } from '@/modules/user/features/settings/types/social-link/social-links';
-import { LINKED_TILE_RENDERERS } from '@stories/social-tile-styles';
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 import {
   containerStyleRuleFor,
@@ -14,6 +15,8 @@ import {
 } from '@tests/unit/utils/emotion-style-rules';
 
 import buildSocialLinks from './social-links-fixture';
+
+const LINKED_TILE_RENDERERS = { badge: Badge, labelled: Pill };
 
 type SocialTileStyle = keyof typeof LINKED_TILE_RENDERERS;
 

@@ -95,4 +95,5 @@ export interface TileControlBox {
 export interface TileFocus {
   readonly controlRef: TileControlBox;
   readonly attach: (node: HTMLButtonElement | null) => () => void;
+  hold(): void;
 }

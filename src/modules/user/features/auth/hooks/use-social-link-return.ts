@@ -12,11 +12,15 @@ function readRelay(): SocialLinkRelayMessage {
 export default function useSocialLinkReturn(): void {
   const [message] = useState(readRelay);
   const handed = useRef<SocialLinkRelayMessage | null>(null);
-  useLayoutEffect(() => {
-    socialCallbackViewMapper.stripQuery();
-    if (handed.current === message) return;
-    handed.current = message;
-    socialLinkChannelAdapter.post(message);
-    window.close();
-  }, [message]);
+  useLayoutEffect(
+    () => {
+      socialCallbackViewMapper.stripQuery();
+      if (handed.current === message) return;
+      handed.current = message;
+      socialLinkChannelAdapter.post(message);
+      window.close();
+    },
+    // Stryker disable next-line ArrayDeclaration: equivalent, message is useState-held per mount
+    [message]
+  );
 }
