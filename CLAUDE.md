@@ -1029,23 +1029,20 @@ tracking issue the week its fix ships.
 **The deployable image ships no package manager.** The runtime base was `node:alpine`, whose
 bundled npm and its `node_modules` were the bulk of the image findings, and the `dockerfile
 performance` dive gate (`.dive-ci`, `highestWastedBytes: 20MB`) forbids the obvious fix of deleting
-base-layer files in a later layer. The Dockerfile now resolves `serve@14.2.7` in a throwaway
+base-layer files in a later layer. The Dockerfile now resolves `serve@14.2.8` in a throwaway
 `serve-tools` stage (`node:24.11.0-alpine3.21`) and builds `serve-base`
 `FROM mirror.gcr.io/library/alpine:3.24` — pinned `curl`, `libgcc`, `libstdc++`, and
-`libssl3` / `libcrypto3` at the patched OpenSSL (the base image can lag an OpenSSL fix), a
+`libssl3` / `libcrypto3` at the patched OpenSSL and `busybox` / `ssl_client` at the patched
+BusyBox (the base image can lag either fix), a
 `node` user at uid/gid 1000 — copying in only `/usr/local/bin/node` and the resolved
-`/usr/local/lib/node_modules/serve` tree. `serve@14.2.7` pins `compression@1.8.1` exactly, which
-carries CVE-2026-87776, so the `serve-tools` stage sets `dependencies.compression` to `1.8.2` in
-the installed package and re-runs a production-only `npm install`; drop that step once a `serve`
-release ships the fix. `production` and `test-harness` both build on
+`/usr/local/lib/node_modules/serve` tree. `serve@14.2.8` depends on `compression@1.8.2`, which
+fixes CVE-2026-87776, so the stage no longer rewrites that dependency after install.
+`production` and `test-harness` both build on
 `serve-base`, so the harness image is the same runtime plus the seeded bundle. Measured: 280 MB →
 57 MB, zero fixable HIGH/CRITICAL findings, hadolint and dive green. A new runtime binary is
 resolved in `serve-tools` and copied in; npm, corepack and yarn never return to the runtime stage.
-`serve@14.2.7` pins `compression` exactly at 1.8.1 (CVE-2026-87776, fixed in 1.8.2), so the
-same stage rewrites that one dependency of the installed `serve` and reinstalls its production
-tree; drop the repin once a `serve` release depends on a fixed `compression`.
 `NO_UPDATE_CHECK=1` stops `serve` from contacting the npm registry at container start, and the
-`serve` bump (`14.2.0` → `14.2.7`) negotiates Brotli where the client accepts it, so measured
+`serve` bump (`14.2.0` → `14.2.8`) negotiates Brotli where the client accepts it, so measured
 transfer sizes can only shrink against the Lighthouse resource budgets.
 
 **The `dependencies` map is what the blocking scan scores.** `@apollo/server`,

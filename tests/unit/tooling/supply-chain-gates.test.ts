@@ -251,11 +251,7 @@ describe('production runtime image (issue #140)', () => {
     expect(stageOf(dockerfile, 'serve-tools').split('\n')).toContain(
       `RUN npm install -g serve@${serveVersion}`
     );
-    const servePrefix = 'npm --prefix /usr/local/lib/node_modules/serve';
-    expect(stageOf(dockerfile, 'serve-tools')).toContain(
-      `RUN ${servePrefix} pkg set dependencies.compression=1.8.2 && \\\n` +
-        `    ${servePrefix} install --omit=dev --ignore-scripts`
-    );
+    expect(stageOf(dockerfile, 'serve-tools')).not.toContain('pkg set dependencies');
     const runtime = stageOf(dockerfile, 'serve-base');
 
     expect(dockerfile).toMatch(
@@ -282,6 +278,8 @@ describe('production runtime image (issue #140)', () => {
       'libstdc++=${LIBSTDCPP_VERSION}',
       'libcrypto3=${OPENSSL_VERSION}',
       'libssl3=${OPENSSL_VERSION}',
+      'busybox=${BUSYBOX_VERSION}',
+      'ssl_client=${BUSYBOX_VERSION}',
     ]);
     expect(runtime).not.toMatch(/apk upgrade/);
     expect(runtime).toContain('adduser -u 1000 -G node -s /bin/sh -D node');
