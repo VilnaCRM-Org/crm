@@ -355,8 +355,8 @@ The sixth decision closes the brief's docs pass.
 
 > Assumption: **the CLAUDE.md, AGENTS.md, `.env.example` and `docs/feature-flags.md` lines stay as
 > they are** (brief §10, "Docs pass"). Each was read on 2026-12-01 and none names the REST route or
-> a protocol: `CLAUDE.md:2819-2820` says "the origin of notification-service … opens no stream",
-> `CLAUDE.md:3302-3303` and `AGENTS.md:1833-1837` describe `connect-src` origins only,
+> a protocol: `CLAUDE.md:2820-2821` says "the origin of notification-service … opens no stream",
+> `CLAUDE.md:3299-3303` and `AGENTS.md:1833-1837` describe `connect-src` origins only,
 > `.env.example:32-34,68-70` say "notification stream" and "origin", and
 > `docs/feature-flags.md:137` lists setting names. All remain true. FR-24 pins this so the
 > implementation re-checks rather than edits.

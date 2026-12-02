@@ -499,17 +499,19 @@ broadcasts.
 
 ## 10. Open Questions Forwarded
 
-These are open choices the brief does not settle, each for the stage that owns it:
+These were the open choices the brief did not settle. Revision 2 records how the later stages
+settled each one:
 
-- **C1 Transport** (architecture): A, B, C or D. The working position is A.
-- **C2 Class split** (architecture): which builder, reader and client classes, and their names.
-- **C3 Selection set** (architecture): `{ id type data }` as in the issue, or `{ data }`. The
-  issue's form is the default.
-- **C9 ADR** (architecture): ADR 004 "CRM and notification-service over GraphQL only", or a
-  `[no-adr]` line.
-- **C5 and C8** (architecture): confirm or overturn the assumptions in §7.
-- **Docs pass** (PRD): which `CLAUDE.md` and `AGENTS.md` lines describe the route. The research
-  lists them as "check, no change expected", and their line numbers move often.
+- **C1 Transport** (architecture): decided, option A, a native `EventSource` with the GET form
+  (ADR-004).
+- **C2 Class split** (architecture): decided, `BroadcastSubscriptionUrl`, `BroadcastResultParser`,
+  `BroadcastEventParser` behind `BroadcastEventReader`, and `BroadcastEventClient`.
+- **C3 Selection set** (architecture): decided, `{ id type data }` as in the issue.
+- **C9 ADR** (architecture): decided, ADR-004 "Read notification-service through GraphQL only".
+- **C5 and C8** (architecture): confirmed. An error result is reported to telemetry as a
+  `BroadcastRefusalSignal`, and a narrow mocked e2e covers AC2.
+- **Docs pass** (PRD): decided by FR-24. The `CLAUDE.md` and `AGENTS.md` lines stay as they are,
+  and the implementation re-checks them.
 
 ## 11. Decisions Shaping the Product
 
@@ -528,6 +530,5 @@ These are open choices the brief does not settle, each for the stage that owns i
 
 ## 12. Next Step
 
-`create-prd`. This brief's goals become functional requirements, its KPIs become acceptance
-criteria, and its constraints and risks become non-functional requirements. The PRD also settles
-the exact list of doc lines to change.
+Done. The PRD, architecture, epics and readiness stages have run, and the stories are implemented
+in pull request #414. The next step is review of that pull request and the FR/NFR gate.
