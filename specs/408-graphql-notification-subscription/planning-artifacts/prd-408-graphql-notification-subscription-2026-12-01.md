@@ -396,8 +396,9 @@ Terms used below:
 
 - **subscription result:** an `event: next` block with an `id:` line whose data is
   `{"data":{"events":{"id":"<pos>","type":"…","data":{<envelope>}}}}`;
-- **error result:** an `event: next` block with no `id:` line whose data carries a non-empty
-  `errors` array and no `data.events` (§6.4, decision 2);
+- **error result:** an `event: next` block whose data carries a non-empty `errors` array and no
+  `data.events` (§6.4, decision 2); the protocol sends it without an `id:` line, but the
+  definition does not depend on one;
 - **cursor:** the last stream position the page knows, taken from the `id:` line
   (`MessageEvent.lastEventId`) and validated (§6.4, decision 5);
 - **page reopen:** the page constructs a new `EventSource` after the previous one reached
@@ -1255,9 +1256,9 @@ All are marked inline; collected here for review:
 
 ## 12. Open questions for the architecture stage
 
-- **C1 Transport.** Option A (native `EventSource`, GET form) is the working position; every FR is
-  written so it holds for any transport except where §9 relies on the browser's `EventSource`
-  request.
+- **C1 Transport.** Option A (native `EventSource`, GET form) is the working position. FR-12,
+  FR-13, FR-18 and FR-19 depend on its browser reconnect, ready-state and dispatch semantics, and
+  §9 relies on its request, so choosing another transport requires revising those requirements.
 - **C2 Class split and names.** Which collaborators (an address builder, a result parser, a cursor
   validator) carry FR-1 to FR-10 within NFR-3 and NFR-5, and whether `BroadcastEventParser` keeps
   its file name.
