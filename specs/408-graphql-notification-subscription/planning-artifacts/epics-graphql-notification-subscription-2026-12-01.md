@@ -13,6 +13,7 @@ issue: 408
 issueUrl: https://github.com/VilnaCRM-Org/crm/issues/408
 author: 'pm + sm, autonomous run'
 revision: 3
+revised: '2026-12-01'
 inputDocuments:
   - specs/408-graphql-notification-subscription/planning-artifacts/prd-graphql-notification-subscription-2026-12-01.md
   - specs/408-graphql-notification-subscription/planning-artifacts/architecture-graphql-notification-subscription-2026-12-01.md
@@ -1503,8 +1504,8 @@ evidence without changing behaviour. Epic 3 changes documents only.
 | NFRs  | every story (Gates, DoD list) | see the NFR map below                                    |
 
 **NFR map.** NFR-1, NFR-2, NFR-5, NFR-6: every code story (1.1 to 1.6) and the DoD. NFR-3: 1.1,
-1.2, 1.3, 1.5, 1.6 (each with the measured budget of architecture §4.8). NFR-4: 1.4, 1.5, 2.1.
-NFR-7: 1.5. NFR-8, NFR-9: 1.3, 1.4, 1.5, 2.2. NFR-10: 1.3, 1.5 (KPI-12 diff). NFR-11: 1.2, 2.2.
+1.2, 1.3, 1.5, 1.6 (each with the measured budget of architecture §4.8). NFR-4: 1.5. NFR-7: 1.5.
+NFR-8, NFR-9: 1.3, 1.4, 1.5, 2.2. NFR-10: 1.3, 1.5 (KPI-12 diff). NFR-11: 1.2, 2.2.
 NFR-12: 1.5, 2.2, 3.3. NFR-13: 1.1, 1.5. NFR-14: 1.1. NFR-15: 1.5, 1.6. NFR-16: 1.1, 1.6.
 NFR-17: 1.5, 3.3. NFR-18: 1.4, 3.1 to 3.4 and the DoD.
 
@@ -1537,8 +1538,7 @@ NFR-17: 1.5, 3.3. NFR-18: 1.4, 3.1 to 3.4 and the DoD.
 12. **New in revision 2 (IR-5):** T-GQL lists files with `safe.directory`, falls back to a walk
     without `.git`, and refuses an empty or unexpected file set (Story 2.1).
 
-**Next step.** `implementation-readiness`, round 2, over the PRD (revision 4), the architecture
-(revision 3) and these epics (revision 2).
+**Next step.** Run step 0 when PR #402 merges, then implement the stories in order.
 
 ## Revision log
 

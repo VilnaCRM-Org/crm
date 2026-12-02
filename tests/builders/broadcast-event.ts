@@ -69,12 +69,12 @@ export const buildBroadcastReplay = (
   cursor: string,
   envelope: unknown = buildBroadcastEvent()
 ): BroadcastResultJson => {
-  if (!Number.isSafeInteger(Number(cursor))) {
-    throw new Error(`A replay needs a safe integer cursor, got ${cursor}`);
+  const position = Number(cursor) + faker.number.int({ min: 1, max: SAFE_HEADROOM });
+  if (!Number.isSafeInteger(position)) {
+    throw new Error(`A replay needs a safe integer cursor with room above it, got ${cursor}`);
   }
-  const position = String(Number(cursor) + faker.number.int({ min: 1, max: SAFE_HEADROOM }));
 
-  return buildBroadcastResult({ position, envelope });
+  return buildBroadcastResult({ position: String(position), envelope });
 };
 
 export const buildBroadcastValidationError = (

@@ -190,18 +190,22 @@ REST stream, its WebSocket route or a REST inbox route.
   arrive at `data.events.data.data.values`. Blocks under any other event name are ignored.
 - **Dedupe:** by the envelope id, never by `data.events.id`, which is the stream position. The
   service's sizing rule asks a client that keeps ids to reach back over the producers' retry
-  horizon and the distance between the resume cursor and the last processed event. The newest 500
-  ids suffice here: one low-volume type, and the page resumes from the last id it received. Personal
-  types, which need a different sizing, belong to #408 task 3.
+  horizon and the distance between the resume cursor and the last processed event. The page keeps
+  a bounded window of the last 500 envelope ids. That covers the resume distance, because the page
+  resumes from the last id it received. It covers a producer retry only while fewer than 500 other
+  broadcasts arrive in between: with one low-volume type that is the expected case, not a
+  guarantee. An envelope replayed after 500 newer distinct ids is recorded again. Raising the
+  window, and sizing it for personal types, belongs to #408 task 3 (C6).
 - **Resume:** there are two carriers of the position. The browser sends `Last-Event-ID` on its own
   reconnect. A stream the page reopens passes the last `id:` it saw as the `lastEventId` variable,
   and only when that is a decimal unsigned 64-bit integer.
-- **Retry:** after a stream that was open is cut, the browser reconnects once by itself, at its
-  own fixed delay with no random part, and sends `Last-Event-ID`. The page retries everything else:
-  a failed browser reconnect, a first request that cannot connect, and a request the browser closed
-  (a 503, any other answer than 200, or a response that is not an event stream; the browser hides
-  which). The page closes the source and reopens it after a delay that doubles from 1 s up to 30 s
-  and is spread over its upper half, so during an outage the tabs do not return together.
+- **Retry:** after a stream that was open is cut, the browser reconnects once by itself, at a
+  delay the browser chooses and the page does not spread, and sends `Last-Event-ID`. The page
+  retries everything else: a failed browser reconnect, a first request that cannot connect, and a
+  request the browser closed (a 503, any other answer than 200, or a response that is not an event
+  stream; the browser hides which). The page closes the source and reopens it after a delay that
+  doubles from 1 s up to 30 s and is spread over its upper half, so during an outage the tabs do
+  not return together.
 - **Refusal:** an error result (`data` without `events`, and a non-empty `errors`) closes the
   stream and is never sent again; so does `complete`. An error result is reported once as
   `app-shell:notifications-subscription` (a `BroadcastRefusalSignal`) with its code, property path

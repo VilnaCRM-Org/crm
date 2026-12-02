@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker';
 
-import { buildBroadcastStreamBody } from '@tests/builders/broadcast-event';
+import { buildBroadcastReplay, buildBroadcastStreamBody } from '@tests/builders/broadcast-event';
 
 describe('buildBroadcastStreamBody', () => {
   it('opens with a comment and ends with nothing for no blocks', () => {
@@ -34,5 +34,21 @@ describe('buildBroadcastStreamBody', () => {
     ]);
 
     expect(body).toBe(':\n\nevent: next\nid: 1\ndata: "a"\n\nevent: complete\ndata:\n\n');
+  });
+});
+
+describe('buildBroadcastReplay', () => {
+  it('throws for a cursor at the maximum safe integer, which leaves no room above it', () => {
+    const cursor = String(Number.MAX_SAFE_INTEGER);
+
+    expect(() => buildBroadcastReplay(cursor)).toThrow(
+      `A replay needs a safe integer cursor with room above it, got ${cursor}`
+    );
+  });
+
+  it('throws for a cursor that is not a number', () => {
+    expect(() => buildBroadcastReplay('abc')).toThrow(
+      'A replay needs a safe integer cursor with room above it, got abc'
+    );
   });
 });

@@ -18,6 +18,7 @@ export async function stubBroadcastSubscription(
     (route) => {
       const request = route.request();
       log.push({ method: request.method(), url: request.url(), headers: request.headers() });
+      if (request.method() !== 'GET') return route.fallback();
 
       return route.fulfill({
         status: 200,

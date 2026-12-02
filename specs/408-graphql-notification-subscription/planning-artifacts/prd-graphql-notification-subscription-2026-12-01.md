@@ -26,6 +26,8 @@ issue: 408
 issueUrl: https://github.com/VilnaCRM-Org/crm/issues/408
 author: 'pm, autonomous run'
 revision: 4
+revised: 2026-12-01
+iteration: 4
 inputDocuments:
   - specs/408-graphql-notification-subscription/planning-artifacts/research-graphql-notification-subscription-2026-12-01.md
   - specs/408-graphql-notification-subscription/planning-artifacts/brief-graphql-notification-subscription-2026-12-01.md
@@ -771,8 +773,9 @@ mocked. Its design and the reasons are in §9.
   `withCredentials` and `close()` calls, models the last-event-ID buffer per instance (a block
   without an `id:` keeps the previous value; a new instance starts with an empty buffer), and
   drives `readyState` with `open`, `CONNECTING` and `CLOSED` errors. It dispatches a block only
-  while the source is open and throws otherwise, as a browser dispatches nothing before it has
-  announced the connection (revision 3; architecture §7.1).
+  while the source is open. It throws while `CONNECTING`, as a browser dispatches nothing before
+  it has announced the connection, and drops the block once `CLOSED` (revision 3; architecture
+  §7.1).
 - Given a closed `FakeEventSource`, when a test asks it to dispatch a block or an `error`, then no
   listener or handler runs, as in a browser (today's fake keeps dispatching after `close()`; that
   is changed).
@@ -810,8 +813,12 @@ unjittered delay of that one reconnect, and no credentials.
   contains no `/api/events` text (KPI-1's grep covers it).
 - Given the README, when it is read, then it states the service's dedupe sizing rule (reach back
   over the producers' retry horizon and the distance between the resume cursor and the last
-  processed event, SP:188) and why 500 ids suffice here: one low-volume type, and the page resumes
-  with the last id it received. It points to #408 task 3 for personal types.
+  processed event, SP:188), and it describes the page's dedupe as a bounded window, not a
+  guarantee. The page remembers the last 500 envelope ids. They cover the resume distance here:
+  one low-volume type, and the page resumes with the last id it received. No producer retry
+  horizon is bounded, so an envelope replayed after 500 newer distinct ids is recorded again
+  (BR-13, accepted). The README points to #408 task 3 (C6) for raising the limit and for personal
+  types.
 - Given `make lint-md` and `make lint-docs`, when they run, then both pass.
 
 > Assumption: "The port this feature listens to" is not edited; it describes the outcome port and
@@ -827,8 +834,13 @@ path prefix is still dropped. It states the operator preconditions:
 - when the setting names an origin other than the CRM's, the service must list the CRM's origin in
   `CORS_ALLOWED_ORIGINS` (SP:254-256, SP:541); unset, it sends no CORS header and the browser
   cannot read the stream;
-- otherwise, in either case, the bell stays quiet and the page backs off (BR-11), and the browser
-  does not reveal which precondition failed;
+- otherwise the bell stays quiet. A failed request is retried with the page's jittered backoff
+  (FR-13, BR-11): a service without the `/api/graphql` route answers other than 200, and a missing
+  CORS header leaves the stream unreadable. The browser does not reveal which of the two failed.
+  A service that serves the route but whose schema lacks `events` answers with a GraphQL error
+  result (a document error). That is a refusal, not a failure: the page closes the stream, never
+  retries it, and reports it once as `app-shell:notifications-subscription` with the
+  classification `document_error` (FR-9, FR-10);
 - each open tab holds one stream, so the notification origin should be served over HTTP/2 (at most
   six HTTP/1.1 connections per origin are shared by all tabs, SP:668; see notification-service
   `docs/operations.md`, "The edge proxy").
@@ -836,9 +848,9 @@ path prefix is still dropped. It states the operator preconditions:
 Acceptance:
 
 - Given the paragraph, when it is read, then "one server-sent-events stream" names the GraphQL
-  subscription, the two preconditions, their consequence and the HTTP/2
-  advice above are present, and the settings table still reads
-  "none (no stream)" for the default.
+  subscription, the two preconditions, the two consequences (the page's backoff for a failed
+  request, a closed and reported stream for a refusal) and the HTTP/2 advice above are present,
+  and the settings table still reads "none (no stream)" for the default.
 
 #### FR-22 — `SECURITY.md` describes the subscription and the unchanged exception
 

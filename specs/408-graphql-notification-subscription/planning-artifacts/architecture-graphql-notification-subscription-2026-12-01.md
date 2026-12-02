@@ -1681,8 +1681,16 @@ text. Every changed file must pass markdownlint (lines ≤ 100) and Prettier.
   - the named service must serve that subscription (notification-service ADR 0021);
   - a service on another origin must list the CRM's origin in `CORS_ALLOWED_ORIGINS`; unset, it
     sends no CORS header and the browser cannot read the stream;
-  - when either precondition fails the bell stays quiet and the page backs off, and the browser
-    does not reveal which one failed;
+  - when the request fails (no CORS header, an answer other than 200 such as a 503, a response
+    that is not an event stream, or a network fault) the bell stays quiet, the browser does not
+    reveal which one failed, and the page retries with its jittered backoff: each wait is a random
+    point between half of and the full ceiling, and the ceiling doubles from 1 s up to 30 s and
+    resets once a stream opens. After a cut of an open stream the browser first reconnects once by
+    itself, at a delay the user agent chooses;
+  - when the service answers the subscription with a GraphQL error result (a non-empty `errors`
+    and no `data.events`), that is a refusal (§6), not a failure: the page closes the stream,
+    never retries it, and reports it once as `app-shell:notifications-subscription` (a
+    `BroadcastRefusalSignal`);
   - each open tab holds one stream, so the origin should be served over HTTP/2 (at most six
     HTTP/1.1 connections per origin are shared by all tabs);
   - the unchanged sentences stay: no token, no user id, no cross-origin credentials; nothing

@@ -260,8 +260,8 @@ the epics' pull-request obligations, with the owner or blocker named for each; t
 `docker-compose.test.yml` alone (task 4), `withCredentials` and the gateway prefix stay with task
 2, and the 500-id window with task 3. The design follows the protocol's GraphQL rules one by one;
 its three recorded deviations (the browser's one unjittered reconnect, the take-over at the second
-`CONNECTING` error, and a hidden 4xx being retried) are each argued with evidence. The PR body
-list of deviations names only the first two (IR2-4).
+`CONNECTING` error, and a hidden 4xx being retried) are each argued with evidence. The epics'
+pull-request obligations, which dictate the PR body, omit the hidden-4xx deviation (IR2-4).
 
 ## 6. Findings (round 2)
 
@@ -270,7 +270,7 @@ list of deviations names only the first two (IR2-4).
 | IR2-1 | minor    | epics      | `make lint-dup` named on tests; jscpd never scans them |
 | IR2-2 | minor    | epics, prd | FR-19's "no `crm.broadcast` dispatch" has no check     |
 | IR2-3 | minor    | epics      | Story 1.5 omits FR-12; FR-10 map row omits U-HOOK-6    |
-| IR2-4 | minor    | epics, prd | PR body omits the hidden-4xx deviation from rule 4     |
+| IR2-4 | minor    | epics, prd | PR obligations omit the hidden-4xx deviation (rule 4)  |
 | IR2-5 | minor    | epics      | the #402 table omits three files #402 edits            |
 
 ### IR2-1 (minor) — a duplication gate that cannot fire is named on test-only work
@@ -307,7 +307,7 @@ Story 1.5's criteria and architecture §13 both cite for FR-10.
 **Fix.** (a) Add "FR-12 (first half: a cut of an open stream is the browser's)" to Story 1.5's
 Requirements. (b) Add U-HOOK-6 to the FR-10 row.
 
-### IR2-4 (minor) — the PR body lists two of the three protocol deviations
+### IR2-4 (minor) — the epics' pull-request obligations omit the hidden-4xx deviation
 
 **Problem.** Protocol rule 4 (SP:545) says a request that got a 400, 413, 414, 415 or 422 problem
 is not sent again unchanged. An `EventSource` hides the status, so the page retries such an

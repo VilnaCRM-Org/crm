@@ -475,7 +475,7 @@ describe('BroadcastEventClient', () => {
     expect(second.receive).toHaveBeenCalledTimes(1);
   });
 
-  it('reports nothing for a 503 or a cut', () => {
+  it('reports nothing for a source that fails closed or a cut', () => {
     const { refuse, source } = start();
 
     source().fail(FakeEventSource.CLOSED);

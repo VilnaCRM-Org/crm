@@ -75,7 +75,7 @@ repository convention `<type>-graphql-notification-subscription-2026-12-01.md`.
 | Brief        | [brief-…][brief]         |                                 |
 | PRD          | [prd-…][prd]             | revision 4; 24 FR, 18 NFR       |
 | Architecture | [architecture-…][arch]   | revision 3; AD-1 to AD-18       |
-| Epics        | [epics-…][epics]         | revision 2; 3 epics, 12 stories |
+| Epics        | [epics-…][epics]         | revision 3; 3 epics, 12 stories |
 | Readiness    | [readiness-…][readiness] | round 2, PASS                   |
 | Run summary  | this file                |                                 |
 
@@ -129,6 +129,7 @@ All 21 subagents reported success.
 | Readiness    | round 1                    | **FAIL**: 9 findings, 2 blocking (majors)     |
 | Correction   | round 1 fix pass           | brief, PRD rev. 4, arch. rev. 3, epics rev. 2 |
 | Readiness    | round 2                    | **PASS**: 5 findings, 0 blocking (minors)     |
+| Correction   | round 2 minors             | IR2-1 to IR2-5 applied in epics rev. 3        |
 
 The architecture review ran three lenses: protocol correctness, repository gates, and testability
 with mutation.
@@ -212,7 +213,7 @@ Each has a recorded default; none blocks implementation.
   read from their selectors; `make lint-eslint` and `make lint-deps` on the implementation are the
   proof.
 
-**Readiness round 2 minors (apply before or during the stories; no re-run needed):**
+**Readiness round 2 minors (all five applied in epics revision 3; no re-run needed):**
 
 | Id    | Fix                                                                                    |
 | ----- | -------------------------------------------------------------------------------------- |
@@ -243,14 +244,13 @@ The plan has three epics and twelve stories:
 
 ## Recommended next step
 
-1. Apply the readiness round 2 minors IR2-1 to IR2-5 to the epics (revision 3).
-2. Run step 0 once PR #402 merges (or record the owner's hold): rebase, re-measure, re-check
+1. Run step 0 once PR #402 merges (or record the owner's hold): rebase, re-measure, re-check
    anchors.
-3. Implement the stories in order, 1.1 to 1.6, 2.1, 2.2, 3.1 to 3.4, test first, through
+2. Implement the stories in order, 1.1 to 1.6, 2.1, 2.2, 3.1 to 3.4, test first, through
    `/fe-sdlc-implement` with bmalph pointed at this bundle.
-4. Run the local gates one at a time, under the worker limits: `make format`, `make lint`, the
+3. Run the local gates one at a time, under the worker limits: `make format`, `make lint`, the
    related Jest tests with `--maxWorkers=2`, the unit and integration suites in path chunks, then
    the new Playwright spec with one worker. Stryker, builds and visual baselines stay CI-only.
-5. Review (`/fe-sdlc-review`, the a11y lane, the FR/NFR gate against this bundle), then open the
+4. Review (`/fe-sdlc-review`, the a11y lane, the FR/NFR gate against this bundle), then open the
    pull request with "**Refs #408**", the three protocol deviations and the out-of-scope tasks
    listed in its body.

@@ -147,8 +147,9 @@ transport layer under `src/modules/user/features/notifications/`:
 4. **Resume.** Leave a cut stream to the browser's own reconnect, which sends `Last-Event-ID` (the
    header beats any older `lastEventId` variable on the URL, research §0, finding 4). When the
    page itself reopens a closed stream, pass the last `id:` as the `lastEventId` variable.
-5. **Stop.** Close the stream on `complete` and never send that request again. Retry a 503 or a
-   refused stream with the existing jittered backoff, `min(30 s, 1 s · 2^attempt) · [0.5, 1]`.
+5. **Stop.** Close the stream on `complete` and never send that request again. A refusal (an
+   error result) is never retried. Retry a failed request, such as a 503 or a connection that
+   turns `CLOSED`, with the existing jittered backoff, `min(30 s, 1 s · 2^attempt) · [0.5, 1]`.
 6. **Tests.** Rewrite the `FakeEventSource`-based unit, hook, shell-slot and integration tests for
    GraphQL blocks. Add Faker builders for subscription results and error results.
 7. **Docs.** Update every doc that describes the REST route or misdescribes the service.
@@ -230,7 +231,10 @@ tabs open.
 4. **The network blips.** The browser reconnects with `Last-Event-ID`, the service replays after
    it, and a notice that comes twice is recorded once.
 5. **The service restarts or is at capacity (503).** The page waits with a growing, jittered delay,
-   then reopens with the `lastEventId` variable, so no notice is lost and none is duplicated.
+   then reopens with the `lastEventId` variable set to the last position it received, so no notice
+   is lost and none is duplicated. Resume needs a cursor the page has received: a stream that drops
+   before its first event reopens without `lastEventId` and receives live events only, so a
+   broadcast published in that gap is not replayed (research §2.4).
 6. **The subscription is refused** (an error result, then `complete`). The page closes the stream
    and stays quiet. It does not hammer the service, and the user sees nothing new.
 7. **Long term,** tasks 2 and 3 move the same subscription behind the gateway and add personal
@@ -269,7 +273,8 @@ This change adds, removes and restyles nothing that a user sees:
    - close on `complete` and never resend that request;
    - resume a cut through the browser's `Last-Event-ID`, and a page reopen through the
      `lastEventId` variable;
-   - retry a 503 or refused stream with the existing jittered backoff.
+   - retry a 503 or another failed request with the existing jittered backoff, never an error
+     result.
 3. **G-3 Unchanged experience.** The bell shows the same notices, the same text and the same badge
    as today, and nothing at all while the setting is empty.
 4. **G-4 Operator continuity.** There is no new setting, no change to the setting's meaning, and no
@@ -365,9 +370,9 @@ KPI-1 is a repository grep, and an e2e request check adds browser-level evidence
 5. Today's retry split: the browser owns the first CONNECTING reconnect after a cut, and the page
    backoff owns CLOSED and a second consecutive CONNECTING error (C7, narrowed by AD-3; PRD
    FR-12). The formula is unchanged.
-6. Collaborators split so the client stays inside the metric caps (at most 6 closures and 10
-   functions per file). New classes take approved suffixes and arrive through the client's options,
-   built in the hook (C2, R7, R8).
+6. Collaborators split so the client stays inside the metric caps (at most 6 closures, 10
+   functions and 15 in all per file). New classes take approved suffixes and arrive through the
+   client's options, built in the hook (C2, R7, R8).
 7. Rewritten tests and new builders (§5, G-5). Every module constant is loaded in isolation so its
    mutants can be killed (R9).
 8. Doc updates (§5, G-6), including the architecture skill's notification-service line.
@@ -434,7 +439,7 @@ stage:
 - **Coverage and mutation:** 100 % Jest coverage on every dimension; Stryker `break` = 100, where
   every mutant is killed or provably equivalent and annotated with its proof.
 - **Code metrics:** function LLOC ≤ 10, cyclomatic ≤ 10, cognitive ≤ 15, exits ≤ 3, arguments
-  ≤ 3, and at most 10 functions and 6 closures per file.
+  ≤ 3, and at most 10 functions, 6 closures and 15 in all per file.
 - **Code shape:**
   - classes with instance methods, never free functions or `static` members, in non-React `.ts`;
   - every type in a type-only file;

@@ -76,12 +76,16 @@ trips none of the five gates, needs no preflight, and lets the browser carry `La
 - The one browser reconnect after each cut is not jittered. It is bounded: tabs that lose a node
   together return together once, and from the second attempt each tab follows its own delay.
 - A closed request hides its HTTP status, so a 4xx reads as a 503 and is retried. The page builds
-  its URL from constants and a validated cursor, which keeps a pre-stream 4xx from happening.
+  its URL from constants and a validated cursor, which rules out the 4xx a malformed request would
+  get. A 4xx from the deployment, such as a 404 from a gateway without the route or a wrong
+  configured origin, stays hidden and is retried after the same jittered, growing delay.
 - One stream per tab.
-- `BroadcastEventParser.parse` takes an `unknown` envelope. It narrows an unvalidated wire value,
-  which is the job the typed-boundary rule allows an `unknown` parameter for. Keeping a `string`
-  parameter would serialize the envelope the result parser has just parsed and parse it again
-  for every event.
+- `BroadcastEventParser.parse` takes an `unknown` envelope. The typed-boundary rule TB-1 (d)
+  allows an `unknown` parameter only on a method that narrows a caught error, so this one is a
+  justified exception to TB-1 (d), recorded as a review item, not something the rule permits. The
+  method narrows an unvalidated wire value, and nothing is known about the envelope until it has
+  been checked. Keeping a `string` parameter would serialize the envelope the result parser has
+  just parsed and parse it again for every event.
 
 ## Pros and Cons of the Options
 
@@ -140,7 +144,8 @@ The page reads the response body and parses the event stream itself.
 #### Bad (D)
 
 - An event-stream line parser and a self-managed reconnect under a 100 % coverage and mutation bar.
-- No benefit here: the request is built from constants and a validated cursor.
+- Little benefit here: the request is built from constants and a validated cursor, so a 4xx can
+  only come from the deployment, not from the request.
 
 ## Links
 
