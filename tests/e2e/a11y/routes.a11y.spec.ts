@@ -32,6 +32,12 @@ async function expectFooterRendered(page: Page): Promise<void> {
   await expect(page.getByRole('contentinfo')).toBeVisible();
 }
 
+async function keepWindowOpen(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    window.close = (): void => undefined;
+  });
+}
+
 async function expectShellRendered(page: Page): Promise<void> {
   await expectFooterRendered(page);
   await expect(page.getByRole('banner')).toBeVisible();
@@ -100,6 +106,14 @@ const routeScans: readonly RouteScan[] = [
     key: 'socialCallback',
     path: '/auth/callback/unknown',
     ready: 'main h1',
+    rendered: expectFooterRendered,
+  },
+  {
+    key: 'socialLinkReturn',
+    path: ROUTE_PATHS.socialLinkReturn,
+    query: () => '?social_link=linked&provider=google',
+    ready: 'main h1',
+    prepare: keepWindowOpen,
     rendered: expectFooterRendered,
   },
   {

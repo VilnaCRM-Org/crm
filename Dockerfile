@@ -138,7 +138,8 @@ FROM mirror.gcr.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786
 
 ARG CURL_VERSION=8.23.0-r0
 ARG LIBSTDCPP_VERSION=15.2.0-r5
-ARG OPENSSL_VERSION=3.5.9-r0
+ARG OPENSSL_VERSION=3.5.10-r0
+ARG BUSYBOX_VERSION=1.37.0-r32
 
 WORKDIR /app
 
@@ -149,7 +150,9 @@ RUN apk add --no-cache \
     libgcc=${LIBSTDCPP_VERSION} \
     libstdc++=${LIBSTDCPP_VERSION} \
     libcrypto3=${OPENSSL_VERSION} \
-    libssl3=${OPENSSL_VERSION} && \
+    libssl3=${OPENSSL_VERSION} \
+    busybox=${BUSYBOX_VERSION} \
+    ssl_client=${BUSYBOX_VERSION} && \
     addgroup -g 1000 node && \
     adduser -u 1000 -G node -s /bin/sh -D node && \
     mkdir -p /app && chown -R node:node /app

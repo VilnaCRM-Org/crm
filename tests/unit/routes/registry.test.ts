@@ -106,6 +106,7 @@ describe('route registry', () => {
       ROUTE_PATHS.passwordRecovery,
       ROUTE_PATHS.passwordReset,
       ROUTE_PATHS.socialCallback,
+      ROUTE_PATHS.socialLinkReturn,
     ]);
     expect(auth?.routes.every((route) => route.guard === 'public')).toBe(true);
     expect(auth?.routes.map((route) => route.meta?.titleKey)).toEqual([
@@ -115,6 +116,7 @@ describe('route registry', () => {
       'password_recovery.title',
       'password_reset.title',
       'auth.social.callback_title',
+      'auth.social.link_title',
     ]);
   });
 });

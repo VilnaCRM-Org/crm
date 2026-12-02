@@ -4,6 +4,306 @@
  */
 
 export interface paths {
+    "/api/2fa/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm two-factor authentication setup
+         * @description Validates TOTP code, enables 2FA, generates recovery codes, and revokes other sessions.
+         */
+        post: operations["confirm_2fa_http"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/2fa/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Disable two-factor authentication
+         * @description Verifies TOTP or recovery code, disables 2FA, clears secret, and deletes all recovery codes.
+         */
+        post: operations["disable_2fa_http"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/2fa/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Regenerate recovery codes
+         * @description Invalidates all existing recovery codes and generates 8 new ones. Requires recent authentication (sudo mode).
+         */
+        post: operations["regenerate_recovery_codes_http"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/2fa/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set up two-factor authentication
+         * @description Generates a TOTP secret and provisioning URI for the authenticated user.
+         */
+        post: operations["setup_2fa_http"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/passkeys/register/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete authenticated passkey registration
+         * @description Verifies WebAuthn attestation and stores the passkey for the authenticated user.
+         */
+        post: operations["passkey_register_complete_http"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/passkeys/register/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start authenticated passkey registration
+         * @description Creates WebAuthn public key creation options for the authenticated user.
+         */
+        post: operations["passkey_register_options_http"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/passkeys/signin/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete passkey sign in
+         * @description Verifies WebAuthn assertion, updates the stored credential counter, and issues tokens.
+         */
+        post: operations["passkey_signin_complete_http"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/passkeys/signin/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start passkey sign in
+         * @description Creates WebAuthn public key request options for username-first passkey sign in.
+         */
+        post: operations["passkey_signin_options_http"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/passkeys/signup/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete passkey sign-up
+         * @description Verifies WebAuthn attestation, creates the account, stores the passkey, and issues tokens.
+         */
+        post: operations["passkey_signup_complete_http"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/passkeys/signup/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start passkey sign-up
+         * @description Creates WebAuthn public key creation options for a new passkey-backed account.
+         */
+        post: operations["passkey_signup_options_http"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/signin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with email and password
+         * @description Authenticates user credentials and returns access/refresh tokens or a pending 2FA session.
+         */
+        post: operations["signin_http"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/signin/2fa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete two-factor sign in
+         * @description Validates pending 2FA session and TOTP code, then issues access and refresh tokens.
+         */
+        post: operations["signin_2fa_http"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/signout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign out (logout) from current session
+         * @description Revokes the current session and all associated refresh tokens, clears the session cookie.
+         */
+        post: operations["signout_http"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/signout/all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign out from all sessions (all devices)
+         * @description Revokes all sessions and refresh tokens for the authenticated user, clears the session cookie.
+         */
+        post: operations["signout_all_http"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh access token
+         * @description Exchanges a valid refresh token for new access and refresh tokens (token rotation).
+         */
+        post: operations["refresh_token_http"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -24,6 +324,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/social/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start social OAuth flow
+         * @description Creates an OAuth state record, sets the flow-binding cookie, and redirects the client to the selected provider.
+         */
+        get: operations["oauth_social_initiate_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/social/{provider}/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Handle social OAuth callback
+         * @description Consumes the OAuth state, exchanges the provider code, requires the flow-binding cookie from the initiate redirect, and returns either tokens or a pending 2FA session. A link flow started by a signed-in user redirects to the frontend with a result code instead and issues no tokens.
+         */
+        get: operations["oauth_social_callback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/oauth/authorize": {
         parameters: {
             query?: never;
@@ -31,119 +371,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: {
-            parameters: {
-                query: {
-                    /**
-                     * @description Response type
-                     * @example code
-                     */
-                    response_type: string;
-                    /**
-                     * @description Client ID
-                     * @example dc0bc6323f16fecd4224a3860ca894c5
-                     */
-                    client_id: string;
-                    /**
-                     * @description Redirect uri
-                     * @example https://example.com/oauth/callback
-                     */
-                    redirect_uri: string;
-                    /**
-                     * @description Scope
-                     * @example profile email
-                     */
-                    scope?: string;
-                    /**
-                     * @description State
-                     * @example af0ifjsldkj
-                     */
-                    state?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Redirect to the provided redirect URI with authorization code. */
-                302: {
-                    headers: {
-                        /** @description The URI to redirect to for user authorization */
-                        Location?: string;
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /** @example  */
-                        "application/json": unknown;
-                    };
-                };
-                /** @description Unsupported grant type */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example {
-                         *       "error": "unsupported_grant_type",
-                         *       "error_description": "The authorization grant type is not supported by the authorization server.",
-                         *       "hint": "Check that all required parameters have been provided",
-                         *       "message": "The authorization grant type is not supported by the authorization server."
-                         *     }
-                         */
-                        "application/json": {
-                            error: string;
-                            error_description: string;
-                            hint: string;
-                            message: string;
-                        };
-                    };
-                };
-                /** @description Invalid client credentials */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example {
-                         *       "error": "invalid_client",
-                         *       "error_description": "Client authentication failed",
-                         *       "message": "Client authentication failed"
-                         *     }
-                         */
-                        "application/json": {
-                            error: string;
-                            error_description: string;
-                            message: string;
-                        };
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example {
-                         *       "type": "/errors/500",
-                         *       "title": "An error occurred",
-                         *       "detail": "Something went wrong",
-                         *       "status": 500
-                         *     }
-                         */
-                        "application/json": {
-                            type: string;
-                            title: string;
-                            detail: string;
-                            status: number;
-                        };
-                    };
-                };
-            };
-        };
+        /**
+         * Start OAuth authorization flow
+         * @description Redirects the resource owner to grant access and returns an authorization code.
+         */
+        get: operations["oauth_authorize_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -161,124 +393,51 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    /**
-                     * @example {
-                     *       "grant_type": "authorization_code",
-                     *       "client_id": "dc0bc6323f16fecd4224a3860ca894c5",
-                     *       "client_secret": "8897b24436ac63e457fbd7d0bd5b678686c0cb214ef92fa9e8464fc7",
-                     *       "redirect_uri": "https://example.com/oauth/callback",
-                     *       "code": "e7f8c62113a47f7a5a9dca1f",
-                     *       "refresh_token": "f7a5a9dca1fe7f8c62113a47"
-                     *     }
-                     */
-                    "application/json": {
-                        grant_type: string;
-                        client_id: string;
-                        client_secret: string;
-                        redirect_uri: string;
-                        code: string;
-                        refresh_token: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Unsupported grant type */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example {
-                         *       "token_type": "Bearer",
-                         *       "expires_in": 3600,
-                         *       "access_token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdW",
-                         *       "refresh_token": "df9b4ae7ce2e1e8f2a3c1b4d"
-                         *     }
-                         */
-                        "application/json": {
-                            token_type: string;
-                            expires_in: number;
-                            access_token: string;
-                            refresh_token: string;
-                        };
-                    };
-                };
-                /** @description Unsupported grant type */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example {
-                         *       "error": "unsupported_grant_type",
-                         *       "error_description": "The authorization grant type is not supported by the authorization server.",
-                         *       "hint": "Check that all required parameters have been provided",
-                         *       "message": "The authorization grant type is not supported by the authorization server."
-                         *     }
-                         */
-                        "application/json": {
-                            error: string;
-                            error_description: string;
-                            hint: string;
-                            message: string;
-                        };
-                    };
-                };
-                /** @description Invalid client credentials */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example {
-                         *       "error": "invalid_client",
-                         *       "error_description": "Client authentication failed",
-                         *       "message": "Client authentication failed"
-                         *     }
-                         */
-                        "application/json": {
-                            error: string;
-                            error_description: string;
-                            message: string;
-                        };
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example {
-                         *       "type": "/errors/500",
-                         *       "title": "An error occurred",
-                         *       "detail": "Something went wrong",
-                         *       "status": 500
-                         *     }
-                         */
-                        "application/json": {
-                            type: string;
-                            title: string;
-                            detail: string;
-                            status: number;
-                        };
-                    };
-                };
-            };
+        /**
+         * Exchange authorization data for tokens
+         * @description Exchanges an authorization code, password credentials, or refresh token for OAuth access and refresh tokens.
+         */
+        post: operations["oauth_token_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/social-identities/{provider}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
+        get?: never;
+        put?: never;
+        /**
+         * Start linking a social provider
+         * @description Requires a signed-in user with a recent sign-in and, when two-factor is enabled, a valid `twoFactorCode` (a wrong code answers 401, `Invalid two-factor code.`). Call it with credentials included, so the browser keeps the flow-binding cookie. Records the user in the OAuth state, sets the flow-binding cookie and returns the provider authorization URL. The callback of this flow links the provider account to that user, issues no tokens and redirects to the frontend with a result code.
+         */
+        post: operations["social_link_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/avatars/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Serves a profile photo
+         * @description Serves the re-encoded image stored under a server-generated key.
+         */
+        get: operations["avatar_serve_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -381,6 +540,30 @@ export interface paths {
         patch: operations["api_users_id_patch"];
         trace?: never;
     };
+    "/api/users/{id}/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Uploads or replaces the profile photo
+         * @description Owner-only. Send a multipart/form-data request with one file part named "avatar". The type is detected from the file bytes (JPEG, PNG or WebP only), the size and the pixel dimensions are limited, and the image is re-encoded to a 512x512 WebP without any metadata (EXIF/GPS included). A previous photo is deleted.
+         */
+        post: operations["upload_avatar_http"];
+        /**
+         * Removes the profile photo
+         * @description Owner-only. Sets avatarUrl to null and deletes the stored object.
+         */
+        delete: operations["remove_avatar_http"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/{id}/resend-confirmation-email": {
         parameters: {
             query?: never;
@@ -401,10 +584,323 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request a password reset
+         * @description Initiates a password reset process by sending a reset token to the provided email address.
+         */
+        post: operations["request_password_reset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reset-password/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm a password reset
+         * @description Completes the password reset process by validating the reset token and setting a new password.
+         */
+        post: operations["confirm_password_reset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: never;
+    schemas: {
+        /** @description Unprocessable entity */
+        ConstraintViolation: {
+            /** @default 422 */
+            status: number;
+            violations?: {
+                /** @description The property path of the violation */
+                propertyPath: string;
+                /** @description The message associated with the violation */
+                message: string;
+                /** @description The code of the violation */
+                code?: string;
+                /** @description An extra hint to understand the violation */
+                hint?: string;
+                /** @description The serialized payload of the violation */
+                payload?: {
+                    [key: string]: unknown;
+                };
+            }[];
+            readonly detail?: string;
+            readonly type?: string;
+            readonly title?: string | null;
+            readonly instance?: string | null;
+        };
+        "EmptyResponse.CompleteTwoFactorDto": {
+            pendingSessionId: string;
+            twoFactorCode: string;
+        };
+        "EmptyResponse.ConfirmPasswordResetDto": {
+            token: string;
+            newPassword: string;
+        };
+        "EmptyResponse.ConfirmTwoFactorDto": {
+            twoFactorCode: string;
+        };
+        "EmptyResponse.DisableTwoFactorDto": {
+            twoFactorCode: string;
+        };
+        "EmptyResponse.PasskeyRegistrationCompleteDto": {
+            challengeId: string;
+            credential: {
+                id: string;
+                rawId: string;
+                /** @enum {string} */
+                type: "public-key";
+                /** @enum {string|null} */
+                authenticatorAttachment?: "platform" | "cross-platform" | null;
+                clientExtensionResults?: {
+                    [key: string]: unknown;
+                };
+                response: {
+                    attestationObject: string;
+                    authenticatorData: string;
+                    clientDataJSON: string;
+                    publicKey?: string;
+                    publicKeyAlgorithm: number;
+                    transports: ("ble" | "cable" | "hybrid" | "internal" | "nfc" | "smart-card" | "usb")[];
+                };
+            };
+            label?: string;
+        };
+        "EmptyResponse.PasskeyRegistrationOptionsDto": Record<string, never>;
+        "EmptyResponse.PasskeySignInCompleteDto": {
+            challengeId: string;
+            credential: {
+                id: string;
+                rawId: string;
+                /** @enum {string} */
+                type: "public-key";
+                /** @enum {string|null} */
+                authenticatorAttachment?: "platform" | "cross-platform" | null;
+                clientExtensionResults?: {
+                    [key: string]: unknown;
+                };
+                response: {
+                    authenticatorData: string;
+                    clientDataJSON: string;
+                    signature: string;
+                    userHandle?: string | null;
+                };
+            };
+        };
+        "EmptyResponse.PasskeySignInOptionsDto": {
+            /** @default false */
+            rememberMe: boolean;
+            /** Format: email */
+            email: string;
+        };
+        "EmptyResponse.PasskeySignUpCompleteDto": {
+            /** @default false */
+            rememberMe: boolean;
+            challengeId: string;
+            credential: {
+                id: string;
+                rawId: string;
+                /** @enum {string} */
+                type: "public-key";
+                /** @enum {string|null} */
+                authenticatorAttachment?: "platform" | "cross-platform" | null;
+                clientExtensionResults?: {
+                    [key: string]: unknown;
+                };
+                response: {
+                    attestationObject: string;
+                    authenticatorData: string;
+                    clientDataJSON: string;
+                    publicKey?: string;
+                    publicKeyAlgorithm: number;
+                    transports: ("ble" | "cable" | "hybrid" | "internal" | "nfc" | "smart-card" | "usb")[];
+                };
+            };
+            label?: string;
+        };
+        "EmptyResponse.PasskeySignUpOptionsDto": {
+            /** Format: email */
+            email: string;
+            initials: string;
+            displayName?: string;
+        };
+        "EmptyResponse.RefreshTokenDto": {
+            refreshToken: string;
+        };
+        "EmptyResponse.RegenerateRecoveryCodesDto": Record<string, never>;
+        "EmptyResponse.RequestPasswordResetDto": {
+            /** Format: email */
+            email: string;
+        };
+        "EmptyResponse.SetupTwoFactorDto": Record<string, never>;
+        "EmptyResponse.SignInDto": {
+            /** @default false */
+            rememberMe: boolean;
+            /** Format: email */
+            email: string;
+            password: string;
+        };
+        "EmptyResponse.SignOutAllDto": Record<string, never>;
+        "EmptyResponse.SignOutDto": Record<string, never>;
+        /** @description A representation of common errors. */
+        Error: {
+            /** @description A short, human-readable summary of the problem. */
+            readonly title?: string | null;
+            /** @description A human-readable explanation specific to this occurrence of the problem. */
+            readonly detail?: string | null;
+            /**
+             * @default 400
+             * @example 404
+             */
+            status: number | null;
+            /** @description A URI reference that identifies the specific occurrence of the problem. It may or may not yield further information if dereferenced. */
+            readonly instance?: string | null;
+            /** @description A URI reference that identifies the problem type */
+            readonly type?: string;
+        };
+        HealthCheck: Record<string, never>;
+        "HealthCheck.graphql": Record<string, never>;
+        "HealthCheck.jsonld": components["schemas"]["HydraItemBaseSchema"] & Record<string, never>;
+        HydraCollectionBaseSchema: components["schemas"]["HydraCollectionBaseSchemaNoPagination"] & {
+            /**
+             * @example {
+             *       "@id": "string",
+             *       "@type": "string",
+             *       "first": "string",
+             *       "last": "string",
+             *       "previous": "string",
+             *       "next": "string"
+             *     }
+             */
+            view?: {
+                /** Format: iri-reference */
+                "@id"?: string;
+                "@type"?: string;
+                /** Format: iri-reference */
+                first?: string | null;
+                /** Format: iri-reference */
+                last?: string | null;
+                /** Format: iri-reference */
+                previous?: string | null;
+                /** Format: iri-reference */
+                next?: string | null;
+            };
+        };
+        HydraCollectionBaseSchemaNoPagination: {
+            totalItems?: number;
+            search?: {
+                "@type"?: string;
+                template?: string;
+                variableRepresentation?: string;
+                mapping?: {
+                    "@type"?: string;
+                    variable?: string;
+                    property?: string | null;
+                    required?: boolean;
+                }[];
+            };
+        };
+        HydraItemBaseSchema: {
+            "@context"?: string | ({
+                "@vocab": string;
+                /** @enum {string} */
+                hydra: "http://www.w3.org/ns/hydra/core#";
+            } & {
+                [key: string]: unknown;
+            });
+            "@id": string;
+            "@type": string;
+        };
+        "User-output": {
+            confirmed?: boolean;
+            twoFactorEnabled?: boolean;
+            /** @description Whether the account has a password set (false for social sign-in only accounts). */
+            hasPassword?: boolean | null;
+            pendingEmail?: string | null;
+            avatarUrl?: string | null;
+            email?: string;
+            initials?: string;
+            id?: components["schemas"]["UuidInterface-output"];
+        };
+        "User.ConfirmUserDto.jsonMergePatch": {
+            token?: string;
+        };
+        "User.RetryDto": Record<string, never>;
+        "User.UserPatchDto.jsonMergePatch": {
+            /** Format: email */
+            email?: string | null;
+            initials?: string | null;
+            oldPassword?: string | null;
+            newPassword?: string | null;
+            twoFactorCode?: string | null;
+        };
+        "User.UserPutDto": {
+            /** Format: email */
+            email: string | null;
+            initials: string | null;
+            oldPassword: string | null;
+            newPassword: string | null;
+            twoFactorCode?: string | null;
+        };
+        "User.UserRegisterBatchDto": {
+            users?: {
+                [key: string]: string;
+            }[];
+        };
+        "User.UserRegisterDto": {
+            /** Format: email */
+            email: string;
+            initials: string;
+            password: string;
+        };
+        "User.graphql-output": {
+            confirmed?: boolean;
+            twoFactorEnabled?: boolean;
+            /** @description Whether the account has a password set (false for social sign-in only accounts). */
+            hasPassword?: boolean | null;
+            pendingEmail?: string | null;
+            avatarUrl?: string | null;
+            email?: string;
+            initials?: string;
+            id?: components["schemas"]["UuidInterface.graphql-output"];
+        };
+        "User.jsonld-output": components["schemas"]["HydraItemBaseSchema"] & {
+            confirmed?: boolean;
+            twoFactorEnabled?: boolean;
+            /** @description Whether the account has a password set (false for social sign-in only accounts). */
+            hasPassword?: boolean | null;
+            pendingEmail?: string | null;
+            avatarUrl?: string | null;
+            email?: string;
+            initials?: string;
+            id?: components["schemas"]["UuidInterface.jsonld-output"];
+        };
+        "UuidInterface-output": Record<string, never>;
+        "UuidInterface.graphql-output": Record<string, never>;
+        "UuidInterface.jsonld-output": Record<string, never>;
+    };
     responses: never;
     parameters: never;
     requestBodies: never;
@@ -413,6 +909,1308 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    confirm_2fa_http: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The new EmptyResponse resource */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmptyResponse.ConfirmTwoFactorDto"];
+                "application/graphql": components["schemas"]["EmptyResponse.ConfirmTwoFactorDto"];
+                "application/ld+json": components["schemas"]["EmptyResponse.ConfirmTwoFactorDto"];
+            };
+        };
+        responses: {
+            /** @description 2FA confirmed, recovery codes returned */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid code or authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Two-factor authentication is already enabled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "Something went wrong",
+                     *       "status": 500
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+        };
+    };
+    disable_2fa_http: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The new EmptyResponse resource */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmptyResponse.DisableTwoFactorDto"];
+                "application/graphql": components["schemas"]["EmptyResponse.DisableTwoFactorDto"];
+                "application/ld+json": components["schemas"]["EmptyResponse.DisableTwoFactorDto"];
+            };
+        };
+        responses: {
+            /** @description 2FA disabled successfully */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid code or authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 2FA is not enabled */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "Something went wrong",
+                     *       "status": 500
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+        };
+    };
+    regenerate_recovery_codes_http: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The new EmptyResponse resource */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmptyResponse.RegenerateRecoveryCodesDto"];
+                "application/graphql": components["schemas"]["EmptyResponse.RegenerateRecoveryCodesDto"];
+                "application/ld+json": components["schemas"]["EmptyResponse.RegenerateRecoveryCodesDto"];
+            };
+        };
+        responses: {
+            /** @description Recovery codes regenerated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 2FA not enabled or re-authentication required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "Something went wrong",
+                     *       "status": 500
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+        };
+    };
+    setup_2fa_http: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The new EmptyResponse resource */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmptyResponse.SetupTwoFactorDto"];
+                "application/graphql": components["schemas"]["EmptyResponse.SetupTwoFactorDto"];
+                "application/ld+json": components["schemas"]["EmptyResponse.SetupTwoFactorDto"];
+            };
+        };
+        responses: {
+            /** @description 2FA setup payload generated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Two-factor authentication is already enabled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "Something went wrong",
+                     *       "status": 500
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+        };
+    };
+    passkey_register_complete_http: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The new EmptyResponse resource */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmptyResponse.PasskeyRegistrationCompleteDto"];
+                "application/graphql": components["schemas"]["EmptyResponse.PasskeyRegistrationCompleteDto"];
+                "application/ld+json": components["schemas"]["EmptyResponse.PasskeyRegistrationCompleteDto"];
+            };
+        };
+        responses: {
+            /** @description Passkey registered */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "credential_id": "base64url-credential-id"
+                     *     }
+                     */
+                    "application/json": {
+                        credential_id: string;
+                    };
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required or invalid passkey challenge */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Passkey credential is already registered */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "Something went wrong",
+                     *       "status": 500
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+            /** @description Production passkey traffic disabled until monitoring is ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/passkey-production-readiness",
+                     *       "title": "Service Unavailable",
+                     *       "status": 503,
+                     *       "detail": "Passkey production traffic is disabled until production monitoring and alerts are ready."
+                     *     }
+                     */
+                    "application/problem+json": {
+                        /** @example /errors/passkey-production-readiness */
+                        type: string;
+                        /** @example Service Unavailable */
+                        title: string;
+                        /** @example 503 */
+                        status: number;
+                        /** @example Passkey production traffic is disabled until production monitoring and alerts are ready. */
+                        detail: string;
+                    };
+                };
+            };
+        };
+    };
+    passkey_register_options_http: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The new EmptyResponse resource */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmptyResponse.PasskeyRegistrationOptionsDto"];
+                "application/graphql": components["schemas"]["EmptyResponse.PasskeyRegistrationOptionsDto"];
+                "application/ld+json": components["schemas"]["EmptyResponse.PasskeyRegistrationOptionsDto"];
+            };
+        };
+        responses: {
+            /** @description Passkey creation options generated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "challenge_id": "01KSEPASSKEYREGISTER",
+                     *       "public_key": {
+                     *         "challenge": "base64url-challenge",
+                     *         "rp": {
+                     *           "name": "VilnaCRM",
+                     *           "id": "localhost"
+                     *         },
+                     *         "user": {
+                     *           "id": "base64url-user-id",
+                     *           "name": "user@example.test",
+                     *           "displayName": "Example User"
+                     *         },
+                     *         "pubKeyCredParams": [
+                     *           {
+                     *             "type": "public-key",
+                     *             "alg": -7
+                     *           }
+                     *         ],
+                     *         "excludeCredentials": [],
+                     *         "authenticatorSelection": {
+                     *           "userVerification": "required",
+                     *           "residentKey": "required",
+                     *           "requireResidentKey": true
+                     *         },
+                     *         "timeout": 60000
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        challenge_id: string;
+                        public_key: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "Something went wrong",
+                     *       "status": 500
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+            /** @description Production passkey traffic disabled until monitoring is ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/passkey-production-readiness",
+                     *       "title": "Service Unavailable",
+                     *       "status": 503,
+                     *       "detail": "Passkey production traffic is disabled until production monitoring and alerts are ready."
+                     *     }
+                     */
+                    "application/problem+json": {
+                        /** @example /errors/passkey-production-readiness */
+                        type: string;
+                        /** @example Service Unavailable */
+                        title: string;
+                        /** @example 503 */
+                        status: number;
+                        /** @example Passkey production traffic is disabled until production monitoring and alerts are ready. */
+                        detail: string;
+                    };
+                };
+            };
+        };
+    };
+    passkey_signin_complete_http: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The new EmptyResponse resource */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmptyResponse.PasskeySignInCompleteDto"];
+                "application/graphql": components["schemas"]["EmptyResponse.PasskeySignInCompleteDto"];
+                "application/ld+json": components["schemas"]["EmptyResponse.PasskeySignInCompleteDto"];
+            };
+        };
+        responses: {
+            /** @description Passkey sign-in completed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "2fa_enabled": false,
+                     *       "access_token": "<ACCESS_TOKEN_PLACEHOLDER>",
+                     *       "refresh_token": "<REFRESH_TOKEN_PLACEHOLDER>"
+                     *     }
+                     */
+                    "application/json": {
+                        /** @enum {boolean} */
+                        "2fa_enabled": false;
+                        access_token: string;
+                        refresh_token: string;
+                    } | {
+                        /** @enum {boolean} */
+                        "2fa_enabled": true;
+                        pending_session_id: string;
+                    };
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid passkey credential or challenge */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "Something went wrong",
+                     *       "status": 500
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+            /** @description Production passkey traffic disabled until monitoring is ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/passkey-production-readiness",
+                     *       "title": "Service Unavailable",
+                     *       "status": 503,
+                     *       "detail": "Passkey production traffic is disabled until production monitoring and alerts are ready."
+                     *     }
+                     */
+                    "application/problem+json": {
+                        /** @example /errors/passkey-production-readiness */
+                        type: string;
+                        /** @example Service Unavailable */
+                        title: string;
+                        /** @example 503 */
+                        status: number;
+                        /** @example Passkey production traffic is disabled until production monitoring and alerts are ready. */
+                        detail: string;
+                    };
+                };
+            };
+        };
+    };
+    passkey_signin_options_http: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The new EmptyResponse resource */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmptyResponse.PasskeySignInOptionsDto"];
+                "application/graphql": components["schemas"]["EmptyResponse.PasskeySignInOptionsDto"];
+                "application/ld+json": components["schemas"]["EmptyResponse.PasskeySignInOptionsDto"];
+            };
+        };
+        responses: {
+            /** @description Passkey request options generated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "challenge_id": "01KSEPASSKEYSIGNIN",
+                     *       "public_key": {
+                     *         "challenge": "base64url-challenge",
+                     *         "rpId": "localhost",
+                     *         "allowCredentials": [],
+                     *         "userVerification": "required",
+                     *         "timeout": 60000
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        challenge_id: string;
+                        public_key: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "Something went wrong",
+                     *       "status": 500
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+            /** @description Production passkey traffic disabled until monitoring is ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/passkey-production-readiness",
+                     *       "title": "Service Unavailable",
+                     *       "status": 503,
+                     *       "detail": "Passkey production traffic is disabled until production monitoring and alerts are ready."
+                     *     }
+                     */
+                    "application/problem+json": {
+                        /** @example /errors/passkey-production-readiness */
+                        type: string;
+                        /** @example Service Unavailable */
+                        title: string;
+                        /** @example 503 */
+                        status: number;
+                        /** @example Passkey production traffic is disabled until production monitoring and alerts are ready. */
+                        detail: string;
+                    };
+                };
+            };
+        };
+    };
+    passkey_signup_complete_http: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The new EmptyResponse resource */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmptyResponse.PasskeySignUpCompleteDto"];
+                "application/graphql": components["schemas"]["EmptyResponse.PasskeySignUpCompleteDto"];
+                "application/ld+json": components["schemas"]["EmptyResponse.PasskeySignUpCompleteDto"];
+            };
+        };
+        responses: {
+            /** @description Passkey sign-up completed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "2fa_enabled": false,
+                     *       "access_token": "<ACCESS_TOKEN_PLACEHOLDER>",
+                     *       "refresh_token": "<REFRESH_TOKEN_PLACEHOLDER>"
+                     *     }
+                     */
+                    "application/json": {
+                        /** @enum {boolean} */
+                        "2fa_enabled": false;
+                        access_token: string;
+                        refresh_token: string;
+                    };
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid or expired passkey challenge */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Email or passkey credential is already registered */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "Something went wrong",
+                     *       "status": 500
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+            /** @description Production passkey traffic disabled until monitoring is ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/passkey-production-readiness",
+                     *       "title": "Service Unavailable",
+                     *       "status": 503,
+                     *       "detail": "Passkey production traffic is disabled until production monitoring and alerts are ready."
+                     *     }
+                     */
+                    "application/problem+json": {
+                        /** @example /errors/passkey-production-readiness */
+                        type: string;
+                        /** @example Service Unavailable */
+                        title: string;
+                        /** @example 503 */
+                        status: number;
+                        /** @example Passkey production traffic is disabled until production monitoring and alerts are ready. */
+                        detail: string;
+                    };
+                };
+            };
+        };
+    };
+    passkey_signup_options_http: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The new EmptyResponse resource */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmptyResponse.PasskeySignUpOptionsDto"];
+                "application/graphql": components["schemas"]["EmptyResponse.PasskeySignUpOptionsDto"];
+                "application/ld+json": components["schemas"]["EmptyResponse.PasskeySignUpOptionsDto"];
+            };
+        };
+        responses: {
+            /** @description Passkey creation options generated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "challenge_id": "01KSEPASSKEYSIGNUP",
+                     *       "public_key": {
+                     *         "challenge": "base64url-challenge",
+                     *         "rp": {
+                     *           "name": "VilnaCRM",
+                     *           "id": "localhost"
+                     *         },
+                     *         "user": {
+                     *           "id": "base64url-user-id",
+                     *           "name": "user@example.test",
+                     *           "displayName": "Example User"
+                     *         },
+                     *         "pubKeyCredParams": [
+                     *           {
+                     *             "type": "public-key",
+                     *             "alg": -7
+                     *           }
+                     *         ],
+                     *         "authenticatorSelection": {
+                     *           "userVerification": "required",
+                     *           "residentKey": "required",
+                     *           "requireResidentKey": true
+                     *         },
+                     *         "timeout": 60000
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        challenge_id: string;
+                        public_key: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Email is already registered */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "Something went wrong",
+                     *       "status": 500
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+            /** @description Production passkey traffic disabled until monitoring is ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/passkey-production-readiness",
+                     *       "title": "Service Unavailable",
+                     *       "status": 503,
+                     *       "detail": "Passkey production traffic is disabled until production monitoring and alerts are ready."
+                     *     }
+                     */
+                    "application/problem+json": {
+                        /** @example /errors/passkey-production-readiness */
+                        type: string;
+                        /** @example Service Unavailable */
+                        title: string;
+                        /** @example 503 */
+                        status: number;
+                        /** @example Passkey production traffic is disabled until production monitoring and alerts are ready. */
+                        detail: string;
+                    };
+                };
+            };
+        };
+    };
+    signin_http: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The new EmptyResponse resource */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmptyResponse.SignInDto"];
+                "application/graphql": components["schemas"]["EmptyResponse.SignInDto"];
+                "application/ld+json": components["schemas"]["EmptyResponse.SignInDto"];
+            };
+        };
+        responses: {
+            /** @description Sign-in succeeded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account is temporarily locked */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "Something went wrong",
+                     *       "status": 500
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+        };
+    };
+    signin_2fa_http: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The new EmptyResponse resource */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmptyResponse.CompleteTwoFactorDto"];
+                "application/graphql": components["schemas"]["EmptyResponse.CompleteTwoFactorDto"];
+                "application/ld+json": components["schemas"]["EmptyResponse.CompleteTwoFactorDto"];
+            };
+        };
+        responses: {
+            /** @description 2FA completed successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid or expired 2FA session/code */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "Something went wrong",
+                     *       "status": 500
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+        };
+    };
+    signout_http: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The new EmptyResponse resource */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmptyResponse.SignOutDto"];
+                "application/graphql": components["schemas"]["EmptyResponse.SignOutDto"];
+                "application/ld+json": components["schemas"]["EmptyResponse.SignOutDto"];
+            };
+        };
+        responses: {
+            /** @description Signed out successfully */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "Something went wrong",
+                     *       "status": 500
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+        };
+    };
+    signout_all_http: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The new EmptyResponse resource */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmptyResponse.SignOutAllDto"];
+                "application/graphql": components["schemas"]["EmptyResponse.SignOutAllDto"];
+                "application/ld+json": components["schemas"]["EmptyResponse.SignOutAllDto"];
+            };
+        };
+        responses: {
+            /** @description Signed out from all sessions successfully */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "Something went wrong",
+                     *       "status": 500
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+        };
+    };
+    refresh_token_http: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The new EmptyResponse resource */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmptyResponse.RefreshTokenDto"];
+                "application/graphql": components["schemas"]["EmptyResponse.RefreshTokenDto"];
+                "application/ld+json": components["schemas"]["EmptyResponse.RefreshTokenDto"];
+            };
+        };
+        responses: {
+            /** @description Tokens refreshed successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid, expired, or revoked refresh token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "Something went wrong",
+                     *       "status": 500
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+        };
+    };
     api_health_get: {
         parameters: {
             query?: never;
@@ -443,7 +2241,7 @@ export interface operations {
                      *       "status": 500
                      *     }
                      */
-                    "application/json": {
+                    "application/problem+json": {
                         type: string;
                         title: string;
                         detail: string;
@@ -453,13 +2251,340 @@ export interface operations {
             };
         };
     };
-    api_users_get_collection: {
+    oauth_social_initiate_get: {
         parameters: {
-            query?: {
-                /** @description The collection page number */
-                page?: number;
-                /** @description The number of items per page */
-                itemsPerPage?: number;
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Supported social OAuth provider.
+                 * @example github
+                 */
+                provider: "github" | "google" | "facebook" | "twitter";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect to the external social provider. */
+            302: {
+                headers: {
+                    /**
+                     * @description Provider authorization URL.
+                     * @example https://oauth.mock.example/github/authorize?state=abc123
+                     */
+                    Location?: string;
+                    /**
+                     * @description Short-lived flow-binding cookie.
+                     * @example oauth_flow_binding=abc123; Path=/api/auth/social; Secure; HttpOnly; SameSite=Lax
+                     */
+                    "Set-Cookie"?: string;
+                    /**
+                     * @description Cache control policy.
+                     * @example no-store
+                     */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 7807 problem response. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/400",
+                     *       "title": "An error occurred",
+                     *       "detail": "Unsupported OAuth provider \"example\".",
+                     *       "status": 400,
+                     *       "error_code": "unsupported_provider"
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                        error_code: string;
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "Something went wrong",
+                     *       "status": 500
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+        };
+    };
+    oauth_social_callback_get: {
+        parameters: {
+            query: {
+                /**
+                 * @description Authorization code received from the provider. Absent when the user refused the consent screen.
+                 * @example provider-code-123
+                 */
+                code?: string;
+                /**
+                 * @description Sent by the provider instead of `code` when the user refuses the consent screen (`access_denied`). Any other value is rejected as missing parameters.
+                 * @example access_denied
+                 */
+                error?: string;
+                /**
+                 * @description OAuth state value received from the provider.
+                 * @example state-123
+                 */
+                state: string;
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Supported social OAuth provider.
+                 * @example github
+                 */
+                provider: "github" | "google" | "facebook" | "twitter";
+            };
+            cookie: {
+                /**
+                 * @description Short-lived flow-binding cookie created by the initiate endpoint.
+                 * @example abc123
+                 */
+                oauth_flow_binding: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Direct sign-in or pending 2FA response. */
+            200: {
+                headers: {
+                    /**
+                     * @description Issued when 2FA is not required.
+                     * @example __Host-auth_token=<ACCESS_TOKEN_PLACEHOLDER>; Path=/; Secure; HttpOnly; SameSite=Lax
+                     */
+                    "Set-Cookie"?: string;
+                    /**
+                     * @description Cache control policy.
+                     * @example no-store
+                     */
+                    "Cache-Control"?: string;
+                    /**
+                     * @description Legacy cache control policy.
+                     * @example no-cache
+                     */
+                    Pragma?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "2fa_enabled": false,
+                     *       "access_token": "<ACCESS_TOKEN_PLACEHOLDER>",
+                     *       "refresh_token": "<REFRESH_TOKEN_PLACEHOLDER>"
+                     *     }
+                     */
+                    "application/json": {
+                        /** @enum {boolean} */
+                        "2fa_enabled": false;
+                        access_token: string;
+                        refresh_token: string;
+                    } | {
+                        /** @enum {boolean} */
+                        "2fa_enabled": true;
+                        pending_session_id: string;
+                    };
+                };
+            };
+            /** @description Link flow result: redirect to the frontend, no tokens are issued. */
+            302: {
+                headers: {
+                    /**
+                     * @description Frontend URL carrying the social_link result code.
+                     * @example https://app.example.com/settings/social-networks?social_link=linked&provider=github
+                     */
+                    Location?: string;
+                    /**
+                     * @description Cache control policy.
+                     * @example no-store
+                     */
+                    "Cache-Control"?: string;
+                    /**
+                     * @description Legacy cache control policy.
+                     * @example no-cache
+                     */
+                    Pragma?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 7807 problem response. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/400",
+                     *       "title": "An error occurred",
+                     *       "detail": "Provider mismatch: expected github, got google",
+                     *       "status": 400,
+                     *       "error_code": "provider_mismatch"
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                        error_code: string;
+                    };
+                };
+            };
+            /** @description RFC 7807 problem response. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/409",
+                     *       "title": "An error occurred",
+                     *       "detail": "Email address matches multiple local users; automatic linking is blocked.",
+                     *       "status": 409,
+                     *       "error_code": "duplicate_email"
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                        /** @enum {string} */
+                        error_code: "duplicate_email" | "social_identity_unlinked" | "provider_already_linked" | "provider_account_already_linked";
+                    };
+                };
+            };
+            /** @description RFC 7807 problem response. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/422",
+                     *       "title": "An error occurred",
+                     *       "detail": "Invalid or already consumed OAuth state",
+                     *       "status": 422,
+                     *       "error_code": "invalid_state"
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                        /** @enum {string} */
+                        error_code: "invalid_state" | "provider_email_unavailable" | "unverified_provider_email";
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "Something went wrong",
+                     *       "status": 500
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+            /** @description RFC 7807 problem response. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/503",
+                     *       "title": "An error occurred",
+                     *       "detail": "OAuth provider github error: Mock provider token exchange failed.",
+                     *       "status": 503,
+                     *       "error_code": "provider_unavailable"
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                        error_code: string;
+                    };
+                };
+            };
+        };
+    };
+    oauth_authorize_get: {
+        parameters: {
+            query: {
+                /**
+                 * @description Response type
+                 * @example code
+                 */
+                response_type: "code";
+                /**
+                 * @description Client ID
+                 * @example dc0bc6323f16fecd4224a3860ca894c5
+                 */
+                client_id: string;
+                /**
+                 * @description Redirect uri
+                 * @example https://example.com
+                 */
+                redirect_uri: string;
+                /**
+                 * @description Scope
+                 * @example profile email
+                 */
+                scope?: string;
+                /**
+                 * @description State
+                 * @example af0ifjsldkj
+                 */
+                state?: string;
             };
             header?: never;
             path?: never;
@@ -467,32 +2592,322 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Users returned */
+            /** @description Redirect target served HTML response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /** @example <!doctype html><html lang="en"><head><title>Example Domain</title></head><body><h1>Example Domain</h1></body></html> */
+                    "text/html": unknown;
+                };
+            };
+            /** @description Redirect to the provided redirect URI with authorization code. */
+            302: {
+                headers: {
+                    /**
+                     * @description The URI to redirect to for user authorization
+                     * @example https://example.com?code=e7f8c62113a4
+                     */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /** @example {} */
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unsupported grant type */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "unsupported_grant_type",
+                     *       "error_description": "The authorization grant type is not supported by the authorization server.",
+                     *       "hint": "Check that all required parameters have been provided"
+                     *     }
+                     */
+                    "application/json": {
+                        error: string;
+                        error_description: string;
+                        hint: string;
+                    };
+                };
+            };
+            /** @description Invalid client credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_client",
+                     *       "error_description": "Client authentication failed"
+                     *     }
+                     */
+                    "application/json": {
+                        error: string;
+                        error_description: string;
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "Something went wrong",
+                     *       "status": 500
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+        };
+    };
+    oauth_token_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "grant_type": "password",
+                 *       "client_id": "dc0bc6323f16fecd4224a3860ca894c5",
+                 *       "client_secret": "8897b24436ac63e457fbd7d0bd5b678686c0cb214ef92fa9e8464fc7",
+                 *       "redirect_uri": "https://example.com",
+                 *       "code": "e7f8c62113a47f7a5a9dca1f",
+                 *       "refresh_token": "f7a5a9dca1fe7f8c62113a47",
+                 *       "username": "password-reset-confirm@example.com",
+                 *       "password": "Password1!",
+                 *       "scope": "profile email"
+                 *     }
+                 */
+                "application/json": {
+                    /** @enum {string} */
+                    grant_type: "password";
+                    /** @enum {string} */
+                    client_id?: "dc0bc6323f16fecd4224a3860ca894c5";
+                    /** @enum {string} */
+                    client_secret?: "8897b24436ac63e457fbd7d0bd5b678686c0cb214ef92fa9e8464fc7";
+                    /**
+                     * Format: uri
+                     * @enum {string}
+                     */
+                    redirect_uri?: "https://example.com";
+                    /** @enum {string} */
+                    code?: "e7f8c62113a47f7a5a9dca1f";
+                    refresh_token?: string;
+                    /** @enum {string} */
+                    username: "password-reset-confirm@example.com";
+                    /** @enum {string} */
+                    password: "Password1!";
+                    /** @enum {string} */
+                    scope?: "profile email";
+                };
+            };
+        };
+        responses: {
+            /** @description OAuth access token response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     /**
-                     * @example [
-                     *       {
-                     *         "confirmed": false,
-                     *         "email": "user@example.com",
-                     *         "initials": "Name Surname",
-                     *         "id": "018dd6ba-e901-7a8c-b27d-65d122caca6b"
-                     *       }
-                     *     ]
+                     * @example {
+                     *       "token_type": "Bearer",
+                     *       "expires_in": 3600,
+                     *       "access_token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdW",
+                     *       "refresh_token": "df9b4ae7ce2e1e8f2a3c1b4d"
+                     *     }
                      */
                     "application/json": {
-                        confirmed?: boolean;
-                        email?: string;
-                        initials?: string;
-                        id?: string;
-                    }[];
+                        token_type: string;
+                        expires_in: number;
+                        access_token: string;
+                        refresh_token: string;
+                    };
                 };
             };
-            /** @description Bad request */
+            /** @description Unsupported grant type */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "unsupported_grant_type",
+                     *       "error_description": "The authorization grant type is not supported by the authorization server.",
+                     *       "hint": "Check that all required parameters have been provided"
+                     *     }
+                     */
+                    "application/json": {
+                        error: string;
+                        error_description: string;
+                        hint: string;
+                    };
+                };
+            };
+            /** @description Invalid client credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_client",
+                     *       "error_description": "Client authentication failed"
+                     *     }
+                     */
+                    "application/json": {
+                        error: string;
+                        error_description: string;
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "Something went wrong",
+                     *       "status": 500
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+        };
+    };
+    social_link_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Supported social OAuth provider.
+                 * @example github
+                 */
+                provider: "github" | "google" | "facebook" | "twitter";
+            };
+            cookie?: never;
+        };
+        /** @description Second factor, required when two-factor authentication is enabled. */
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @example 123456 */
+                    twoFactorCode?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Authorization URL of the provider. */
+            200: {
+                headers: {
+                    /**
+                     * @description Short-lived flow-binding cookie.
+                     * @example oauth_flow_binding=abc123; Path=/api/auth/social; Secure; HttpOnly; SameSite=Lax
+                     */
+                    "Set-Cookie"?: string;
+                    /**
+                     * @description Cache control policy.
+                     * @example no-store
+                     */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "authorization_url": "https://oauth.mock.example/github/authorize?state=abc123"
+                     *     }
+                     */
+                    "application/json": {
+                        /** Format: uri */
+                        authorization_url: string;
+                    };
+                };
+            };
+            /** @description RFC 7807 problem response. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/400",
+                     *       "title": "An error occurred",
+                     *       "detail": "The requested authentication provider is not supported.",
+                     *       "status": 400,
+                     *       "error_code": "unsupported_provider"
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                        error_code?: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "detail": "Authentication required."
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                    };
+                };
+            };
+            /** @description RFC 7807 problem response. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -501,11 +2916,134 @@ export interface operations {
                      * @example {
                      *       "type": "https://tools.ietf.org/html/rfc2616#section-10",
                      *       "title": "An error occurred",
-                     *       "detail": "The input data is misformatted.",
-                     *       "status": 400
+                     *       "detail": "Re-authentication required.",
+                     *       "status": 403
                      *     }
                      */
-                    "application/json": {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                        error_code?: string;
+                    };
+                };
+            };
+            /** @description RFC 7807 problem response. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/409",
+                     *       "title": "An error occurred",
+                     *       "detail": "This provider is already linked to your account.",
+                     *       "status": 409,
+                     *       "error_code": "provider_already_linked"
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                        error_code?: string;
+                    };
+                };
+            };
+            /** @description RFC 7807 problem response. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/429",
+                     *       "title": "Too Many Requests",
+                     *       "detail": "Rate limit exceeded. Please try again later.",
+                     *       "status": 429
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                        error_code?: string;
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "Something went wrong",
+                     *       "status": 500
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+        };
+    };
+    avatar_serve_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Server-generated avatar object key.
+                 * @example 0123456789abcdef0123456789abcdef.webp
+                 */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The avatar image. */
+            200: {
+                headers: {
+                    /**
+                     * @description Cache control policy.
+                     * @example public, max-age=86400, immutable
+                     */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": string;
+                };
+            };
+            /** @description No avatar is stored under this key. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/404",
+                     *       "title": "An error occurred",
+                     *       "detail": "Avatar not found.",
+                     *       "status": 404
+                     *     }
+                     */
+                    "application/problem+json": {
                         type: string;
                         title: string;
                         detail: string;
@@ -527,7 +3065,146 @@ export interface operations {
                      *       "status": 500
                      *     }
                      */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+            /** @description The avatar storage is temporarily unavailable. */
+            503: {
+                headers: {
+                    /**
+                     * @description Cache control policy.
+                     * @example no-store
+                     */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/503",
+                     *       "title": "An error occurred",
+                     *       "detail": "Avatar storage is temporarily unavailable.",
+                     *       "status": 503
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+        };
+    };
+    api_users_get_collection: {
+        parameters: {
+            query?: {
+                /** @description The collection page number */
+                page?: number;
+                /** @description The number of items per page */
+                itemsPerPage?: number;
+                /** @description Enable or disable partial pagination */
+                partial?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Users returned */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example [
+                     *       {
+                     *         "confirmed": false,
+                     *         "twoFactorEnabled": false,
+                     *         "email": "user@example.com",
+                     *         "initials": "Name Surname",
+                     *         "id": "018dd6ba-e901-7a8c-b27d-65d122caca6b",
+                     *         "avatarUrl": "https://localhost/api/avatars/0123456789abcdef0123456789abcdef.webp"
+                     *       }
+                     *     ]
+                     */
                     "application/json": {
+                        confirmed: boolean;
+                        twoFactorEnabled?: boolean;
+                        email: string;
+                        initials: string;
+                        id: string;
+                        avatarUrl: string | null;
+                    }[];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc2616#section-10",
+                     *       "title": "An error occurred",
+                     *       "detail": "The input data is misformatted.",
+                     *       "status": 400
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "detail": "Authentication required."
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "Something went wrong",
+                     *       "status": 500
+                     *     }
+                     */
+                    "application/problem+json": {
                         type: string;
                         title: string;
                         detail: string;
@@ -548,9 +3225,9 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "email": "user@example.com",
-                 *       "initials": "Name Surname",
-                 *       "password": "passWORD1"
+                 *       "email": "create-user@example.com",
+                 *       "initials": "Create User",
+                 *       "password": "CreatePass1!"
                  *     }
                  */
                 "application/json": {
@@ -571,9 +3248,10 @@ export interface operations {
                     /**
                      * @example {
                      *       "confirmed": false,
-                     *       "email": "user@example.com",
-                     *       "initials": "Name Surname",
-                     *       "id": "018dd6ba-e901-7a8c-b27d-65d122caca6b"
+                     *       "email": "create-user@example.com",
+                     *       "initials": "Create User",
+                     *       "id": "018dd6ba-e901-7a8c-b27d-65d122caca70",
+                     *       "avatarUrl": "https://localhost/api/avatars/0123456789abcdef0123456789abcdef.webp"
                      *     }
                      */
                     "application/json": {
@@ -581,6 +3259,7 @@ export interface operations {
                         email: string;
                         initials: string;
                         id: string;
+                        avatarUrl: string | null;
                     };
                 };
             };
@@ -598,7 +3277,7 @@ export interface operations {
                      *       "status": 400
                      *     }
                      */
-                    "application/json": {
+                    "application/problem+json": {
                         type: string;
                         title: string;
                         detail: string;
@@ -617,19 +3296,21 @@ export interface operations {
                      *       "type": "/errors/500",
                      *       "title": "An error occurred",
                      *       "detail": "some_property: This value should not be blank.",
-                     *       "violations": {
-                     *         "propertyPath": "some_property",
-                     *         "message": "This value should not be blank.",
-                     *         "code": "c1051bb4-d103-4f74-8988-acbcafc7fdc3"
-                     *       },
+                     *       "violations": [
+                     *         {
+                     *           "propertyPath": "some_property",
+                     *           "message": "This value should not be blank.",
+                     *           "code": "c1051bb4-d103-4f74-8988-acbcafc7fdc3"
+                     *         }
+                     *       ],
                      *       "status": 422
                      *     }
                      */
-                    "application/json": {
+                    "application/problem+json": {
                         type: string;
                         title: string;
                         detail: string;
-                        violations: unknown[];
+                        violations: Record<string, never>[];
                         status: number;
                     };
                 };
@@ -648,7 +3329,7 @@ export interface operations {
                      *       "status": 500
                      *     }
                      */
-                    "application/json": {
+                    "application/problem+json": {
                         type: string;
                         title: string;
                         detail: string;
@@ -671,15 +3352,25 @@ export interface operations {
                  * @example {
                  *       "users": [
                  *         {
-                 *           "email": "user@example.com",
-                 *           "initials": "Name Surname",
-                 *           "password": "passWORD1"
+                 *           "email": "batch-user-one@example.com",
+                 *           "initials": "Batch User One",
+                 *           "password": "BatchPass1!"
+                 *         },
+                 *         {
+                 *           "email": "batch-user-two@example.com",
+                 *           "initials": "Batch User Two",
+                 *           "password": "BatchPass2!"
                  *         }
                  *       ]
                  *     }
                  */
                 "application/json": {
-                    users: unknown[];
+                    users: {
+                        /** Format: email */
+                        email: string;
+                        initials: string;
+                        password: string;
+                    }[];
                 };
             };
         };
@@ -694,18 +3385,62 @@ export interface operations {
                      * @example [
                      *       {
                      *         "confirmed": false,
-                     *         "email": "user@example.com",
-                     *         "initials": "Name Surname",
-                     *         "id": "018dd6ba-e901-7a8c-b27d-65d122caca6b"
+                     *         "email": "batch-user-one@example.com",
+                     *         "initials": "Batch User One",
+                     *         "id": "018dd6ba-e901-7a8c-b27d-65d122caca71"
                      *       }
                      *     ]
                      */
                     "application/json": {
-                        confirmed?: boolean;
-                        email?: string;
-                        initials?: string;
-                        id?: string;
+                        confirmed: boolean;
+                        email: string;
+                        initials: string;
+                        id: string;
                     }[];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc2616#section-10",
+                     *       "title": "An error occurred",
+                     *       "detail": "The input data is misformatted.",
+                     *       "status": 400
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "detail": "Authentication required."
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                    };
                 };
             };
             /** @description Validation error */
@@ -719,19 +3454,21 @@ export interface operations {
                      *       "type": "/errors/500",
                      *       "title": "An error occurred",
                      *       "detail": "some_property: This value should not be blank.",
-                     *       "violations": {
-                     *         "propertyPath": "some_property",
-                     *         "message": "This value should not be blank.",
-                     *         "code": "c1051bb4-d103-4f74-8988-acbcafc7fdc3"
-                     *       },
+                     *       "violations": [
+                     *         {
+                     *           "propertyPath": "some_property",
+                     *           "message": "This value should not be blank.",
+                     *           "code": "c1051bb4-d103-4f74-8988-acbcafc7fdc3"
+                     *         }
+                     *       ],
                      *       "status": 422
                      *     }
                      */
-                    "application/json": {
+                    "application/problem+json": {
                         type: string;
                         title: string;
                         detail: string;
-                        violations: unknown[];
+                        violations: Record<string, never>[];
                         status: number;
                     };
                 };
@@ -750,7 +3487,7 @@ export interface operations {
                      *       "status": 500
                      *     }
                      */
-                    "application/json": {
+                    "application/problem+json": {
                         type: string;
                         title: string;
                         detail: string;
@@ -771,11 +3508,12 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "token": "token"
+                 *       "token": "confirm-token"
                  *     }
                  */
                 "application/merge-patch+json": {
-                    token: string;
+                    /** @enum {string} */
+                    token: "confirm-token";
                 };
             };
         };
@@ -786,8 +3524,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    /** @example  */
+                    /** @example {} */
                     "application/json": unknown;
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc2616#section-10",
+                     *       "title": "An error occurred",
+                     *       "detail": "The input data is misformatted.",
+                     *       "status": 400
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
                 };
             };
             /** @description Token not found or expired */
@@ -796,8 +3556,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    /** @example  */
-                    "application/json": unknown;
+                    /** @example {} */
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "some_property: This value should not be blank.",
+                     *       "violations": [
+                     *         {
+                     *           "propertyPath": "some_property",
+                     *           "message": "This value should not be blank.",
+                     *           "code": "c1051bb4-d103-4f74-8988-acbcafc7fdc3"
+                     *         }
+                     *       ],
+                     *       "status": 422
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        violations: Record<string, never>[];
+                        status: number;
+                    };
                 };
             };
             /** @description Internal server error */
@@ -814,7 +3604,7 @@ export interface operations {
                      *       "status": 500
                      *     }
                      */
-                    "application/json": {
+                    "application/problem+json": {
                         type: string;
                         title: string;
                         detail: string;
@@ -831,9 +3621,9 @@ export interface operations {
             path: {
                 /**
                  * @description User identifier
-                 * @example 2b10b7a3-67f0-40ea-a367-44263321592a
+                 * @example 018dd6ba-e901-7a8c-b27d-65d122caca6b
                  */
-                id: string;
+                id: "018dd6ba-e901-7a8c-b27d-65d122caca6b";
             };
             cookie?: never;
         };
@@ -848,16 +3638,42 @@ export interface operations {
                     /**
                      * @example {
                      *       "confirmed": false,
+                     *       "twoFactorEnabled": false,
                      *       "email": "user@example.com",
                      *       "initials": "Name Surname",
-                     *       "id": "018dd6ba-e901-7a8c-b27d-65d122caca6b"
+                     *       "id": "018dd6ba-e901-7a8c-b27d-65d122caca6b",
+                     *       "avatarUrl": "https://localhost/api/avatars/0123456789abcdef0123456789abcdef.webp"
                      *     }
                      */
                     "application/json": {
                         confirmed: boolean;
+                        twoFactorEnabled: boolean;
                         email: string;
                         initials: string;
                         id: string;
+                        avatarUrl: string | null;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "detail": "Authentication required."
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
                     };
                 };
             };
@@ -875,7 +3691,7 @@ export interface operations {
                      *       "status": 404
                      *     }
                      */
-                    "application/json": {
+                    "application/problem+json": {
                         type: string;
                         title: string;
                         detail: string;
@@ -897,7 +3713,7 @@ export interface operations {
                      *       "status": 500
                      *     }
                      */
-                    "application/json": {
+                    "application/problem+json": {
                         type: string;
                         title: string;
                         detail: string;
@@ -914,9 +3730,9 @@ export interface operations {
             path: {
                 /**
                  * @description User identifier
-                 * @example 2b10b7a3-67f0-40ea-a367-44263321592a
+                 * @example 018dd6ba-e901-7a8c-b27d-65d122caca6c
                  */
-                id: string;
+                id: "018dd6ba-e901-7a8c-b27d-65d122caca6c";
             };
             cookie?: never;
         };
@@ -924,10 +3740,11 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "email": "user@example.com",
-                 *       "initials": "Name Surname",
-                 *       "oldPassword": "passWORD1",
-                 *       "newPassword": "PASSword2"
+                 *       "email": "update-user@example.com",
+                 *       "initials": "Update User",
+                 *       "oldPassword": "Password1!",
+                 *       "newPassword": "Password1!",
+                 *       "twoFactorCode": "123456"
                  *     }
                  */
                 "application/json": {
@@ -936,6 +3753,7 @@ export interface operations {
                     initials: string;
                     oldPassword: string;
                     newPassword: string;
+                    twoFactorCode?: string;
                 };
             };
         };
@@ -949,16 +3767,20 @@ export interface operations {
                     /**
                      * @example {
                      *       "confirmed": false,
-                     *       "email": "user@example.com",
-                     *       "initials": "Name Surname",
-                     *       "id": "018dd6ba-e901-7a8c-b27d-65d122caca6b"
+                     *       "twoFactorEnabled": false,
+                     *       "email": "update-user@example.com",
+                     *       "initials": "Update User",
+                     *       "id": "018dd6ba-e901-7a8c-b27d-65d122caca6c",
+                     *       "avatarUrl": "https://localhost/api/avatars/0123456789abcdef0123456789abcdef.webp"
                      *     }
                      */
                     "application/json": {
                         confirmed: boolean;
+                        twoFactorEnabled: boolean;
                         email: string;
                         initials: string;
                         id: string;
+                        avatarUrl: string | null;
                     };
                 };
             };
@@ -976,11 +3798,33 @@ export interface operations {
                      *       "status": 400
                      *     }
                      */
-                    "application/json": {
+                    "application/problem+json": {
                         type: string;
                         title: string;
                         detail: string;
                         status: number;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "detail": "Authentication required."
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
                     };
                 };
             };
@@ -998,7 +3842,7 @@ export interface operations {
                      *       "status": 404
                      *     }
                      */
-                    "application/json": {
+                    "application/problem+json": {
                         type: string;
                         title: string;
                         detail: string;
@@ -1017,19 +3861,43 @@ export interface operations {
                      *       "type": "/errors/500",
                      *       "title": "An error occurred",
                      *       "detail": "some_property: This value should not be blank.",
-                     *       "violations": {
-                     *         "propertyPath": "some_property",
-                     *         "message": "This value should not be blank.",
-                     *         "code": "c1051bb4-d103-4f74-8988-acbcafc7fdc3"
-                     *       },
+                     *       "violations": [
+                     *         {
+                     *           "propertyPath": "some_property",
+                     *           "message": "This value should not be blank.",
+                     *           "code": "c1051bb4-d103-4f74-8988-acbcafc7fdc3"
+                     *         }
+                     *       ],
                      *       "status": 422
                      *     }
                      */
-                    "application/json": {
+                    "application/problem+json": {
                         type: string;
                         title: string;
                         detail: string;
-                        violations: unknown[];
+                        violations: Record<string, never>[];
+                        status: number;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc2616#section-10",
+                     *       "title": "An error occurred",
+                     *       "detail": "Cannot send new email till 2024-01-24T12:43:01+00:00",
+                     *       "status": 429
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
                         status: number;
                     };
                 };
@@ -1048,7 +3916,7 @@ export interface operations {
                      *       "status": 500
                      *     }
                      */
-                    "application/json": {
+                    "application/problem+json": {
                         type: string;
                         title: string;
                         detail: string;
@@ -1065,9 +3933,9 @@ export interface operations {
             path: {
                 /**
                  * @description User identifier
-                 * @example 2b10b7a3-67f0-40ea-a367-44263321592a
+                 * @example 018dd6ba-e901-7a8c-b27d-65d122caca6d
                  */
-                id: string;
+                id: "018dd6ba-e901-7a8c-b27d-65d122caca6d";
             };
             cookie?: never;
         };
@@ -1078,9 +3946,28 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
                 content: {
-                    /** @example  */
-                    "application/json": unknown;
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "detail": "Authentication required."
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                    };
                 };
             };
             /** @description User not found */
@@ -1097,7 +3984,7 @@ export interface operations {
                      *       "status": 404
                      *     }
                      */
-                    "application/json": {
+                    "application/problem+json": {
                         type: string;
                         title: string;
                         detail: string;
@@ -1119,7 +4006,7 @@ export interface operations {
                      *       "status": 500
                      *     }
                      */
-                    "application/json": {
+                    "application/problem+json": {
                         type: string;
                         title: string;
                         detail: string;
@@ -1136,9 +4023,9 @@ export interface operations {
             path: {
                 /**
                  * @description User identifier
-                 * @example 2b10b7a3-67f0-40ea-a367-44263321592a
+                 * @example 018dd6ba-e901-7a8c-b27d-65d122caca6c
                  */
-                id: string;
+                id: "018dd6ba-e901-7a8c-b27d-65d122caca6c";
             };
             cookie?: never;
         };
@@ -1146,18 +4033,20 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "email": "user@example.com",
-                 *       "initials": "Name Surname",
-                 *       "oldPassword": "passWORD1",
-                 *       "newPassword": "PASSword2"
+                 *       "email": "update-user@example.com",
+                 *       "initials": "Update User",
+                 *       "oldPassword": "Password1!",
+                 *       "newPassword": "Password1!",
+                 *       "twoFactorCode": "123456"
                  *     }
                  */
                 "application/merge-patch+json": {
                     /** Format: email */
                     email?: string;
                     initials?: string;
-                    oldPassword: string;
+                    oldPassword?: string;
                     newPassword?: string;
+                    twoFactorCode?: string;
                 };
             };
         };
@@ -1171,16 +4060,20 @@ export interface operations {
                     /**
                      * @example {
                      *       "confirmed": false,
-                     *       "email": "user@example.com",
-                     *       "initials": "Name Surname",
-                     *       "id": "018dd6ba-e901-7a8c-b27d-65d122caca6b"
+                     *       "twoFactorEnabled": false,
+                     *       "email": "update-user@example.com",
+                     *       "initials": "Update User",
+                     *       "id": "018dd6ba-e901-7a8c-b27d-65d122caca6c",
+                     *       "avatarUrl": "https://localhost/api/avatars/0123456789abcdef0123456789abcdef.webp"
                      *     }
                      */
                     "application/json": {
                         confirmed: boolean;
+                        twoFactorEnabled: boolean;
                         email: string;
                         initials: string;
                         id: string;
+                        avatarUrl: string | null;
                     };
                 };
             };
@@ -1198,11 +4091,33 @@ export interface operations {
                      *       "status": 400
                      *     }
                      */
-                    "application/json": {
+                    "application/problem+json": {
                         type: string;
                         title: string;
                         detail: string;
                         status: number;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "detail": "Authentication required."
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
                     };
                 };
             };
@@ -1220,7 +4135,7 @@ export interface operations {
                      *       "status": 404
                      *     }
                      */
-                    "application/json": {
+                    "application/problem+json": {
                         type: string;
                         title: string;
                         detail: string;
@@ -1239,19 +4154,43 @@ export interface operations {
                      *       "type": "/errors/500",
                      *       "title": "An error occurred",
                      *       "detail": "some_property: This value should not be blank.",
-                     *       "violations": {
-                     *         "propertyPath": "some_property",
-                     *         "message": "This value should not be blank.",
-                     *         "code": "c1051bb4-d103-4f74-8988-acbcafc7fdc3"
-                     *       },
+                     *       "violations": [
+                     *         {
+                     *           "propertyPath": "some_property",
+                     *           "message": "This value should not be blank.",
+                     *           "code": "c1051bb4-d103-4f74-8988-acbcafc7fdc3"
+                     *         }
+                     *       ],
                      *       "status": 422
                      *     }
                      */
-                    "application/json": {
+                    "application/problem+json": {
                         type: string;
                         title: string;
                         detail: string;
-                        violations: unknown[];
+                        violations: Record<string, never>[];
+                        status: number;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc2616#section-10",
+                     *       "title": "An error occurred",
+                     *       "detail": "Cannot send new email till 2024-01-24T12:43:01+00:00",
+                     *       "status": 429
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
                         status: number;
                     };
                 };
@@ -1270,7 +4209,189 @@ export interface operations {
                      *       "status": 500
                      *     }
                      */
-                    "application/json": {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+        };
+    };
+    upload_avatar_http: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description User identifier */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description JPEG, PNG or WebP image, at most 2 MB, at most 4096x4096 pixels.
+                     */
+                    avatar: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Photo stored; the user with its new avatarUrl */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User-output"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The caller is not the owner */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description User not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing file, oversized file, non-image or unaccepted image type */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many photo changes */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "Something went wrong",
+                     *       "status": 500
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+            /** @description The photo could not be stored; retry later */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remove_avatar_http: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description User identifier */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Photo removed (also when there was none) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The caller is not the owner */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description User not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many photo changes */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "Something went wrong",
+                     *       "status": 500
+                     *     }
+                     */
+                    "application/problem+json": {
                         type: string;
                         title: string;
                         detail: string;
@@ -1287,9 +4408,9 @@ export interface operations {
             path: {
                 /**
                  * @description User identifier
-                 * @example 2b10b7a3-67f0-40ea-a367-44263321592a
+                 * @example 018dd6ba-e901-7a8c-b27d-65d122caca6b
                  */
-                id: string;
+                id: "018dd6ba-e901-7a8c-b27d-65d122caca6b";
             };
             cookie?: never;
         };
@@ -1306,8 +4427,52 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    /** @example  */
+                    /** @example {} */
                     "application/json": unknown;
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc2616#section-10",
+                     *       "title": "An error occurred",
+                     *       "detail": "The input data is misformatted.",
+                     *       "status": 400
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "detail": "Authentication required."
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                    };
                 };
             };
             /** @description User not found */
@@ -1324,7 +4489,29 @@ export interface operations {
                      *       "status": 404
                      *     }
                      */
-                    "application/json": {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/415",
+                     *       "title": "Unsupported Media Type",
+                     *       "detail": "The \"Content-Type\" header must exist.",
+                     *       "status": 415
+                     *     }
+                     */
+                    "application/problem+json": {
                         type: string;
                         title: string;
                         detail: string;
@@ -1346,7 +4533,7 @@ export interface operations {
                      *       "status": 429
                      *     }
                      */
-                    "application/json": {
+                    "application/problem+json": {
                         type: string;
                         title: string;
                         detail: string;
@@ -1368,7 +4555,184 @@ export interface operations {
                      *       "status": 500
                      *     }
                      */
-                    "application/json": {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+        };
+    };
+    request_password_reset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "email": "password-reset@example.com"
+                 *     }
+                 */
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                };
+                /**
+                 * @example {
+                 *       "email": "password-reset@example.com"
+                 *     }
+                 */
+                "application/ld+json": {
+                    /** Format: email */
+                    email: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Password reset request accepted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description User not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Password reset rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "Something went wrong",
+                     *       "status": 500
+                     *     }
+                     */
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        detail: string;
+                        status: number;
+                    };
+                };
+            };
+        };
+    };
+    confirm_password_reset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "token": "reset-confirm-token",
+                 *       "newPassword": "passWORD1"
+                 *     }
+                 */
+                "application/json": {
+                    /** @enum {string} */
+                    token: "reset-confirm-token";
+                    /** @enum {string} */
+                    newPassword: "passWORD1";
+                };
+                /**
+                 * @example {
+                 *       "token": "reset-confirm-token-ld",
+                 *       "newPassword": "passWORD1"
+                 *     }
+                 */
+                "application/ld+json": {
+                    /** @enum {string} */
+                    token: "reset-confirm-token-ld";
+                    /** @enum {string} */
+                    newPassword: "passWORD1";
+                };
+            };
+        };
+        responses: {
+            /** @description Password reset confirmed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid or expired password reset token */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Password reset token not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "/errors/500",
+                     *       "title": "An error occurred",
+                     *       "detail": "Something went wrong",
+                     *       "status": 500
+                     *     }
+                     */
+                    "application/problem+json": {
                         type: string;
                         title: string;
                         detail: string;

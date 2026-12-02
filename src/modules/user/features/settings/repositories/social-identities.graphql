@@ -1,0 +1,9 @@
+query SocialIdentities($first: Int) {
+  socialIdentities(first: $first) {
+    edges {
+      node {
+        provider
+      }
+    }
+  }
+}

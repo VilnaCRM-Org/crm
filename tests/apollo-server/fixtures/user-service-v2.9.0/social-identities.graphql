@@ -1,0 +1,92 @@
+extend type Query {
+  "Read model of a linked social provider, as shown to its owner.\n\nIt deliberately carries neither the provider account id nor any token."
+  socialIdentities(
+    first: Int
+    last: Int
+    before: String
+    after: String
+  ): SocialIdentityCursorConnection
+}
+
+"""
+Read model of a linked social provider, as shown to its owner.
+
+It deliberately carries neither the provider account id nor any token.
+"""
+type SocialIdentity implements Node {
+  id: ID!
+  provider: String!
+  createdAt: String!
+  lastUsedAt: String!
+  _id: String!
+}
+
+"""
+Cursor connection for SocialIdentity.
+"""
+type SocialIdentityCursorConnection {
+  edges: [SocialIdentityEdge]
+  pageInfo: SocialIdentityPageInfo!
+  totalCount: Int!
+}
+
+"""
+Edge of SocialIdentity.
+"""
+type SocialIdentityEdge {
+  node: SocialIdentity
+  cursor: String!
+}
+
+"""
+Information about the current page.
+"""
+type SocialIdentityPageInfo {
+  endCursor: String
+  startCursor: String
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+}
+
+extend type Mutation {
+  "UnlinkSocialIdentitys a AuthPayload."
+  unlinkSocialIdentityUser(input: unlinkSocialIdentityUserInput!): unlinkSocialIdentityUserPayload
+}
+
+"""
+UnlinkSocialIdentitys a AuthPayload.
+"""
+input unlinkSocialIdentityUserInput {
+  clientMutationId: String
+  provider: String!
+  twoFactorCode: String
+}
+
+"""
+UnlinkSocialIdentitys a AuthPayload.
+"""
+type unlinkSocialIdentityUserPayload {
+  user: unlinkSocialIdentityUserPayloadData
+  clientMutationId: String
+}
+
+"""
+UnlinkSocialIdentitys a AuthPayload.
+"""
+type unlinkSocialIdentityUserPayloadData implements Node {
+  id: ID!
+  _id: String!
+  success: Boolean!
+  twoFactorEnabled: Boolean
+  accessToken: String
+  refreshToken: String
+  pendingSessionId: String
+  challengeId: String
+  publicKey: Iterable
+  credentialId: String
+  otpauthUri: String
+  secret: String
+  recoveryCodes: Iterable!
+  recoveryCodesRemaining: Int
+  warning: String
+}

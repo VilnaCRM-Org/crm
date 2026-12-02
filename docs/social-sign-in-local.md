@@ -184,3 +184,50 @@ GraphQL URL at it, and the pin bump removes the pending contract.
   enter this repository, its issues or its pull requests; `make scan-secrets` would flag them.
 - Keep the Google app in **Testing** and the Facebook app in **Development**, and delete the
   clients when you no longer need them.
+
+## Linking an account in settings
+
+Linking follows user-service `v2.9.0`. The `/settings` "Соціальні мережі" card lists linked
+providers with the `socialIdentities` query and unlinks with `unlinkSocialIdentityUser`, both on
+the local Apollo mock, which keeps the linked set in memory until it restarts and starts empty.
+Starting a link is REST, `POST /api/social-identities/{provider}/link` on `apiBaseUrl`, which falls
+back to `REACT_APP_MOCKOON_URL`. The spec's own example answer points at `oauth.mock.example`,
+which does not resolve, so `scripts/mockoon-social-oauth.js` answers the start instead, and its
+credentialed preflight, for a local `Origin` and a bearer token: the authorization URL is a mock
+link consent page on Mockoon, `/__mock-oauth/<provider>/link`. Each link on that page sends the
+popup where user-service would, crm's `/auth/social-link` relay route with
+`?social_link=<result>&provider=<provider>`:
+
+| Link                           | `social_link`                     | Settings notice            |
+| ------------------------------ | --------------------------------- | -------------------------- |
+| Allow                          | `linked`                          | `settings.social.linked`   |
+| Deny                           | `cancelled`                       | `failures.cancelled`       |
+| Link session ended             | `link_session_ended`              | `failures.expired`         |
+| Provider already linked        | `provider_already_linked`         | `failures.provider_linked` |
+| Account linked to another user | `provider_account_already_linked` | `failures.already_linked`  |
+| Provider unavailable           | `provider_unavailable`            | `failures.unavailable`     |
+
+The Apollo mock's list is not told about a mock link, so the tile shows linked until the page
+reloads. The browser lanes stub the start and the GraphQL operations instead
+(`tests/e2e/modules/user/features/settings/utils/social-links-page.ts`).
+
+Against a real user-service, the provider returns to user-service, which links the account and
+redirects the popup to `FRONTEND_BASE_URL + OAUTH_SOCIAL_LINK_REDIRECT_PATH`. Set
+`FRONTEND_BASE_URL` to the crm origin, `OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link`, and
+`CORS_ALLOW_ORIGIN` to admit the crm origin; the start sets a `Secure`, `SameSite=Lax` cookie, so
+crm and the API must be same-site and the API served over HTTPS (or on `localhost`). A link start
+and an unlink also need a sign-in under five minutes old.
+
+The mock consent page above belongs to the `make start` dev stack only: that Mockoon image loads
+the `scripts/mockoon-social-oauth.js` overlay. `make start-local-stack` gives the SPA
+`REACT_APP_MOCKOON_URL=http://vilnacrm.localhost`, and its gateway sends `/api/` paths to a
+Mockoon that runs `docker/local-stack/sign-in.template.json` with `proxyMode` on. It answers only
+`SignInUser` and proxies everything else to user-service on `host.docker.internal:8081`, the link
+start (`POST /api/social-identities/{provider}/link`) included, so a link started on that stack
+reaches user-service and its provider. user-service reads these settings from its
+`.env.dev.local`, because Symfony's `.env.dev` overrides `.env.local`:
+`FRONTEND_BASE_URL=http://vilnacrm.localhost`,
+`OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link` and a `CORS_ALLOW_ORIGIN` that admits
+`http://vilnacrm.localhost`. For a test with no real provider, wire user-service's
+`DeterministicOAuthProvider` in an untracked `config/services_dev.yaml`. Planning is in
+[`specs/social-account-linking/`](../specs/social-account-linking/planning-artifacts/prd-social-account-linking-2026-11-23.md).

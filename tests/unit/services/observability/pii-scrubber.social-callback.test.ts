@@ -55,4 +55,34 @@ describe('PiiScrubber social callback redaction (specs/social-sign-in, NFR7)', (
   ])('keeps %s', (_name, input, expected) => {
     expect(scrubMessage(input)).toEqual({ message: expected });
   });
+
+  it('redacts the result and provider of a relay URL in a breadcrumb and the request', () => {
+    const event = {
+      request: { url: 'https://crm.example/auth/social-link?social_link=linked&provider=google' },
+      breadcrumbs: [
+        {
+          category: 'navigation',
+          data: {
+            from: '/auth/social-link?social_link=provider_already_linked&provider=github',
+            to: '/auth/social-link',
+          },
+        },
+      ],
+    } as unknown as SentryEvent;
+
+    expect(new PiiScrubber().scrub(event)).toEqual({
+      request: {
+        url: 'https://crm.example/auth/social-link?social_link=[redacted]&provider=[redacted]',
+      },
+      breadcrumbs: [
+        {
+          category: 'navigation',
+          data: {
+            from: '/auth/social-link?social_link=[redacted]&provider=[redacted]',
+            to: '/auth/social-link',
+          },
+        },
+      ],
+    });
+  });
 });

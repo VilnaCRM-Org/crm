@@ -12,6 +12,7 @@ const EXPECTED_ROUTE_PATHS: ReadonlyArray<readonly [string, string]> = [
   ['passwordRecovery', '/password-recovery'],
   ['passwordReset', '/password-reset'],
   ['socialCallback', '/auth/callback/:provider'],
+  ['socialLinkReturn', '/auth/social-link'],
   ['settings', '/settings'],
   ['forbidden', '/forbidden'],
   ['serverError', '/server-error'],

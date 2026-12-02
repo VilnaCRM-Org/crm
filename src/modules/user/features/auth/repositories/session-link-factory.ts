@@ -27,6 +27,20 @@ export default class SessionLinkFactory {
     return ApolloLink.from([this.tokenLink(), this.endSessionLink()]);
   }
 
+  public currentToken(): string | null {
+    return this.deps.authStore.getState().token;
+  }
+
+  public endSessionFor(token: string | null): void {
+    if (token !== null && token === this.currentToken()) this.endSession();
+  }
+
+  private endSession(): void {
+    this.deps.observability.clearUser();
+    this.deps.sandboxDemoSession.signOut();
+    this.deps.authStore.setState(this.deps.signedOut);
+  }
+
   private tokenLink(): ApolloLink {
     return setContext((operation, previousContext: { headers?: Record<string, string> }) => {
       const { token } = this.deps.authStore.getState();
@@ -45,12 +59,6 @@ export default class SessionLinkFactory {
     });
   }
 
-  private endSession(): void {
-    this.deps.observability.clearUser();
-    this.deps.sandboxDemoSession.signOut();
-    this.deps.authStore.setState(this.deps.signedOut);
-  }
-
   private isAnonymous(operationName: string | undefined): boolean {
     return this.anonymousOperations.has(operationName);
   }
@@ -61,6 +69,6 @@ export default class SessionLinkFactory {
 
   private carriesCurrentToken(operation: Operation): boolean {
     const { sessionToken }: SessionLinkContext = operation.getContext();
-    return sessionToken === this.deps.authStore.getState().token;
+    return sessionToken === this.currentToken();
   }
 }

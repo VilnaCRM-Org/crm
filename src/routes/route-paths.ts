@@ -6,6 +6,7 @@ const ROUTE_PATHS = {
   passwordRecovery: '/password-recovery',
   passwordReset: '/password-reset',
   socialCallback: '/auth/callback/:provider',
+  socialLinkReturn: '/auth/social-link',
   settings: '/settings',
   forbidden: '/forbidden',
   serverError: '/server-error',

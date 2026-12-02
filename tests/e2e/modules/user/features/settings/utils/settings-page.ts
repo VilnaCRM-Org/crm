@@ -115,6 +115,15 @@ export async function saveEditedName(
   await saveNameButton(page).click();
 }
 
+export async function submitEditedNameByKeyboard(
+  page: Page,
+  fullName: string,
+  password: string
+): Promise<void> {
+  await editName(page, fullName, password);
+  await namePasswordField(page).press('Enter');
+}
+
 export async function editEmail(page: Page, email: string, password: string): Promise<void> {
   await fillInput(emailField(page), email);
   await fillInput(emailPasswordField(page), password);
