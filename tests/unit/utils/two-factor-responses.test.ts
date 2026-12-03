@@ -2,9 +2,11 @@ import { buildCredentials, buildToken, buildTotpCode } from '@tests/builders';
 
 import {
   CHALLENGE_ACCESS_TOKEN,
+  CHALLENGE_REFRESH_TOKEN,
   CHALLENGE_REPLIES,
   SIGN_IN_ACCESS_TOKEN,
   SIGN_IN_PENDING_SESSION_ID,
+  SIGN_IN_REFRESH_TOKEN,
   SIGN_IN_REPLIES,
   replyWithRemainingCodes,
   replyWithUnauthenticated,
@@ -80,6 +82,7 @@ describe('stubSignIn', () => {
             success: true,
             twoFactorEnabled: false,
             accessToken: SIGN_IN_ACCESS_TOKEN,
+            refreshToken: SIGN_IN_REFRESH_TOKEN,
             pendingSessionId: null,
           },
         },
@@ -100,6 +103,7 @@ describe('stubSignIn', () => {
             success: true,
             twoFactorEnabled: true,
             accessToken: null,
+            refreshToken: null,
             pendingSessionId: SIGN_IN_PENDING_SESSION_ID,
           },
         },
@@ -277,6 +281,7 @@ describe('replyWithRemainingCodes', () => {
           user: {
             twoFactorEnabled: true,
             accessToken: CHALLENGE_ACCESS_TOKEN,
+            refreshToken: CHALLENGE_REFRESH_TOKEN,
             recoveryCodesRemaining: remaining,
           },
         },
@@ -316,6 +321,7 @@ describe('stubChallenge', () => {
           user: {
             twoFactorEnabled: true,
             accessToken: CHALLENGE_ACCESS_TOKEN,
+            refreshToken: CHALLENGE_REFRESH_TOKEN,
             recoveryCodesRemaining: null,
           },
         },

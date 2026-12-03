@@ -84,6 +84,11 @@ const AUTH_STATE_TOKENS = [
   AUTH_TOKENS.SessionLinkDeps,
 ];
 const SESSION_LINK_TOKENS = [AUTH_TOKENS.SessionLinkFactory];
+const SESSION_TOKENS = [
+  AUTH_TOKENS.RestSignOutRepository,
+  AUTH_TOKENS.SessionTokenProviderDeps,
+  AUTH_TOKENS.SessionTokenProvider,
+];
 const SOCIAL_SIGN_IN_TOKENS = [
   AUTH_TOKENS.SocialSignInRepository,
   AUTH_TOKENS.SocialSignInTransformer,
@@ -106,6 +111,7 @@ const EVERY_TOKEN = [
   ...SOCIAL_LINK_TOKENS,
   ...AUTH_STATE_TOKENS,
   ...SESSION_LINK_TOKENS,
+  ...SESSION_TOKENS,
 ];
 
 function registeredContainer(): DependencyContainer {
@@ -191,10 +197,13 @@ describe('user module composition root', () => {
       'ProfileProvider',
       'RegistrationAPI',
       'RegistrationResponseMapper',
+      'RestSignOutRepository',
       'RestSocialLinkRepository',
       'SandboxDemoSessionProvider',
       'SessionLinkDeps',
       'SessionLinkFactory',
+      'SessionTokenProvider',
+      'SessionTokenProviderDeps',
       'SocialLinkProvider',
       'SocialLinkProviderDeps',
       'SocialLinkStartTransformer',
