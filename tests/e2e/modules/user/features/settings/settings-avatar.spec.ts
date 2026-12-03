@@ -47,6 +47,9 @@ const photoFile = (
 
 const documentOrigin = (page: Page): string => new URL(page.url()).origin;
 
+const restOrigin = (page: Page): string =>
+  new URL(process.env.REACT_APP_MOCKOON_URL ?? page.url()).origin;
+
 async function chooseThroughMenu(page: Page, file: ReturnType<typeof photoFile>): Promise<void> {
   await avatarButton(page).click();
   const chooser = page.waitForEvent('filechooser');
@@ -64,7 +67,7 @@ test.describe('Settings profile photo (PR #416, S8)', () => {
   });
 
   test.afterEach(({ page }) => {
-    expectOnlyAllowedOrigins(contacted(), page.url(), stub.calls);
+    expectOnlyAllowedOrigins(contacted(), page.url(), stub.calls, [restOrigin(page)]);
     expectNoPersonalDataInUrls(contacted(), [PROFILE_NODE.email]);
   });
 
@@ -114,7 +117,7 @@ test.describe('Settings profile photo (PR #416, S8)', () => {
 
     await expect(page.getByRole('status').filter({ hasText: avatarText.uploading })).toHaveCount(1);
     await expect(avatarButton(page)).toHaveAttribute('aria-disabled', 'true');
-    await avatarButton(page).click();
+    await avatarButton(page).click({ force: true });
     await expect(page.getByRole('menu')).toHaveCount(0);
     held.release();
     await expectSuccessOutcome(page, avatarText.uploaded);
