@@ -10,9 +10,12 @@ import {
 
 import i18n from '@/i18n';
 import lazyCatalogLoader from '@/lib/locale-catalog/lazy-catalog-loader';
-import type { UserDisplayName } from '@/modules/user/types/lib/user-display-name';
 
-import type { CurrentUserMenuProps, UserMenuSlotProps } from '../../types/components/user-menu';
+import type {
+  ChipIdentity,
+  CurrentUserMenuProps,
+  UserMenuSlotProps,
+} from '../../types/components/user-menu';
 
 import currentUserMenuLoader from './current-user-menu-loader';
 import en from './i18n/en.json';
@@ -31,7 +34,7 @@ export default function UserMenuSlot({
   onChunkFailure,
   onAvatar,
 }: UserMenuSlotProps): JSX.Element {
-  const [identity, setIdentity] = useState<UserDisplayName | null>(null);
+  const [identity, setIdentity] = useState<ChipIdentity | null>(null);
   const report = useRef(onChunkFailure);
   useLayoutEffect(() => {
     report.current = onChunkFailure;

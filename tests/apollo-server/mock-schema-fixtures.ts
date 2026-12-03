@@ -85,6 +85,16 @@ export const PROFILE_SDL_FIXTURE = `#graphql
     clientMutationId: String
   }
 
+  input removeAvatarUserInput {
+    id: ID!
+    clientMutationId: String
+  }
+
+  type removeAvatarUserPayload {
+    user: User
+    clientMutationId: String
+  }
+
   input setPasswordUserInput {
     clientMutationId: String
     id: ID!
@@ -101,6 +111,7 @@ export const PROFILE_SDL_FIXTURE = `#graphql
     updateUser(input: updateUserInput!): updateUserPayload
     setPasswordUser(input: setPasswordUserInput!): setPasswordUserPayload
     resendEmailToUser(input: resendEmailToUserInput!): resendEmailToUserPayload
+    removeAvatarUser(input: removeAvatarUserInput!): removeAvatarUserPayload
   }
 `;
 

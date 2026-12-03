@@ -1,9 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useOutletContext } from 'react-router';
 
 import type { ProtectedSessionContext } from '@/routes/types/protected-outlet-context';
 
-import type { CurrentUserSettlement, CurrentUserState } from '../types/hooks/use-current-user';
+import useAvatarOverrideStore from '../stores/use-avatar-override-store';
+import type {
+  CurrentUserOverlay,
+  CurrentUserSettlement,
+  CurrentUserState,
+} from '../types/hooks/use-current-user';
 import currentUserSource from '../utils/current-user-source';
 
 const PENDING: CurrentUserState = { status: 'pending', identity: null };
@@ -18,10 +23,18 @@ const settle = ({ outcome, previous }: CurrentUserSettlement): CurrentUserState 
   return previous.status === 'ready' ? previous : FAILED;
 };
 
+const overlay = ({ state, override }: CurrentUserOverlay): CurrentUserState => {
+  const { identity } = state;
+  if (identity === null || override === null || override.userId !== identity.id) return state;
+
+  return { ...state, identity: { ...identity, avatarUrl: override.avatarUrl } };
+};
+
 export default function useCurrentUser(): CurrentUserState {
   const { session } = useOutletContext<ProtectedSessionContext>();
   const { pathname } = useLocation();
   const [state, setState] = useState(PENDING);
+  const override = useAvatarOverrideStore((store) => store.override);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -32,5 +45,5 @@ export default function useCurrentUser(): CurrentUserState {
     return (): void => controller.abort();
   }, [session, pathname]);
 
-  return state;
+  return useMemo(() => overlay({ state, override }), [state, override]);
 }

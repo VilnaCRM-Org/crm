@@ -3,9 +3,14 @@ import type { ProtectedSession } from '@/routes/types/protected-outlet-context';
 
 export type CurrentUserFailureReason = 'session_ended' | 'unavailable';
 
+export interface CurrentUserIdentity extends UserDisplayName {
+  readonly id: string;
+  readonly avatarUrl: string | null;
+}
+
 export interface CurrentUserIdentityOutcome {
   readonly kind: 'ok';
-  readonly identity: UserDisplayName;
+  readonly identity: CurrentUserIdentity;
 }
 
 export interface CurrentUserFailedOutcome {
@@ -35,6 +40,8 @@ export type CurrentUserFailureCause = 'unauthorized' | 'denied' | 'unavailable';
 export interface CurrentUserNameParse {
   readonly kind: 'ok';
   readonly fullName: string;
+  readonly id: string;
+  readonly avatarUrl: string | null;
 }
 
 export interface CurrentUserErrorParse {

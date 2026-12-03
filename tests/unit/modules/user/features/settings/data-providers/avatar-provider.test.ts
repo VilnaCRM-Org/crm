@@ -1,0 +1,158 @@
+import 'reflect-metadata';
+
+import { ApolloError } from '@apollo/client';
+
+import { AvatarProvider } from '@/modules/user/features/settings/data-providers';
+import type GraphQLProfileRepository from '@/modules/user/features/settings/repositories';
+import type { RestAvatarRepository } from '@/modules/user/features/settings/repositories';
+import { AvatarTransformer } from '@/modules/user/features/settings/transformers';
+import UserServiceErrorTransformer from '@/modules/user/transformers';
+import FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
+import { HttpError } from '@/services/https-client/http-error';
+import type UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
+import { buildAvatarFile, buildAvatarUrl, buildUserIri } from '@tests/builders';
+
+const { signal } = new AbortController();
+const startToken = 'token-at-start';
+
+const build = (): {
+  provider: AvatarProvider;
+  rest: Record<'upload', jest.Mock>;
+  profile: Record<'removeAvatar', jest.Mock>;
+  report: jest.Mock;
+  endSessionFor: jest.Mock;
+} => {
+  const rest = { upload: jest.fn() };
+  const profile = { removeAvatar: jest.fn() };
+  const report = jest.fn();
+  const endSessionFor = jest.fn();
+  const errors = new UserServiceErrorTransformer(new FieldViolationParser());
+  const provider = new AvatarProvider({
+    rest: rest as unknown as RestAvatarRepository,
+    profile: profile as unknown as GraphQLProfileRepository,
+    transformer: new AvatarTransformer(errors),
+    session: { currentToken: (): string => startToken, endSessionFor },
+    unseenFailures: { report } as unknown as UnseenFailureReporter,
+  });
+  return { provider, rest, profile, report, endSessionFor };
+};
+
+const upload = (): { kind: 'upload'; userId: string; file: File } => ({
+  kind: 'upload',
+  userId: buildUserIri(),
+  file: buildAvatarFile(),
+});
+
+describe('AvatarProvider', () => {
+  it('uploads through the REST repository and answers the stored URL', async () => {
+    const { provider, rest, report } = build();
+    const avatarUrl = buildAvatarUrl();
+    const request = upload();
+    rest.upload.mockResolvedValue({ avatarUrl });
+
+    await expect(provider.change(request, signal)).resolves.toEqual({
+      kind: 'changed',
+      avatarUrl,
+    });
+
+    expect(rest.upload).toHaveBeenCalledWith(request, signal);
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it('removes through the GraphQL repository with the user id', async () => {
+    const { provider, profile, rest } = build();
+    const userId = buildUserIri();
+    profile.removeAvatar.mockResolvedValue({
+      removeAvatarUser: { user: { id: userId, avatarUrl: null } },
+    });
+
+    await expect(provider.change({ kind: 'remove', userId }, signal)).resolves.toEqual({
+      kind: 'changed',
+      avatarUrl: null,
+    });
+
+    expect(profile.removeAvatar).toHaveBeenCalledWith(userId, signal);
+    expect(rest.upload).not.toHaveBeenCalled();
+  });
+
+  it('ends the session that started an upload answered 401', async () => {
+    const { provider, rest, endSessionFor, report } = build();
+    rest.upload.mockRejectedValue(new HttpError({ status: 401, message: 'Unauthorized' }));
+
+    await expect(provider.upload(upload(), signal)).resolves.toEqual({
+      kind: 'failed',
+      reason: 'session_ended',
+    });
+
+    expect(endSessionFor).toHaveBeenCalledWith(startToken);
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [413, 'too_large'],
+    [422, 'invalid'],
+    [429, 'rate_limited'],
+    [503, 'unavailable'],
+  ])('answers an upload HTTP %i as %s without ending the session', async (status, reason) => {
+    const { provider, rest, endSessionFor, report } = build();
+    rest.upload.mockRejectedValue(new HttpError({ status, message: `${status}` }));
+
+    await expect(provider.upload(upload(), signal)).resolves.toEqual({ kind: 'failed', reason });
+
+    expect(endSessionFor).not.toHaveBeenCalled();
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it('reports an unexpected upload rejection to observability', async () => {
+    const { provider, rest, report } = build();
+    const caught = new HttpError({ status: 400, message: 'Bad Request' });
+    rest.upload.mockRejectedValue(caught);
+
+    await expect(provider.upload(upload(), signal)).resolves.toEqual({
+      kind: 'failed',
+      reason: 'rejected',
+    });
+
+    expect(report).toHaveBeenCalledWith(caught, { source: 'settings:avatar', stage: 'upload' });
+  });
+
+  it('answers an upload without a body as rejected without reporting a thrown error', async () => {
+    const { provider, rest, report } = build();
+    rest.upload.mockResolvedValue(undefined);
+
+    await expect(provider.upload(upload(), signal)).resolves.toEqual({
+      kind: 'failed',
+      reason: 'rejected',
+    });
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it('answers a removal rejected as unauthenticated as an ended session', async () => {
+    const { provider, profile, report, endSessionFor } = build();
+    profile.removeAvatar.mockRejectedValue(
+      new ApolloError({
+        networkError: Object.assign(new Error('Unauthorized'), { statusCode: 401 }),
+      })
+    );
+
+    await expect(provider.remove(buildUserIri(), signal)).resolves.toEqual({
+      kind: 'failed',
+      reason: 'session_ended',
+    });
+    expect(report).not.toHaveBeenCalled();
+    expect(endSessionFor).not.toHaveBeenCalled();
+  });
+
+  it('reports an unexpected removal failure to observability', async () => {
+    const { provider, profile, report } = build();
+    const caught = new Error('surprise');
+    profile.removeAvatar.mockRejectedValue(caught);
+
+    await expect(provider.remove(buildUserIri(), signal)).resolves.toEqual({
+      kind: 'failed',
+      reason: 'rejected',
+    });
+
+    expect(report).toHaveBeenCalledWith(caught, { source: 'settings:avatar', stage: 'remove' });
+  });
+});

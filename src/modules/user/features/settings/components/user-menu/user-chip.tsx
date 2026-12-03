@@ -23,7 +23,11 @@ export default function UserChip({ layout, identity, menu, menuId }: UserChipPro
       sx={styles.chip[layout]}
     >
       {layout === 'mobile' ? (
-        <UserAvatar monogram={identity?.monogram ?? ''} size="avatar" />
+        <UserAvatar
+          monogram={identity?.monogram ?? ''}
+          avatarUrl={identity?.avatarUrl}
+          size="avatar"
+        />
       ) : (
         <UserChipBody layout={layout} identity={identity} />
       )}

@@ -867,6 +867,28 @@ shipped upstream. The page,
 its shared pieces and its layer stack are described in the
 [settings feature README](features/settings/README.md).
 
+### Profile photo: REST upload, GraphQL removal, a per-user override for the chip
+
+**Context.** user-service v2.9.2 accepts a profile photo only as `multipart/form-data` on
+`POST /api/users/{id}/avatar` (no GraphQL upload), removes it both over REST
+(`DELETE /api/users/{id}/avatar`) and over GraphQL (`removeAvatarUser`), and answers `avatarUrl`
+on its own `GET /api/avatars/{key}` (PR #416, story S8). The header reads the photo from the
+loaded profile, but the app-shell chip reads the signed-in user through its own container-free
+`currentUserSource`, so a change adopted by the page does not reach it.
+
+**Decision.** The upload goes over REST through `HttpsClient` (`RestAvatarRepository`), with
+`retry: false`, and the removal over GraphQL (`GraphQLProfileRepository.removeAvatar`), the same
+client every other profile write uses. After a change the page adopts the URL into its profile
+and writes a zustand override keyed by the user id; `useCurrentUser` lays it over the chip's
+identity only while the ids match, so a photo never shows on another account after a sign-out and
+sign-in, and `resetClientStores` clears it. The CSP `img-src` admits the API origin and the
+optional `APP_CONFIG_AVATAR_ORIGIN` (see `SECURITY.md`).
+
+**Rejected.** Re-reading the chip identity after a change (an extra request per change, and on the
+local stack the Apollo mock and Mockoon keep separate state, so it would read the old photo back);
+removal over REST (a second transport for a write GraphQL already offers); retrying the upload (a
+create-like write, the same rule as `RegistrationAPI`).
+
 ## Two-factor authentication decisions
 
 The durable decisions of two-factor authentication

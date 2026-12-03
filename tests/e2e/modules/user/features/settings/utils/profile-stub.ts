@@ -5,7 +5,7 @@ import { seedPreloadedAuthToken } from '@tests/utils/seed-preloaded-auth-token';
 const GRAPHQL_URL = '**/graphql';
 
 export type ProfileOperation =
-  'CurrentUser' | 'UpdateUser' | 'SetPasswordUser' | 'ResendEmailToUser';
+  'CurrentUser' | 'UpdateUser' | 'SetPasswordUser' | 'ResendEmailToUser' | 'RemoveAvatarUser';
 
 export type Reply = (route: Route) => Promise<void>;
 
@@ -73,6 +73,11 @@ export const replyWithUnparsedUpdate: Reply = (route) =>
 export const replyWithResent = (): Reply => (route) =>
   json(route, 200, { data: { resendEmailToUser: { user: { ...PROFILE_NODE } } } });
 
+export const replyWithAvatarRemoved = (): Reply => (route) =>
+  json(route, 200, {
+    data: { removeAvatarUser: { user: { id: PROFILE_NODE.id, avatarUrl: null } } },
+  });
+
 export const replyWithNoSocialLinks: Reply = (route) =>
   json(route, 200, { data: { socialIdentities: { edges: [] } } });
 
@@ -129,6 +134,7 @@ const DEFAULT_REPLIES: Record<ProfileOperation, Reply> = {
   UpdateUser: replyWithSaved(),
   SetPasswordUser: replyWithPasswordSet(),
   ResendEmailToUser: replyWithResent(),
+  RemoveAvatarUser: replyWithAvatarRemoved(),
 };
 
 const recordOf = (request: Request): RecordedCall => {
@@ -148,11 +154,19 @@ const isProfileOperation = (name: string | undefined): name is ProfileOperation 
   name === 'CurrentUser' ||
   name === 'UpdateUser' ||
   name === 'SetPasswordUser' ||
-  name === 'ResendEmailToUser';
+  name === 'ResendEmailToUser' ||
+  name === 'RemoveAvatarUser';
 
 const CURRENT_USER_CHUNK = /current-user[^/]*\.js(?:\?.*)?$/;
 
 const CHIP_REPLY: Reply = replyWithProfile();
+
+const chipReplies = new WeakMap<Page, Reply>();
+
+/** Answers the app-shell chip's own read of the signed-in user with this profile instead. */
+export function stubChipProfile(page: Page, overrides: Partial<StubbedUser>): void {
+  chipReplies.set(page, replyWithProfile(overrides));
+}
 
 const settingsPages = new WeakSet<Page>();
 
@@ -209,7 +223,7 @@ export async function stubProfile(
     const caller = name === 'CurrentUser' && split ? split.callerOfNextRead() : 'page';
     if (caller === 'chip') {
       shellCalls.push(recordOf(route.request()));
-      return CHIP_REPLY(route);
+      return (chipReplies.get(page) ?? CHIP_REPLY)(route);
     }
     calls.push(recordOf(route.request()));
     const queue = replies[name] ?? [];

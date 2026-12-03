@@ -9,17 +9,18 @@
  * documents. The CSP is compared directive by directive: every policy directive must carry
  * exactly the policy's sources, a directive the policy does not declare is a finding (browsers
  * honour script-src-elem and friends even when script-src is strict), and connect-src is an
- * exact set. The policy itself is refused by loadPolicy() when it weakens the floors, so a
+ * exact set, and so is img-src. The policy itself is refused by loadPolicy() when it weakens the floors, so a
  * weakened baseline cannot be generated, shipped, or passed here.
  *
  * connect-src is compared as an exact set: the sources the committed serve.json carries (the
  * policy's own plus the build-time API origins the image was generated with) plus every origin
  * passed as --expect-connect, and nothing else — an origin the baseline never authorized is a
- * finding, not a tolerated extra.
+ * finding, not a tolerated extra. img-src is compared the same way against --expect-img.
  *
  * Usage:
  *   node scripts/ci/check-security-headers.mjs --url http://127.0.0.1:3011 \
- *     [--expect-connect https://api.example] [--policy config/security-headers.json] \
+ *     [--expect-connect https://api.example] [--expect-img https://cdn.example] \
+ *     [--policy config/security-headers.json] \
  *     [--serve-config serve.json]
  */
 
@@ -31,7 +32,7 @@ import { dirname, resolve } from 'node:path';
 import { evaluate } from './security-headers-findings.mjs';
 
 const require = createRequire(import.meta.url);
-const { committedConnectSrc, loadPolicy } = require(
+const { committedConnectSrc, committedImgSrc, loadPolicy } = require(
   resolve(dirname(fileURLToPath(import.meta.url)), '../security-headers.js')
 );
 
@@ -43,6 +44,7 @@ export function parseArgs(argv) {
   const args = {
     url: null,
     expectConnect: [],
+    expectImg: [],
     policy: undefined,
     serveConfig: DEFAULT_SERVE_CONFIG,
   };
@@ -50,6 +52,7 @@ export function parseArgs(argv) {
     const key = argv[i];
     if (key === '--url') args.url = argv[(i += 1)];
     else if (key === '--expect-connect') args.expectConnect.push(argv[(i += 1)]);
+    else if (key === '--expect-img') args.expectImg.push(argv[(i += 1)]);
     else if (key === '--policy') args.policy = argv[(i += 1)];
     else if (key === '--serve-config') args.serveConfig = argv[(i += 1)];
   }
@@ -88,9 +91,16 @@ export async function probeAll(baseUrl) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const policy = loadPolicy(args.policy);
-  const baseline = committedConnectSrc(JSON.parse(readFileSync(args.serveConfig, 'utf8')), policy);
+  const serveConfig = JSON.parse(readFileSync(args.serveConfig, 'utf8'));
+  const baseline = {
+    connect: committedConnectSrc(serveConfig, policy),
+    img: committedImgSrc(serveConfig, policy),
+  };
   const responses = await probeAll(args.url);
-  const findings = evaluate(policy, responses, baseline, args.expectConnect);
+  const findings = evaluate(policy, responses, baseline, {
+    connect: args.expectConnect,
+    img: args.expectImg,
+  });
   if (findings.length > 0) {
     console.error(`check-security-headers: ${findings.length} finding(s) against ${args.url}`);
     for (const finding of findings) console.error(`  ${finding}`);

@@ -70,10 +70,41 @@ describe('profile header styles', () => {
       width: '1.625rem',
       height: '1.625rem',
       borderRadius: '50%',
+      padding: 0,
+      border: 0,
       backgroundColor: '#1EAEFF',
+      cursor: 'pointer',
+      '&:focus-visible': { outline: '2px solid #1A1C1E', outlineOffset: '2px' },
+      '&[aria-disabled="true"]': { cursor: 'progress' },
       [TABLET]: { bottom: 0 },
     });
     expect(badgeIcon).toEqual({ width: '1rem', height: '1rem', fill: 'none' });
+  });
+
+  it('lays the photo face over the whole disc and hides the file input visually', async () => {
+    const { face, fileInput, badgeSpinner } = await loadStyles();
+
+    expect(face).toEqual({
+      position: 'absolute',
+      inset: 0,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: '50%',
+      overflow: 'hidden',
+    });
+    expect(badgeSpinner).toEqual({ color: '#FFFFFF' });
+    expect(fileInput).toEqual({
+      border: 0,
+      clip: 'rect(0 0 0 0)',
+      height: '1px',
+      margin: '-1px',
+      overflow: 'hidden',
+      padding: 0,
+      position: 'absolute',
+      whiteSpace: 'nowrap',
+      width: '1px',
+    });
   });
 
   it('drops the phone text block 11 px below the monogram top, as Figma draws it', async () => {

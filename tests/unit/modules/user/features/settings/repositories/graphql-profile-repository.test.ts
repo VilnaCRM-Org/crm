@@ -2,6 +2,7 @@ import 'reflect-metadata';
 
 import type { ApolloClient, NormalizedCacheObject } from '@apollo/client';
 
+import { RemoveAvatarUserDocument as REMOVE_AVATAR } from '@/api/generated/graphql';
 import GraphQLProfileRepository from '@/modules/user/features/settings/repositories';
 import CURRENT from '@/modules/user/features/settings/repositories/current-user-query';
 import RESEND from '@/modules/user/features/settings/repositories/resend-email-to-user-mutation';
@@ -97,7 +98,30 @@ describe('GraphQLProfileRepository', () => {
     });
   });
 
+  it('sends RemoveAvatarUser with only the id and a clientMutationId, uncached', async () => {
+    const { repository, client } = build();
+    const { signal } = new AbortController();
+    const userId = buildUserIri();
+    const data = { removeAvatarUser: { user: { id: userId, avatarUrl: null } } };
+    client.mutate.mockResolvedValueOnce({ data });
+
+    await expect(repository.removeAvatar(userId, signal)).resolves.toBe(data);
+
+    expect(client.mutate).toHaveBeenCalledTimes(1);
+    expect(client.mutate).toHaveBeenCalledWith({
+      mutation: REMOVE_AVATAR,
+      variables: { input: { id: userId, clientMutationId: expect.stringMatching(UUID_V4) } },
+      fetchPolicy: 'no-cache',
+      context: { fetchOptions: { signal } },
+    });
+  });
+
   it.each([
+    [
+      'removeAvatar',
+      (repository: GraphQLProfileRepository, signal: AbortSignal): Promise<unknown> =>
+        repository.removeAvatar(buildUserIri(), signal),
+    ],
     [
       'read',
       (repository: GraphQLProfileRepository, signal: AbortSignal): Promise<unknown> =>

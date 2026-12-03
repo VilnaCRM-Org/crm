@@ -121,6 +121,26 @@ describe('browser security-header baseline (issue #113)', () => {
     }
   });
 
+  it('derives img-src from the API and avatar origins, at build time and at start', () => {
+    expect(policy.contentSecurityPolicy.directives['img-src']).toEqual(["'self'", 'data:']);
+    expect(policy.contentSecurityPolicy.imgSrcFromEnv).toEqual({
+      build: ['REACT_APP_MOCKOON_URL'],
+      runtime: ['APP_CONFIG_API_BASE_URL', 'APP_CONFIG_AVATAR_ORIGIN'],
+    });
+
+    expect(readRepoFile('src/config/env/raw-env.ts')).toContain(
+      'process.env.REACT_APP_MOCKOON_URL'
+    );
+    expect(readRepoFile('scripts/render-app-config.js')).toContain("'APP_CONFIG_API_BASE_URL'");
+    expect(readRepoFile('.env.example')).toMatch(/^APP_CONFIG_AVATAR_ORIGIN=$/m);
+    expect(readRepoFile('docker-compose.test.yml')).toContain(
+      'APP_CONFIG_AVATAR_ORIGIN=${APP_CONFIG_AVATAR_ORIGIN-}'
+    );
+    expect(readRepoFile('scripts/ci/check-security-headers.sh')).toContain(
+      '-e "APP_CONFIG_AVATAR_ORIGIN=${AVATAR_ORIGIN}/avatars"'
+    );
+  });
+
   it('applies the response rule everywhere and the document rule to the shell', () => {
     expect(serveConfig.headers[0]?.source).toBe('**');
     expect(serveConfig.headers[1]?.source).toBe('/index.html');
@@ -194,7 +214,8 @@ describe('browser security-header baseline (issue #113)', () => {
 
     expect(rsbuildConfig).toContain("from './scripts/security-headers';");
     expect(rsbuildConfig).toContain('responseHeaders(securityHeaderPolicy)');
-    expect(rsbuildConfig).toMatch(/connectSrcFromEnv\.build,\s*process\.env\s*\)/);
+    expect(rsbuildConfig).toMatch(/originsFromEnv\(connectSrcFromEnv\.build,\s*process\.env\s*\)/);
+    expect(rsbuildConfig).toMatch(/originsFromEnv\(imgSrcFromEnv\.build,\s*process\.env\s*\)/);
     expect(rsbuildConfig).toMatch(/server:\s*\{[^}]*headers: devSecurityHeaders/s);
   });
 

@@ -4,12 +4,15 @@ import { issueEmailChangeTokens } from './email-change-tokens';
 import {
   accountHasPassword,
   assertRecentSignIn,
+  avatarUrlOfAccount,
   pendingEmailOfAccount,
+  recordAvatarUrl,
   recordPasswordSet,
   recordPendingEmail,
   refuse,
 } from './profile-account';
 import type {
+  RemoveAvatarUserInput,
   ResendEmailToUserInput,
   SetPasswordUserInput,
   UpdateUserInput,
@@ -42,6 +45,7 @@ export const currentUser = (): User => ({
   twoFactorEnabled: twoFactorEnabledOfAccount(),
   hasPassword: accountHasPassword(),
   pendingEmail: pendingEmailOfAccount(),
+  avatarUrl: avatarUrlOfAccount(),
 });
 
 const assertStepUp = (twoFactorCode: string | null | undefined): void => {
@@ -129,6 +133,14 @@ export const profileResolvers = {
         user: { ...currentUser(), confirmed: false },
         clientMutationId: input.clientMutationId ?? null,
       };
+    },
+    removeAvatarUser: async (
+      _: unknown,
+      { input }: { input: RemoveAvatarUserInput }
+    ): Promise<UserPayload> => {
+      rejectForeignUser(input.id);
+      recordAvatarUrl(null);
+      return { user: currentUser(), clientMutationId: input.clientMutationId ?? null };
     },
   },
 };

@@ -297,6 +297,7 @@ if (require.main === module) {
 
 module.exports = {
   BEARER_PATTERN,
+  CORS_REQUEST_HEADERS,
   HOST_PATTERN,
   LINK_RESULTS,
   ORIGIN_PATTERN,
@@ -305,5 +306,11 @@ module.exports = {
   STATE_PATTERN,
   SCENARIOS,
   addMockRoutes,
+  corsHeaders,
   main,
+  problem,
+  rejected,
+  response,
+  route,
+  rule,
 };

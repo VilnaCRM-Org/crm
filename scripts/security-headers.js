@@ -3,7 +3,9 @@
  * scripts/security-headers.js - the browser security-header baseline (issue #113).
  *
  * Reads config/security-headers.json, the single source of truth, and renders it into the
- * `headers` block of serve.json. Shared by scripts/generate-serve-config.js (build time),
+ * `headers` block of serve.json. connect-src and img-src are the two directives extended with
+ * origins read from the environment: the build-time ones here, the runtime ones at container
+ * start. Shared by scripts/generate-serve-config.js (build time),
  * scripts/render-security-headers.js (container start) and scripts/ci/check-security-headers.mjs
  * (the CI gate), so the three can never disagree about what the baseline is.
  *
@@ -18,6 +20,7 @@ const path = require('path');
 
 const CSP_HEADER = 'Content-Security-Policy';
 const CONNECT_SRC = 'connect-src';
+const IMG_SRC = 'img-src';
 const CACHE_CONTROL = 'Cache-Control';
 const POLICY_PATH = path.resolve(__dirname, '../config/security-headers.json');
 
@@ -36,6 +39,10 @@ const SHAPE_CHECKS = [
   (policy) => isObject(policy.contentSecurityPolicy.connectSrcFromEnv),
   (policy) => Array.isArray(policy.contentSecurityPolicy.connectSrcFromEnv.build),
   (policy) => Array.isArray(policy.contentSecurityPolicy.connectSrcFromEnv.runtime),
+  (policy) => Array.isArray(policy.contentSecurityPolicy.directives[IMG_SRC]),
+  (policy) => isObject(policy.contentSecurityPolicy.imgSrcFromEnv),
+  (policy) => Array.isArray(policy.contentSecurityPolicy.imgSrcFromEnv.build),
+  (policy) => Array.isArray(policy.contentSecurityPolicy.imgSrcFromEnv.runtime),
 ];
 
 function assertPolicyShape(policy) {
@@ -44,8 +51,9 @@ function assertPolicyShape(policy) {
   if (!valid) {
     throw new Error(
       'config/security-headers.json is malformed: expected document.{source,headers[]}, ' +
-        'response.{source,headers[]}, contentSecurityPolicy.directives (with connect-src), ' +
-        'connectSrcFromEnv.{build,runtime} and cacheControl[].'
+        'response.{source,headers[]}, contentSecurityPolicy.directives (with connect-src and ' +
+        'img-src), connectSrcFromEnv.{build,runtime}, imgSrcFromEnv.{build,runtime} and ' +
+        'cacheControl[].'
     );
   }
 
@@ -229,16 +237,19 @@ function parseCsp(value) {
   return directives;
 }
 
-function buildCsp(policy, extraConnectSrc = []) {
+function buildCsp(policy, extraConnectSrc = [], extraImgSrc = []) {
   const { directives } = policy.contentSecurityPolicy;
-  const connectSrc = mergeSources(directives[CONNECT_SRC], extraConnectSrc);
 
-  return serializeCsp({ ...directives, [CONNECT_SRC]: connectSrc });
+  return serializeCsp({
+    ...directives,
+    [CONNECT_SRC]: mergeSources(directives[CONNECT_SRC], extraConnectSrc),
+    [IMG_SRC]: mergeSources(directives[IMG_SRC], extraImgSrc),
+  });
 }
 
-function documentHeaders(policy, extraConnectSrc = []) {
+function documentHeaders(policy, extraConnectSrc = [], extraImgSrc = []) {
   return [
-    { key: CSP_HEADER, value: buildCsp(policy, extraConnectSrc) },
+    { key: CSP_HEADER, value: buildCsp(policy, extraConnectSrc, extraImgSrc) },
     ...policy.document.headers.map(({ key, value }) => ({ key, value })),
   ];
 }
@@ -254,18 +265,23 @@ function cacheControlRules(policy) {
   }));
 }
 
-function renderHeadersBlock(policy, extraConnectSrc = []) {
+function renderHeadersBlock(policy, extraConnectSrc = [], extraImgSrc = []) {
   return [
     { source: policy.response.source, headers: responseHeaders(policy) },
-    { source: policy.document.source, headers: documentHeaders(policy, extraConnectSrc) },
+    {
+      source: policy.document.source,
+      headers: documentHeaders(policy, extraConnectSrc, extraImgSrc),
+    },
     ...cacheControlRules(policy),
   ];
 }
 
 function renderServeConfig(policy, env, existing = {}) {
-  const buildOrigins = originsFromEnv(policy.contentSecurityPolicy.connectSrcFromEnv.build, env);
+  const { connectSrcFromEnv, imgSrcFromEnv } = policy.contentSecurityPolicy;
+  const connectOrigins = originsFromEnv(connectSrcFromEnv.build, env);
+  const imgOrigins = originsFromEnv(imgSrcFromEnv.build, env);
 
-  return { ...existing, headers: renderHeadersBlock(policy, buildOrigins) };
+  return { ...existing, headers: renderHeadersBlock(policy, connectOrigins, imgOrigins) };
 }
 
 function findCspHeader(serveConfig, source) {
@@ -279,35 +295,55 @@ function findCspHeader(serveConfig, source) {
   return header;
 }
 
-function committedConnectSrc(serveConfig, policy) {
-  return parseCsp(findCspHeader(serveConfig, policy.document.source).value)[CONNECT_SRC] || [];
+function committedSources(serveConfig, policy, directive) {
+  return parseCsp(findCspHeader(serveConfig, policy.document.source).value)[directive] || [];
 }
 
-function extendRuntimeConnectSrc(serveConfig, policy, env) {
-  const runtimeOrigins = originsFromEnv(
-    policy.contentSecurityPolicy.connectSrcFromEnv.runtime,
-    env
-  );
+function committedConnectSrc(serveConfig, policy) {
+  return committedSources(serveConfig, policy, CONNECT_SRC);
+}
+
+function committedImgSrc(serveConfig, policy) {
+  return committedSources(serveConfig, policy, IMG_SRC);
+}
+
+function extendRuntimeSources(serveConfig, policy, { env, directive, variables }) {
+  const runtimeOrigins = originsFromEnv(variables, env);
   const header = findCspHeader(serveConfig, policy.document.source);
   const directives = parseCsp(header.value);
 
-  directives[CONNECT_SRC] = mergeSources(directives[CONNECT_SRC] || [], runtimeOrigins);
+  directives[directive] = mergeSources(directives[directive] || [], runtimeOrigins);
   header.value = serializeCsp(directives);
 
   return runtimeOrigins;
+}
+
+function extendRuntimeConnectSrc(serveConfig, policy, env) {
+  const variables = policy.contentSecurityPolicy.connectSrcFromEnv.runtime;
+
+  return extendRuntimeSources(serveConfig, policy, { env, directive: CONNECT_SRC, variables });
+}
+
+function extendRuntimeImgSrc(serveConfig, policy, env) {
+  const variables = policy.contentSecurityPolicy.imgSrcFromEnv.runtime;
+
+  return extendRuntimeSources(serveConfig, policy, { env, directive: IMG_SRC, variables });
 }
 
 module.exports = {
   CACHE_CONTROL,
   CONNECT_SRC,
   CSP_HEADER,
+  IMG_SRC,
   POLICY_PATH,
   assertBaselineFloors,
   buildCsp,
   cacheControlRules,
   committedConnectSrc,
+  committedImgSrc,
   documentHeaders,
   extendRuntimeConnectSrc,
+  extendRuntimeImgSrc,
   loadPolicy,
   originOf,
   originsFromEnv,

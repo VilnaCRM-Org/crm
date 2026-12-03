@@ -1,6 +1,6 @@
 import ResponseParser from '@/modules/user/features/settings/utils/current-user-response-parser';
 import ApiError from '@/modules/user/lib/api-errors/api-error';
-import { buildFullName, buildUserNode } from '@tests/builders';
+import { buildAvatarUrl, buildFullName, buildUserNode } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 
 const parser = new ResponseParser();
@@ -16,9 +16,18 @@ const loadParser = async (): Promise<ResponseParser> => {
   return new Parser();
 };
 
-const userBody = (initials: string): unknown => ({
-  data: { meUser: buildUserNode({ initials }) },
-});
+const nodes = new Map<string, ReturnType<typeof buildUserNode>>();
+
+const userBody = (initials: string): unknown => {
+  const node = buildUserNode({ initials, avatarUrl: buildAvatarUrl() });
+  nodes.set(initials, node);
+  return { data: { meUser: node } };
+};
+
+const parsedOk = (fullName: string): unknown => {
+  const node = nodes.get(fullName);
+  return { kind: 'ok', fullName, id: node?.id, avatarUrl: node?.avatarUrl };
+};
 
 describe('CurrentUserResponseParser', () => {
   it.each([
@@ -44,15 +53,15 @@ describe('CurrentUserResponseParser', () => {
   it('reads the full name of meUser', () => {
     const fullName = buildFullName();
 
-    expect(ok(userBody(fullName))).toEqual({ kind: 'ok', fullName });
+    expect(ok(userBody(fullName))).toEqual(parsedOk(fullName));
   });
 
   it('reads the name beside an empty errors list or a non-list errors value', () => {
     const fullName = buildFullName();
     const body = userBody(fullName) as Record<string, unknown>;
 
-    expect(ok({ ...body, errors: [] })).toEqual({ kind: 'ok', fullName });
-    expect(ok({ ...body, errors: 'ignored' })).toEqual({ kind: 'ok', fullName });
+    expect(ok({ ...body, errors: [] })).toEqual(parsedOk(fullName));
+    expect(ok({ ...body, errors: 'ignored' })).toEqual(parsedOk(fullName));
   });
 
   it('reads a name from a node that carries only the initials', () => {
@@ -61,6 +70,34 @@ describe('CurrentUserResponseParser', () => {
     expect(ok({ data: { meUser: { initials: fullName } } })).toEqual({
       kind: 'ok',
       fullName,
+      id: '',
+      avatarUrl: null,
+    });
+  });
+
+  it('reads the id and the avatar URL beside the name', () => {
+    const fullName = buildFullName();
+    const avatarUrl = buildAvatarUrl();
+
+    expect(ok({ data: { meUser: { initials: fullName, id: 'iri', avatarUrl } } })).toEqual({
+      kind: 'ok',
+      fullName,
+      id: 'iri',
+      avatarUrl,
+    });
+  });
+
+  it.each([
+    ['a null avatar URL and a numeric id', { id: 7, avatarUrl: null }],
+    ['a non-string avatar URL', { id: 7, avatarUrl: 42 }],
+  ])('reads %s as no avatar and no id', (_name, fields) => {
+    const fullName = buildFullName();
+
+    expect(ok({ data: { meUser: { initials: fullName, ...fields } } })).toEqual({
+      kind: 'ok',
+      fullName,
+      id: '',
+      avatarUrl: null,
     });
   });
 
@@ -83,7 +120,7 @@ describe('CurrentUserResponseParser', () => {
   it('accepts a 299 status as a successful response', () => {
     const fullName = buildFullName();
 
-    expect(ok(userBody(fullName), 299)).toEqual({ kind: 'ok', fullName });
+    expect(ok(userBody(fullName), 299)).toEqual(parsedOk(fullName));
   });
 
   it('fails a body that is not JSON', () => {

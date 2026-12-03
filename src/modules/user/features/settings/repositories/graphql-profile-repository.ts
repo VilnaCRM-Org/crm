@@ -9,6 +9,8 @@ import { v4 as uuidv4 } from 'uuid';
 
 import type {
   CurrentUserQuery,
+  RemoveAvatarUserMutation,
+  RemoveAvatarUserMutationVariables,
   ResendEmailToUserMutation,
   ResendEmailToUserMutationVariables,
   SetPasswordUserInput,
@@ -21,6 +23,7 @@ import type {
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 
 import CURRENT_USER from './current-user-query';
+import REMOVE_AVATAR_USER from './remove-avatar-user-mutation';
 import RESEND_EMAIL_TO_USER from './resend-email-to-user-mutation';
 import SET_PASSWORD_USER from './set-password-user-mutation';
 import UPDATE_USER from './update-user-mutation';
@@ -70,6 +73,17 @@ export default class GraphQLProfileRepository {
   ): Promise<ResendEmailToUserMutation | null | undefined> {
     return this.mutate<ResendEmailToUserMutation, ResendEmailToUserMutationVariables>(
       RESEND_EMAIL_TO_USER,
+      { input: { id: userId, clientMutationId: uuidv4() } },
+      signal
+    );
+  }
+
+  public removeAvatar(
+    userId: string,
+    signal: AbortSignal
+  ): Promise<RemoveAvatarUserMutation | null | undefined> {
+    return this.mutate<RemoveAvatarUserMutation, RemoveAvatarUserMutationVariables>(
+      REMOVE_AVATAR_USER,
       { input: { id: userId, clientMutationId: uuidv4() } },
       signal
     );

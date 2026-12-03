@@ -50,6 +50,10 @@ const AUTH_TOKENS = Object.freeze({
   EmailTokenTransformer: Symbol('EmailTokenTransformer'),
   EmailTokenProviderDeps: Symbol('EmailTokenProviderDeps'),
   EmailTokenProvider: Symbol('EmailTokenProvider'),
+  RestAvatarRepository: Symbol('RestAvatarRepository'),
+  AvatarTransformer: Symbol('AvatarTransformer'),
+  AvatarProviderDeps: Symbol('AvatarProviderDeps'),
+  AvatarProvider: Symbol('AvatarProvider'),
 } as const);
 
 export default AUTH_TOKENS;

@@ -3,16 +3,19 @@ import type { JSX, ReactNode } from 'react';
 import { MemoryRouter, Outlet, Route, Routes, useNavigate } from 'react-router';
 
 import useCurrentUser from '@/modules/user/features/settings/hooks/use-current-user';
+import useAvatarOverrideStore from '@/modules/user/features/settings/stores';
 import currentUserSource from '@/modules/user/features/settings/utils/current-user-source';
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
-import type { UserDisplayName } from '@/modules/user/types/lib/user-display-name';
 import type {
   ProtectedSession,
   ProtectedSessionContext,
 } from '@/routes/types/protected-outlet-context';
-import { buildFullName } from '@tests/builders';
+import { buildAvatarUrl, buildFullName, buildUserIri } from '@tests/builders';
+import { resetClientStores } from '@tests/utils/reset-client-stores';
 
 type CurrentUserReadOutcome = Awaited<ReturnType<typeof currentUserSource.read>>;
+
+type CurrentUserIdentity = NonNullable<ReturnType<typeof useCurrentUser>['identity']>;
 
 const mockRead = jest.fn<Promise<CurrentUserReadOutcome>, [ProtectedSession, AbortSignal]>();
 
@@ -36,10 +39,15 @@ const wrapper = ({ children }: { children: ReactNode }): JSX.Element => (
 );
 
 const mapper = new UserDisplayNameMapper();
-const olena = mapper.fromFullName(buildFullName());
-const anna = mapper.fromFullName(buildFullName());
+const identityOf = (avatarUrl: string | null = null): CurrentUserIdentity => ({
+  ...mapper.fromFullName(buildFullName()),
+  id: buildUserIri(),
+  avatarUrl,
+});
+const olena = identityOf();
+const anna = identityOf(buildAvatarUrl());
 
-const named = (identity: UserDisplayName): CurrentUserReadOutcome => ({ kind: 'ok', identity });
+const named = (identity: CurrentUserIdentity): CurrentUserReadOutcome => ({ kind: 'ok', identity });
 
 const settle = (outcome: CurrentUserReadOutcome): void => {
   mockRead.mockResolvedValue(outcome);
@@ -47,6 +55,7 @@ const settle = (outcome: CurrentUserReadOutcome): void => {
 
 describe('useCurrentUser', () => {
   beforeEach(() => {
+    resetClientStores();
     mockRead.mockReset();
     jest.spyOn(currentUserSource, 'read').mockImplementation(mockRead);
   });
@@ -204,5 +213,46 @@ describe('useCurrentUser', () => {
     const { result: after } = renderHook(() => useCurrentUser(), { wrapper });
 
     expect(after.current).toEqual({ status: 'pending', identity: null });
+  });
+
+  it('overlays an avatar change made for the same user without another read', async () => {
+    settle(named(olena));
+    const avatarUrl = buildAvatarUrl();
+    const { result } = renderHook(() => useCurrentUser(), { wrapper });
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+
+    act(() => useAvatarOverrideStore.getState().set({ userId: olena.id, avatarUrl }));
+
+    expect(result.current).toEqual({ status: 'ready', identity: { ...olena, avatarUrl } });
+    expect(mockRead).toHaveBeenCalledTimes(1);
+  });
+
+  it('overlays a removed avatar as null', async () => {
+    settle(named(anna));
+    const { result } = renderHook(() => useCurrentUser(), { wrapper });
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+
+    act(() => useAvatarOverrideStore.getState().set({ userId: anna.id, avatarUrl: null }));
+
+    expect(result.current.identity).toEqual({ ...anna, avatarUrl: null });
+  });
+
+  it('ignores an avatar change made for another user', async () => {
+    settle(named(anna));
+    const { result } = renderHook(() => useCurrentUser(), { wrapper });
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+
+    act(() => useAvatarOverrideStore.getState().set({ userId: buildUserIri(), avatarUrl: null }));
+
+    expect(result.current).toEqual({ status: 'ready', identity: anna });
+  });
+
+  it('keeps no identity while pending even with an override', () => {
+    mockRead.mockReturnValue(new Promise(() => undefined));
+    useAvatarOverrideStore.getState().set({ userId: olena.id, avatarUrl: buildAvatarUrl() });
+
+    const { result } = renderHook(() => useCurrentUser(), { wrapper });
+
+    expect(result.current).toEqual({ status: 'pending', identity: null });
   });
 });

@@ -293,6 +293,20 @@ a real environment before production enablement.
   token of the user is revoked; mock: every refresh token it issued, for its single account.
   msw and `page.route` answer a confirm without revoking anything; the client ends its local
   session either way.
+- **MD-30 — Avatar storage and processing.** Real: the upload is sniffed from its bytes (JPEG,
+  PNG or WebP), size- and dimension-limited, re-encoded to a 512×512 WebP without metadata, stored
+  under a fresh 32-hex key, and the previous photo is deleted. Mockoon (`scripts/mockoon-avatar.js`)
+  checks only the Bearer header, a local `Origin` and a multipart `Content-Type`, and answers every
+  upload with the same fixed key; `GET /api/avatars/{key}` serves one fixed WebP
+  (`docker/mockoon/avatar.webp`) for any well-formed key. `413`, `415`, `422 INVALID_AVATAR`,
+  `429` and `503` come only from msw and `page.route`.
+- **MD-31 — Avatar state across mocks.** The Apollo mock's `currentUser.avatarUrl` defaults to
+  `null` and `removeAvatarUser` sets it back to `null`; it never learns of a Mockoon upload, so a
+  reload after a local upload shows the monogram again. The page and the chip keep the uploaded
+  URL until then through the adopted profile and the per-user override.
+- **MD-32 — Photo origin.** Real: `avatarUrl` is absolute on the user-service origin, or 404s with
+  the s3 driver when a CDN serves the photos (hence `APP_CONFIG_AVATAR_ORIGIN`); Mockoon answers
+  it on the `Host` the upload reached, and the Playwright stubs on the app's own origin.
 - **MD-16 — `warning`, `id`, `_id`.** Never selected, so differences cannot reach the client.
 - **MD-17, MD-18 — Dropped (2026-10-08).** The mock holds no state, and no REST login remains.
 - **MD-19 — Third mock.** The msw handlers in integration tests share every drift class above.

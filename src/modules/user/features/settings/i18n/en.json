@@ -157,6 +157,28 @@
         "message": "For security, new codes can only be generated within 5 minutes of signing in. Sign in again to continue.",
         "sign_in": "Sign in again"
       }
+    },
+    "avatar": {
+      "change": "Change profile photo",
+      "upload": "Upload photo",
+      "remove": "Remove photo",
+      "file_label": "Choose a profile photo (JPEG, PNG or WebP, up to 2 MB)",
+      "busy": {
+        "upload": "Uploading the photo…",
+        "remove": "Removing the photo…"
+      },
+      "uploaded": "Profile photo updated",
+      "removed": "Profile photo removed",
+      "failures": {
+        "wrong_type": "Choose a JPEG, PNG or WebP image",
+        "too_large": "The photo is larger than 2 MB. Choose a smaller one",
+        "invalid": "This image cannot be used. Choose another photo",
+        "rate_limited": "Too many photo changes. Wait a minute and try again",
+        "unavailable": "Photo storage is unavailable right now. Try again later",
+        "transient": "The photo was not saved. Check your connection and try again",
+        "session_ended": "Your session has ended. Sign in again to change your photo",
+        "rejected": "The photo could not be changed. Try again"
+      }
     }
   }
 }

@@ -3,7 +3,7 @@ import ApiError from '@/modules/user/lib/api-errors/api-error';
 import type { ProtectedSession } from '@/routes/types/protected-outlet-context';
 import correlationIdProvider from '@/services/observability/correlation-id-provider';
 import observabilityCore from '@/services/observability/observability-core';
-import { buildToken, buildUserNode } from '@tests/builders';
+import { buildAvatarUrl, buildToken, buildUserIri, buildUserNode } from '@tests/builders';
 
 interface SessionStub extends ProtectedSession {
   readonly end: jest.Mock<void, [string]>;
@@ -37,12 +37,16 @@ describe('currentUserSource', () => {
     jest.restoreAllMocks();
   });
 
-  it('maps the read full name to the display name and monogram', async () => {
-    answer(userBody('Петренко Олена Іванівна'));
+  it('maps the read user to the display name, monogram, id and avatar URL', async () => {
+    const id = buildUserIri();
+    const avatarUrl = buildAvatarUrl();
+    answer({
+      data: { meUser: buildUserNode({ initials: 'Петренко Олена Іванівна', id, avatarUrl }) },
+    });
 
     await expect(currentUserSource.read(sessionWith(buildToken()), signal())).resolves.toEqual({
       kind: 'ok',
-      identity: { displayName: 'Олена Петренко', monogram: 'ОП' },
+      identity: { displayName: 'Олена Петренко', monogram: 'ОП', id, avatarUrl },
     });
     expect(capture).not.toHaveBeenCalled();
   });

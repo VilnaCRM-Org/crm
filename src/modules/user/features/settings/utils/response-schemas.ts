@@ -103,3 +103,13 @@ export const UnlinkSocialIdentityResultSchema = z
       .nullable(),
   })
   .nullable();
+
+export const AvatarUploadResultSchema = z.object({ avatarUrl: z.string().nullable() });
+
+export const RemoveAvatarResultSchema = z
+  .object({
+    removeAvatarUser: z
+      .object({ user: z.object({ avatarUrl: z.string().nullable() }).nullable() })
+      .nullable(),
+  })
+  .nullish();

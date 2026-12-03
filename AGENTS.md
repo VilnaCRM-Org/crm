@@ -1835,9 +1835,13 @@ build goes red. Know them before you touch a config file:
   `REACT_APP_MOCKOON_URL` / `REACT_APP_GRAPHQL_URL` / `REACT_APP_SENTRY_DSN` origins at
   generation time, and the runtime `APP_CONFIG_API_BASE_URL` / `APP_CONFIG_GRAPHQL_URL` /
   `APP_CONFIG_NOTIFICATION_EVENTS_URL` origins
-  appended by the container entrypoint. The REST pair has no client reader today and stays
-  admitted only until the `apiBaseUrl` setting is decided (`src/config/runtime/README.md`). A new
-  foreign origin is a new environment variable in `connectSrcFromEnv`, never a hard-coded host
+  appended by the container entrypoint. The REST pair is read by the social link start and the
+  profile-photo upload. A new foreign origin is a new environment variable in `connectSrcFromEnv`,
+  never a hard-coded host
+- `img-src` is `'self' data:` plus the photo origins (`imgSrcFromEnv`): the build-time
+  `REACT_APP_MOCKOON_URL` and the runtime `APP_CONFIG_API_BASE_URL` / `APP_CONFIG_AVATAR_ORIGIN`
+  origins. `APP_CONFIG_AVATAR_ORIGIN` names a CDN or object-store origin serving profile photos;
+  only the entrypoint reads it
 - `make check-security-headers` (the `security headers` job of the `security testing` workflow)
   builds `--target production`, boots it, and asserts every header on the emitted responses,
   then boots it again with the `APP_CONFIG_*` URL overrides, the notification events origin

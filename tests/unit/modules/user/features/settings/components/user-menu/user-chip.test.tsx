@@ -4,7 +4,8 @@ import userEvent from '@testing-library/user-event';
 
 import UserChip from '@/modules/user/features/settings/components/user-menu/user-chip';
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
-import { buildFullName } from '@tests/builders';
+import { buildAvatarUrl, buildFullName } from '@tests/builders';
+import { getPhoto } from '@tests/unit/utils/avatar-photo';
 import buildUserMenuState from '@tests/unit/utils/build-user-menu-state';
 import renderShell from '@tests/unit/utils/render-shell';
 
@@ -144,5 +145,19 @@ describe('UserChip', () => {
     );
 
     expect(screen.getByRole('button')).toHaveStyle({ zIndex: '2' });
+  });
+
+  it('shows the user photo in place of the monogram', () => {
+    const avatarUrl = buildAvatarUrl();
+    renderShell(
+      <UserChip
+        layout="mobile"
+        identity={{ ...identity, avatarUrl }}
+        menu={buildUserMenuState()}
+        menuId="m"
+      />
+    );
+
+    expect(getPhoto()).toHaveAttribute('src', avatarUrl);
   });
 });

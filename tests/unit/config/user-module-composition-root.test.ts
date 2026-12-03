@@ -77,6 +77,12 @@ const SOCIAL_LINK_TOKENS = [
   AUTH_TOKENS.SocialLinkProviderDeps,
   AUTH_TOKENS.SocialLinkProvider,
 ];
+const AVATAR_TOKENS = [
+  AUTH_TOKENS.RestAvatarRepository,
+  AUTH_TOKENS.AvatarTransformer,
+  AUTH_TOKENS.AvatarProviderDeps,
+  AUTH_TOKENS.AvatarProvider,
+];
 const AUTH_STATE_TOKENS = [
   AUTH_TOKENS.AuthStore,
   AUTH_TOKENS.SandboxDemoSessionProvider,
@@ -116,6 +122,7 @@ const EVERY_TOKEN = [
   ...SIGN_IN_TOKENS,
   ...TWO_FACTOR_SETTINGS_TOKENS,
   ...SOCIAL_LINK_TOKENS,
+  ...AVATAR_TOKENS,
   ...AUTH_STATE_TOKENS,
   ...SESSION_LINK_TOKENS,
   ...SESSION_TOKENS,
@@ -187,6 +194,9 @@ describe('user module composition root', () => {
       'AuthStore',
       'AuthStoreActionsDeps',
       'AuthUiErrorMapper',
+      'AvatarProvider',
+      'AvatarProviderDeps',
+      'AvatarTransformer',
       'EmailTokenProvider',
       'EmailTokenProviderDeps',
       'EmailTokenRepository',
@@ -208,6 +218,7 @@ describe('user module composition root', () => {
       'ProfileProvider',
       'RegistrationAPI',
       'RegistrationResponseMapper',
+      'RestAvatarRepository',
       'RestSignOutRepository',
       'RestSocialLinkRepository',
       'SandboxDemoSessionProvider',
@@ -288,6 +299,10 @@ describe('user module composition root', () => {
 
   it('binds the two-factor settings repository, transformer and provider', () => {
     expectAllRegistered(registeredContainer(), TWO_FACTOR_SETTINGS_TOKENS);
+  });
+
+  it('binds the avatar repository, transformer and provider', () => {
+    expectAllRegistered(registeredContainer(), AVATAR_TOKENS);
   });
 
   it('binds the social link repositories, transformers and provider as singletons', () => {

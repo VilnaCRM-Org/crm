@@ -1,6 +1,6 @@
 import '../../../../setup';
 import ResponseParser from '@/modules/user/features/settings/utils/current-user-response-parser';
-import { buildUserNode } from '@tests/builders';
+import { buildAvatarUrl, buildUserNode } from '@tests/builders';
 
 const parser = new ResponseParser();
 
@@ -14,6 +14,26 @@ describe('CurrentUserResponseParser (integration)', () => {
     expect(parse({ data: { meUser: node }, errors: [] })).toEqual({
       kind: 'ok',
       fullName: node.initials,
+      id: node.id,
+      avatarUrl: null,
+    });
+  });
+
+  it('reads the photo URL of meUser when it has one', () => {
+    const avatarUrl = buildAvatarUrl();
+    const node = { ...buildUserNode(), avatarUrl };
+
+    expect(parse({ data: { meUser: node } })).toMatchObject({ id: node.id, avatarUrl });
+  });
+
+  it('reads a user without a string id or photo URL as no id and no photo', () => {
+    const node = { ...buildUserNode(), id: 7, avatarUrl: 7 };
+
+    expect(parse({ data: { meUser: node } })).toEqual({
+      kind: 'ok',
+      fullName: node.initials,
+      id: '',
+      avatarUrl: null,
     });
   });
 

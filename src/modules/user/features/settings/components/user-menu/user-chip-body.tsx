@@ -13,7 +13,11 @@ export default function UserChipBody({ layout, identity }: UserChipBodyProps): J
   return (
     <>
       <Box sx={{ position: 'absolute', ...styles.avatar.chip[layout] }}>
-        <UserAvatar monogram={identity?.monogram ?? ''} size="chip" />
+        <UserAvatar
+          monogram={identity?.monogram ?? ''}
+          avatarUrl={identity?.avatarUrl}
+          size="chip"
+        />
       </Box>{' '}
       <UserChipName layout={layout} name={identity?.displayName} />
       <Box component={CaretIcon} aria-hidden="true" focusable="false" sx={styles.caret[layout]} />

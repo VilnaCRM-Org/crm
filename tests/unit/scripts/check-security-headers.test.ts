@@ -19,13 +19,18 @@ const SHELL = [
   '</head></html>',
 ].join('');
 const RUNTIME_ORIGIN = 'https://api.vilnacrm.example';
+const AVATAR_ORIGIN = 'https://cdn.vilnacrm.example';
 
 const baseline = (): HeaderList => {
   const policy = loadPolicy();
 
   return [
     ...responseHeaders(policy),
-    ...documentHeaders(policy, ['http://localhost:8080', 'http://localhost:4000']),
+    ...documentHeaders(
+      policy,
+      ['http://localhost:8080', 'http://localhost:4000'],
+      ['http://localhost:8080']
+    ),
   ];
 };
 
@@ -199,6 +204,45 @@ describe('scripts/ci/check-security-headers.mjs (issue #113)', () => {
 
       expect(status).toBe(1);
       expect(stderr).toContain(`connect-src lacks ${RUNTIME_ORIGIN}`);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('passes when the runtime avatar origin is present in img-src', async () => {
+    const headers = baseline();
+    const server = await serve(
+      withHeader(headers, CSP_HEADER, cspOf(headers).replace('img-src', `img-src ${AVATAR_ORIGIN}`))
+    );
+    try {
+      expect((await runGate(server.url, '--expect-img', AVATAR_ORIGIN)).status).toBe(0);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('fails when the expected avatar origin never reached img-src', async () => {
+    const server = await serve(baseline());
+    try {
+      const { status, stderr } = await runGate(server.url, '--expect-img', AVATAR_ORIGIN);
+
+      expect(status).toBe(1);
+      expect(stderr).toContain(`img-src lacks ${AVATAR_ORIGIN}`);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('fails when img-src carries an origin the baseline never authorized', async () => {
+    const headers = baseline();
+    const server = await serve(
+      withHeader(headers, CSP_HEADER, cspOf(headers).replace('img-src', `img-src ${AVATAR_ORIGIN}`))
+    );
+    try {
+      const { status, stderr } = await runGate(server.url);
+
+      expect(status).toBe(1);
+      expect(stderr).toContain(`img-src carries unauthorized source ${AVATAR_ORIGIN}`);
     } finally {
       await server.close();
     }

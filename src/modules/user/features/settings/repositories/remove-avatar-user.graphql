@@ -1,0 +1,8 @@
+mutation RemoveAvatarUser($input: removeAvatarUserInput!) {
+  removeAvatarUser(input: $input) {
+    user {
+      id
+      avatarUrl
+    }
+  }
+}

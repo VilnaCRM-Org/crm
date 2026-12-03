@@ -11,11 +11,16 @@ import {
 
 import { formatError } from '../../docker/apollo-server/lib/format-error';
 import {
+  avatarUrlOfAccount,
+  recordAvatarUrl,
   recordSignIn,
   resetProfileAccount,
   SUDO_WINDOW_MS,
 } from '../../docker/apollo-server/lib/profile-account';
-import { WRONG_TWO_FACTOR_CODE } from '../../docker/apollo-server/lib/profile-resolvers';
+import {
+  currentUser,
+  WRONG_TWO_FACTOR_CODE,
+} from '../../docker/apollo-server/lib/profile-resolvers';
 import { resolvers } from '../../docker/apollo-server/lib/resolvers';
 import { resetAccountTwoFactor } from '../../docker/apollo-server/lib/two-factor-resolvers';
 
@@ -565,6 +570,57 @@ describe('profile operations on the stateless mock', () => {
     expect(result.data).toEqual({ resendEmailToUser: { clientMutationId } });
   });
 
+  describe('removeAvatarUser', () => {
+    const REMOVE_AVATAR = `
+      mutation RemoveAvatarUser($input: removeAvatarUserInput!) {
+        removeAvatarUser(input: $input) { user { id avatarUrl } clientMutationId }
+      }
+    `;
+
+    it('clears a stored avatar and answers the user without one', async () => {
+      const clientMutationId = buildClientMutationId();
+      recordAvatarUrl('http://localhost:8080/api/avatars/0123456789abcdef0123456789abcdef.webp');
+
+      const result = await execute(server, REMOVE_AVATAR, { id: SEEDED_ID, clientMutationId });
+
+      expect(result.errors).toBeUndefined();
+      expect(result.data).toEqual({
+        removeAvatarUser: { user: { id: SEEDED_ID, avatarUrl: null }, clientMutationId },
+      });
+      expect(avatarUrlOfAccount()).toBeNull();
+    });
+
+    it('answers a null clientMutationId when none was sent', async () => {
+      const result = await execute(server, REMOVE_AVATAR, { id: SEEDED_ID });
+
+      expect(result.data).toEqual({
+        removeAvatarUser: { user: { id: SEEDED_ID, avatarUrl: null }, clientMutationId: null },
+      });
+    });
+
+    it('refuses another user with the coded 403 and keeps the avatar', async () => {
+      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      const avatarUrl = 'http://localhost:8080/api/avatars/fedcba9876543210fedcba9876543210.webp';
+      recordAvatarUrl(avatarUrl);
+
+      const result = await execute(server, REMOVE_AVATAR, { id: '/api/users/someone-else' });
+
+      expect(result.data).toEqual({ removeAvatarUser: null });
+      expect(result.errors?.[0]?.extensions).toMatchObject({ code: 'FORBIDDEN', status: 403 });
+      expect(avatarUrlOfAccount()).toBe(avatarUrl);
+      expect(consoleError).toHaveBeenCalledWith('GraphQL Error:', expect.anything());
+    });
+
+    it('reports the stored avatar on meUser and forgets it on reset', async () => {
+      const avatarUrl = 'http://localhost:8080/api/avatars/00112233445566778899aabbccddeeff.webp';
+      recordAvatarUrl(avatarUrl);
+
+      expect(currentUser().avatarUrl).toBe(avatarUrl);
+      resetProfileAccount();
+      expect(currentUser().avatarUrl).toBeNull();
+    });
+  });
+
   it('keeps the account, recovery, e-mail link, 2FA and social operations', () => {
     expect(Object.keys(resolvers.Mutation).sort()).toEqual([
       'cancelEmailChangeUser',
@@ -579,6 +635,7 @@ describe('profile operations on the stateless mock', () => {
       'initiateSocialSignInUser',
       'refreshTokenUser',
       'regenerateRecoveryCodesUser',
+      'removeAvatarUser',
       'requestPasswordResetUser',
       'resendEmailToUser',
       'setPasswordUser',

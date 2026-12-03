@@ -1,0 +1,16 @@
+export type {
+  AvatarChangedOutcome,
+  AvatarChangeOutcome,
+  AvatarChangeRequest,
+  AvatarFailedOutcome,
+  AvatarFailureReason,
+  AvatarFileProblem,
+  AvatarHttpFailure,
+  AvatarIntent,
+  AvatarOverride,
+  AvatarOverrideState,
+  AvatarOverrideStore,
+  AvatarRemoveRequest,
+  AvatarUploadRequest,
+  AvatarUploadResult,
+} from './avatar-change';

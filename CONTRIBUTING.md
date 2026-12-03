@@ -429,6 +429,11 @@ in its `.env.dev.local`, because Symfony's `.env.dev` overrides `.env.local`:
 `http://vilnacrm.localhost`. To test without a real provider, wire user-service's
 `DeterministicOAuthProvider` in an untracked `config/services_dev.yaml`.
 
+The profile photo works the same way: on this stack `POST /api/users/{id}/avatar` and
+`GET /api/avatars/{key}` are proxied to user-service, which stores and serves the real photo. The
+`make start` Mockoon instead runs the `scripts/mockoon-avatar.js` overlay, which answers every
+upload with one fixed key and serves `docker/mockoon/avatar.webp` for it.
+
 The one origin avoids CORS: user-service rejects the `X-Request-Id` and `X-Correlation-Id`
 preflight (user-service #514). `.localhost` needs no `/etc/hosts` entry and browsers treat it as a
 secure context, which a `.local` name is not.
@@ -513,7 +518,8 @@ regenerated `serve.json`. `make lint-security-headers` (part of `make lint`) fai
 disagree, and `make check-security-headers` — the `security headers` job of the `security testing`
 workflow — builds `--target production`, boots it, asserts every header on the HTML shell, a deep
 route, the manifest and a hashed asset, then boots it again with `APP_CONFIG_*` API overrides that
-must reach `connect-src`. The policy loader refuses a weakened baseline outright (no `nosniff`, a
+must reach `connect-src`, and the API and `APP_CONFIG_AVATAR_ORIGIN` origins that must reach
+`img-src`. The policy loader refuses a weakened baseline outright (no `nosniff`, a
 short HSTS, a widened `frame-ancestors`, `'unsafe-eval'` on scripts), so satisfy the gate by fixing
 the policy, never by editing `serve.json` by hand or by relaxing a floor to make a run pass.
 

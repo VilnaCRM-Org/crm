@@ -4,6 +4,7 @@ import { container } from 'tsyringe';
 import RUNTIME_TOKENS from '@/config/runtime/tokens';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import ProfileProvider, {
+  AvatarProvider,
   SocialLinkProvider,
   TwoFactorSettingsProvider,
 } from '@/modules/user/features/settings/data-providers';
@@ -11,9 +12,11 @@ import userSettingsRegistrar from '@/modules/user/features/settings/di';
 import GraphQLProfileRepository, {
   GraphQLSocialLinkRepository,
   GraphQLTwoFactorSettingsRepository,
+  RestAvatarRepository,
   RestSocialLinkRepository,
 } from '@/modules/user/features/settings/repositories';
 import GraphQLProfileTransformer, {
+  AvatarTransformer,
   GraphQLSocialLinkTransformer,
   GraphQLTwoFactorSettingsTransformer,
   SocialLinkStartTransformer,
@@ -42,6 +45,9 @@ describe('user settings registrar', () => {
       [AUTH_TOKENS.GraphQLTwoFactorSettingsRepository, GraphQLTwoFactorSettingsRepository],
       [AUTH_TOKENS.GraphQLTwoFactorSettingsTransformer, GraphQLTwoFactorSettingsTransformer],
       [AUTH_TOKENS.TwoFactorSettingsProvider, TwoFactorSettingsProvider],
+      [AUTH_TOKENS.RestAvatarRepository, RestAvatarRepository],
+      [AUTH_TOKENS.AvatarTransformer, AvatarTransformer],
+      [AUTH_TOKENS.AvatarProvider, AvatarProvider],
     ]);
   });
 
@@ -66,5 +72,28 @@ describe('user settings registrar', () => {
       session,
       unseenFailures,
     });
+  });
+
+  it('bundles the avatar collaborators into one provider dependency', () => {
+    const child = container.createChildContainer();
+    const unseenFailures = { report: jest.fn() };
+    const session = { currentToken: jest.fn(), endSessionFor: jest.fn() };
+    userSettingsRegistrar.register(child);
+    child.register(AUTH_TOKENS.ApolloClient, { useValue: {} });
+    child.register(AUTH_TOKENS.UserServiceErrorTransformer, { useValue: {} });
+    child.register(AUTH_TOKENS.AuthStore, { useValue: {} });
+    child.register(AUTH_TOKENS.SessionLinkFactory, { useValue: session });
+    child.register(HTTP_TOKENS.HttpsClient, { useValue: {} });
+    child.register(RUNTIME_TOKENS.AppConfig, { useValue: {} });
+    child.register(OBSERVABILITY_TOKENS.UnseenFailureReporter, { useValue: unseenFailures });
+
+    expect(child.resolve(AUTH_TOKENS.AvatarProviderDeps)).toStrictEqual({
+      rest: child.resolve(AUTH_TOKENS.RestAvatarRepository),
+      profile: child.resolve(AUTH_TOKENS.GraphQLProfileRepository),
+      transformer: child.resolve(AUTH_TOKENS.AvatarTransformer),
+      session,
+      unseenFailures,
+    });
+    expect(child.resolve(AUTH_TOKENS.AvatarProvider)).toBeInstanceOf(AvatarProvider);
   });
 });

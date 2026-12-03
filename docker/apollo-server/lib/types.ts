@@ -50,6 +50,11 @@ export interface ResendEmailToUserInput {
   clientMutationId?: string | null;
 }
 
+export interface RemoveAvatarUserInput {
+  id: string;
+  clientMutationId?: string | null;
+}
+
 export interface ClientMutationInput {
   clientMutationId?: string | null;
 }

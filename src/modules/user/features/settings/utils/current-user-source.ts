@@ -40,7 +40,12 @@ class CurrentUserSource {
 
   private settle(parsed: CurrentUserParse, attempt: CurrentUserAttempt): CurrentUserReadOutcome {
     if (parsed.kind === 'ok') {
-      return { kind: 'ok', identity: this.displayNames.fromFullName(parsed.fullName) };
+      const { id, avatarUrl } = parsed;
+
+      return {
+        kind: 'ok',
+        identity: { ...this.displayNames.fromFullName(parsed.fullName), id, avatarUrl },
+      };
     }
     if (attempt.signal.aborted) return UNAVAILABLE;
     this.capture(parsed.error, attempt.requestId);

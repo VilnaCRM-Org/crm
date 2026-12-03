@@ -35,13 +35,12 @@ describe('currentUserSource over msw (integration)', () => {
   });
 
   it('reads the signed-in user with the session token and maps the display name', async () => {
-    const answered = answerJson({
-      data: { meUser: buildUserNode({ initials: 'Koval Anna Petrivna' }) },
-    });
+    const node = buildUserNode({ initials: 'Koval Anna Petrivna' });
+    const answered = answerJson({ data: { meUser: node } });
 
     await expect(read()).resolves.toEqual({
       kind: 'ok',
-      identity: { displayName: 'Anna Koval', monogram: 'AK' },
+      identity: { displayName: 'Anna Koval', monogram: 'AK', id: node.id, avatarUrl: null },
     });
     expect(answered[0]?.authorization).toBe(`Bearer ${token}`);
   });

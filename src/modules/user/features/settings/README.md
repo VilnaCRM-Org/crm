@@ -69,10 +69,18 @@ decisions are recorded in `## User Settings decisions` of the [user module READM
   `useConfirmationShell`. Focus and feedback are `useConfirmFieldFocus`, `useOptionalFocus`,
   `useEscapeCancel`, `useCopyToClipboard`, `useCopyAnnouncement`, `useKeyInfoTooltip`,
   `useKeyInfoControls` and `useKeyInfoDismissal`.
-- `data-providers/` — `ProfileProvider`, `TwoFactorSettingsProvider` and `SocialLinkProvider`, the
-  translation boundaries.
-- `transformers/` — `GraphQLProfileTransformer`, `GraphQLTwoFactorSettingsTransformer` and
-  `GraphQLSocialLinkTransformer` and `SocialLinkStartTransformer` (the REST start).
+- `data-providers/` — `ProfileProvider`, `TwoFactorSettingsProvider`, `SocialLinkProvider` and
+  `AvatarProvider`, the translation boundaries.
+- Profile photo (PR #416, S8) — `components/avatar-image` (`AvatarImage`, the photo or its
+  fallback), `components/profile-header/avatar-control.tsx` (`AvatarControl` with its
+  `AvatarMenuButton`, `AvatarMenu`, `AvatarFileInput` and `AvatarBusyStatus`), the hooks
+  `useAvatarChange` over `useAvatarSubmit` and `useAvatarSettle`, `utils/avatar-file-validator.ts`
+  (`AvatarFileValidator`), `stores/use-avatar-override-store.ts`, `AvatarTransformer`, and
+  `RestAvatarRepository` with `GraphQLProfileRepository.removeAvatar`; see
+  [Profile photo](#profile-photo).
+- `transformers/` — `GraphQLProfileTransformer`, `GraphQLTwoFactorSettingsTransformer`,
+  `GraphQLSocialLinkTransformer`, `SocialLinkStartTransformer` (the REST start) and
+  `AvatarTransformer` (the photo upload and removal).
 - `repositories/` — `GraphQLProfileRepository` and its three GraphQL document seams, and
   `GraphQLTwoFactorSettingsRepository` with its four (`setup`, `confirm`, `disable` and
   `regenerate-recovery-codes` mutations, each a `.graphql` document beside its typed
@@ -304,6 +312,47 @@ still carries the e-mail as a second guard. Save is never held by a resend. A Sa
 address that succeeds while a resend is in flight moves `adoption.revision()` on, so the resend
 still shows its notice, because the link was sent, but drops its older `confirmed` flag. A failed
 Save adopts nothing, so the revision stays and the resend applies its confirmation.
+
+## Profile photo
+
+PR #416, story S8, on the user-service v2.9.2 contract. The header monogram and the app-shell chip
+show `avatarUrl` as an `<img>` with an empty `alt` inside the existing `aria-hidden` disc, so the
+name is never announced twice; `AvatarImage` falls back to the monogram while the URL is `null` and
+after the image fails to load (`onError`), and keeps a failed URL down until the URL changes. The
+chip stays container-free: `CurrentUserResponseParser` also reads `meUser.id` and
+`meUser.avatarUrl`, and `AvatarImage` imports no DI.
+
+The pencil badge is a real button (`settings.avatar.change`, `aria-haspopup="menu"`,
+`aria-expanded`, `aria-controls` while open) that opens an MUI menu: "Upload photo" clicks a
+visually hidden, labelled file input (`accept="image/jpeg,image/png,image/webp"`), and "Remove
+photo" is listed only while a photo exists. Closing the menu returns focus to the button. A file of
+another type or over 2 MiB is refused before anything is sent, each with its own message. While a
+change runs the button is `aria-disabled`, shows a spinner and a polite status announces it; a
+second change is ignored until it settles.
+
+- Upload — `RestAvatarRepository.upload`: `POST /api/users/{id}/avatar` with one `avatar` part in a
+  `FormData` body (no manual `Content-Type`), the Bearer token, the request deadline and
+  `retry: false`, so a create-like write is never sent twice.
+- Removal — `GraphQLProfileRepository.removeAvatar`, the `removeAvatarUser` mutation.
+- Outcomes — `AvatarProvider.change` answers `changed` with the new URL (`null` after a removal)
+  or `failed` with a reason, and never throws.
+- Adoption without a reload — `useAvatarSettle` adopts the URL into the loaded profile
+  (`adoption.adopt`) for the header and writes `useAvatarOverrideStore`, keyed by user id, which
+  `useCurrentUser` lays over the chip's identity; an override for another user is ignored.
+
+| Upload answer | Removal failure        | Reason          | Message key                          |
+| ------------- | ---------------------- | --------------- | ------------------------------------ |
+| 422           | —                      | `invalid`       | `settings.avatar.failures.invalid`   |
+| 413           | —                      | `too_large`     | `settings.avatar.failures.too_large` |
+| 429           | `rate_limited`         | `rate_limited`  | `…failures.rate_limited`             |
+| 503           | —                      | `unavailable`   | `…failures.unavailable`              |
+| 0, other 5xx  | network, server, abort | `transient`     | `…failures.transient`                |
+| 401           | `unauthenticated`      | `session_ended` | `…failures.session_ended`            |
+| anything else | anything else          | `rejected`      | `…failures.rejected`, reported once  |
+
+A 401 upload also ends the session for the token it carried. Every outcome is raised through the
+page's notifications, success as a status and failure as an alert, and the button takes the
+`saveRef` return target, so closing the notice returns focus to it.
 
 ## Figma parity
 

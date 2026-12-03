@@ -13,8 +13,11 @@ ADD https://raw.githubusercontent.com/VilnaCRM-Org/user-service/v2.9.2/.github/o
 RUN echo "${OPENAPI_SPEC_SHA256}  /app/data.yaml" | sha256sum -c - \
     && mockoon-cli import --input /app/data.yaml --output /app/base.json
 
-# The mock OAuth provider consent page, merged at container start (specs/social-sign-in).
+# The mock OAuth provider consent page and the avatar routes, merged at container start
+# (specs/social-sign-in, PR #416 S8); the photo route serves the WebP beside them.
 COPY scripts/mockoon-social-oauth.js /app/mockoon-social-oauth.js
+COPY scripts/mockoon-avatar.js /app/mockoon-avatar.js
+COPY docker/mockoon/avatar.webp /app/mock-avatar.webp
 COPY scripts/docker/mockoon-entrypoint.sh /app/mockoon-entrypoint.sh
 
 # The probe docker-compose.yml runs, carried by the image (issue #139).

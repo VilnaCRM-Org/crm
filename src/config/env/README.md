@@ -8,8 +8,9 @@ This is the **build-time** layer: `REACT_APP_*` values are inlined into the bund
 requires a rebuild. Configuration an administrator can change **without** a rebuild lives in the
 sibling **runtime** layer, `@/config/runtime` (issue #145), which reuses the two-layer split below
 for the same paint-path reason. Where both define a setting (`graphqlUrl`), the runtime value wins
-and the build-time value is the default. `APP_CONFIG_API_BASE_URL` has no client reader today and
-only widens the CSP `connect-src`. See
+and the build-time value is the default. `APP_CONFIG_API_BASE_URL` bases user-service's REST paths
+(the social link start and the profile-photo upload) and widens the CSP `connect-src` and
+`img-src`. See
 [`../runtime/README.md`](../runtime/README.md).
 
 ## Why a two-layer module

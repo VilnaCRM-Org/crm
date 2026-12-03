@@ -237,7 +237,7 @@ The Content-Security-Policy:
 | `default-src`     | `'self'`                 | nothing foreign loads unless a directive says so |
 | `script-src`      | `'self'`                 | no `'unsafe-inline'`, `'unsafe-eval'`, or host   |
 | `style-src`       | `'self' 'unsafe-inline'` | the Emotion/MUI accommodation, see below         |
-| `img-src`         | `'self' data:`           | RSBuild inlines icons under 4 KiB as `data:`     |
+| `img-src`         | `'self' data:` + photos  | inlined icons, and profile photos, see below     |
 | `font-src`        | `'self'`                 | Golos and Inter are self-hosted woff2            |
 | `connect-src`     | `'self'` + API origins   | derived from the environment, see below          |
 | `manifest-src`    | `'self'`                 | `/site.webmanifest`                              |
@@ -277,9 +277,9 @@ events only (PRD items 37 to 40), and the setting may name a gateway origin inst
 change. The service authorizes no subscriber, so the CRM takes broadcast events only from it, sends
 it no token, and shows no text an event carries; a stream served from the app's own origin would
 receive that origin's cookies. The REST base URL (`REACT_APP_MOCKOON_URL`,
-`APP_CONFIG_API_BASE_URL`) has no client reader since the last REST caller went, and stays
-admitted only until the separate decision on keeping the `apiBaseUrl` setting
-(`src/config/runtime/README.md`) narrows the policy. The generator reads the
+`APP_CONFIG_API_BASE_URL`) is read by the two REST callers user-service has no GraphQL operation
+for: the social link start and the profile-photo upload
+(`POST /api/users/{id}/avatar`, multipart). The generator reads the
 build-time values from the tracked `.env.example` — never from the untracked local `.env`
 (issue #142) — so the committed `serve.json` is identical on every machine; the container
 entrypoint renders the served `/app/serve.json` from the immutable baseline the image ships
@@ -289,6 +289,16 @@ reachable under the enforced policy and an override that is changed or cleared b
 leaves no stale origin behind. Runtime overrides extend the list rather than replace it, and the
 entrypoint refuses to start on a value that is not an absolute `http(s)` URL. Sentry is a build-time
 value: a DSN set at build time allows its ingest origin, an empty DSN allows nothing extra.
+
+**How `img-src` is derived.** `'self' data:` covers the bundle: RSBuild inlines icons under
+4 KiB as `data:`. A profile photo is the one foreign image (PR #416, story S8): user-service answers
+`avatarUrl` on its own origin, `GET /api/avatars/{key}`, so `img-src` admits the build-time
+`REACT_APP_MOCKOON_URL` origin and, at container start, the `APP_CONFIG_API_BASE_URL` origin
+(`imgSrcFromEnv` in `config/security-headers.json`). A deployment that serves photos from a CDN or
+an object-store origin instead names it in `APP_CONFIG_AVATAR_ORIGIN`; the entrypoint refuses to
+start on a value that is not an absolute `http(s)` URL, and nothing in the browser reads it — it
+only extends `img-src`. The photo is rendered as an `<img>` with an empty `alt`, never fetched by
+script, so no `connect-src` entry is needed for it.
 
 **The build-time origins are the template's.** The committed `serve.json` allows
 `http://localhost:8080` and `http://localhost:4000` because the tracked `.env.example` points the

@@ -6,9 +6,15 @@ interface ProfileAccount {
   signedInAt: number | null;
   hasPassword: boolean;
   pendingEmail: string | null;
+  avatarUrl: string | null;
 }
 
-const account: ProfileAccount = { signedInAt: null, hasPassword: true, pendingEmail: null };
+const account: ProfileAccount = {
+  signedInAt: null,
+  hasPassword: true,
+  pendingEmail: null,
+  avatarUrl: null,
+};
 
 export const refuse = (message: string, code: string, status: number): never => {
   throw new GraphQLError(message, { extensions: { code, status } });
@@ -27,6 +33,12 @@ export const recordPendingEmail = (email: string | null): void => {
   account.pendingEmail = email;
 };
 
+export const avatarUrlOfAccount = (): string | null => account.avatarUrl;
+
+export const recordAvatarUrl = (avatarUrl: string | null): void => {
+  account.avatarUrl = avatarUrl;
+};
+
 export const recordPasswordSet = (): void => {
   account.hasPassword = true;
 };
@@ -42,4 +54,5 @@ export const resetProfileAccount = (): void => {
   account.signedInAt = null;
   account.hasPassword = true;
   account.pendingEmail = null;
+  account.avatarUrl = null;
 };

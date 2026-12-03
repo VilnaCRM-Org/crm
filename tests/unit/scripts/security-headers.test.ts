@@ -13,7 +13,10 @@ import {
   CSP_HEADER,
   assertBaselineFloors,
   buildCsp,
+  committedConnectSrc,
+  committedImgSrc,
   extendRuntimeConnectSrc,
+  extendRuntimeImgSrc,
   loadPolicy,
   originOf,
   originsFromEnv,
@@ -99,6 +102,16 @@ describe('scripts/security-headers.js (issue #113)', () => {
       expect(csp['connect-src']).toEqual(["'self'", 'https://api.example']);
       expect(csp['script-src']).toEqual(policy.contentSecurityPolicy.directives['script-src']);
       expect(csp['frame-ancestors']).toEqual(["'none'"]);
+      expect(csp['img-src']).toEqual(["'self'", 'data:']);
+    });
+
+    it('appends extra img-src origins once, apart from connect-src', () => {
+      const csp = parseCsp(
+        buildCsp(clonePolicy(), [], ['https://cdn.example', 'https://cdn.example'])
+      );
+
+      expect(csp['img-src']).toEqual(["'self'", 'data:', 'https://cdn.example']);
+      expect(csp['connect-src']).toEqual(["'self'"]);
     });
   });
 
@@ -119,6 +132,11 @@ describe('scripts/security-headers.js (issue #113)', () => {
         "'self'",
         'http://localhost:8080',
         'http://localhost:4000',
+      ]);
+      expect(parseCsp(cspOf(rendered))['img-src']).toEqual([
+        "'self'",
+        'data:',
+        'http://localhost:8080',
       ]);
       expect(rendered.headers.map((rule) => rule.source)).toEqual([
         '**',
@@ -187,6 +205,59 @@ describe('scripts/security-headers.js (issue #113)', () => {
       expect(() => extendRuntimeConnectSrc({ headers: [] }, clonePolicy(), {})).toThrow(
         'serve.json carries no Content-Security-Policy header for source "/index.html".'
       );
+    });
+  });
+
+  describe('extendRuntimeImgSrc', () => {
+    it('appends the runtime API and avatar origins to img-src only, idempotently', () => {
+      const policy = clonePolicy();
+      const serveConfig = composeServeConfig(policy, {
+        REACT_APP_MOCKOON_URL: 'http://localhost:8080',
+      });
+      const env = {
+        APP_CONFIG_API_BASE_URL: 'https://api.example/api',
+        APP_CONFIG_GRAPHQL_URL: 'https://graphql.example/graphql',
+        APP_CONFIG_AVATAR_ORIGIN: 'https://cdn.example/avatars/',
+      };
+
+      expect(extendRuntimeImgSrc(serveConfig, policy, env)).toEqual([
+        'https://api.example',
+        'https://cdn.example',
+      ]);
+      extendRuntimeImgSrc(serveConfig, policy, env);
+
+      expect(committedImgSrc(serveConfig, policy)).toEqual([
+        "'self'",
+        'data:',
+        'http://localhost:8080',
+        'https://api.example',
+        'https://cdn.example',
+      ]);
+      expect(committedConnectSrc(serveConfig, policy)).toEqual(["'self'", 'http://localhost:8080']);
+    });
+
+    it('fails container start on an avatar origin that is not an http(s) URL', () => {
+      const policy = clonePolicy();
+      const serveConfig = composeServeConfig(policy, {});
+
+      expect(() =>
+        extendRuntimeImgSrc(serveConfig, policy, { APP_CONFIG_AVATAR_ORIGIN: 'javascript:x' })
+      ).toThrow(
+        'APP_CONFIG_AVATAR_ORIGIN must be an absolute http or https URL, got "javascript:x".'
+      );
+    });
+
+    it('reads no img-src sources from a serve.json whose CSP omits the directive', () => {
+      const policy = clonePolicy();
+      const serveConfig = {
+        headers: [
+          { source: '/index.html', headers: [{ key: CSP_HEADER, value: "default-src 'self'" }] },
+        ],
+      };
+
+      expect(committedImgSrc(serveConfig, policy)).toEqual([]);
+      expect(extendRuntimeImgSrc(serveConfig, policy, {})).toEqual([]);
+      expect(parseCsp(cspOf(serveConfig))['img-src']).toEqual([]);
     });
   });
 
@@ -305,6 +376,55 @@ describe('scripts/security-headers.js (issue #113)', () => {
       expect(() => loadPolicy(file)).toThrow('config/security-headers.json is malformed');
     });
 
+    it.each([
+      [
+        'without imgSrcFromEnv',
+        (policy: Policy): unknown => ({
+          ...policy,
+          contentSecurityPolicy: { ...policy.contentSecurityPolicy, imgSrcFromEnv: undefined },
+        }),
+      ],
+      [
+        'with a non-array imgSrcFromEnv.build',
+        (policy: Policy): unknown => ({
+          ...policy,
+          contentSecurityPolicy: {
+            ...policy.contentSecurityPolicy,
+            imgSrcFromEnv: { build: 'REACT_APP_MOCKOON_URL', runtime: [] },
+          },
+        }),
+      ],
+      [
+        'with a non-array imgSrcFromEnv.runtime',
+        (policy: Policy): unknown => ({
+          ...policy,
+          contentSecurityPolicy: {
+            ...policy.contentSecurityPolicy,
+            imgSrcFromEnv: { build: [], runtime: 'APP_CONFIG_AVATAR_ORIGIN' },
+          },
+        }),
+      ],
+      [
+        'without an img-src directive',
+        (policy: Policy): unknown => ({
+          ...policy,
+          contentSecurityPolicy: {
+            ...policy.contentSecurityPolicy,
+            directives: { ...policy.contentSecurityPolicy.directives, 'img-src': undefined },
+          },
+        }),
+      ],
+    ])('refuses a policy file %s', (_label, malform) => {
+      const dir = mkdtempSync(join(tmpdir(), 'security-headers-'));
+      const file = join(dir, 'policy.json');
+
+      writeFileSync(file, JSON.stringify(malform(clonePolicy())));
+
+      expect(() => loadPolicy(file)).toThrow(
+        'contentSecurityPolicy.directives (with connect-src and img-src)'
+      );
+    });
+
     it('refuses a weakened policy file', () => {
       const dir = mkdtempSync(join(tmpdir(), 'security-headers-'));
       const file = join(dir, 'policy.json');
@@ -353,23 +473,36 @@ describe('scripts/generate-serve-config.js (issue #113)', () => {
 });
 
 describe('scripts/render-security-headers.js (issue #113)', () => {
-  it('rewrites only the connect-src directive of the served config', () => {
+  it('rewrites only the connect-src and img-src directives of the served config', () => {
     const policy = loadPolicy();
     const committed = readFileSync(join(projectRoot, 'serve.json'), 'utf8');
-    const { origins, rendered } = headerRenderer.renderSecurityHeaders(
+    const { origins, imgOrigins, rendered } = headerRenderer.renderSecurityHeaders(
       committed,
-      { APP_CONFIG_API_BASE_URL: 'https://api.vilnacrm.example/api' },
+      {
+        APP_CONFIG_API_BASE_URL: 'https://api.vilnacrm.example/api',
+        APP_CONFIG_AVATAR_ORIGIN: 'https://cdn.vilnacrm.example',
+      },
       policy
     );
     const before = parseCsp(cspOf(JSON.parse(committed)));
     const after = parseCsp(cspOf(JSON.parse(rendered)));
 
     expect(origins).toEqual(['https://api.vilnacrm.example']);
+    expect(imgOrigins).toEqual(['https://api.vilnacrm.example', 'https://cdn.vilnacrm.example']);
     expect(after['connect-src']).toEqual([
       ...(before['connect-src'] ?? []),
       'https://api.vilnacrm.example',
     ]);
-    expect({ ...after, 'connect-src': undefined }).toEqual({ ...before, 'connect-src': undefined });
+    expect(after['img-src']).toEqual([
+      ...(before['img-src'] ?? []),
+      'https://api.vilnacrm.example',
+      'https://cdn.vilnacrm.example',
+    ]);
+    expect({ ...after, 'connect-src': undefined, 'img-src': undefined }).toEqual({
+      ...before,
+      'connect-src': undefined,
+      'img-src': undefined,
+    });
     expect(rendered.replace(/"value": "default-src[^"]*"/, '')).toBe(
       committed.replace(/"value": "default-src[^"]*"/, '')
     );

@@ -4,6 +4,7 @@ import ApiErrorCodes from '@/modules/user/lib/api-errors/api-error-codes';
 import type {
   CurrentUserErrorParse,
   CurrentUserFailureCause,
+  CurrentUserNameParse,
   CurrentUserParse,
   CurrentUserResponse,
 } from '../types/current-user/current-user-read';
@@ -45,8 +46,20 @@ export default class CurrentUserResponseParser {
     const fullName = this.field(user, 'initials');
 
     return typeof fullName === 'string'
-      ? { kind: 'ok', fullName }
+      ? this.identityOf(user, fullName)
       : this.unavailable(status, NOT_A_USER);
+  }
+
+  private identityOf(user: unknown, fullName: string): CurrentUserNameParse {
+    const id = this.field(user, 'id');
+    const avatarUrl = this.field(user, 'avatarUrl');
+
+    return {
+      kind: 'ok',
+      fullName,
+      id: typeof id === 'string' ? id : '',
+      avatarUrl: typeof avatarUrl === 'string' ? avatarUrl : null,
+    };
   }
 
   private graphQLFailure(errors: unknown[], status: number): CurrentUserErrorParse {
