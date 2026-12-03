@@ -71,15 +71,28 @@ export const replyWithRegeneratedCodes =
 export const SETUP_REPLIES: Record<SetupOutcome, SignInReply> = {
   created: replyWithSetup(SETUP_URI, SETUP_SECRET),
   already_enabled: (route) =>
-    json(route, 200, graphQLFailure('Two-factor authentication is already enabled.', 409)),
+    json(
+      route,
+      200,
+      graphQLFailure(
+        'Two-factor authentication is already enabled.',
+        409,
+        'TWO_FACTOR_ALREADY_ENABLED'
+      )
+    ),
   ...transport,
 };
 
 export const CONFIRM_REPLIES: Record<ConfirmOutcome, SignInReply> = {
   confirmed: replyWithConfirmedCodes(RECOVERY_CODES),
-  invalid_code: (route) => json(route, 200, graphQLFailure('Invalid two-factor code.', 401)),
+  invalid_code: (route) =>
+    json(route, 200, graphQLFailure('Invalid two-factor code.', 401, 'TWO_FACTOR_CODE_INVALID')),
   setup_not_initiated: (route) =>
-    json(route, 200, graphQLFailure('Two-factor setup not initiated.', 401)),
+    json(
+      route,
+      200,
+      graphQLFailure('Two-factor setup not initiated.', 401, 'TWO_FACTOR_SETUP_NOT_INITIATED')
+    ),
   ...transport,
 };
 
@@ -102,15 +115,23 @@ const NOT_ENABLED = 'Two-factor authentication is not enabled.';
 export const DISABLE_REPLIES: Record<DisableOutcome, SignInReply> = {
   disabled: (route) =>
     json(route, 200, { data: { disableTwoFactorUser: { user: { success: true } } } }),
-  invalid_code: (route) => json(route, 200, graphQLFailure('Invalid two-factor code.', 401)),
-  not_enabled: (route) => json(route, 200, graphQLFailure(NOT_ENABLED, 403)),
+  invalid_code: (route) =>
+    json(route, 200, graphQLFailure('Invalid two-factor code.', 401, 'TWO_FACTOR_CODE_INVALID')),
+  not_enabled: (route) =>
+    json(route, 200, graphQLFailure(NOT_ENABLED, 403, 'TWO_FACTOR_NOT_ENABLED')),
   ...transport,
 };
 
 export const REGENERATE_REPLIES: Record<RegenerateOutcome, SignInReply> = {
   regenerated: replyWithRegeneratedCodes(NEW_RECOVERY_CODES),
-  reauth_required: (route) => json(route, 200, graphQLFailure('Re-authentication required.', 403)),
-  not_enabled: (route) => json(route, 200, graphQLFailure(NOT_ENABLED, 403)),
+  reauth_required: (route) =>
+    json(
+      route,
+      200,
+      graphQLFailure('Re-authentication required.', 403, 'REAUTHENTICATION_REQUIRED')
+    ),
+  not_enabled: (route) =>
+    json(route, 200, graphQLFailure(NOT_ENABLED, 403, 'TWO_FACTOR_NOT_ENABLED')),
   ...transport,
 };
 

@@ -60,6 +60,36 @@ export const replyWithGraphQLError = (message: string, status?: number): Reply =
   return (route) => json(route, 200, { data: null, errors: [{ message, extensions }] });
 };
 
+export interface StubbedViolation {
+  readonly path: string;
+  readonly message: string;
+  readonly code?: string;
+}
+
+export const TAKEN_EMAIL_VIOLATION: StubbedViolation = {
+  path: 'email',
+  message: 'This email address is already registered',
+  code: 'EMAIL_ALREADY_REGISTERED',
+};
+
+export const replyWithCodedError =
+  (message: string, status: number, code: string): Reply =>
+  (route) =>
+    json(route, 200, { data: null, errors: [{ message, extensions: { code, status } }] });
+
+export const replyWithViolations =
+  (...violations: StubbedViolation[]): Reply =>
+  (route) =>
+    json(route, 200, {
+      data: null,
+      errors: [
+        {
+          message: violations.map(({ path, message }) => `${path}: ${message}`).join('\n'),
+          extensions: { code: 'VALIDATION_FAILED', status: 422, violations },
+        },
+      ],
+    });
+
 export const replyWithStatus =
   (status: number): Reply =>
   (route) =>

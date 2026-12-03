@@ -1,5 +1,6 @@
 import type { TwoFactorSetup } from '../types/hooks/two-factor-operations';
 import type {
+  TwoFactorFailureRow,
   TwoFactorOperationPlan,
   TwoFactorSettingsHookDeps,
 } from '../types/two-factor/settings-view';
@@ -8,16 +9,18 @@ import useCodeSubmit from './use-code-submit';
 import useSettledSubmit from './use-settled-submit';
 import useTwoFactorSettle from './use-two-factor-settle';
 
+const ALREADY_ON: TwoFactorFailureRow = {
+  view: 'on',
+  fieldError: null,
+  statusCode: 'already_on',
+  record: 'enabled',
+};
+
 const SETUP_PLAN: TwoFactorOperationPlan = {
   view: 'setup',
   statusCode: null,
   record: null,
-  failures: new Map([
-    [
-      'already_enabled',
-      { view: 'on', fieldError: null, statusCode: 'already_on', record: 'enabled' },
-    ],
-  ]),
+  failures: new Map([['already_enabled', ALREADY_ON]]),
 };
 
 const CONFIRM_PLAN: TwoFactorOperationPlan = {
@@ -27,6 +30,7 @@ const CONFIRM_PLAN: TwoFactorOperationPlan = {
   failures: new Map([
     ['invalid_code', { view: null, fieldError: 'invalid_code', statusCode: null, record: null }],
     ['setup_not_initiated', { view: 'off', fieldError: null, statusCode: 'stale', record: null }],
+    ['already_enabled', ALREADY_ON],
   ]),
 };
 

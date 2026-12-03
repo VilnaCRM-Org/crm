@@ -43,9 +43,31 @@ const build = (): {
 const { signal } = new AbortController();
 const dto = { twoFactorCode: buildTotpCode() };
 
-const graphQLFailure = (message: string, status?: number): ApolloError =>
+const graphQLFailure = (message: string, status?: number, code?: string): ApolloError =>
   new ApolloError({
-    graphQLErrors: [{ message, ...(status === undefined ? {} : { extensions: { status } }) }],
+    graphQLErrors: [
+      {
+        message,
+        extensions: {
+          ...(status === undefined ? {} : { status }),
+          ...(code === undefined ? {} : { code }),
+        },
+      },
+    ],
+  });
+
+const validationFailure = (): ApolloError =>
+  new ApolloError({
+    graphQLErrors: [
+      {
+        message: 'twoFactorCode: This value is not valid.',
+        extensions: {
+          code: 'VALIDATION_FAILED',
+          status: 422,
+          violations: [{ path: 'twoFactorCode', message: 'This value is not valid.' }],
+        },
+      },
+    ],
   });
 
 describe('TwoFactorSettingsProvider', () => {
@@ -103,16 +125,39 @@ describe('TwoFactorSettingsProvider', () => {
   });
 
   it.each([
-    ['Two-factor authentication is already enabled.', 'already_enabled'],
-    ['Two-factor authentication is not enabled.', 'not_enabled'],
-    ['Two-factor setup not initiated.', 'setup_not_initiated'],
-    ['Invalid two-factor code.', 'invalid_code'],
-    ['twoFactorCode: This value is not valid.', 'invalid_code'],
-    ['Re-authentication required.', 'reauth_required'],
-    ['Access Denied.', 'session_ended'],
-  ])('settles "%s" as the %s failure for every operation', async (message, reason) => {
+    [
+      'TWO_FACTOR_ALREADY_ENABLED',
+      graphQLFailure('Already.', 409, 'TWO_FACTOR_ALREADY_ENABLED'),
+      'already_enabled',
+    ],
+    [
+      'TWO_FACTOR_NOT_ENABLED',
+      graphQLFailure('Off.', 403, 'TWO_FACTOR_NOT_ENABLED'),
+      'not_enabled',
+    ],
+    [
+      'TWO_FACTOR_SETUP_NOT_INITIATED',
+      graphQLFailure('Not started.', 401, 'TWO_FACTOR_SETUP_NOT_INITIATED'),
+      'setup_not_initiated',
+    ],
+    [
+      'TWO_FACTOR_CODE_INVALID',
+      graphQLFailure('Wrong.', 401, 'TWO_FACTOR_CODE_INVALID'),
+      'invalid_code',
+    ],
+    ['VALIDATION_FAILED', validationFailure(), 'invalid_code'],
+    [
+      'REAUTHENTICATION_REQUIRED',
+      graphQLFailure('Again.', 403, 'REAUTHENTICATION_REQUIRED'),
+      'reauth_required',
+    ],
+    [
+      'FORBIDDEN Access Denied.',
+      graphQLFailure('Access Denied.', 403, 'FORBIDDEN'),
+      'session_ended',
+    ],
+  ])('settles %s as the %s failure for every operation', async (_code, caught, reason) => {
     const { provider, repository } = build();
-    const caught = graphQLFailure(message);
     for (const method of ['setup', 'confirm', 'disable', 'regenerate'] as const) {
       repository[method].mockRejectedValue(caught);
     }

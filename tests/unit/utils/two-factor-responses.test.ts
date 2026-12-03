@@ -108,21 +108,44 @@ describe('stubSignIn', () => {
   });
 
   it.each([
-    ['unauthenticated', 'Invalid credentials.', 401],
-    ['violation', 'email: This value is not a valid email address.', 422],
-    ['locked', 'Account is locked.', 423],
+    ['unauthenticated', 'Invalid credentials.', 401, 'UNAUTHORIZED'],
+    ['locked', 'Account is locked.', 423, 'CLIENT_ERROR'],
   ] as const)(
-    'answers a %s failure as a GraphQL error carrying status %i',
-    async (outcome, message, status) => {
+    'answers a %s failure as a GraphQL error carrying status %i and code %s',
+    async (outcome, message, status, code) => {
       const { handler } = await register([outcome]);
       const route = fakeRoute(signInBody());
 
       await handler(route);
 
       expect(route.fulfill).toHaveBeenCalledWith(expect.objectContaining({ status: 200 }));
-      expect(bodyOf(route)).toEqual({ data: null, errors: [{ message, extensions: { status } }] });
+      expect(bodyOf(route)).toEqual({
+        data: null,
+        errors: [{ message, extensions: { code, status } }],
+      });
     }
   );
+
+  it('answers a violation as a VALIDATION_FAILED error listing the e-mail violation', async () => {
+    const { handler } = await register(['violation']);
+    const route = fakeRoute(signInBody());
+
+    await handler(route);
+
+    expect(bodyOf(route)).toEqual({
+      data: null,
+      errors: [
+        {
+          message: 'email: This value is not a valid email address.',
+          extensions: {
+            code: 'VALIDATION_FAILED',
+            status: 422,
+            violations: [{ path: 'email', message: 'This value is not a valid email address.' }],
+          },
+        },
+      ],
+    });
+  });
 
   it.each([
     ['rate_limited', 429],
@@ -218,7 +241,7 @@ describe('stubSignIn', () => {
 
     expect(bodyOf(first)).toEqual({
       data: null,
-      errors: [{ message, extensions: { status: 401 } }],
+      errors: [{ message, extensions: { code: 'UNAUTHORIZED', status: 401 } }],
     });
     expect(bodyOf(second)).toHaveProperty('data.signInUser.user.twoFactorEnabled', true);
   });
@@ -301,17 +324,28 @@ describe('stubChallenge', () => {
   });
 
   it.each([
-    ['invalid_code', 'Invalid two-factor code.', 401],
-    ['expired_session', 'Invalid or expired two-factor session.', 401],
-    ['locked', 'Account is locked.', 423],
-  ] as const)('answers %s as a GraphQL error with status %i', async (outcome, message, status) => {
-    const { handler } = await registerChallenge([outcome]);
-    const route = fakeRoute(challengeBody());
+    ['invalid_code', 'Invalid two-factor code.', 401, 'TWO_FACTOR_CODE_INVALID'],
+    [
+      'expired_session',
+      'Invalid or expired two-factor session.',
+      401,
+      'TWO_FACTOR_SESSION_EXPIRED',
+    ],
+    ['locked', 'Account is locked.', 423, 'CLIENT_ERROR'],
+  ] as const)(
+    'answers %s as a GraphQL error with status %i and code %s',
+    async (outcome, message, status, code) => {
+      const { handler } = await registerChallenge([outcome]);
+      const route = fakeRoute(challengeBody());
 
-    await handler(route);
+      await handler(route);
 
-    expect(bodyOf(route)).toEqual({ data: null, errors: [{ message, extensions: { status } }] });
-  });
+      expect(bodyOf(route)).toEqual({
+        data: null,
+        errors: [{ message, extensions: { code, status } }],
+      });
+    }
+  );
 
   it.each([
     ['rate_limited', 429],

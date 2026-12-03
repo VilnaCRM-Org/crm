@@ -433,7 +433,7 @@ describe('ProfileSectionForm', () => {
     it('focuses the name before its password when the server rejects both', async () => {
       mockUpdate.mockResolvedValue(
         invalidWith(
-          { field: 'currentPassword', reason: 'password_not_accepted' },
+          { field: 'currentPassword', reason: 'password_wrong' },
           { field: 'fullName', reason: 'name_rejected' }
         )
       );
@@ -536,11 +536,11 @@ describe('ProfileSectionForm', () => {
       ['email_taken', 'email', 'email', EMAIL, 'Електронна адреса вже використовується'],
       ['email_invalid', 'email', 'email', EMAIL, 'Будь ласка, введіть коректну електронну адресу'],
       [
-        'password_not_accepted',
+        'password_wrong',
         'currentPassword',
         'email',
         EMAIL_PASSWORD,
-        'Поточний пароль не прийнято. Перевірте його та спробуйте ще раз',
+        'Неправильний поточний пароль',
       ],
       ['password_wrong', 'currentPassword', 'password', CURRENT, 'Неправильний поточний пароль'],
       [

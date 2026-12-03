@@ -61,12 +61,13 @@
       "resent": "The confirmation link has been sent again",
       "save_failed_transient": "The changes could not be saved. Check your connection and try again.",
       "save_failed": "The changes could not be saved. Please try again later.",
+      "reauth_required": "For your security, sign in again, then save the change.",
+      "two_factor_required": "Two-factor authentication is on, so this change needs a code from the authenticator app. Changing it here is not available yet.",
       "rate_limited": "Too many attempts. Please try again later.",
       "resend_failed": "The link could not be sent. Try again."
     },
     "errors": {
       "password_wrong": "The current password is incorrect",
-      "password_not_accepted": "The current password was not accepted. Check it and try again.",
       "new_password_rejected": "The password does not meet the requirements. Check the rules below",
       "new_password_same": "The new password must differ from the current one"
     },

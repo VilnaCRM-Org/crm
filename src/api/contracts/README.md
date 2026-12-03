@@ -201,19 +201,22 @@ a real environment before production enablement.
 - **MD-1 — Schema source.** The operations come from the `v2.9.0` release; the pending file copied
   from `main` at `a95c1e85` was deleted by that bump, and `make contract-diff` found no breaking
   change for them.
-- **MD-2 — Error codes.** Mock errors add `extensions.code`; real errors carry only
-  `extensions.status` and `category`, and real domain exceptions carry no `extensions` at all. The
-  client never reads `code` (FR-4 test) and classifies a status-less error by its message (§1).
-- **MD-3 — Error messages.** The completion, confirm and disable `401` messages are mirrored
-  exactly; real wording may change in a release. Constants live in one transformer (§1).
+- **MD-2 — Error codes.** Closed by `v2.9.2`: every real error carries `extensions.code` and
+  `extensions.status`, and the mock, msw and the Playwright stubs send the same codes. The client
+  classifies by `code` first and reads a message only for the two `FORBIDDEN` texts (#416).
+- **MD-3 — Error messages.** Only `Access Denied.` and `Two-factor code required.` under
+  `FORBIDDEN` are read, matched whole; a wording change to any other message cannot change a
+  result. The mock mirrors the real messages, but nothing depends on them (#416).
 - **MD-4 — `429` shape.** Real: HTTP `429` problem+json with `Retry-After`. The local mock has no
   `429`; the msw handlers and the Playwright stubs answer HTTP `429` with `Retry-After`. The
   client reads the status and never the body, so the body cannot reach it.
-- **MD-5 — HTTP status of GraphQL errors.** Real: reportedly 200, unverified; mock: Apollo Server's
-  status. The shared error transformer reads a transport `401` as `unauthenticated` without
-  reading its body, so an operation-specific `401` sent as a transport `401` would read as a
-  session end; user-service sends its 2FA `401`s as GraphQL errors, and Follow-up 5.1 re-checks
-  that against the released server (FR-34 accepted risk).
+- **MD-5 — HTTP status of GraphQL errors.** Real: the status travels in `extensions.status`; the
+  transport status is reportedly 200, unverified; mock: Apollo Server's status. The shared error
+  transformer reads a GraphQL error's `code` before its `extensions.status` and reads a transport
+  `401` as `unauthenticated` without reading its body, so an operation-specific `401` sent as a
+  transport `401` would still read as a session end; user-service sends its 2FA `401`s as coded
+  GraphQL errors, and Follow-up 5.1 re-checks that against the released server (FR-34 accepted
+  risk).
 - **MD-6 — TOTP.** Real: SHA-1, current and previous window, replay-protected; mock: fixed codes.
 - **MD-7 — Secret and URI.** Real: random per setup; mock: fixed (keeps QR baselines stable).
 - **MD-8 — Recovery codes.** Real: random, hashed, single use; mock: a fixed list, never consumed
@@ -229,8 +232,8 @@ a real environment before production enablement.
 - **MD-16 — `warning`, `id`, `_id`.** Never selected, so differences cannot reach the client.
 - **MD-17, MD-18 — Dropped (2026-10-08).** The mock holds no state, and no REST login remains.
 - **MD-19 — Third mock.** The msw handlers in integration tests share every drift class above.
-- **MD-20 — CORS.** Same-origin in the test stack; upstream allows `Authorization` but not the
-  correlation headers until user-service#514 ships (§8).
+- **MD-20 — CORS.** Closed upstream: user-service#514 allows `Authorization`, `X-Request-Id` and
+  `X-Correlation-Id`; the test stack is same-origin, so it never exercises CORS.
 - **MD-24, MD-25 — Dropped (2026-10-08).** The mock reads no token, as #330's does; every
   401/403 branch comes from msw and `page.route`.
 

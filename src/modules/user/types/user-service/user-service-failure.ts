@@ -4,7 +4,6 @@ export type UserServiceFailureReason =
   | 'rate_limited'
   | 'server'
   | 'violation'
-  | 'refused'
   | 'unknown'
   | 'unauthenticated'
   | 'access_denied'
@@ -15,7 +14,14 @@ export type UserServiceFailureReason =
   | 'setup_not_initiated'
   | 'already_enabled'
   | 'not_enabled'
-  | 'reauth_required';
+  | 'reauth_required'
+  | 'two_factor_required'
+  | 'invalid_reset_token'
+  | 'password_already_set'
+  | 'email_change_token_not_found'
+  | 'email_change_token_expired'
+  | 'confirmation_token_not_found'
+  | 'invalid_avatar';
 
 export type FieldViolationReason = 'other' | 'taken';
 

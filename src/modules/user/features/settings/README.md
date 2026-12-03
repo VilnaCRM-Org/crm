@@ -206,23 +206,28 @@ Its collaborators are the Repository, the Transformer and `UnseenFailureReporter
 never reached the link (a programming error) is captured once, as #315's recovery flow does,
 before it becomes `failed: rejected`.
 
-| Method           | Outcome                     | Meaning                                        |
-| ---------------- | --------------------------- | ---------------------------------------------- |
-| `read`, `update` | `ok` with a `UserEntity`    | the profile as stored                          |
-| `update`         | `invalid` with field errors | name, e-mail, current or new password rejected |
-| `resend`         | `sent`                      | the link was sent; carries the stored flag     |
-| any              | `failed: session_ended`     | HTTP 401                                       |
-| any              | `failed: rate_limited`      | HTTP 429                                       |
-| any              | `failed: transient`         | network, 5xx, time-out or abort                |
-| any              | `failed: rejected`          | any other answer, including "Access Denied."   |
+| Method           | Outcome                       | Meaning                                    |
+| ---------------- | ----------------------------- | ------------------------------------------ |
+| `read`, `update` | `ok` with a `UserEntity`      | the profile as stored                      |
+| `update`         | `invalid` with field errors   | name, e-mail or a password rejected        |
+| `resend`         | `sent`                        | the link was sent; carries the stored flag |
+| any              | `failed: session_ended`       | HTTP 401                                   |
+| any              | `failed: rate_limited`        | HTTP 429                                   |
+| any              | `failed: reauth_required`     | `REAUTHENTICATION_REQUIRED`                |
+| any              | `failed: two_factor_required` | "Two-factor code required."                |
+| any              | `failed: transient`           | network, 5xx, time-out or abort            |
+| any              | `failed: rejected`            | any other answer, even "Access Denied."    |
 
 `session_ended` is the one outcome the page answers with nothing, because the link has already
 cleared the token and `ProtectedRoute` redirects. "Access Denied." clears no token, so a page that
 receives it is still signed in; it is `rejected` and gets the same error notification as any refused
 Save, read or resend (amended 2026-11-02, superseding the earlier `session_ended` mapping).
 
-Field error reasons are `name_rejected`, `email_taken`, `email_invalid`, `password_wrong`,
-`password_not_accepted` and `new_password_rejected`. The hooks turn every notification reason into an
+Field error reasons are `name_rejected`, `email_taken`, `email_invalid`, `password_wrong`
+and `new_password_rejected`; a taken e-mail arrives as the `EMAIL_ALREADY_REGISTERED`
+violation code or as the same code at the top level with status 409, and both give `email_taken`.
+`reauth_required` and `two_factor_required` each get their own notification
+(`settings.toasts.*`). The hooks turn every notification reason into an
 i18n key; a field error reason is copy that `ServerFieldErrors` (`server-field-errors.tsx`) looks up
 in its module-private `ERROR_MESSAGES` table when it renders the error under its field, and it focuses
 the first field, in field order, that has one. A `currentPassword` error goes to the password field

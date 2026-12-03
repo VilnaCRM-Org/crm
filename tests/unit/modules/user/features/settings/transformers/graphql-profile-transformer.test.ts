@@ -138,11 +138,13 @@ describe('GraphQLProfileTransformer.failed', () => {
     ['unauthenticated', 'session_ended'],
     ['access_denied', 'rejected'],
     ['rate_limited', 'rate_limited'],
+    ['reauth_required', 'reauth_required'],
+    ['two_factor_required', 'two_factor_required'],
     ['network', 'transient'],
     ['server', 'transient'],
     ['aborted', 'transient'],
     ['violation', 'rejected'],
-    ['refused', 'rejected'],
+    ['access_denied', 'rejected'],
     ['unknown', 'rejected'],
     ['invalid_password', 'rejected'],
   ] as const)('maps %s to %s', async (reason, expected) => {
@@ -164,7 +166,6 @@ describe('GraphQLProfileTransformer.invalid', () => {
     ['initials', 'other', { field: 'fullName', reason: 'name_rejected' }],
     ['email', 'taken', { field: 'email', reason: 'email_taken' }],
     ['email', 'other', { field: 'email', reason: 'email_invalid' }],
-    ['password', 'other', { field: 'currentPassword', reason: 'password_not_accepted' }],
     ['newPassword', 'other', { field: 'newPassword', reason: 'new_password_rejected' }],
   ] as const)('maps a %s violation (%s) to its field error', async (path, reason, expected) => {
     const isolated = await isolatedTransformer();
@@ -196,6 +197,7 @@ describe('GraphQLProfileTransformer.invalid', () => {
 
   it.each([
     ['an unknown path', failure('violation', [{ path: 'clientMutationId', reason: 'other' }])],
+    ['a password violation', failure('violation', [{ path: 'password', reason: 'other' }])],
     [
       'a known path beside an unknown one',
       failure('violation', [
@@ -228,8 +230,8 @@ describe('GraphQLProfileTransformer.invalid', () => {
       failure('unknown', [{ path: 'initials', reason: 'other' }]),
     ],
     [
-      'a refusal whose items would map to a field error',
-      failure('refused', [{ path: 'email', reason: 'other' }]),
+      'a denied access whose items would map to a field error',
+      failure('access_denied', [{ path: 'email', reason: 'other' }]),
     ],
   ])('gives null for %s', (_name, input) => {
     expect(transformer.invalid(input)).toBeNull();

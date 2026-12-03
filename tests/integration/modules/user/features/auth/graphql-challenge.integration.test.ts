@@ -103,25 +103,41 @@ describe('GraphQL challenge completion through the container (integration)', () 
 
   it.each<[string, () => Response, ChallengeFailureReason]>([
     [
-      'an invalid-code message',
-      (): Response => graphQLError('Invalid two-factor code.', { status: 401 }),
+      'TWO_FACTOR_CODE_INVALID',
+      (): Response =>
+        graphQLError('Invalid two-factor code.', { code: 'TWO_FACTOR_CODE_INVALID', status: 401 }),
       'invalid_code',
     ],
     [
       'a code violation',
-      (): Response => graphQLError('twoFactorCode: This value is not valid.', { status: 422 }),
+      (): Response =>
+        graphQLError('twoFactorCode: This value is not valid.', {
+          code: 'VALIDATION_FAILED',
+          status: 422,
+          violations: [{ path: 'twoFactorCode', message: 'This value is not valid.' }],
+        }),
       'invalid_code',
     ],
     [
-      'an expired-session message',
-      (): Response => graphQLError('Invalid or expired two-factor session.', { status: 401 }),
+      'TWO_FACTOR_SESSION_EXPIRED',
+      (): Response =>
+        graphQLError('Invalid or expired two-factor session.', {
+          code: 'TWO_FACTOR_SESSION_EXPIRED',
+          status: 401,
+        }),
       'expired_session',
     ],
     ['a transport 401', (): Response => new HttpResponse(null, { status: 401 }), 'expired_session'],
     [
-      'a refusal without a status',
-      (): Response => graphQLError('Something was refused.'),
+      'a GraphQL UNAUTHORIZED 401',
+      (): Response =>
+        graphQLError('Authentication required.', { code: 'UNAUTHORIZED', status: 401 }),
       'expired_session',
+    ],
+    [
+      'an uncoded refusal without a status',
+      (): Response => graphQLError('Something was refused.'),
+      'server',
     ],
     ['a transport 423', (): Response => new HttpResponse(null, { status: 423 }), 'locked'],
     ['a transport 429', (): Response => new HttpResponse(null, { status: 429 }), 'rate_limited'],

@@ -49,8 +49,18 @@ describe('PasswordRecoveryTransformer', () => {
       failure('violation'),
       { reason: 'invalid_email', retryable: false },
     ],
-    ['request', 'refused', failure('refused'), { reason: 'rate_limited', retryable: false }],
-    ['confirm', 'refused', failure('refused'), { reason: 'invalid_link', retryable: false }],
+    [
+      'confirm',
+      'invalid_reset_token',
+      failure('invalid_reset_token'),
+      { reason: 'invalid_link', retryable: false },
+    ],
+    [
+      'request',
+      'invalid_reset_token',
+      failure('invalid_reset_token'),
+      { reason: 'server', retryable: true },
+    ],
     [
       'confirm',
       'a token violation',

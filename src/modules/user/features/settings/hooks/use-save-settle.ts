@@ -27,6 +27,8 @@ const FAILURE_TOASTS = new Map<ProfileFailureReason, string>([
   ['transient', 'settings.toasts.save_failed_transient'],
   ['rejected', 'settings.toasts.save_failed'],
   ['rate_limited', 'settings.toasts.rate_limited'],
+  ['reauth_required', 'settings.toasts.reauth_required'],
+  ['two_factor_required', 'settings.toasts.two_factor_required'],
 ]);
 
 function savedDrafts(change: ProfileChange): NotificationDraftSet {

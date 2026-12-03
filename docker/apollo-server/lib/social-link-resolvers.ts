@@ -45,7 +45,7 @@ const linkedProviderOf = ({ provider }: UnlinkInput): SocialProvider => {
   const name = provider.trim().toLowerCase();
   if (isSocialProvider(name) && linkedProviders.has(name)) return name;
   throw new GraphQLError('Social identity not found.', {
-    extensions: { code: 'SOCIAL_IDENTITY_NOT_FOUND' },
+    extensions: { code: 'SOCIAL_IDENTITY_NOT_FOUND', status: 404 },
   });
 };
 

@@ -154,7 +154,7 @@ describe('GraphQLTwoFactorSettingsTransformer', () => {
       ['network', 'network'],
       ['aborted', 'network'],
       ['server', 'server'],
-      ['refused', 'server'],
+      ['two_factor_required', 'server'],
       ['unknown', 'server'],
       ['invalid_password', 'server'],
       ['locked', 'server'],

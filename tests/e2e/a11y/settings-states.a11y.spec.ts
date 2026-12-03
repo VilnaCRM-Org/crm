@@ -3,7 +3,8 @@ import type { Locator, Page } from '@playwright/test';
 import { buildEmail, buildFullName, buildPassword } from '@tests/builders';
 import {
   PROFILE_NODE,
-  replyWithGraphQLError,
+  replyWithViolations,
+  TAKEN_EMAIL_VIOLATION,
   replyWithProfile,
   replyWithSaved,
   replyWithStatus,
@@ -105,7 +106,7 @@ test.describe('WCAG 2.1 AA scans of the settings states (issue #330)', () => {
 
   test('field errors have no axe violations', async ({ page }) => {
     await stubProfile(page, {
-      UpdateUser: [replyWithGraphQLError('email: This email address is already registered', 422)],
+      UpdateUser: [replyWithViolations(TAKEN_EMAIL_VIOLATION)],
     });
     await page.goto('/settings', { waitUntil: 'domcontentloaded' });
     await saveEditedEmail(page, buildEmail(), password);

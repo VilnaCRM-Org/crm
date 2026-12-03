@@ -57,6 +57,18 @@ const loaded = buildUserNode({
   confirmed: true,
 });
 
+const TAKEN_CODE = 'EMAIL_ALREADY_REGISTERED';
+
+const validationError = (violations: readonly Record<string, string>[]): object => ({
+  message: violations.map(({ path, message }) => `${path}: ${message}`).join('\n'),
+  extensions: { code: 'VALIDATION_FAILED', status: 422, violations },
+});
+
+const invalidPassword = (message: string): object => ({
+  message,
+  extensions: { code: 'INVALID_PASSWORD', status: 400 },
+});
+
 const graphQLError = (error: object): Response =>
   HttpResponse.json({ data: null, errors: [error] });
 
@@ -243,11 +255,18 @@ describe('settings page save outcomes (page)', () => {
 
   it.each([
     [
-      'a 422 with the uniqueness message',
-      { message: 'email: This email address is already registered', extensions: { status: 422 } },
+      'a violation coded EMAIL_ALREADY_REGISTERED',
+      validationError([
+        { path: 'email', message: 'Ця email-адреса вже зареєстрована', code: TAKEN_CODE },
+      ]),
     ],
-    ['the message alone', { message: 'email: This email address is already registered' }],
-    ['the Ukrainian message', { message: 'email: Ця email-адреса вже зареєстрована' }],
+    [
+      'a top-level EMAIL_ALREADY_REGISTERED 409',
+      {
+        message: 'Ця email-адреса вже зареєстрована',
+        extensions: { code: TAKEN_CODE, status: 409 },
+      },
+    ],
   ])('shows the e-mail taken error on the e-mail field for %s', async (_name, error) => {
     await mount();
     await editEmail(TAKEN_EMAIL);
@@ -264,7 +283,7 @@ describe('settings page save outcomes (page)', () => {
     await editName();
 
     await submitWith(() =>
-      graphQLError({ message: 'initials: Bad name', extensions: { status: 422 } })
+      graphQLError(validationError([{ path: 'initials', message: 'Bad name' }]))
     );
 
     expect(
@@ -277,7 +296,7 @@ describe('settings page save outcomes (page)', () => {
     await mount();
 
     await submitPasswordWith(() =>
-      graphQLError({ message: 'newPassword: Too weak', extensions: { status: 422 } })
+      graphQLError(validationError([{ path: 'newPassword', message: 'Too weak' }]))
     );
 
     expect(
@@ -291,10 +310,12 @@ describe('settings page save outcomes (page)', () => {
     await editName();
 
     await submitWith(() =>
-      graphQLError({
-        message: 'initials: Bad name\nclientMutationId: Bad',
-        extensions: { status: 422 },
-      })
+      graphQLError(
+        validationError([
+          { path: 'initials', message: 'Bad name' },
+          { path: 'clientMutationId', message: 'Bad' },
+        ])
+      )
     );
 
     expect(await screen.findByText(GENERIC)).toBeVisible();
@@ -302,13 +323,13 @@ describe('settings page save outcomes (page)', () => {
   });
 
   it.each([
-    ['its English text', 'Old password is invalid'],
-    ['its Ukrainian text', 'Старий пароль невірний'],
+    ['an English message', 'Old password is invalid'],
+    ['a Ukrainian message', 'Старий пароль невірний'],
   ])('shows the wrong-password error on the name password for %s', async (_name, message) => {
     await mount();
     await editName();
 
-    await submitWith(() => graphQLError({ message }));
+    await submitWith(() => graphQLError(invalidPassword(message)));
 
     expect(await screen.findByText('Неправильний поточний пароль')).toBeVisible();
     await waitFor(() => expect(field(NAME_PASSWORD)).toHaveFocus());
@@ -318,7 +339,7 @@ describe('settings page save outcomes (page)', () => {
   it('shows the wrong-password error on the current password of the password form', async () => {
     await mount();
 
-    await submitPasswordWith(() => graphQLError({ message: 'Old password is invalid' }));
+    await submitPasswordWith(() => graphQLError(invalidPassword('Old password is invalid')));
 
     expect(await screen.findByText('Неправильний поточний пароль')).toBeVisible();
     await waitFor(() => expect(field(CURRENT)).toHaveFocus());
@@ -335,6 +356,36 @@ describe('settings page save outcomes (page)', () => {
 
     expect(await screen.findByText(GENERIC)).toBeVisible();
   });
+
+  it.each([
+    [
+      'REAUTHENTICATION_REQUIRED',
+      {
+        message: 'Re-authentication required.',
+        extensions: { code: 'REAUTHENTICATION_REQUIRED', status: 403 },
+      },
+      'З міркувань безпеки увійдіть ще раз, а потім збережіть зміну.',
+    ],
+    [
+      'FORBIDDEN "Two-factor code required."',
+      { message: 'Two-factor code required.', extensions: { code: 'FORBIDDEN', status: 403 } },
+      /^Двофакторну автентифікацію увімкнено, .* поки що неможливо\.$/,
+    ],
+  ])(
+    'shows its own notice for %s and keeps the session and the entry',
+    async (_name, error, notice) => {
+      await mount();
+      await editEmail(TAKEN_EMAIL);
+      const { token } = useAuthStore.getState();
+
+      await submitEmailWith(() => graphQLError(error));
+
+      expect(await screen.findByText(notice)).toBeVisible();
+      expect(screen.queryByText(GENERIC)).not.toBeInTheDocument();
+      expect(field(EMAIL)).toHaveValue(TAKEN_EMAIL);
+      expect(useAuthStore.getState().token).toBe(token);
+    }
+  );
 
   it('shows the generic notice for "Access Denied." and keeps the session', async () => {
     await mount();
@@ -467,7 +518,11 @@ describe('settings page save outcomes (page)', () => {
     await mount();
     await editEmail(TAKEN_EMAIL);
     await submitEmailWith(() =>
-      graphQLError({ message: 'email: This email address is already registered' })
+      graphQLError(
+        validationError([
+          { path: 'email', message: 'This email address is already registered', code: TAKEN_CODE },
+        ])
+      )
     );
     await screen.findByText('Електронна адреса вже використовується');
 

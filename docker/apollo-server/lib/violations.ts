@@ -17,18 +17,14 @@ export const isValidEmail = (email: string): boolean => {
   );
 };
 
-export const rejectViolation = (property: string, reason: string): never => {
-  throw new GraphQLError(`${property}: ${reason}`, {
-    extensions: { code: 'BAD_USER_INPUT', status: 422 },
-  });
-};
+export const TAKEN_EMAIL_CODE = 'EMAIL_ALREADY_REGISTERED';
 
-export const rejectFieldViolation = (property: string, reason: string): never => {
+export const rejectFieldViolation = (property: string, reason: string, code?: string): never => {
   throw new GraphQLError(`${property}: ${reason}`, {
     extensions: {
-      code: 'BAD_USER_INPUT',
+      code: 'VALIDATION_FAILED',
       status: 422,
-      violations: [{ path: property, message: reason }],
+      violations: [{ path: property, message: reason, ...(code === undefined ? {} : { code }) }],
     },
   });
 };

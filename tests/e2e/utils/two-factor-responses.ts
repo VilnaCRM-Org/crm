@@ -47,15 +47,25 @@ const signInUser = (user: Record<string, unknown>): unknown => ({
   data: { signInUser: { user: { success: true, ...user } } },
 });
 
-export const graphQLFailure = (message: string, status: number): unknown => ({
+export const graphQLFailure = (message: string, status: number, code: string): unknown => ({
   data: null,
-  errors: [{ message, extensions: { status } }],
+  errors: [{ message, extensions: { code, status } }],
+});
+
+export const graphQLViolation = (path: string, message: string): unknown => ({
+  data: null,
+  errors: [
+    {
+      message: `${path}: ${message}`,
+      extensions: { code: 'VALIDATION_FAILED', status: 422, violations: [{ path, message }] },
+    },
+  ],
 });
 
 export const replyWithUnauthenticated =
   (message: string): SignInReply =>
   (route) =>
-    json(route, 200, graphQLFailure(message, 401));
+    json(route, 200, graphQLFailure(message, 401, 'UNAUTHORIZED'));
 
 export const SIGN_IN_REPLIES: Record<SignInOutcome, SignInReply> = {
   session: (route) =>
@@ -80,8 +90,8 @@ export const SIGN_IN_REPLIES: Record<SignInOutcome, SignInReply> = {
     ),
   unauthenticated: replyWithUnauthenticated('Invalid credentials.'),
   violation: (route) =>
-    json(route, 200, graphQLFailure('email: This value is not a valid email address.', 422)),
-  locked: (route) => json(route, 200, graphQLFailure('Account is locked.', 423)),
+    json(route, 200, graphQLViolation('email', 'This value is not a valid email address.')),
+  locked: (route) => json(route, 200, graphQLFailure('Account is locked.', 423, 'CLIENT_ERROR')),
   rate_limited: (route) => route.fulfill({ status: 429, body: '' }),
   unavailable: (route) => route.fulfill({ status: 503, body: '' }),
   network: (route) => route.abort('failed'),
@@ -152,10 +162,15 @@ export const CHALLENGE_REPLIES: Record<ChallengeOutcome, SignInReply> = {
       200,
       completion({ accessToken: CHALLENGE_ACCESS_TOKEN, recoveryCodesRemaining: null })
     ),
-  invalid_code: (route) => json(route, 200, graphQLFailure('Invalid two-factor code.', 401)),
+  invalid_code: (route) =>
+    json(route, 200, graphQLFailure('Invalid two-factor code.', 401, 'TWO_FACTOR_CODE_INVALID')),
   expired_session: (route) =>
-    json(route, 200, graphQLFailure('Invalid or expired two-factor session.', 401)),
-  locked: (route) => json(route, 200, graphQLFailure('Account is locked.', 423)),
+    json(
+      route,
+      200,
+      graphQLFailure('Invalid or expired two-factor session.', 401, 'TWO_FACTOR_SESSION_EXPIRED')
+    ),
+  locked: (route) => json(route, 200, graphQLFailure('Account is locked.', 423, 'CLIENT_ERROR')),
   rate_limited: (route) => route.fulfill({ status: 429, body: '' }),
   unavailable: (route) => route.fulfill({ status: 503, body: '' }),
   network: (route) => route.abort('failed'),

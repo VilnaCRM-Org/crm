@@ -4,7 +4,8 @@ import { buildEmail, buildFullName, buildPassword } from '@tests/builders';
 import {
   PROFILE_NODE,
   replyWithEndedSession,
-  replyWithGraphQLError,
+  replyWithViolations,
+  TAKEN_EMAIL_VIOLATION,
   replyWithProfile,
   replyWithSaved,
   replyWithStatus,
@@ -207,7 +208,7 @@ test.describe('Settings keyboard contract (issue #330)', () => {
     const stub = await openSettings(
       page,
       stubProfile(page, {
-        UpdateUser: [replyWithGraphQLError('email: This email address is already registered', 422)],
+        UpdateUser: [replyWithViolations(TAKEN_EMAIL_VIOLATION)],
       })
     );
 

@@ -17,13 +17,10 @@ const SHORT_VISIBLE_PREFIX = 1;
 const CONFIRMED_OUTCOME: RecoveryConfirmedOutcome = { kind: 'confirmed' };
 
 const STEP_REASONS = {
-  request: new Map<string, RecoveryFailureReason>([
-    ['violation', 'invalid_email'],
-    ['refused', 'rate_limited'],
-  ]),
+  request: new Map<string, RecoveryFailureReason>([['violation', 'invalid_email']]),
   confirm: new Map<string, RecoveryFailureReason>([
     ['violation', 'policy_rejected'],
-    ['refused', 'invalid_link'],
+    ['invalid_reset_token', 'invalid_link'],
   ]),
 };
 

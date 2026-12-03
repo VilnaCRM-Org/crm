@@ -2,7 +2,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import {
   holdReply,
-  replyWithGraphQLError,
+  replyWithViolations,
+  TAKEN_EMAIL_VIOLATION,
   replyWithProfile,
   replyWithSaved,
   replyWithStatus,
@@ -181,9 +182,9 @@ test.describe.parallel('Settings visual tests (issue #330)', () => {
     test(`[settings] field errors ${screen.name}`, async ({ page }) => {
       await openSettings(page, screen, {
         UpdateUser: [
-          replyWithGraphQLError('initials: Bad name', 422),
-          replyWithGraphQLError('email: This email address is already registered', 422),
-          replyWithGraphQLError('newPassword: Too weak', 422),
+          replyWithViolations({ path: 'initials', message: 'Bad name' }),
+          replyWithViolations(TAKEN_EMAIL_VIOLATION),
+          replyWithViolations({ path: 'newPassword', message: 'Too weak' }),
         ],
       });
       await expectResting(page);

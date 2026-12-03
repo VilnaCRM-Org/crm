@@ -178,7 +178,13 @@ describe('pending password-reset mutations on the stateless mock', () => {
     expect(status).toBeUndefined();
     expect(result.errors).toHaveLength(1);
     expect(result.errors?.[0]?.message.startsWith(prefix)).toBe(true);
-    expect(result.errors?.[0]?.extensions).toEqual({ code: 'BAD_USER_INPUT', status: 422 });
+    expect(result.errors?.[0]?.extensions).toEqual({
+      code: 'VALIDATION_FAILED',
+      status: 422,
+      violations: [
+        { path: prefix.slice(0, -2), message: result.errors?.[0]?.message.slice(prefix.length) },
+      ],
+    });
     expect(consoleError).toHaveBeenCalledWith('GraphQL Error:', expect.any(GraphQLError));
   });
 

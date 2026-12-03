@@ -12,7 +12,15 @@ import type {
   RecoveryStep,
   RecoverySentOutcome,
 } from '@auth/types/password-recovery/outcome';
-import { buildPassword, buildResetToken } from '@tests/builders';
+import {
+  buildCodedError,
+  buildPassword,
+  buildResetToken,
+  buildValidationError,
+  buildViolation,
+  TAKEN_EMAIL_CODE,
+  type UserServiceErrorData,
+} from '@tests/builders';
 
 import { answerRecoveryOperation } from '../../../../mocks/password-recovery-operations';
 import server from '../../../../mocks/server';
@@ -26,6 +34,12 @@ const outcomes = (): PasswordRecoveryTransformer =>
 
 const graphQLErrorBody = (message: string, extensions?: Record<string, unknown>): Response =>
   HttpResponse.json({ data: null, errors: [{ message, extensions }] });
+
+const errorBody = (error: UserServiceErrorData): Response =>
+  HttpResponse.json({ data: null, errors: [error] });
+
+const violationsBody = (...paths: string[]): Response =>
+  errorBody(buildValidationError(paths.map((path) => buildViolation(path))));
 
 const run = async (
   step: RecoveryStep,
@@ -74,27 +88,47 @@ describe('password recovery transformers over real GraphQL answers', () => {
   it.each<[string, () => Response, RecoveryStep, RecoveryFailedOutcome['failure']]>([
     [
       'an e-mail violation',
-      (): Response => graphQLErrorBody('email: This value is not valid.', { status: 422 }),
+      (): Response => violationsBody('email'),
       'request',
       { reason: 'invalid_email', retryable: false },
     ],
     [
       'a newPassword violation',
-      (): Response => graphQLErrorBody('newPassword: Too weak.', { status: 422 }),
+      (): Response => violationsBody('newPassword'),
       'confirm',
       { reason: 'policy_rejected', retryable: false },
     ],
+    ...(
+      [
+        ['PASSWORD_RESET_TOKEN_NOT_FOUND', 404],
+        ['PASSWORD_RESET_TOKEN_EXPIRED', 400],
+        ['PASSWORD_RESET_TOKEN_ALREADY_USED', 400],
+        ['PASSWORD_RESET_TOKEN_MISMATCH', 400],
+      ] as const
+    ).map(
+      ([code, status]): [
+        string,
+        () => Response,
+        RecoveryStep,
+        RecoveryFailedOutcome['failure'],
+      ] => [
+        code,
+        (): Response => errorBody(buildCodedError(code, status)),
+        'confirm',
+        { reason: 'invalid_link', retryable: false },
+      ]
+    ),
     [
-      'a message-only refusal on confirm',
-      (): Response => graphQLErrorBody('Token has expired.'),
-      'confirm',
-      { reason: 'invalid_link', retryable: false },
-    ],
-    [
-      'a message-only refusal on request',
-      (): Response => graphQLErrorBody('Too many reset requests.'),
+      'PASSWORD_RESET_RATE_LIMITED',
+      (): Response => errorBody(buildCodedError('PASSWORD_RESET_RATE_LIMITED', 429)),
       'request',
       { reason: 'rate_limited', retryable: false },
+    ],
+    [
+      'an uncoded refusal on confirm',
+      (): Response => graphQLErrorBody('Token has expired.'),
+      'confirm',
+      { reason: 'server', retryable: true },
     ],
     [
       'HTTP 429',
@@ -104,7 +138,7 @@ describe('password recovery transformers over real GraphQL answers', () => {
     ],
     [
       'a token violation on confirm',
-      (): Response => graphQLErrorBody('token: This value is not valid.', { status: 422 }),
+      (): Response => violationsBody('token'),
       'confirm',
       { reason: 'invalid_link', retryable: false },
     ],
@@ -204,78 +238,75 @@ describe('the settings rows of the container-resolved UserServiceErrorTransforme
       failureOf('unauthenticated', 401),
     ],
     [
-      'Access Denied. without extensions',
-      (): Response => graphQLErrorBody('Access Denied.'),
-      failureOf('access_denied', null),
-    ],
-    [
-      'Access Denied. with status 403',
+      'Access Denied. without a code',
       (): Response => graphQLErrorBody('Access Denied.', { status: 403 }),
-      failureOf('access_denied', 403),
+      failureOf('unknown', 403),
     ],
     [
       'Access Denied. with FORBIDDEN and 403',
-      (): Response => graphQLErrorBody('Access Denied.', { code: 'FORBIDDEN', status: 403 }),
+      (): Response => errorBody(buildCodedError('FORBIDDEN', 403, 'Access Denied.')),
       failureOf('access_denied', 403),
     ],
     [
-      'the English wrong-password text',
-      (): Response => graphQLErrorBody('Old password is invalid'),
-      failureOf('invalid_password', null),
+      'INVALID_PASSWORD in English',
+      (): Response =>
+        errorBody(buildCodedError('INVALID_PASSWORD', 400, 'Old password is invalid')),
+      failureOf('invalid_password', 400),
     ],
     [
-      'the Ukrainian wrong-password text',
-      (): Response => graphQLErrorBody('Старий пароль невірний'),
-      failureOf('invalid_password', null),
+      'INVALID_PASSWORD in Ukrainian',
+      (): Response => errorBody(buildCodedError('INVALID_PASSWORD', 400, 'Старий пароль невірний')),
+      failureOf('invalid_password', 400),
     ],
     [
-      'the English uniqueness text',
+      'the EMAIL_ALREADY_REGISTERED violation',
+      (): Response =>
+        errorBody(buildValidationError([buildViolation('email', { code: TAKEN_EMAIL_CODE })])),
+      failureOf('violation', 422, [{ path: 'email', reason: 'taken' }]),
+    ],
+    [
+      'a top-level EMAIL_ALREADY_REGISTERED',
+      (): Response => errorBody(buildCodedError(TAKEN_EMAIL_CODE, 409)),
+      failureOf('violation', 409, [{ path: 'email', reason: 'taken' }]),
+    ],
+    [
+      'the uniqueness text without a code',
       (): Response =>
         graphQLErrorBody('email: This email address is already registered', { status: 422 }),
-      failureOf('violation', 422, [{ path: 'email', reason: 'taken' }]),
-    ],
-    [
-      'the Ukrainian uniqueness text',
-      (): Response => graphQLErrorBody('email: Ця email-адреса вже зареєстрована', { status: 422 }),
-      failureOf('violation', 422, [{ path: 'email', reason: 'taken' }]),
+      failureOf('violation', 422),
     ],
     [
       'an initials violation',
-      (): Response => graphQLErrorBody('initials: This value is too short.', { status: 422 }),
+      (): Response => violationsBody('initials'),
       failureOf('violation', 422, [{ path: 'initials', reason: 'other' }]),
-    ],
-    [
-      'a password violation',
-      (): Response => graphQLErrorBody('password: This value is too short.', { status: 422 }),
-      failureOf('violation', 422, [{ path: 'password', reason: 'other' }]),
     ],
   ])('normalises %s', async (_name, response, expected) => {
     await expect(normalized(response)).resolves.toEqual(expected);
   });
 
-  it.each<[string, string, RecoveryFailedOutcome['failure']]>([
+  it.each<[string, readonly string[], RecoveryFailedOutcome['failure']]>([
     [
-      'a newPassword line before a token line',
-      'newPassword: Too weak.\ntoken: This value is not valid.',
+      'a newPassword violation before a token violation',
+      ['newPassword', 'token'],
       { reason: 'invalid_link', retryable: false },
     ],
     [
-      'a token line before a newPassword line',
-      'token: This value is not valid.\nnewPassword: Too weak.',
+      'a token violation before a newPassword violation',
+      ['token', 'newPassword'],
       { reason: 'invalid_link', retryable: false },
     ],
     [
-      'a token line beside an unknown line',
-      'token: This value is not valid.\nclientMutationId: This value is not valid.',
+      'a token violation beside an unknown one',
+      ['token', 'clientMutationId'],
       { reason: 'invalid_link', retryable: false },
     ],
     [
-      'a newPassword line beside an unknown line',
-      'newPassword: Too weak.\nclientMutationId: This value is not valid.',
+      'a newPassword violation beside an unknown one',
+      ['newPassword', 'clientMutationId'],
       { reason: 'policy_rejected', retryable: false },
     ],
-  ])('keeps the confirm outcome of %s', async (_name, message, expected) => {
-    answerRecoveryOperation('confirm', () => graphQLErrorBody(message, { status: 422 }));
+  ])('keeps the confirm outcome of %s', async (_name, paths, expected) => {
+    answerRecoveryOperation('confirm', () => violationsBody(...paths));
 
     await expect(run('confirm')).resolves.toEqual({ kind: 'failed', failure: expected });
   });

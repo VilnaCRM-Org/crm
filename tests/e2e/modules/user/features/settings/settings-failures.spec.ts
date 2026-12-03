@@ -3,7 +3,9 @@ import { test, expect } from '@tests/e2e/utils/fixtures';
 
 import {
   holdReply,
-  replyWithGraphQLError,
+  replyWithCodedError,
+  replyWithViolations,
+  TAKEN_EMAIL_VIOLATION,
   replyWithResent,
   replyWithSaved,
   replyWithStatus,
@@ -55,7 +57,7 @@ test.describe('Settings save failures (issues #330, #391)', () => {
     page,
   }) => {
     stub = await stubProfile(page, {
-      UpdateUser: [replyWithGraphQLError('Old password is invalid')],
+      UpdateUser: [replyWithCodedError('Old password is invalid', 400, 'INVALID_PASSWORD')],
     });
     await openLoadedSettings(page);
 
@@ -69,7 +71,7 @@ test.describe('Settings save failures (issues #330, #391)', () => {
 
   test('shows the taken-e-mail error on the e-mail field for a 422', async ({ page }) => {
     stub = await stubProfile(page, {
-      UpdateUser: [replyWithGraphQLError('email: This email address is already registered', 422)],
+      UpdateUser: [replyWithViolations(TAKEN_EMAIL_VIOLATION)],
     });
     await openLoadedSettings(page);
 

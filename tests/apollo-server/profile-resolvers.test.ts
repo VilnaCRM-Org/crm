@@ -134,7 +134,10 @@ describe('profile operations on the stateless mock', () => {
     const result = await update(server, { id: SEEDED_ID, email: 'not-an-email' });
 
     expect(result.errors?.[0]?.message).toBe('email: This value is not a valid email address.');
-    expect(result.errors?.[0]?.extensions).toMatchObject({ code: 'BAD_USER_INPUT', status: 422 });
+    expect(result.errors?.[0]?.extensions).toMatchObject({
+      code: 'VALIDATION_FAILED',
+      status: 422,
+    });
     expect(consoleError).toHaveBeenCalledWith('GraphQL Error:', expect.anything());
   });
 
@@ -145,7 +148,10 @@ describe('profile operations on the stateless mock', () => {
     const result = await update(server, { id: SEEDED_ID, email: tooLong });
 
     expect(result.errors?.[0]?.message).toBe('email: This value is not a valid email address.');
-    expect(result.errors?.[0]?.extensions).toMatchObject({ code: 'BAD_USER_INPUT', status: 422 });
+    expect(result.errors?.[0]?.extensions).toMatchObject({
+      code: 'VALIDATION_FAILED',
+      status: 422,
+    });
     expect(consoleError).toHaveBeenCalledWith('GraphQL Error:', expect.anything());
   });
 

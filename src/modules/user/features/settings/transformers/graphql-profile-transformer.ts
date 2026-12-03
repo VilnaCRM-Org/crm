@@ -35,6 +35,8 @@ import {
 const FAILURE_REASONS = new Map<UserServiceFailureReason, ProfileFailureReason>([
   ['unauthenticated', 'session_ended'],
   ['rate_limited', 'rate_limited'],
+  ['reauth_required', 'reauth_required'],
+  ['two_factor_required', 'two_factor_required'],
   ['network', 'transient'],
   ['server', 'transient'],
   ['aborted', 'transient'],
@@ -44,7 +46,6 @@ const VIOLATION_FIELDS = new Map<string, ProfileFieldError>([
   ['initials:other', { field: 'fullName', reason: 'name_rejected' }],
   ['email:other', { field: 'email', reason: 'email_invalid' }],
   ['email:taken', { field: 'email', reason: 'email_taken' }],
-  ['password:other', { field: 'currentPassword', reason: 'password_not_accepted' }],
   ['newPassword:other', { field: 'newPassword', reason: 'new_password_rejected' }],
 ]);
 

@@ -9,15 +9,20 @@ import type GraphQLProfileTransformer from '@/modules/user/features/settings/tra
 import DeadlineFetchAdapter from '@/services/https-client/deadline-fetch-adapter';
 import { HttpError } from '@/services/https-client/http-error';
 import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
+import UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
 import type { ObservabilityService } from '@/services/types/observability/observability';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import {
+  buildCodedError,
   buildEmail,
   buildPassword,
   buildProfileChange,
   buildToken,
   buildUserIri,
   buildUserNode,
+  buildValidationError,
+  buildViolation,
+  TAKEN_EMAIL_CODE,
 } from '@tests/builders';
 
 import {
@@ -123,8 +128,8 @@ describe('ProfileProvider over the container client (integration)', () => {
     });
 
     it.each([
-      ['no extensions', { message: 'Access Denied.' }],
-      ['extensions.status 403', { message: 'Access Denied.', extensions: { status: 403 } }],
+      ['FORBIDDEN', buildCodedError('FORBIDDEN', 403, 'Access Denied.')],
+      ['no code', { message: 'Access Denied.', extensions: { status: 403 } }],
     ])('rejects "Access Denied." with %s and keeps the live session', async (_n, error) => {
       answerProfileOperation(operation, { respond: (): Response => graphQLError(error) });
 
@@ -244,11 +249,15 @@ describe('ProfileProvider over the container client (integration)', () => {
   });
 
   it.each([
-    ['carries a line no field claims', 'initials: This value is too long.\nSomething else broke.'],
-    ['names a field the form does not own', 'token: This value is not valid.'],
-  ])('rejects an update whose violation message %s', async (_name, message) => {
+    ['carries a violation without a path', [buildViolation('initials'), { message: 'Broke.' }]],
+    ['names a field the form does not own', [buildViolation('token')]],
+  ])('rejects an update whose violation list %s', async (_name, violations) => {
     answerProfileOperation('UpdateUser', {
-      respond: () => graphQLError({ message, extensions: { code: 'BAD_USER_INPUT', status: 422 } }),
+      respond: () =>
+        graphQLError({
+          message: 'Validation failed.',
+          extensions: { code: 'VALIDATION_FAILED', status: 422, violations },
+        }),
     });
 
     await expect(provider.update(buildProfileChange(), signal)).resolves.toEqual(
@@ -258,10 +267,7 @@ describe('ProfileProvider over the container client (integration)', () => {
 
   it('maps an update violation to a field error, a resend one to a rejection', async () => {
     const violation = (): Response =>
-      graphQLError({
-        message: 'initials: This value is too long.',
-        extensions: { code: 'BAD_USER_INPUT', status: 422 },
-      });
+      graphQLError(buildValidationError([buildViolation('initials')]));
     answerProfileOperation('UpdateUser', { respond: violation });
     answerProfileOperation('ResendEmailToUser', { respond: violation });
 
@@ -272,14 +278,11 @@ describe('ProfileProvider over the container client (integration)', () => {
     await expect(provider.resend(buildUserIri(), signal)).resolves.toEqual(failed('rejected'));
   });
 
-  it('answers a taken e-mail with the taken field error', async () => {
-    answerProfileOperation('UpdateUser', {
-      respond: () =>
-        graphQLError({
-          message: 'email: This email address is already registered',
-          extensions: { code: 'BAD_USER_INPUT', status: 422 },
-        }),
-    });
+  it.each([
+    ['a violation', buildValidationError([buildViolation('email', { code: TAKEN_EMAIL_CODE })])],
+    ['a top-level 409', buildCodedError(TAKEN_EMAIL_CODE, 409)],
+  ])('answers a taken e-mail reported as %s with the taken field error', async (_name, error) => {
+    answerProfileOperation('UpdateUser', { respond: () => graphQLError(error) });
 
     await expect(provider.update(buildProfileChange(), signal)).resolves.toEqual({
       kind: 'invalid',
@@ -287,9 +290,33 @@ describe('ProfileProvider over the container client (integration)', () => {
     });
   });
 
-  it('answers "Old password is invalid" on UpdateUser with password_wrong', async () => {
+  it.each([
+    [
+      'REAUTHENTICATION_REQUIRED',
+      buildCodedError('REAUTHENTICATION_REQUIRED', 403),
+      'reauth_required',
+    ],
+    [
+      'FORBIDDEN "Two-factor code required."',
+      buildCodedError('FORBIDDEN', 403, 'Two-factor code required.'),
+      'two_factor_required',
+    ],
+  ])(
+    'answers %s on UpdateUser with its own outcome and no unseen-failure report',
+    async (_name, error, reason) => {
+      const report = jest.spyOn(UnseenFailureReporter.prototype, 'report');
+      answerProfileOperation('UpdateUser', { respond: () => graphQLError(error) });
+
+      await expect(provider.update(buildProfileChange(), signal)).resolves.toEqual(failed(reason));
+      expect(report).not.toHaveBeenCalled();
+      expect(useAuthStore.getState().token).toBe(token);
+    }
+  );
+
+  it('answers INVALID_PASSWORD on UpdateUser with password_wrong', async () => {
     answerProfileOperation('UpdateUser', {
-      respond: (): Response => graphQLError({ message: 'Old password is invalid' }),
+      respond: (): Response =>
+        graphQLError(buildCodedError('INVALID_PASSWORD', 400, 'Old password is invalid')),
     });
 
     await expect(provider.update(buildProfileChange(), signal)).resolves.toEqual({

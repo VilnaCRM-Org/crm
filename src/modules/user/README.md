@@ -242,6 +242,9 @@ translated message for meaning.
 **Rejected.** Classification by message text (translated, unstable); one transformer per
 operation (#330 and #331 reuse the shape step and append rows only).
 
+**Superseded in part (#416).** user-service `v2.9.2` codes every error; the record "Failures are
+classified by `extensions.code` first" below replaces the message and refusal steps.
+
 ### One request outcome for every address
 
 **Context.** A reset request must not tell an attacker whether an address has an account.
@@ -558,6 +561,11 @@ beside an unknown line.
 match of a message (it would turn a translation change into a silent misclassification); half
 field errors and half notification for one failure.
 
+**Superseded in part (#416).** The exact-message rows are gone: `v2.9.2` sends
+`INVALID_PASSWORD`, `EMAIL_ALREADY_REGISTERED` and a per-violation `code`, read as described in
+"Failures are classified by `extensions.code` first" below. Only "Access Denied." keeps a message
+row, under the `FORBIDDEN` code.
+
 ### One rule ends a session, in the link
 
 **Context.** A token the backend no longer accepts leaves the user on a page whose every call
@@ -728,10 +736,12 @@ settings page" above. The page is tracked in
 - **G7** — GraphQL `updateUser` and `deleteUser` bypass the rate limiters:
   [#521](https://github.com/VilnaCRM-Org/user-service/issues/521).
 - **G8** — a machine-readable `extensions.code` on domain errors:
-  [#522](https://github.com/VilnaCRM-Org/user-service/issues/522).
+  [#522](https://github.com/VilnaCRM-Org/user-service/issues/522). Shipped in `v2.9.2`; the
+  client reads it (#416).
 
 [#514](https://github.com/VilnaCRM-Org/user-service/issues/514) (CORS headers for `X-Request-Id`
-and `X-Correlation-Id`) is the production blocker for every GraphQL call from the SPA. The page,
+and `X-Correlation-Id`) was the production blocker for every GraphQL call from the SPA; it has
+shipped upstream. The page,
 its shared pieces and its layer stack are described in the
 [settings feature README](features/settings/README.md).
 
@@ -935,6 +945,36 @@ so the file fits one mutation shard; its rows and order are the transformer's.
 **Rejected.** A contains-match on the message (`Invalid two-factor code. Retry` must not classify
 as a wrong code); reading `extensions.code` (upstream sends none); a second classifier per feature
 (the shape step is shared).
+
+**Superseded (#416).** The six message rows and the sign-in status-before-reason rule are replaced
+by the codes of the next record; a `423` still gives `locked`.
+
+### Failures are classified by `extensions.code` first
+
+**Context.** user-service `v2.9.2` (G8, user-service#522) gives every GraphQL error an
+upper-case `extensions.code` and an `extensions.status`. Input violations arrive as
+`VALIDATION_FAILED` (422) with `extensions.violations: [{ path, message, code? }]`; a taken e-mail
+is the violation code `EMAIL_ALREADY_REGISTERED`, or the same code at the top level with the
+status 409. A 403 with no code of its own is `FORBIDDEN`, so two different refusals share that
+code and differ only by their message.
+
+**Decision.** `UserServiceErrorTransformer` reads the first GraphQL error (or the one carrying a
+`token` violation) in this order: `VALIDATION_FAILED` gives `violation` with the field set
+`FieldViolationParser` reads from `extensions.violations` (path, plus `taken` for the
+`EMAIL_ALREADY_REGISTERED` violation code); a top-level `EMAIL_ALREADY_REGISTERED` gives the same
+`violation` with a taken `email`; one data table maps every domain code to a reason (the four
+`PASSWORD_RESET_TOKEN_*` codes all give `invalid_reset_token`, which password recovery shows as the
+invalid link, never retryable); `FORBIDDEN` with exactly `Access Denied.` gives `access_denied`
+and with exactly `Two-factor code required.` gives `two_factor_required`; anything else falls back
+to `extensions.status` (401, 422, 423, 429), and an error with neither code nor status is
+`unknown`. The two `FORBIDDEN` texts are the only messages read. Settings shows its own notice
+for `reauth_required` and for `two_factor_required`; sign-in maps by reason only, so a wrong
+password (`UNAUTHORIZED` 401) is still the one invalid-credentials failure. The local Apollo mock,
+msw and the Playwright stubs send these shapes.
+
+**Rejected.** Keeping the message rows as a fallback (two sources of truth for one failure); a
+`refused` reason for an uncoded message (`v2.9.2` sends no such error); matching `FORBIDDEN` by
+code alone (it would show a 2FA prompt for any denied access).
 
 ### The QR encoder is `qrcode-generator`, drawn as SVG in the settings chunk
 

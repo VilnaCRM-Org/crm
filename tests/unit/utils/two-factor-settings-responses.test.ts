@@ -106,7 +106,7 @@ describe('stubSetup', () => {
       errors: [
         {
           message: 'Two-factor authentication is already enabled.',
-          extensions: { status: 409 },
+          extensions: { code: 'TWO_FACTOR_ALREADY_ENABLED', status: 409 },
         },
       ],
     });
@@ -185,17 +185,25 @@ describe('stubConfirm', () => {
   });
 
   it.each([
-    ['invalid_code', 'Invalid two-factor code.', 401],
-    ['setup_not_initiated', 'Two-factor setup not initiated.', 401],
+    ['invalid_code', 'Invalid two-factor code.', 401, 'TWO_FACTOR_CODE_INVALID'],
+    [
+      'setup_not_initiated',
+      'Two-factor setup not initiated.',
+      401,
+      'TWO_FACTOR_SETUP_NOT_INITIATED',
+    ],
   ] as const)(
     'answers %s as a GraphQL error carrying status %i',
-    async (outcome, message, status) => {
+    async (outcome, message, status, code) => {
       const { handler } = await registerConfirm([outcome]);
       const call = fakeRoute('ConfirmTwoFactorUser');
 
       await handler(call);
 
-      expect(bodyOf(call)).toEqual({ data: null, errors: [{ message, extensions: { status } }] });
+      expect(bodyOf(call)).toEqual({
+        data: null,
+        errors: [{ message, extensions: { code, status } }],
+      });
     }
   );
 
@@ -267,17 +275,20 @@ describe('stubDisable', () => {
   });
 
   it.each([
-    ['invalid_code', 'Invalid two-factor code.', 401],
-    ['not_enabled', 'Two-factor authentication is not enabled.', 403],
+    ['invalid_code', 'Invalid two-factor code.', 401, 'TWO_FACTOR_CODE_INVALID'],
+    ['not_enabled', 'Two-factor authentication is not enabled.', 403, 'TWO_FACTOR_NOT_ENABLED'],
   ] as const)(
     'answers %s as a GraphQL error carrying status %i',
-    async (outcome, message, status) => {
+    async (outcome, message, status, code) => {
       const { handler } = await registerDisable([outcome]);
       const call = fakeRoute('DisableTwoFactorUser');
 
       await handler(call);
 
-      expect(bodyOf(call)).toEqual({ data: null, errors: [{ message, extensions: { status } }] });
+      expect(bodyOf(call)).toEqual({
+        data: null,
+        errors: [{ message, extensions: { code, status } }],
+      });
     }
   );
 
@@ -325,17 +336,20 @@ describe('stubRegenerate', () => {
   });
 
   it.each([
-    ['reauth_required', 'Re-authentication required.', 403],
-    ['not_enabled', 'Two-factor authentication is not enabled.', 403],
+    ['reauth_required', 'Re-authentication required.', 403, 'REAUTHENTICATION_REQUIRED'],
+    ['not_enabled', 'Two-factor authentication is not enabled.', 403, 'TWO_FACTOR_NOT_ENABLED'],
   ] as const)(
     'answers %s as a GraphQL error carrying status %i',
-    async (outcome, message, status) => {
+    async (outcome, message, status, code) => {
       const { handler } = await registerRegenerate([outcome]);
       const call = fakeRoute('RegenerateRecoveryCodesUser');
 
       await handler(call);
 
-      expect(bodyOf(call)).toEqual({ data: null, errors: [{ message, extensions: { status } }] });
+      expect(bodyOf(call)).toEqual({
+        data: null,
+        errors: [{ message, extensions: { code, status } }],
+      });
     }
   );
 

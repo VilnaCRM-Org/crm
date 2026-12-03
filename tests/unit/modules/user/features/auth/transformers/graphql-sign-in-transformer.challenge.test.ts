@@ -29,7 +29,7 @@ const completion = (
 
 const REASONS_BY_OUTCOME: Record<ChallengeFailureReason, readonly UserServiceFailureReason[]> = {
   invalid_code: ['invalid_code', 'violation'],
-  expired_session: ['expired_session', 'unauthenticated', 'refused'],
+  expired_session: ['expired_session', 'unauthenticated'],
   locked: ['locked'],
   rate_limited: ['rate_limited'],
   network: ['network', 'aborted'],
@@ -146,7 +146,7 @@ describe('GraphQLSignInTransformer.toChallengeFailure', () => {
     });
   });
 
-  it.each(FAILURE_ROWS.filter(([reason]) => reason !== 'invalid_code'))(
+  it.each<UserServiceFailureReason>(['expired_session', 'unauthenticated'])(
     'maps a %s reason with status 401 to the expired_session outcome (FR-20)',
     (reason) => {
       expect(transformer.toChallengeFailure(failure(reason, 401))).toEqual({
@@ -155,6 +155,13 @@ describe('GraphQLSignInTransformer.toChallengeFailure', () => {
       });
     }
   );
+
+  it('decides on the reason, never on a 401 status alone', () => {
+    expect(transformer.toChallengeFailure(failure('unknown', 401))).toEqual({
+      kind: 'failed',
+      reason: 'server',
+    });
+  });
 
   it('keeps a 401 invalid_code answer as the wrong-code outcome (FR-19)', () => {
     expect(transformer.toChallengeFailure(failure('invalid_code', 401))).toEqual({
@@ -172,21 +179,5 @@ describe('GraphQLSignInTransformer.toChallengeFailure', () => {
     expect(FAILURE_ROWS.map(([reason]) => loaded.toChallengeFailure(failure(reason)))).toEqual(
       FAILURE_ROWS.map(([, expected]) => ({ kind: 'failed', reason: expected }))
     );
-  });
-
-  it('decides a 401 inside the test: expired unless the code was wrong', async () => {
-    const Loaded = await loadIsolated(
-      async () => (await import('@auth/transformers/graphql-sign-in-transformer')).default
-    );
-    const loaded = new Loaded();
-
-    expect(loaded.toChallengeFailure(failure('access_denied', 401))).toEqual({
-      kind: 'failed',
-      reason: 'expired_session',
-    });
-    expect(loaded.toChallengeFailure(failure('invalid_code', 401))).toEqual({
-      kind: 'failed',
-      reason: 'invalid_code',
-    });
   });
 });

@@ -12,7 +12,13 @@ import type {
   RecoveryStep,
   ResetPasswordOutcome,
 } from '@auth/types/password-recovery/outcome';
-import { buildPassword, buildResetToken } from '@tests/builders';
+import {
+  buildCodedError,
+  buildPassword,
+  buildResetToken,
+  buildValidationError,
+  buildViolation,
+} from '@tests/builders';
 
 import { answerRecoveryOperation } from '../../../../mocks/password-recovery-operations';
 import server from '../../../../mocks/server';
@@ -23,6 +29,12 @@ const EMAIL = 'eirene@gmail.com';
 
 const errorBody = (message: string, extensions?: Record<string, unknown>): Response =>
   HttpResponse.json({ data: null, errors: [{ message, extensions }] });
+
+const violationBody = (path: string): Response =>
+  HttpResponse.json({ data: null, errors: [buildValidationError([buildViolation(path)])] });
+
+const codedBody = (code: string, status: number): Response =>
+  HttpResponse.json({ data: null, errors: [buildCodedError(code, status)] });
 
 const run = async (provider: PasswordRecoveryProvider, step: RecoveryStep): Promise<Outcome> => {
   const { signal } = new AbortController();
@@ -77,31 +89,37 @@ describe('PasswordRecoveryProvider over the container and msw', () => {
     ],
     [
       'an email violation',
-      (): Response => errorBody('email: This value is not valid.', { status: 422 }),
+      (): Response => violationBody('email'),
       'request',
       failed('invalid_email', false),
     ],
     [
       'a newPassword violation',
-      (): Response => errorBody('newPassword: Too weak.', { status: 422 }),
+      (): Response => violationBody('newPassword'),
       'confirm',
       failed('policy_rejected', false),
     ],
     [
       'a token violation',
-      (): Response => errorBody('token: This value is not valid.', { status: 422 }),
+      (): Response => violationBody('token'),
       'confirm',
       failed('invalid_link', false),
     ],
     [
-      'a message-only request error',
-      (): Response => errorBody('Too many requests for this address.'),
+      'PASSWORD_RESET_RATE_LIMITED',
+      (): Response => codedBody('PASSWORD_RESET_RATE_LIMITED', 429),
       'request',
       failed('rate_limited', false),
     ],
     [
-      'a message-only confirm error',
-      (): Response => errorBody('Token has expired.'),
+      'PASSWORD_RESET_TOKEN_EXPIRED',
+      (): Response => codedBody('PASSWORD_RESET_TOKEN_EXPIRED', 400),
+      'confirm',
+      failed('invalid_link', false),
+    ],
+    [
+      'PASSWORD_RESET_TOKEN_NOT_FOUND',
+      (): Response => codedBody('PASSWORD_RESET_TOKEN_NOT_FOUND', 404),
       'confirm',
       failed('invalid_link', false),
     ],

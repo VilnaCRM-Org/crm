@@ -156,12 +156,17 @@ describe('GraphQLProfileRepository and GraphQLProfileTransformer integration', (
     expect(transformer.failed(errors.normalize(caught)).reason).toBe('transient');
   });
 
-  it('classifies "Old password is invalid" on UpdateUser as invalid_password', async () => {
+  it('classifies INVALID_PASSWORD on UpdateUser as invalid_password', async () => {
     answerProfileOperation('UpdateUser', {
       respond: () =>
         HttpResponse.json({
           data: { updateUser: null },
-          errors: [{ message: 'Old password is invalid' }],
+          errors: [
+            {
+              message: 'Old password is invalid',
+              extensions: { code: 'INVALID_PASSWORD', status: 400 },
+            },
+          ],
         }),
     });
 

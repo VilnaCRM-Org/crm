@@ -10,10 +10,8 @@ const SENDER = { Email: 'noreply@vilnacrm.com', Name: 'VilnaCRM' };
 
 const tokens = new Map<string, IssuedResetToken>();
 
-const rejectToken = (reason: string): never => {
-  throw new GraphQLError(`token: ${reason}`, {
-    extensions: { code: 'BAD_USER_INPUT', status: 422 },
-  });
+const rejectToken = (message: string, code: string, status: number): never => {
+  throw new GraphQLError(message, { extensions: { code, status } });
 };
 
 export function resetMailConfig(env: NodeJS.ProcessEnv = process.env): ResetMailConfig | null {
@@ -45,9 +43,19 @@ export function revokeResetToken(token: string): void {
 
 export function redeemResetToken(token: string, now: number = Date.now()): void {
   const issued = tokens.get(token);
-  if (!issued) return rejectToken('Password reset token not found');
-  if (issued.used) return rejectToken('Password reset token has already been used');
-  if (issued.expiresAt <= now) return rejectToken('Password reset token has expired');
+  if (!issued) {
+    return rejectToken('Password reset token not found', 'PASSWORD_RESET_TOKEN_NOT_FOUND', 404);
+  }
+  if (issued.used) {
+    return rejectToken(
+      'Password reset token has already been used',
+      'PASSWORD_RESET_TOKEN_ALREADY_USED',
+      400
+    );
+  }
+  if (issued.expiresAt <= now) {
+    return rejectToken('Password reset token has expired', 'PASSWORD_RESET_TOKEN_EXPIRED', 400);
+  }
   issued.used = true;
 }
 

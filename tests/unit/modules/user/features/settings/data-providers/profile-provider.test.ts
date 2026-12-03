@@ -113,7 +113,9 @@ describe('ProfileProvider', () => {
     const { provider, repository, transformer } = build();
     const failed = jest.spyOn(transformer, 'failed');
     repository.update.mockRejectedValue({
-      graphQLErrors: [{ message: 'Old password is invalid' }],
+      graphQLErrors: [
+        { message: 'Old password is invalid', extensions: { code: 'INVALID_PASSWORD' } },
+      ],
     });
 
     await expect(provider.update(buildProfileChange(), signal)).resolves.toEqual({
@@ -127,7 +129,9 @@ describe('ProfileProvider', () => {
     const { provider, repository, transformer } = build();
     const invalid = jest.spyOn(transformer, 'invalid');
     repository.resend.mockRejectedValue({
-      graphQLErrors: [{ message: 'Old password is invalid' }],
+      graphQLErrors: [
+        { message: 'Old password is invalid', extensions: { code: 'INVALID_PASSWORD' } },
+      ],
     });
 
     await expect(provider.resend(buildUserIri(), signal)).resolves.toEqual({

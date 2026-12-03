@@ -50,7 +50,7 @@ const PENDING_SESSION_VIOLATION = 'pendingSessionId: This value should not be bl
 
 const violationExtensions = (violation: string): Record<string, unknown> => {
   const [path = '', message = ''] = violation.split(': ');
-  return { code: 'BAD_USER_INPUT', status: 422, violations: [{ path, message }] };
+  return { code: 'VALIDATION_FAILED', status: 422, violations: [{ path, message }] };
 };
 
 const execute = async (

@@ -10,59 +10,77 @@ const loadParser = async (): Promise<FieldViolationParser> => {
   return new Parser();
 };
 
-describe('FieldViolationParser', () => {
-  it.each(['email', 'token', 'newPassword', 'initials', 'password', 'twoFactorCode'])(
-    'reads a freshly loaded %s line as an other violation on that path',
-    async (path) => {
-      const parser = await loadParser();
+const parser = new FieldViolationParser();
 
-      expect(parser.parse(`${path}: ${faker.lorem.sentence()}`)).toEqual({
+const entry = (path: unknown, code?: unknown): Record<string, unknown> => ({
+  path,
+  message: faker.lorem.sentence(),
+  ...(code === undefined ? {} : { code }),
+});
+
+describe('FieldViolationParser', () => {
+  it.each(['email', 'token', 'newPassword', 'initials', 'twoFactorCode', 'clientMutationId'])(
+    'reads a %s violation as an other violation on that path',
+    (path) => {
+      expect(parser.parse({ violations: [entry(path)] })).toEqual({
         items: [{ path, reason: 'other' }],
         complete: true,
       });
     }
   );
 
-  it.each([
-    ['en', 'This email address is already registered'],
-    ['uk', 'Ця email-адреса вже зареєстрована'],
-  ])('reads the freshly loaded %s uniqueness message as taken', async (_locale, text) => {
-    const parser = await loadParser();
+  it('reads an EMAIL_ALREADY_REGISTERED violation, loaded in the test, as taken', async () => {
+    const loaded = await loadParser();
 
-    expect(parser.parse(`email:   ${text}  `)).toEqual({
+    expect(loaded.parse({ violations: [entry('email', 'EMAIL_ALREADY_REGISTERED')] })).toEqual({
       items: [{ path: 'email', reason: 'taken' }],
       complete: true,
     });
   });
 
-  it('returns null when no line names a known property', () => {
-    expect(new FieldViolationParser().parse(`clientMutationId: ${faker.lorem.word()}`)).toBeNull();
-    expect(new FieldViolationParser().parse(faker.lorem.sentence())).toBeNull();
+  it('keeps reason other for any other violation code', () => {
+    expect(parser.parse({ violations: [entry('email', 'SOME_OTHER_CODE')] }).items).toEqual([
+      { path: 'email', reason: 'other' },
+    ]);
   });
 
-  it('skips whitespace-only lines, so the remaining violations still make a complete set', () => {
-    const message = ['initials: too short', '   ', 'newPassword: too weak', ''].join('\n');
+  it('never reads the message text for meaning', () => {
+    const violations = [{ path: 'email', message: 'This email address is already registered' }];
 
-    expect(new FieldViolationParser().parse(message)).toEqual({
+    expect(parser.parse({ violations }).items).toEqual([{ path: 'email', reason: 'other' }]);
+  });
+
+  it('keeps every violation in order', () => {
+    const violations = [entry('initials'), entry('email', 'EMAIL_ALREADY_REGISTERED')];
+
+    expect(parser.parse({ violations })).toEqual({
       items: [
         { path: 'initials', reason: 'other' },
-        { path: 'newPassword', reason: 'other' },
+        { path: 'email', reason: 'taken' },
       ],
       complete: true,
     });
   });
 
-  it('marks the set incomplete when a CRLF-separated line names no property', () => {
-    const message = ['initials: too short', 'clientMutationId: bad'].join('\r\n');
-
-    expect(new FieldViolationParser().parse(message)).toEqual({
+  it.each([
+    ['a missing path', { message: 'bad' }],
+    ['a numeric path', entry(42)],
+    ['a null entry', null],
+    ['a string entry', 'email: bad'],
+  ])('skips %s and flags the set incomplete', (_name, malformed) => {
+    expect(parser.parse({ violations: [entry('initials'), malformed] })).toEqual({
       items: [{ path: 'initials', reason: 'other' }],
       complete: false,
     });
   });
 
-  it('requires the property name followed by a colon at the start of the line', () => {
-    expect(new FieldViolationParser().parse('my email: wrong')).toBeNull();
-    expect(new FieldViolationParser().parse('email wrong')).toBeNull();
+  it.each([
+    ['no extensions', undefined],
+    ['null extensions', null],
+    ['extensions without violations', { code: 'VALIDATION_FAILED' }],
+    ['a non-array violations value', { violations: 'email: bad' }],
+    ['an empty violations list', { violations: [] }],
+  ])('reads %s as an empty, complete set', (_name, extensions) => {
+    expect(parser.parse(extensions)).toEqual({ items: [], complete: true });
   });
 });

@@ -125,15 +125,18 @@ describe('GraphQL sign-in through the container (integration)', () => {
   it.each<[string, () => Response]>([
     ['a transport 401', (): Response => new HttpResponse(null, { status: 401 })],
     [
-      'a GraphQL 401 message',
-      (): Response => graphQLError('Invalid credentials.', { status: 401 }),
+      'a GraphQL UNAUTHORIZED 401',
+      (): Response => graphQLError('Invalid credentials.', { code: 'UNAUTHORIZED', status: 401 }),
     ],
     [
       'a 422 violation',
       (): Response =>
-        graphQLError('email: This value is not a valid email address.', { status: 422 }),
+        graphQLError('email: This value is not a valid email address.', {
+          code: 'VALIDATION_FAILED',
+          status: 422,
+          violations: [{ path: 'email', message: 'This value is not a valid email address.' }],
+        }),
     ],
-    ['a refusal without a status', (): Response => graphQLError('Invalid credentials.')],
   ])('classifies %s as the one invalid_credentials failure', async (_name, respond) => {
     const answered = answerSignIn(respond);
 
@@ -147,7 +150,11 @@ describe('GraphQL sign-in through the container (integration)', () => {
 
   it.each<[string, () => Response]>([
     ['a transport 423', (): Response => new HttpResponse(null, { status: 423 })],
-    ['a GraphQL 423', (): Response => graphQLError('Account temporarily locked', { status: 423 })],
+    [
+      'a GraphQL CLIENT_ERROR 423',
+      (): Response =>
+        graphQLError('Account temporarily locked', { code: 'CLIENT_ERROR', status: 423 }),
+    ],
   ])('classifies %s as locked', async (_name, respond) => {
     answerSignIn(respond);
 

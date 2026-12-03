@@ -30,7 +30,6 @@ const ERROR_MESSAGES = new Map<FieldErrorReason, string>([
   ['email_taken', 'sign_up.errors.email_used'],
   ['email_invalid', 'sign_up.form.email_input.invalid_message'],
   ['password_wrong', 'settings.errors.password_wrong'],
-  ['password_not_accepted', 'settings.errors.password_not_accepted'],
   ['new_password_rejected', 'settings.errors.new_password_rejected'],
 ]);
 
