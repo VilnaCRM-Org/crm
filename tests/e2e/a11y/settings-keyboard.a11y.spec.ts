@@ -47,11 +47,12 @@ import { expectTabOrder } from '@tests/utils/a11y/keyboard';
 const NEW_NAME = buildFullName();
 const password = buildPassword();
 const newPassword = buildPassword();
-const VISIBLE_MAIN_CONTROLS = 14;
+const VISIBLE_MAIN_CONTROLS = 16;
 const DESKTOP = { width: 1440, height: 900 };
 const FAILED_SAVES = 3;
 
 const showPasswordLabel: string = t('auth.password.show');
+const changePhotoLabel: string = t('settings.avatar.change');
 const privacyLabel: string = t('footer.privacy');
 const termsLabel: string = t('footer.usage_policy');
 
@@ -127,6 +128,10 @@ test.describe('Settings keyboard contract (issue #330)', () => {
     await page.getByRole('main').focus();
 
     await expectTabOrder(page, [
+      {
+        locator: page.getByRole('main').getByRole('button', { name: changePhotoLabel }),
+        visibleFocus: true,
+      },
       { locator: nameField(page), visibleFocus: true },
       { locator: emailField(page), visibleFocus: true },
       { locator: resendButton(page), visibleFocus: true },
