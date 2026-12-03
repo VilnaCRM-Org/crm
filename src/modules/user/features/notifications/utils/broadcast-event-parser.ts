@@ -13,9 +13,9 @@ const TIME_OF_DAY = /^T\d{2}:\d{2}:(?:\d{2}|\d{2}\.\d+)(?:Z|[+-]\d{2}:\d{2})$/u;
 export default class BroadcastEventParser implements BroadcastEventReader {
   public readonly type = 'crm.broadcast';
 
-  public parse(text: string): BroadcastEvent | null {
+  public parse(envelope: unknown): BroadcastEvent | null {
     try {
-      return this.eventOf(JSON.parse(text));
+      return this.eventOf(envelope);
     } catch {
       return null;
     }

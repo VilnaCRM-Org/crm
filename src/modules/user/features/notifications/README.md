@@ -3,7 +3,8 @@
 The history of outcomes a user has seen, kept behind a repository contract so that it can become
 its own module later (issue #391). No back end stores notifications yet (user-service issues #526
 and #527 are open), so the only adapter is an in-memory mock; live broadcast events can be added
-from notification-service (see "Broadcast events"). The design decision (the bell notice as the
+from notification-service through its GraphQL subscription (see "Broadcast events"). The design
+decision (the bell notice as the
 one transient surface, and its neutral edge at 3:1 or more) is recorded in the
 [user module README](../../README.md).
 
@@ -138,9 +139,13 @@ repository through `useNotificationRepository()`.
   seed however the earlier session ended and the same session keeps its rows. The slot provides it to
   everything below. A claim that rejects fails the waiting operation, which its caller reports, and
   the next operation claims again; nothing is read or written before a claim succeeds.
-- `useBroadcastEvents(report)` opens the broadcast stream while the `notificationEventsUrl` setting
-  names a service, records each event as unread, and returns how many have settled; the slot adds
-  it to the recorder's revision, so the bell reloads for either.
+- `useBroadcastEvents(report)` opens the GraphQL subscription `events` while the
+  `notificationEventsUrl` setting names a service, records each event as unread through
+  `useBroadcastRecorder`, reports a refused subscription as `app-shell:notifications-subscription`
+  (a `BroadcastRefusalSignal`), and returns how many events were recorded; the slot adds it to the
+  recorder's revision, so the bell reloads for either.
+- `useBroadcastRecorder(report)` records one broadcast draft, counts the drafts whose write
+  succeeded and reports a rejected write as `app-shell:notifications-record` without counting it.
 
 ## Broadcast events
 
@@ -148,7 +153,10 @@ repository through `useNotificationRepository()`.
 one Kafka topic. It stores nothing and authorizes no subscriber: its `SECURITY.md` forbids anything
 meant for one user on the topic. The owner therefore decided on 2026-11-23 that the bell takes
 **broadcast events only**, and only when `APP_CONFIG_NOTIFICATION_EVENTS_URL` is set. Personal
-notifications wait for authorized subscriptions there and for user-service #526 and #527.
+notifications wait for authorized subscriptions there and for user-service #526 and #527. The CRM
+reads the service through GraphQL only (owner decision of 2026-12-01,
+[ADR-004](../../../../../docs/adr/004-notification-service-graphql-only.md)) and never calls its
+REST stream, its WebSocket route or a REST inbox route.
 
 - **Contract (ours, to be agreed with the service):** event type `crm.broadcast`, envelope
   `{ id, type, occurredAt, data: { code, values? } }`. `BroadcastEventParser` accepts the codes
@@ -161,10 +169,50 @@ notifications wait for authorized subscriptions there and for user-service #526 
   other code, or with an `occurredAt` that is not an ISO 8601 date and time with seconds and a zone
   (`Z` or an offset) on a day that exists, is dropped. A broadcast records the kind `success`, the
   only kind beside `error`; a history row draws no icon, so the kind is not shown.
-- **Delivery:** `BroadcastEventClient` follows the service's streaming protocol over SSE. It drops
-  repeated envelope ids (the newest 500), lets the browser reconnect an interrupted stream, and
-  reopens a closed one after the last event id, with a delay that doubles up to 30 s and has a
-  random part. It sends no token and no cross-origin credentials (`withCredentials` stays off); an
+- **Request:** `BroadcastSubscriptionUrl` builds one GET to `/api/graphql` of the configured origin
+  with two parameters, `query` and `variables`. The document is a constant, sent on one line:
+
+  ```text
+  subscription ($types: [String!]!, $lastEventId: String) {
+    events(types: $types, lastEventId: $lastEventId) {
+      id
+      type
+      data
+    }
+  }
+  ```
+
+  A first open sends `{"types":["crm.broadcast"]}` as `variables` and nothing else.
+
+- **Reading:** the stream writes the events `next` and `complete`. `BroadcastResultParser` takes
+  the envelope from `data.events.data` and hands it to `BroadcastEventParser`, which validates it.
+  The envelope's own `data` is one level further in, so the `data.values` of the Contract bullet
+  arrive at `data.events.data.data.values`. Blocks under any other event name are ignored.
+- **Dedupe:** by the envelope id, never by `data.events.id`, which is the stream position. The
+  service's sizing rule asks a client that keeps ids to reach back over the producers' retry
+  horizon and the distance between the resume cursor and the last processed event. The page keeps
+  a bounded window of the last 500 envelope ids. That covers the resume distance, because the page
+  resumes from the last id it received. It covers a producer retry only while fewer than 500 other
+  broadcasts arrive in between: with one low-volume type that is the expected case, not a
+  guarantee. An envelope replayed after 500 newer distinct ids is recorded again. Raising the
+  window, and sizing it for personal types, belongs to #408 task 3 (C6).
+- **Resume:** there are two carriers of the position. The browser sends `Last-Event-ID` on its own
+  reconnect. A stream the page reopens passes the last `id:` it saw as the `lastEventId` variable,
+  and only when that is a decimal unsigned 64-bit integer.
+- **Retry:** after a stream that was open is cut, the browser reconnects once by itself, at a
+  delay the browser chooses and the page does not spread, and sends `Last-Event-ID`. The page
+  retries everything else: a failed browser reconnect, a first request that cannot connect, and a
+  request the browser closed (a 503, any other answer than 200, or a response that is not an event
+  stream; the browser hides which). The page closes the source and reopens it after a delay that
+  doubles from 1 s up to 30 s and is spread over its upper half, so during an outage the tabs do
+  not return together.
+- **Refusal:** an error result (`data` without `events`, and a non-empty `errors`) closes the
+  stream and is never sent again; so does `complete`. An error result is reported once as
+  `app-shell:notifications-subscription` (a `BroadcastRefusalSignal`) with its code, property path
+  and violation code, never its message; an error without a token-shaped `extensions.code`, such as
+  the document error of a schema that has no `events` subscription, is reported as `document_error`.
+  A result that carries an event beside `errors` is read as an event.
+- **Credentials:** no token and no cross-origin credentials (`withCredentials` stays off); an
   `EventSource` still sends the cookies of its own origin, so a stream served from the app's origin
   receives them.
 - **Limits:** a page that loads receives live events only, and the in-memory records go with a
@@ -209,11 +257,11 @@ route registry appends it, so the composer mounts the slot on every protected pa
 
 ## Chunks
 
-| Chunk                   | Holds                                | Loads                      |
-| ----------------------- | ------------------------------------ | -------------------------- |
-| `notifications-shell`   | slot, recorder, broadcast, bell      | every protected page       |
-| `notifications-history` | `NotificationHistoryPanel`           | the first open of the bell |
-| `notifications-notice`  | `BellOutcomeNotice`, the merged card | every protected page       |
+| Chunk                   | Holds                                        | Loads                  |
+| ----------------------- | -------------------------------------------- | ---------------------- |
+| `notifications-shell`   | slot, recorder, broadcast subscription, bell | every protected page   |
+| `notifications-history` | `NotificationHistoryPanel`                   | first open of the bell |
+| `notifications-notice`  | `BellOutcomeNotice`, the merged card         | every protected page   |
 
 ## Extraction checklist
 

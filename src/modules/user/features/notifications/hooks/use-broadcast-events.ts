@@ -1,29 +1,30 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
 import appConfigSource from '@/config/runtime/app-config-source';
 import type { ShellChunkFailureHandler } from '@/routes/types/shell-slot';
 
-import type { BroadcastEventReceiver } from '../types/broadcast-event';
+import type { BroadcastRefusalReceiver } from '../types/broadcast-subscription';
 import BroadcastEventClient from '../utils/broadcast-event-client';
 import BroadcastEventParser from '../utils/broadcast-event-parser';
+import BroadcastRefusalSignal from '../utils/broadcast-refusal-signal';
+import BroadcastResultParser from '../utils/broadcast-result-parser';
+import BroadcastSubscriptionUrl from '../utils/broadcast-subscription-url';
 
-import useNotificationRepository from './use-notification-repository';
+import useBroadcastRecorder from './use-broadcast-recorder';
 
 export default function useBroadcastEvents(report: ShellChunkFailureHandler): number {
-  const repository = useNotificationRepository();
-  const [received, setReceived] = useState(0);
+  const { received, receive } = useBroadcastRecorder(report);
 
   useEffect(() => {
     const base = appConfigSource.url('notificationEventsUrl');
     if (base === undefined) return undefined;
-    const receive: BroadcastEventReceiver = (draft) => {
-      repository.record({ items: [draft] }).then(
-        () => setReceived((count) => count + 1),
-        (error: unknown) => report('app-shell:notifications-record', error)
-      );
-    };
-    return new BroadcastEventClient({ base, parser: new BroadcastEventParser(), receive }).open();
-  }, [repository, report]);
+    const events = new BroadcastEventParser();
+    const refuse: BroadcastRefusalReceiver = (refusal) =>
+      report('app-shell:notifications-subscription', new BroadcastRefusalSignal(refusal));
+    const address = new BroadcastSubscriptionUrl({ base, type: events.type });
+    const results = new BroadcastResultParser(events);
+    return new BroadcastEventClient({ address, results, receive, refuse }).open();
+  }, [receive, report]);
 
   return received;
 }

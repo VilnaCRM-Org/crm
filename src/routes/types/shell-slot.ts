@@ -11,7 +11,8 @@ export type ShellChunkSource =
   | 'app-shell:notifications-list'
   | 'app-shell:notifications-mark-read'
   | 'app-shell:notifications-notice'
-  | 'app-shell:notifications-record';
+  | 'app-shell:notifications-record'
+  | 'app-shell:notifications-subscription';
 
 export type ShellChunkFailureHandler = (source: ShellChunkSource, error: unknown) => void;
 
