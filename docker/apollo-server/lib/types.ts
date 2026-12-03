@@ -11,6 +11,10 @@ export interface User {
   confirmed: boolean;
   email: string;
   initials: string;
+  twoFactorEnabled: boolean | null;
+  hasPassword: boolean | null;
+  pendingEmail: string | null;
+  avatarUrl: string | null;
 }
 
 export interface RequestPasswordResetInput {

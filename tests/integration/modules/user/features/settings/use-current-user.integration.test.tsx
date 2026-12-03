@@ -62,7 +62,7 @@ const answerWith = (fullName: string): ReturnType<typeof answerProfileOperation>
   answerProfileOperation('CurrentUser', {
     respond: () =>
       HttpResponse.json({
-        data: { users: { edges: [{ node: buildUserNode({ initials: fullName }) }] } },
+        data: { meUser: buildUserNode({ initials: fullName }) },
       }),
   });
 
@@ -105,7 +105,7 @@ describe('useCurrentUser over the container-free read (integration)', () => {
     const delayed = answerProfileOperation('CurrentUser', {
       respond: () =>
         HttpResponse.json({
-          data: { users: { edges: [{ node: buildUserNode({ initials: 'Old Name' }) }] } },
+          data: { meUser: buildUserNode({ initials: 'Old Name' }) },
         }),
       delayMs: 150,
     });

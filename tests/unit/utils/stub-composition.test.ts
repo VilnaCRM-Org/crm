@@ -74,7 +74,7 @@ describe.each([
 
     expect(route.fulfill).toHaveBeenCalledTimes(1);
     expect(JSON.parse((route.fulfill.mock.calls[0] as [{ body: string }])[0].body)).toHaveProperty(
-      'data.users'
+      'data.meUser'
     );
   });
 

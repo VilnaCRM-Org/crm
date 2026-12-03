@@ -58,7 +58,7 @@ export default function UserProfile(): JSX.Element {
             />
             <SocialNetworks returnFocusRef={saveRef} />
           </Box>
-          <TwoFactorSettings />
+          <TwoFactorSettings twoFactorEnabled={load.user?.twoFactorEnabled ?? null} />
         </SettingsGrid>
       </Box>
       <UINotificationOutlet returnFocusRef={saveRef} fallbackFocusRef={headingRef} />

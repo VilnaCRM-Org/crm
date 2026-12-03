@@ -17,7 +17,7 @@ const loadParser = async (): Promise<ResponseParser> => {
 };
 
 const userBody = (initials: string): unknown => ({
-  data: { users: { edges: [{ node: buildUserNode({ initials }) }] } },
+  data: { meUser: buildUserNode({ initials }) },
 });
 
 describe('CurrentUserResponseParser', () => {
@@ -41,7 +41,7 @@ describe('CurrentUserResponseParser', () => {
     expect(parsed.kind === 'failed' && parsed.error).toMatchObject({ message });
   });
 
-  it('reads the full name of the first user node', () => {
+  it('reads the full name of meUser', () => {
     const fullName = buildFullName();
 
     expect(ok(userBody(fullName))).toEqual({ kind: 'ok', fullName });
@@ -58,7 +58,7 @@ describe('CurrentUserResponseParser', () => {
   it('reads a name from a node that carries only the initials', () => {
     const fullName = buildFullName();
 
-    expect(ok({ data: { users: { edges: [{ node: { initials: fullName } }] } } })).toEqual({
+    expect(ok({ data: { meUser: { initials: fullName } } })).toEqual({
       kind: 'ok',
       fullName,
     });
@@ -103,14 +103,14 @@ describe('CurrentUserResponseParser', () => {
     ['a null body', null],
     ['null data', { data: null }],
     ['a string in place of data', { data: 'users' }],
-    ['null users', { data: { users: null } }],
-    ['null edges', { data: { users: { edges: null } } }],
-    ['edges that are an object, not a list', { data: { users: { edges: { 0: { node: {} } } } } }],
-    ['no edge', { data: { users: { edges: [] } } }],
-    ['a null edge', { data: { users: { edges: [null] } } }],
-    ['a null node', { data: { users: { edges: [{ node: null }] } } }],
-    ['a node without initials', { data: { users: { edges: [{ node: { id: 'u' } }] } } }],
-    ['non-string initials', { data: { users: { edges: [{ node: { initials: 7 } }] } } }],
+    [
+      'the users connection instead of meUser',
+      { data: { users: { edges: [{ node: { initials: 'Олена Петренко' } }] } } },
+    ],
+    ['a string in place of meUser', { data: { meUser: 'Олена Петренко' } }],
+    ['a null meUser', { data: { meUser: null } }],
+    ['a node without initials', { data: { meUser: { id: 'u' } } }],
+    ['non-string initials', { data: { meUser: { initials: 7 } } }],
   ])('fails %s as a response that is not a user', (_name, body) => {
     const parsed = ok(body, 202);
 

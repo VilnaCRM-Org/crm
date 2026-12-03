@@ -19,6 +19,7 @@ import {
   buildProfileChange,
   buildToken,
   buildUserIri,
+  buildUserEntityFromNode,
   buildUserNode,
   buildValidationError,
   buildViolation,
@@ -86,20 +87,37 @@ describe('ProfileProvider over the container client (integration)', () => {
   it('returns the user entity for a read and the update outcome for a save', async () => {
     const node = buildUserNode();
     answerProfileOperation('CurrentUser', {
-      respond: () => HttpResponse.json({ data: { users: { edges: [{ node }] } } }),
+      respond: () => HttpResponse.json({ data: { meUser: node } }),
     });
     answerProfileOperation('UpdateUser', {
       respond: () => HttpResponse.json({ data: { updateUser: { user: node } } }),
     });
-    const user = {
-      id: node.id,
-      fullName: node.initials,
-      email: node.email,
-      confirmed: node.confirmed,
-    };
+    const user = buildUserEntityFromNode(node);
 
     await expect(provider.read(signal)).resolves.toEqual({ kind: 'ok', user });
     await expect(provider.update(buildProfileChange(), signal)).resolves.toEqual({
+      kind: 'ok',
+      user,
+    });
+  });
+
+  it('carries two-factor, password, pending e-mail and avatar into the entity', async () => {
+    const node = buildUserNode({
+      twoFactorEnabled: true,
+      hasPassword: false,
+      pendingEmail: buildEmail(),
+      avatarUrl: 'https://cdn.example.com/avatars/olena.png',
+    });
+    answerProfileOperation('CurrentUser', {
+      respond: () => HttpResponse.json({ data: { meUser: { ...node, __typename: 'User' } } }),
+    });
+    answerProfileOperation('UpdateUser', {
+      respond: () => HttpResponse.json({ data: { updateUser: { user: node } } }),
+    });
+    const user = buildUserEntityFromNode(node);
+
+    await expect(provider.read(signal)).resolves.toStrictEqual({ kind: 'ok', user });
+    await expect(provider.update(buildProfileChange(), signal)).resolves.toStrictEqual({
       kind: 'ok',
       user,
     });
@@ -181,14 +199,14 @@ describe('ProfileProvider over the container client (integration)', () => {
     });
   });
 
-  it('answers an empty connection and a malformed read with a rejection', async () => {
+  it('answers the users connection and a null meUser with a rejection', async () => {
     answerProfileOperation('CurrentUser', {
-      respond: () => HttpResponse.json({ data: { users: { edges: [] } } }),
+      respond: () => HttpResponse.json({ data: { users: { edges: [{ node: buildUserNode() }] } } }),
     });
     await expect(provider.read(signal)).resolves.toEqual(failed('rejected'));
 
     answerProfileOperation('CurrentUser', {
-      respond: () => HttpResponse.json({ data: { users: { edges: [{ node: null }] } } }),
+      respond: () => HttpResponse.json({ data: { meUser: null } }),
     });
     await expect(provider.read(signal)).resolves.toEqual(failed('rejected'));
   });
@@ -221,7 +239,7 @@ describe('ProfileProvider over the container client (integration)', () => {
       'CurrentUser',
       (): Response =>
         HttpResponse.json({
-          data: { users: { edges: [{ node: { ...buildUserNode(), confirmed: 'yes' } }] } },
+          data: { meUser: { ...buildUserNode(), confirmed: 'yes' } },
         }),
     ],
     [

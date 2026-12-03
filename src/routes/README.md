@@ -218,7 +218,8 @@ longer reads the context.
 
 `twoFactorStatus` is `'enabled' | 'disabled' | 'unknown'` and is the one place the settings card
 and the guard share what is known about the account's two-factor state; `setTwoFactorStatus`
-publishes a change made on `/settings`. `banner` is optional: `ProtectedRoute` fills it with the
+publishes a change made on `/settings` and the `twoFactorEnabled` flag the settings page reads
+from `meUser`. `banner` is optional: `ProtectedRoute` fills it with the
 low-recovery-codes notice after a recovery-code sign-in, and `AppLayout` renders it first inside
 `<main>` (issue #331).
 

@@ -1,9 +1,16 @@
 import { ApolloServer } from '@apollo/server';
 
-import { buildClientMutationId, buildEmail, buildFullName, buildPassword } from '@tests/builders';
+import {
+  buildClientMutationId,
+  buildEmail,
+  buildFullName,
+  buildPassword,
+  buildTotpCode,
+} from '@tests/builders';
 
 import { formatError } from '../../docker/apollo-server/lib/format-error';
 import { resolvers } from '../../docker/apollo-server/lib/resolvers';
+import { resetAccountTwoFactor } from '../../docker/apollo-server/lib/two-factor-resolvers';
 
 import {
   assertSingleResponse,
@@ -13,14 +20,44 @@ import {
   SOCIAL_SDL,
   type SingleBody,
 } from './mock-schema-fixtures';
-import { TWO_FACTOR_SDL_FIXTURES } from './two-factor-fixtures';
+import {
+  COMPLETE,
+  CONFIRM,
+  DISABLE,
+  SIGN_IN,
+  TWO_FACTOR_SDL_FIXTURES,
+} from './two-factor-fixtures';
 
 const SEEDED_ID = '/api/users/0193a9e2-7c1d-7d8e-9f3a-5b6c7d8e9f01';
 const SEEDED_EMAIL = 'olena.petrenko@example.com';
 const SEEDED_NAME = 'Олена Петренко';
 
+const USER_FIELDS =
+  'id email initials confirmed twoFactorEnabled hasPassword pendingEmail avatarUrl';
+
+const ACCOUNT_FIELDS = {
+  twoFactorEnabled: false,
+  hasPassword: true,
+  pendingEmail: null,
+  avatarUrl: null,
+};
+
+const SEEDED_USER = {
+  id: SEEDED_ID,
+  email: SEEDED_EMAIL,
+  initials: SEEDED_NAME,
+  confirmed: true,
+  ...ACCOUNT_FIELDS,
+};
+
 const CURRENT_USER = `
   query CurrentUser {
+    meUser { ${USER_FIELDS} }
+  }
+`;
+
+const USERS_CONNECTION = `
+  query Users {
     users(first: 1) {
       edges {
         cursor
@@ -33,7 +70,7 @@ const CURRENT_USER = `
 const UPDATE_USER = `
   mutation UpdateUser($input: updateUserInput!) {
     updateUser(input: $input) {
-      user { id email initials confirmed }
+      user { ${USER_FIELDS} }
       clientMutationId
     }
   }
@@ -72,6 +109,7 @@ describe('profile operations on the stateless mock', () => {
   let server: ApolloServer;
 
   beforeEach(async () => {
+    resetAccountTwoFactor();
     server = new ApolloServer({
       typeDefs: [
         PINNED_SDL_FIXTURE,
@@ -91,8 +129,15 @@ describe('profile operations on the stateless mock', () => {
     await server.stop();
   });
 
-  it('answers users(first: 1) with the seeded user and a cursor', async () => {
+  it('answers meUser with the seeded user and its account fields', async () => {
     const result = await execute(server, CURRENT_USER);
+
+    expect(result.errors).toBeUndefined();
+    expect(result.data).toEqual({ meUser: SEEDED_USER });
+  });
+
+  it('still answers users(first: 1) with the seeded user and a cursor', async () => {
+    const result = await execute(server, USERS_CONNECTION);
 
     expect(result.errors).toBeUndefined();
     expect(result.data).toEqual({
@@ -106,6 +151,41 @@ describe('profile operations on the stateless mock', () => {
       },
     });
   });
+
+  it.each([
+    ['a plain sign-in', [[SIGN_IN, { email: buildEmail(), password: buildPassword() }]], false],
+    [
+      'a challenged sign-in and its completion',
+      [
+        [SIGN_IN, { email: '2fa@example.com', password: buildPassword() }],
+        [COMPLETE, { pendingSessionId: 'pending', twoFactorCode: buildTotpCode() }],
+      ],
+      true,
+    ],
+    ['a confirmed setup', [[CONFIRM, { twoFactorCode: buildTotpCode() }]], true],
+    [
+      'a confirmed setup and a disable',
+      [
+        [CONFIRM, { twoFactorCode: buildTotpCode() }],
+        [DISABLE, { twoFactorCode: buildTotpCode() }],
+      ],
+      false,
+    ],
+  ] as const)(
+    'reports twoFactorEnabled after %s in meUser and updateUser',
+    async (_name, steps, enabled) => {
+      await steps.reduce<Promise<unknown>>(
+        (done, [query, input]) => done.then(() => execute(server, query, { ...input })),
+        Promise.resolve()
+      );
+
+      const read = await execute(server, CURRENT_USER);
+      const saved = await update(server, { id: SEEDED_ID });
+
+      expect(read.data).toEqual({ meUser: { ...SEEDED_USER, twoFactorEnabled: enabled } });
+      expect(saved.data).toMatchObject({ updateUser: { user: { twoFactorEnabled: enabled } } });
+    }
+  );
 
   it('answers the same seeded user on every request', async () => {
     const first = await execute(server, CURRENT_USER);
@@ -168,7 +248,7 @@ describe('profile operations on the stateless mock', () => {
     expect(result.errors).toBeUndefined();
     expect(result.data).toEqual({
       updateUser: {
-        user: { id: SEEDED_ID, email: SEEDED_EMAIL, initials, confirmed: true },
+        user: { ...SEEDED_USER, initials },
         clientMutationId,
       },
     });
@@ -181,7 +261,7 @@ describe('profile operations on the stateless mock', () => {
 
     expect(result.data).toEqual({
       updateUser: {
-        user: { id: SEEDED_ID, email, initials: SEEDED_NAME, confirmed: false },
+        user: { ...SEEDED_USER, email, confirmed: false },
         clientMutationId: null,
       },
     });
@@ -196,7 +276,7 @@ describe('profile operations on the stateless mock', () => {
     expect(result.errors).toBeUndefined();
     expect(result.data).toEqual({
       updateUser: {
-        user: { id: SEEDED_ID, email: SEEDED_EMAIL, initials: SEEDED_NAME, confirmed: true },
+        user: SEEDED_USER,
         clientMutationId: null,
       },
     });
@@ -263,6 +343,6 @@ describe('profile operations on the stateless mock', () => {
       'unlinkSocialIdentityUser',
       'updateUser',
     ]);
-    expect(Object.keys(resolvers.Query)).toEqual(['users', 'socialIdentities']);
+    expect(Object.keys(resolvers.Query)).toEqual(['users', 'meUser', 'socialIdentities']);
   });
 });

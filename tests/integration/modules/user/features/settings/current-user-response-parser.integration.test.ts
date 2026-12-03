@@ -8,10 +8,10 @@ const parse = (body: unknown, status = 200): ReturnType<typeof parser.parse> =>
   parser.parse({ status, text: JSON.stringify(body) });
 
 describe('CurrentUserResponseParser (integration)', () => {
-  it('reads the initials of the first user node as the full name', () => {
+  it('reads the initials of meUser as the full name', () => {
     const node = buildUserNode();
 
-    expect(parse({ data: { users: { edges: [{ node }] } }, errors: [] })).toEqual({
+    expect(parse({ data: { meUser: node }, errors: [] })).toEqual({
       kind: 'ok',
       fullName: node.initials,
     });
@@ -27,12 +27,12 @@ describe('CurrentUserResponseParser (integration)', () => {
   it.each([
     ['a body that is not JSON', { status: 200, text: '{' }],
     ['a null body', { status: 200, text: 'null' }],
-    ['a null node', { status: 200, text: '{"data":{"users":{"edges":[{"node":null}]}}}' }],
-    ['non-list edges', { status: 200, text: '{"data":{"users":{"edges":{}}}}' }],
+    ['a null user', { status: 200, text: '{"data":{"meUser":null}}' }],
     [
-      'non-string initials',
-      { status: 200, text: '{"data":{"users":{"edges":[{"node":{"initials":1}}]}}}' },
+      'the users connection',
+      { status: 200, text: '{"data":{"users":{"edges":[{"node":{"initials":"A B"}}]}}}' },
     ],
+    ['non-string initials', { status: 200, text: '{"data":{"meUser":{"initials":1}}}' }],
   ])('reads %s as unavailable', (_name, response) => {
     expect(parser.parse(response)).toMatchObject({ kind: 'failed', reason: 'unavailable' });
   });

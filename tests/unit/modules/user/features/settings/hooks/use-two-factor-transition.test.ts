@@ -1,7 +1,8 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, type RenderHookResult } from '@testing-library/react';
 import * as React from 'react';
 
 import useStore from '@/modules/user/features/settings/hooks/use-two-factor-transition';
+import type { TwoFactorStatus } from '@/routes/types/protected-outlet-context';
 import { buildOtpauthUri, buildRecoveryCodeSet, buildTotpSecret } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 
@@ -73,6 +74,70 @@ describe('useTwoFactorTransition', () => {
 
     expect(result.current.read().view.view).toBe('setup');
     expect(result.current.current.view.view).toBe('setup');
+  });
+});
+
+describe('useTwoFactorTransition following a seeded status', () => {
+  const render = (
+    status: TwoFactorStatus
+  ): RenderHookResult<ReturnType<typeof useStore>, { status: TwoFactorStatus }> =>
+    renderHook((props: { status: TwoFactorStatus }) => useStore(props.status), {
+      initialProps: { status },
+    });
+
+  it.each([
+    ['unknown', 'enabled', 'on', 'enabled'],
+    ['unknown', 'disabled', 'off', 'disabled'],
+    ['disabled', 'enabled', 'on', 'enabled'],
+    ['enabled', 'disabled', 'off', 'disabled'],
+  ] as const)(
+    'moves from %s to the %s status in the %s view before any local change',
+    (from, to, view, entityStatus) => {
+      const { result, rerender } = render(from);
+
+      rerender({ status: to });
+
+      const expected = {
+        settings: { status: entityStatus, otpauthUri: null, secret: null, recoveryCodes: null },
+        view: viewState(view),
+      };
+      expect(result.current.current).toStrictEqual(expected);
+      expect(result.current.read()).toBe(result.current.current);
+    }
+  );
+
+  it('keeps the same transition while the status does not change', () => {
+    const { result, rerender } = render('disabled');
+    const mounted = result.current.current;
+
+    rerender({ status: 'disabled' });
+
+    expect(result.current.current).toBe(mounted);
+    expect(result.current.read()).toBe(mounted);
+  });
+
+  it.each(['setup', 'off', 'codes'] as const)(
+    'keeps the %s view applied locally when a status arrives afterwards',
+    (view) => {
+      const { result, rerender } = render('unknown');
+      act(() => result.current.apply({ settings: FULL, view: viewState(view) }));
+      const applied = result.current.current;
+
+      rerender({ status: 'enabled' });
+
+      expect(result.current.current).toBe(applied);
+      expect(result.current.read().view.view).toBe(view);
+    }
+  );
+
+  it('follows a status back to the one it started from', () => {
+    const { result, rerender } = render('disabled');
+
+    rerender({ status: 'enabled' });
+    rerender({ status: 'disabled' });
+
+    expect(result.current.current.view.view).toBe('off');
+    expect(result.current.current.settings.status).toBe('disabled');
   });
 });
 

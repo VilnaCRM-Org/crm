@@ -11,6 +11,10 @@ import type {
   TwoFactorSettingsViewState,
 } from '../two-factor/settings-view';
 
+export interface TwoFactorSettingsSectionProps {
+  readonly twoFactorEnabled: boolean | null;
+}
+
 export interface StepItemProps {
   readonly position: number;
   readonly text: string;

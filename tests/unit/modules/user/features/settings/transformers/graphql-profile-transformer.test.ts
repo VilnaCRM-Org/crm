@@ -11,6 +11,7 @@ import {
   buildFullName,
   buildPassword,
   buildProfileChange,
+  buildUserEntityFromNode,
   buildUserNode,
 } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
@@ -34,6 +35,7 @@ const failure = (
 });
 
 const REJECTED = { kind: 'failed', reason: 'rejected' };
+
 
 describe('GraphQLProfileTransformer.toUpdateInput', () => {
   it('maps a name-only change to id, password and the initials exactly as given', () => {
@@ -74,24 +76,56 @@ describe('GraphQLProfileTransformer.toUpdateInput', () => {
 });
 
 describe('GraphQLProfileTransformer outcomes', () => {
-  it('turns the first edge node into a user entity with the full name from initials', () => {
+  it('turns meUser into a user entity with the full name from initials', () => {
     const node = buildUserNode();
 
-    expect(transformer.toReadOutcome({ users: { edges: [{ node }] } })).toEqual({
+    expect(transformer.toReadOutcome({ meUser: node })).toStrictEqual({
       kind: 'ok',
-      user: { id: node.id, fullName: node.initials, email: node.email, confirmed: node.confirmed },
+      user: buildUserEntityFromNode(node),
     });
   });
 
+  it('carries the four account fields of meUser into the entity', () => {
+    const node = buildUserNode({
+      twoFactorEnabled: true,
+      hasPassword: false,
+      pendingEmail: buildEmail(),
+      avatarUrl: 'https://cdn.example.com/avatars/olena.png',
+    });
+
+    expect(transformer.toReadOutcome({ meUser: node })).toStrictEqual({
+      kind: 'ok',
+      user: buildUserEntityFromNode(node),
+    });
+  });
+
+  it('keeps null account fields null', () => {
+    const node = buildUserNode({
+      twoFactorEnabled: null,
+      hasPassword: null,
+      pendingEmail: null,
+      avatarUrl: null,
+    });
+
+    expect(transformer.toReadOutcome({ meUser: node })).toStrictEqual({
+      kind: 'ok',
+      user: buildUserEntityFromNode(node),
+    });
+  });
+
+  it('drops a field outside the selection, such as __typename', () => {
+    const node = buildUserNode();
+
+    expect(
+      transformer.toReadOutcome({ meUser: { ...node, __typename: 'User' } } as never)
+    ).toStrictEqual({ kind: 'ok', user: buildUserEntityFromNode(node) });
+  });
+
   it.each([
-    ['an empty edge list', { users: { edges: [] } }],
-    ['a null node', { users: { edges: [{ node: null }] } }],
-    ['a null edge', { users: { edges: [null] } }],
-    ['null edges', { users: { edges: null } }],
-    ['a null connection', { users: null }],
+    ['a null user', { meUser: null }],
     ['no data', null],
     ['undefined data', undefined],
-    ['a schema failure', { users: { edges: [{ node: { id: 1 } }] } }],
+    ['a schema failure', { meUser: { id: 1 } }],
   ])('turns %s into a rejected read', (_name, data) => {
     expect(transformer.toReadOutcome(data as never)).toEqual(REJECTED);
   });
@@ -99,9 +133,9 @@ describe('GraphQLProfileTransformer outcomes', () => {
   it('turns an update payload into the user entity', () => {
     const node = buildUserNode();
 
-    expect(transformer.toUpdateOutcome({ updateUser: { user: node } })).toEqual({
+    expect(transformer.toUpdateOutcome({ updateUser: { user: node } })).toStrictEqual({
       kind: 'ok',
-      user: { id: node.id, fullName: node.initials, email: node.email, confirmed: node.confirmed },
+      user: buildUserEntityFromNode(node),
     });
   });
 

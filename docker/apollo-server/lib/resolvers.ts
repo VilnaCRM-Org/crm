@@ -86,6 +86,10 @@ export const resolvers = {
           confirmed: true,
           email: input.email,
           initials: input.initials,
+          twoFactorEnabled: false,
+          hasPassword: true,
+          pendingEmail: null,
+          avatarUrl: null,
         };
         users.set(newUser.email, newUser);
         return { user: newUser, clientMutationId: input.clientMutationId };

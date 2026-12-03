@@ -9,7 +9,12 @@ import UserServiceErrorTransformer from '@/modules/user/transformers';
 import FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
 import UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
 import type { ObservabilityService } from '@/services/types/observability/observability';
-import { buildProfileChange, buildUserIri, buildUserNode } from '@tests/builders';
+import {
+  buildProfileChange,
+  buildUserIri,
+  buildUserEntityFromNode,
+  buildUserNode,
+} from '@tests/builders';
 
 interface FakeRepository {
   readonly read: jest.Mock;
@@ -46,11 +51,11 @@ describe('ProfileProvider', () => {
   it('reads through the repository and returns the transformer outcome', async () => {
     const { provider, repository } = build();
     const node = buildUserNode();
-    repository.read.mockResolvedValue({ users: { edges: [{ node }] } });
+    repository.read.mockResolvedValue({ meUser: node });
 
     await expect(provider.read(signal)).resolves.toEqual({
       kind: 'ok',
-      user: { id: node.id, fullName: node.initials, email: node.email, confirmed: node.confirmed },
+      user: buildUserEntityFromNode(node),
     });
     expect(repository.read).toHaveBeenCalledWith(signal);
   });

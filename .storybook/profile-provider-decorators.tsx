@@ -23,6 +23,10 @@ export const STORY_USER: UserEntity = {
   fullName: 'Олена Петренко',
   email: 'olena.petrenko@example.com',
   confirmed: true,
+  twoFactorEnabled: false,
+  hasPassword: true,
+  pendingEmail: null,
+  avatarUrl: null,
 };
 
 function applied(user: UserEntity, change: ProfileChange): UserEntity {

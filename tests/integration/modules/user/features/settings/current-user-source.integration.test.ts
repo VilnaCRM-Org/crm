@@ -36,7 +36,7 @@ describe('currentUserSource over msw (integration)', () => {
 
   it('reads the signed-in user with the session token and maps the display name', async () => {
     const answered = answerJson({
-      data: { users: { edges: [{ node: buildUserNode({ initials: 'Koval Anna Petrivna' }) }] } },
+      data: { meUser: buildUserNode({ initials: 'Koval Anna Petrivna' }) },
     });
 
     await expect(read()).resolves.toEqual({
@@ -92,8 +92,12 @@ describe('currentUserSource over msw (integration)', () => {
     ['a body that is not JSON', (): Response => new HttpResponse('<html>', { status: 200 })],
     ['an empty envelope', (): Response => HttpResponse.json({})],
     ['a null body', (): Response => HttpResponse.json(null)],
-    ['a list of users', (): Response => HttpResponse.json({ data: { users: { edges: {} } } })],
-    ['no user', (): Response => HttpResponse.json({ data: { users: { edges: [] } } })],
+    [
+      'the users connection',
+      (): Response =>
+        HttpResponse.json({ data: { users: { edges: [{ node: buildUserNode() }] } } }),
+    ],
+    ['no user', (): Response => HttpResponse.json({ data: { meUser: null } })],
     ['a transport failure', (): Response => HttpResponse.error()],
   ])('reports %s as unavailable and keeps the session', async (_name, respond) => {
     answerProfileOperation('CurrentUser', { respond });
@@ -107,7 +111,7 @@ describe('currentUserSource over msw (integration)', () => {
       delayMs: 50,
       respond: () =>
         HttpResponse.json({
-          data: { users: { edges: [{ node: buildUserNode({ initials: 'Koval Anna' }) }] } },
+          data: { meUser: buildUserNode({ initials: 'Koval Anna' }) },
         }),
     });
     const controller = new AbortController();

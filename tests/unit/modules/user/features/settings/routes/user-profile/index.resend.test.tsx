@@ -52,7 +52,7 @@ const resendPayload = (confirmed: boolean): Response =>
 
 const mount = async (node = unconfirmed): Promise<void> => {
   answerProfileOperation('CurrentUser', {
-    respond: () => HttpResponse.json({ data: { users: { edges: [{ node }] } } }),
+    respond: () => HttpResponse.json({ data: { meUser: node } }),
   });
   render(
     <I18nextProvider i18n={createSettingsLocaleI18n('uk', ['en'])}>

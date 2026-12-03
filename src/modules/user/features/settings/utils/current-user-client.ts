@@ -17,15 +17,15 @@ const MISSING_PRODUCTION_URL =
   'A GraphQL URL must be defined in production environment. Cannot default to localhost.';
 
 const CURRENT_USER_QUERY = `query CurrentUser {
-  users(first: 1) {
-    edges {
-      node {
-        id
-        email
-        initials
-        confirmed
-      }
-    }
+  meUser {
+    id
+    email
+    initials
+    confirmed
+    twoFactorEnabled
+    hasPassword
+    pendingEmail
+    avatarUrl
   }
 }`;
 

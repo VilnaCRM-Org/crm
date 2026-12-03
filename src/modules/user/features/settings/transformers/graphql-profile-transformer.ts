@@ -70,7 +70,7 @@ export default class GraphQLProfileTransformer {
 
   public toReadOutcome(data: CurrentUserQuery | null | undefined): ProfileReadOutcome {
     const parsed = CurrentUserResultSchema.safeParse(data);
-    return this.toUserOutcome(parsed.success ? parsed.data?.users?.edges?.[0]?.node : null);
+    return this.toUserOutcome(parsed.success ? parsed.data?.meUser : null);
   }
 
   public toUpdateOutcome(data: UpdateUserMutation | null | undefined): ProfileUpdateOutcome {
@@ -105,8 +105,8 @@ export default class GraphQLProfileTransformer {
 
   private toUserOutcome(node: UserNode | null | undefined): ProfileReadOutcome {
     if (!node) return REJECTED;
-    const { id, initials, email, confirmed } = node;
-    return { kind: 'ok', user: { id, fullName: initials, email, confirmed } };
+    const { initials, ...fields } = node;
+    return { kind: 'ok', user: { ...fields, fullName: initials } };
   }
 
   private fieldErrors({ items, complete }: FieldViolationSet): ProfileFieldErrorSet | null {

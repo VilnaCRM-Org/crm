@@ -63,6 +63,16 @@ const rejectMalformedCode = (code: string, shapes: readonly RegExp[]): void => {
   }
 };
 
+let accountTwoFactorEnabled = false;
+
+const recordTwoFactor = (enabled: boolean): void => {
+  accountTwoFactorEnabled = enabled;
+};
+
+export const twoFactorEnabledOfAccount = (): boolean => accountTwoFactorEnabled;
+
+export const resetAccountTwoFactor = (): void => recordTwoFactor(false);
+
 const requiresChallenge = (email: string): boolean =>
   email.slice(0, email.indexOf('@')).toLowerCase() === CHALLENGE_LOCAL_PART;
 
@@ -76,6 +86,7 @@ export const twoFactorResolvers = {
         rejectFieldViolation('email', 'This value is not a valid email address.');
       }
       rejectBlank('password', input.password);
+      recordTwoFactor(requiresChallenge(input.email));
       return twoFactorPayload(
         requiresChallenge(input.email)
           ? { twoFactorEnabled: true, pendingSessionId: MOCK_PENDING_SESSION_ID }
@@ -93,6 +104,7 @@ export const twoFactorResolvers = {
     ): Promise<TwoFactorPayload> => {
       rejectBlank('pendingSessionId', input.pendingSessionId);
       rejectMalformedCode(input.twoFactorCode, [TOTP_CODE_REGEX, RECOVERY_CODE_REGEX]);
+      recordTwoFactor(true);
       return twoFactorPayload(
         {
           twoFactorEnabled: true,
@@ -112,6 +124,7 @@ export const twoFactorResolvers = {
       { input }: { input: TwoFactorCodeInput }
     ): Promise<TwoFactorPayload> => {
       rejectMalformedCode(input.twoFactorCode, [TOTP_CODE_REGEX]);
+      recordTwoFactor(true);
       return twoFactorPayload({ recoveryCodes: [...MOCK_RECOVERY_CODES] }, input);
     },
     disableTwoFactorUser: async (
@@ -119,6 +132,7 @@ export const twoFactorResolvers = {
       { input }: { input: TwoFactorCodeInput }
     ): Promise<TwoFactorPayload> => {
       rejectMalformedCode(input.twoFactorCode, [TOTP_CODE_REGEX, RECOVERY_CODE_REGEX]);
+      recordTwoFactor(false);
       return twoFactorPayload({}, input);
     },
     regenerateRecoveryCodesUser: async (

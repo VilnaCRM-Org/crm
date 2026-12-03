@@ -16,7 +16,7 @@ export const storySession: ProtectedSessionContext = {
 function currentUserAnswer(fullName: string): Response {
   const node = { ...STORY_USER, initials: fullName };
 
-  return new Response(JSON.stringify({ data: { users: { edges: [{ node }] } } }), {
+  return new Response(JSON.stringify({ data: { meUser: node } }), {
     headers: { 'content-type': 'application/json' },
   });
 }

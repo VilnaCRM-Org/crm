@@ -139,8 +139,8 @@ maps it to `unknown`, never `any`). The Apollo mock suites build their servers f
 excerpts of the release in `tests/apollo-server/fixtures/user-service-v2.9.0/`, so they no longer
 read a pending file for those operations.
 
-Two-factor mock rows (`docker/apollo-server/lib/two-factor-resolvers.ts`, no state between
-requests):
+Two-factor mock rows (`docker/apollo-server/lib/two-factor-resolvers.ts`; the only state is the
+account's `twoFactorEnabled` flag that `meUser` reports, see the current-user rows below):
 
 - `signInUser` with a valid e-mail answers `accessToken` and `twoFactorEnabled: false`; with the
   local part `2fa` it answers `pendingSessionId` and `twoFactorEnabled: true`, and no token.
@@ -161,6 +161,20 @@ as upstream does. The mock answers only manual clicking through the local stack.
 upstream answer (401 and 403 on the protected operations, 409, 423, 429, 5xx, no answer) is
 exercised where CI runs it: Playwright `page.route` stubs in the browser lanes and msw handlers in
 the integration suite.
+
+Current-user mock rows (`docker/apollo-server/lib/profile-resolvers.ts`, v2.9.2):
+
+- `meUser` answers the seeded user with `hasPassword: true`, `pendingEmail: null` and
+  `avatarUrl: null`. Like every other mock operation it reads no token, so it never answers
+  `null` or a 401; those come from msw and `page.route`. crm no longer reads `users(first: 1)`,
+  which the mock still answers for the same seeded user.
+- `twoFactorEnabled` is the one value the mock remembers for its single account: `signInUser`
+  sets it to whether the e-mail's local part is `2fa`, `completeTwoFactorUser` and
+  `confirmTwoFactorUser` set it on, `disableTwoFactorUser` sets it off. It starts off, so a
+  reload after turning 2FA on in the local stack shows the on card, as the real API does.
+- `updateUser` answers the same fields. It still applies a new e-mail at once and marks it
+  unconfirmed, where v2.9.2 only requests the change and reports it in `pendingEmail`; the
+  e-mail change story of #416 moves the mock to the released behaviour.
 
 Social account linking (`specs/social-account-linking/`) spans both transports in `v2.9.0`:
 

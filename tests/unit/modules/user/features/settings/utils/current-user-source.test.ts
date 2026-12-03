@@ -18,7 +18,7 @@ const answer = (body: unknown, status = 200): jest.SpyInstance =>
   jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(body), { status }));
 
 const userBody = (initials: string): unknown => ({
-  data: { users: { edges: [{ node: buildUserNode({ initials }) }] } },
+  data: { meUser: buildUserNode({ initials }) },
 });
 
 const sentRequestId = (fetchSpy: jest.SpyInstance): unknown =>
@@ -109,7 +109,7 @@ describe('currentUserSource', () => {
   it.each([
     ['a server error', (): unknown => answer(userBody('Anna Koval'), 503)],
     ['a GraphQL error', (): unknown => answer({ errors: [{ message: 'boom' }] })],
-    ['an answer that is not a user', (): unknown => answer({ data: { users: null } })],
+    ['an answer that is not a user', (): unknown => answer({ data: { meUser: null } })],
   ])('reports %s as unavailable, captured, with the session kept', async (_name, arrange) => {
     arrange();
     const session = sessionWith(buildToken());

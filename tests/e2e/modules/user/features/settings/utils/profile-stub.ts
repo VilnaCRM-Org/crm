@@ -26,22 +26,37 @@ export type ProfileReplies = Partial<Record<ProfileOperation, Reply[]>>;
 /** The initials the chip shows for PROFILE_NODE; they lead the chip's accessible name. */
 export const PROFILE_MONOGRAM = 'ОП';
 
-export const PROFILE_NODE = {
+export interface StubbedUser {
+  readonly id: string;
+  readonly email: string;
+  readonly initials: string;
+  readonly confirmed: boolean;
+  readonly twoFactorEnabled: boolean | null;
+  readonly hasPassword: boolean | null;
+  readonly pendingEmail: string | null;
+  readonly avatarUrl: string | null;
+}
+
+export const PROFILE_NODE: StubbedUser = {
   id: '/api/users/0193a9e2-7c1d-7d8e-9f3a-5b6c7d8e9f01',
   email: 'olena.petrenko@example.com',
   initials: 'Олена Петренко',
   confirmed: true,
+  twoFactorEnabled: false,
+  hasPassword: true,
+  pendingEmail: null,
+  avatarUrl: null,
 };
 
 const json = (route: Route, status: number, body: unknown): Promise<void> =>
   route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
-export const replyWithProfile = (overrides: Partial<typeof PROFILE_NODE> = {}): Reply => {
+export const replyWithProfile = (overrides: Partial<StubbedUser> = {}): Reply => {
   const node = { ...PROFILE_NODE, ...overrides };
-  return (route) => json(route, 200, { data: { users: { edges: [{ node }] } } });
+  return (route) => json(route, 200, { data: { meUser: node } });
 };
 
-export const replyWithSaved = (overrides: Partial<typeof PROFILE_NODE> = {}): Reply => {
+export const replyWithSaved = (overrides: Partial<StubbedUser> = {}): Reply => {
   const user = { ...PROFILE_NODE, ...overrides };
   return (route) => json(route, 200, { data: { updateUser: { user } } });
 };

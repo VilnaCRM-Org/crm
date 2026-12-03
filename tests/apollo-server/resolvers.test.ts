@@ -27,6 +27,10 @@ describe('resolvers Mutation createUser', () => {
           confirmed: true,
           email: input.email,
           initials: input.initials,
+          twoFactorEnabled: false,
+          hasPassword: true,
+          pendingEmail: null,
+          avatarUrl: null,
         },
         clientMutationId: input.clientMutationId,
       });

@@ -7,6 +7,7 @@ import type {
   UserConnection,
   UserPayload,
 } from './types';
+import { twoFactorEnabledOfAccount } from './two-factor-resolvers';
 import { isValidEmail, MAX_EMAIL_LENGTH, rejectFieldViolation } from './violations';
 
 const SEEDED_USER: User = {
@@ -14,9 +15,15 @@ const SEEDED_USER: User = {
   email: 'olena.petrenko@example.com',
   initials: 'Олена Петренко',
   confirmed: true,
+  twoFactorEnabled: false,
+  hasPassword: true,
+  pendingEmail: null,
+  avatarUrl: null,
 };
 
 const SEEDED_CURSOR = 'MA==';
+
+const currentUser = (): User => ({ ...SEEDED_USER, twoFactorEnabled: twoFactorEnabledOfAccount() });
 
 const rejectForeignUser = (id: string): void => {
   if (id !== SEEDED_USER.id) {
@@ -38,6 +45,7 @@ export const profileResolvers = {
       },
       totalCount: 1,
     }),
+    meUser: async (): Promise<User> => currentUser(),
   },
   Mutation: {
     updateUser: async (_: unknown, { input }: { input: UpdateUserInput }): Promise<UserPayload> => {
@@ -48,7 +56,7 @@ export const profileResolvers = {
       }
       return {
         user: {
-          ...SEEDED_USER,
+          ...currentUser(),
           initials: input.initials ?? SEEDED_USER.initials,
           email,
           confirmed: email === SEEDED_USER.email,
@@ -62,7 +70,7 @@ export const profileResolvers = {
     ): Promise<UserPayload> => {
       rejectForeignUser(input.id);
       return {
-        user: { ...SEEDED_USER, confirmed: false },
+        user: { ...currentUser(), confirmed: false },
         clientMutationId: input.clientMutationId ?? null,
       };
     },

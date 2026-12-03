@@ -41,7 +41,7 @@ export default class CurrentUserResponseParser {
   private fromBody(body: unknown, status: number): CurrentUserParse {
     const errors = this.field(body, 'errors');
     if (Array.isArray(errors) && errors.length > 0) return this.graphQLFailure(errors, status);
-    const user = this.field(this.firstEdge(this.field(body, 'data')), 'node');
+    const user = this.field(this.field(body, 'data'), 'meUser');
     const fullName = this.field(user, 'initials');
 
     return typeof fullName === 'string'
@@ -72,12 +72,6 @@ export default class CurrentUserResponseParser {
 
   private error(message: string, status: number): ApiError {
     return new ApiError({ message, code: ApiErrorCodes.UNKNOWN, status });
-  }
-
-  private firstEdge(data: unknown): unknown {
-    const edges = this.field(this.field(data, 'users'), 'edges');
-
-    return Array.isArray(edges) ? edges[0] : undefined;
   }
 
   private field(value: unknown, key: string): unknown {

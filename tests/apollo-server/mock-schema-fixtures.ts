@@ -11,6 +11,10 @@ export const PINNED_SDL_FIXTURE = `#graphql
   type User {
     id: ID!
     confirmed: Boolean!
+    twoFactorEnabled: Boolean
+    hasPassword: Boolean
+    pendingEmail: String
+    avatarUrl: String
     email: String!
     initials: String!
   }
@@ -53,6 +57,7 @@ export const PROFILE_SDL_FIXTURE = `#graphql
 
   extend type Query {
     users(first: Int, last: Int, before: String, after: String): UserCursorConnection
+    meUser: User
   }
 
   input updateUserInput {

@@ -1,5 +1,5 @@
 import { act, renderHook, type RenderHookResult } from '@testing-library/react';
-import { StrictMode, type JSX, type ReactNode } from 'react';
+import { StrictMode, type JSX, type ReactNode, useCallback, useState } from 'react';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router';
 
 import useTwoFactorSettings from '@/modules/user/features/settings/hooks/use-two-factor-settings';
@@ -67,8 +67,37 @@ const mount = (
     );
     return strict ? <StrictMode>{tree}</StrictMode> : tree;
   }
-  return renderHook(() => useTwoFactorSettings(), { wrapper: Wrapper });
+  return renderHook(() => useTwoFactorSettings(null), { wrapper: Wrapper });
 };
+
+function StatusOutlet({ children }: { children: ReactNode }): JSX.Element {
+  const [twoFactorStatus, record] = useState<TwoFactorStatus>('unknown');
+  const recordStatus = useCallback((next: TwoFactorStatus) => {
+    setTwoFactorStatus(next);
+    record(next);
+  }, []);
+  return (
+    <MemoryRouter>
+      <Routes>
+        <Route
+          element={
+            <Outlet context={{ signOut, twoFactorStatus, setTwoFactorStatus: recordStatus }} />
+          }
+        >
+          <Route index element={children} />
+        </Route>
+      </Routes>
+    </MemoryRouter>
+  );
+}
+
+const mountSeeded = (
+  twoFactorEnabled: boolean | null
+): RenderHookResult<TwoFactorSettingsProps, { enabled: boolean | null }> =>
+  renderHook(({ enabled }) => useTwoFactorSettings(enabled), {
+    wrapper: StatusOutlet,
+    initialProps: { enabled: twoFactorEnabled },
+  });
 
 describe('useTwoFactorSettings', () => {
   beforeEach(() => {
@@ -115,6 +144,49 @@ describe('useTwoFactorSettings', () => {
 
       expect(mockUseService).toHaveBeenCalledWith(expect.any(Symbol));
       expect(String(mockUseService.mock.calls[0]?.[0])).toBe('Symbol(TwoFactorSettingsProvider)');
+    });
+  });
+
+  describe('seeded by the loaded profile', () => {
+    it.each([
+      [true, 'enabled', 'on'],
+      [false, 'disabled', 'off'],
+    ] as const)(
+      'records a %s flag as %s and shows the %s view',
+      (twoFactorEnabled, status, view) => {
+        const { result } = mountSeeded(twoFactorEnabled);
+
+        expect(setTwoFactorStatus).toHaveBeenCalledWith(status);
+        expect(result.current.view.view).toBe(view);
+        expect(result.current.settings.status).toBe(status);
+      }
+    );
+
+    it('keeps the existing off view and records nothing while the flag is unknown', () => {
+      const { result } = mountSeeded(null);
+
+      expect(setTwoFactorStatus).not.toHaveBeenCalled();
+      expect(result.current.view.view).toBe('off');
+    });
+
+    it('shows the on view once a profile that arrives later says two-factor is on', () => {
+      const { result, rerender } = mountSeeded(null);
+
+      rerender({ enabled: true });
+
+      expect(setTwoFactorStatus).toHaveBeenCalledWith('enabled');
+      expect(result.current.view.view).toBe('on');
+    });
+
+    it('keeps the setup a user started when the profile arrives afterwards', async () => {
+      mockProvider.setup.mockResolvedValue(SETUP);
+      const { result, rerender } = mountSeeded(null);
+      await act(async () => result.current.callbacks.start());
+
+      rerender({ enabled: false });
+
+      expect(result.current.view.view).toBe('setup');
+      expect(result.current.settings.secret).toBe(secret);
     });
   });
 

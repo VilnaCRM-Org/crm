@@ -471,17 +471,20 @@ the flag is off, and a matching `flag` on shell navigation items that the shell 
 (machinery kept for routes that no longer need it); gating inside the page chunk
 (`ProtectedRoute` redirects first and the chunk is requested).
 
-### The current user is the first edge of `users(first: 1)`
+### The current user is `meUser`
 
-**Context.** The pinned schema has no `me` query, and upstream scopes the `users` collection to
-its owner.
+**Context.** user-service v2.9.2 answers `meUser` with the user the access token belongs to (or
+`null` when that user no longer exists). Earlier pins had no such query, so the page read the
+first edge of `users(first: 1)`, which upstream scopes to its owner.
 
-**Decision.** The page reads `users(first: 1)` and sends the IRI of that edge back verbatim in
-`updateUser`; nothing decodes the JWT.
+**Decision.** The page and the shell chip read `meUser`, selecting `id email initials confirmed
+twoFactorEnabled hasPassword pendingEmail avatarUrl`, and the page sends that IRI back verbatim in
+`updateUser`, which selects the same fields; nothing decodes the JWT. A `null` `meUser` is a
+rejected read. A non-null `twoFactorEnabled` seeds the two-factor status in the auth store
+through `setTwoFactorStatus`.
 
 **Rejected.** Decoding the token for an id (a second source of identity, and a format the SPA
-does not own); a pending schema extension for a `me` query (a contract the backend has not
-agreed to).
+does not own); keeping `users(first: 1)` once the backend offers a query for exactly this.
 
 ### One mapper names the user for the settings header and the shell chip
 
@@ -897,8 +900,9 @@ through which a non-auth feature reads or writes auth state; `SignOutContext` st
 `signOut` that the shell and its user-menu slot receive.
 
 **Rejected.** Importing `useAuthStore` from the settings feature (a feature-to-feature edge that
-dependency-cruiser forbids); a status query (user-service has no 2FA query, and `User` exposes no
-2FA field); a second store for the status (two sources for one fact).
+dependency-cruiser forbids); a status query of its own (`meUser.twoFactorEnabled`, which the
+profile read already returns, seeds the same outlet status instead, see "The current user is
+`meUser`"); a second store for the status (two sources for one fact).
 
 ### No feature flag for the two-factor section
 
@@ -1050,7 +1054,10 @@ announced again; offline, the Retry action is `aria-disabled` and described by t
 notice. `useTwoFactorTransition` keeps the
 entity and the view state, and reconciles every transition: the URI and key survive only in the
 `setup` view, the recovery codes only in `codes`, and the status follows the view, so "Готово", a
-stale setup and unmount all leave an entity with `null` secrets.
+stale setup and unmount all leave an entity with `null` secrets. Until the first transition is
+applied it also follows the outlet status, so a `twoFactorEnabled` that `useTwoFactorSeed` records
+after the profile read turns the off card on (or back off); once the user has started an action
+on the card, a later status no longer replaces the view.
 
 ### The 2FA card against the Figma frames
 

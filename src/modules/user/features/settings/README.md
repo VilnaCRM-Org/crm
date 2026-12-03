@@ -17,7 +17,8 @@ decisions are recorded in `## User Settings decisions` of the [user module READM
   `settings-grid`, `social-networks`, `two-factor-settings` (the two-factor card, issue #331),
   `qr-code-image` (the setup QR code, drawn as one inline SVG path) and `user-menu` (the
   app-shell chip and menu, issue #362, with its own lazy `user_menu.*` catalog).
-- `components/two-factor-settings/` — `TwoFactorSettings` calls `useTwoFactorSettings` and hands
+- `components/two-factor-settings/` — `TwoFactorSettings` takes the loaded user's
+  `twoFactorEnabled` (or `null`), calls `useTwoFactorSettings` with it and hands
   the result to `TwoFactorPanel`, which picks one view from a `Record<TwoFactorSettingsView, …>`
   table: `OffView`, `SetupView`, `CodesView`, `OnView`, `DisableView`, `RegenerateView` and
   `ReauthView`. The pieces they share are the card header and status heading, the setup guide
@@ -40,13 +41,13 @@ decisions are recorded in `## User Settings decisions` of the [user module READM
   profile repository sends (a unit test pins it to the generated `CurrentUserDocument`) to the
   runtime GraphQL URL, falling back to the build-time one, with the Bearer token, `X-Request-Id`,
   `X-Correlation-Id` and the request deadline. `CurrentUserResponseParser` narrows the answer by
-  hand and reads only `initials` (the full name). A transport 401 ends the session through
-  `session.end(token)`, which, like `SessionLinkFactory`, only ends it while the store still holds
-  the token the request carried; a GraphQL error with extension status 401 only resets the chip to
-  pending. Every other failure, a GraphQL `Access Denied.` included, keeps the last good name or
-  shows the name-less chip,
-  and is captured through `observabilityCore` (`source: 'settings:current-user'`) unless the
-  caller aborted the read. The settings page itself still reads through `ProfileProvider`.
+  hand and reads only `meUser.initials` (the full name); a `null` `meUser` is a failed read. A
+  transport 401 ends the session through `session.end(token)`, which, like `SessionLinkFactory`,
+  only ends it while the store still holds the token the request carried; a GraphQL error with
+  extension status 401 only resets the chip to pending. Every other failure, a GraphQL
+  `Access Denied.` included, keeps the last good name or shows the name-less chip, and is
+  captured through `observabilityCore` (`source: 'settings:current-user'`) unless the caller
+  aborted the read. The settings page itself still reads through `ProfileProvider`.
 - `components/social-networks/` — `SocialNetworksCard` and `SocialTile`, which draws a linked tile
   with `LinkedTile` unless Storybook hands it one of the two trial renderers (`BadgeLinkedTile` in
   `social-tile-badge.tsx` and `LabelledLinkedTile` in `social-tile-labelled.tsx`, over
@@ -58,8 +59,9 @@ decisions are recorded in `## User Settings decisions` of the [user module READM
 - `hooks/` for social accounts — `useSocialLinks` over `useSocialLinkAttempt`, `useSocialUnlink`,
   `useSocialLinkSettle` and `useSocialBusy`; `useUnlinkConfirmation` asks before an unlink; a tile
   keeps the keyboard through `useTileFocus`.
-- `hooks/` for two-factor — the compose hook `useTwoFactorSettings` over `useTwoFactorTransition`
-  (the view state store) and the three operations `useTwoFactorSetup`, `useTwoFactorDisable` and
+- `hooks/` for two-factor — the compose hook `useTwoFactorSettings` over `useTwoFactorSeed` (records
+  the loaded user's `twoFactorEnabled` as the outlet status), `useTwoFactorTransition` (the view
+  state store) and the three operations `useTwoFactorSetup`, `useTwoFactorDisable` and
   `useRecoveryCodesRegenerate`, which settle through `useTwoFactorSettle`. The panel reads
   `useTwoFactorHeading`, `usePreviousView`, `useStatusText` and `useTwoFactorBanner`; the views
   build their forms with `useSetupFormProps`, `useCodesFormProps`, `useDisableFormProps`,
@@ -124,6 +126,17 @@ Built here:
   the `TwoFactorDto` and `TwoFactorCodeNormalizer` in the user module, and `twoFactorStatus` /
   `setTwoFactorStatus` on `ProtectedOutletContext`, which `ProtectedRoute` provides and through
   which the card reads and records the account's two-factor status.
+- The current user (user-service v2.9.2): both reads, the page's `ProfileProvider` and the chip's
+  `CurrentUserClient`, send the `CurrentUser` document, which selects `meUser { id email initials
+confirmed twoFactorEnabled hasPassword pendingEmail avatarUrl }`; `UpdateUser` selects the same
+  fields. `UserEntity` carries the last four as nullable values (`twoFactorEnabled`,
+  `hasPassword`, `pendingEmail`, `avatarUrl`) for the profile, pending e-mail, first-password and
+  avatar surfaces. The page hands the loaded user's `twoFactorEnabled` to `TwoFactorSettings`;
+  `useTwoFactorSeed` records a non-null value as `'enabled'` or `'disabled'` through
+  `setTwoFactorStatus`, and `useTwoFactorTransition` follows a status that arrives that way until
+  the user starts a two-factor action on the card, so a seeded session or a change made in
+  another session shows the right card. A `null` flag records nothing and the card keeps the
+  status the sign-in left (`'unknown'` shows the off view).
 
 Two-factor authentication (#331) reuses these rather than rebuilding them (architecture §15.3):
 it imports the `UserProfile` shell and its grid slot, the `UIForm` `footer` slot, the `error.text`

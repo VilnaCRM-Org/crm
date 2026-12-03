@@ -77,7 +77,7 @@ const saved = (overrides = {}): Response =>
 
 const mount = async (): Promise<void> => {
   answerProfileOperation('CurrentUser', {
-    respond: () => HttpResponse.json({ data: { users: { edges: [{ node: loaded }] } } }),
+    respond: () => HttpResponse.json({ data: { meUser: loaded } }),
   });
   render(
     <I18nextProvider i18n={createSettingsLocaleI18n('uk', ['en'])}>
