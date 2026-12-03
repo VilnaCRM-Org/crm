@@ -1,6 +1,7 @@
 import type { Locator, Page, Route } from '@playwright/test';
 
 import { expect } from '@tests/e2e/utils/fixtures';
+import fulfillWithRedirect from '@tests/e2e/utils/fulfill-with-redirect';
 import { t } from '@tests/e2e/utils/initialize-localization';
 
 const GRAPHQL_URL = '**/graphql';
@@ -136,10 +137,7 @@ async function routeCallback(
         },
       });
       const query = new URLSearchParams({ social_link: replies.result ?? 'linked', provider });
-      return route.fulfill({
-        status: 302,
-        headers: { Location: `${origin}/auth/social-link?${query.toString()}` },
-      });
+      return fulfillWithRedirect(route, `${origin}/auth/social-link?${query.toString()}`);
     }
   );
 }

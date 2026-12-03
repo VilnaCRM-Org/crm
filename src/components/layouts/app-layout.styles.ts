@@ -6,6 +6,7 @@ const TABLET_ONLY = `${FROM_SIDEBAR} and (max-width:${DESKTOP_BREAKPOINT - 0.05}
 
 const HEADER_HEIGHT = '64px';
 const OVERHANG_PROPERTY = '--app-top-overhang';
+const REVEAL_PROPERTY = '--app-top-reveal';
 const TOP_CLEARED = `calc(${HEADER_HEIGHT} + var(${OVERHANG_PROPERTY}, 0px))`;
 const HEADER_CLEARANCE = {
   scrollMarginTop: HEADER_HEIGHT,
@@ -23,6 +24,7 @@ export default {
   sidebarExpandedWidth: '238px',
   headerHeight: HEADER_HEIGHT,
   overhangProperty: OVERHANG_PROPERTY,
+  revealProperty: REVEAL_PROPERTY,
   frame: {
     flexGrow: 1,
     display: 'grid',
@@ -59,6 +61,7 @@ export default {
     gridColumn: 1,
     gridRow: 2,
     minWidth: 0,
+    paddingTop: `var(${REVEAL_PROPERTY}, 0px)`,
     display: 'flex',
     flexDirection: 'column',
     // The landmark is focusable only so the post-login redirect can land on it. Suppress the ring

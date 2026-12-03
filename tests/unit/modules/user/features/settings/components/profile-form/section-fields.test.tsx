@@ -230,11 +230,25 @@ describe('SectionFields', () => {
       );
       expect(pending).toHaveAttribute('id', 'email-pending');
       expect(pending.tagName).toBe('P');
-      expect(pending).toHaveStyle({ overflowWrap: 'anywhere' });
+      expect(pending).toHaveStyle({ overflowWrap: 'anywhere', flexBasis: '100%' });
       expect(field(EMAIL)).toHaveAttribute(
         'aria-describedby',
         'email-change-hint email-status email-pending'
       );
+    });
+
+    it('shows only the pending address for a confirmed address with a change on its way', () => {
+      const pendingEmail = buildEmail();
+      render(fieldsOf('email', { entity: { ...user, confirmed: true, pendingEmail } }), {
+        wrapper: Frame,
+      });
+
+      const pending = screen.getByText((text) =>
+        text.startsWith(`Очікує підтвердження: ${pendingEmail}.`)
+      );
+      expect(pending).toHaveAttribute('id', 'email-pending');
+      expect(screen.queryByText('E-mail не підтверджено')).not.toBeInTheDocument();
+      expect(field(EMAIL)).toHaveAttribute('aria-describedby', 'email-change-hint email-pending');
     });
 
     it('resends through the status row', async () => {

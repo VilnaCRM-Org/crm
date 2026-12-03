@@ -1,11 +1,12 @@
 import type { Page, Request, Route } from '@playwright/test';
 
 import { buildAccessToken, buildToken } from '@tests/builders';
+import fulfillWithRedirect from '@tests/e2e/utils/fulfill-with-redirect';
 
 // REST stubs for the social sign-in specs (specs/social-sign-in, ADR-006). The start URL answers
-// with a redirect that is already the provider's redirect back to the SPA, so a button click runs
-// the whole round trip without leaving the app's origin; the credentialed callback answers with
-// the documented user-service body or problem.
+// with a page that replaces itself with the provider's redirect back to the SPA, so a button
+// click runs the whole round trip without leaving the app's origin; the credentialed callback
+// answers with the documented user-service body or problem.
 export const E2E_STATE = 'e2e-state';
 
 const START_PATH = /\/api\/auth\/social\/([^/]+)$/u;
@@ -52,7 +53,7 @@ export async function answerInitiate(
     seen.push({ provider });
     const origin = new URL(page.url()).origin;
     const back = `${origin}/auth/callback/${provider}?${answer}&state=${E2E_STATE}`;
-    return route.fulfill({ status: 302, headers: { Location: back } });
+    return fulfillWithRedirect(route, back);
   });
   return seen;
 }

@@ -153,6 +153,7 @@ export default {
     [SETTINGS_TABLET]: { lineHeight: '1.125rem' },
   },
   emailPending: {
+    flexBasis: '100%',
     margin: 0,
     fontWeight: 400,
     lineHeight: '1rem',

@@ -100,7 +100,7 @@ scoped entry in [`A11Y_EXCEPTIONS`][config]:
 
 ### Current exceptions
 
-Thirteen `color-contrast` entries, all rooted in Figma palette tokens (`#1EAEFF` primary,
+Fourteen `color-contrast` entries, all rooted in Figma palette tokens (`#1EAEFF` primary,
 `grey[50]` `#969B9D`) and the `UILink` theme dropping the palette, tracked together in
 [issue #276](https://github.com/VilnaCRM-Org/crm/issues/276). Two of them belong to the error
 pages (issue #309): the primary actions (`#error-page-actions > .MuiButton-contained`, white on
@@ -144,6 +144,11 @@ The thirteenth covers the primary action of the social sign-in callback page
 "Повернутися до входу" when it is the only action, white on `#1EAEFF` at 2.45:1, the same
 design-owned debt as the submit button; the secondary text-variant link below it uses the
 accessible `#0074B5` (5.04:1) and needs no entry.
+The fourteenth covers the settings link of the e-mail link result card on `/confirm-email`,
+`/email-change/confirm` and `/email-change/cancel`
+(`#auth-form-card > a.MuiButton-contained[href="/settings"]`, PR #416): it renders through the
+same `RecoveryResultView` as the recovery in-card links, white on `#1EAEFF` at 2.45:1, and carries
+the same design-owned debt.
 
 A known gap axe cannot see, tracked under the same issue: auth input placeholders render the
 `grey[50]` `#969B9D` token at full opacity (about 2.8:1 on white, under the 4.5:1 of SC 1.4.3),

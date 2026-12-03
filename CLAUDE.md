@@ -756,7 +756,7 @@ request, distinct from `static testing` and `performance testing`.
 the offending element must match (`Element.matches`, so axe's hashed emotion class strings are
 not valid scopes and `*` is rejected by the filter), a reason and a tracking issue;
 `applyA11yExceptions` drops only the matching nodes and keeps every other node of the same rule.
-The allowlist today carries thirteen `color-contrast` entries rooted in the Figma palette tokens
+The allowlist today carries fourteen `color-contrast` entries rooted in the Figma palette tokens
 (`#1EAEFF` primary, `grey[50]` `#969B9D`, the `UILink` theme dropping the palette, the
 error-page primary actions and decorative status digits, the sign-in "Забули пароль?" brand
 text link at 2.45:1 by the product owner's DEV-67 decision, issue #309, the password-recovery
@@ -767,7 +767,8 @@ owner's call on issue #330, and the current navigation row and sub-item, Figma's
 on the 10 % `#1EAEFF` tint at about 2.8:1 by the owner's OQ-14 decision, issue #362, the
 two-factor challenge's "Назад" back control in the Figma `#969B9D` at 2.81:1 by the owner's
 decision of 2026-11-04, issue #331, and the social sign-in callback's primary action, white on
-`#1EAEFF` at 2.45:1 by the owner's decision of 2026-11-19, specs/social-sign-in), tracked in
+`#1EAEFF` at 2.45:1 by the owner's decision of 2026-11-19, specs/social-sign-in, and the
+e-mail link result card's settings link, white on `#1EAEFF` at 2.45:1, PR #416), tracked in
 issue #276 and deleted when it closes. Each entry is a known WCAG 2.1 AA non-conformance kept by owner
 decision, not a pass; the owner re-confirmed the current navigation row on 2026-11-09.
 `tests/unit/a11y/a11y-gate.test.tsx` pins that a nameless button and an `alt`-less image really
@@ -2923,7 +2924,9 @@ for every kind, at 3:1 or more on the page; only the status icon keeps its colou
 hides the card. Closing a row moves focus to the next close button, then the previous one, then the
 published `returnFocusRef` while it is connected and enabled, then `fallbackFocusRef`, then the
 bell. The card sets `--app-top-overhang`, so a focused control is never hidden under it, and
-scrolls a control that already has focus into view when it measures itself over it. The bell won a
+scrolls a control that already has focus into view when it measures itself over it; when the page
+is too short to scroll that far, it first adds the missing height to the top of `<main>` through
+`--app-top-reveal`, which it removes again on unmount. The bell won a
 comparison of three variants (owner decision 2026-11-23; see the user module README's notifications
 decision).
 

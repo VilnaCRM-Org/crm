@@ -1,7 +1,9 @@
 import { type Page, type Route } from '@playwright/test';
 
 import { buildEmailToken, seedFaker } from '@tests/builders';
+import { stubProfile } from '@tests/e2e/modules/user/features/settings/utils/profile-stub';
 import { test, expect } from '@tests/e2e/utils/fixtures';
+import { navigateClientSide, signOutToSignIn } from '@tests/e2e/utils/sign-out';
 import { seedPreloadedAuthToken } from '@tests/utils/seed-preloaded-auth-token';
 
 import { t } from '../../../../utils/initialize-localization';
@@ -16,6 +18,7 @@ interface ActionPage {
   readonly path: string;
   readonly operation: string;
   readonly field: string;
+  readonly missingTokenBodyKey: string;
 }
 
 interface RedeemBody {
@@ -28,16 +31,23 @@ interface RedeemBody {
 type Answer = (route: Route) => Promise<void>;
 
 const PAGES: Readonly<Record<Action, ActionPage>> = {
-  confirm_email: { path: '/confirm-email', operation: 'ConfirmUser', field: 'confirmUser' },
+  confirm_email: {
+    path: '/confirm-email',
+    operation: 'ConfirmUser',
+    field: 'confirmUser',
+    missingTokenBodyKey: 'email_token.confirm_email.invalid_link.body_signed_in',
+  },
   confirm_email_change: {
     path: '/email-change/confirm',
     operation: 'ConfirmEmailChangeUser',
     field: 'confirmEmailChangeUser',
+    missingTokenBodyKey: 'email_token.confirm_email_change.invalid_link.body',
   },
   cancel_email_change: {
     path: '/email-change/cancel',
     operation: 'CancelEmailChangeUser',
     field: 'cancelEmailChangeUser',
+    missingTokenBodyKey: 'email_token.cancel_email_change.invalid_link.body',
   },
 };
 
@@ -81,7 +91,7 @@ async function expectResult(page: Page, titleKey: string, bodyKey: string): Prom
 }
 
 for (const action of Object.keys(PAGES) as Action[]) {
-  const { path } = PAGES[action];
+  const { path, missingTokenBodyKey } = PAGES[action];
 
   test.describe(`${path} (${action})`, () => {
     test('redeems the token once, strips it and shows the success state', async ({ page }) => {
@@ -109,11 +119,7 @@ for (const action of Object.keys(PAGES) as Action[]) {
 
       await page.goto(path);
 
-      await expectResult(
-        page,
-        `email_token.${action}.invalid_link.title`,
-        `email_token.${action}.invalid_link.body`
-      );
+      await expectResult(page, `email_token.${action}.invalid_link.title`, missingTokenBodyKey);
       expect(bodies).toHaveLength(0);
     });
 
@@ -129,35 +135,39 @@ for (const action of Object.keys(PAGES) as Action[]) {
       );
     });
 
-    test('retries a dropped request with the same token from the transient state', async ({
-      page,
-    }) => {
-      const bodies = await answerRedeems(page, action, [dropped, redeemed(action)]);
-      const token = buildEmailToken();
-      await page.goto(`${path}?token=${token}`);
-      await expectResult(page, 'email_token.transient.title', 'email_token.transient.body');
+    test.describe('dropped connection', () => {
+      test.use({ allowedConsoleErrors: [/^\[JavaScript Error: "Cross-Origin Request Blocked:/] });
 
-      await page.getByRole('button', { name: retryLabel }).click();
-
-      await expectResult(
+      test('retries a dropped request with the same token from the transient state', async ({
         page,
-        `email_token.${action}.redeemed.title`,
-        `email_token.${action}.redeemed.body`
-      );
-      expect(bodies.map((body) => body.variables?.input?.token)).toEqual([token, token]);
+      }) => {
+        const bodies = await answerRedeems(page, action, [dropped, redeemed(action)]);
+        const token = buildEmailToken();
+        await page.goto(`${path}?token=${token}`);
+        await expectResult(page, 'email_token.transient.title', 'email_token.transient.body');
+
+        await page.getByRole('button', { name: retryLabel }).click();
+
+        await expectResult(
+          page,
+          `email_token.${action}.redeemed.title`,
+          `email_token.${action}.redeemed.body`
+        );
+        expect(bodies.map((body) => body.variables?.input?.token)).toEqual([token, token]);
+      });
     });
   });
 }
 
 test.describe('/confirm-email refusals', () => {
-  test('shows the invalid link for CONFIRMATION_TOKEN_NOT_FOUND and points to sign-in', async ({
-    page,
-  }) => {
+  test('points a signed-out visitor with a dead link to sign-in', async ({ page }) => {
+    await stubProfile(page);
+    await signOutToSignIn(page);
     await answerRedeems(page, 'confirm_email', [
       refused('Token not found', 'CONFIRMATION_TOKEN_NOT_FOUND', 404),
     ]);
 
-    await page.goto(`/confirm-email?token=${buildEmailToken()}`);
+    await navigateClientSide(page, `/confirm-email?token=${buildEmailToken()}`);
 
     await expectResult(
       page,

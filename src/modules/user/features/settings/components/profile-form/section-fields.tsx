@@ -60,11 +60,22 @@ function FullNameField({ rules, busy }: FullNameFieldProps): JSX.Element {
   );
 }
 
-function EmailStatus({ context, busy }: EmailStatusProps): JSX.Element | null {
+function EmailNotes({ context, busy }: EmailStatusProps): JSX.Element | null {
   const emailRow = useEmailRow(context, busy);
+  const { pendingEmail } = context.user;
+  if (emailRow.confirmed && pendingEmail === null) return null;
 
-  return emailRow.confirmed ? null : (
-    <EmailStatusRow statusId={EMAIL_STATUS_ID} busy={emailRow.busy} onResend={emailRow.resend} />
+  return (
+    <Box sx={styles.emailRow}>
+      {!emailRow.confirmed && (
+        <EmailStatusRow
+          statusId={EMAIL_STATUS_ID}
+          busy={emailRow.busy}
+          onResend={emailRow.resend}
+        />
+      )}
+      {pendingEmail !== null && <EmailPending pendingEmail={pendingEmail} />}
+    </Box>
   );
 }
 
@@ -72,10 +83,8 @@ function EmailPending({ pendingEmail }: EmailPendingProps): JSX.Element {
   const { t } = useTranslation();
 
   return (
-    <Box sx={styles.emailRow}>
-      <Box component="p" id={EMAIL_PENDING_ID} sx={styles.emailPending}>
-        {t('settings.profile.email_pending', { email: pendingEmail })}
-      </Box>
+    <Box component="p" id={EMAIL_PENDING_ID} sx={styles.emailPending}>
+      {t('settings.profile.email_pending', { email: pendingEmail })}
     </Box>
   );
 }
@@ -89,7 +98,6 @@ function emailDescription({ confirmed, pendingEmail }: UserEntity): string {
 
 function EmailField({ context, rules, busy }: EmailFieldProps): JSX.Element {
   const { t } = useTranslation();
-  const { pendingEmail } = context.user;
 
   return (
     <>
@@ -107,8 +115,7 @@ function EmailField({ context, rules, busy }: EmailFieldProps): JSX.Element {
       <Box component="span" id={EMAIL_HINT_ID} sx={styles.visuallyHidden}>
         {t('settings.profile.email_change_hint')}
       </Box>
-      <EmailStatus context={context} busy={busy} />
-      {pendingEmail !== null && <EmailPending pendingEmail={pendingEmail} />}
+      <EmailNotes context={context} busy={busy} />
     </>
   );
 }

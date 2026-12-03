@@ -51,7 +51,7 @@ const SIZES: readonly ViewportSize[] = [
 ];
 
 const MAX_TAB_STOPS = 300;
-const MIN_TAB_STOPS = 10;
+const MIN_TAB_STOPS = 9;
 const CARET_TOLERANCE_PX = 2;
 const NEW_PASSWORD_RULES_ID = 'new-password-rules';
 

@@ -16,13 +16,13 @@ export default function EmailStatusRow({
   const { t } = useTranslation();
 
   return (
-    <Box sx={styles.emailRow}>
+    <>
       <Box component="p" id={statusId} sx={styles.emailStatus}>
         {t('settings.profile.email_unconfirmed')}
       </Box>
       <UILinkButton unavailable={busy} onClick={onResend} sx={styles.resendLink}>
         {t('settings.profile.resend')}
       </UILinkButton>
-    </Box>
+    </>
   );
 }

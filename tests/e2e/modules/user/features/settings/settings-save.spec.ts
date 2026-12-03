@@ -121,7 +121,7 @@ test.describe('Settings save journeys (issues #330, #391)', () => {
     await expectSuccessOutcome(page, text.saved);
     await expectUnread(page, 2);
     await expectFocusKeptOnAppearance(page);
-    await expect(page.getByText(NEW_NAME, { exact: true })).toBeVisible();
+    await expect(page.getByRole('main').getByText(NEW_NAME, { exact: true })).toBeVisible();
     await expect(saveNameButton(page)).toBeHidden();
     await expect(nameField(page)).toBeFocused();
     await expectEveryPasswordFieldEmpty(page);

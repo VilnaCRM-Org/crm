@@ -12,7 +12,7 @@ decisions are recorded in `## User Settings decisions` of the [user module READM
 - `routes/user-profile/index.tsx` — `UserProfile`, the page: title, heading, subtitle, grid,
   and the `UINotificationOutlet` that announces its outcomes.
 - `components/` — `user-profile-settings` (states), `profile-header`, `profile-form`
-  (`ProfileSectionForm`, `SectionFields` with its `EmailField` and `EmailStatus`, `ClearButton`,
+  (`ProfileSectionForm`, `SectionFields` with its `EmailField` and `EmailNotes`, `ClearButton`,
   `EmailStatusRow`), `change-password`,
   `settings-grid`, `social-networks`, `two-factor-settings` (the two-factor card, issue #331),
   `qr-code-image` (the setup QR code, drawn as one inline SVG path) and `user-menu` (the
@@ -324,8 +324,10 @@ An account with `hasPassword: false` (a social sign-up) sets its first password 
 Each section sends only its own field (`ProfileChangeDetector.detect`), and a
 form remounts only on its own successful save (`key=saved`), so a draft in another form survives.
 `ProfileSectionForm` calls one compose hook, `useProfileFormModel`, which calls `useProfileSave` and
-`useProfileFormRules`; `EmailStatus` (in `section-fields.tsx`, under `EmailField`) calls
-`useEmailRow` (over `useEmailResend`) and renders `EmailStatusRow`; all take the hook-owned
+`useProfileFormRules`; `EmailNotes` (in `section-fields.tsx`, under `EmailField`) calls
+`useEmailRow` (over `useEmailResend`) and draws one wrapping row holding `EmailStatusRow` while the
+address is unconfirmed and the full-width pending line while `pendingEmail` is set, and nothing
+when neither applies; all take the hook-owned
 `ProfileEditContext`. A resend that settles after a Save changed the address has no visible effect:
 before it confirms, notifies or moves focus it asks `adoption.isCurrent(email)` with the e-mail it was
 issued for, which `adopt` answers synchronously (a ref written before the dispatch), so even a

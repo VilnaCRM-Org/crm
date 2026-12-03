@@ -350,6 +350,9 @@ test.describe('Two-factor settings section (issue #331)', () => {
     test('comes back to the on view with no code after leaving the codes view', async ({
       page,
     }) => {
+      await stubProfile(page, {
+        CurrentUser: [replyWithProfile(), replyWithProfile({ twoFactorEnabled: true })],
+      });
       await stubSetup(page);
       await stubConfirm(page);
       await page.goto(SETTINGS_URL);

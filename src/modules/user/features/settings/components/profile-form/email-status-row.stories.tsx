@@ -1,14 +1,24 @@
+import Box from '@mui/material/Box';
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
+import type { JSX } from 'react';
 
 import { noop } from '@stories/story-callbacks';
 
 import EmailStatusRow from './email-status-row';
+import styles from './styles';
 
 const meta: Meta<typeof EmailStatusRow> = {
   title: 'Settings/EmailStatusRow',
   component: EmailStatusRow,
   tags: ['autodocs'],
   args: { statusId: 'email-status', busy: false, onResend: noop },
+  decorators: [
+    (Story): JSX.Element => (
+      <Box sx={styles.emailRow}>
+        <Story />
+      </Box>
+    ),
+  ],
   parameters: {
     docs: {
       description: {
