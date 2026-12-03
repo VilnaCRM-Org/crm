@@ -565,12 +565,15 @@ describe('profile operations on the stateless mock', () => {
     expect(result.data).toEqual({ resendEmailToUser: { clientMutationId } });
   });
 
-  it('keeps createUser, password reset, 2FA and social operations beside the profile ones', () => {
+  it('keeps the account, recovery, e-mail link, 2FA and social operations', () => {
     expect(Object.keys(resolvers.Mutation).sort()).toEqual([
+      'cancelEmailChangeUser',
       'completeSocialSignInUser',
       'completeTwoFactorUser',
+      'confirmEmailChangeUser',
       'confirmPasswordResetUser',
       'confirmTwoFactorUser',
+      'confirmUser',
       'createUser',
       'disableTwoFactorUser',
       'initiateSocialSignInUser',

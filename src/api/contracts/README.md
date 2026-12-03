@@ -165,9 +165,10 @@ the integration suite.
 Current-user mock rows (`docker/apollo-server/lib/profile-resolvers.ts`, v2.9.2):
 
 - `meUser` answers the seeded user with `avatarUrl: null`; `hasPassword` and `pendingEmail` come
-  from the mock's one account (`docker/apollo-server/lib/profile-account.ts`). Like every other mock operation it reads no token, so it never answers
-  `null` or a 401; those come from msw and `page.route`. crm no longer reads `users(first: 1)`,
-  which the mock still answers for the same seeded user.
+  from the mock's one account (`docker/apollo-server/lib/profile-account.ts`). Like every other
+  mock operation it reads no token, so it never answers `null` or a 401; those come from msw and
+  `page.route`. crm no longer reads `users(first: 1)`, which the mock still answers for the same
+  seeded user.
 - `twoFactorEnabled` is the one value the mock remembers for its single account: `signInUser`
   sets it to whether the e-mail's local part is `2fa`, `completeTwoFactorUser` and
   `confirmTwoFactorUser` set it on, `disableTwoFactorUser` sets it off. It starts off, so a
@@ -185,6 +186,25 @@ Current-user mock rows (`docker/apollo-server/lib/profile-resolvers.ts`, v2.9.2)
   then applies the same step-up checks, then records `hasPassword: true`. A social sign-in
   completion records the account as password-less, which is how the first-password section shows
   in the local stack.
+
+E-mail link mock rows (`docker/apollo-server/lib/email-token-resolvers.ts`, v2.9.2). crm reaches
+them from the public `/confirm-email`, `/email-change/confirm` and `/email-change/cancel` pages,
+which read `?token=` once, strip it from the address and send `confirmUser`,
+`confirmEmailChangeUser` or `cancelEmailChangeUser` with `{ token, clientMutationId }`:
+
+- Each operation answers a fixed, reusable demo token: `confirm-email-demo-token`,
+  `email-change-confirm-demo-token` and `email-change-cancel-demo-token`. Any other token is
+  `CONFIRMATION_TOKEN_NOT_FOUND` or `EMAIL_CHANGE_TOKEN_NOT_FOUND` (404); a blank token is a
+  `token` violation (422).
+- `email-change-expired-demo-token` is `EMAIL_CHANGE_TOKEN_EXPIRED` (400) and
+  `email-change-taken-demo-token` is `EMAIL_ALREADY_REGISTERED` (409); both clear the pending
+  address first, as upstream discards the pending change. `rate-limited-demo-token` answers HTTP
+  `429` on all three operations.
+- An `updateUser` e-mail change also issues a one-shot confirmation and cancellation token pair,
+  printed in the Apollo log as the two page URLs. Redeeming either voids both.
+- A confirmed change clears the pending address and revokes every refresh token the mock has
+  issued (`resetSessionTokens`), as upstream revokes every session; crm then ends only its local
+  session and sends no `/api/signout`.
 
 Social account linking (`specs/social-account-linking/`) spans both transports in `v2.9.0`:
 
@@ -265,6 +285,14 @@ a real environment before production enablement.
   cookie; the Apollo mock has no REST surface, Mockoon answers it from the v2.9.2 spec without
   credentialed CORS, and the e2e auto fixture `signOutBackend` and the msw default handler answer
   it with `204`.
+- **MD-28 — E-mail link tokens.** Real: random tokens with server-side expiry, sent by e-mail;
+  confirm checks expiry before a taken address; cancel never expires. Mock: fixed demo tokens that
+  never expire plus a one-shot pair per `updateUser` change, logged instead of mailed; expiry and
+  a taken address are fixed tokens, not computed.
+- **MD-29 — Session revocation on a confirmed e-mail change.** Real: every session and refresh
+  token of the user is revoked; mock: every refresh token it issued, for its single account.
+  msw and `page.route` answer a confirm without revoking anything; the client ends its local
+  session either way.
 - **MD-16 — `warning`, `id`, `_id`.** Never selected, so differences cannot reach the client.
 - **MD-17, MD-18 — Dropped (2026-10-08).** The mock holds no state, and no REST login remains.
 - **MD-19 — Third mock.** The msw handlers in integration tests share every drift class above.

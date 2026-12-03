@@ -1,6 +1,7 @@
 import { GraphQLError } from 'graphql';
 import { v4 as uuidv4 } from 'uuid';
 
+import { emailTokenResolvers } from './email-token-resolvers';
 import { profileResolvers } from './profile-resolvers';
 import { sessionResolvers } from './session-resolvers';
 import { socialLinkResolvers } from './social-link-resolvers';
@@ -134,6 +135,7 @@ export const resolvers = {
       return passwordResetPayload(input.clientMutationId);
     },
     ...profileResolvers.Mutation,
+    ...emailTokenResolvers.Mutation,
     ...twoFactorResolvers.Mutation,
     ...sessionResolvers.Mutation,
     ...socialSignInResolvers.Mutation,

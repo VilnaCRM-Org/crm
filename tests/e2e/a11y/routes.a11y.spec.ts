@@ -117,6 +117,24 @@ const routeScans: readonly RouteScan[] = [
     rendered: expectFooterRendered,
   },
   {
+    key: 'confirmEmail',
+    path: ROUTE_PATHS.confirmEmail,
+    ready: 'main h1[tabindex="-1"]',
+    rendered: expectFooterRendered,
+  },
+  {
+    key: 'emailChangeConfirm',
+    path: ROUTE_PATHS.emailChangeConfirm,
+    ready: 'main h1[tabindex="-1"]',
+    rendered: expectFooterRendered,
+  },
+  {
+    key: 'emailChangeCancel',
+    path: ROUTE_PATHS.emailChangeCancel,
+    ready: 'main h1[tabindex="-1"]',
+    rendered: expectFooterRendered,
+  },
+  {
     key: 'forbidden',
     path: ROUTE_PATHS.forbidden,
     ready: 'main h1',

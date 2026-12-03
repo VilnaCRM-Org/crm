@@ -19,6 +19,10 @@ export function buildResetToken(): string {
   return faker.string.alphanumeric(32);
 }
 
+export function buildEmailToken(): string {
+  return faker.string.hexadecimal({ length: 64, casing: 'lower', prefix: '' });
+}
+
 export function buildUserId(): string {
   return faker.string.uuid();
 }

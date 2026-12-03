@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { JSX } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
@@ -149,6 +150,25 @@ describe('RecoveryResultView', () => {
     renderView();
 
     expect(screen.getByRole('link', { name: 'До входу' })).toHaveAttribute('href', '/sign-in');
+  });
+
+  it('renders a button action that calls its handler instead of linking', async () => {
+    const onClick = jest.fn();
+    render(
+      <MemoryRouter>
+        <main>
+          <RecoveryResultView
+            title="Щось пішло не так"
+            body={BODY}
+            action={{ label: 'Спробувати ще раз', onClick }}
+          />
+        </main>
+      </MemoryRouter>
+    );
+
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Спробувати ще раз' }));
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   it('has no axe violations', async () => {

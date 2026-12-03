@@ -482,6 +482,59 @@ errors. The GraphQL limiter gaps are tracked upstream in
 [#469](https://github.com/VilnaCRM-Org/user-service/issues/469) and
 [#470](https://github.com/VilnaCRM-Org/user-service/issues/470).
 
+## E-mail link pages (user-service v2.9.2)
+
+Three public auth-card pages answer the links user-service e-mails:
+
+| Route key            | Path                    | Mutation                 |
+| -------------------- | ----------------------- | ------------------------ |
+| `confirmEmail`       | `/confirm-email`        | `confirmUser`            |
+| `emailChangeConfirm` | `/email-change/confirm` | `confirmEmailChangeUser` |
+| `emailChangeCancel`  | `/email-change/cancel`  | `cancelEmailChangeUser`  |
+
+### One state machine behind all three
+
+**Decision.** The layers follow the Miro board as the recovery flow does:
+`GraphQLEmailTokenRepository` sends one of the three mutations with `{ token, clientMutationId }`,
+`EmailTokenTransformer` turns a `UserServiceErrorTransformer` failure into one reason
+(`invalid_link`, `expired_link`, `email_taken`, `rate_limited` or `transient`), and the
+`EmailTokenProvider` Data provider returns a `redeemed` or `failed` outcome, never throwing. The
+pages share `EmailTokenPage`; `useEmailTokenRun` reads `?token=` once through `useResetToken`,
+which strips it from the address with a history replace, and keeps one request per attempt in a
+ref, so StrictMode's second effect reuses the first request instead of sending another.
+`useEmailTokenView` maps the action and outcome to one row of copy and a next step. A missing or
+oversized token is the invalid link without a request.
+
+**Rejected.** One hook per page (three copies of the same machine under the zero-tolerance jscpd
+gate) and routing the pages through the protected settings feature (a link opened in a signed-out
+browser would stop at sign-in and lose its token).
+
+### The pages stay off the eager bundle
+
+Each page is its own `webpackChunkName` chunk; its copy is the lazy `email-token-catalog`
+(`config/i18n-catalog-policy.json`), and the auth tokens and the container load only when the
+request is sent, through a per-mount `ChunkRetryLoader` and `AuthProviderLoader`. A failed load
+is the transient state with a retry.
+
+### A confirmed e-mail change ends the local session only
+
+**Context.** user-service revokes every session of the user when it confirms an e-mail change.
+
+**Decision.** The Data provider ends the local session through `AuthSession.signOut()` when a
+token is held and sends no `/api/signout`: the server session is already gone, and a request
+with a revoked session would only fail. The page then points to sign-in with the new address.
+
+### Next steps per state
+
+- Retry re-sends the same in-memory token; if the first request had already used it, the retry
+  lands on the invalid link.
+- A rate-limited answer offers sign-in, not a retry: the visitor opens the e-mail link again later.
+- An e-mail confirmation that succeeds points to sign-in, or to the app when signed in. A dead
+  confirmation link tells a signed-out visitor to sign in and resend from settings, and points a
+  signed-in one straight to the settings resend (`resendEmailToUser`).
+- The e-mail change pages point to `/settings`; a signed-out visitor passes through sign-in on
+  the way, as `ProtectedRoute` keeps the destination.
+
 ## User Settings decisions
 
 The durable decisions of the user settings page

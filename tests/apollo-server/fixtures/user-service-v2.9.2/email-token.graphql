@@ -1,0 +1,56 @@
+extend type Mutation {
+  "Confirms a User."
+  confirmUser(input: confirmUserInput!): confirmUserPayload
+
+  "ConfirmEmailChanges a User."
+  confirmEmailChangeUser(input: confirmEmailChangeUserInput!): confirmEmailChangeUserPayload
+
+  "CancelEmailChanges a User."
+  cancelEmailChangeUser(input: cancelEmailChangeUserInput!): cancelEmailChangeUserPayload
+}
+
+"Confirms a User."
+input confirmUserInput {
+  clientMutationId: String
+  token: String!
+}
+
+"Confirms a User."
+type confirmUserPayload {
+  user: User
+  clientMutationId: String
+}
+
+"ConfirmEmailChanges a User."
+input confirmEmailChangeUserInput {
+  clientMutationId: String
+  token: String!
+}
+
+"ConfirmEmailChanges a User."
+type confirmEmailChangeUserPayload {
+  user: confirmEmailChangeUserPayloadData
+  clientMutationId: String
+}
+
+"ConfirmEmailChanges a User."
+type confirmEmailChangeUserPayloadData implements Node {
+  id: ID!
+}
+
+"CancelEmailChanges a User."
+input cancelEmailChangeUserInput {
+  clientMutationId: String
+  token: String!
+}
+
+"CancelEmailChanges a User."
+type cancelEmailChangeUserPayload {
+  user: cancelEmailChangeUserPayloadData
+  clientMutationId: String
+}
+
+"CancelEmailChanges a User."
+type cancelEmailChangeUserPayloadData implements Node {
+  id: ID!
+}

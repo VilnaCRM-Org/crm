@@ -282,7 +282,10 @@ proof. An e-mail change needs a sign-in within the last five minutes and, with t
 code from the authenticator app or a recovery code (`twoFactorCode`, normalized by
 `TwoFactorCodeNormalizer` with `'any'`); the stored address does not change until the new one is
 confirmed, so the e-mail field keeps the current address and the pending row shows
-`pendingEmail`, after a save and on every load. A password change still sends `currentPassword`.
+`pendingEmail`, after a save and on every load. The e-mailed links land on the public
+`/email-change/confirm` and `/email-change/cancel` auth pages (see the user module README, "E-mail
+link pages"), whose failure states point back here; a confirmed change signs the user out
+everywhere, so the next visit starts at sign-in. A password change still sends `currentPassword`.
 An account with `hasPassword: false` (a social sign-up) sets its first password through
 `setPasswordUser` with `newPassword` and, with two-factor on, `twoFactorCode`; the change is a
 `FirstPasswordChange` (`kind: 'set_password'`) next to the `ProfileUpdateChange`

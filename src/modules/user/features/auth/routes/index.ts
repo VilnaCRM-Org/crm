@@ -46,6 +46,24 @@ const authRoutes: RouteModule = {
       load: () => import(/* webpackChunkName: "social-link-return" */ './social-link-return'),
       meta: { titleKey: 'auth.social.link_title' },
     },
+    {
+      path: ROUTE_PATHS.confirmEmail,
+      guard: 'public',
+      load: () => import(/* webpackChunkName: "confirm-email" */ './confirm-email'),
+      meta: { titleKey: 'email_token.page_title.confirm_email' },
+    },
+    {
+      path: ROUTE_PATHS.emailChangeConfirm,
+      guard: 'public',
+      load: () => import(/* webpackChunkName: "email-change-confirm" */ './email-change-confirm'),
+      meta: { titleKey: 'email_token.page_title.confirm_email_change' },
+    },
+    {
+      path: ROUTE_PATHS.emailChangeCancel,
+      guard: 'public',
+      load: () => import(/* webpackChunkName: "email-change-cancel" */ './email-change-cancel'),
+      meta: { titleKey: 'email_token.page_title.cancel_email_change' },
+    },
   ],
 };
 

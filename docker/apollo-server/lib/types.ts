@@ -175,3 +175,17 @@ export interface SchemaSource {
   schemaFilePath: string;
   pendingSchemaDir: string;
 }
+
+export interface EmailTokenInput extends ClientMutationInput {
+  token: string;
+}
+
+export interface EmailChangeTokens {
+  confirmation: string;
+  cancellation: string;
+}
+
+export interface EmailChangePayload {
+  user: { id: string };
+  clientMutationId: string | null;
+}

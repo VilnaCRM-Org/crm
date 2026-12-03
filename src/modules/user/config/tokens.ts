@@ -46,6 +46,10 @@ const AUTH_TOKENS = Object.freeze({
   SessionTokenProvider: Symbol('SessionTokenProvider'),
   SessionTokenProviderDeps: Symbol('SessionTokenProviderDeps'),
   RestSignOutRepository: Symbol('RestSignOutRepository'),
+  EmailTokenRepository: Symbol('EmailTokenRepository'),
+  EmailTokenTransformer: Symbol('EmailTokenTransformer'),
+  EmailTokenProviderDeps: Symbol('EmailTokenProviderDeps'),
+  EmailTokenProvider: Symbol('EmailTokenProvider'),
 } as const);
 
 export default AUTH_TOKENS;

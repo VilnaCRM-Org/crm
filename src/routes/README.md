@@ -59,6 +59,9 @@ failure reaches the route `errorElement` and its **Reload the page** button.
 | `twoFactorChallenge`   | `/sign-in/two-factor`      | `@auth/routes` (user.auth) | public    |
 | `socialCallback`       | `/auth/callback/:provider` | `@auth/routes` (user.auth) | public    |
 | `socialLinkReturn`     | `/auth/social-link`        | `@auth/routes` (user.auth) | public    |
+| `confirmEmail`         | `/confirm-email`           | `@auth/routes` (user.auth) | public    |
+| `emailChangeConfirm`   | `/email-change/confirm`    | `@auth/routes` (user.auth) | public    |
+| `emailChangeCancel`    | `/email-change/cancel`     | `@auth/routes` (user.auth) | public    |
 | `settings`             | `/settings`                | settings routes            | protected |
 | `forbidden`            | `/forbidden`               | `app-routes.ts`            | public    |
 | `serverError`          | `/server-error`            | `app-routes.ts`            | public    |

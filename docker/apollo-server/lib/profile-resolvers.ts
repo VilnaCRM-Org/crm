@@ -1,5 +1,6 @@
 import { GraphQLError } from 'graphql';
 
+import { issueEmailChangeTokens } from './email-change-tokens';
 import {
   accountHasPassword,
   assertRecentSignIn,
@@ -21,8 +22,10 @@ import { isValidEmail, MAX_EMAIL_LENGTH, rejectFieldViolation } from './violatio
 
 export const WRONG_TWO_FACTOR_CODE = '000000';
 
+export const SEEDED_USER_ID = '/api/users/0193a9e2-7c1d-7d8e-9f3a-5b6c7d8e9f01';
+
 const SEEDED_USER: User = {
-  id: '/api/users/0193a9e2-7c1d-7d8e-9f3a-5b6c7d8e9f01',
+  id: SEEDED_USER_ID,
   email: 'olena.petrenko@example.com',
   initials: 'Олена Петренко',
   confirmed: true,
@@ -34,7 +37,7 @@ const SEEDED_USER: User = {
 
 const SEEDED_CURSOR = 'MA==';
 
-const currentUser = (): User => ({
+export const currentUser = (): User => ({
   ...SEEDED_USER,
   twoFactorEnabled: twoFactorEnabledOfAccount(),
   hasPassword: accountHasPassword(),
@@ -68,6 +71,7 @@ const requestEmailChange = ({ email, twoFactorCode }: UpdateUserInput): void => 
   if (email.toLowerCase() === SEEDED_USER.email) return recordPendingEmail(null);
   assertStepUp(twoFactorCode);
   recordPendingEmail(email);
+  issueEmailChangeTokens(email);
 };
 
 const rejectForeignUser = (id: string): void => {

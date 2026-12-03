@@ -89,6 +89,12 @@ const SESSION_TOKENS = [
   AUTH_TOKENS.SessionTokenProviderDeps,
   AUTH_TOKENS.SessionTokenProvider,
 ];
+const EMAIL_TOKEN_TOKENS = [
+  AUTH_TOKENS.EmailTokenRepository,
+  AUTH_TOKENS.EmailTokenTransformer,
+  AUTH_TOKENS.EmailTokenProviderDeps,
+  AUTH_TOKENS.EmailTokenProvider,
+];
 const SOCIAL_SIGN_IN_TOKENS = [
   AUTH_TOKENS.SocialSignInRepository,
   AUTH_TOKENS.SocialSignInTransformer,
@@ -97,6 +103,7 @@ const SOCIAL_SIGN_IN_TOKENS = [
   AUTH_TOKENS.AuthSession,
 ];
 const EVERY_TOKEN = [
+  ...EMAIL_TOKEN_TOKENS,
   ...SOCIAL_SIGN_IN_TOKENS,
   ...GRAPHQL_CLIENT_TOKENS,
   ...ERROR_FACTORY_TOKENS,
@@ -180,6 +187,10 @@ describe('user module composition root', () => {
       'AuthStore',
       'AuthStoreActionsDeps',
       'AuthUiErrorMapper',
+      'EmailTokenProvider',
+      'EmailTokenProviderDeps',
+      'EmailTokenRepository',
+      'EmailTokenTransformer',
       'FieldViolationParser',
       'GraphQLProfileRepository',
       'GraphQLProfileTransformer',

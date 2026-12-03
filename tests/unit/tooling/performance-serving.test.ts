@@ -741,6 +741,36 @@ describe('performance serving config', () => {
     expect(staticImportsOf(recoveryRun)).not.toContain('@/modules/user/config/tokens');
   });
 
+  it('keeps the e-mail token pages, their copy and the auth tokens off the eager path', () => {
+    const authRoutesSource = readFile('src/modules/user/features/auth/routes/index.ts');
+    const redeem = readFile('src/modules/user/features/auth/hooks/use-email-token-redeem.ts');
+    const merged = readJson<Record<string, { translation: Record<string, unknown> }>>(
+      'src/i18n/localization.json'
+    );
+    const { files } = eagerGraphOf('src/index.tsx');
+
+    ['confirm-email', 'email-change-confirm', 'email-change-cancel'].forEach((page) => {
+      expect(authRoutesSource).toMatch(
+        new RegExp(String.raw`import\(\s*/\* webpackChunkName: "${page}" \*/\s*'\./${page}'\)`)
+      );
+      expect(staticImportsOf(authRoutesSource)).not.toContain(`./${page}`);
+    });
+    expect(
+      [...files].filter((file) =>
+        /email-token|confirm-email|email-change-(confirm|cancel)/.test(file)
+      )
+    ).toEqual([]);
+    ['en', 'uk'].forEach((locale) => {
+      expect(Object.keys(merged[locale]?.translation ?? {})).not.toContain('email_token');
+    });
+    expect(redeem).toContain(
+      '  const [tokensLoader] = useState(\n' +
+        "    () => new ChunkRetryLoader(() => import('@/modules/user/config/tokens'))\n  );"
+    );
+    expect(moduleLevelChunkLoadersOf(redeem)).toEqual([]);
+    expect(staticImportsOf(redeem)).not.toContain('@/modules/user/config/tokens');
+  });
+
   it('finds every module-level chunk-retry loader shape and ignores one built per mount', () => {
     const source = [
       "const plain = new ChunkRetryLoader(() => import('./a'));",

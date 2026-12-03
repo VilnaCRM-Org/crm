@@ -253,6 +253,9 @@ describe('route composer', () => {
       ROUTE_PATHS.passwordReset,
       ROUTE_PATHS.socialCallback,
       ROUTE_PATHS.socialLinkReturn,
+      ROUTE_PATHS.confirmEmail,
+      ROUTE_PATHS.emailChangeConfirm,
+      ROUTE_PATHS.emailChangeCancel,
     ]);
   });
 

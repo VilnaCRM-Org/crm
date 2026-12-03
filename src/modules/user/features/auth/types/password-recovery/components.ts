@@ -34,12 +34,21 @@ export interface RecoverySentStepProps {
 export interface RecoveryResultAction {
   readonly label: string;
   readonly to: string;
+  readonly onClick?: never;
 }
+
+export interface RecoveryResultButtonAction {
+  readonly label: string;
+  readonly to?: never;
+  readonly onClick: () => void;
+}
+
+export type RecoveryResultViewAction = RecoveryResultAction | RecoveryResultButtonAction;
 
 export interface RecoveryResultViewProps {
   title: string;
   body: string;
-  action: RecoveryResultAction;
+  action: RecoveryResultViewAction;
 }
 
 export interface ResetPasswordFormProps {
