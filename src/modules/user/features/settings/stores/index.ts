@@ -1,1 +1,1 @@
-export { default } from './use-avatar-override-store';
+export { default } from './use-current-user-override-store';

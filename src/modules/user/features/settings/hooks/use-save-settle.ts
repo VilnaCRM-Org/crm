@@ -32,6 +32,7 @@ const PASSWORD_SET_TOAST = 'settings.toasts.password_set';
 
 const FAILURE_TOASTS = new Map<ProfileFailureReason, string>([
   ['transient', 'settings.toasts.save_failed_transient'],
+  ['unconfirmed', 'settings.toasts.save_unconfirmed'],
   ['rejected', 'settings.toasts.save_failed'],
   ['rate_limited', 'settings.toasts.rate_limited'],
   ['reauth_required', 'settings.toasts.reauth_required'],

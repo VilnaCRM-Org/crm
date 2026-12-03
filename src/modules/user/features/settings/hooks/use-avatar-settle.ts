@@ -3,7 +3,6 @@ import { useLayoutEffect, useRef } from 'react';
 import useNotifications from '@/hooks/use-notifications';
 import type { NotificationDraftSet } from '@/lib/notifications/types/notification-draft';
 
-import useAvatarOverrideStore from '../stores/use-avatar-override-store';
 import type { AvatarChangeOutcome, AvatarFailureReason, AvatarIntent } from '../types/avatar';
 import type {
   AvatarChangeOptions,
@@ -30,18 +29,15 @@ function settleAvatar(
   if (outcome.kind === 'failed') return context.raise(failureDrafts(outcome.reason));
   const user = { ...context.latest.current, avatarUrl: outcome.avatarUrl };
   context.adoption.adopt(user);
-  context.setOverride({ userId: user.id, avatarUrl: user.avatarUrl });
   return context.raise({ items: [{ kind: 'success', messageKey: CHANGED_TOASTS[intent] }] });
 }
 
 export default function useAvatarSettle(options: AvatarChangeOptions): AvatarSettle {
   const { raise } = useNotifications();
-  const setOverride = useAvatarOverrideStore((store) => store.set);
   const latest = useRef(options.user);
   useLayoutEffect(() => {
     latest.current = options.user;
   });
 
-  return (outcome, intent): void =>
-    settleAvatar(outcome, intent, { ...options, raise, setOverride, latest });
+  return (outcome, intent): void => settleAvatar(outcome, intent, { ...options, raise, latest });
 }

@@ -1,4 +1,4 @@
-import type { AvatarOverride } from '../avatar';
+import type { CurrentUserOverrideState } from '../current-user/current-user-override';
 import type {
   CurrentUserIdentity,
   CurrentUserReadOutcome,
@@ -11,12 +11,18 @@ export interface CurrentUserState {
   readonly identity: CurrentUserIdentity | null;
 }
 
+export interface CurrentUserRead {
+  readonly state: CurrentUserState;
+  readonly revision: number;
+}
+
 export interface CurrentUserSettlement {
   readonly outcome: CurrentUserReadOutcome;
-  readonly previous: CurrentUserState;
+  readonly previous: CurrentUserRead;
+  readonly revision: number;
 }
 
 export interface CurrentUserOverlay {
-  readonly state: CurrentUserState;
-  readonly override: AvatarOverride | null;
+  readonly read: CurrentUserRead;
+  readonly published: CurrentUserOverrideState;
 }

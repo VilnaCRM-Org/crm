@@ -64,6 +64,7 @@
       "password_changed": "You have changed your password",
       "resent": "The confirmation link has been sent again",
       "save_failed_transient": "The changes could not be saved. Check your connection and try again.",
+      "save_unconfirmed": "The server did not answer, so we cannot tell whether the changes were saved. Check them before you try again.",
       "save_failed": "The changes could not be saved. Please try again later.",
       "reauth_required": "For your security, this change needs a sign-in within the last 5 minutes. Sign in again, then save the change.",
       "rate_limited": "Too many attempts. Please try again later.",

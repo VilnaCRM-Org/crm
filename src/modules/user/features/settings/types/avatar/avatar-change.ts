@@ -44,16 +44,3 @@ export interface AvatarHttpFailure {
   readonly name: string;
   readonly status: number;
 }
-
-export interface AvatarOverrideStore extends AvatarOverrideState {
-  readonly set: (override: AvatarOverride) => void;
-}
-
-export interface AvatarOverride {
-  readonly userId: string;
-  readonly avatarUrl: string | null;
-}
-
-export interface AvatarOverrideState {
-  readonly override: AvatarOverride | null;
-}

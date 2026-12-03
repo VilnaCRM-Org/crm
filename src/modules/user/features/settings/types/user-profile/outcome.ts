@@ -27,6 +27,7 @@ export type ProfileFailureReason =
   | 'reauth_required'
   | 'password_already_set'
   | 'transient'
+  | 'unconfirmed'
   | 'rejected';
 
 export interface ProfileUserOutcome {

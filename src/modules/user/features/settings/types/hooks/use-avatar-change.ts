@@ -3,12 +3,7 @@ import type { RefObject } from 'react';
 import type { NotificationDraftSet } from '@/lib/notifications/types/notification-draft';
 import type { UserEntity } from '@/modules/user/types/user/user-entity';
 
-import type {
-  AvatarChangeOutcome,
-  AvatarChangeRequest,
-  AvatarIntent,
-  AvatarOverride,
-} from '../avatar';
+import type { AvatarChangeOutcome, AvatarChangeRequest, AvatarIntent } from '../avatar';
 
 import type { UserEntityAdoption } from './use-profile-load';
 
@@ -35,6 +30,5 @@ export interface AvatarSubmit {
 
 export interface AvatarSettleContext extends AvatarChangeOptions {
   readonly raise: (drafts: NotificationDraftSet) => void;
-  readonly setOverride: (override: AvatarOverride) => void;
   readonly latest: RefObject<UserEntity>;
 }

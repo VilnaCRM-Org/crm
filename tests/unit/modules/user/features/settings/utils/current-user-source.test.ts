@@ -51,6 +51,15 @@ describe('currentUserSource', () => {
     expect(capture).not.toHaveBeenCalled();
   });
 
+  it('builds the chip identity from a saved name and photo without a request', () => {
+    const userId = buildUserIri();
+    const avatarUrl = buildAvatarUrl();
+
+    expect(
+      currentUserSource.identify({ userId, fullName: 'Петренко Олена Іванівна', avatarUrl })
+    ).toEqual({ displayName: 'Олена Петренко', monogram: 'ОП', id: userId, avatarUrl });
+  });
+
   it('sends the session token and a fresh request id', async () => {
     const token = buildToken();
     const fetchSpy = answer(userBody('Anna Koval'));

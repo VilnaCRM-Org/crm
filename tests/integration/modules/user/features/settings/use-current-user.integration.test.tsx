@@ -5,7 +5,7 @@ import { MemoryRouter, Outlet, Route, Routes, useNavigate } from 'react-router';
 
 import '../../../../setup';
 import useCurrentUser from '@/modules/user/features/settings/hooks/use-current-user';
-import useAvatarOverrideStore from '@/modules/user/features/settings/stores';
+import useCurrentUserOverrideStore from '@/modules/user/features/settings/stores';
 import type { UserNode } from '@/modules/user/features/settings/types/user-profile';
 import currentUserSource from '@/modules/user/features/settings/utils/current-user-source';
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
@@ -188,18 +188,40 @@ describe('useCurrentUser over the container-free read (integration)', () => {
     expect(hook.current.identity).toEqual(annaKoval(node));
   });
 
-  it('shows the photo a change adopted for the signed-in user, and no other', async () => {
+  it('shows the name and photo a change adopted for the signed-in user, and no other', async () => {
     const node = buildUserNode({ initials: 'Anna Koval' });
     answerNode(node);
     const hook = mountCurrentUser();
     await waitFor(() => expect(hook.current.status).toBe('ready'));
     const avatarUrl = buildAvatarUrl();
+    const publish = useCurrentUserOverrideStore.getState().publish;
 
-    act(() => useAvatarOverrideStore.getState().set({ userId: buildUserIri(), avatarUrl }));
-    expect(hook.current.identity?.avatarUrl).toBeNull();
+    act(() => publish({ userId: buildUserIri(), fullName: 'Olena Petrenko', avatarUrl }));
+    expect(hook.current.identity).toEqual(annaKoval(node));
 
-    act(() => useAvatarOverrideStore.getState().set({ userId: node.id, avatarUrl }));
-    expect(hook.current.identity).toEqual({ ...annaKoval(node), avatarUrl });
+    act(() => publish({ userId: node.id, fullName: 'Olena Petrenko', avatarUrl }));
+    expect(hook.current.identity).toEqual({
+      displayName: 'Olena Petrenko',
+      monogram: 'OP',
+      id: node.id,
+      avatarUrl,
+    });
+  });
+
+  it('lets the next read after a saved change replace it', async () => {
+    const node = buildUserNode({ initials: 'Anna Koval' });
+    answerNode(node);
+    const hook = mountCurrentUser();
+    await waitFor(() => expect(hook.current.status).toBe('ready'));
+    act(() =>
+      useCurrentUserOverrideStore
+        .getState()
+        .publish({ userId: node.id, fullName: 'Olena Petrenko', avatarUrl: buildAvatarUrl() })
+    );
+
+    act(() => hook.current.go('/settings'));
+
+    await waitFor(() => expect(hook.current.identity).toEqual(annaKoval(node)));
   });
 
   it('clears the previous identity when a later read ends the session', async () => {

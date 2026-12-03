@@ -3,7 +3,7 @@ import type { JSX, ReactNode } from 'react';
 import { MemoryRouter, Outlet, Route, Routes, useNavigate } from 'react-router';
 
 import useCurrentUser from '@/modules/user/features/settings/hooks/use-current-user';
-import useAvatarOverrideStore from '@/modules/user/features/settings/stores';
+import useCurrentUserOverrideStore from '@/modules/user/features/settings/stores';
 import currentUserSource from '@/modules/user/features/settings/utils/current-user-source';
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
 import type {
@@ -215,44 +215,110 @@ describe('useCurrentUser', () => {
     expect(after.current).toEqual({ status: 'pending', identity: null });
   });
 
-  it('overlays an avatar change made for the same user without another read', async () => {
+  const publish = (userId: string, avatarUrl: string | null = buildAvatarUrl()): string => {
+    const fullName = buildFullName();
+    act(() => useCurrentUserOverrideStore.getState().publish({ userId, fullName, avatarUrl }));
+    return fullName;
+  };
+
+  const shown = (id: string, fullName: string, avatarUrl: string | null): CurrentUserIdentity => ({
+    ...mapper.fromFullName(fullName),
+    id,
+    avatarUrl,
+  });
+
+  it('shows a saved name and photo for the same user at once, without another read', async () => {
     settle(named(olena));
     const avatarUrl = buildAvatarUrl();
     const { result } = renderHook(() => useCurrentUser(), { wrapper });
     await waitFor(() => expect(result.current.status).toBe('ready'));
 
-    act(() => useAvatarOverrideStore.getState().set({ userId: olena.id, avatarUrl }));
+    const fullName = publish(olena.id, avatarUrl);
 
-    expect(result.current).toEqual({ status: 'ready', identity: { ...olena, avatarUrl } });
+    expect(result.current).toEqual({
+      status: 'ready',
+      identity: shown(olena.id, fullName, avatarUrl),
+    });
     expect(mockRead).toHaveBeenCalledTimes(1);
   });
 
-  it('overlays a removed avatar as null', async () => {
+  it('shows a removed photo as null', async () => {
     settle(named(anna));
     const { result } = renderHook(() => useCurrentUser(), { wrapper });
     await waitFor(() => expect(result.current.status).toBe('ready'));
 
-    act(() => useAvatarOverrideStore.getState().set({ userId: anna.id, avatarUrl: null }));
+    const fullName = publish(anna.id, null);
 
-    expect(result.current.identity).toEqual({ ...anna, avatarUrl: null });
+    expect(result.current.identity).toEqual(shown(anna.id, fullName, null));
   });
 
-  it('ignores an avatar change made for another user', async () => {
+  it('ignores a change saved for another user', async () => {
     settle(named(anna));
     const { result } = renderHook(() => useCurrentUser(), { wrapper });
     await waitFor(() => expect(result.current.status).toBe('ready'));
 
-    act(() => useAvatarOverrideStore.getState().set({ userId: buildUserIri(), avatarUrl: null }));
+    publish(buildUserIri());
 
     expect(result.current).toEqual({ status: 'ready', identity: anna });
   });
 
-  it('keeps no identity while pending even with an override', () => {
+  it('keeps no identity while pending even with a saved change', () => {
     mockRead.mockReturnValue(new Promise(() => undefined));
-    useAvatarOverrideStore.getState().set({ userId: olena.id, avatarUrl: buildAvatarUrl() });
+    useCurrentUserOverrideStore
+      .getState()
+      .publish({ userId: olena.id, fullName: buildFullName(), avatarUrl: buildAvatarUrl() });
 
     const { result } = renderHook(() => useCurrentUser(), { wrapper });
 
     expect(result.current).toEqual({ status: 'pending', identity: null });
+  });
+
+  it('lets a read that starts after the saved change replace it', async () => {
+    settle(named(olena));
+    const { result } = renderNavigable();
+    await waitFor(() => expect(result.current.state).toEqual(NAMED));
+    publish(olena.id);
+    const fresher = { ...anna, id: olena.id };
+    settle(named(fresher));
+
+    act(() => result.current.go('/boards'));
+
+    await waitFor(() =>
+      expect(result.current.state).toEqual({ status: 'ready', identity: fresher })
+    );
+  });
+
+  it('keeps a saved change over a read that was already in flight when it was saved', async () => {
+    let answer: (outcome: CurrentUserReadOutcome) => void = () => undefined;
+    mockRead.mockImplementation(
+      () =>
+        new Promise<CurrentUserReadOutcome>((done) => {
+          answer = done;
+        })
+    );
+    const { result } = renderHook(() => useCurrentUser(), { wrapper });
+    const avatarUrl = buildAvatarUrl();
+
+    const fullName = publish(olena.id, avatarUrl);
+    await act(async () => answer(named(olena)));
+
+    expect(result.current).toEqual({
+      status: 'ready',
+      identity: shown(olena.id, fullName, avatarUrl),
+    });
+  });
+
+  it('keeps a saved change after a later re-read fails', async () => {
+    settle(named(olena));
+    const { result } = renderNavigable();
+    await waitFor(() => expect(result.current.state).toEqual(NAMED));
+    const fullName = publish(olena.id, null);
+    settle({ kind: 'failed', reason: 'unavailable' });
+
+    act(() => result.current.go('/boards'));
+    await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(2));
+    await act(async () => undefined);
+
+    expect(result.current.state.identity).toEqual(shown(olena.id, fullName, null));
   });
 });

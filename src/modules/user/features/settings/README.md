@@ -49,6 +49,13 @@ decisions are recorded in `## User Settings decisions` of the [user module READM
   `Access Denied.` included, keeps the last good name or shows the name-less chip, and is
   captured through `observabilityCore` (`source: 'settings:current-user'`) unless the caller
   aborted the read. The settings page itself still reads through `ProfileProvider`.
+- The chip follows the settings page without a reload. Every profile the page adopts
+  (`useUserAdoption.adopt`, after a rename, an e-mail change or a photo change) is published to
+  `stores/use-current-user-override-store.ts` as `{ userId, fullName, avatarUrl }`, and every
+  publish raises the store's `revision`. `useCurrentUser` notes the revision when its read starts
+  and lays the published name and photo over the read's identity only while the publish is newer
+  than that read and names the same user, so a rename shows in the chip at once, and a read that
+  starts after the publish (the next navigation) replaces it instead of keeping a stale photo URL.
 - `components/social-networks/` — `SocialNetworksCard` and `SocialTile`, which draws a linked tile
   with `LinkedTile` unless Storybook hands it one of the two trial renderers (`BadgeLinkedTile` in
   `social-tile-badge.tsx` and `LabelledLinkedTile` in `social-tile-labelled.tsx`, over
@@ -76,7 +83,7 @@ decisions are recorded in `## User Settings decisions` of the [user module READM
   fallback), `components/profile-header/avatar-control.tsx` (`AvatarControl` with its
   `AvatarMenuButton`, `AvatarMenu`, `AvatarFileInput` and `AvatarBusyStatus`), the hooks
   `useAvatarChange` over `useAvatarSubmit` and `useAvatarSettle`, `utils/avatar-file-validator.ts`
-  (`AvatarFileValidator`), `stores/use-avatar-override-store.ts`, `AvatarTransformer`, and
+  (`AvatarFileValidator`), `AvatarTransformer`, and
   `RestAvatarRepository` with `GraphQLProfileRepository.removeAvatar`; see
   [Profile photo](#profile-photo).
 - `transformers/` — `GraphQLProfileTransformer`, `GraphQLTwoFactorSettingsTransformer`,
@@ -242,7 +249,17 @@ before it becomes `failed: rejected`.
 | any              | `failed: reauth_required`      | `REAUTHENTICATION_REQUIRED`                |
 | `update`         | `failed: password_already_set` | `PASSWORD_ALREADY_SET` (409)               |
 | any              | `failed: transient`            | network, 5xx, time-out or abort            |
+| `update`         | `ok` or `failed: unconfirmed`  | no answer, then the re-read decides        |
 | any              | `failed: rejected`             | any other answer, even "Access Denied."    |
+
+An `update` that gets no answer at all (a dropped connection or the request deadline) may still
+have been applied, so `ProfileProvider` reads the profile again. When it finds the change in
+that read (the new name, the new address as `pendingEmail`, or
+`hasPassword: true` after a first password), the outcome is `ok` with the read profile; otherwise,
+and always for a password change, which a read cannot show, it is `failed: unconfirmed`. That
+outcome notifies `settings.toasts.save_unconfirmed` without a "Спробувати ще раз" action, so the
+user checks the value before sending it again rather than repeating a change that may have landed.
+A 5xx keeps `transient` and its retry.
 
 `session_ended` is the one outcome the page answers with nothing, because the link has already
 cleared the token and `ProtectedRoute` redirects. "Access Denied." clears no token, so a page that
@@ -338,8 +355,9 @@ second change is ignored until it settles.
 - Outcomes — `AvatarProvider.change` answers `changed` with the new URL (`null` after a removal)
   or `failed` with a reason, and never throws.
 - Adoption without a reload — `useAvatarSettle` adopts the URL into the loaded profile
-  (`adoption.adopt`) for the header and writes `useAvatarOverrideStore`, keyed by user id, which
-  `useCurrentUser` lays over the chip's identity; an override for another user is ignored.
+  (`adoption.adopt`), which updates the header and publishes the change to the chip through
+  `useCurrentUserOverrideStore` (see the app-shell chip above); an override for another user is
+  ignored.
 
 | Upload answer | Removal failure        | Reason          | Message key                          |
 | ------------- | ---------------------- | --------------- | ------------------------------------ |

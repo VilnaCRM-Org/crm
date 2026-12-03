@@ -139,6 +139,7 @@ describe('useSaveSettle', () => {
   it.each([
     ['rejected', 'settings.toasts.save_failed'],
     ['rate_limited', 'settings.toasts.rate_limited'],
+    ['unconfirmed', 'settings.toasts.save_unconfirmed'],
   ] as const)('raises a %s failure with no retry action', (reason, messageKey) => {
     const { options, adopt, dispatch } = partsOf();
     const { result } = renderHook(() => useSaveSettle(options), { wrapper });

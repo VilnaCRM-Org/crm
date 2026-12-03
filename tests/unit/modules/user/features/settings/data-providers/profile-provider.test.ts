@@ -5,12 +5,16 @@ import { ApolloError } from '@apollo/client';
 import ProfileProvider from '@/modules/user/features/settings/data-providers/profile-provider';
 import type GraphQLProfileRepository from '@/modules/user/features/settings/repositories';
 import GraphQLProfileTransformer from '@/modules/user/features/settings/transformers';
+import type { ProfileChange } from '@/modules/user/features/settings/types/user-profile';
 import UserServiceErrorTransformer from '@/modules/user/transformers';
 import FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
 import UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
 import type { ObservabilityService } from '@/services/types/observability/observability';
 import {
+  buildEmail,
   buildFirstPasswordChange,
+  buildFullName,
+  buildPassword,
   buildProfileChange,
   buildUserIri,
   buildUserEntityFromNode,
@@ -142,7 +146,7 @@ describe('ProfileProvider', () => {
     const invalid = jest.spyOn(transformer, 'invalid');
     const failed = jest.spyOn(transformer, 'failed');
     repository.update.mockRejectedValue(
-      new ApolloError({ networkError: new TypeError('Failed to fetch') })
+      new ApolloError({ networkError: Object.assign(new Error('boom'), { statusCode: 503 }) })
     );
 
     await expect(provider.update(buildProfileChange(), signal)).resolves.toEqual({
@@ -151,6 +155,113 @@ describe('ProfileProvider', () => {
     });
     expect(invalid).toHaveBeenCalledTimes(1);
     expect(failed).toHaveBeenCalledTimes(1);
+  });
+
+  describe('when an update gets no answer', () => {
+    const timedOut = (): ApolloError =>
+      new ApolloError({
+        networkError: Object.assign(new Error('Request timed out'), { status: 0 }),
+      });
+
+    it('re-reads the user and reports the change saved when the read shows it', async () => {
+      const { provider, repository } = build();
+      const fullName = buildFullName();
+      const change = buildProfileChange({ fullName });
+      const node = buildUserNode({ id: change.id, initials: fullName });
+      repository.update.mockRejectedValue(timedOut());
+      repository.read.mockResolvedValue({ meUser: node });
+
+      await expect(provider.update(change, signal)).resolves.toEqual({
+        kind: 'ok',
+        user: buildUserEntityFromNode(node),
+      });
+      expect(repository.read).toHaveBeenCalledWith(signal);
+    });
+
+    it('reports the change unconfirmed when the read does not show it', async () => {
+      const { provider, repository } = build();
+      const change = buildProfileChange();
+      repository.update.mockRejectedValue(
+        new ApolloError({ networkError: new TypeError('Failed to fetch') })
+      );
+      repository.read.mockResolvedValue({ meUser: buildUserNode({ id: change.id }) });
+
+      await expect(provider.update(change, signal)).resolves.toEqual({
+        kind: 'failed',
+        reason: 'unconfirmed',
+      });
+    });
+
+    const afterReread = async (
+      change: ProfileChange,
+      overrides: Parameters<typeof buildUserNode>[0]
+    ): Promise<string> => {
+      const { provider, repository } = build();
+      repository.update.mockRejectedValue(timedOut());
+      repository.setPassword.mockRejectedValue(timedOut());
+      repository.read.mockResolvedValue({ meUser: buildUserNode({ id: change.id, ...overrides }) });
+      return (await provider.update(change, signal)).kind;
+    };
+
+    const NAME = buildFullName();
+    const EMAIL = buildEmail();
+
+    it.each([
+      ['a rename the read shows', buildProfileChange({ fullName: NAME }), { initials: NAME }, 'ok'],
+      [
+        'a rename the read lacks',
+        buildProfileChange({ fullName: NAME }),
+        { initials: `${NAME}x` },
+        'failed',
+      ],
+      [
+        'an e-mail change now pending',
+        buildProfileChange({ fullName: undefined, email: EMAIL }),
+        { pendingEmail: EMAIL },
+        'ok',
+      ],
+      [
+        'an e-mail change only stored, not pending',
+        buildProfileChange({ fullName: undefined, email: EMAIL }),
+        { email: EMAIL, pendingEmail: null },
+        'failed',
+      ],
+      [
+        'a rename and e-mail with only the name shown',
+        buildProfileChange({ fullName: NAME, email: EMAIL }),
+        { initials: NAME, pendingEmail: null },
+        'failed',
+      ],
+      [
+        'a rename and e-mail with only the e-mail shown',
+        buildProfileChange({ fullName: NAME, email: EMAIL }),
+        { pendingEmail: EMAIL },
+        'failed',
+      ],
+      ['a change with nothing to compare', buildProfileChange({ fullName: undefined }), {}, 'ok'],
+      [
+        'a password change, which a read cannot show',
+        buildProfileChange({ fullName: NAME, newPassword: buildPassword() }),
+        { initials: NAME },
+        'failed',
+      ],
+      ['a first password now held', buildFirstPasswordChange(), { hasPassword: true }, 'ok'],
+      ['a first password not held', buildFirstPasswordChange(), { hasPassword: false }, 'failed'],
+      ['a first password unknown', buildFirstPasswordChange(), { hasPassword: null }, 'failed'],
+    ] as const)('settles %s by the re-read', async (_case, change, overrides, kind) => {
+      await expect(afterReread(change, overrides)).resolves.toBe(kind);
+    });
+
+    it('reports the change unconfirmed when the read fails too', async () => {
+      const { provider, repository } = build();
+      repository.update.mockRejectedValue(timedOut());
+      repository.read.mockRejectedValue(timedOut());
+
+      await expect(provider.update(buildProfileChange(), signal)).resolves.toEqual({
+        kind: 'failed',
+        reason: 'unconfirmed',
+      });
+    });
   });
 
   it('returns the invalid outcome without asking failed when invalid is not null', async () => {

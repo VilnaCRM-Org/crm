@@ -1,6 +1,7 @@
 import { inject, injectable } from 'tsyringe';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
+import type { UserEntity } from '@/modules/user/types/user/user-entity';
 import type { UserServiceFailure } from '@/modules/user/types/user-service/user-service-failure';
 import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
 import type UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
@@ -11,6 +12,7 @@ import type {
   ProfileChange,
   ProfileReadOutcome,
   ProfileResendOutcome,
+  ProfileUpdateChange,
   ProfileUpdateOutcome,
 } from '../types/user-profile';
 
@@ -38,6 +40,7 @@ export default class ProfileProvider {
       return await this.send(change, signal);
     } catch (caught) {
       const failure = this.failure(caught, signal, 'update');
+      if (failure.reason === 'network') return this.reconcile(change, signal);
       return this.transformer.invalid(failure) ?? this.transformer.failed(failure);
     }
   }
@@ -57,6 +60,29 @@ export default class ProfileProvider {
         ? await this.repository.setPassword(request.input, signal)
         : await this.repository.update(request.input, signal);
     return this.transformer.toSavedOutcome(data);
+  }
+
+  private async reconcile(
+    change: ProfileChange,
+    signal: AbortSignal
+  ): Promise<ProfileUpdateOutcome> {
+    const read = await this.read(signal);
+    if (read.kind === 'ok' && this.applied(change, read.user)) return read;
+    return { kind: 'failed', reason: 'unconfirmed' };
+  }
+
+  private applied(change: ProfileChange, user: UserEntity): boolean {
+    if (change.kind === 'set_password') return user.hasPassword === true;
+    if (change.newPassword !== undefined) return false;
+    return this.nameApplied(change, user) && this.emailApplied(change, user);
+  }
+
+  private nameApplied({ fullName }: ProfileUpdateChange, user: UserEntity): boolean {
+    return fullName === undefined || fullName === user.fullName;
+  }
+
+  private emailApplied({ email }: ProfileUpdateChange, user: UserEntity): boolean {
+    return email === undefined || email === user.pendingEmail;
   }
 
   private failure(caught: unknown, signal: AbortSignal, stage: string): UserServiceFailure {

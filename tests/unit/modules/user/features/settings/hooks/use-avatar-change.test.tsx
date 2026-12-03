@@ -5,7 +5,6 @@ import { I18nextProvider } from 'react-i18next';
 import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import useAvatarChange from '@/modules/user/features/settings/hooks/use-avatar-change';
-import useAvatarOverrideStore from '@/modules/user/features/settings/stores';
 import type { AvatarChangeOutcome } from '@/modules/user/features/settings/types/avatar';
 import type { UserEntity } from '@/modules/user/types/user/user-entity';
 import {
@@ -110,7 +109,6 @@ describe('useAvatarChange', () => {
 
     expect(result.current.busy).toBeNull();
     expect(adopt).toHaveBeenCalledWith({ ...user, avatarUrl });
-    expect(useAvatarOverrideStore.getState().override).toEqual({ userId: user.id, avatarUrl });
     expect(raised()).toEqual([{ kind: 'success', messageKey: 'settings.avatar.uploaded' }]);
     expect(saveRef.current).toBe(button);
   });
@@ -129,10 +127,6 @@ describe('useAvatarChange', () => {
     await act(async () => pending.resolve({ kind: 'changed', avatarUrl: null }));
 
     expect(adopt).toHaveBeenCalledWith({ ...user, avatarUrl: null });
-    expect(useAvatarOverrideStore.getState().override).toEqual({
-      userId: user.id,
-      avatarUrl: null,
-    });
     expect(raised()).toEqual([{ kind: 'success', messageKey: 'settings.avatar.removed' }]);
   });
 
@@ -179,7 +173,6 @@ describe('useAvatarChange', () => {
     await act(async () => result.current.upload(buildAvatarFile()));
 
     expect(adopt).not.toHaveBeenCalled();
-    expect(useAvatarOverrideStore.getState().override).toBeNull();
     expect(raised()).toEqual([{ kind: 'error', messageKey: `settings.avatar.failures.${reason}` }]);
   });
 

@@ -3,9 +3,11 @@ import type { ProtectedSession } from '@/routes/types/protected-outlet-context';
 import correlationIdProvider from '@/services/observability/correlation-id-provider';
 import observabilityCore from '@/services/observability/observability-core';
 
+import type { CurrentUserOverride } from '../types/current-user/current-user-override';
 import type {
   CurrentUserAttempt,
   CurrentUserFailedOutcome,
+  CurrentUserIdentity,
   CurrentUserParse,
   CurrentUserReadOutcome,
 } from '../types/current-user/current-user-read';
@@ -38,14 +40,15 @@ class CurrentUserSource {
     }
   }
 
+  public identify({ userId, fullName, avatarUrl }: CurrentUserOverride): CurrentUserIdentity {
+    return { ...this.displayNames.fromFullName(fullName), id: userId, avatarUrl };
+  }
+
   private settle(parsed: CurrentUserParse, attempt: CurrentUserAttempt): CurrentUserReadOutcome {
     if (parsed.kind === 'ok') {
-      const { id, avatarUrl } = parsed;
+      const { id, fullName, avatarUrl } = parsed;
 
-      return {
-        kind: 'ok',
-        identity: { ...this.displayNames.fromFullName(parsed.fullName), id, avatarUrl },
-      };
+      return { kind: 'ok', identity: this.identify({ userId: id, fullName, avatarUrl }) };
     }
     if (attempt.signal.aborted) return UNAVAILABLE;
     this.capture(parsed.error, attempt.requestId);

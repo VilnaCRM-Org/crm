@@ -42,6 +42,7 @@ const PASSWORD_CHANGED = 'Ви успішно змінили пароль';
 const GENERIC = 'Не вдалося зберегти зміни. Спробуйте пізніше.';
 const TRANSIENT = 'Не вдалося зберегти зміни. Перевірте з’єднання та спробуйте ще раз.';
 const RETRY = 'Спробувати ще раз';
+const UNCONFIRMED = /^Сервер не відповів, тому ми не знаємо, чи зміни збережено\./;
 
 const NEW_EMAIL = buildEmail();
 const NEW_NAME = buildFullName();
@@ -144,7 +145,8 @@ const submitPasswordWith = async (
   return submitWith(answer, SAVE_PASSWORD);
 };
 
-const NOTICE_TEXT = /Зміни збережено|Ми надіслали|Ви успішно|Не вдалося зберегти|Забагато/;
+const NOTICE_TEXT =
+  /Зміни збережено|Ми надіслали|Ви успішно|Не вдалося зберегти|Забагато|Сервер не відповів/;
 
 const noticeTexts = (): string[] =>
   screen
@@ -475,17 +477,14 @@ describe('settings page save outcomes (page)', () => {
     expect(screen.queryByRole('button', { name: RETRY })).not.toBeInTheDocument();
   });
 
-  it.each([
-    ['a 503', (): Response => new HttpResponse(null, { status: 503 })],
-    ['no answer', (): Response => HttpResponse.error()],
-  ])('offers a retry for %s that submits once more and ends on the input', async (_n, fail) => {
+  it('offers a retry for a 503 that submits once more and ends on the input', async () => {
     await mount();
     await editName();
     let sent = 0;
     const answered = answerProfileOperation('UpdateUser', {
       respond: () => {
         sent += 1;
-        return sent === 1 ? fail() : saved({ initials: NEW_NAME });
+        return sent === 1 ? new HttpResponse(null, { status: 503 }) : saved({ initials: NEW_NAME });
       },
     });
     await userEvent.click(saveButton());
@@ -497,6 +496,30 @@ describe('settings page save outcomes (page)', () => {
     await waitFor(() => expect(noticeTexts()).toEqual([expect.stringContaining(SAVED)]));
     expect(screen.queryByText(TRANSIENT)).not.toBeInTheDocument();
     await waitFor(() => expect(field(NAME)).toHaveFocus());
+  });
+
+  it('calls an unanswered save unconfirmed, with no retry, when the re-read lacks it', async () => {
+    await mount();
+    await editName();
+
+    const answered = await submitWith(() => HttpResponse.error());
+
+    await waitFor(() => expect(noticeTexts()).toEqual([expect.stringMatching(UNCONFIRMED)]));
+    expect(answered).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: RETRY })).not.toBeInTheDocument();
+    expect(field(NAME)).toHaveValue(NEW_NAME);
+  });
+
+  it('reports a save with no answer saved when the re-read shows it', async () => {
+    await mount();
+    await editName();
+    answerProfileOperation('CurrentUser', {
+      respond: () => HttpResponse.json({ data: { meUser: { ...loaded, initials: NEW_NAME } } }),
+    });
+
+    await submitWith(() => HttpResponse.error());
+
+    await waitFor(() => expect(noticeTexts()).toEqual([expect.stringContaining(SAVED)]));
   });
 
   const failNameThenSaveEmail = async (): Promise<ReturnType<typeof answerProfileOperation>> => {
