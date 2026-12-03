@@ -86,16 +86,19 @@ Fail-fast happens at the earliest point that can act on it, not only in the brow
 
 | Key                     | Environment variable                 | Falls back to           |
 | ----------------------- | ------------------------------------ | ----------------------- |
-| `apiBaseUrl`            | `APP_CONFIG_API_BASE_URL`            | none (no client reader) |
+| `apiBaseUrl`            | `APP_CONFIG_API_BASE_URL`            | `REACT_APP_MOCKOON_URL` |
 | `graphqlUrl`            | `APP_CONFIG_GRAPHQL_URL`             | `REACT_APP_GRAPHQL_URL` |
 | `notificationEventsUrl` | `APP_CONFIG_NOTIFICATION_EVENTS_URL` | none (no stream)        |
 | `flags.<name>`          | `APP_CONFIG_FLAG_<UPPER_SNAKE_NAME>` | the declared default    |
 
 `graphqlUrl` is injected into `GraphQLUrl` (the Apollo endpoint), and flags are read through
-`featureFlagService`. `apiBaseUrl` has no client reader today: its reader, `url-builder`, went with
-the last REST caller (#331 retired the REST login client and specs/social-sign-in moved social
-sign-in to GraphQL). The setting is still validated, and the container entrypoint still adds its
-origin to the CSP `connect-src`; whether to keep it is a separate decision.
+`featureFlagService`. `apiBaseUrl` is read by `UserServiceApiUrl` (`src/utils/user-service-api-url.ts`),
+the base of user-service's REST paths; the one REST caller today is the social link start,
+`POST /api/social-identities/{provider}/link`, because user-service has no GraphQL link start. A
+trailing slash is dropped and `/api/…` is appended, so the value is the user-service origin, with a
+path prefix only when the API is served under one. Without it the build-time
+`REACT_APP_MOCKOON_URL` applies, and a production build with neither refuses to resolve. The
+container entrypoint adds its origin to the CSP `connect-src`.
 
 `notificationEventsUrl` is read by the notifications shell slot (`useBroadcastEvents`) and is off
 by default: while it is absent no stream is opened. While it names notification-service, each

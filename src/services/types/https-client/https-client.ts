@@ -15,13 +15,15 @@ export type RequestMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
 // (never cast) at the boundary; `signal`/`headers` are optional transport concerns.
 // `timeoutMs` overrides the configured request deadline, and `retry` overrides the default
 // retry decision (idempotent methods only) — opt a semantically idempotent POST in, or an
-// idempotent method out (issue #147).
+// idempotent method out (issue #147). `credentials` opts one request in to sending and storing
+// cross-origin cookies; it is omitted, and the fetch default applies, everywhere else.
 export interface RequestConfig<R> {
   schema: ZodType<R>;
   signal?: AbortSignal | undefined;
   headers?: RequestHeaders;
   timeoutMs?: number;
   retry?: boolean;
+  credentials?: RequestCredentials;
 }
 
 export interface HttpsClient {

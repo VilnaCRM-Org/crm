@@ -60,8 +60,11 @@ export default class FetchHttpsClient implements HttpsClient {
     timeoutMs: number
   ): Promise<R | undefined> {
     const deadline = this.deps.deadlines.create(config.signal, timeoutMs);
-    const requestInit = this.deps.requestConfigBuilder.create(method, body, config.headers);
-    requestInit.signal = deadline.signal;
+    const requestInit: RequestInit = {
+      ...this.deps.requestConfigBuilder.create(method, body, config.headers),
+      ...(config.credentials === undefined ? {} : { credentials: config.credentials }),
+      signal: deadline.signal,
+    };
     try {
       const response = await fetch(url, requestInit);
       return await this.deps.responseProcessor.process<R>(response, config.schema);

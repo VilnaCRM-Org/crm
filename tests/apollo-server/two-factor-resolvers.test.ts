@@ -9,7 +9,13 @@ import { formatError } from '../../docker/apollo-server/lib/format-error';
 import { resolvers } from '../../docker/apollo-server/lib/resolvers';
 import { twoFactorResolvers } from '../../docker/apollo-server/lib/two-factor-resolvers';
 
-import { assertSingleResponse, type SingleBody } from './mock-schema-fixtures';
+import {
+  assertSingleResponse,
+  PASSWORD_RESET_SDL,
+  SOCIAL_IDENTITIES_SDL,
+  TWO_FACTOR_SDL,
+  type SingleBody,
+} from './mock-schema-fixtures';
 import {
   COMPLETE,
   CONFIRM,
@@ -18,7 +24,6 @@ import {
   REGENERATE,
   SETUP,
   SIGN_IN,
-  TWO_FACTOR_PENDING_SDL,
   TWO_FACTOR_TYPE_DEFS,
 } from './two-factor-fixtures';
 
@@ -73,23 +78,12 @@ const expectCodeViolation = async (
   expect(consoleError).toHaveBeenCalledWith('GraphQL Error:', expect.anything());
 };
 
-describe('2FA pending contract', () => {
-  it('opens with the pending-against header the checker requires', () => {
-    expect(TWO_FACTOR_PENDING_SDL.split('\n')[0]).toBe('# pending-against: v2.8.0');
-  });
-
-  it('names the source commit and the deleting follow-up in its header comment', () => {
-    const header = TWO_FACTOR_PENDING_SDL.split('\n').slice(0, 8).join('\n');
-
-    expect(header).toContain('a95c1e854bf21770b7fc630611a8257b0f9c600b');
-    expect(header).toContain('Follow-up 5.1');
-  });
-
+describe('2FA contract of user-service v2.9.0', () => {
   it('extends Mutation once with the six operations in the upstream order', () => {
-    const extensions = TWO_FACTOR_PENDING_SDL.match(/extend type Mutation \{[^}]*\}/gu) ?? [];
+    const extensions = TWO_FACTOR_SDL.match(/extend type Mutation \{[^}]*\}/gu) ?? [];
     const fields = (extensions[0] ?? '').match(/^ {2}(\w+)\(/gmu) ?? [];
 
-    expect(TWO_FACTOR_PENDING_SDL.match(/extend type /gu)).toHaveLength(1);
+    expect(TWO_FACTOR_SDL.match(/extend type /gu)).toHaveLength(1);
     expect(extensions).toHaveLength(1);
     expect(fields.map((field) => field.trim().slice(0, -1))).toEqual([
       'signInUser',
@@ -101,17 +95,20 @@ describe('2FA pending contract', () => {
     ]);
   });
 
-  it('declares scalar Iterable once across all pending files', () => {
-    const declarations = PENDING_SDL_FILES.flatMap(
-      (file) => file.match(/^scalar Iterable$/gmu) ?? []
-    );
+  it('declares scalar Iterable once across the upstream excerpts and the pending files', () => {
+    const declarations = [
+      PASSWORD_RESET_SDL,
+      TWO_FACTOR_SDL,
+      SOCIAL_IDENTITIES_SDL,
+      ...PENDING_SDL_FILES,
+    ].flatMap((file) => file.match(/^scalar Iterable$/gmu) ?? []);
 
     expect(declarations).toHaveLength(1);
   });
 
-  it('gives every payload data type the twelve upstream fields in order', () => {
+  it('gives every payload data type the fifteen upstream fields in order', () => {
     const bodies = [
-      ...TWO_FACTOR_PENDING_SDL.matchAll(/type \w+PayloadData implements Node \{([^}]*)\}/gu),
+      ...TWO_FACTOR_SDL.matchAll(/type \w+PayloadData implements Node \{([^}]*)\}/gu),
     ].map(([, body = '']) =>
       body
         .trim()
@@ -129,6 +126,9 @@ describe('2FA pending contract', () => {
         'accessToken: String',
         'refreshToken: String',
         'pendingSessionId: String',
+        'challengeId: String',
+        'publicKey: Iterable',
+        'credentialId: String',
         'otpauthUri: String',
         'secret: String',
         'recoveryCodes: Iterable!',

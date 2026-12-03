@@ -3,7 +3,7 @@ status: complete
 workflowType: research
 project_name: crm
 date: 2026-10-06
-revised: 2026-11-05
+revised: 2026-12-01
 feature: user-settings
 issue: https://github.com/VilnaCRM-Org/crm/issues/330
 inputDocuments:
@@ -44,6 +44,17 @@ inputDocuments:
 > - **Unconfirmed e-mail row (Figma, 2026-11-04).** Frames `386:27830`, `386:27945` and `386:28059`
 >   draw the status and the resend control 8 px apart with no separator, so the "·" quoted in FR-15,
 >   Story 3.6 and the brief, and the separator in architecture §7.2, are not drawn.
+>
+> **Amendment 2026-12-01 (G6 settled by user-service v2.9.0).** user-service v2.9.0 (PR #551,
+> which superseded the #520 proposal) serves signed-in social linking: the GraphQL
+> `socialIdentities` list and `unlinkSocialIdentityUser` mutation, and the REST
+> `POST /api/social-identities/{provider}/link` start, whose provider callback user-service
+> finishes and redirects to crm's public relay route `/auth/social-link`. G6 is settled, D2b's
+> contract is no longer provisional (the contract pins are at v2.9.0 and the pending linking schema
+> is gone), and Follow-up 5.5 is closed. Production enablement still needs each user-service
+> deployment to set `OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link` (W9 of the
+> [social-account-linking readiness](../../social-account-linking/planning-artifacts/readiness-social-account-linking-2026-11-23.md)).
+> §1 is updated in place; the §4 gap table keeps the 2026-10-06 findings as evidence.
 
 This artifact is self-contained: the brief, PRD, architecture and epics read only this file. Ids
 `U1`-`U11` (user, binding), `D1`-`D18` (main agent) and the `R` amendments refer to the run's
@@ -82,7 +93,9 @@ section `6242:41691`. Only what user-service has a backend for is planned, over 
   section (not rendered). Both get user-service feature issues and crm follow-ups. Amended
   2026-10-21 (product owner): the social networks card renders UI-only, Figma-exact (`476:46530`,
   `386:27239`, `386:27457`), with no working action; linking, listing and unlinking stay out of
-  scope (G6). Delete
+  scope (G6). Superseded 2026-11-23 (D2b): the tiles link and unlink, planned in
+  `specs/social-account-linking/`, on a contract that was provisional until 2026-12-01, when
+  user-service v2.9.0 (PR #551, which superseded #520) settled G6 (amendment above). Delete
   account and a sessions list are neither designed nor planned.
 - **Not this feature (D3):** the app-shell sidebar, header and user menu around the page; the
   app-shell PRD excludes navigation menus
@@ -159,7 +172,8 @@ sidebar and header (search, notifications, tasks, user chip) are shell work (D3)
 
 - Title "Настройка", subtitle "Описание страницы настроек"; the right column holds the 2FA card
   and a second card holds social networks (Google, Facebook, GitHub, Twitter; out of scope;
-  amended 2026-10-21: rendered UI-only, its actions still out of scope).
+  amended 2026-10-21: rendered UI-only, its actions still out of scope; superseded 2026-11-23
+  by D2b: the tiles link and unlink, see `specs/social-account-linking/`).
 - Profile card: a 100 px avatar with a pencil badge; "Добро пожаловать!" in `#969B9D` and the
   name in bold; field "Ваше ФИО"; heading "Личные данные" over "Ваш e-mail"; heading "Пароль"
   over "Текущий пароль" and "Новый пароль" (masked, eye toggle, no confirmation field); one

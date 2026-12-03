@@ -252,6 +252,7 @@ describe('route composer', () => {
       ROUTE_PATHS.passwordRecovery,
       ROUTE_PATHS.passwordReset,
       ROUTE_PATHS.socialCallback,
+      ROUTE_PATHS.socialLinkReturn,
     ]);
   });
 

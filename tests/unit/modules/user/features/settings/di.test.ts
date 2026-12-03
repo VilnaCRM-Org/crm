@@ -1,26 +1,41 @@
 import 'reflect-metadata';
 import { container } from 'tsyringe';
 
+import RUNTIME_TOKENS from '@/config/runtime/tokens';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import ProfileProvider, {
+  SocialLinkProvider,
   TwoFactorSettingsProvider,
 } from '@/modules/user/features/settings/data-providers';
 import userSettingsRegistrar from '@/modules/user/features/settings/di';
 import GraphQLProfileRepository, {
+  GraphQLSocialLinkRepository,
   GraphQLTwoFactorSettingsRepository,
+  RestSocialLinkRepository,
 } from '@/modules/user/features/settings/repositories';
 import GraphQLProfileTransformer, {
+  GraphQLSocialLinkTransformer,
   GraphQLTwoFactorSettingsTransformer,
+  SocialLinkStartTransformer,
 } from '@/modules/user/features/settings/transformers';
+import HTTP_TOKENS from '@/services/https-client/tokens';
+import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
+import UserServiceApiUrl from '@/utils/user-service-api-url';
 
 describe('user settings registrar', () => {
-  it('registers the profile and two-factor settings layers as singletons', () => {
+  it('registers the profile, two-factor settings and social link layers as singletons', () => {
     const child = container.createChildContainer();
     const registerSingleton = jest.spyOn(child, 'registerSingleton');
 
     userSettingsRegistrar.register(child);
 
     expect(registerSingleton.mock.calls).toEqual([
+      [AUTH_TOKENS.UserServiceApiUrl, UserServiceApiUrl],
+      [AUTH_TOKENS.GraphQLSocialLinkRepository, GraphQLSocialLinkRepository],
+      [AUTH_TOKENS.RestSocialLinkRepository, RestSocialLinkRepository],
+      [AUTH_TOKENS.GraphQLSocialLinkTransformer, GraphQLSocialLinkTransformer],
+      [AUTH_TOKENS.SocialLinkStartTransformer, SocialLinkStartTransformer],
+      [AUTH_TOKENS.SocialLinkProvider, SocialLinkProvider],
       [AUTH_TOKENS.GraphQLProfileRepository, GraphQLProfileRepository],
       [AUTH_TOKENS.GraphQLProfileTransformer, GraphQLProfileTransformer],
       [AUTH_TOKENS.ProfileProvider, ProfileProvider],
@@ -28,5 +43,28 @@ describe('user settings registrar', () => {
       [AUTH_TOKENS.GraphQLTwoFactorSettingsTransformer, GraphQLTwoFactorSettingsTransformer],
       [AUTH_TOKENS.TwoFactorSettingsProvider, TwoFactorSettingsProvider],
     ]);
+  });
+
+  it('bundles the social link collaborators into one provider dependency', () => {
+    const child = container.createChildContainer();
+    const unseenFailures = { report: jest.fn() };
+    const session = { currentToken: jest.fn(), endSessionFor: jest.fn() };
+    userSettingsRegistrar.register(child);
+    child.register(AUTH_TOKENS.ApolloClient, { useValue: {} });
+    child.register(AUTH_TOKENS.UserServiceErrorTransformer, { useValue: {} });
+    child.register(AUTH_TOKENS.AuthStore, { useValue: {} });
+    child.register(AUTH_TOKENS.SessionLinkFactory, { useValue: session });
+    child.register(HTTP_TOKENS.HttpsClient, { useValue: {} });
+    child.register(RUNTIME_TOKENS.AppConfig, { useValue: {} });
+    child.register(OBSERVABILITY_TOKENS.UnseenFailureReporter, { useValue: unseenFailures });
+
+    expect(child.resolve(AUTH_TOKENS.SocialLinkProviderDeps)).toStrictEqual({
+      repository: child.resolve(AUTH_TOKENS.GraphQLSocialLinkRepository),
+      rest: child.resolve(AUTH_TOKENS.RestSocialLinkRepository),
+      transformer: child.resolve(AUTH_TOKENS.GraphQLSocialLinkTransformer),
+      starts: child.resolve(AUTH_TOKENS.SocialLinkStartTransformer),
+      session,
+      unseenFailures,
+    });
   });
 });

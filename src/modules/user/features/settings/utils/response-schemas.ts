@@ -1,4 +1,5 @@
 import { z } from '@/config/zod';
+import type { SocialLinkProviderId } from '@/modules/user/types/social-link/social-link-callback';
 
 const UserNodeSchema = z.object({
   id: z.string(),
@@ -60,3 +61,45 @@ export const RegenerateRecoveryCodesResultSchema = z
     regenerateRecoveryCodesUser: z.object({ user: RecoveryCodesUserSchema.nullable() }).nullable(),
   })
   .nullish();
+
+const PROVIDER_IDS = {
+  google: 'google',
+  facebook: 'facebook',
+  github: 'github',
+  twitter: 'twitter',
+} as const satisfies { readonly [Id in SocialLinkProviderId]: Id };
+
+const ProviderSchema = z.enum(PROVIDER_IDS);
+
+const IdentityEdgeSchema = z
+  .object({ node: z.object({ provider: z.string() }).nullable() })
+  .nullable();
+
+export const SocialIdentitiesResultSchema = z
+  .object({
+    socialIdentities: z.object({ edges: z.array(IdentityEdgeSchema).nullable() }).nullable(),
+  })
+  .transform(({ socialIdentities }) =>
+    (socialIdentities?.edges ?? []).flatMap(
+      (edge) => ProviderSchema.safeParse(edge?.node?.provider).data ?? []
+    )
+  );
+
+const HTTP_PROTOCOL = /^https?$/;
+
+export const SocialLinkStartResultSchema = z.object({
+  authorization_url: z.url({ protocol: HTTP_PROTOCOL }),
+});
+
+export const SocialLinkProblemSchema = z.object({
+  detail: z.string().optional(),
+  error_code: z.string().optional(),
+});
+
+export const UnlinkSocialIdentityResultSchema = z
+  .object({
+    unlinkSocialIdentityUser: z
+      .object({ user: z.object({ success: z.boolean() }).nullable() })
+      .nullable(),
+  })
+  .nullable();

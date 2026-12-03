@@ -25,6 +25,7 @@ describe('auth route contract', () => {
       ROUTE_PATHS.passwordRecovery,
       ROUTE_PATHS.passwordReset,
       ROUTE_PATHS.socialCallback,
+      ROUTE_PATHS.socialLinkReturn,
     ]);
   });
 
@@ -38,6 +39,7 @@ describe('auth route contract', () => {
       { titleKey: 'password_recovery.title' },
       { titleKey: 'password_reset.title' },
       { titleKey: 'auth.social.callback_title' },
+      { titleKey: 'auth.social.link_title' },
     ]);
   });
 
@@ -45,6 +47,7 @@ describe('auth route contract', () => {
     const { routes } = await loadAuthRoutes();
 
     expect(routes.map((route) => route.guard)).toEqual([
+      'public',
       'public',
       'public',
       'public',
@@ -83,5 +86,13 @@ describe('auth route contract', () => {
     const { default: SocialCallback } = await import('@auth/routes/social-callback');
 
     await expect(route?.load?.()).resolves.toMatchObject({ default: SocialCallback });
+  });
+
+  it('loads the social link return page lazily from its own module', async () => {
+    const { routes } = await loadAuthRoutes();
+    const route = routes.find((candidate) => candidate.path === ROUTE_PATHS.socialLinkReturn);
+    const { default: SocialLinkReturn } = await import('@auth/routes/social-link-return');
+
+    await expect(route?.load?.()).resolves.toMatchObject({ default: SocialLinkReturn });
   });
 });

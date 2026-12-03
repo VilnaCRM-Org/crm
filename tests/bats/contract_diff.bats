@@ -274,12 +274,37 @@ run_gate_without_step_summary() {
   assert_output_contains 'must contain the ${OPENAPI_SPEC_VERSION} placeholder'
 }
 
-# The committed allowlist must be inert: stripping its comments has to leave nothing, or the
-# repository would ship with a live suppression while claiming to approve no breaking changes.
-@test "the committed allowlist suppresses nothing today" {
-  run sed '/^[[:space:]]*#/d' "$PROJECT_ROOT/src/api/contracts/breaking-changes-approved.txt"
+allowlist_findings() {
+  awk '
+    BEGIN { operation = "<none>" }
+    /^[[:space:]]*#/ { operation = ""; next }
+    !/^in api (get|post|put|patch|delete) \/api\/[^ ]* [^ ]/ { print NR ": not a finding"; next }
+    { current = $3 " " $4 }
+    operation != "" && operation != current { print NR ": " current " has no reason above it" }
+    { operation = current }
+  ' "$1"
+}
+
+# Every live line of the committed allowlist is a suppression, so each one must be a flattened
+# oasdiff finding, and the first finding for each operation must sit right under the comment
+# that justifies it -- never a blank line, a prose line or an operation with no reason above it.
+@test "every committed allowlist entry is a finding line under a reason comment" {
+  run allowlist_findings "$PROJECT_ROOT/src/api/contracts/breaking-changes-approved.txt"
   [ "$status" -eq 0 ]
-  [ -z "$(printf '%s' "$output" | tr -d '[:space:]')" ]
+  [ -z "$output" ]
+}
+
+@test "the allowlist guard flags a finding with no reason above it, even the first line" {
+  printf '%s\n' 'in api get /api/users/{id} removed the media type `application/json`' \
+    > "$BATS_TEST_TMPDIR/first.txt"
+  run allowlist_findings "$BATS_TEST_TMPDIR/first.txt"
+  [ "$status" -eq 0 ]
+  [ "$output" = '1: get /api/users/{id} has no reason above it' ]
+
+  printf '%s\n' '# reason' 'in api get /api/users/{id} removed the media type' \
+    'in api put /api/users/{id} removed the media type' > "$BATS_TEST_TMPDIR/second.txt"
+  run allowlist_findings "$BATS_TEST_TMPDIR/second.txt"
+  [ "$output" = '3: put /api/users/{id} has no reason above it' ]
 }
 
 @test "the committed allowlist documents the oasdiff ignore-line format" {

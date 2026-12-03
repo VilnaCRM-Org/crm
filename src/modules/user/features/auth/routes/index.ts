@@ -40,6 +40,12 @@ const authRoutes: RouteModule = {
       load: () => import(/* webpackChunkName: "social-callback" */ './social-callback'),
       meta: { titleKey: 'auth.social.callback_title' },
     },
+    {
+      path: ROUTE_PATHS.socialLinkReturn,
+      guard: 'public',
+      load: () => import(/* webpackChunkName: "social-link-return" */ './social-link-return'),
+      meta: { titleKey: 'auth.social.link_title' },
+    },
   ],
 };
 

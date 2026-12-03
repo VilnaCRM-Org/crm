@@ -1,14 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { PINNED_SDL_FIXTURE, PROFILE_SDL_FIXTURE } from './mock-schema-fixtures';
+import {
+  PASSWORD_RESET_SDL,
+  PINNED_SDL_FIXTURE,
+  PROFILE_SDL_FIXTURE,
+  SOCIAL_IDENTITIES_SDL,
+  TWO_FACTOR_SDL,
+} from './mock-schema-fixtures';
 
 export const PENDING_DIR = path.join(__dirname, '..', '..', 'src', 'api', 'contracts', 'pending');
-
-export const TWO_FACTOR_PENDING_SDL = fs.readFileSync(
-  path.join(PENDING_DIR, 'two-factor-authentication.graphql'),
-  'utf-8'
-);
 
 export const NODE_SDL_FIXTURE = `#graphql
   interface Node {
@@ -16,7 +17,7 @@ export const NODE_SDL_FIXTURE = `#graphql
   }
 `;
 
-export const TWO_FACTOR_SDL_FIXTURES: string[] = [NODE_SDL_FIXTURE, TWO_FACTOR_PENDING_SDL];
+export const TWO_FACTOR_SDL_FIXTURES: string[] = [NODE_SDL_FIXTURE, TWO_FACTOR_SDL];
 
 export const PENDING_SDL_FILES: string[] = fs
   .readdirSync(PENDING_DIR)
@@ -28,6 +29,9 @@ export const TWO_FACTOR_TYPE_DEFS: string[] = [
   PINNED_SDL_FIXTURE,
   PROFILE_SDL_FIXTURE,
   NODE_SDL_FIXTURE,
+  PASSWORD_RESET_SDL,
+  TWO_FACTOR_SDL,
+  SOCIAL_IDENTITIES_SDL,
   ...PENDING_SDL_FILES,
 ];
 

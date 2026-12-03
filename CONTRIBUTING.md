@@ -415,7 +415,19 @@ the browser sees one origin:
 | Path            | Goes to                                |
 | --------------- | -------------------------------------- |
 | `/api/graphql`  | Mockoon, which proxies to user-service |
+| Other `/api/…`  | Mockoon, which proxies to user-service |
 | Everything else | The rsbuild dev server, including HMR  |
+
+That includes the social link start, `POST /api/social-identities/{provider}/link`: this Mockoon
+runs `sign-in.template.json`, which proxies it to user-service; the popup, not Mockoon, then goes
+to the provider. Only the
+`make start` dev stack's Mockoon loads the `scripts/mockoon-social-oauth.js` overlay that answers
+the start with a mock consent page. Linking here therefore needs user-service configured for crm,
+in its `.env.dev.local`, because Symfony's `.env.dev` overrides `.env.local`:
+`FRONTEND_BASE_URL=http://vilnacrm.localhost`,
+`OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link` and a `CORS_ALLOW_ORIGIN` that admits
+`http://vilnacrm.localhost`. To test without a real provider, wire user-service's
+`DeterministicOAuthProvider` in an untracked `config/services_dev.yaml`.
 
 The one origin avoids CORS: user-service rejects the `X-Request-Id` and `X-Correlation-Id`
 preflight (user-service #514). `.localhost` needs no `/etc/hosts` entry and browsers treat it as a

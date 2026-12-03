@@ -11,6 +11,7 @@ export type CompleteSocialSignInUserInput = {
   state: string;
 };
 
+/** CompleteTwoFactors a AuthPayload. */
 export type CompleteTwoFactorUserInput = {
   clientMutationId?: string | null | undefined;
   pendingSessionId: string;
@@ -24,6 +25,7 @@ export type ConfirmPasswordResetUserInput = {
   token: string;
 };
 
+/** ConfirmTwoFactors a AuthPayload. */
 export type ConfirmTwoFactorUserInput = {
   clientMutationId?: string | null | undefined;
   twoFactorCode: string;
@@ -37,6 +39,7 @@ export type CreateUserInput = {
   password: string;
 };
 
+/** DisableTwoFactors a AuthPayload. */
 export type DisableTwoFactorUserInput = {
   clientMutationId?: string | null | undefined;
   twoFactorCode: string;
@@ -48,6 +51,7 @@ export type InitiateSocialSignInUserInput = {
   provider: string;
 };
 
+/** RegenerateRecoveryCodess a AuthPayload. */
 export type RegenerateRecoveryCodesUserInput = {
   clientMutationId?: string | null | undefined;
 };
@@ -64,15 +68,24 @@ export type ResendEmailToUserInput = {
   id: string;
 };
 
+/** SetupTwoFactors a AuthPayload. */
 export type SetupTwoFactorUserInput = {
   clientMutationId?: string | null | undefined;
 };
 
+/** SignIns a AuthPayload. */
 export type SignInUserInput = {
   clientMutationId?: string | null | undefined;
   email: string;
   password: string;
   rememberMe?: boolean | null | undefined;
+};
+
+/** UnlinkSocialIdentitys a AuthPayload. */
+export type UnlinkSocialIdentityUserInput = {
+  clientMutationId?: string | null | undefined;
+  provider: string;
+  twoFactorCode?: string | null | undefined;
 };
 
 /** Updates a User. */
@@ -82,7 +95,8 @@ export type UpdateUserInput = {
   id: string;
   initials?: string | null | undefined;
   newPassword?: string | null | undefined;
-  password: string;
+  password?: string | null | undefined;
+  twoFactorCode?: string | null | undefined;
 };
 
 export type CompleteSocialSignInMutationVariables = Exact<{
@@ -174,6 +188,20 @@ export type SetupTwoFactorUserMutationVariables = Exact<{
 
 export type SetupTwoFactorUserMutation = { setupTwoFactorUser: { user: { otpauthUri: string | null, secret: string | null } | null } | null };
 
+export type SocialIdentitiesQueryVariables = Exact<{
+  first?: number | null | undefined;
+}>;
+
+
+export type SocialIdentitiesQuery = { socialIdentities: { edges: Array<{ node: { provider: string } | null } | null> | null } | null };
+
+export type UnlinkSocialIdentityUserMutationVariables = Exact<{
+  input: UnlinkSocialIdentityUserInput;
+}>;
+
+
+export type UnlinkSocialIdentityUserMutation = { unlinkSocialIdentityUser: { user: { success: boolean } | null } | null };
+
 export type UpdateUserMutationVariables = Exact<{
   input: UpdateUserInput;
 }>;
@@ -195,4 +223,6 @@ export const DisableTwoFactorUserDocument = {"kind":"Document","definitions":[{"
 export const RegenerateRecoveryCodesUserDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RegenerateRecoveryCodesUser"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"regenerateRecoveryCodesUserInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"regenerateRecoveryCodesUser"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"user"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"recoveryCodes"}}]}}]}}]}}]} as unknown as DocumentNode<RegenerateRecoveryCodesUserMutation, RegenerateRecoveryCodesUserMutationVariables>;
 export const ResendEmailToUserDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ResendEmailToUser"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"resendEmailToUserInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"resendEmailToUser"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"user"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"confirmed"}}]}}]}}]}}]} as unknown as DocumentNode<ResendEmailToUserMutation, ResendEmailToUserMutationVariables>;
 export const SetupTwoFactorUserDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SetupTwoFactorUser"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"setupTwoFactorUserInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"setupTwoFactorUser"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"user"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"otpauthUri"}},{"kind":"Field","name":{"kind":"Name","value":"secret"}}]}}]}}]}}]} as unknown as DocumentNode<SetupTwoFactorUserMutation, SetupTwoFactorUserMutationVariables>;
+export const SocialIdentitiesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SocialIdentities"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"socialIdentities"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"provider"}}]}}]}}]}}]}}]} as unknown as DocumentNode<SocialIdentitiesQuery, SocialIdentitiesQueryVariables>;
+export const UnlinkSocialIdentityUserDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UnlinkSocialIdentityUser"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"unlinkSocialIdentityUserInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"unlinkSocialIdentityUser"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"user"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"success"}}]}}]}}]}}]} as unknown as DocumentNode<UnlinkSocialIdentityUserMutation, UnlinkSocialIdentityUserMutationVariables>;
 export const UpdateUserDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UpdateUser"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"updateUserInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"updateUser"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"user"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"email"}},{"kind":"Field","name":{"kind":"Name","value":"initials"}},{"kind":"Field","name":{"kind":"Name","value":"confirmed"}}]}}]}}]}}]} as unknown as DocumentNode<UpdateUserMutation, UpdateUserMutationVariables>;

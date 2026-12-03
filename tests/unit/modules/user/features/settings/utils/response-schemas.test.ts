@@ -204,4 +204,113 @@ describe('settings response schemas', () => {
       expect(schemas[schema].safeParse({ [field]: { user: null } }).success).toBe(true);
     });
   });
+
+  it('keeps the four providers of the identity list and drops any other', async () => {
+    const { SocialIdentitiesResultSchema: schema } = await loadSchemas();
+    const edges = ['google', 'apple', 'facebook', 'Google', 'github', 'twitter'].map(
+      (provider) => ({ node: { provider } })
+    );
+
+    expect(schema.parse({ socialIdentities: { edges } })).toEqual([
+      'google',
+      'facebook',
+      'github',
+      'twitter',
+    ]);
+  });
+
+  it.each([
+    ['an empty page', { socialIdentities: { edges: [] } }],
+    ['no edges', { socialIdentities: { edges: null } }],
+    ['no connection', { socialIdentities: null }],
+    ['an empty edge', { socialIdentities: { edges: [null] } }],
+    ['an edge without its node', { socialIdentities: { edges: [{ node: null }] } }],
+  ])('reads %s as no linked provider', async (_name, payload) => {
+    const { SocialIdentitiesResultSchema: schema } = await loadSchemas();
+
+    expect(schema.parse(payload)).toEqual([]);
+  });
+
+  it.each([
+    undefined,
+    null,
+    {},
+    { socialIdentities: {} },
+    { socialIdentities: { edges: [{}] } },
+    { socialIdentities: { edges: [{ node: {} }] } },
+    { socialIdentities: { edges: [{ node: { provider: 1 } }] } },
+  ])('rejects the identity list %j', async (payload) => {
+    const { SocialIdentitiesResultSchema: schema } = await loadSchemas();
+
+    expect(schema.safeParse(payload).success).toBe(false);
+  });
+
+  it.each(['https://provider.example/authorize?a=b', 'http://localhost:8080/consent'])(
+    'accepts a link start that leaves for %s',
+    async (url) => {
+      const { SocialLinkStartResultSchema: schema } = await loadSchemas();
+
+      expect(schema.parse({ authorization_url: url, extra: 1 })).toStrictEqual({
+        authorization_url: url,
+      });
+    }
+  );
+
+  it.each([
+    ['a script URL', 'javascript:alert(1)'],
+    ['a scheme that ends like http', 'xhttp://provider.example'],
+    ['a scheme that starts like https', 'httpsx://provider.example'],
+    ['a relative URL', '/authorize'],
+    ['no URL', undefined],
+  ])('rejects a link start that leaves for %s', async (_name, url) => {
+    const { SocialLinkStartResultSchema: schema } = await loadSchemas();
+
+    expect(schema.safeParse({ authorization_url: url }).success).toBe(false);
+  });
+
+  it.each([
+    [{}, {}],
+    [
+      { detail: 'Re-authentication required.', status: 403 },
+      { detail: 'Re-authentication required.' },
+    ],
+    [{ error_code: 'provider_already_linked' }, { error_code: 'provider_already_linked' }],
+  ])('reads the problem %j', async (payload, expected) => {
+    const { SocialLinkProblemSchema: schema } = await loadSchemas();
+
+    expect(schema.parse(payload)).toStrictEqual(expected);
+  });
+
+  it.each([null, { detail: 1 }, { error_code: false }])(
+    'rejects the problem %j',
+    async (payload) => {
+      const { SocialLinkProblemSchema: schema } = await loadSchemas();
+
+      expect(schema.safeParse(payload).success).toBe(false);
+    }
+  );
+
+  it.each([
+    null,
+    { unlinkSocialIdentityUser: null },
+    { unlinkSocialIdentityUser: { user: null } },
+    { unlinkSocialIdentityUser: { user: { success: true } } },
+    { unlinkSocialIdentityUser: { user: { success: false } } },
+  ])('accepts the contract-legal unlink %j', async (payload) => {
+    const { UnlinkSocialIdentityResultSchema: schema } = await loadSchemas();
+
+    expect(schema.parse(payload)).toEqual(payload);
+  });
+
+  it.each([
+    undefined,
+    {},
+    { unlinkSocialIdentityUser: {} },
+    { unlinkSocialIdentityUser: { user: {} } },
+    { unlinkSocialIdentityUser: { user: { success: 'yes' } } },
+  ])('rejects the unlink %j', async (payload) => {
+    const { UnlinkSocialIdentityResultSchema: schema } = await loadSchemas();
+
+    expect(schema.safeParse(payload).success).toBe(false);
+  });
 });
