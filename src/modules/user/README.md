@@ -173,9 +173,11 @@ route composer hands `AppLayout` the loaded component as a prop (see "Shell slot
 `signOut` comes from the `useSignOut` hook (`stores/use-sign-out.ts`). It loads `@auth/stores` with
 a **dynamic** `import()` through a `ChunkRetryLoader`, so the eager entrypoint does not grow, and
 calls `authActions.logout()` on the singleton. `logout()` first signs the session out on the
-server — it resolves `SessionTokenProvider` (`AUTH_TOKENS.SessionTokenProvider`) from the lazily
-loaded container, whose `signOut()` has `RestSignOutRepository` send `POST /api/signout` with an
-empty body, the in-memory access token as a Bearer header and `credentials: 'include'`, so
+server — it loads the token module through its own `ChunkRetryLoader`, so one stale chunk is retried
+before the server step is skipped, and resolves `SessionTokenProvider`
+(`AUTH_TOKENS.SessionTokenProvider`) from the lazily loaded container, whose `signOut()` has
+`RestSignOutRepository` send `POST /api/signout` with an empty body, the in-memory access token as a
+Bearer header and `credentials: 'include'`, so
 user-service revokes the session and clears its `refresh_token` cookie — and then clears the local
 session through `authSessionProvider.signOut()`. The request runs under the usual request deadline
 and is never retried; a refused, failed or timed-out call, or a container that cannot be loaded,

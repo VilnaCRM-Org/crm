@@ -56,6 +56,8 @@ class DeferredAuthActions implements AuthActions {
 
   private readonly providers = new AuthProviderLoader();
 
+  private readonly tokens = new ChunkRetryLoader(() => import('@/modules/user/config/tokens'));
+
   private readonly loadFailure: AuthError = {
     kind: 'network',
     displayMessage: 'Failed to load the authentication service. Please try again.',
@@ -73,7 +75,7 @@ class DeferredAuthActions implements AuthActions {
   public async logout(): Promise<void> {
     let session: SessionTokenProvider | null = null;
     try {
-      const { default: tokens } = await import('@/modules/user/config/tokens');
+      const { default: tokens } = await this.tokens.load();
       session = await this.providers
         .resolve<SessionTokenProvider>(tokens.SessionTokenProvider)
         .catch(() => null);

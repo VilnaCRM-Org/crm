@@ -65,22 +65,58 @@ describe('auth stores composition root', () => {
   it('reports a tokens chunk that fails to load and still clears the session', async () => {
     const failure = new Error('tokens chunk');
 
-    await jest.isolateModulesAsync(async () => {
-      jest.doMock('@/modules/user/config/tokens', () => {
-        throw failure;
+    try {
+      await jest.isolateModulesAsync(async () => {
+        jest.doMock('@/modules/user/config/tokens', () => {
+          throw failure;
+        });
+        const { default: core } = await import('@/services/observability/observability-core');
+        const capture = jest.spyOn(core, 'captureError').mockImplementation(() => undefined);
+        jest.spyOn(core, 'clearUser').mockImplementation(() => undefined);
+        const stores = await import('@auth/stores');
+        stores.useAuthStore.setState({ token: buildToken(), refreshToken: buildToken() });
+
+        await expect(stores.authActions.logout()).resolves.toBeUndefined();
+
+        expect(capture).toHaveBeenCalledWith(failure, { source: 'auth:sign-out-session' });
+        expect(stores.useAuthStore.getState()).toMatchObject({ token: null, refreshToken: null });
       });
-      const { default: core } = await import('@/services/observability/observability-core');
-      const capture = jest.spyOn(core, 'captureError').mockImplementation(() => undefined);
-      jest.spyOn(core, 'clearUser').mockImplementation(() => undefined);
-      const stores = await import('@auth/stores');
-      stores.useAuthStore.setState({ token: buildToken(), refreshToken: buildToken() });
+    } finally {
+      jest.dontMock('@/modules/user/config/tokens');
+    }
+  });
 
-      await expect(stores.authActions.logout()).resolves.toBeUndefined();
-
-      expect(capture).toHaveBeenCalledWith(failure, { source: 'auth:sign-out-session' });
-      expect(stores.useAuthStore.getState()).toMatchObject({ token: null, refreshToken: null });
+  it('retries a tokens chunk that failed once and still signs out on the server', async () => {
+    const chunkFailure = Object.assign(new Error('Loading chunk tokens failed.'), {
+      name: 'ChunkLoadError',
     });
-    jest.dontMock('@/modules/user/config/tokens');
+    let attempts = 0;
+
+    try {
+      await jest.isolateModulesAsync(async () => {
+        jest.doMock('@/modules/user/config/tokens', () => {
+          attempts += 1;
+          if (attempts === 1) throw chunkFailure;
+          return jest.requireActual('@/modules/user/config/tokens');
+        });
+        const { default: core } = await import('@/services/observability/observability-core');
+        const capture = jest.spyOn(core, 'captureError').mockImplementation(() => undefined);
+        jest.spyOn(core, 'clearUser').mockImplementation(() => undefined);
+        const stores = await import('@auth/stores');
+        const signOut = jest.fn().mockResolvedValue(undefined);
+        jest.spyOn(stores.AuthProviderLoader.prototype, 'resolve').mockResolvedValue({ signOut });
+        stores.useAuthStore.setState({ token: buildToken(), refreshToken: buildToken() });
+
+        await stores.authActions.logout();
+
+        expect(attempts).toBe(2);
+        expect(signOut).toHaveBeenCalledTimes(1);
+        expect(capture).not.toHaveBeenCalled();
+        expect(stores.useAuthStore.getState()).toMatchObject({ token: null, refreshToken: null });
+      });
+    } finally {
+      jest.dontMock('@/modules/user/config/tokens');
+    }
   });
 
   it('still clears the local session when the container cannot be loaded', async () => {

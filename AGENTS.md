@@ -1786,9 +1786,14 @@ build goes red. Know them before you touch a config file:
 
 ### API Authentication
 
-- Access token is stored only in the in-memory auth store (`useAuthStore`, read
-  through `useAuthToken`); it is never persisted to `localStorage`, cookies, or disk, has
-  no refresh, and only `authActions.logout()` clears it (ADR-002)
+- Access and refresh tokens are stored only in the in-memory auth store (`useAuthStore`, read
+  through `useAuthToken`); neither is persisted to `localStorage`, cookies, or disk (ADR-002).
+  The session is refreshed with `refreshTokenUser` shortly before the 900 s access token
+  expires — one flight per held refresh token, rotating both tokens, never retried — and a
+  refused refresh ends the session (see "Session refresh" in `src/modules/user/README.md`)
+- `authActions.logout()` signs the session out on the server first (`POST /api/signout` with the
+  Bearer token and `credentials: 'include'`, so user-service revokes it and clears its
+  `refresh_token` cookie), then clears the local session even when that call fails
 - **Testing/LHCI only**: a token may be preloaded at runtime via
   `window.__PRELOADED_AUTH_TOKEN__` or inlined at build time from the
   `REACT_APP_LHCI_PRELOADED_AUTH_TOKEN` env var, so the Lighthouse, Playwright and visual
@@ -1813,7 +1818,8 @@ build goes red. Know them before you touch a config file:
   nobody in and restores nothing, which unit tests pin against the production domain, localhost
   and look-alike hosts. On a sandbox the demo session is remembered in `localStorage` (the demo
   email only) until sign-out; real tokens stay memory-only
-- No refresh-token or HTTP-only cookie handling is implemented in this frontend module
+- The frontend never reads user-service's HTTP-only cookies; the refresh token lives only in
+  memory, so a reload signs the user out
 
 ### Browser Security Headers (issue #113)
 
