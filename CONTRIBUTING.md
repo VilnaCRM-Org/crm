@@ -427,7 +427,9 @@ sign-in and linking here therefore need user-service configured for crm, in its
 `OAUTH_<PROVIDER>_REDIRECT_URI=http://vilnacrm.localhost/auth/callback/<provider>`,
 `FRONTEND_BASE_URL=http://vilnacrm.localhost`,
 `OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link` and a `CORS_ALLOW_ORIGIN` that admits
-`http://vilnacrm.localhost`. To test without a real provider, wire user-service's
+`http://vilnacrm.localhost` with credentials. `FRONTEND_BASE_URL` also builds the links in the
+confirmation, password reset and e-mail change e-mails, so those pages open in crm only while it
+names the crm origin. To test without a real provider, wire user-service's
 `DeterministicOAuthProvider` in an untracked `config/services_dev.yaml`.
 
 The profile photo works the same way: on this stack `POST /api/users/{id}/avatar` and
@@ -435,9 +437,13 @@ The profile photo works the same way: on this stack `POST /api/users/{id}/avatar
 `make start` Mockoon instead runs the `scripts/mockoon-avatar.js` overlay, which answers every
 upload with one fixed key and serves `docker/mockoon/avatar.webp` for it.
 
-The one origin avoids CORS: user-service rejects the `X-Request-Id` and `X-Correlation-Id`
-preflight (user-service #514). `.localhost` needs no `/etc/hosts` entry and browsers treat it as a
-secure context, which a `.local` name is not.
+The one origin keeps crm and the API on the same site, which the social flow-binding cookie
+needs: it is `SameSite=Lax`, so a deployment serves both on one site over HTTPS
+([ADR-006](docs/adr/006-social-sign-in-over-rest.md)). CORS is no longer a reason for it:
+user-service#514 admits the `X-Request-Id` and `X-Correlation-Id` preflight, and a deployment with
+the API on another origin of the same site sets `CORS_ALLOW_ORIGIN` to admit crm with credentials.
+`.localhost` needs no `/etc/hosts` entry and browsers treat it as a secure context, which a
+`.local` name is not.
 
 **Mockoon provides the sign-in token.** `sign-in.template.json` answers `SignInUser` for the demo
 user with a token, and every other operation reaches user-service. A made-up token would not work,
@@ -462,8 +468,10 @@ What that means when you test by hand:
 - The local demo account is deliberately not the sandbox demo (`demo@vilnacrm.com` / `Demo1234`):
   a development build accepts that pair without any request, so its fake token would reach the
   real user-service and end the session on the first settings call.
-- Settings is real. Each save sends the current password, and user-service rejects a wrong one.
-  After a password change the old password stops working there and the new one starts.
+- Settings is real. A rename and an e-mail change send no password; an e-mail change needs a
+  sign-in within the last five minutes and, with 2FA on, a code. A password change sends the
+  current password, and user-service rejects a wrong one. After a password change the old
+  password stops working there and the new one starts.
 - Changing the password keeps this session, because user-service revokes only the other sessions.
 - To issue a new token after changing the demo password, delete the generated file and run
   `LOCAL_DEMO_PASSWORD=<new password> make start-local-stack`.

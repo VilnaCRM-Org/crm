@@ -1,8 +1,8 @@
 # Notifications feature
 
 The history of outcomes a user has seen, kept behind a repository contract so that it can become
-its own module later (issue #391). No back end stores notifications yet (user-service issues #526
-and #527 are open), so the only adapter is an in-memory mock; live broadcast events can be added
+its own module later (issue #391). No back end stores notifications (user-service #527 was closed
+as not planned), so the only adapter is an in-memory mock; live broadcast events can be added
 from notification-service (see "Broadcast events"). The design decision (the bell notice as the
 one transient surface, and its neutral edge at 3:1 or more) is recorded in the
 [user module README](../../README.md).
@@ -148,7 +148,9 @@ repository through `useNotificationRepository()`.
 one Kafka topic. It stores nothing and authorizes no subscriber: its `SECURITY.md` forbids anything
 meant for one user on the topic. The owner therefore decided on 2026-11-23 that the bell takes
 **broadcast events only**, and only when `APP_CONFIG_NOTIFICATION_EVENTS_URL` is set. Personal
-notifications wait for authorized subscriptions there and for user-service #526 and #527.
+notifications wait for authorized subscriptions there (filtering by user). user-service #526
+publishes account events to the topic behind a switch that stays off until then, and #527 was
+closed as not planned.
 
 - **Contract (ours, to be agreed with the service):** event type `crm.broadcast`, envelope
   `{ id, type, occurredAt, data: { code, values? } }`. `BroadcastEventParser` accepts the codes

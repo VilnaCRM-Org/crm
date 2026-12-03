@@ -37,7 +37,7 @@ Choose the transport by the nature of the endpoint, not by convenience:
 - **When both transports expose the same resource** (today `/api/users`), use GraphQL.
 - **Social account linking starts over REST.** user-service has no GraphQL link start, so the
   link start is `POST /api/social-identities/{provider}/link`; the linked list and the unlink stay
-  on GraphQL (see "Pending contracts").
+  on GraphQL (see "Released in v2.9.0").
 
 The transport is an implementation detail of the **repository** layer. Components and hooks
 never see transport types — they consume repository return types (see the layered architecture
@@ -109,10 +109,11 @@ mails a single-use, one-hour token through Mailpit, and a confirm rejects a toke
 (a token whose e-mail Mailpit refused or never received is revoked on the spot), or one already
 used or expired, as a `token` violation (`password-reset-mail.ts`; see
 `CONTRIBUTING.md`, "Password reset e-mails in development"). The test compose and the unit
-suites never set it, so they keep the stateless answers. Deleting one extension
-means removing its file; the two resolvers stay. Deleting the last one removes the folder, so it
-also removes the `codegen.ts` entry, the `Apollo.Dockerfile` copy and the pending folder read in
-`schema-loader.ts`: the mock refuses to start without the folder it was told to read.
+suites never set it, so they keep the stateless answers. Deleting an extension means removing
+its file; its resolvers stay when the pinned schema declares the same operations. The folder
+itself stays, holding only `.gitkeep`, so the `codegen.ts` entry, the `Apollo.Dockerfile` copy
+and the pending folder read in `schema-loader.ts` keep working and the next pending contract
+needs no wiring: the mock refuses to start without the folder it was told to read.
 
 ## Released in v2.9.0
 

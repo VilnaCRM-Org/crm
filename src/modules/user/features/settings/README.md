@@ -41,7 +41,8 @@ decisions are recorded in `## User Settings decisions` of the [user module READM
   profile repository sends (a unit test pins it to the generated `CurrentUserDocument`) to the
   runtime GraphQL URL, falling back to the build-time one, with the Bearer token, `X-Request-Id`,
   `X-Correlation-Id` and the request deadline. `CurrentUserResponseParser` narrows the answer by
-  hand and reads only `meUser.initials` (the full name); a `null` `meUser` is a failed read. A
+  hand and reads `meUser.initials` (the full name), `meUser.id` and `meUser.avatarUrl`; a `null`
+  `meUser` is a failed read. A
   transport 401 ends the session through `session.end(token)`, which, like `SessionLinkFactory`,
   only ends it while the store still holds the token the request carried; a GraphQL error with
   extension status 401 only resets the chip to pending. Every other failure, a GraphQL
@@ -86,8 +87,8 @@ decisions are recorded in `## User Settings decisions` of the [user module READM
   `regenerate-recovery-codes` mutations, each a `.graphql` document beside its typed
   mutation), `GraphQLSocialLinkRepository` with one query (`socialIdentities`) and one mutation
   (`unlinkSocialIdentityUser`), and `RestSocialLinkRepository` for the link start
-  (`POST /api/social-identities/{provider}/link`); all three are on the user-service v2.9.0
-  contract, see `src/api/contracts/README.md`.
+  (`POST /api/social-identities/{provider}/link`); all three are on the pinned user-service
+  contract (`v2.9.2`), see `src/api/contracts/README.md`.
 - `utils/` — `ProfileChangeDetector`, `TileFocusHandler`, the zod `response-schemas`, and the
   container-free chip read: `currentUserSource`, `CurrentUserClient`, `CurrentUserResponseParser`.
 - `types/` — type-only files, grouped by source area (TB-1).
@@ -393,9 +394,9 @@ Figma section `6242:41691` is the source of truth; the frames are 1440 (`313:102
 - **"Вітаємо!" uses the Figma grey `#969B9D`** at 2.81:1, below the 4.5:1 text minimum, by the
   product owner's call; `#settings-greeting` carries a scoped `color-contrast` exception in
   `tests/utils/a11y/axe-config.ts`, tracked with the other palette debt in #276.
-- **The pencil badge is decoration** (`315:11418`): a 26 px `#1EAEFF` disc with the white
-  `edit-02` outline at the monogram's corner, 5 px lower on a phone, inside the hidden
-  monogram. Uploading a photo waits for user-service#519 and is tracked in #361.
+- **The pencil badge** (`315:11418`) is a 26 px `#1EAEFF` disc with the white `edit-02` outline
+  at the monogram's corner, 5 px lower on a phone. It is the button that uploads or removes the
+  photo, see [Profile photo](#profile-photo).
 - **The social networks card sits under the profile card in one column** (`476:46530`,
   `386:27239`, `386:27457`), 12 / 15 / 19 px below it, so the 2FA card still takes the second
   grid column. Its tiles follow each frame as drawn, including the ones that disagree: a 1 px
@@ -403,7 +404,7 @@ Figma section `6242:41691` is the source of truth; the frames are 1440 (`313:102
   desktop against 23 px at the top, icon-only tiles below 768 px that fill the columns first
   (Google and GitHub on top, as on the sign-in provider grid), and the Figma heading copy
   "Социальные сети" translated to "Соціальні мережі" / "Social networks".
-- **The tiles link and unlink through a popup** (on user-service v2.9.0; the plan is the
+- **The tiles link and unlink through a popup** (since user-service v2.9.0; the plan is the
   [social account linking PRD](../../../../../specs/social-account-linking/planning-artifacts/prd-social-account-linking-2026-11-23.md)).
   The list is the `socialIdentities` query and unlinking is `unlinkSocialIdentityUser`, both
   GraphQL; starting a link is REST, because user-service has no GraphQL start:

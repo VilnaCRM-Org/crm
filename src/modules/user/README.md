@@ -299,8 +299,8 @@ differ, and none of those depends on the account existing.
 
 ### Pending schema extension until user-service releases the mutations
 
-**Context.** user-service declares both mutations on `main` only; the pinned contract v2.8.0
-has neither.
+**Context.** user-service declared both mutations on `main` only; the then pinned contract
+v2.8.0 had neither.
 
 **Decision.** The declarations are copied verbatim from user-service `main` into one pending
 extension under `src/api/contracts/` that codegen and the stateless local Apollo mock read (see
@@ -309,6 +309,9 @@ first release that declares them deletes the extension and its wiring.
 
 **Rejected.** Waiting for a release (blocks the feature); a commit-SHA pin (the pin check needs
 equal `vX.Y.Z` tags); a self-expiring checker (a manual follow-up deletion is simpler).
+
+**Resolved (v2.9.0).** user-service `v2.9.0` declares both mutations, and the pin bump to it
+deleted `password-reset.graphql`. The pending mechanism stays for the next contract that needs it.
 
 ### The reset token stays in memory
 
@@ -372,20 +375,19 @@ destination page (still a silent swap to `/`); a timed auto-redirect (WCAG 2.2.1
 ### The local stack mails the reset link to Mailpit
 
 **Context.** user-service delivers the reset link only by e-mail, with SMTP pointed at a mail
-catcher in development, and its released contract does not carry the reset mutations yet. A
-reviewer has to be able to walk the whole flow, from the request to the e-mail to the new
-password, on a local stack.
+catcher in development. A reviewer has to be able to walk the whole flow, from the request to the
+e-mail to the new password, on a local stack without running user-service.
 
 **Decision.** `make start` also runs Mailpit (`Mailpit.Dockerfile`, inbox at
 `http://localhost:8025`), and the dev compose gives the Apollo mock `MAILPIT_API_URL`. In that
 mode a request for an address signed up in the session, or for `demo@vilnacrm.com`, issues a
 random single-use token valid for one hour and posts the user-service reset e-mail (subject,
 template copy and token) through Mailpit's send API, with the link built from
-`PASSWORD_RESET_LINK_BASE_URL` (default `http://localhost:3000`), the frontend base URL
-user-service#512 asks for. A confirm with a token the mock never mailed, a used one or an
-expired one is rejected as a `token` violation, which the page shows as the invalid link. Without
-`MAILPIT_API_URL` (the test compose, the unit suites) the mock stays stateless. The frontend has
-no demo path for the reset: it always calls the API.
+`PASSWORD_RESET_LINK_BASE_URL` (default `http://localhost:3000`), the mock's counterpart of
+user-service's `FRONTEND_BASE_URL` (user-service#512). A confirm with a token the mock never
+mailed, a used one or an expired one is rejected as a `token` violation, which the page shows as
+the invalid link. Without `MAILPIT_API_URL` (the test compose, the unit suites) the mock stays
+stateless. The frontend has no demo path for the reset: it always calls the API.
 
 **Rejected.** A demo reset token and a "open the link from the e-mail" button on the sent step
 (it skipped the API, so the mail was never exercised); SMTP from the mock (it would add a mail
@@ -475,12 +477,14 @@ validation on the domain types.
 
 ### Upstream requests
 
-The flow depends on user-service for three things: a reset link host on the SPA origin, a
-release tag that declares both mutations, and (optionally) a machine-readable code on GraphQL
-errors. The GraphQL limiter gaps are tracked upstream in
-[user-service #462](https://github.com/VilnaCRM-Org/user-service/issues/462),
-[#469](https://github.com/VilnaCRM-Org/user-service/issues/469) and
-[#470](https://github.com/VilnaCRM-Org/user-service/issues/470).
+The flow depended on user-service for three things, all resolved upstream: a reset link host on
+the SPA origin (`FRONTEND_BASE_URL`,
+[user-service #512](https://github.com/VilnaCRM-Org/user-service/issues/512)), a release tag that
+declares both mutations (`v2.9.0`), and a machine-readable code on GraphQL errors (`v2.9.2`,
+[#522](https://github.com/VilnaCRM-Org/user-service/issues/522)). The GraphQL limiter gaps are
+tracked upstream in [#469](https://github.com/VilnaCRM-Org/user-service/issues/469), which
+[#462](https://github.com/VilnaCRM-Org/user-service/issues/462) and
+[#470](https://github.com/VilnaCRM-Org/user-service/issues/470) were closed as duplicates of.
 
 ## E-mail link pages (user-service v2.9.2)
 
@@ -548,7 +552,7 @@ password policy — is referenced below, not repeated.
 
 ### No feature flag for the settings page
 
-**Context.** user-service v2.8.0 authenticates nobody, and an earlier revision of this work
+**Context.** user-service v2.8.0 authenticated nobody, and an earlier revision of this work
 shipped the page behind a `userSettings` runtime flag, off in production and on in the test
 stack. The product owner decided not to wait for the backend.
 
@@ -557,9 +561,11 @@ routes, registered in every environment, and the app shell's sidebar, drawer and
 link to them. No flag is declared and the route registry has no flag gate, so the router tree is
 the one `ProtectedRoute` and `AppLayout` already build.
 
-**Consequence, accepted.** Until user-service ships its authentication surface (G1), every
-environment that deploys this page reads and updates whichever user the unauthenticated API
-returns, not the signed-in one. The product owner accepted that exposure in production.
+**Consequence, accepted.** Until user-service shipped its authentication surface (G1), every
+environment that deployed this page read and updated whichever user the unauthenticated API
+returned, not the signed-in one. The product owner accepted that exposure in production. It is
+gone: the pinned `v2.9.2` authenticates every call, and the page reads the token's own user
+through `meUser` (see the next record).
 
 **Rejected.** A `flag` field on route contracts with a gate that renders the not-found page while
 the flag is off, and a matching `flag` on shell navigation items that the shell filtered out
@@ -643,12 +649,14 @@ three injected collaborators; a second Transformer for failures (the shape step 
 
 ### Only changed fields travel, through the container's Apollo client
 
-**Context.** The update carries the current password and a new one, and the process-wide
-`InMemoryCache` would keep them; a retried update could be applied twice.
+**Context.** A password change carries the current password and a new one, and the
+process-wide `InMemoryCache` would keep them; a retried update could be applied twice.
 
-**Decision.** `updateUser` receives a change-only input that always carries the `id` and the
-current password. It runs with `fetchPolicy: 'no-cache'`, a minimal selection, the abort signal
-and no retry link. `resendEmailToUser` selects only `id` and `confirmed`.
+**Decision.** `updateUser` receives a change-only input that always carries the `id`; since
+`v2.9.2` only a password change adds the current password, and an e-mail change adds the
+`twoFactorCode` when one is asked for. It runs with `fetchPolicy: 'no-cache'`, the profile
+selection of "The current user is `meUser`", the abort signal and no retry link.
+`resendEmailToUser` selects only `id` and `confirmed`.
 
 **Rejected.** Sending the whole form (it would overwrite unchanged fields and re-trigger the
 uniqueness check on an unchanged e-mail); the default cache policy (it would keep passwords); a
@@ -827,36 +835,41 @@ exception (the gate accepts one rule, one selector, a reason and a tracking issu
 
 **Context.** The local Apollo mock is for development, and the browser lanes cannot reach it.
 
-**Decision.** `users`, `updateUser` (the owner check and one e-mail violation) and
-`resendEmailToUser` (the same owner check) answer from one seeded user. Every other error shape —
-the transport 401, the wrong password, the taken e-mail, 429, 5xx, the time-out — lives in msw and
-`page.route`.
+**Decision.** `meUser`, `updateUser`, `setPasswordUser`, `resendEmailToUser` and
+`removeAvatarUser` answer from one seeded user (`docker/apollo-server/lib/profile-resolvers.ts`),
+with the owner check and the few rows the contracts guide lists under "Current-user mock rows".
+Every other error shape — the transport 401, the taken e-mail, 429, 5xx, the time-out — lives in
+msw and `page.route`.
 
 **Rejected.** A stateful mock that models 401, 429, 5xx and the time-out (it would be a second,
 untested implementation of the backend).
 
 ### Upstream requests of the settings page
 
-The page depends on user-service for the items below, filed as issues. None of them blocks a
-deployment: until G1 ships, the page runs with the exposure accepted under "No feature flag for the
-settings page" above. The page is tracked in
-[crm #330](https://github.com/VilnaCRM-Org/crm/issues/330).
+The page depended on user-service for the items below, filed as issues. Every one is resolved:
+G1–G6 and G8 shipped by `v2.9.2`, which crm pins and uses (#416), and G7 was closed as a duplicate
+of the open limiter issue [#469](https://github.com/VilnaCRM-Org/user-service/issues/469). The page
+is tracked in [crm #330](https://github.com/VilnaCRM-Org/crm/issues/330).
 
 - **G1** — release `main`'s authentication surface:
-  [user-service #513](https://github.com/VilnaCRM-Org/user-service/issues/513).
+  [user-service #513](https://github.com/VilnaCRM-Org/user-service/issues/513). Shipped; the
+  exposure under "No feature flag for the settings page" is gone.
 - **G2** — a `me` query for the signed-in user:
-  [#515](https://github.com/VilnaCRM-Org/user-service/issues/515).
+  [#515](https://github.com/VilnaCRM-Org/user-service/issues/515). Shipped as `meUser`.
 - **G3** — the caller's own unchanged e-mail is rejected as already taken:
-  [#516](https://github.com/VilnaCRM-Org/user-service/issues/516).
+  [#516](https://github.com/VilnaCRM-Org/user-service/issues/516). Fixed.
 - **G4** — profile changes without the current password, and OAuth users:
   [#518](https://github.com/VilnaCRM-Org/user-service/issues/518), with the password-policy
-  mismatch in [#517](https://github.com/VilnaCRM-Org/user-service/issues/517).
+  mismatch in [#517](https://github.com/VilnaCRM-Org/user-service/issues/517). Shipped; the page
+  sends no password for a rename or an e-mail change and sets a first password through
+  `setPasswordUser`.
 - **G5** — avatar field, upload and storage:
-  [#519](https://github.com/VilnaCRM-Org/user-service/issues/519).
+  [#519](https://github.com/VilnaCRM-Org/user-service/issues/519). Shipped; see "Profile photo"
+  below.
 - **G6** — signed-in social link, list and unlink:
-  [#520](https://github.com/VilnaCRM-Org/user-service/issues/520).
+  [#520](https://github.com/VilnaCRM-Org/user-service/issues/520). Shipped in `v2.9.0`.
 - **G7** — GraphQL `updateUser` and `deleteUser` bypass the rate limiters:
-  [#521](https://github.com/VilnaCRM-Org/user-service/issues/521).
+  [#521](https://github.com/VilnaCRM-Org/user-service/issues/521). Closed as a duplicate of #469.
 - **G8** — a machine-readable `extensions.code` on domain errors:
   [#522](https://github.com/VilnaCRM-Org/user-service/issues/522). Shipped in `v2.9.2`; the
   client reads it (#416).
@@ -904,8 +917,8 @@ session link and the `/settings` page — is referenced below, not repeated.
 ### GraphQL-only sign-in, with the REST login removed
 
 **Context.** Sign-in was a REST placeholder that posted to the create-user endpoint and could not
-express a second step. user-service implements `signInUser` and the 2FA mutations over GraphQL on
-`main` only; the pinned `v2.8.0` has none of them, and the user's rule is that every
+express a second step. user-service implemented `signInUser` and the 2FA mutations over GraphQL on
+`main` only, the then pinned `v2.8.0` had none of them, and the user's rule is that every
 user-service operation goes through a GraphQL repository.
 
 **Decision.** `useSignInSubmit` writes the loading state, then loads `SignInSubmitProcessor`
@@ -921,9 +934,9 @@ password-recovery pages through a `ChunkRetryLoader` it also builds once per mou
 initializer. The provider calls the transport-only
 `GraphQLSignInRepository` and translates through `GraphQLSignInTransformer` and
 `UserServiceErrorTransformer`. The REST login client, its API config, its response mapper and
-`AuthRepositoryImpl.login` are deleted; registration (`createUser`) and logout are unchanged.
-Production sign-in has no backend until user-service ships `signInUser`, exactly as the REST
-placeholder had none.
+`AuthRepositoryImpl.login` are deleted; registration (`createUser`) is unchanged. Production
+sign-in had no backend until a release carried `signInUser`; the pinned `v2.9.2` does, and
+sign-in, the 2FA challenge and the session refresh run against it.
 
 **Rejected.** Keeping the REST placeholder behind a flag-selected sign-in Strategy (a Strategy over
 a placeholder with no working backend); waiting for the user-service release before building
@@ -990,6 +1003,10 @@ maps `Iterable` to `unknown`, never `any`, and the stateless mock answers the si
 `docker/apollo-server/lib/two-factor-resolvers.ts`. The pin bump deletes the file by hand; there
 is no expiry checker.
 
+**Resolved (v2.9.0).** `v2.9.0` declares the six operations and `scalar Iterable`, and the pin bump
+to it deleted the pending file. `codegen.ts` still maps `Iterable` to `unknown`, and the mock
+resolvers stay.
+
 **Rejected.** A second mechanism for this feature (two ways to extend the schema); hand-written
 operation types (they would drift from the contract); a stateful mock (every refusal is exercised
 by `page.route` stubs and msw handlers, where CI runs it).
@@ -1048,7 +1065,7 @@ profile read already returns, seeds the same outlet status instead, see "The cur
 
 ### No feature flag for the two-factor section
 
-**Context.** The 2FA operations are mocked until a user-service release carries `signInUser` and
+**Context.** The 2FA operations were mocked until a user-service release carried `signInUser` and
 the 2FA mutations, and an earlier revision of this work hid the section behind a `twoFactorAuth`
 runtime flag, off in production and on in the test stack. The product owner decided not to wait
 for the backend, as for the settings page itself.
@@ -1057,12 +1074,11 @@ for the backend, as for the settings page itself.
 `SettingsGrid`. No flag is declared, so every environment, the browser lanes included, renders the
 section, and the challenge at `/sign-in/two-factor` stays registered everywhere as before.
 
-**Consequence, accepted.** Until that user-service release ships, a deployment that talks to the
-real user-service offers turning 2FA on, turning it off and regenerating the codes against a
-backend that cannot answer them, so those operations end in the section's error banner rather than
-succeeding. The product owner accepted that in production. The local dev and test stacks are not
-affected: their Apollo mock implements the 2FA mutations, so setup, disable and regeneration
-succeed there.
+**Consequence, accepted.** Until that user-service release shipped, a deployment that talked to
+the real user-service offered turning 2FA on, turning it off and regenerating the codes against a
+backend that could not answer them, so those operations ended in the section's error banner. The
+product owner accepted that in production. It is gone: the pinned `v2.9.2` (and `v2.9.0` before
+it) answers every 2FA operation. The local dev and test stacks answer them from the Apollo mock.
 
 **Rejected.** A `twoFactorAuth` flag that hides the section (a second page variant to keep
 tested, for a section the product owner chose to ship); a flag that selects the sign-in transport
@@ -1126,7 +1142,7 @@ code alone (it would show a 2FA prompt for any denied access).
 
 **Context.** user-service returns an `otpauthUri` and the raw `secret`, never an image. The
 secret must not leave the browser, and the content security policy allows only same-origin
-images and `data:`.
+images, `data:` and the profile-photo origins.
 
 **Decision.** `qrcode-generator` (MIT, pinned exactly) encodes the URI at error correction `M`.
 `qr-code-image.tsx` is the only file that imports it; it reads the module matrix and draws one

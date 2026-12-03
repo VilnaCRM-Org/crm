@@ -2811,8 +2811,10 @@ container-resolved classes inject it instead of value-importing it (issue #130).
    validates the **committed** block in `public/index.html` against the schema so the shipped
    default cannot drift from the contract.
 
-**Settings:** `apiBaseUrl` (`APP_CONFIG_API_BASE_URL`; no client reader since `url-builder` went
-with the last REST caller, so today it only widens the CSP `connect-src`), `graphqlUrl`
+**Settings:** `apiBaseUrl` (`APP_CONFIG_API_BASE_URL`, read by `UserServiceApiUrl` for the four
+REST callers user-service has no GraphQL operation for — server sign-out, the social sign-in start
+and callback (ADR-006), the social link start, and the profile-photo upload — falling back to
+`REACT_APP_MOCKOON_URL`; its origin also widens the CSP `connect-src` and `img-src`), `graphqlUrl`
 (`APP_CONFIG_GRAPHQL_URL`, injected into `GraphQLUrl`, falling back to `REACT_APP_GRAPHQL_URL`),
 `notificationEventsUrl` (`APP_CONFIG_NOTIFICATION_EVENTS_URL`, the origin of notification-service,
 empty by default: the bell then opens no stream; broadcast events only, issue #391), and
@@ -3293,19 +3295,22 @@ the runtime image ships beside the entrypoint:
   `make lint-security-headers` (in `make lint`, so in `static testing`) fails when the committed
   file differs. The build-time `connect-src` origins come from the tracked `.env.example` only
   (never the untracked local `.env`, issue #142), so the output is identical on every machine.
-- **The container entrypoint extends `connect-src`.** `scripts/docker-entrypoint.sh` runs
-  `scripts/render-security-headers.js` after `render-app-config.js`, rendering the served
+- **The container entrypoint extends `connect-src` and `img-src`.** `scripts/docker-entrypoint.sh`
+  runs `scripts/render-security-headers.js` after `render-app-config.js`, rendering the served
   `/app/serve.json` from the immutable baseline the image ships at `/app/config/serve.json`
   plus the origins of `APP_CONFIG_API_BASE_URL` / `APP_CONFIG_GRAPHQL_URL` /
-  `APP_CONFIG_NOTIFICATION_EVENTS_URL`, so a repointed API or a
-  configured notification event stream is reachable under the enforced policy without a rebuild and
-  an override that is changed or cleared between restarts leaves no stale origin behind. Invalid
+  `APP_CONFIG_NOTIFICATION_EVENTS_URL` in `connect-src`, and of `APP_CONFIG_API_BASE_URL` /
+  `APP_CONFIG_AVATAR_ORIGIN` in `img-src`, so a repointed API, a configured notification event
+  stream or a CDN serving profile photos is reachable under the enforced policy without a rebuild,
+  and an override that is changed or cleared between restarts leaves no stale origin behind.
+  `APP_CONFIG_AVATAR_ORIGIN` is not an `app-config` key: nothing in the browser reads it. Invalid
   values abort the start.
 - **The RSBuild dev server** sets `server.headers` from the same policy, so a CSP break surfaces
   on `make start`. HMR is a same-origin WebSocket, which `'self'` admits.
 
 The baseline: `default-src 'self'`; `script-src 'self'` (no `'unsafe-inline'`, no
-`'unsafe-eval'`); `style-src 'self' 'unsafe-inline'`; `img-src 'self' data:`;
+`'unsafe-eval'`); `style-src 'self' 'unsafe-inline'`; `img-src 'self' data:` + photo origins (the
+build-time `REACT_APP_MOCKOON_URL` origin, where user-service answers `avatarUrl`, story S8);
 `font-src 'self'`; `connect-src 'self'` + API origins; `manifest-src 'self'`;
 `frame-ancestors 'none'`; `form-action 'self'`; `base-uri 'self'`; `object-src 'none'`; plus
 HSTS (`max-age=31536000; includeSubDomains`), `X-Frame-Options: DENY`,
@@ -3330,14 +3335,15 @@ at `/`.
 workflow, pull requests only) builds `--target production`, boots it, and asserts the response
 headers on `/`, `/sign-in`, `/site.webmanifest` and a hashed `/static/**` asset and the document
 headers plus the CSP on the two documents; then boots it again with the `APP_CONFIG_API_BASE_URL`,
-`APP_CONFIG_GRAPHQL_URL` and `APP_CONFIG_NOTIFICATION_EVENTS_URL` overrides and asserts the API and
-the notification events origins reached `connect-src`
-(`scripts/ci/check-security-headers.sh`), so the entrypoint step cannot go dead unnoticed.
-`connect-src` is compared as an exact set — the committed `serve.json` sources plus the expected
-overrides, nothing more — every other directive must equal the policy, a directive the policy does
-not declare is a finding (`script-src-elem 'unsafe-inline'` would otherwise slip past a strict
-`script-src`), and a repeated directive is rejected outright, because browsers enforce the first
-occurrence and a checker that kept the last one could be talked past. `loadPolicy()` refuses a
+`APP_CONFIG_GRAPHQL_URL`, `APP_CONFIG_NOTIFICATION_EVENTS_URL` and `APP_CONFIG_AVATAR_ORIGIN`
+overrides and asserts the API and the notification events origins reached `connect-src` and the API
+and avatar origins reached `img-src` (`scripts/ci/check-security-headers.sh`), so the entrypoint
+step cannot go dead unnoticed. `connect-src` and `img-src` are compared as exact sets — the
+committed `serve.json` sources plus the expected overrides, nothing more — every other directive
+must equal the policy, a directive the policy does not declare is a finding
+(`script-src-elem 'unsafe-inline'` would otherwise slip past a strict `script-src`), and a repeated
+directive is rejected outright, because browsers enforce the first occurrence and a checker that
+kept the last one could be talked past. `loadPolicy()` refuses a
 weakened policy — no `nosniff`, HSTS under 180 days or without `includeSubDomains`,
 `X-Frame-Options` outside `DENY`/`SAMEORIGIN`, a widened
 `default-src`/`frame-ancestors`/`base-uri`/`object-src`, `'unsafe-inline'` / `'unsafe-eval'` / a
@@ -3357,9 +3363,9 @@ the gate is advisory and a PR that trips it stays mergeable.
 
 **Honest scope:** the CSP is enforced by the browser on responses `serve` emits; a reverse proxy
 or CDN in front of the container must forward, not strip, these headers, and HSTS only takes
-effect once the app is served over TLS. Runtime overrides _extend_ `connect-src` — the build-time
-origins stay allowed — because the entrypoint cannot know which inlined fallback the override
-replaces.
+effect once the app is served over TLS. Runtime overrides _extend_ `connect-src` and `img-src` —
+the build-time origins stay allowed — because the entrypoint cannot know which inlined fallback the
+override replaces.
 
 **No suppression:** change a header by editing the policy and regenerating, never by editing
 `serve.json` by hand, narrowing the probed paths, or relaxing a floor to make a run pass.
