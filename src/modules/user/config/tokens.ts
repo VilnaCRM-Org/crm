@@ -22,6 +22,7 @@ const AUTH_TOKENS = Object.freeze({
   FieldViolationParser: Symbol('FieldViolationParser'),
   GraphQLProfileRepository: Symbol('GraphQLProfileRepository'),
   GraphQLProfileTransformer: Symbol('GraphQLProfileTransformer'),
+  ProfileFailureTransformer: Symbol('ProfileFailureTransformer'),
   ProfileProvider: Symbol('ProfileProvider'),
   PasswordRecoveryProvider: Symbol('PasswordRecoveryProvider'),
   UserDisplayNameMapper: Symbol('UserDisplayNameMapper'),

@@ -4,7 +4,7 @@ import type { JSX } from 'react';
 
 import type { SocialTileLabelProps } from '../../types/components/social-networks';
 
-import styles from './styles';
+import styles from './tile-styles';
 
 export default function TileLabel({ tile, status }: SocialTileLabelProps): JSX.Element {
   return (

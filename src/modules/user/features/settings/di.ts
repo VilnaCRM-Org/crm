@@ -17,6 +17,7 @@ import GraphQLProfileTransformer, {
   AvatarTransformer,
   GraphQLSocialLinkTransformer,
   GraphQLTwoFactorSettingsTransformer,
+  ProfileFailureTransformer,
   SocialLinkStartTransformer,
 } from '@/modules/user/features/settings/transformers';
 import type {
@@ -33,6 +34,7 @@ class UserSettingsRegistrar implements ModuleRegistrar {
   public register(container: DependencyContainer): void {
     this.registerSocialLink(container);
     container.registerSingleton(AUTH_TOKENS.GraphQLProfileRepository, GraphQLProfileRepository);
+    container.registerSingleton(AUTH_TOKENS.ProfileFailureTransformer, ProfileFailureTransformer);
     container.registerSingleton(AUTH_TOKENS.GraphQLProfileTransformer, GraphQLProfileTransformer);
     container.registerSingleton(AUTH_TOKENS.ProfileProvider, ProfileProvider);
     container.registerSingleton(

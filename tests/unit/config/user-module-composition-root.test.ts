@@ -53,6 +53,7 @@ const PASSWORD_RECOVERY_TOKENS = [
   AUTH_TOKENS.PasswordRecoveryProvider,
 ];
 const SETTINGS_TOKENS = [
+  AUTH_TOKENS.ProfileFailureTransformer,
   AUTH_TOKENS.GraphQLProfileTransformer,
   AUTH_TOKENS.GraphQLProfileRepository,
   AUTH_TOKENS.ProfileProvider,
@@ -215,6 +216,7 @@ describe('user module composition root', () => {
       'PasswordRecoveryProvider',
       'PasswordRecoveryRepository',
       'PasswordRecoveryTransformer',
+      'ProfileFailureTransformer',
       'ProfileProvider',
       'RegistrationAPI',
       'RegistrationResponseMapper',

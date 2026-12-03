@@ -60,6 +60,9 @@ decisions are recorded in `## User Settings decisions` of the [user module READM
   with `LinkedTile` unless Storybook hands it one of the two trial renderers (`BadgeLinkedTile` in
   `social-tile-badge.tsx` and `LabelledLinkedTile` in `social-tile-labelled.tsx`, over
   `variant-styles.ts`), all sharing `TileLabel`; see [Linked tile styles](#linked-tile-styles).
+  The card, failure and unlink-confirmation styles live in `styles.ts`, the tile and label styles
+  in `tile-styles.ts`, and the disabled and forced-colours selectors both share in
+  `style-states.ts`.
 - `hooks/` — `useProfileLoad`, `useProfileSave`, `useSaveSettle`, `useEmailResend`, `useEmailRow`,
   `useProfileFormRules`, `useProfileFormModel`, `useSettledFocus`, `useSectionReveal`,
   `useCollapseFocus`, `useBlurHold`, `useDisplayName`,
@@ -86,7 +89,8 @@ decisions are recorded in `## User Settings decisions` of the [user module READM
   (`AvatarFileValidator`), `AvatarTransformer`, and
   `RestAvatarRepository` with `GraphQLProfileRepository.removeAvatar`; see
   [Profile photo](#profile-photo).
-- `transformers/` — `GraphQLProfileTransformer`, `GraphQLTwoFactorSettingsTransformer`,
+- `transformers/` — `GraphQLProfileTransformer` over `ProfileFailureTransformer` (the failure
+  tables), `GraphQLTwoFactorSettingsTransformer`,
   `GraphQLSocialLinkTransformer`, `SocialLinkStartTransformer` (the REST start) and
   `AvatarTransformer` (the photo upload and removal).
 - `repositories/` — `GraphQLProfileRepository` and its three GraphQL document seams, and
@@ -216,7 +220,7 @@ reaches a Repository, a Transformer or a Data provider; a hook reaches the Data 
 | React hook (2FA)      | `useTwoFactorSettings` over the three two-factor operation hooks |
 | Data provider         | `ProfileProvider` (three `@inject` collaborators)                |
 | Data provider (2FA)   | `TwoFactorSettingsProvider` (three `@inject` collaborators)      |
-| Transformer           | `GraphQLProfileTransformer`, over #315's error transformer       |
+| Transformer           | `GraphQLProfileTransformer` over `ProfileFailureTransformer`     |
 | Transformer (2FA)     | `GraphQLTwoFactorSettingsTransformer`                            |
 | Repository            | `GraphQLProfileRepository` and the three document seams          |
 | Repository (2FA)      | `GraphQLTwoFactorSettingsRepository` and the four document seams |

@@ -570,7 +570,7 @@ off the test path so the unit fetch-stub and the integration MSW server never co
 excludes the `tests/unit/{tooling,scripts,performance,load}` meta-tests — they read source files as
 text and break once Stryker instruments them — and runs ts-jest with `isolatedModules` (no per-file
 type-check). `stryker.config.mjs` sets `ignoreStatic: true`. Those three keep the run affordable:
-CI runners are 2-core, so parallelism comes from the shard count (currently 76), not from Stryker's
+CI runners are 2-core, so parallelism comes from the shard count (currently 96), not from Stryker's
 in-process concurrency.
 
 **Every mutant is classified on its merits.** A score is only worth enforcing when each status was
@@ -588,7 +588,7 @@ mutants into one type-check pass and re-splits any group whose error cannot be p
 mutant. `tests/unit/tooling/mutation-checker-config.test.ts` fails the build if any of these
 regresses; never relax them to buy wall-clock.
 
-`mutation-testing.yml` fans `make test-mutation-shard` across a 76-way matrix; each shard mutates a
+`mutation-testing.yml` fans `make test-mutation-shard` across a 96-way matrix; each shard mutates a
 deterministic, disjoint slice and uploads a per-shard JSON report. The slice is bin-packed by
 **mutant-run cost** (heaviest file to the lightest shard), not sliced round-robin and not packed
 by file size, because the run costs whatever its slowest shard costs: round-robin left one shard
@@ -637,7 +637,7 @@ set. A missing shard report makes the merge fail closed. The merge math is unit-
 (`make start-dev`) because mutation tests mock all backends and need neither Mockoon nor Apollo.
 
 `mutation-testing-full.yml` runs weekly (`schedule:` + `workflow_dispatch`) as the authoritative
-pass: the same 76-way matrix, but **cold and from scratch** so the score can't inherit stale reused
+pass: the same 96-way matrix, but **cold and from scratch** so the score can't inherit stale reused
 results, and its merge job saves the fresh baseline PRs restore. Tune its cadence (e.g. nightly
 `0 3 * * *`) against CI cost. It is not a pull-request required check.
 
@@ -661,11 +661,11 @@ Run it locally either way (heavy — prefer letting CI shard it):
 make test-mutation                                   # full, gated, single-process run
 # or reproduce the sharded CI flow against a running dev service:
 make start-dev
-make test-mutation-shard MUTATION_SHARD_INDEX=0 MUTATION_SHARD_TOTAL=76  # repeat for 1..75
+make test-mutation-shard MUTATION_SHARD_INDEX=0 MUTATION_SHARD_TOTAL=96  # repeat for 1..95
 # PR mode (incremental): only mutants the diff touches re-run
-make slice-mutation-baseline MUTATION_SHARD_INDEX=0 MUTATION_SHARD_TOTAL=76  # needs reports/mutation-baseline.json
-make test-mutation-shard MUTATION_SHARD_INDEX=0 MUTATION_SHARD_TOTAL=76 MUTATION_INCREMENTAL=1
-make merge-mutation-reports MUTATION_SHARD_TOTAL=76
+make slice-mutation-baseline MUTATION_SHARD_INDEX=0 MUTATION_SHARD_TOTAL=96  # needs reports/mutation-baseline.json
+make test-mutation-shard MUTATION_SHARD_INDEX=0 MUTATION_SHARD_TOTAL=96 MUTATION_INCREMENTAL=1
+make merge-mutation-reports MUTATION_SHARD_TOTAL=96
 make merge-mutation-baseline                         # union the shard reports into the baseline
 ```
 

@@ -19,6 +19,7 @@ import GraphQLProfileTransformer, {
   AvatarTransformer,
   GraphQLSocialLinkTransformer,
   GraphQLTwoFactorSettingsTransformer,
+  ProfileFailureTransformer,
   SocialLinkStartTransformer,
 } from '@/modules/user/features/settings/transformers';
 import HTTP_TOKENS from '@/services/https-client/tokens';
@@ -40,6 +41,7 @@ describe('user settings registrar', () => {
       [AUTH_TOKENS.SocialLinkStartTransformer, SocialLinkStartTransformer],
       [AUTH_TOKENS.SocialLinkProvider, SocialLinkProvider],
       [AUTH_TOKENS.GraphQLProfileRepository, GraphQLProfileRepository],
+      [AUTH_TOKENS.ProfileFailureTransformer, ProfileFailureTransformer],
       [AUTH_TOKENS.GraphQLProfileTransformer, GraphQLProfileTransformer],
       [AUTH_TOKENS.ProfileProvider, ProfileProvider],
       [AUTH_TOKENS.GraphQLTwoFactorSettingsRepository, GraphQLTwoFactorSettingsRepository],

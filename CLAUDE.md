@@ -294,7 +294,7 @@ Load test scenarios (configurable in `./test/load/config.json.dist`):
 ### CI parallelization
 
 `make test-mutation` runs the full, gated Stryker suite locally. In CI it is **sharded** across a
-76-way matrix (`make test-mutation-shard`, lean `make start-dev` container) and a final
+96-way matrix (`make test-mutation-shard`, lean `make start-dev` container) and a final
 `merge and enforce gate` job merges the per-shard JSON reports and re-enforces the same `break`
 threshold read from `stryker.config.mjs` (`make merge-mutation-reports`). On pull requests the shards
 run **incrementally** (`MUTATION_INCREMENTAL=1`, from one shared incremental baseline), so only
@@ -327,7 +327,7 @@ mutate scope. The same list is in
 `scripts/ci/mutation-related-tests.mjs`, and
 `tests/unit/tooling/mutation-related-tests.test.ts` fails when the two differ. The config also uses
 ts-jest `isolatedModules`, and `stryker.config.mjs` sets `ignoreStatic: true`.
-These keep the run affordable — parallelism comes from the 76-way shard count rather than
+These keep the run affordable — parallelism comes from the 96-way shard count rather than
 Stryker's in-process concurrency.
 
 **Shards are packed by mutant-run cost.** `scripts/ci/mutation-scope.mjs` counts each file's
@@ -363,11 +363,12 @@ shard under the file cap that holds the fewest mutants (the lighter load, then t
 breaking ties), so the 1.05x figure is a target the fallback can overshoot, never a guarantee.
 Counting the whole scope takes about 4 s, so every shard job and the merge job
 count at run time and derive the same packing from the same commit; no weight file is committed, so
-none can go stale. At 588 files the scope holds 528 sharded files; 60 files run in no shard. The 76
-shards carry 46 to 146 runnable mutants (mean 139) and 1,616 to 3,224 weight units, except
-`ui-form/styles.ts`, alone at 5,394. Weighing by scored mutants alone had packed that scrubber's 103
-mutants (then still inside `pii-scrubber.ts`, 149 mutants with 37 related test files) and
-`lazy-catalog-loader.ts` (111 related test files) into shards that ran an estimated 22 and 29
+none can go stale. At 713 files the scope holds 642 sharded files; 71 files run in no shard. The 96
+shards carry 64 to 147 runnable mutants (mean 140) and 1,700 to 3,770 weight units, except
+`ui-form/styles.ts` and `auth-store-actions.ts`, alone at 5,394 and 4,576. Weighing by scored
+mutants alone had packed that scrubber's 103 mutants (then still inside `pii-scrubber.ts`, 149
+mutants with 37 related test files) and `lazy-catalog-loader.ts` (111 related test files) into
+shards that ran an estimated 22 and 29
 minutes cold, while 45 of the 48 shards finished an incremental run in about a minute. A file is the
 unit a shard cannot split, so a file that alone outgrows the kill switch is split by responsibility,
 as the scrubber was twice: its free-text patterns moved to `PiiTextScrubber`, and when that file
@@ -375,7 +376,8 @@ alone still took 14.6 minutes cold, its two-factor patterns moved to `TwoFactorT
 60 mutants). The cap binds the same way: at 63 shards it fell to 166, under the 177 runnable
 mutants `user-service-error-transformer.ts` held alone, so its field-violation parsing moved to an
 injected `FieldViolationParser`; at 76 it was 139, one over the 138 runnable mutants
-`graphql-sign-in-transformer.ts` holds alone, and is 146 since #331 and #150 grew the scope.
+`graphql-sign-in-transformer.ts` holds alone, and was 146 once #331 and #150 grew the scope; at 96
+it is 147, and two files were split to fit under it (see below).
 File size was a poor proxy too: under the 30-shard
 size packing a cold shard 11 drew 253 mutants and met the 15-minute kill switch before it finished.
 `tests/unit/tooling/mutation-checker-config.test.ts` fails when the heaviest cold shard at the
@@ -386,7 +388,7 @@ hashes a packing input.
 
 The shard count is a wall-clock lever: the split is balanced over the whole mutate scope, but an
 incremental run only re-runs the mutants a diff invalidates, and those cluster by area. A diff
-touching one area can therefore land most of its re-run cost in a single shard; 76 shards keep that
+touching one area can therefore land most of its re-run cost in a single shard; 96 shards keep that
 hot shard inside the `timeout-minutes` kill switch. Raise the count if a shard starts approaching
 it — never the kill switch. The count went from 16 to 24 when Stryker 10's `CallExpression` mutator
 added 164 mutants and a cold run pushed shards 5 and 14 into the 15-minute kill switch, and from 24
@@ -417,13 +419,20 @@ count at which every shard still holds within 1.05x the mean: at 77 the cap fall
 the 138 that `graphql-sign-in-transformer.ts` holds alone. At 76 the three files land on three
 shards, the heaviest holding 103 of the mutants (about 12 min projected), but a shard filled to the
 139 cap at that rate would still project to about 14.7 min, so a further raise needs the files over
-the next cap split by responsibility first. The mutant cap alone left the light shards to absorb a pile
-of small files, so the file-spread check (no shard over twice the mean file count) passed or failed
-by chance as files changed: 63 failed it once a later commit added files. The packing therefore also
+the next cap split by responsibility first. It went from 76 to 96 on 2026-12-03, at the owner's
+choice, when the user-service wiring (#416) raised the mean to 177 runnable mutants a shard and
+a cold run met the kill switch on shards 23 and 60 (141 of 186 and 172 of 173 tested, no
+survivor) and lost shard 3's runner, while the slowest shards that finished took 15.0 and 14.2
+min. Two files held more than the 147 cap at 96 and were split by responsibility first: the
+tile styles of `social-networks/styles.ts` (157) moved to `tile-styles.ts`, and the failure
+tables of `graphql-profile-transformer.ts` (152) to an injected `ProfileFailureTransformer`. The
+mutant cap alone left the light shards to absorb a pile of small files, so the file-spread check (no
+shard over twice the mean file count) passed or failed by chance as files changed: 63 failed it once
+a later commit added files. The packing therefore also
 caps every shard at twice the mean file count. That cap is a hard bound rather than a target:
 `total` shards at the cap always seat every sharded file, so the mutant fallback never has to
 breach it, and the spread holds by construction while the scope has at least half as many sharded
-files as there are shards (528 against 76 today). Below that, twice the mean is under one file and
+files as there are shards (642 against 96 today). Below that, twice the mean is under one file and
 `fileCap` clamps the cap to `max(1, …)`, so a shard holding one file is over twice the mean.
 
 ### Honest mutant classification (issue #171)
@@ -566,8 +575,8 @@ so the annotation stays rather than the simpler-looking `{}`. Adding a nineteent
 standard of proof, and a non-empty array needs the stability argument spelled out, not assumed.
 
 The enforced floor is **100%**: `break = 100`, so a single surviving mutant fails the gate. The
-mutate scope is the 588 files counted under "Mutation testing scope and baseline" above; not all of
-them produce scored mutants — the 60 unsharded ones hold no runnable mutant (re-export barrels,
+mutate scope is the 713 files counted under "Mutation testing scope and baseline" above; not all of
+them produce scored mutants — the 71 unsharded ones hold no runnable mutant (re-export barrels,
 token modules, route maps), and a sharded file whose only mutants are static is skipped by
 `ignoreStatic`.
 
@@ -1283,7 +1292,7 @@ keyed on `github.event.merge_group.head_ref` and `cancel-in-progress` true only 
 pull-request run, so a push to a pull request never cancels a queue entry. `static testing`
 skips its ADR-drift steps on a queue run (the gate needs `github.base_ref`, the pull-request
 body and its labels, which `merge_group` does not carry; its verdict was already decided on the
-pull request). `mutation testing` stays out — a 76-way matrix queued on every merge is
+pull request). `mutation testing` stays out — a 96-way matrix queued on every merge is
 wall-clock and runner cost, not a gate — as do the browser and measurement suites, the
 workflows that read the pull-request payload, and every path-filtered workflow.
 [`tests/unit/tooling/merge-queue-gates.test.ts`](tests/unit/tooling/merge-queue-gates.test.ts)

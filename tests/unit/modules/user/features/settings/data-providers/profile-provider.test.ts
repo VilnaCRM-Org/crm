@@ -4,7 +4,9 @@ import { ApolloError } from '@apollo/client';
 
 import ProfileProvider from '@/modules/user/features/settings/data-providers/profile-provider';
 import type GraphQLProfileRepository from '@/modules/user/features/settings/repositories';
-import GraphQLProfileTransformer from '@/modules/user/features/settings/transformers';
+import GraphQLProfileTransformer, {
+  ProfileFailureTransformer,
+} from '@/modules/user/features/settings/transformers';
 import type { ProfileChange } from '@/modules/user/features/settings/types/user-profile';
 import UserServiceErrorTransformer from '@/modules/user/transformers';
 import FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
@@ -42,7 +44,7 @@ const build = (): {
     resend: jest.fn(),
   };
   const errors = new UserServiceErrorTransformer(new FieldViolationParser());
-  const transformer = new GraphQLProfileTransformer(errors);
+  const transformer = new GraphQLProfileTransformer(new ProfileFailureTransformer(errors));
   const captureError = jest.fn();
   const provider = new ProfileProvider(
     repository as unknown as GraphQLProfileRepository,

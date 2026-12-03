@@ -22,7 +22,7 @@ jobs:
     # they drew while the packing balanced file bytes rather than mutants — measured
     # directly at 12 shards: four cold runs of shard 5 landed at 12m48s-12m51s, and
     # shard 4 at 11m19s, while the fastest shards land ~6-7 min. The packing now
-    # balances mutant-run cost and this matrix is 76 shards, each within 1.05x the mean
+    # balances mutant-run cost and this matrix is 96 shards, each within 1.05x the mean
     # runnable mutants, so every bin is smaller than the ones those numbers came from and
     # the ceiling is headroom rather than a target. 15 min still
     # catches a real regression (e.g. the checker regressing to non-incremental
@@ -115,6 +115,26 @@ jobs:
             73,
             74,
             75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
           ]
 
     steps:
@@ -149,10 +169,10 @@ jobs:
       # Stryker carries every result of a file outside its mutate scope into its own report, so
       # the shard reads only its files' part of the baseline.
       - name: Slice the incremental baseline for this shard
-        run: make slice-mutation-baseline MUTATION_SHARD_INDEX=${{ matrix.index }} MUTATION_SHARD_TOTAL=76
+        run: make slice-mutation-baseline MUTATION_SHARD_INDEX=${{ matrix.index }} MUTATION_SHARD_TOTAL=96
 
       - name: Run mutation shard (incremental)
-        run: make test-mutation-shard MUTATION_SHARD_INDEX=${{ matrix.index }} MUTATION_SHARD_TOTAL=76 MUTATION_INCREMENTAL=1
+        run: make test-mutation-shard MUTATION_SHARD_INDEX=${{ matrix.index }} MUTATION_SHARD_TOTAL=96 MUTATION_INCREMENTAL=1
 
       - name: Upload shard report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -242,7 +262,7 @@ jobs:
           exit 1
 
       - name: Merge reports and enforce mutation-score gate
-        run: make merge-mutation-reports MUTATION_SHARD_TOTAL=76
+        run: make merge-mutation-reports MUTATION_SHARD_TOTAL=96
 
       - name: Stop docker test environment
         if: always()

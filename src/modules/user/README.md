@@ -646,13 +646,21 @@ belong to the recovery flow above. The settings page is the board's
 components, which run React hooks over `useAbortableSubmit`. The `ProfileProvider` Data provider
 is the translation boundary: it takes three injected collaborators (the Repository, the
 Transformer and `UnseenFailureReporter`), hands every result and every rejection to
-`GraphQLProfileTransformer`, which composes #315's `UserServiceErrorTransformer`, calls
+`GraphQLProfileTransformer`, which composes `ProfileFailureTransformer` (itself over #315's
+`UserServiceErrorTransformer`), calls
 `GraphQLProfileRepository`, and captures a failure that never reached the link, as #315's
 recovery flow does. Every value that crosses a layer carries a named type (TB-1), and the
 recovery flow's `UserEntity` is passed down as itself rather than copied (TB-2).
 
 **Rejected.** Controller, service and handler classes (not on the board); a deps bag in place of
-three injected collaborators; a second Transformer for failures (the shape step is shared).
+three injected collaborators; a fourth collaborator on `ProfileProvider` for failures (the rca
+constructor cap is three).
+
+**Amended (#416).** The failure tables and the field-error rule moved from
+`GraphQLProfileTransformer` into `ProfileFailureTransformer`, which the profile Transformer
+injects and delegates `failure`, `invalid` and `failed` to. The shape step stays shared; the
+split exists because one file is the unit a mutation shard cannot divide, and the profile
+Transformer alone held 152 runnable mutants, over the 147 a shard holds at 96 shards.
 
 ### Only changed fields travel, through the container's Apollo client
 
@@ -683,13 +691,13 @@ step between the violation step and the generic refusal step cover "Access Denie
 password is invalid" and "Старий пароль невірний"; the e-mail uniqueness text, in en and uk, is
 a set read inside the violation step that yields the taken reason. Every other message still
 classifies by shape, so #315's "never reads the message for meaning" case stays green.
-`GraphQLProfileTransformer` then maps the failure to field errors or to one of four reasons.
+`ProfileFailureTransformer` then maps the failure to field errors or to one of four reasons.
 
 It also amends #315's violation step by name. API Platform reports several constraint violations
 of one `updateUser` as a multi-line message, so the step reads one `FieldViolation` per line
 instead of one for the whole message. A line with an unknown property is flagged, not dropped:
 the set carries `complete: false` and keeps every recognised line. The rule that an unknown line
-means no field errors and one notification lives in `GraphQLProfileTransformer`, the settings consumer,
+means no field errors and one notification lives in `ProfileFailureTransformer`, the settings consumer,
 so the shared step stays shape-only. On the confirm step of password recovery a `token` line
 anywhere in the message still gives `invalid_link`, before or after a `newPassword` line and
 beside an unknown line.
