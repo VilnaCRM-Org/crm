@@ -5,12 +5,15 @@ import UIButton from '@/components/ui-button';
 import formStyles from '@/components/ui-form/styles';
 import UITypography from '@/components/ui-typography';
 import useFocusOnMount from '@/utils/use-focus-on-mount';
-import type { RecoveryResultViewProps } from '@auth/types/password-recovery/components';
+import type {
+  RecoveryResultActionProps,
+  RecoveryResultViewProps,
+} from '@auth/types/password-recovery/components';
 
 import InCardLink from './in-card-link';
 import styles from './styles';
 
-function ResultAction({ action }: Pick<RecoveryResultViewProps, 'action'>): JSX.Element {
+function ResultAction({ action }: RecoveryResultActionProps): JSX.Element {
   if (action.to === undefined) {
     return (
       <UIButton variant="contained" onClick={action.onClick} sx={styles.resultAction}>

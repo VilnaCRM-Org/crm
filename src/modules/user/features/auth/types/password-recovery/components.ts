@@ -45,6 +45,10 @@ export interface RecoveryResultButtonAction {
 
 export type RecoveryResultViewAction = RecoveryResultAction | RecoveryResultButtonAction;
 
+export interface RecoveryResultActionProps {
+  readonly action: RecoveryResultViewAction;
+}
+
 export interface RecoveryResultViewProps {
   title: string;
   body: string;
