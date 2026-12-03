@@ -15,10 +15,8 @@ import {
   currentPasswordField,
   type DocumentBox,
   emailField,
-  emailPasswordField,
   expectErrorOutcome,
   nameField,
-  namePasswordField,
   newPasswordField,
   outcomeIn,
   saveButton,
@@ -130,15 +128,17 @@ async function scrollToTop(page: Page): Promise<void> {
 
 async function fillEveryAspect(page: Page): Promise<void> {
   await nameField(page).fill(NEW_NAME);
-  await namePasswordField(page).fill(PASSWORD);
   await emailField(page).fill(NEW_EMAIL);
-  await emailPasswordField(page).fill(PASSWORD);
   await currentPasswordField(page).fill(PASSWORD);
   await newPasswordField(page).fill(NEW_PASSWORD);
 }
 
 const everyAspectReplies = (): ProfileReplies => {
-  const saved = replyWithSaved({ initials: NEW_NAME, email: NEW_EMAIL, confirmed: false });
+  const saved = replyWithSaved({
+    initials: NEW_NAME,
+    confirmed: false,
+    pendingEmail: NEW_EMAIL,
+  });
   return { UpdateUser: [replyWithSaved({ initials: NEW_NAME }), saved, saved] };
 };
 
@@ -232,7 +232,6 @@ test.describe.parallel('Settings visual tests (issue #330)', () => {
       await openClockedSettings(page, screen, { UpdateUser: [replyWithStatus(503)] });
       await expectResting(page);
       await nameField(page).fill(NEW_NAME);
-      await namePasswordField(page).fill(PASSWORD);
       await freezeClock(page);
       await saveNameButton(page).click();
       await expectErrorOutcome(page, text.transient);
@@ -252,7 +251,6 @@ test.describe.parallel('Settings visual tests (issue #330)', () => {
       );
       await expectResting(page);
       await nameField(page).fill(NEW_NAME);
-      await namePasswordField(page).fill(PASSWORD);
       await freezeClock(page);
       await saveNameButton(page).click();
       await expect(outcomeIn(page, text.saved)).toBeVisible();

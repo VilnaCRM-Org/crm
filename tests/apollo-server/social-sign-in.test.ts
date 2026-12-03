@@ -1,6 +1,10 @@
 import { ApolloServer } from '@apollo/server';
 
 import { formatError } from '../../docker/apollo-server/lib/format-error';
+import {
+  accountHasPassword,
+  resetProfileAccount,
+} from '../../docker/apollo-server/lib/profile-account';
 import { resolvers } from '../../docker/apollo-server/lib/resolvers';
 import {
   __socialTest__,
@@ -77,6 +81,7 @@ describe('pending social sign-in mutations on the mock', () => {
   beforeEach(async () => {
     oauthEnv.clear();
     __socialTest__.issuedStates.clear();
+    resetProfileAccount();
     server = new ApolloServer({
       typeDefs: [
         PINNED_SDL_FIXTURE,
@@ -205,6 +210,14 @@ describe('pending social sign-in mutations on the mock', () => {
     });
     expect(errorOf(second)).toMatchObject({ status: 422, error_code: 'invalid_state' });
     expectLogged(log, String(second.errors?.[0]?.message));
+  });
+
+  it('signs the mock account in as an account without a password', async () => {
+    const { state } = await initiate();
+
+    await execute(COMPLETE, { provider: 'google', code: '4/real-code', state });
+
+    expect(accountHasPassword()).toBe(false);
   });
 
   it.each(['__proto__', 'constructor', 'toString'])(

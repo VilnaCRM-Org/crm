@@ -10,10 +10,10 @@ import ClearButton from './clear-button';
 const DEFAULTS: ProfileFormValues = {
   fullName: 'Олена Петренко',
   email: 'olena.petrenko@example.com',
-  fullNamePassword: '',
-  emailPassword: '',
+  emailTwoFactorCode: '',
   currentPassword: '',
   newPassword: '',
+  passwordTwoFactorCode: '',
 };
 
 const meta: Meta<typeof ClearButton> = {

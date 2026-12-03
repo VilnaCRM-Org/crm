@@ -93,6 +93,8 @@ const harness = (): Harness => {
     },
     saveRef: { current: null },
     headingRef: { current: null },
+    twoFactorOn: false,
+    signOut: jest.fn(),
   };
   return {
     props,
@@ -153,6 +155,7 @@ describe('useProfileSave', () => {
       lastSettleSaved: false,
       cleared: 0,
       attempts: 0,
+      codeRequested: false,
     });
     expect(result.current.isSubmitting).toBe(false);
   });
@@ -176,6 +179,7 @@ describe('useProfileSave', () => {
       lastSettleSaved: false,
       cleared: 0,
       attempts: 0,
+      codeRequested: false,
     });
   });
 
@@ -199,6 +203,7 @@ describe('useProfileSave', () => {
       lastSettleSaved: false,
       cleared: 0,
       attempts: 0,
+      codeRequested: false,
     });
   });
 
@@ -328,36 +333,47 @@ describe('useProfileSave', () => {
   });
 
   it.each([
-    ['fullName', 'fullNamePassword', 'fullName'],
-    ['email', 'emailPassword', 'email'],
-    ['password', 'currentPassword', 'newPassword'],
-  ] as const)(
-    'sends only what the %s section owns, with its own password',
-    async (section, passwordField, ownField) => {
-      const parts = harness();
-      mockUpdate.mockResolvedValue(okOutcome());
-      const values = buildProfileFormValues({
-        fullName: NEW_FULL_NAME,
-        email: NEW_EMAIL,
-        newPassword: NEW_PASSWORD,
-      });
-      const { result } = mountSave(parts, section);
+    ['fullName', { fullName: NEW_FULL_NAME }],
+    ['email', { email: NEW_EMAIL, twoFactorCode: undefined }],
+  ] as const)('sends only what the %s section owns, with no password', async (section, owned) => {
+    const parts = harness();
+    mockUpdate.mockResolvedValue(okOutcome());
+    const values = buildProfileFormValues({
+      fullName: NEW_FULL_NAME,
+      email: NEW_EMAIL,
+      newPassword: NEW_PASSWORD,
+    });
+    const { result } = mountSave(parts, section);
 
-      await act(async () => {
-        result.current.save(values);
-      });
+    await act(async () => {
+      result.current.save(values);
+    });
 
-      expect(mockUpdate.mock.calls[0]?.[0]).toEqual({
-        id: user.id,
-        currentPassword: values[passwordField],
-        [ownField]: values[ownField],
-      });
-    }
-  );
+    expect(mockUpdate.mock.calls[0]?.[0]).toStrictEqual({ kind: 'update', id: user.id, ...owned });
+  });
+
+  it('sends the password section with the current password it proves', async () => {
+    const parts = harness();
+    mockUpdate.mockResolvedValue(okOutcome());
+    const values = buildProfileFormValues({ newPassword: NEW_PASSWORD });
+    const { result } = mountSave(parts, 'password');
+
+    await act(async () => {
+      result.current.save(values);
+    });
+
+    expect(mockUpdate.mock.calls[0]?.[0]).toStrictEqual({
+      kind: 'update',
+      id: user.id,
+      currentPassword: values.currentPassword,
+      newPassword: NEW_PASSWORD,
+    });
+  });
 
   it('raises one set of name, e-mail and password drafts for a combined save', async () => {
     const parts = harness();
     const detect = jest.spyOn(ProfileChangeDetector.prototype, 'detect').mockReturnValue({
+      kind: 'update',
       id: user.id,
       currentPassword: buildPassword(),
       fullName: NEW_FULL_NAME,
@@ -499,6 +515,43 @@ describe('useProfileSave', () => {
     expect(focus).not.toHaveBeenCalled();
   });
 
+  it('remembers a code request through later errors, clears and saves', async () => {
+    const parts = harness();
+    const { result } = mountSave(parts, 'email');
+    const change = buildProfileFormValues({ email: NEW_EMAIL });
+    const answer = async (outcome: object): Promise<void> => {
+      mockUpdate.mockResolvedValueOnce(outcome);
+      await act(async () => {
+        result.current.save(change);
+      });
+    };
+
+    await answer({
+      kind: 'invalid',
+      errors: { items: [{ field: 'email', reason: 'email_taken' }] },
+    });
+    expect(result.current.state.codeRequested).toBe(false);
+
+    await answer({
+      kind: 'invalid',
+      errors: { items: [{ field: 'twoFactorCode', reason: 'code_required' }] },
+    });
+    expect(result.current.state.codeRequested).toBe(true);
+
+    await answer({
+      kind: 'invalid',
+      errors: { items: [{ field: 'email', reason: 'email_taken' }] },
+    });
+    expect(result.current.state.codeRequested).toBe(true);
+    expect(result.current.state.fieldErrors.items).toEqual([
+      { field: 'email', reason: 'email_taken' },
+    ]);
+
+    act(() => result.current.clear());
+    await answer(okOutcome());
+    expect(result.current.state.codeRequested).toBe(true);
+  });
+
   it('raises the transient failure with a retry that clicks the save button', async () => {
     const parts = harness();
     const { adopt, click } = parts;
@@ -591,6 +644,7 @@ describe('useProfileSave', () => {
       lastSettleSaved: false,
       cleared: 0,
       attempts: 1,
+      codeRequested: false,
     });
   });
 
@@ -650,6 +704,7 @@ describe('useProfileSave', () => {
       lastSettleSaved: false,
       cleared: 1,
       attempts: 1,
+      codeRequested: false,
     });
     act(() => result.current.clear());
     expect(result.current.state.cleared).toBe(2);
@@ -722,6 +777,7 @@ describe('useProfileSave', () => {
         lastSettleSaved: false,
         cleared: 0,
         attempts: 0,
+        codeRequested: false,
       });
       expect(result.current.state.lastSettleSaved).toBe(false);
     });

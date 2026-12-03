@@ -64,9 +64,10 @@ export const PROFILE_SDL_FIXTURE = `#graphql
     clientMutationId: String
     id: ID!
     newPassword: String
-    password: String!
+    password: String
     email: String
     initials: String
+    twoFactorCode: String
   }
 
   type updateUserPayload {
@@ -84,8 +85,21 @@ export const PROFILE_SDL_FIXTURE = `#graphql
     clientMutationId: String
   }
 
+  input setPasswordUserInput {
+    clientMutationId: String
+    id: ID!
+    newPassword: String!
+    twoFactorCode: String
+  }
+
+  type setPasswordUserPayload {
+    user: User
+    clientMutationId: String
+  }
+
   extend type Mutation {
     updateUser(input: updateUserInput!): updateUserPayload
+    setPasswordUser(input: setPasswordUserInput!): setPasswordUserPayload
     resendEmailToUser(input: resendEmailToUserInput!): resendEmailToUserPayload
   }
 `;

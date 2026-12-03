@@ -1,10 +1,15 @@
 import useNotifications from '@/hooks/use-notifications';
 import type {
+  NotificationAction,
   NotificationDraft,
   NotificationDraftSet,
 } from '@/lib/notifications/types/notification-draft';
 
-import type { SavedAspect, SectionTargets } from '../types/hooks/use-profile-save';
+import type {
+  ProfileEditContext,
+  SavedAspect,
+  SectionTargets,
+} from '../types/hooks/use-profile-save';
 import type {
   SaveSettle,
   SaveSettleContext,
@@ -23,15 +28,20 @@ const SAVED_TOASTS = new Map<SavedAspect, string>([
   ['newPassword', 'settings.toasts.password_changed'],
 ]);
 
+const PASSWORD_SET_TOAST = 'settings.toasts.password_set';
+
 const FAILURE_TOASTS = new Map<ProfileFailureReason, string>([
   ['transient', 'settings.toasts.save_failed_transient'],
   ['rejected', 'settings.toasts.save_failed'],
   ['rate_limited', 'settings.toasts.rate_limited'],
   ['reauth_required', 'settings.toasts.reauth_required'],
-  ['two_factor_required', 'settings.toasts.two_factor_required'],
+  ['password_already_set', 'settings.toasts.password_already_set'],
 ]);
 
 function savedDrafts(change: ProfileChange): NotificationDraftSet {
+  if (change.kind === 'set_password') {
+    return { items: [{ kind: 'success', messageKey: PASSWORD_SET_TOAST }] };
+  }
   const items: NotificationDraft[] = [];
   for (const [aspect, messageKey] of SAVED_TOASTS) {
     if (change[aspect] !== undefined) items.push({ kind: 'success', messageKey });
@@ -39,32 +49,49 @@ function savedDrafts(change: ProfileChange): NotificationDraftSet {
   return { items };
 }
 
+function failureAction(
+  reason: ProfileFailureReason,
+  { buttonRef }: SectionTargets,
+  { signOut }: ProfileEditContext
+): NotificationAction | undefined {
+  if (reason === 'transient') {
+    return { labelKey: 'auth.error.tryAgain', onActivate: (): void => buttonRef.current?.click() };
+  }
+  return reason === 'reauth_required'
+    ? { labelKey: 'settings.toasts.sign_in_again', onActivate: signOut }
+    : undefined;
+}
+
 function failureDrafts(
   outcome: ProfileFailedOutcome,
-  { buttonRef }: SectionTargets
+  { targets, props }: SaveSettleOptions
 ): NotificationDraftSet | null {
   const messageKey = FAILURE_TOASTS.get(outcome.reason);
   if (messageKey === undefined) return null;
-  const action =
-    outcome.reason === 'transient'
-      ? { labelKey: 'auth.error.tryAgain', onActivate: (): void => buttonRef.current?.click() }
-      : undefined;
+  const action = failureAction(outcome.reason, targets, props);
   return { items: [{ kind: 'error', messageKey, action }] };
+}
+
+function adoptOutcome(outcome: ProfileUpdateOutcome, { adoption, user }: ProfileEditContext): void {
+  if (outcome.kind === 'ok') return adoption.adopt(outcome.user);
+  if (outcome.kind === 'failed' && outcome.reason === 'password_already_set') {
+    adoption.adopt({ ...user, hasPassword: true });
+  }
 }
 
 function settleSave(
   outcome: ProfileUpdateOutcome,
   change: ProfileChange,
-  { props, targets, raise, dispatch }: SaveSettleContext
+  context: SaveSettleContext
 ): void {
   if (outcome.kind === 'invalid') {
-    return dispatch({ type: 'invalid', errors: outcome.errors });
+    return context.dispatch({ type: 'invalid', errors: outcome.errors });
   }
-  if (outcome.kind === 'ok') props.adoption.adopt(outcome.user);
-  const drafts = outcome.kind === 'ok' ? savedDrafts(change) : failureDrafts(outcome, targets);
+  adoptOutcome(outcome, context.props);
+  const drafts = outcome.kind === 'ok' ? savedDrafts(change) : failureDrafts(outcome, context);
   if (drafts === null) return;
-  raise(drafts);
-  dispatch({ type: 'settled', saved: outcome.kind === 'ok' });
+  context.raise(drafts);
+  context.dispatch({ type: 'settled', saved: outcome.kind === 'ok' });
 }
 
 export default function useSaveSettle(options: SaveSettleOptions): SaveSettle {

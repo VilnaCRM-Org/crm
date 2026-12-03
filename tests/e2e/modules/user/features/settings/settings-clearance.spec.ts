@@ -16,7 +16,7 @@ import {
   editName,
   everySectionReplies,
   expectErrorOutcome,
-  namePasswordField,
+  nameField,
   newPasswordField,
   noticeCardOf,
   openLoadedSettings,
@@ -66,8 +66,8 @@ const ONE_OUTCOME: OutcomeSet = {
   name: 'one outcome',
   replies: () => ({ UpdateUser: [replyWithStatus(503)] }),
   show: async (page, edits) => {
-    await editName(page, edits.fullName, edits.password);
-    await namePasswordField(page).press('Enter');
+    await editName(page, edits.fullName);
+    await nameField(page).press('Enter');
     await expectErrorOutcome(page, text.transient);
     await expect(saveNameButton(page)).toBeFocused();
   },

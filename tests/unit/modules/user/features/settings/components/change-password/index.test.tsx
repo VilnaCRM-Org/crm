@@ -18,8 +18,8 @@ const NEW_PASSWORD = buildPassword();
 const VALUES: ProfileFormValues = {
   fullName: 'Олена Петренко',
   email: 'olena@example.com',
-  fullNamePassword: '',
-  emailPassword: '',
+  emailTwoFactorCode: '',
+  passwordTwoFactorCode: '',
   currentPassword: '',
   newPassword: '',
 };
@@ -44,11 +44,12 @@ function Provider({ i18n, children }: ProviderProps): JSX.Element {
 
 const evaluate: PasswordRuleEvaluator = (value) => passwordValidator.evaluate(value);
 
-const subject = (busy = false): JSX.Element => (
+const subject = (busy = false, firstPassword = false): JSX.Element => (
   <ChangePassword
     rules={{ currentPassword: {}, newPassword: {} }}
     evaluate={evaluate}
     busy={busy}
+    firstPassword={firstPassword}
   />
 );
 
@@ -220,5 +221,30 @@ describe('ChangePassword', () => {
     render(<Provider i18n={createLocaleI18n('uk')}>{subject()}</Provider>);
 
     expect(screen.getAllByRole('listitem')[0]).toHaveTextContent(/password_policy\./);
+  });
+
+  it('asks for a new password only, with the set-a-password note and hint, without one', () => {
+    render(<Provider i18n={createSettingsLocaleI18n('uk')}>{subject(false, true)}</Provider>);
+
+    expect(screen.queryByLabelText('Поточний пароль')).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Ви входите через соціальну мережу. Встановіть пароль, щоб також входити за e-mail.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText('Введіть пароль для входу за e-mail.')).toHaveAttribute(
+      'id',
+      'new-password-hint'
+    );
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+  });
+
+  it('words the set-a-password note in English', async () => {
+    const i18n = createSettingsLocaleI18n('uk', ['en']);
+    await i18n.changeLanguage('en');
+    render(<Provider i18n={i18n}>{subject(false, true)}</Provider>);
+
+    expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('New password')).toBeInTheDocument();
   });
 });

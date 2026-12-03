@@ -1,3 +1,7 @@
+import { customColors } from '@/styles/colors';
+
+import { SETTINGS_TABLET } from '../profile-form/styles';
+
 export const NEW_PASSWORD_HINT_ID = 'new-password-hint';
 
 export const NEW_PASSWORD_RULES_ID = 'new-password-rules';
@@ -18,6 +22,14 @@ const VISUALLY_HIDDEN = {
 
 export default {
   hint: VISUALLY_HIDDEN,
+  firstPasswordNote: {
+    margin: '0 0 1rem',
+    fontFamily: 'Golos',
+    fontSize: '0.9375rem',
+    lineHeight: '1.5625rem',
+    color: customColors.text.primary,
+    [SETTINGS_TABLET]: { marginBottom: '0.8125rem', fontSize: '1.125rem', lineHeight: '1.375rem' },
+  },
   newPassword: {
     position: 'relative',
     [`&[data-empty="true"]:not(:focus-within):not([data-held="true"]) #${NEW_PASSWORD_RULES_ID}`]:

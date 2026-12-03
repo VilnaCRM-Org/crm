@@ -15,10 +15,9 @@ import {
   clearButtonOf,
   currentPasswordField,
   emailField,
-  emailPasswordField,
   expectSuccessOutcome,
   nameField,
-  namePasswordField,
+  pendingEmailOf,
   newPasswordField,
   noticeCardOf,
   noticeClose,
@@ -101,7 +100,6 @@ async function openByTap(page: Page): Promise<void> {
 
 async function tapSaveWith(page: Page, fullName: string): Promise<void> {
   await typeByTap(nameField(page), fullName);
-  await typeByTap(namePasswordField(page), password);
   await saveNameButton(page).tap();
 }
 
@@ -127,15 +125,15 @@ test.describe('Settings on touch devices (issue #330)', () => {
 
   test('changes an e-mail and resends the link with taps only', async ({ page }) => {
     stub = await stubProfile(page, {
-      UpdateUser: [replyWithSaved({ email: newEmail, confirmed: false })],
+      UpdateUser: [replyWithSaved({ confirmed: false, pendingEmail: newEmail })],
       ResendEmailToUser: [replyWithResent()],
     });
     await openByTap(page);
 
     await typeByTap(emailField(page), newEmail);
-    await typeByTap(emailPasswordField(page), password);
     await saveEmailButton(page).tap();
     await expectSuccessOutcome(page, text.emailSent);
+    await expect(pendingEmailOf(page, newEmail)).toBeVisible();
     await page.getByRole('button', { name: text.resend, exact: true }).tap();
 
     await expectSuccessOutcome(page, text.resent);
@@ -194,7 +192,6 @@ test.describe('Settings on touch devices (issue #330)', () => {
 
     await tapSaveWith(page, NEW_NAME);
 
-    await expectTouchTarget(namePasswordField(page), 'name password field');
     await expectTouchTarget(saveNameButton(page), 'name Save');
     await expectTouchTarget(clearButtonOf(nameField(page)), 'name Clear');
     await expectTouchTarget(noticeClose(page), 'notice close');
@@ -202,7 +199,6 @@ test.describe('Settings on touch devices (issue #330)', () => {
 
     await typeByTap(emailField(page), buildEmail());
 
-    await expectTouchTarget(emailPasswordField(page), 'e-mail password field');
     await expectTouchTarget(saveEmailButton(page), 'e-mail Save');
     await expectTouchTarget(clearButtonOf(emailField(page)), 'e-mail Clear');
   });
@@ -243,7 +239,6 @@ test.describe('Settings on touch devices (issue #330)', () => {
     await openByTap(page);
     const size = page.viewportSize();
     await typeByTap(nameField(page), NEW_NAME);
-    await typeByTap(namePasswordField(page), password);
     await page.setViewportSize({
       width: size?.width ?? NARROW_VIEWPORT.width,
       height: Math.round((size?.height ?? NARROW_VIEWPORT.height) * KEYBOARD_VIEWPORT_RATIO),

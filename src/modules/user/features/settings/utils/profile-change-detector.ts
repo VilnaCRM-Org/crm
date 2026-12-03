@@ -1,3 +1,4 @@
+import type TwoFactorCodeNormalizer from '@/modules/user/lib/two-factor-code-normalizer';
 import type { UserEntity } from '@/modules/user/types/user/user-entity';
 
 import type { ProfileChange } from '../types/user-profile/profile-change';
@@ -5,6 +6,8 @@ import type { ProfileFormValues } from '../types/user-profile/profile-form-value
 import type { ProfileSection } from '../types/user-profile/profile-section';
 
 export default class ProfileChangeDetector {
+  constructor(private readonly codes: TwoFactorCodeNormalizer) {}
+
   public detect(
     section: ProfileSection,
     user: UserEntity,
@@ -35,25 +38,35 @@ export default class ProfileChangeDetector {
     return email.trim().toLowerCase() !== user.email.trim().toLowerCase();
   }
 
+  public setsFirstPassword(user: UserEntity): boolean {
+    return user.hasPassword === false;
+  }
+
+  public twoFactorCode(raw: string): string | undefined {
+    return this.codes.normalize(raw, 'any') ?? undefined;
+  }
+
   private build(
     section: ProfileSection,
     user: UserEntity,
     values: ProfileFormValues
   ): ProfileChange {
-    if (section === 'fullName') {
-      return {
-        id: user.id,
-        currentPassword: values.fullNamePassword,
-        fullName: values.fullName.trim(),
-      };
-    }
+    const { id } = user;
+    if (section === 'fullName') return { kind: 'update', id, fullName: values.fullName.trim() };
     if (section === 'email') {
-      return { id: user.id, currentPassword: values.emailPassword, email: values.email.trim() };
+      const twoFactorCode = this.twoFactorCode(values.emailTwoFactorCode);
+      return { kind: 'update', id, email: values.email.trim(), twoFactorCode };
     }
-    return {
-      id: user.id,
-      currentPassword: values.currentPassword,
-      newPassword: values.newPassword,
-    };
+    return this.passwordChange(user, values);
+  }
+
+  private passwordChange(user: UserEntity, values: ProfileFormValues): ProfileChange {
+    const { id } = user;
+    if (this.setsFirstPassword(user)) {
+      const twoFactorCode = this.twoFactorCode(values.passwordTwoFactorCode);
+      return { kind: 'set_password', id, newPassword: values.newPassword, twoFactorCode };
+    }
+    const { currentPassword, newPassword } = values;
+    return { kind: 'update', id, currentPassword, newPassword };
   }
 }

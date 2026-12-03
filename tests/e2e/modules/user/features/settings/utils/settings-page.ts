@@ -21,8 +21,14 @@ export const text = {
   loading: t('settings.profile.loading'),
   name: t('settings.profile.full_name'),
   email: t('sign_up.form.email_input.label'),
-  namePassword: t('settings.profile.full_name_password'),
-  emailPassword: t('settings.profile.email_password'),
+  twoFactorCode: t('settings.profile.two_factor_code'),
+  setPassword: t('settings.profile.set_password'),
+  passwordSet: t('settings.toasts.password_set'),
+  passwordAlreadySet: t('settings.toasts.password_already_set'),
+  reauthRequired: t('settings.toasts.reauth_required'),
+  signInAgain: t('settings.toasts.sign_in_again'),
+  codeRequired: t('settings.errors.code_required'),
+  codeInvalid: t('settings.two_factor.errors.invalid_code'),
   currentPassword: t('settings.profile.current_password'),
   newPassword: t('settings.profile.new_password'),
   save: t('settings.profile.save'),
@@ -50,10 +56,10 @@ export const text = {
 
 export const nameField = (page: Page): Locator => page.getByLabel(text.name, { exact: true });
 export const emailField = (page: Page): Locator => page.getByLabel(text.email, { exact: true });
-export const namePasswordField = (page: Page): Locator =>
-  page.getByLabel(text.namePassword, { exact: true });
-export const emailPasswordField = (page: Page): Locator =>
-  page.getByLabel(text.emailPassword, { exact: true });
+export const twoFactorCodeField = (page: Page): Locator =>
+  page.getByLabel(text.twoFactorCode, { exact: true });
+export const pendingEmailOf = (page: Page, email: string): Locator =>
+  page.getByText(t('settings.profile.email_pending', { email }), { exact: true });
 export const currentPasswordField = (page: Page): Locator =>
   page.getByLabel(text.currentPassword, { exact: true });
 export const newPasswordField = (page: Page): Locator =>
@@ -64,6 +70,8 @@ export const saveNameButton = (page: Page): Locator =>
   page.getByRole('button', { name: text.saveName, exact: true });
 export const saveEmailButton = (page: Page): Locator =>
   page.getByRole('button', { name: text.saveEmail, exact: true });
+export const setPasswordButton = (page: Page): Locator =>
+  page.getByRole('button', { name: text.setPassword, exact: true });
 export const clearButtonOf = (field: Locator): Locator =>
   field.locator('xpath=ancestor::form').getByRole('button', { name: text.clear, exact: true });
 
@@ -101,36 +109,26 @@ export async function fillCurrentPassword(page: Page, password: string): Promise
   await fillInput(currentPasswordField(page), password);
 }
 
-export async function editName(page: Page, fullName: string, password: string): Promise<void> {
+export async function editName(page: Page, fullName: string): Promise<void> {
   await fillInput(nameField(page), fullName);
-  await fillInput(namePasswordField(page), password);
 }
 
-export async function saveEditedName(
-  page: Page,
-  fullName: string,
-  password: string
-): Promise<void> {
-  await editName(page, fullName, password);
+export async function saveEditedName(page: Page, fullName: string): Promise<void> {
+  await editName(page, fullName);
   await saveNameButton(page).click();
 }
 
-export async function submitEditedNameByKeyboard(
-  page: Page,
-  fullName: string,
-  password: string
-): Promise<void> {
-  await editName(page, fullName, password);
-  await namePasswordField(page).press('Enter');
+export async function submitEditedNameByKeyboard(page: Page, fullName: string): Promise<void> {
+  await editName(page, fullName);
+  await nameField(page).press('Enter');
 }
 
-export async function editEmail(page: Page, email: string, password: string): Promise<void> {
+export async function editEmail(page: Page, email: string): Promise<void> {
   await fillInput(emailField(page), email);
-  await fillInput(emailPasswordField(page), password);
 }
 
-export async function saveEditedEmail(page: Page, email: string, password: string): Promise<void> {
-  await editEmail(page, email, password);
+export async function saveEditedEmail(page: Page, email: string): Promise<void> {
+  await editEmail(page, email);
   await saveEmailButton(page).click();
 }
 
@@ -257,14 +255,14 @@ export interface SectionEdits {
 }
 
 export const everySectionReplies = (edits: SectionEdits): ProfileReplies => {
-  const saved = replyWithSaved({ initials: edits.fullName, email: edits.email, confirmed: false });
+  const saved = replyWithSaved({ initials: edits.fullName, pendingEmail: edits.email });
   return { UpdateUser: [replyWithSaved({ initials: edits.fullName }), saved, saved] };
 };
 
 export async function saveEverySection(page: Page, edits: SectionEdits): Promise<void> {
-  await saveEditedName(page, edits.fullName, edits.password);
+  await saveEditedName(page, edits.fullName);
   await expectSuccessOutcome(page, text.saved);
-  await saveEditedEmail(page, edits.email, edits.password);
+  await saveEditedEmail(page, edits.email);
   await expectSuccessOutcome(page, text.emailSent);
   await editPassword(page, edits.password, edits.newPassword);
   await saveButton(page).click();

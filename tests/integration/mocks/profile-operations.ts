@@ -2,7 +2,8 @@ import { delay } from 'msw';
 
 import server, { userServiceGraphql } from './server';
 
-export type ProfileOperation = 'CurrentUser' | 'UpdateUser' | 'ResendEmailToUser';
+export type ProfileOperation =
+  'CurrentUser' | 'UpdateUser' | 'SetPasswordUser' | 'ResendEmailToUser';
 
 export interface AnsweredProfileRequest {
   readonly variables: Readonly<Record<string, unknown>>;

@@ -188,7 +188,7 @@ test.describe('Bell history (issue #391)', () => {
   test('loads the history chunk only when the bell is first opened', async ({ page }) => {
     await stubProfile(page);
     await openLoadedSettings(page);
-    await saveEditedName(page, buildFullName(), buildPassword());
+    await saveEditedName(page, buildFullName());
     await expectSuccessOutcome(page, text.saved);
     await expect(badgeOf(page)).toHaveText('2');
 
@@ -254,7 +254,7 @@ test.describe('Bell history (issue #391)', () => {
     const fullName = buildFullName();
     await stubProfile(page, { UpdateUser: [replyWithSaved({ initials: fullName })] });
     await openLoadedSettings(page);
-    await saveEditedName(page, fullName, buildPassword());
+    await saveEditedName(page, fullName);
     await expectSuccessOutcome(page, text.saved);
     await expect(noticeClose(page)).toHaveCount(1);
 

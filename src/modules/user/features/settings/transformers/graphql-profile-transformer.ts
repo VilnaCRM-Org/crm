@@ -3,6 +3,7 @@ import { inject, injectable } from 'tsyringe';
 import type {
   CurrentUserQuery,
   ResendEmailToUserMutation,
+  SetPasswordUserMutation,
   UpdateUserInput,
   UpdateUserMutation,
 } from '@/api/generated/graphql';
@@ -25,10 +26,12 @@ import type {
   ProfileUpdateOutcome,
 } from '../types/user-profile/outcome';
 import type { ProfileChange } from '../types/user-profile/profile-change';
+import type { ProfileRequest } from '../types/user-profile/profile-request';
 import type { UserNode } from '../types/user-profile/user-node';
 import {
   CurrentUserResultSchema,
   ResendEmailResultSchema,
+  SetPasswordResultSchema,
   UpdateUserResultSchema,
 } from '../utils/response-schemas';
 
@@ -36,7 +39,7 @@ const FAILURE_REASONS = new Map<UserServiceFailureReason, ProfileFailureReason>(
   ['unauthenticated', 'session_ended'],
   ['rate_limited', 'rate_limited'],
   ['reauth_required', 'reauth_required'],
-  ['two_factor_required', 'two_factor_required'],
+  ['password_already_set', 'password_already_set'],
   ['network', 'transient'],
   ['server', 'transient'],
   ['aborted', 'transient'],
@@ -49,6 +52,12 @@ const VIOLATION_FIELDS = new Map<string, ProfileFieldError>([
   ['newPassword:other', { field: 'newPassword', reason: 'new_password_rejected' }],
 ]);
 
+const REASON_FIELDS = new Map<UserServiceFailureReason, ProfileFieldError>([
+  ['invalid_password', { field: 'currentPassword', reason: 'password_wrong' }],
+  ['two_factor_required', { field: 'twoFactorCode', reason: 'code_required' }],
+  ['invalid_code', { field: 'twoFactorCode', reason: 'code_invalid' }],
+]);
+
 const REJECTED: ProfileFailedOutcome = { kind: 'failed', reason: 'rejected' };
 
 @injectable()
@@ -58,14 +67,23 @@ export default class GraphQLProfileTransformer {
     private readonly errors: UserServiceErrorTransformer
   ) {}
 
-  public toUpdateInput(change: ProfileChange): UpdateUserInput {
-    return {
+  public toRequest(change: ProfileChange): ProfileRequest {
+    const code = change.twoFactorCode === undefined ? {} : { twoFactorCode: change.twoFactorCode };
+    if (change.kind === 'set_password') {
+      return {
+        kind: 'set_password',
+        input: { id: change.id, newPassword: change.newPassword, ...code },
+      };
+    }
+    const input: UpdateUserInput = {
       id: change.id,
-      password: change.currentPassword,
+      ...(change.currentPassword === undefined ? {} : { password: change.currentPassword }),
       ...(change.fullName === undefined ? {} : { initials: change.fullName }),
       ...(change.email === undefined ? {} : { email: change.email }),
       ...(change.newPassword === undefined ? {} : { newPassword: change.newPassword }),
+      ...code,
     };
+    return { kind: 'update', input };
   }
 
   public toReadOutcome(data: CurrentUserQuery | null | undefined): ProfileReadOutcome {
@@ -73,9 +91,12 @@ export default class GraphQLProfileTransformer {
     return this.toUserOutcome(parsed.success ? parsed.data?.meUser : null);
   }
 
-  public toUpdateOutcome(data: UpdateUserMutation | null | undefined): ProfileUpdateOutcome {
-    const parsed = UpdateUserResultSchema.safeParse(data);
-    return this.toUserOutcome(parsed.success ? parsed.data?.updateUser?.user : null);
+  public toSavedOutcome(
+    data: UpdateUserMutation | SetPasswordUserMutation | null | undefined
+  ): ProfileUpdateOutcome {
+    const updated = UpdateUserResultSchema.safeParse(data).data?.updateUser?.user;
+    const set = SetPasswordResultSchema.safeParse(data).data?.setPasswordUser?.user;
+    return this.toUserOutcome(updated ?? set);
   }
 
   public toResendOutcome(data: ResendEmailToUserMutation | null | undefined): ProfileResendOutcome {
@@ -89,12 +110,8 @@ export default class GraphQLProfileTransformer {
   }
 
   public invalid(failure: UserServiceFailure): ProfileInvalidOutcome | null {
-    if (failure.reason === 'invalid_password') {
-      return {
-        kind: 'invalid',
-        errors: { items: [{ field: 'currentPassword', reason: 'password_wrong' }] },
-      };
-    }
+    const error = REASON_FIELDS.get(failure.reason);
+    if (error !== undefined) return { kind: 'invalid', errors: { items: [error] } };
     const errors = failure.reason === 'violation' ? this.fieldErrors(failure.violations) : null;
     return errors === null ? null : { kind: 'invalid', errors };
   }

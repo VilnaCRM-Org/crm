@@ -5,6 +5,7 @@ import { FormProvider, useForm, type UseFormReturn } from 'react-hook-form';
 import useSectionReveal from '@/modules/user/features/settings/hooks/use-section-reveal';
 import type { ProfileFormValues } from '@/modules/user/features/settings/types/user-profile';
 import ProfileChangeDetector from '@/modules/user/features/settings/utils/profile-change-detector';
+import TwoFactorCodeNormalizer from '@/modules/user/lib/two-factor-code-normalizer';
 import {
   buildEmail,
   buildFullName,
@@ -26,7 +27,7 @@ interface Mounted {
 
 const mount = (section: RevealedProfileSection): Mounted => {
   const onChange = jest.fn();
-  const changes = new ProfileChangeDetector();
+  const changes = new ProfileChangeDetector(new TwoFactorCodeNormalizer());
   let methods: UseFormReturn<ProfileFormValues> | null = null;
   const Wrapper = ({ children }: { children: ReactNode }): JSX.Element => {
     const form = useForm<ProfileFormValues>({

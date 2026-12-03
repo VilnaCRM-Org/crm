@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { buildFullName, buildPassword } from '@tests/builders';
+import { buildFullName } from '@tests/builders';
 import {
   type ProfileReplies,
   replyWithSaved,
@@ -90,7 +90,7 @@ test.describe('Bell notice entrance (NFR-6, issue #391)', () => {
           await expectShellReady(page);
           const startedAnimations = await recordNoticeAnimations(page);
 
-          await submitEditedNameByKeyboard(page, fullName, buildPassword());
+          await submitEditedNameByKeyboard(page, fullName);
           await expectSuccessOutcome(page, text.saved);
           await expect(noticeCardOf(page)).toBeVisible();
 
@@ -118,7 +118,7 @@ test.describe('Bell notice edge (SM-1, issue #391)', () => {
         await stubProfile(page, kind.replies(fullName));
         await openLoadedSettings(page);
         await expectShellReady(page);
-        await saveEditedName(page, fullName, buildPassword());
+        await saveEditedName(page, fullName);
         await kind.expectShown(page);
         await page.setViewportSize(size);
 

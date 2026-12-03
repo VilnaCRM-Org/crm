@@ -33,7 +33,15 @@ export interface UpdateUserInput {
   initials?: string | null;
   email?: string | null;
   newPassword?: string | null;
-  password: string;
+  password?: string | null;
+  twoFactorCode?: string | null;
+  clientMutationId?: string | null;
+}
+
+export interface SetPasswordUserInput {
+  id: string;
+  newPassword: string;
+  twoFactorCode?: string | null;
   clientMutationId?: string | null;
 }
 

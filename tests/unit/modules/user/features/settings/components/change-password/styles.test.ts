@@ -29,6 +29,18 @@ describe('change password styles', () => {
     expect(styles.RULES_COLLAPSE_DELAY_MS).toBe(200);
     expect(styles.default).toEqual({
       hint: VISUALLY_HIDDEN,
+      firstPasswordNote: {
+        margin: '0 0 1rem',
+        fontFamily: 'Golos',
+        fontSize: '0.9375rem',
+        lineHeight: '1.5625rem',
+        color: '#404142',
+        '@media (min-width:768px)': {
+          marginBottom: '0.8125rem',
+          fontSize: '1.125rem',
+          lineHeight: '1.375rem',
+        },
+      },
       newPassword: {
         position: 'relative',
         '&[data-empty="true"]:not(:focus-within):not([data-held="true"]) #new-password-rules':

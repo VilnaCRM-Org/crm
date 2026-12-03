@@ -5,6 +5,8 @@ import type { ProfileLoadState, ProfileLoadStatus } from '../hooks/use-profile-l
 export interface UserProfileSettingsProps extends ProfileLoadState {
   readonly saveRef: RefObject<HTMLElement | null>;
   readonly headingRef: RefObject<HTMLElement | null>;
+  readonly twoFactorOn: boolean;
+  readonly signOut: () => void;
 }
 
 export interface ProfileLoadErrorProps {

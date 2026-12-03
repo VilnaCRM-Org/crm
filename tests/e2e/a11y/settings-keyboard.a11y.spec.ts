@@ -23,13 +23,13 @@ import {
   expectSuccessOutcome,
   fillCurrentPassword,
   nameField,
-  namePasswordField,
   newPasswordField,
   noticeClose,
   saveButton,
   saveEditedEmail,
   saveEditedName,
   saveEmailButton,
+  saveNameButton,
   text,
   unreadDescription,
 } from '@tests/e2e/modules/user/features/settings/utils/settings-page';
@@ -99,7 +99,7 @@ async function openSettings(page: Page, stub: Promise<StubbedProfile>): Promise<
 }
 
 async function saveName(page: Page): Promise<void> {
-  await saveEditedName(page, NEW_NAME, password);
+  await saveEditedName(page, NEW_NAME);
   await expectSuccessOutcome(page, text.saved);
 }
 
@@ -177,8 +177,7 @@ test.describe('Settings keyboard contract (issue #330)', () => {
     const stub = await openSettings(page, stubProfile(page));
 
     await fillInput(nameField(page), NEW_NAME);
-    await fillInput(namePasswordField(page), password);
-    await namePasswordField(page).press('Enter');
+    await nameField(page).press('Enter');
 
     await expectSuccessOutcome(page, text.saved);
     expect(stub.count('UpdateUser')).toBe(1);
@@ -212,7 +211,7 @@ test.describe('Settings keyboard contract (issue #330)', () => {
       })
     );
 
-    await saveEditedEmail(page, buildEmail(), password);
+    await saveEditedEmail(page, buildEmail());
 
     await expect(page.getByText(text.emailTaken, { exact: true })).toBeVisible();
     await expect(emailField(page)).toBeFocused();
@@ -265,7 +264,7 @@ test.describe('Settings keyboard contract (issue #330)', () => {
 
     await expect(nameField(page)).toBeFocused();
     await expect(nameField(page)).toHaveValue(PROFILE_NODE.initials);
-    await expect(namePasswordField(page)).toHaveCount(0);
+    await expect(saveNameButton(page)).toHaveCount(0);
   });
 
   test('closing the last notice row of a name save returns focus to the name input', async ({
@@ -297,7 +296,7 @@ test.describe('Settings keyboard contract (issue #330)', () => {
   test('an ended session leaves focus on main of the sign-in page', async ({ page }) => {
     await openSettings(page, stubProfile(page, { UpdateUser: [replyWithEndedSession] }));
 
-    await saveEditedName(page, NEW_NAME, password);
+    await saveEditedName(page, NEW_NAME);
 
     await expect(page).toHaveURL(/\/sign-in$/);
     await expect(page.getByRole('main')).toBeFocused();
@@ -445,7 +444,7 @@ test.describe('Bell disclosure (J15, issue #391)', () => {
   }) => {
     await openSettings(page, stubProfile(page, { UpdateUser: [replyWithStatus(503)] }));
     await expectShellReady(page);
-    await saveEditedName(page, NEW_NAME, password);
+    await saveEditedName(page, NEW_NAME);
     await expectErrorOutcome(page, text.transient);
     await logoOf(page).focus();
 

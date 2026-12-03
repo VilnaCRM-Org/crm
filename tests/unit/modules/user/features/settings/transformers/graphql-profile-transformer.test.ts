@@ -8,9 +8,11 @@ import type {
 } from '@/modules/user/types/user-service/user-service-failure';
 import {
   buildEmail,
+  buildFirstPasswordChange,
   buildFullName,
   buildPassword,
   buildProfileChange,
+  buildTotpCode,
   buildUserEntityFromNode,
   buildUserNode,
 } from '@tests/builders';
@@ -36,42 +38,91 @@ const failure = (
 
 const REJECTED = { kind: 'failed', reason: 'rejected' };
 
-
-describe('GraphQLProfileTransformer.toUpdateInput', () => {
-  it('maps a name-only change to id, password and the initials exactly as given', () => {
+describe('GraphQLProfileTransformer.toRequest for an update', () => {
+  it('maps a name-only change to the id and the initials as given, with no password', () => {
     const change = buildProfileChange({ fullName: '  Олена Петренко  ' });
 
-    expect(transformer.toUpdateInput(change)).toEqual({
-      id: change.id,
-      password: change.currentPassword,
-      initials: '  Олена Петренко  ',
+    expect(transformer.toRequest(change)).toStrictEqual({
+      kind: 'update',
+      input: { id: change.id, initials: '  Олена Петренко  ' },
     });
-    expect(Object.keys(transformer.toUpdateInput(change)).sort()).toEqual([
-      'id',
-      'initials',
-      'password',
-    ]);
   });
 
   it.each([
-    ['e-mail only', { email: buildEmail() }, ['email', 'id', 'password']],
-    ['password only', { newPassword: buildPassword() }, ['id', 'newPassword', 'password']],
+    ['e-mail only', { email: buildEmail() }, ['email', 'id']],
     [
-      'all three',
-      { fullName: buildFullName(), email: buildEmail(), newPassword: buildPassword() },
-      ['email', 'id', 'initials', 'newPassword', 'password'],
+      'e-mail and code',
+      { email: buildEmail(), twoFactorCode: buildTotpCode() },
+      ['email', 'id', 'twoFactorCode'],
+    ],
+    [
+      'password change',
+      { currentPassword: buildPassword(), newPassword: buildPassword() },
+      ['id', 'newPassword', 'password'],
+    ],
+    [
+      'all of them',
+      {
+        fullName: buildFullName(),
+        email: buildEmail(),
+        currentPassword: buildPassword(),
+        newPassword: buildPassword(),
+        twoFactorCode: buildTotpCode(),
+      },
+      ['email', 'id', 'initials', 'newPassword', 'password', 'twoFactorCode'],
     ],
   ])('sends exactly the %s keys with no undefined value', (_name, fields, keys) => {
-    const change = {
-      id: buildProfileChange().id,
-      currentPassword: buildProfileChange().currentPassword,
-      ...fields,
-    };
+    const change = { kind: 'update' as const, id: buildProfileChange().id, ...fields };
 
-    const input = transformer.toUpdateInput(change);
+    const { input } = transformer.toRequest(change);
 
     expect(Object.keys(input).sort()).toEqual(keys);
     expect(Object.values(input)).not.toContain(undefined);
+  });
+
+  it('sends each field under its API name', () => {
+    const change = buildProfileChange({
+      email: buildEmail(),
+      currentPassword: buildPassword(),
+      newPassword: buildPassword(),
+      twoFactorCode: buildTotpCode(),
+    });
+
+    expect(transformer.toRequest(change)).toStrictEqual({
+      kind: 'update',
+      input: {
+        id: change.id,
+        password: change.currentPassword,
+        initials: change.fullName,
+        email: change.email,
+        newPassword: change.newPassword,
+        twoFactorCode: change.twoFactorCode,
+      },
+    });
+  });
+});
+
+describe('GraphQLProfileTransformer.toRequest for a first password', () => {
+  it('sends the id and the new password without a code when none is given', () => {
+    const change = buildFirstPasswordChange({ twoFactorCode: undefined });
+
+    expect(transformer.toRequest(change)).toStrictEqual({
+      kind: 'set_password',
+      input: { id: change.id, newPassword: change.newPassword },
+    });
+  });
+
+  it('sends the code beside the new password', () => {
+    const change = buildFirstPasswordChange({ twoFactorCode: buildTotpCode() });
+
+    expect(transformer.toRequest(change)).toStrictEqual({
+      kind: 'set_password',
+      input: {
+        id: change.id,
+        newPassword: change.newPassword,
+        twoFactorCode: change.twoFactorCode,
+      },
+    });
   });
 });
 
@@ -133,7 +184,7 @@ describe('GraphQLProfileTransformer outcomes', () => {
   it('turns an update payload into the user entity', () => {
     const node = buildUserNode();
 
-    expect(transformer.toUpdateOutcome({ updateUser: { user: node } })).toStrictEqual({
+    expect(transformer.toSavedOutcome({ updateUser: { user: node } })).toStrictEqual({
       kind: 'ok',
       user: buildUserEntityFromNode(node),
     });
@@ -145,7 +196,25 @@ describe('GraphQLProfileTransformer outcomes', () => {
     ['no data', null],
     ['a schema failure', { updateUser: { user: { id: 'x' } } }],
   ])('turns %s into a rejected update', (_name, data) => {
-    expect(transformer.toUpdateOutcome(data as never)).toEqual(REJECTED);
+    expect(transformer.toSavedOutcome(data as never)).toEqual(REJECTED);
+  });
+
+  it('turns a setPasswordUser payload into the user entity', () => {
+    const node = buildUserNode({ hasPassword: true });
+
+    expect(transformer.toSavedOutcome({ setPasswordUser: { user: node } })).toStrictEqual({
+      kind: 'ok',
+      user: buildUserEntityFromNode(node),
+    });
+  });
+
+  it.each([
+    ['a null user', { setPasswordUser: { user: null } }],
+    ['a null payload', { setPasswordUser: null }],
+    ['no data', undefined],
+    ['a schema failure', { setPasswordUser: { user: { id: 'x' } } }],
+  ])('turns %s into a rejected first password', (_name, data) => {
+    expect(transformer.toSavedOutcome(data as never)).toEqual(REJECTED);
   });
 
   it.each([true, false])(
@@ -173,7 +242,9 @@ describe('GraphQLProfileTransformer.failed', () => {
     ['access_denied', 'rejected'],
     ['rate_limited', 'rate_limited'],
     ['reauth_required', 'reauth_required'],
-    ['two_factor_required', 'two_factor_required'],
+    ['two_factor_required', 'rejected'],
+    ['password_already_set', 'password_already_set'],
+    ['invalid_code', 'rejected'],
     ['network', 'transient'],
     ['server', 'transient'],
     ['aborted', 'transient'],
@@ -189,10 +260,16 @@ describe('GraphQLProfileTransformer.failed', () => {
 });
 
 describe('GraphQLProfileTransformer.invalid', () => {
-  it('maps invalid_password to the wrong current password', () => {
-    expect(transformer.invalid(failure('invalid_password'))).toEqual({
+  it.each([
+    ['invalid_password', { field: 'currentPassword', reason: 'password_wrong' }],
+    ['two_factor_required', { field: 'twoFactorCode', reason: 'code_required' }],
+    ['invalid_code', { field: 'twoFactorCode', reason: 'code_invalid' }],
+  ] as const)('maps %s to its field error', async (reason, expected) => {
+    const isolated = await isolatedTransformer();
+
+    expect(isolated.invalid(failure(reason))).toEqual({
       kind: 'invalid',
-      errors: { items: [{ field: 'currentPassword', reason: 'password_wrong' }] },
+      errors: { items: [expected] },
     });
   });
 

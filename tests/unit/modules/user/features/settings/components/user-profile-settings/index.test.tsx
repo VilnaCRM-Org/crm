@@ -44,6 +44,8 @@ const props = (overrides: Partial<Props> = {}): Props => ({
   },
   saveRef: { current: null },
   headingRef: { current: null },
+  twoFactorOn: false,
+  signOut: jest.fn(),
   ...overrides,
 });
 
@@ -58,6 +60,8 @@ const card = (overrides: Partial<Props> = {}): JSX.Element => {
       adoption={state.adoption}
       saveRef={state.saveRef}
       headingRef={state.headingRef}
+      twoFactorOn={false}
+      signOut={jest.fn()}
     />
   );
 };

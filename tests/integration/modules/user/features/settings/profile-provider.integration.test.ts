@@ -15,6 +15,7 @@ import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import {
   buildCodedError,
   buildEmail,
+  buildFirstPasswordChange,
   buildPassword,
   buildProfileChange,
   buildToken,
@@ -216,11 +217,12 @@ describe('ProfileProvider over the container client (integration)', () => {
       respond: () => HttpResponse.json({ data: { updateUser: { user: buildUserNode() } } }),
     });
     const change = {
+      kind: 'update',
       id: buildUserIri(),
       currentPassword: buildPassword(),
       email: buildEmail(),
       newPassword: buildPassword(),
-    };
+    } as const;
 
     await provider.update(change, signal);
 
@@ -314,11 +316,6 @@ describe('ProfileProvider over the container client (integration)', () => {
       buildCodedError('REAUTHENTICATION_REQUIRED', 403),
       'reauth_required',
     ],
-    [
-      'FORBIDDEN "Two-factor code required."',
-      buildCodedError('FORBIDDEN', 403, 'Two-factor code required.'),
-      'two_factor_required',
-    ],
   ])(
     'answers %s on UpdateUser with its own outcome and no unseen-failure report',
     async (_name, error, reason) => {
@@ -330,6 +327,106 @@ describe('ProfileProvider over the container client (integration)', () => {
       expect(useAuthStore.getState().token).toBe(token);
     }
   );
+
+  it.each([
+    [
+      'FORBIDDEN "Two-factor code required."',
+      buildCodedError('FORBIDDEN', 403, 'Two-factor code required.'),
+      'code_required',
+    ],
+    [
+      'TWO_FACTOR_CODE_INVALID',
+      buildCodedError('TWO_FACTOR_CODE_INVALID', 401, 'Invalid two-factor code.'),
+      'code_invalid',
+    ],
+  ])('answers %s on UpdateUser with a code field error', async (_name, error, reason) => {
+    answerProfileOperation('UpdateUser', { respond: () => graphQLError(error) });
+
+    await expect(provider.update(buildProfileChange(), signal)).resolves.toEqual({
+      kind: 'invalid',
+      errors: { items: [{ field: 'twoFactorCode', reason }] },
+    });
+    expect(useAuthStore.getState().token).toBe(token);
+  });
+
+  it('sends an e-mail change with its code and no password', async () => {
+    const answered = answerProfileOperation('UpdateUser', {
+      respond: () => HttpResponse.json({ data: { updateUser: { user: buildUserNode() } } }),
+    });
+    const change = {
+      kind: 'update',
+      id: buildUserIri(),
+      email: buildEmail(),
+      twoFactorCode: '123456',
+    } as const;
+
+    await provider.update(change, signal);
+
+    expect(answered[0]?.variables['input']).toStrictEqual({
+      id: change.id,
+      email: change.email,
+      twoFactorCode: '123456',
+      clientMutationId: expect.any(String),
+    });
+  });
+
+  describe('a first password', () => {
+    it('sends setPasswordUser with the new password and code, and adopts the answer', async () => {
+      const node = { ...buildUserNode(), hasPassword: true };
+      const answered = answerProfileOperation('SetPasswordUser', {
+        respond: () => HttpResponse.json({ data: { setPasswordUser: { user: node } } }),
+      });
+      const change = buildFirstPasswordChange({ twoFactorCode: 'ABCD-EFGH' });
+
+      await expect(provider.update(change, signal)).resolves.toEqual({
+        kind: 'ok',
+        user: buildUserEntityFromNode(node),
+      });
+      expect(answered).toHaveLength(1);
+      expect(answered[0]?.authorization).toBe(`Bearer ${token}`);
+      expect(answered[0]?.variables['input']).toStrictEqual({
+        id: change.id,
+        newPassword: change.newPassword,
+        twoFactorCode: 'ABCD-EFGH',
+        clientMutationId: expect.any(String),
+      });
+    });
+
+    it.each([
+      [
+        'PASSWORD_ALREADY_SET',
+        buildCodedError('PASSWORD_ALREADY_SET', 409, 'Password is already set'),
+        failed('password_already_set'),
+      ],
+      [
+        'REAUTHENTICATION_REQUIRED',
+        buildCodedError('REAUTHENTICATION_REQUIRED', 403, 'Re-authentication required.'),
+        failed('reauth_required'),
+      ],
+      [
+        'TWO_FACTOR_CODE_INVALID',
+        buildCodedError('TWO_FACTOR_CODE_INVALID', 401, 'Invalid two-factor code.'),
+        {
+          kind: 'invalid',
+          errors: { items: [{ field: 'twoFactorCode', reason: 'code_invalid' }] },
+        },
+      ],
+    ])('answers %s with its own outcome', async (_name, error, outcome) => {
+      answerProfileOperation('SetPasswordUser', { respond: () => graphQLError(error) });
+
+      await expect(provider.update(buildFirstPasswordChange(), signal)).resolves.toEqual(outcome);
+    });
+
+    it('rejects an answer without a user', async () => {
+      answerProfileOperation('SetPasswordUser', {
+        respond: () => HttpResponse.json({ data: { setPasswordUser: { user: null } } }),
+      });
+
+      await expect(provider.update(buildFirstPasswordChange(), signal)).resolves.toEqual(
+        failed('rejected')
+      );
+    });
+  });
 
   it('answers INVALID_PASSWORD on UpdateUser with password_wrong', async () => {
     answerProfileOperation('UpdateUser', {
@@ -350,7 +447,7 @@ describe('ProfileProvider over the container client (integration)', () => {
     const observability = container.resolve<ObservabilityService>(
       OBSERVABILITY_TOKENS.ObservabilityService
     );
-    jest.spyOn(transformer, 'toUpdateInput').mockImplementation(() => {
+    jest.spyOn(transformer, 'toRequest').mockImplementation(() => {
       throw bug;
     });
     const captureError = jest.spyOn(observability, 'captureError');

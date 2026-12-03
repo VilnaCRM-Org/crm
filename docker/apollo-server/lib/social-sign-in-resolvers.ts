@@ -1,6 +1,7 @@
 import { GraphQLError } from 'graphql';
 import { v4 as uuidv4 } from 'uuid';
 
+import { recordSignIn } from './profile-account';
 import { issueSessionTokens } from './session-tokens';
 
 // Local stand-in for the user-service social sign-in mutations declared in
@@ -142,13 +143,16 @@ export const authorizationUrlFor = (provider: SocialProvider, state: string): st
   return `${base}?${query.toString()}`;
 };
 
-const signedIn = (): CompletePayload['user'] => ({
-  id: `/api/users/${uuidv4()}`,
-  success: true,
-  twoFactorEnabled: false,
-  ...issueSessionTokens(),
-  pendingSessionId: null,
-});
+const signedIn = (): CompletePayload['user'] => {
+  recordSignIn(false);
+  return {
+    id: `/api/users/${uuidv4()}`,
+    success: true,
+    twoFactorEnabled: false,
+    ...issueSessionTokens(),
+    pendingSessionId: null,
+  };
+};
 
 const pendingTwoFactor = (): CompletePayload['user'] => ({
   id: `/api/users/${uuidv4()}`,

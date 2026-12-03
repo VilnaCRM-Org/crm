@@ -6,6 +6,7 @@ import type {
   TwoFactorPayload,
   TwoFactorPayloadData,
 } from './types';
+import { recordSignIn } from './profile-account';
 import { issueSessionTokens } from './session-tokens';
 import { isValidEmail, MAX_EMAIL_LENGTH, rejectFieldViolation } from './violations';
 
@@ -56,6 +57,9 @@ export const rejectBlank = (property: string, value: string): void => {
   if (value.trim() === '') rejectFieldViolation(property, 'This value should not be blank.');
 };
 
+export const isWellFormedTwoFactorCode = (code: string): boolean =>
+  [TOTP_CODE_REGEX, RECOVERY_CODE_REGEX].some((shape) => shape.test(code));
+
 const rejectMalformedCode = (code: string, shapes: readonly RegExp[]): void => {
   if (!shapes.some((shape) => shape.test(code))) {
     rejectFieldViolation('twoFactorCode', 'This value is not a valid two-factor code.');
@@ -86,6 +90,7 @@ export const twoFactorResolvers = {
       }
       rejectBlank('password', input.password);
       recordTwoFactor(requiresChallenge(input.email));
+      if (!requiresChallenge(input.email)) recordSignIn(true);
       return twoFactorPayload(
         requiresChallenge(input.email)
           ? { twoFactorEnabled: true, pendingSessionId: MOCK_PENDING_SESSION_ID }
@@ -100,6 +105,7 @@ export const twoFactorResolvers = {
       rejectBlank('pendingSessionId', input.pendingSessionId);
       rejectMalformedCode(input.twoFactorCode, [TOTP_CODE_REGEX, RECOVERY_CODE_REGEX]);
       recordTwoFactor(true);
+      recordSignIn(true);
       return twoFactorPayload({ twoFactorEnabled: true, ...issueSessionTokens() }, input);
     },
     setupTwoFactorUser: async (

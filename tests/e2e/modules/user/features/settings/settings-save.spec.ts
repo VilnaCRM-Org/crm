@@ -1,6 +1,7 @@
 import ROUTE_PATHS from '@/routes/route-paths';
 import { buildEmail, buildFullName, buildPassword } from '@tests/builders';
 import { bellOf, sidebarSettingsOf } from '@tests/e2e/utils/app-shell';
+import fillInput from '@tests/e2e/utils/fill-input';
 import { test, expect } from '@tests/e2e/utils/fixtures';
 import { watchNotificationFootprint } from '@tests/e2e/utils/notification-footprint';
 
@@ -22,7 +23,6 @@ import {
   emailField,
   everySectionReplies,
   saveEverySection,
-  emailPasswordField,
   expectEveryPasswordFieldEmpty,
   expectNoPersonalDataInUrls,
   expectOnlyAllowedOrigins,
@@ -32,7 +32,8 @@ import {
   unreadDescription,
   watchFocusOnAppearance,
   fillCurrentPassword,
-  namePasswordField,
+  pendingEmailOf,
+  twoFactorCodeField,
   newPasswordField,
   openLoadedSettings,
   saveButton,
@@ -111,8 +112,8 @@ test.describe('Settings save journeys (issues #330, #391)', () => {
     stub = await stubProfile(page, { UpdateUser: [replyWithSaved({ initials: NEW_NAME })] });
     await openLoadedSettings(page);
     await expect(saveNameButton(page)).toBeHidden();
-    await expect(namePasswordField(page)).toHaveCount(0);
-    await editName(page, NEW_NAME, password);
+    await editName(page, NEW_NAME);
+    await expect(currentPasswordField(page)).toHaveCount(1);
     await watchFocusOnAppearance(page, text.saved);
 
     await saveNameButton(page).click();
@@ -121,7 +122,6 @@ test.describe('Settings save journeys (issues #330, #391)', () => {
     await expectUnread(page, 2);
     await expectFocusKeptOnAppearance(page);
     await expect(page.getByText(NEW_NAME, { exact: true })).toBeVisible();
-    await expect(namePasswordField(page)).toHaveCount(0);
     await expect(saveNameButton(page)).toBeHidden();
     await expect(nameField(page)).toBeFocused();
     await expectEveryPasswordFieldEmpty(page);
@@ -131,7 +131,6 @@ test.describe('Settings save journeys (issues #330, #391)', () => {
       'clientMutationId',
       'id',
       'initials',
-      'password',
     ]);
   });
 
@@ -140,7 +139,7 @@ test.describe('Settings save journeys (issues #330, #391)', () => {
   }) => {
     stub = await stubProfile(page, { UpdateUser: [replyWithSaved({ initials: NEW_NAME })] });
     await openLoadedSettings(page);
-    await editName(page, NEW_NAME, password);
+    await editName(page, NEW_NAME);
     await newPasswordField(page).click();
     await expect(page.locator('#new-password-rules')).toBeVisible();
 
@@ -156,10 +155,10 @@ test.describe('Settings save journeys (issues #330, #391)', () => {
   }) => {
     stub = await stubProfile(page, { UpdateUser: [replyWithSaved({ initials: NEW_NAME })] });
     await openLoadedSettings(page);
-    await editEmail(page, newEmail, password);
+    await editEmail(page, newEmail);
     await editPassword(page, password, newPassword);
 
-    await saveEditedName(page, NEW_NAME, password);
+    await saveEditedName(page, NEW_NAME);
 
     await expectSuccessOutcome(page, text.saved);
     await expectUnread(page, 2);
@@ -168,28 +167,68 @@ test.describe('Settings save journeys (issues #330, #391)', () => {
       'clientMutationId',
       'id',
       'initials',
-      'password',
     ]);
     await expect(emailField(page)).toHaveValue(newEmail);
-    await expect(emailPasswordField(page)).toHaveValue(password);
     await expect(currentPasswordField(page)).toHaveValue(password);
     await expect(newPasswordField(page)).toHaveValue(newPassword);
   });
 
-  test('J2 and J8: saves an e-mail, shows the unconfirmed row and resends once', async ({
-    page,
-  }) => {
+  test('J2: saves an e-mail with no password and shows it as pending', async ({ page }) => {
+    stub = await stubProfile(page, { UpdateUser: [replyWithSaved({ pendingEmail: newEmail })] });
+    await openLoadedSettings(page);
+
+    await saveEditedEmail(page, newEmail);
+
+    await expectSuccessOutcome(page, text.emailSent);
+    await expect(saveEmailButton(page)).toBeHidden();
+    await expect(emailField(page)).toHaveValue(PROFILE_NODE.email);
+    await expect(pendingEmailOf(page, newEmail)).toBeVisible();
+    const update = stub.calls.find((call) => call.operation === 'UpdateUser');
+    expect(Object.keys(update?.variables.input as object).sort()).toEqual([
+      'clientMutationId',
+      'email',
+      'id',
+    ]);
+  });
+
+  test('J2: shows a pending e-mail change the account already had on load', async ({ page }) => {
+    stub = await stubProfile(page, { CurrentUser: [replyWithProfile({ pendingEmail: newEmail })] });
+
+    await openLoadedSettings(page);
+
+    await expect(pendingEmailOf(page, newEmail)).toBeVisible();
+    await expect(emailField(page)).toHaveValue(PROFILE_NODE.email);
+  });
+
+  test('J2: sends the app code with an e-mail change while 2FA is on', async ({ page }) => {
     stub = await stubProfile(page, {
-      UpdateUser: [replyWithSaved({ email: newEmail, confirmed: false })],
+      CurrentUser: [replyWithProfile({ twoFactorEnabled: true })],
+      UpdateUser: [replyWithSaved({ twoFactorEnabled: true, pendingEmail: newEmail })],
+    });
+    await openLoadedSettings(page);
+    await editEmail(page, newEmail);
+    await fillInput(twoFactorCodeField(page), '123456');
+
+    await saveEmailButton(page).click();
+
+    await expectSuccessOutcome(page, text.emailSent);
+    const update = stub.calls.find((call) => call.operation === 'UpdateUser');
+    expect(update?.variables.input).toMatchObject({ email: newEmail, twoFactorCode: '123456' });
+    expect(update?.variables.input).not.toHaveProperty('password');
+  });
+
+  test('J8: saves an e-mail of an unconfirmed account and resends once', async ({ page }) => {
+    stub = await stubProfile(page, {
+      CurrentUser: [replyWithProfile({ confirmed: false })],
+      UpdateUser: [replyWithSaved({ confirmed: false, pendingEmail: newEmail })],
       ResendEmailToUser: [replyWithResent()],
     });
     await openLoadedSettings(page);
 
-    await saveEditedEmail(page, newEmail, password);
+    await saveEditedEmail(page, newEmail);
 
     await expectSuccessOutcome(page, text.emailSent);
     await expectUnread(page, 2);
-    await expect(saveEmailButton(page)).toBeHidden();
     await expect(page.getByText(text.unconfirmed, { exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: text.resend, exact: true }).click();
@@ -263,7 +302,7 @@ test.describe('Notification footprint (issue #391)', () => {
 
     await sidebarSettingsOf(page).click();
     await expect(nameField(page)).toHaveValue(PROFILE_NODE.initials);
-    await saveEditedName(page, NEW_NAME, password);
+    await saveEditedName(page, NEW_NAME);
     await expectSuccessOutcome(page, text.saved);
 
     expect(notificationChunksOf(footprint.scriptChunks())).toEqual(EXPECTED_NOTIFICATION_CHUNKS);

@@ -1,9 +1,16 @@
 import type { UserEntity } from '@/modules/user/types/user/user-entity';
 
-export type ProfileField = 'fullName' | 'email' | 'currentPassword' | 'newPassword';
+export type ProfileField =
+  'fullName' | 'email' | 'currentPassword' | 'newPassword' | 'twoFactorCode';
 
 export type FieldErrorReason =
-  'name_rejected' | 'email_taken' | 'email_invalid' | 'password_wrong' | 'new_password_rejected';
+  | 'name_rejected'
+  | 'email_taken'
+  | 'email_invalid'
+  | 'password_wrong'
+  | 'new_password_rejected'
+  | 'code_required'
+  | 'code_invalid';
 
 export interface ProfileFieldError {
   readonly field: ProfileField;
@@ -18,7 +25,7 @@ export type ProfileFailureReason =
   | 'session_ended'
   | 'rate_limited'
   | 'reauth_required'
-  | 'two_factor_required'
+  | 'password_already_set'
   | 'transient'
   | 'rejected';
 

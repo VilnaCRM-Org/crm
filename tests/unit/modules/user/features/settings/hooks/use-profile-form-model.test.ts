@@ -30,6 +30,8 @@ describe('useProfileFormModel', () => {
     },
     saveRef: { current: null },
     headingRef: { current: null },
+    twoFactorOn: false,
+    signOut: jest.fn(),
   };
   const save = { isSubmitting: true, changes: { detect: jest.fn() } };
   const rules = { email: {} };
@@ -45,8 +47,8 @@ describe('useProfileFormModel', () => {
     expect(result.current.defaults).toStrictEqual({
       fullName: 'Олена Петренко',
       email: 'olena@example.com',
-      fullNamePassword: '',
-      emailPassword: '',
+      emailTwoFactorCode: '',
+      passwordTwoFactorCode: '',
       currentPassword: '',
       newPassword: '',
     });

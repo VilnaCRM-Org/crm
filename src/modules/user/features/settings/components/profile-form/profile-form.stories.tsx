@@ -40,6 +40,8 @@ const meta: Meta<typeof ProfileForm> = {
     refocus: false,
     saveRef: { current: null },
     headingRef: { current: null },
+    twoFactorOn: false,
+    signOut: noop,
   },
   parameters: {
     docs: {
@@ -47,8 +49,10 @@ const meta: Meta<typeof ProfileForm> = {
         component:
           'The profile card as three forms, so one thing is saved at a time: the "Ваше ПІБ" ' +
           'row, the e-mail row and the password pair with its rule list. The name and e-mail ' +
-          'forms reveal their own password, Save and Очистити once the value differs from the ' +
-          'saved one. Each story registers a Data provider stub behind ' +
+          'forms reveal their Save and Очистити once the value differs from the saved one, and ' +
+          'send no password; with two-factor authentication on, a new e-mail also asks for a ' +
+          'code. A saved e-mail change stays pending until the new address is confirmed. ' +
+          'Each story registers a Data provider stub behind ' +
           '`AUTH_TOKENS.ProfileProvider`, so nothing reaches the network: by default a Save ' +
           'echoes the change back as saved. The password Save with no new password shows the ' +
           'no-change status in any story; SavePending keeps a Save running, and ' +
@@ -75,8 +79,8 @@ export const SavePending: Story = {
     docs: {
       description: {
         story:
-          'Change the name, type any password in the field it reveals and press Save: the ' +
-          'update never settles, so that form stays busy with the spinner and the announcement.',
+          'Change the name and press Save: the update never settles, so that form stays busy ' +
+          'with the spinner and the announcement.',
       },
     },
   },
@@ -88,11 +92,32 @@ export const WrongCurrentPassword: Story = {
     docs: {
       description: {
         story:
-          'Change the name, type any password in the field it reveals and press Save: the ' +
-          'update answers that the password is wrong, so that field shows the error.',
+          'Type any current and new password and press Save: the update answers that the ' +
+          'current password is wrong, so that field shows the error.',
       },
     },
   },
+};
+
+export const PendingEmail: Story = {
+  args: { user: { ...STORY_USER, pendingEmail: 'olena.koval@example.com' } },
+};
+
+export const TwoFactorOn: Story = {
+  args: { twoFactorOn: true },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Type a new e-mail: the e-mail form reveals a code field, and Save sends the code ' +
+          'without a password. The stub answers with the address pending.',
+      },
+    },
+  },
+};
+
+export const WithoutPassword: Story = {
+  args: { user: { ...STORY_USER, hasPassword: false } },
 };
 
 export const AfterRetry: Story = { args: { refocus: true } };

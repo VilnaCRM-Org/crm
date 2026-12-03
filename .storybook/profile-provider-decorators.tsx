@@ -30,12 +30,11 @@ export const STORY_USER: UserEntity = {
 };
 
 function applied(user: UserEntity, change: ProfileChange): UserEntity {
-  const email = change.email ?? user.email;
+  if (change.kind === 'set_password') return { ...user, hasPassword: true };
   return {
     ...user,
     fullName: change.fullName ?? user.fullName,
-    email,
-    confirmed: email === user.email && user.confirmed,
+    pendingEmail: change.email ?? user.pendingEmail,
   };
 }
 

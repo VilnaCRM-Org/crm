@@ -164,17 +164,27 @@ the integration suite.
 
 Current-user mock rows (`docker/apollo-server/lib/profile-resolvers.ts`, v2.9.2):
 
-- `meUser` answers the seeded user with `hasPassword: true`, `pendingEmail: null` and
-  `avatarUrl: null`. Like every other mock operation it reads no token, so it never answers
+- `meUser` answers the seeded user with `avatarUrl: null`; `hasPassword` and `pendingEmail` come
+  from the mock's one account (`docker/apollo-server/lib/profile-account.ts`). Like every other mock operation it reads no token, so it never answers
   `null` or a 401; those come from msw and `page.route`. crm no longer reads `users(first: 1)`,
   which the mock still answers for the same seeded user.
 - `twoFactorEnabled` is the one value the mock remembers for its single account: `signInUser`
   sets it to whether the e-mail's local part is `2fa`, `completeTwoFactorUser` and
   `confirmTwoFactorUser` set it on, `disableTwoFactorUser` sets it off. It starts off, so a
   reload after turning 2FA on in the local stack shows the on card, as the real API does.
-- `updateUser` answers the same fields. It still applies a new e-mail at once and marks it
-  unconfirmed, where v2.9.2 only requests the change and reports it in `pendingEmail`; the
-  e-mail change story of #416 moves the mock to the released behaviour.
+- `updateUser` answers the same fields and, as v2.9.2 does, takes no password for a rename or an
+  e-mail change. A new e-mail is only requested: the address stays the seeded one and the new one
+  is remembered as `pendingEmail` (sending the seeded address clears it). The request needs a
+  sign-in within the last 300 s, recorded by `signInUser`, `completeTwoFactorUser` and the social
+  sign-in completion, else `REAUTHENTICATION_REQUIRED` (403); a mock restart forgets the sign-in.
+  With two-factor on it also needs `twoFactorCode`: none is `FORBIDDEN`
+  `Two-factor code required.` (403), and a malformed code or `000000` is
+  `TWO_FACTOR_CODE_INVALID` (401). A password change still needs `password`, else
+  `INVALID_PASSWORD` (400).
+- `setPasswordUser` answers `PASSWORD_ALREADY_SET` (409) first while the account has a password,
+  then applies the same step-up checks, then records `hasPassword: true`. A social sign-in
+  completion records the account as password-less, which is how the first-password section shows
+  in the local stack.
 
 Social account linking (`specs/social-account-linking/`) spans both transports in `v2.9.0`:
 
@@ -238,7 +248,9 @@ a real environment before production enablement.
 - **MD-9 — Pending session.** Real: 300 s TTL, five attempts; mock: none, any pending id passes.
 - **MD-10 — Rate limits and lockout.** Real: counters per IP, e-mail and user; mock: none (msw and
   the route stubs inject `423` and `429`).
-- **MD-11 — Sudo window.** Real: session age under 300 s; mock: none (the stubs inject the `403`).
+- **MD-11 — Sudo window.** Real: session age under 300 s; mock: the time of its last sign-in
+  under 300 s, for `updateUser` e-mail changes and `setPasswordUser`; everywhere else the stubs
+  inject the `403`.
 - **MD-12 — Other sessions.** Real confirm revokes other sessions; not modelled.
 - **MD-13 — Bearer validation.** Real: JWT validated, cookie also accepted; mock: header presence.
 - **MD-14 — Enumeration timing.** Real dummy-hash timing not modelled; message uniform in both.

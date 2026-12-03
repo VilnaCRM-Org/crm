@@ -35,8 +35,7 @@ export default class ProfileProvider {
 
   public async update(change: ProfileChange, signal: AbortSignal): Promise<ProfileUpdateOutcome> {
     try {
-      const input = this.transformer.toUpdateInput(change);
-      return this.transformer.toUpdateOutcome(await this.repository.update(input, signal));
+      return await this.send(change, signal);
     } catch (caught) {
       const failure = this.failure(caught, signal, 'update');
       return this.transformer.invalid(failure) ?? this.transformer.failed(failure);
@@ -49,6 +48,15 @@ export default class ProfileProvider {
     } catch (caught) {
       return this.transformer.failed(this.failure(caught, signal, 'resend'));
     }
+  }
+
+  private async send(change: ProfileChange, signal: AbortSignal): Promise<ProfileUpdateOutcome> {
+    const request = this.transformer.toRequest(change);
+    const data =
+      request.kind === 'set_password'
+        ? await this.repository.setPassword(request.input, signal)
+        : await this.repository.update(request.input, signal);
+    return this.transformer.toSavedOutcome(data);
   }
 
   private failure(caught: unknown, signal: AbortSignal, stage: string): UserServiceFailure {

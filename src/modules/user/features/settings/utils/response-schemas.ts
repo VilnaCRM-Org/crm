@@ -20,6 +20,10 @@ export const UpdateUserResultSchema = z
   .object({ updateUser: z.object({ user: UserNodeSchema.nullable() }).nullable() })
   .nullish();
 
+export const SetPasswordResultSchema = z
+  .object({ setPasswordUser: z.object({ user: UserNodeSchema.nullable() }).nullable() })
+  .nullish();
+
 export const ResendEmailResultSchema = z
   .object({
     resendEmailToUser: z.object({ user: ConfirmationNodeSchema.nullable() }).nullable(),

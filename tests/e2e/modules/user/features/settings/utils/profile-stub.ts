@@ -4,7 +4,8 @@ import { seedPreloadedAuthToken } from '@tests/utils/seed-preloaded-auth-token';
 
 const GRAPHQL_URL = '**/graphql';
 
-export type ProfileOperation = 'CurrentUser' | 'UpdateUser' | 'ResendEmailToUser';
+export type ProfileOperation =
+  'CurrentUser' | 'UpdateUser' | 'SetPasswordUser' | 'ResendEmailToUser';
 
 export type Reply = (route: Route) => Promise<void>;
 
@@ -59,6 +60,11 @@ export const replyWithProfile = (overrides: Partial<StubbedUser> = {}): Reply =>
 export const replyWithSaved = (overrides: Partial<StubbedUser> = {}): Reply => {
   const user = { ...PROFILE_NODE, ...overrides };
   return (route) => json(route, 200, { data: { updateUser: { user } } });
+};
+
+export const replyWithPasswordSet = (overrides: Partial<StubbedUser> = {}): Reply => {
+  const user = { ...PROFILE_NODE, ...overrides, hasPassword: true };
+  return (route) => json(route, 200, { data: { setPasswordUser: { user } } });
 };
 
 export const replyWithUnparsedUpdate: Reply = (route) =>
@@ -121,6 +127,7 @@ export const replyWithEndedSession: Reply = (route) =>
 const DEFAULT_REPLIES: Record<ProfileOperation, Reply> = {
   CurrentUser: replyWithProfile(),
   UpdateUser: replyWithSaved(),
+  SetPasswordUser: replyWithPasswordSet(),
   ResendEmailToUser: replyWithResent(),
 };
 
@@ -138,7 +145,10 @@ const recordOf = (request: Request): RecordedCall => {
 };
 
 const isProfileOperation = (name: string | undefined): name is ProfileOperation =>
-  name === 'CurrentUser' || name === 'UpdateUser' || name === 'ResendEmailToUser';
+  name === 'CurrentUser' ||
+  name === 'UpdateUser' ||
+  name === 'SetPasswordUser' ||
+  name === 'ResendEmailToUser';
 
 const CURRENT_USER_CHUNK = /current-user[^/]*\.js(?:\?.*)?$/;
 

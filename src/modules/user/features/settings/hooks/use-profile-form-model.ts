@@ -14,10 +14,10 @@ export default function useProfileFormModel(
   const defaults = {
     fullName: user.fullName,
     email: user.email,
-    fullNamePassword: '',
-    emailPassword: '',
+    emailTwoFactorCode: '',
     currentPassword: '',
     newPassword: '',
+    passwordTwoFactorCode: '',
   };
 
   return {

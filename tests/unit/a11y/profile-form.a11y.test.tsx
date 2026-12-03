@@ -4,6 +4,7 @@ import { createRef, type JSX, type ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
 import ProfileForm from '@/modules/user/features/settings/components/profile-form';
+import type { UserEntity } from '@/modules/user/types/user/user-entity';
 import { buildPassword, buildUserEntity } from '@tests/builders';
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
@@ -23,9 +24,13 @@ const wrapper = ({ children }: { children: ReactNode }): JSX.Element => (
   </I18nextProvider>
 );
 
-const form = (): JSX.Element => (
+const form = (overrides: Partial<UserEntity> = {}, twoFactorOn = false): JSX.Element => (
   <ProfileForm
-    user={buildUserEntity({ fullName: 'Олена Петренко', email: 'olena@example.com' })}
+    user={buildUserEntity({
+      fullName: 'Олена Петренко',
+      email: 'olena@example.com',
+      ...overrides,
+    })}
     adoption={{
       adopt: jest.fn(),
       confirm: jest.fn(),
@@ -35,6 +40,8 @@ const form = (): JSX.Element => (
     refocus={false}
     saveRef={createRef<HTMLElement>()}
     headingRef={createRef<HTMLElement>()}
+    twoFactorOn={twoFactorOn}
+    signOut={jest.fn()}
   />
 );
 
@@ -91,7 +98,6 @@ describe('profile form accessibility', () => {
 
     await userEvent.type(screen.getByLabelText('Ваше ПІБ'), ' Іванівна');
 
-    expect(screen.getByLabelText('Пароль для зміни імені')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Зберегти ім’я' })).toBeVisible();
     await expectNoA11yViolations(view.container);
   });
@@ -106,18 +112,36 @@ describe('profile form accessibility', () => {
     await expectNoA11yViolations(view.container);
   });
 
-  it('has no axe violations with a server error on the revealed name password', async () => {
+  it('has no axe violations with the e-mail code field showing a server error', async () => {
     mockUpdate.mockResolvedValue({
       kind: 'invalid',
-      errors: { items: [{ field: 'currentPassword', reason: 'password_wrong' }] },
+      errors: { items: [{ field: 'twoFactorCode', reason: 'code_invalid' }] },
     });
-    const view = render(form(), { wrapper });
-    await userEvent.type(screen.getByLabelText('Ваше ПІБ'), ' Іванівна');
-    await userEvent.type(screen.getByLabelText('Пароль для зміни імені'), 'abc');
+    const view = render(form({}, true), { wrapper });
+    await userEvent.type(screen.getByLabelText('E-mail'), '.ua');
+    await userEvent.type(screen.getByLabelText('Код із застосунку'), '123456');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Зберегти ім’я' }));
-    await screen.findByText('Неправильний поточний пароль');
+    await userEvent.click(screen.getByRole('button', { name: 'Зберегти пошту' }));
+    await screen.findByText('Невірний код. Спробуйте ще раз.');
 
+    expect(screen.getByLabelText('Код із застосунку')).toHaveAttribute('aria-invalid', 'true');
+    await expectNoA11yViolations(view.container);
+  });
+
+  it('has no axe violations with a pending e-mail change and an unconfirmed address', async () => {
+    const view = render(form({ confirmed: false, pendingEmail: 'nova@example.com' }), { wrapper });
+
+    expect(screen.getByText(/Очікує підтвердження: nova@example.com/)).toBeInTheDocument();
+    await expectNoA11yViolations(view.container);
+  });
+
+  it('has no axe violations in the set-a-password section with its code field', async () => {
+    const view = render(form({ hasPassword: false }, true), { wrapper });
+    await userEvent.type(screen.getByLabelText('Новий пароль'), NEW_PASSWORD);
+
+    expect(screen.queryByLabelText('Поточний пароль')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Код із застосунку')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Встановити пароль' })).toBeVisible();
     await expectNoA11yViolations(view.container);
   });
 });

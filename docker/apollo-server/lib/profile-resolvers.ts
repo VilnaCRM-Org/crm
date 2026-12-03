@@ -1,14 +1,25 @@
 import { GraphQLError } from 'graphql';
 
+import {
+  accountHasPassword,
+  assertRecentSignIn,
+  pendingEmailOfAccount,
+  recordPasswordSet,
+  recordPendingEmail,
+  refuse,
+} from './profile-account';
 import type {
   ResendEmailToUserInput,
+  SetPasswordUserInput,
   UpdateUserInput,
   User,
   UserConnection,
   UserPayload,
 } from './types';
-import { twoFactorEnabledOfAccount } from './two-factor-resolvers';
+import { isWellFormedTwoFactorCode, twoFactorEnabledOfAccount } from './two-factor-resolvers';
 import { isValidEmail, MAX_EMAIL_LENGTH, rejectFieldViolation } from './violations';
+
+export const WRONG_TWO_FACTOR_CODE = '000000';
 
 const SEEDED_USER: User = {
   id: '/api/users/0193a9e2-7c1d-7d8e-9f3a-5b6c7d8e9f01',
@@ -23,7 +34,41 @@ const SEEDED_USER: User = {
 
 const SEEDED_CURSOR = 'MA==';
 
-const currentUser = (): User => ({ ...SEEDED_USER, twoFactorEnabled: twoFactorEnabledOfAccount() });
+const currentUser = (): User => ({
+  ...SEEDED_USER,
+  twoFactorEnabled: twoFactorEnabledOfAccount(),
+  hasPassword: accountHasPassword(),
+  pendingEmail: pendingEmailOfAccount(),
+});
+
+const assertStepUp = (twoFactorCode: string | null | undefined): void => {
+  assertRecentSignIn();
+  if (!twoFactorEnabledOfAccount()) return;
+  const code = twoFactorCode ?? '';
+  if (code === '') refuse('Two-factor code required.', 'FORBIDDEN', 403);
+  if (!isWellFormedTwoFactorCode(code) || code === WRONG_TWO_FACTOR_CODE) {
+    refuse('Invalid two-factor code.', 'TWO_FACTOR_CODE_INVALID', 401);
+  }
+};
+
+const assertCurrentPassword = ({ password, newPassword }: UpdateUserInput): void => {
+  if (password == null && newPassword == null) return;
+  if (!password || !accountHasPassword())
+    refuse('Old password is invalid', 'INVALID_PASSWORD', 400);
+};
+
+const rejectInvalidEmail = (email: string): void => {
+  if (email.length > MAX_EMAIL_LENGTH || !isValidEmail(email)) {
+    rejectFieldViolation('email', 'This value is not a valid email address.');
+  }
+};
+
+const requestEmailChange = ({ email, twoFactorCode }: UpdateUserInput): void => {
+  if (email == null) return;
+  if (email.toLowerCase() === SEEDED_USER.email) return recordPendingEmail(null);
+  assertStepUp(twoFactorCode);
+  recordPendingEmail(email);
+};
 
 const rejectForeignUser = (id: string): void => {
   if (id !== SEEDED_USER.id) {
@@ -50,19 +95,26 @@ export const profileResolvers = {
   Mutation: {
     updateUser: async (_: unknown, { input }: { input: UpdateUserInput }): Promise<UserPayload> => {
       rejectForeignUser(input.id);
-      const email = input.email ?? SEEDED_USER.email;
-      if (email.length > MAX_EMAIL_LENGTH || !isValidEmail(email)) {
-        rejectFieldViolation('email', 'This value is not a valid email address.');
-      }
+      if (input.email != null) rejectInvalidEmail(input.email);
+      assertCurrentPassword(input);
+      requestEmailChange(input);
       return {
-        user: {
-          ...currentUser(),
-          initials: input.initials ?? SEEDED_USER.initials,
-          email,
-          confirmed: email === SEEDED_USER.email,
-        },
+        user: { ...currentUser(), initials: input.initials ?? SEEDED_USER.initials },
         clientMutationId: input.clientMutationId ?? null,
       };
+    },
+    setPasswordUser: async (
+      _: unknown,
+      { input }: { input: SetPasswordUserInput }
+    ): Promise<UserPayload> => {
+      rejectForeignUser(input.id);
+      if (input.newPassword.trim() === '') {
+        rejectFieldViolation('newPassword', 'This value should not be blank.');
+      }
+      if (accountHasPassword()) refuse('Password is already set', 'PASSWORD_ALREADY_SET', 409);
+      assertStepUp(input.twoFactorCode);
+      recordPasswordSet();
+      return { user: currentUser(), clientMutationId: input.clientMutationId ?? null };
     },
     resendEmailToUser: async (
       _: unknown,

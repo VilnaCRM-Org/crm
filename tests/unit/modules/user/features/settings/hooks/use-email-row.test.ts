@@ -28,6 +28,8 @@ const props = (confirmed: boolean): Props => ({
   },
   saveRef: { current: null },
   headingRef: { current: null },
+  twoFactorOn: false,
+  signOut: jest.fn(),
 });
 
 describe('useEmailRow', () => {

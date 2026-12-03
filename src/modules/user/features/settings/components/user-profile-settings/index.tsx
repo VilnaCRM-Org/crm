@@ -58,6 +58,8 @@ export default function UserProfileSettings(props: UserProfileSettingsProps): JS
             refocus={refocus}
             saveRef={props.saveRef}
             headingRef={props.headingRef}
+            twoFactorOn={props.twoFactorOn}
+            signOut={props.signOut}
           />
         </Box>
       )}

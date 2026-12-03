@@ -1,8 +1,9 @@
 import { faker } from '@faker-js/faker';
 
 import type {
-  ProfileChange,
+  FirstPasswordChange,
   ProfileFormValues,
+  ProfileUpdateChange,
   UserNode,
 } from '@/modules/user/features/settings/types/user-profile';
 import type { UserEntity } from '@/modules/user/types/user/user-entity';
@@ -63,19 +64,32 @@ export function buildProfileFormValues(
   return {
     fullName: buildFullName(),
     email: buildEmail(),
-    fullNamePassword: buildPassword(),
-    emailPassword: buildPassword(),
+    emailTwoFactorCode: '',
     currentPassword: buildPassword(),
     newPassword: buildPassword(),
+    passwordTwoFactorCode: '',
     ...overrides,
   };
 }
 
-export function buildProfileChange(overrides: Partial<ProfileChange> = {}): ProfileChange {
+export function buildProfileChange(
+  overrides: Partial<ProfileUpdateChange> = {}
+): ProfileUpdateChange {
   return {
+    kind: 'update',
     id: buildUserIri(),
-    currentPassword: buildPassword(),
     fullName: buildFullName(),
+    ...overrides,
+  };
+}
+
+export function buildFirstPasswordChange(
+  overrides: Partial<FirstPasswordChange> = {}
+): FirstPasswordChange {
+  return {
+    kind: 'set_password',
+    id: buildUserIri(),
+    newPassword: buildPassword(),
     ...overrides,
   };
 }

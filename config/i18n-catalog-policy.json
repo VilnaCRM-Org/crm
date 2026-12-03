@@ -37,6 +37,7 @@
         "modules/user/features/settings/hooks/use-profile-load.ts",
         "modules/user/features/settings/hooks/use-profile-save.ts",
         "modules/user/features/settings/hooks/use-regenerate-form-props.ts",
+        "modules/user/features/settings/hooks/use-save-settle.ts",
         "modules/user/features/settings/hooks/use-settled-focus.ts",
         "modules/user/features/settings/hooks/use-setup-form-props.ts"
       ]

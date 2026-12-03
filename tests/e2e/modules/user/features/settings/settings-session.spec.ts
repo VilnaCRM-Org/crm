@@ -14,14 +14,14 @@ import {
   type StubbedProfile,
 } from './utils/profile-stub';
 import {
-  emailPasswordField,
   expectEveryPasswordFieldEmpty,
   expectNoPersonalDataInUrls,
   expectOnlyAllowedOrigins,
   nameField,
-  namePasswordField,
   openLoadedSettings,
   saveEditedName,
+  saveEmailButton,
+  saveNameButton,
   text,
 } from './utils/settings-page';
 
@@ -49,7 +49,7 @@ test.describe('Settings session end (issue #330)', () => {
 
   async function endSession(page: Parameters<typeof openLoadedSettings>[0]): Promise<void> {
     await openLoadedSettings(page);
-    await saveEditedName(page, NEW_NAME, password);
+    await saveEditedName(page, NEW_NAME);
     await expect(page).toHaveURL(/\/sign-in$/);
   }
 
@@ -72,8 +72,8 @@ test.describe('Settings session end (issue #330)', () => {
     await expect(page).toHaveURL('/settings');
     await expect(page.getByRole('heading', { level: 1, name: text.heading })).toBeVisible();
     await expect(nameField(page)).toHaveValue(PROFILE_NODE.initials);
-    await expect(namePasswordField(page)).toHaveCount(0);
-    await expect(emailPasswordField(page)).toHaveCount(0);
+    await expect(saveNameButton(page)).toHaveCount(0);
+    await expect(saveEmailButton(page)).toHaveCount(0);
     await expectEveryPasswordFieldEmpty(page);
   });
 

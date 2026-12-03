@@ -158,15 +158,18 @@ UserProfile [component]<route>          title, useProfileLoad
   │ │ ├ ProfileSkeleton (aria-hidden) | ProfileLoadError (message; the alert announces it)
   │ │ └ card: ProfileHeader, ProfileForm
   │ │     ├ ProfileSectionForm fullName     UIForm key=saved, submitRef, onInvalid
-  │ │     │ ├ "Ваше ПІБ"; once changed: "Пароль для зміни імені", "Зберегти ім’я", ClearButton
+  │ │     │ ├ "Ваше ПІБ"; once changed: "Зберегти ім’я", ClearButton
   │ │     │ └ UIServerFieldError per field, p role=status
   │ │     ├ h2 "Особисті дані"
   │ │     ├ ProfileSectionForm email        UIForm key=saved, submitRef, onInvalid
-  │ │     │ ├ e-mail + EmailStatusRow; once changed: "Пароль для зміни пошти", "Зберегти пошту",
-  │ │     │ │ ClearButton
+  │ │     │ ├ e-mail + EmailStatusRow, the pending row while `pendingEmail` is set; once
+  │ │     │ │ changed: the change hint, TwoFactorCodeField (2FA on or a code was asked for),
+  │ │     │ │ "Зберегти пошту", ClearButton
   │ │     │ └ UIServerFieldError per field, p role=status
   │ │     └ ProfileSectionForm password     UIForm key=saved, submitRef, onInvalid, ClearButton
-  │ │       ├ ChangePassword key=cleared: h2 "Пароль", both passwords, policy rules
+  │ │       ├ ChangePassword key=cleared: h2 "Пароль", both passwords, policy rules; with
+  │ │       │ `hasPassword: false` the first-password note, the new password only,
+  │ │       │ TwoFactorCodeField when 2FA is on, "Встановити пароль"
   │ │       └ UIServerFieldError per field, p role=status
   │ ├ SocialNetworks                    h2 "Соціальні мережі", four tiles, notifications
   │ └ TwoFactorSettings                 section, useTwoFactorSettings; reports inside its card
@@ -219,28 +222,35 @@ Its collaborators are the Repository, the Transformer and `UnseenFailureReporter
 never reached the link (a programming error) is captured once, as #315's recovery flow does,
 before it becomes `failed: rejected`.
 
-| Method           | Outcome                       | Meaning                                    |
-| ---------------- | ----------------------------- | ------------------------------------------ |
-| `read`, `update` | `ok` with a `UserEntity`      | the profile as stored                      |
-| `update`         | `invalid` with field errors   | name, e-mail or a password rejected        |
-| `resend`         | `sent`                        | the link was sent; carries the stored flag |
-| any              | `failed: session_ended`       | HTTP 401                                   |
-| any              | `failed: rate_limited`        | HTTP 429                                   |
-| any              | `failed: reauth_required`     | `REAUTHENTICATION_REQUIRED`                |
-| any              | `failed: two_factor_required` | "Two-factor code required."                |
-| any              | `failed: transient`           | network, 5xx, time-out or abort            |
-| any              | `failed: rejected`            | any other answer, even "Access Denied."    |
+| Method           | Outcome                        | Meaning                                    |
+| ---------------- | ------------------------------ | ------------------------------------------ |
+| `read`, `update` | `ok` with a `UserEntity`       | the profile as stored                      |
+| `update`         | `invalid` with field errors    | name, e-mail, a password or a code refused |
+| `update`         | `ok` after a `set_password`    | the first password is stored               |
+| `resend`         | `sent`                         | the link was sent; carries the stored flag |
+| any              | `failed: session_ended`        | HTTP 401                                   |
+| any              | `failed: rate_limited`         | HTTP 429                                   |
+| any              | `failed: reauth_required`      | `REAUTHENTICATION_REQUIRED`                |
+| `update`         | `failed: password_already_set` | `PASSWORD_ALREADY_SET` (409)               |
+| any              | `failed: transient`            | network, 5xx, time-out or abort            |
+| any              | `failed: rejected`             | any other answer, even "Access Denied."    |
 
 `session_ended` is the one outcome the page answers with nothing, because the link has already
 cleared the token and `ProtectedRoute` redirects. "Access Denied." clears no token, so a page that
 receives it is still signed in; it is `rejected` and gets the same error notification as any refused
 Save, read or resend (amended 2026-11-02, superseding the earlier `session_ended` mapping).
 
-Field error reasons are `name_rejected`, `email_taken`, `email_invalid`, `password_wrong`
-and `new_password_rejected`; a taken e-mail arrives as the `EMAIL_ALREADY_REGISTERED`
-violation code or as the same code at the top level with status 409, and both give `email_taken`.
-`reauth_required` and `two_factor_required` each get their own notification
-(`settings.toasts.*`). The hooks turn every notification reason into an
+Field error reasons are `name_rejected`, `email_taken`, `email_invalid`, `password_wrong`,
+`new_password_rejected`, `code_required` and `code_invalid`; a taken e-mail arrives as the
+`EMAIL_ALREADY_REGISTERED` violation code or as the same code at the top level with status 409,
+and both give `email_taken`. The two code reasons belong to the `twoFactorCode` field: `FORBIDDEN`
+with the message `Two-factor code required.` is `code_required`, and `TWO_FACTOR_CODE_INVALID` is
+`code_invalid`. `code_required` also keeps the code field shown for the rest of the page's life,
+so a server that asks for a code the outlet did not know about still gets one.
+`reauth_required` gets its own notification (`settings.toasts.reauth_required`) with a
+"sign in again" action that calls the outlet's `signOut`, because only a fresh sign-in satisfies
+the five-minute window. `password_already_set` notifies and adopts `hasPassword: true`, so the
+password section turns into the change form. The hooks turn every notification reason into an
 i18n key; a field error reason is copy that `ServerFieldErrors` (`server-field-errors.tsx`) looks up
 in its module-private `ERROR_MESSAGES` table when it renders the error under its field, and it focuses
 the first field, in field order, that has one. A `currentPassword` error goes to the password field
@@ -267,7 +277,18 @@ control. The transient-failure "Спробувати ще раз"
 clicks the Save of the section that failed, so a name failure followed by an e-mail save retries
 the name alone.
 
-Each section sends only its own field and its own password (`ProfileChangeDetector.detect`), and a
+Since user-service v2.9.2 a rename and an e-mail change send no password. A rename needs no
+proof. An e-mail change needs a sign-in within the last five minutes and, with two-factor on, a
+code from the authenticator app or a recovery code (`twoFactorCode`, normalized by
+`TwoFactorCodeNormalizer` with `'any'`); the stored address does not change until the new one is
+confirmed, so the e-mail field keeps the current address and the pending row shows
+`pendingEmail`, after a save and on every load. A password change still sends `currentPassword`.
+An account with `hasPassword: false` (a social sign-up) sets its first password through
+`setPasswordUser` with `newPassword` and, with two-factor on, `twoFactorCode`; the change is a
+`FirstPasswordChange` (`kind: 'set_password'`) next to the `ProfileUpdateChange`
+(`kind: 'update'`).
+
+Each section sends only its own field (`ProfileChangeDetector.detect`), and a
 form remounts only on its own successful save (`key=saved`), so a draft in another form survives.
 `ProfileSectionForm` calls one compose hook, `useProfileFormModel`, which calls `useProfileSave` and
 `useProfileFormRules`; `EmailStatus` (in `section-fields.tsx`, under `EmailField`) calls

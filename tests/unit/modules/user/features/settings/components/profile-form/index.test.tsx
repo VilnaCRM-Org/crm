@@ -12,11 +12,9 @@ import { doubledClass, styleRuleFor } from '@tests/unit/utils/emotion-style-rule
 const NEW_EMAIL = buildEmail();
 const NEW_NAME = buildFullName();
 const NEW_PASSWORD = buildPassword();
-const SECTION_PASSWORD = buildPassword();
 const ENTERED_PASSWORD = buildPassword();
-const KEPT_PASSWORD = buildPassword();
-const EMAIL_FORM_PASSWORD = buildPassword();
 const PASSWORD_FORM_PASSWORD = buildPassword();
+const TOTP = '123456';
 
 const mockUpdate = jest.fn();
 const mockProvider = { update: mockUpdate, resend: jest.fn() };
@@ -41,13 +39,13 @@ const user = buildUserEntity({
 
 const NAME = 'Ваше ПІБ';
 const EMAIL = 'E-mail';
-const NAME_PASSWORD = 'Пароль для зміни імені';
-const EMAIL_PASSWORD = 'Пароль для зміни пошти';
+const CODE = 'Код із застосунку';
 const CURRENT = 'Поточний пароль';
 const NEW = 'Новий пароль';
 const SAVE_NAME = 'Зберегти ім’я';
 const SAVE_EMAIL = 'Зберегти пошту';
 const SAVE = 'Зберегти зміни';
+const SET_PASSWORD = 'Встановити пароль';
 const CLEAR = 'Очистити';
 const NO_CHANGES = 'Немає змін для збереження';
 const REQUIRED = "Це поле обов'язкове";
@@ -65,6 +63,8 @@ const props = (overrides: Partial<Props> = {}): Props => ({
   refocus: false,
   saveRef: createRef<HTMLElement>(),
   headingRef: createRef<HTMLElement>(),
+  twoFactorOn: false,
+  signOut: jest.fn(),
   ...overrides,
 });
 
@@ -77,6 +77,8 @@ const form = (overrides: Partial<Props> = {}): JSX.Element => {
       refocus={state.refocus}
       saveRef={state.saveRef}
       headingRef={state.headingRef}
+      twoFactorOn={state.twoFactorOn}
+      signOut={state.signOut}
     />
   );
 };
@@ -91,6 +93,8 @@ function AdoptingForm({ initial }: { readonly initial: Props['user'] }): JSX.Ele
       refocus={base.refocus}
       saveRef={base.saveRef}
       headingRef={base.headingRef}
+      twoFactorOn={base.twoFactorOn}
+      signOut={base.signOut}
     />
   );
 }
@@ -108,14 +112,12 @@ const formOf = (label: string): HTMLFormElement => {
 const clearIn = (label: string): HTMLElement =>
   within(formOf(label)).getByRole('button', { name: CLEAR });
 
-const editName = async (value = ' Іванівна', password = ENTERED_PASSWORD): Promise<void> => {
+const editName = async (value = ' Іванівна'): Promise<void> => {
   await userEvent.type(field(NAME), value);
-  await userEvent.type(field(NAME_PASSWORD), password);
 };
 
-const editEmail = async (value = '.ua', password = ENTERED_PASSWORD): Promise<void> => {
+const editEmail = async (value = '.ua'): Promise<void> => {
   await userEvent.type(field(EMAIL), value);
-  await userEvent.type(field(EMAIL_PASSWORD), password);
 };
 
 const okOutcome = { kind: 'ok', user: buildUserEntity() };
@@ -181,7 +183,7 @@ describe('ProfileForm', () => {
     expect(screen.getByText('E-mail не підтверджено')).toHaveAttribute('id', 'email-status');
     expect(screen.getByRole('button', { name: 'Надіслати повторно' })).toBeInTheDocument();
     expect(field(EMAIL).getAttribute('aria-describedby')?.split(' ')).toEqual([
-      'email-save-hint',
+      'email-change-hint',
       'email-status',
     ]);
   });
@@ -191,7 +193,33 @@ describe('ProfileForm', () => {
 
     expect(screen.queryByText('E-mail не підтверджено')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Надіслати повторно' })).not.toBeInTheDocument();
-    expect(field(EMAIL)).toHaveAttribute('aria-describedby', 'email-save-hint');
+    expect(field(EMAIL)).toHaveAttribute('aria-describedby', 'email-change-hint');
+    expect(field(EMAIL)).toHaveAccessibleDescription(
+      'Ми надішлемо посилання для підтвердження на нову адресу. ' +
+        'Поточна адреса діятиме, доки ви не підтвердите нову.'
+    );
+  });
+
+  it('shows the pending address under the e-mail and describes the field by it', () => {
+    const pendingEmail = buildEmail();
+    render(form({ user: { ...user, pendingEmail } }), { wrapper });
+
+    const pending = screen.getByText(
+      `Очікує підтвердження: ${pendingEmail}. Поточна адреса діє, ` +
+        'доки ви не відкриєте посилання, яке ми надіслали на нову.'
+    );
+    expect(pending).toHaveAttribute('id', 'email-pending');
+    expect(field(EMAIL).getAttribute('aria-describedby')?.split(' ')).toEqual([
+      'email-change-hint',
+      'email-pending',
+    ]);
+    expect(field(EMAIL)).toHaveValue(user.email);
+  });
+
+  it('renders no pending row while no change waits for confirmation', () => {
+    render(form(), { wrapper });
+
+    expect(screen.queryByText(/Очікує підтвердження/)).not.toBeInTheDocument();
   });
 
   it('shows the password as text when its eye toggle is activated with Space', async () => {
@@ -224,16 +252,17 @@ describe('ProfileForm', () => {
     render(form({ user: legacy }), { wrapper });
     await userEvent.clear(field(EMAIL));
     await userEvent.type(field(EMAIL), 'b@example.com');
-    await userEvent.type(field(EMAIL_PASSWORD), ENTERED_PASSWORD);
 
     await userEvent.click(save(SAVE_EMAIL));
 
     await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
-    expect(mockUpdate.mock.calls[0]?.[0]).toEqual({
+    expect(mockUpdate.mock.calls[0]?.[0]).toStrictEqual({
+      kind: 'update',
       id: legacy.id,
-      currentPassword: ENTERED_PASSWORD,
       email: 'b@example.com',
+      twoFactorCode: undefined,
     });
+    expect(screen.queryByLabelText(CODE)).not.toBeInTheDocument();
     expect(screen.queryByText(/правильному форматі/)).not.toBeInTheDocument();
   });
 
@@ -250,15 +279,74 @@ describe('ProfileForm', () => {
     expect(mockUpdate).not.toHaveBeenCalled();
   });
 
-  it('requires the section password for a change, focuses it and sends nothing', async () => {
+  it('asks for no password to rename or to change the e-mail', async () => {
     render(form(), { wrapper });
-    await userEvent.type(field(EMAIL), '.ua');
+    await editName();
+    await editEmail();
+
+    expect(screen.queryByLabelText(/Пароль для зміни/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(CODE)).not.toBeInTheDocument();
+    expect(screen.getAllByLabelText(CURRENT)).toHaveLength(1);
+  });
+
+  it('requires the app code for a 2FA e-mail change, focuses it and sends nothing', async () => {
+    render(form({ twoFactorOn: true }), { wrapper });
+    expect(screen.queryByLabelText(CODE)).not.toBeInTheDocument();
+    await editEmail();
 
     await userEvent.click(save(SAVE_EMAIL));
 
-    expect(await screen.findByText(REQUIRED)).toBeInTheDocument();
-    expect(field(EMAIL_PASSWORD)).toHaveFocus();
+    expect(await screen.findByText('Введіть код із застосунку автентифікації')).toBeInTheDocument();
+    expect(field(CODE)).toHaveFocus();
+    expect(field(CODE)).toHaveAttribute('autocomplete', 'one-time-code');
+    expect(field(CODE)).toHaveAccessibleDescription(
+      expect.stringContaining('Введіть 6-значний код із застосунку автентифікації')
+    );
     expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
+  it('rejects a malformed app code with the format message', async () => {
+    render(form({ twoFactorOn: true }), { wrapper });
+    await editEmail();
+    await userEvent.type(field(CODE), '12');
+
+    await userEvent.click(save(SAVE_EMAIL));
+
+    expect(
+      await screen.findByText('Введіть 6 цифр або резервний код у форматі XXXX-XXXX')
+    ).toBeInTheDocument();
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
+  it('sends the e-mail change with the app code and no password when 2FA is on', async () => {
+    render(form({ twoFactorOn: true }), { wrapper });
+    await editEmail();
+    await userEvent.type(field(CODE), ` ${TOTP} `);
+
+    await userEvent.click(save(SAVE_EMAIL));
+
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
+    expect(mockUpdate.mock.calls[0]?.[0]).toStrictEqual({
+      kind: 'update',
+      id: user.id,
+      email: 'olena@example.com.ua',
+      twoFactorCode: TOTP,
+    });
+  });
+
+  it('reveals the code field after the server asks for a code, with 2FA thought off', async () => {
+    mockUpdate.mockResolvedValue({
+      kind: 'invalid',
+      errors: { items: [{ field: 'twoFactorCode', reason: 'code_required' }] },
+    });
+    render(form(), { wrapper });
+    await editEmail();
+
+    await userEvent.click(save(SAVE_EMAIL));
+
+    await waitFor(() => expect(field(CODE)).toHaveFocus());
+    expect(field(CODE)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText('Введіть код із застосунку автентифікації')).toBeInTheDocument();
   });
 
   it('shows the no-change status for a lone current password and no field error', async () => {
@@ -292,33 +380,30 @@ describe('ProfileForm', () => {
     render(<AdoptingForm initial={user} />, { wrapper });
     await userEvent.clear(field(EMAIL));
     await userEvent.type(field(EMAIL), NEW_EMAIL);
-    await userEvent.type(field(EMAIL_PASSWORD), KEPT_PASSWORD);
     await userEvent.type(field(NEW), NEW_PASSWORD);
     await userEvent.clear(field(NAME));
-    await editName(NEW_NAME, SECTION_PASSWORD);
+    await editName(NEW_NAME);
 
     await userEvent.click(save(SAVE_NAME));
 
     await waitFor(() => expect(field(NAME)).toHaveFocus());
     expect(mockUpdate).toHaveBeenCalledTimes(1);
-    expect(mockUpdate.mock.calls[0]?.[0]).toEqual({
+    expect(mockUpdate.mock.calls[0]?.[0]).toStrictEqual({
+      kind: 'update',
       id: user.id,
-      currentPassword: SECTION_PASSWORD,
       fullName: NEW_NAME,
     });
     expect(field(NAME)).toHaveValue(NEW_NAME);
-    expect(screen.queryByLabelText(NAME_PASSWORD)).not.toBeInTheDocument();
     expect(field(EMAIL)).toHaveValue(NEW_EMAIL);
-    expect(field(EMAIL_PASSWORD)).toHaveValue(KEPT_PASSWORD);
     expect(field(NEW)).toHaveValue(NEW_PASSWORD);
   });
 
-  it('sends the e-mail and the password in separate saves with their own passwords', async () => {
+  it('sends the e-mail and the password in separate saves, only one with proof', async () => {
     const saved = { ...user, email: NEW_EMAIL };
     mockUpdate.mockResolvedValue({ kind: 'ok', user: saved });
     render(<AdoptingForm initial={user} />, { wrapper });
     await userEvent.clear(field(EMAIL));
-    await editEmail(NEW_EMAIL, EMAIL_FORM_PASSWORD);
+    await editEmail(NEW_EMAIL);
     await userEvent.type(field(CURRENT), PASSWORD_FORM_PASSWORD);
     await userEvent.type(field(NEW), NEW_PASSWORD);
 
@@ -327,12 +412,14 @@ describe('ProfileForm', () => {
     await userEvent.click(save());
     await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(2));
 
-    expect(mockUpdate.mock.calls[0]?.[0]).toEqual({
+    expect(mockUpdate.mock.calls[0]?.[0]).toStrictEqual({
+      kind: 'update',
       id: user.id,
-      currentPassword: EMAIL_FORM_PASSWORD,
       email: NEW_EMAIL,
+      twoFactorCode: undefined,
     });
-    expect(mockUpdate.mock.calls[1]?.[0]).toEqual({
+    expect(mockUpdate.mock.calls[1]?.[0]).toStrictEqual({
+      kind: 'update',
       id: user.id,
       currentPassword: PASSWORD_FORM_PASSWORD,
       newPassword: NEW_PASSWORD,
@@ -436,39 +523,32 @@ describe('ProfileForm', () => {
         wrapper,
       }
     );
-    await userEvent.type(field(NAME), ' Іванівна');
-    await userEvent.type(field(NAME_PASSWORD), `${ENTERED_PASSWORD}{Enter}`);
+    await userEvent.type(field(NAME), ' Іванівна{Enter}');
     await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
 
-    expect(field(NAME_PASSWORD)).toHaveFocus();
-    await userEvent.type(field(NAME_PASSWORD), 'def{Enter}');
-    await userEvent.type(field(NAME), 'x');
+    expect(field(NAME)).toHaveFocus();
+    await userEvent.type(field(NAME), 'x{Enter}');
 
-    [NAME, NAME_PASSWORD].forEach((label) => {
-      expect(field(label)).toHaveAttribute('readonly');
-    });
+    expect(field(NAME)).toHaveAttribute('readonly');
     [EMAIL, CURRENT, NEW].forEach((label) => {
       expect(field(label)).not.toHaveAttribute('readonly');
     });
-    expect(field(NAME_PASSWORD)).toHaveValue(ENTERED_PASSWORD);
     expect(field(NAME)).toHaveValue('Олена Петренко Іванівна');
     expect(mockUpdate).toHaveBeenCalledTimes(1);
 
-    await act(async () => settle({ kind: 'failed', reason: 'transient' }));
+    settle({ kind: 'failed', reason: 'transient' });
 
-    [NAME, NAME_PASSWORD].forEach((label) => {
-      expect(field(label)).not.toHaveAttribute('readonly');
-    });
-    const more = buildPassword();
-    await userEvent.type(field(NAME_PASSWORD), more);
-    expect(field(NAME_PASSWORD)).toHaveValue(`${ENTERED_PASSWORD}${more}`);
+    await waitFor(() => expect(save(SAVE_NAME)).toHaveFocus());
+    expect(field(NAME)).not.toHaveAttribute('readonly');
+    await userEvent.type(field(NAME), 'x');
+    expect(field(NAME)).toHaveValue('Олена Петренко Іванівнаx');
     expect(adopt).not.toHaveBeenCalled();
   });
 
-  it('submits with Enter in the section password field', async () => {
-    render(form(), { wrapper });
-    await userEvent.type(field(NAME), ' Іванівна');
-    await userEvent.type(field(NAME_PASSWORD), `${ENTERED_PASSWORD}{Enter}`);
+  it('submits with Enter in the app code field', async () => {
+    render(form({ twoFactorOn: true }), { wrapper });
+    await editEmail();
+    await userEvent.type(field(CODE), `${TOTP}{Enter}`);
 
     await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
   });
@@ -512,19 +592,20 @@ describe('ProfileForm', () => {
       kind: 'invalid',
       errors: {
         items: [
-          { field: 'currentPassword', reason: 'password_wrong' },
+          { field: 'twoFactorCode', reason: 'code_invalid' },
           { field: 'email', reason: 'email_taken' },
         ],
       },
     });
-    render(form(), { wrapper });
+    render(form({ twoFactorOn: true }), { wrapper });
     await editEmail();
+    await userEvent.type(field(CODE), TOTP);
 
     await userEvent.click(save(SAVE_EMAIL));
 
-    expect(await screen.findByText('Неправильний поточний пароль')).toBeInTheDocument();
+    expect(await screen.findByText('Невірний код. Спробуйте ще раз.')).toBeInTheDocument();
     expect(field(EMAIL)).toHaveAttribute('aria-invalid', 'true');
-    expect(field(EMAIL_PASSWORD)).toHaveAttribute('aria-invalid', 'true');
+    expect(field(CODE)).toHaveAttribute('aria-invalid', 'true');
     await waitFor(() => expect(field(EMAIL)).toHaveFocus());
   });
 
@@ -546,11 +627,11 @@ describe('ProfileForm', () => {
   it.each([
     ['email_taken', 'email', 'email', EMAIL, 'Електронна адреса вже використовується'],
     [
-      'password_wrong',
-      'currentPassword',
-      'emailPassword',
-      EMAIL_PASSWORD,
-      'Неправильний поточний пароль',
+      'code_invalid',
+      'twoFactorCode',
+      'emailTwoFactorCode',
+      CODE,
+      'Невірний код. Спробуйте ще раз.',
     ],
   ] as const)(
     'shows, describes and focuses a repeated %s error again on the second Save',
@@ -559,8 +640,9 @@ describe('ProfileForm', () => {
         kind: 'invalid',
         errors: { items: [{ field: name, reason }] },
       });
-      render(form(), { wrapper });
+      render(form({ twoFactorOn: true }), { wrapper });
       await editEmail();
+      await userEvent.type(field(CODE), TOTP);
       await userEvent.click(save(SAVE_EMAIL));
       await waitFor(() => expect(field(label)).toHaveFocus());
 
@@ -714,7 +796,6 @@ describe('ProfileForm', () => {
 
       expect(field(NAME)).toHaveValue('Олена Петренко');
       expect(field(NAME)).not.toHaveAttribute('aria-invalid', 'true');
-      expect(screen.queryByLabelText(NAME_PASSWORD)).not.toBeInTheDocument();
       expect(within(formOf(NAME)).queryByRole('button', { name: CLEAR })).not.toBeInTheDocument();
       expect(mockUpdate).not.toHaveBeenCalled();
       expect(field(NAME)).toHaveFocus();
@@ -786,9 +867,63 @@ describe('ProfileForm', () => {
       expect(clear).toHaveAttribute('aria-disabled', 'true');
       expect(clear).toBeEnabled();
       expect(clear).toHaveFocus();
-      expect(field(NAME_PASSWORD)).toHaveValue(ENTERED_PASSWORD);
       expect(field(NAME)).toHaveValue('Олена Петренко Іванівна');
       await act(async () => settle(okOutcome));
+    });
+  });
+  describe('first password', () => {
+    const social = { ...user, hasPassword: false };
+
+    it('asks for a new password only and names the Save after setting one', () => {
+      render(form({ user: social }), { wrapper });
+
+      expect(screen.queryByLabelText(CURRENT)).not.toBeInTheDocument();
+      expect(field(NEW)).toHaveAttribute('autocomplete', 'new-password');
+      expect(save(SET_PASSWORD)).toBeInTheDocument();
+      expect(screen.queryByLabelText(CODE)).not.toBeInTheDocument();
+    });
+
+    it('sends a set-password change without a current password', async () => {
+      render(form({ user: social }), { wrapper });
+      await userEvent.type(field(NEW), NEW_PASSWORD);
+
+      await userEvent.click(save(SET_PASSWORD));
+
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
+      expect(mockUpdate.mock.calls[0]?.[0]).toStrictEqual({
+        kind: 'set_password',
+        id: user.id,
+        newPassword: NEW_PASSWORD,
+        twoFactorCode: undefined,
+      });
+    });
+
+    it('sends the app code with the first password when 2FA is on', async () => {
+      render(form({ user: social, twoFactorOn: true }), { wrapper });
+      await userEvent.type(field(NEW), NEW_PASSWORD);
+      await userEvent.type(field(CODE), TOTP);
+
+      await userEvent.click(save(SET_PASSWORD));
+
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
+      expect(mockUpdate.mock.calls[0]?.[0]).toStrictEqual({
+        kind: 'set_password',
+        id: user.id,
+        newPassword: NEW_PASSWORD,
+        twoFactorCode: TOTP,
+      });
+    });
+
+    it('switches to the change-password section once the password is set', async () => {
+      mockUpdate.mockResolvedValue({ kind: 'ok', user: { ...social, hasPassword: true } });
+      render(<AdoptingForm initial={social} />, { wrapper });
+      await userEvent.type(field(NEW), NEW_PASSWORD);
+
+      await userEvent.click(save(SET_PASSWORD));
+
+      expect(await screen.findByLabelText(CURRENT)).toHaveValue('');
+      expect(field(NEW)).toHaveValue('');
+      expect(save()).toBeInTheDocument();
     });
   });
 });

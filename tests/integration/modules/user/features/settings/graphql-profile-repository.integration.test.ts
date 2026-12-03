@@ -89,7 +89,7 @@ describe('GraphQLProfileRepository and GraphQLProfileTransformer integration', (
     });
     const input = updateInput();
 
-    const outcome = transformer.toUpdateOutcome(await repository.update(input, freshSignal()));
+    const outcome = transformer.toSavedOutcome(await repository.update(input, freshSignal()));
 
     expect(outcome.kind).toBe('ok');
     expect(answered).toHaveLength(1);

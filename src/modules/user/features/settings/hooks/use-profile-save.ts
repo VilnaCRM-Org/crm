@@ -3,6 +3,7 @@ import { useCallback, useReducer, useRef, useState } from 'react';
 import type { AbortableSubmit } from '@/hooks/types/use-abortable-submit';
 import useAbortableSubmit from '@/hooks/use-abortable-submit';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
+import TwoFactorCodeNormalizer from '@/modules/user/lib/two-factor-code-normalizer';
 import { useService } from '@/providers/di';
 
 import type ProfileProvider from '../data-providers/profile-provider';
@@ -33,10 +34,16 @@ const INITIAL_STATE: ProfileFormState = {
   lastSettleSaved: false,
   cleared: 0,
   attempts: 0,
+  codeRequested: false,
 };
 
+function reduceInvalid(state: ProfileFormState, errors: ProfileFieldErrorSet): ProfileFormState {
+  const asked = errors.items.some((item) => item.field === 'twoFactorCode');
+  return { ...state, fieldErrors: errors, codeRequested: state.codeRequested || asked };
+}
+
 function reduceFormState(state: ProfileFormState, action: ProfileFormAction): ProfileFormState {
-  if (action.type === 'invalid') return { ...state, fieldErrors: action.errors };
+  if (action.type === 'invalid') return reduceInvalid(state, action.errors);
   const settledNow = action.type === 'settled';
   return {
     fieldErrors: NO_ERRORS,
@@ -47,6 +54,7 @@ function reduceFormState(state: ProfileFormState, action: ProfileFormAction): Pr
     lastSettleSaved: settledNow ? action.saved : state.lastSettleSaved,
     cleared: action.type === 'clear' ? state.cleared + 1 : state.cleared,
     attempts: action.type === 'pending' ? state.attempts + 1 : state.attempts,
+    codeRequested: state.codeRequested,
   };
 }
 
@@ -83,7 +91,7 @@ export default function useProfileSave(
   props: ProfileEditContext,
   section: ProfileSection
 ): ProfileSave {
-  const [changes] = useState(() => new ProfileChangeDetector());
+  const [changes] = useState(() => new ProfileChangeDetector(new TwoFactorCodeNormalizer()));
   const [state, dispatch] = useReducer(reduceFormState, INITIAL_STATE);
   const { isSubmitting, submit } = useProfileUpdate();
   const { remember, ...targets } = useSaveTarget(props, section, state);

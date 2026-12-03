@@ -6,7 +6,13 @@ import type { NotificationDraft } from '@/lib/notifications/types/notification-d
 import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
 import useSaveSettle from '@/modules/user/features/settings/hooks/use-save-settle';
 import type { ProfileChange } from '@/modules/user/features/settings/types/user-profile';
-import { buildEmail, buildFullName, buildPassword, buildUserEntity } from '@tests/builders';
+import {
+  buildEmail,
+  buildFirstPasswordChange,
+  buildFullName,
+  buildPassword,
+  buildUserEntity,
+} from '@tests/builders';
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 
@@ -16,6 +22,7 @@ interface Parts {
   readonly options: SaveSettleOptions;
   readonly adopt: jest.Mock;
   readonly dispatch: jest.Mock;
+  readonly signOut: jest.Mock;
   readonly button: HTMLButtonElement;
   readonly shared: HTMLButtonElement;
 }
@@ -25,8 +32,8 @@ const wrapper = ({ children }: { children: ReactNode }): JSX.Element => (
 );
 
 const NAME_CHANGE: ProfileChange = {
+  kind: 'update',
   id: buildUserEntity().id,
-  currentPassword: buildPassword(),
   fullName: buildFullName(),
 };
 
@@ -40,6 +47,7 @@ const raiseCount = (): number => useNotificationOutletStore.getState().revision;
 const partsOf = (): Parts => {
   const adopt = jest.fn();
   const dispatch = jest.fn();
+  const signOut = jest.fn();
   const button = document.createElement('button');
   const shared = document.createElement('button');
   const target = document.createElement('input');
@@ -54,11 +62,13 @@ const partsOf = (): Parts => {
       },
       saveRef: { current: shared },
       headingRef: { current: null },
+      twoFactorOn: false,
+      signOut,
     },
     targets: { buttonRef: { current: button }, focusRef: { current: target } },
     dispatch,
   };
-  return { options, adopt, dispatch, button, shared };
+  return { options, adopt, dispatch, signOut, button, shared };
 };
 
 describe('useSaveSettle', () => {
@@ -130,14 +140,61 @@ describe('useSaveSettle', () => {
     ['rejected', 'settings.toasts.save_failed'],
     ['rate_limited', 'settings.toasts.rate_limited'],
   ] as const)('raises a %s failure with no retry action', (reason, messageKey) => {
-    const { options, dispatch } = partsOf();
+    const { options, adopt, dispatch } = partsOf();
     const { result } = renderHook(() => useSaveSettle(options), { wrapper });
 
     result.current({ kind: 'failed', reason }, NAME_CHANGE);
 
     expect(raised()).toEqual([{ kind: 'error', messageKey }]);
     expect(raised()[0]?.action).toBeUndefined();
+    expect(adopt).not.toHaveBeenCalled();
     expect(raiseCount()).toBe(1);
+    expect(dispatch).toHaveBeenCalledWith({ type: 'settled', saved: false });
+  });
+
+  it('raises one password-set draft for a first password', () => {
+    const { options, adopt, dispatch } = partsOf();
+    const user = buildUserEntity({ hasPassword: true });
+    const { result } = renderHook(() => useSaveSettle(options), { wrapper });
+
+    result.current({ kind: 'ok', user }, buildFirstPasswordChange());
+
+    expect(adopt).toHaveBeenCalledWith(user);
+    expect(raised()).toEqual([{ kind: 'success', messageKey: 'settings.toasts.password_set' }]);
+    expect(dispatch).toHaveBeenCalledWith({ type: 'settled', saved: true });
+  });
+
+  it('raises the re-authentication failure with a Sign in again action that signs out', () => {
+    const { options, adopt, dispatch, signOut, button } = partsOf();
+    const click = jest.spyOn(button, 'click');
+    const { result } = renderHook(() => useSaveSettle(options), { wrapper });
+
+    result.current({ kind: 'failed', reason: 'reauth_required' }, NAME_CHANGE);
+    const [draft] = raised();
+
+    expect(draft?.kind).toBe('error');
+    expect(draft?.messageKey).toBe('settings.toasts.reauth_required');
+    expect(draft?.action?.labelKey).toBe('settings.toasts.sign_in_again');
+    expect(signOut).not.toHaveBeenCalled();
+
+    draft?.action?.onActivate();
+
+    expect(signOut).toHaveBeenCalledTimes(1);
+    expect(click).not.toHaveBeenCalled();
+    expect(adopt).not.toHaveBeenCalled();
+    expect(dispatch).toHaveBeenCalledWith({ type: 'settled', saved: false });
+  });
+
+  it('adopts the profile as one with a password when a first password was already set', () => {
+    const { options, adopt, dispatch } = partsOf();
+    const { result } = renderHook(() => useSaveSettle(options), { wrapper });
+
+    result.current({ kind: 'failed', reason: 'password_already_set' }, buildFirstPasswordChange());
+
+    expect(adopt).toHaveBeenCalledWith({ ...options.props.user, hasPassword: true });
+    expect(raised()).toEqual([
+      { kind: 'error', messageKey: 'settings.toasts.password_already_set' },
+    ]);
     expect(dispatch).toHaveBeenCalledWith({ type: 'settled', saved: false });
   });
 

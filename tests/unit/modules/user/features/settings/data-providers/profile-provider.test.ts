@@ -10,6 +10,7 @@ import FieldViolationParser from '@/modules/user/transformers/field-violation-pa
 import UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
 import type { ObservabilityService } from '@/services/types/observability/observability';
 import {
+  buildFirstPasswordChange,
   buildProfileChange,
   buildUserIri,
   buildUserEntityFromNode,
@@ -19,6 +20,7 @@ import {
 interface FakeRepository {
   readonly read: jest.Mock;
   readonly update: jest.Mock;
+  readonly setPassword: jest.Mock;
   readonly resend: jest.Mock;
 }
 
@@ -32,6 +34,7 @@ const build = (): {
   const repository: FakeRepository = {
     read: jest.fn(),
     update: jest.fn(),
+    setPassword: jest.fn(),
     resend: jest.fn(),
   };
   const errors = new UserServiceErrorTransformer(new FieldViolationParser());
@@ -69,7 +72,43 @@ describe('ProfileProvider', () => {
     const outcome = await provider.update(change, signal);
 
     expect(outcome.kind).toBe('ok');
-    expect(repository.update).toHaveBeenCalledWith(transformer.toUpdateInput(change), signal);
+    expect(repository.update).toHaveBeenCalledWith(transformer.toRequest(change).input, signal);
+    expect(repository.setPassword).not.toHaveBeenCalled();
+  });
+
+  it('sets a first password through setPasswordUser and returns its outcome', async () => {
+    const { provider, repository, transformer } = build();
+    const node = buildUserNode({ hasPassword: true });
+    const change = buildFirstPasswordChange();
+    repository.setPassword.mockResolvedValue({ setPasswordUser: { user: node } });
+
+    const outcome = await provider.update(change, signal);
+
+    expect(outcome).toEqual({ kind: 'ok', user: buildUserEntityFromNode(node) });
+    expect(repository.setPassword).toHaveBeenCalledWith(
+      transformer.toRequest(change).input,
+      signal
+    );
+    expect(repository.update).not.toHaveBeenCalled();
+  });
+
+  it('turns a refused first password into its outcome', async () => {
+    const { provider, repository } = build();
+    repository.setPassword.mockRejectedValue(
+      new ApolloError({
+        graphQLErrors: [
+          {
+            message: 'Password is already set',
+            extensions: { code: 'PASSWORD_ALREADY_SET', status: 409 },
+          },
+        ],
+      })
+    );
+
+    await expect(provider.update(buildFirstPasswordChange(), signal)).resolves.toEqual({
+      kind: 'failed',
+      reason: 'password_already_set',
+    });
   });
 
   it('resends for the user id and returns the confirmation outcome', async () => {

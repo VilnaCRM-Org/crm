@@ -11,6 +11,9 @@ import type {
   CurrentUserQuery,
   ResendEmailToUserMutation,
   ResendEmailToUserMutationVariables,
+  SetPasswordUserInput,
+  SetPasswordUserMutation,
+  SetPasswordUserMutationVariables,
   UpdateUserInput,
   UpdateUserMutation,
   UpdateUserMutationVariables,
@@ -19,6 +22,7 @@ import AUTH_TOKENS from '@/modules/user/config/tokens';
 
 import CURRENT_USER from './current-user-query';
 import RESEND_EMAIL_TO_USER from './resend-email-to-user-mutation';
+import SET_PASSWORD_USER from './set-password-user-mutation';
 import UPDATE_USER from './update-user-mutation';
 
 @injectable()
@@ -44,6 +48,17 @@ export default class GraphQLProfileRepository {
   ): Promise<UpdateUserMutation | null | undefined> {
     return this.mutate<UpdateUserMutation, UpdateUserMutationVariables>(
       UPDATE_USER,
+      { input: { ...input, clientMutationId: uuidv4() } },
+      signal
+    );
+  }
+
+  public setPassword(
+    input: SetPasswordUserInput,
+    signal: AbortSignal
+  ): Promise<SetPasswordUserMutation | null | undefined> {
+    return this.mutate<SetPasswordUserMutation, SetPasswordUserMutationVariables>(
+      SET_PASSWORD_USER,
       { input: { ...input, clientMutationId: uuidv4() } },
       signal
     );

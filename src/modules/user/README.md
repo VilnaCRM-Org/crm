@@ -528,6 +528,30 @@ through `setTwoFactorStatus`.
 **Rejected.** Decoding the token for an id (a second source of identity, and a format the SPA
 does not own); keeping `users(first: 1)` once the backend offers a query for exactly this.
 
+### Profile changes carry step-up proof, not the current password
+
+**Context.** user-service v2.9.2 dropped the current password from renames and e-mail changes. A
+rename needs no proof; an e-mail change needs a sign-in within the last five minutes
+(`REAUTHENTICATION_REQUIRED` otherwise) and, with two-factor on, a code (`FORBIDDEN`
+`Two-factor code required.` without one, `TWO_FACTOR_CODE_INVALID` for a wrong one). The address
+only changes once the new one is confirmed, and `pendingEmail` reports the request. An account
+created through a social sign-in has `hasPassword: false` and sets its first password through
+`setPasswordUser`, which answers `PASSWORD_ALREADY_SET` when one exists.
+
+**Decision.** The name and e-mail forms carry no password field. The e-mail form shows a
+`twoFactorCode` field, which takes an authenticator code or a recovery code, when the outlet's
+two-factor status is `enabled` or once the server has answered `code_required`; both code answers
+are field errors on that field. `REAUTHENTICATION_REQUIRED` is a notification whose
+"sign in again" action calls the outlet's `signOut`. The e-mail field keeps the stored address
+and a pending row shows `pendingEmail`, after a save and on load. With `hasPassword: false` the
+password form asks only for the new password (plus the code with two-factor on) and saves through
+`setPasswordUser`; `PASSWORD_ALREADY_SET` adopts `hasPassword: true` and shows the change form.
+The password change form still sends `currentPassword`.
+
+**Rejected.** Keeping a password field "for safety" (upstream ignores it); a modal re-sign-in
+inside the page (only a fresh session satisfies the window); a confirmation field for the first
+password (the change form has none either).
+
 ### One mapper names the user for the settings header and the shell chip
 
 **Context.** The settings header already derived a display name and monogram from the full name;
