@@ -7,6 +7,7 @@ import type { AuthError } from './auth-error';
 export interface AuthState {
   email: string;
   token: string | null;
+  refreshToken: string | null;
   user: SafeUserInfo | null;
   loginLoading: boolean;
   loginError: AuthError | null;
@@ -25,7 +26,7 @@ export interface AuthStateWriter {
 
 export interface AuthActions {
   registerUser: (credentials: SignUpDto, signal?: AbortSignal) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
   reset: () => void;
   resetRegistration: () => void;
   clearLoginError: () => void;

@@ -1,6 +1,6 @@
 import type { Page, Request, Route } from '@playwright/test';
 
-import { buildPendingSessionId, buildToken, seedFaker } from '@tests/builders';
+import { buildAccessToken, buildPendingSessionId, buildToken, seedFaker } from '@tests/builders';
 
 const GRAPHQL_URL = '**/graphql';
 const SIGN_IN_OPERATION = 'SignInUser';
@@ -8,9 +8,11 @@ const CHALLENGE_OPERATION = 'CompleteTwoFactorUser';
 
 seedFaker();
 
-export const SIGN_IN_ACCESS_TOKEN = buildToken();
+export const SIGN_IN_ACCESS_TOKEN = buildAccessToken();
 export const SIGN_IN_PENDING_SESSION_ID = buildPendingSessionId();
-export const CHALLENGE_ACCESS_TOKEN = buildToken();
+export const CHALLENGE_ACCESS_TOKEN = buildAccessToken();
+export const SIGN_IN_REFRESH_TOKEN = buildToken();
+export const CHALLENGE_REFRESH_TOKEN = buildToken();
 
 export type SignInOutcome =
   | 'session'
@@ -75,6 +77,7 @@ export const SIGN_IN_REPLIES: Record<SignInOutcome, SignInReply> = {
       signInUser({
         twoFactorEnabled: false,
         accessToken: SIGN_IN_ACCESS_TOKEN,
+        refreshToken: SIGN_IN_REFRESH_TOKEN,
         pendingSessionId: null,
       })
     ),
@@ -85,6 +88,7 @@ export const SIGN_IN_REPLIES: Record<SignInOutcome, SignInReply> = {
       signInUser({
         twoFactorEnabled: true,
         accessToken: null,
+        refreshToken: null,
         pendingSessionId: SIGN_IN_PENDING_SESSION_ID,
       })
     ),
@@ -152,7 +156,11 @@ export const replyWithRemainingCodes =
     json(
       route,
       200,
-      completion({ accessToken: CHALLENGE_ACCESS_TOKEN, recoveryCodesRemaining: remaining })
+      completion({
+        accessToken: CHALLENGE_ACCESS_TOKEN,
+        refreshToken: CHALLENGE_REFRESH_TOKEN,
+        recoveryCodesRemaining: remaining,
+      })
     );
 
 export const CHALLENGE_REPLIES: Record<ChallengeOutcome, SignInReply> = {
@@ -160,7 +168,11 @@ export const CHALLENGE_REPLIES: Record<ChallengeOutcome, SignInReply> = {
     json(
       route,
       200,
-      completion({ accessToken: CHALLENGE_ACCESS_TOKEN, recoveryCodesRemaining: null })
+      completion({
+        accessToken: CHALLENGE_ACCESS_TOKEN,
+        refreshToken: CHALLENGE_REFRESH_TOKEN,
+        recoveryCodesRemaining: null,
+      })
     ),
   invalid_code: (route) =>
     json(route, 200, graphQLFailure('Invalid two-factor code.', 401, 'TWO_FACTOR_CODE_INVALID')),

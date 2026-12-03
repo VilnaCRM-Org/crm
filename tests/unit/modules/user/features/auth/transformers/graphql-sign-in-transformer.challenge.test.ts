@@ -23,7 +23,13 @@ const completion = (
   >
 ): CompleteTwoFactorUserMutation => ({
   completeTwoFactorUser: {
-    user: { twoFactorEnabled: true, accessToken: null, recoveryCodesRemaining: null, ...fields },
+    user: {
+      twoFactorEnabled: true,
+      accessToken: null,
+      refreshToken: null,
+      recoveryCodesRemaining: null,
+      ...fields,
+    },
   },
 });
 
@@ -56,12 +62,13 @@ describe('GraphQLSignInTransformer.toChallengeResult', () => {
     'turns a payload with a token and recoveryCodesRemaining %p into a completed outcome',
     (remaining) => {
       const token = buildToken();
+      const refreshToken = buildToken();
 
       expect(
         transformer.toChallengeResult(
-          completion({ accessToken: token, recoveryCodesRemaining: remaining })
+          completion({ accessToken: token, refreshToken, recoveryCodesRemaining: remaining })
         )
-      ).toEqual({ kind: 'completed', token, recoveryCodesRemaining: remaining });
+      ).toEqual({ kind: 'completed', token, refreshToken, recoveryCodesRemaining: remaining });
     }
   );
 
@@ -70,7 +77,7 @@ describe('GraphQLSignInTransformer.toChallengeResult', () => {
 
     expect(
       transformer.toChallengeResult(completion({ twoFactorEnabled: null, accessToken: token }))
-    ).toEqual({ kind: 'completed', token, recoveryCodesRemaining: null });
+    ).toEqual({ kind: 'completed', token, refreshToken: null, recoveryCodesRemaining: null });
   });
 
   it.each<[string, CompleteTwoFactorUserMutation | null | undefined]>([
@@ -100,6 +107,7 @@ describe('GraphQLSignInTransformer.toChallengeResult schema', () => {
   it.each<[string, CompleteTwoFactorUserMutation]>([
     ['a numeric token', node({ accessToken: 42 })],
     ['an object token', node({ accessToken: { value: buildToken() } })],
+    ['a numeric refresh token', node({ accessToken: buildToken(), refreshToken: 42 })],
     [
       'a string recoveryCodesRemaining',
       node({ accessToken: buildToken(), recoveryCodesRemaining: '2' }),
@@ -125,12 +133,17 @@ describe('GraphQLSignInTransformer.toChallengeResult schema', () => {
     const loaded = await loadTransformer();
     const token = buildToken();
 
+    const refreshToken = buildToken();
+
     expect(
-      loaded.toChallengeResult(node({ accessToken: token, recoveryCodesRemaining: 3 }))
-    ).toEqual({ kind: 'completed', token, recoveryCodesRemaining: 3 });
+      loaded.toChallengeResult(
+        node({ accessToken: token, refreshToken, recoveryCodesRemaining: 3 })
+      )
+    ).toEqual({ kind: 'completed', token, refreshToken, recoveryCodesRemaining: 3 });
     expect(loaded.toChallengeResult(node({ accessToken: token }))).toEqual({
       kind: 'completed',
       token,
+      refreshToken: null,
       recoveryCodesRemaining: null,
     });
   });

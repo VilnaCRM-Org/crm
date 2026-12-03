@@ -89,7 +89,10 @@ describe('auth security signals (integration)', () => {
     const email = buildEmail();
     const token = buildToken();
 
-    resolveSignals().loginSettled({ ok: true, value: { kind: 'session', email, token } });
+    resolveSignals().loginSettled({
+      ok: true,
+      value: { kind: 'session', email, token, refreshToken: buildToken() },
+    });
 
     const identity = setUser.mock.calls[0]?.[0] as { id: string };
     expect(identity.id).toMatch(/^[0-9a-f-]{36}$/);

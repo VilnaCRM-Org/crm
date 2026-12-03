@@ -128,7 +128,7 @@ describe('useChallengeView', () => {
   it.each<ChallengeResult | null>([
     failed('expired_session'),
     failed('locked'),
-    { kind: 'completed', token: buildToken(), recoveryCodesRemaining: 1 },
+    { kind: 'completed', token: buildToken(), refreshToken: null, recoveryCodesRemaining: 1 },
     null,
   ])('ignores the settled result %j', (settled) => {
     const { result } = setUp();

@@ -7,6 +7,8 @@ export { default as ApiStatusErrorFactory } from './api-status-error-factory';
 export { default as BaseAPI } from './base-api';
 export { default as RegistrationAPI } from './registration-api';
 export { default as GraphQLSocialSignInRepository } from './graphql-social-sign-in-repository';
+export { default as RestSignOutRepository } from './rest-sign-out-repository';
+export type { default as SessionLinkFactory } from './session-link-factory';
 export type { RequestOptions } from './types';
 
 export { GraphQLPasswordRecoveryRepository, GraphQLSignInRepository };

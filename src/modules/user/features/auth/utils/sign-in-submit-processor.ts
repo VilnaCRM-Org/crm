@@ -42,7 +42,7 @@ export class SignInSubmitProcessor {
   ): SignInResult | null {
     const demo = signal.aborted ? null : context.demoSession.match(dto);
     if (demo === null) return null;
-    const outcome: SignInSessionOutcome = { kind: 'session', ...demo };
+    const outcome: SignInSessionOutcome = { kind: 'session', ...demo, refreshToken: null };
     this.startSession(context, outcome);
     context.demoSession.signIn(dto);
     return { ok: true, value: outcome };
@@ -87,6 +87,7 @@ export class SignInSubmitProcessor {
       ...context.signedOut,
       email: outcome.email,
       token: outcome.token,
+      refreshToken: outcome.refreshToken,
       twoFactorStatus: 'disabled',
     });
   }

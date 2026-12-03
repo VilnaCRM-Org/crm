@@ -37,6 +37,7 @@ export const CreateUserResultSchema = z
 const SignInUserNodeSchema = z.object({
   twoFactorEnabled: z.boolean().nullish(),
   accessToken: z.string().nullish(),
+  refreshToken: z.string().nullish(),
   pendingSessionId: z.string().nullish(),
 });
 
@@ -48,6 +49,7 @@ export const SignInUserResultSchema = z
 
 const CompleteTwoFactorUserNodeSchema = z.object({
   accessToken: z.string().nullish(),
+  refreshToken: z.string().nullish(),
   recoveryCodesRemaining: z.number().int().nonnegative().nullish(),
 });
 
@@ -56,6 +58,18 @@ export const CompleteTwoFactorUserResultSchema = z
     completeTwoFactorUser: z.object({ user: CompleteTwoFactorUserNodeSchema.nullish() }).nullish(),
   })
   .nullish();
+
+export const RefreshTokenUserResultSchema = z
+  .object({
+    refreshTokenUser: z
+      .object({
+        user: z.object({ accessToken: z.string().min(1), refreshToken: z.string().min(1) }),
+      })
+      .nullish(),
+  })
+  .nullish();
+
+export const SignOutResponseSchema = z.unknown();
 
 // The social sign-in mutations (src/api/contracts/pending/social-sign-in.graphql; pending until a
 // user-service release declares them). The authorization URL leaves the app, so only an http(s)

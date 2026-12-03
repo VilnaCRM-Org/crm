@@ -1,12 +1,17 @@
 import { injectable } from 'tsyringe';
 
-import type { CompleteTwoFactorUserMutation, SignInUserMutation } from '@/api/generated/graphql';
+import type {
+  CompleteTwoFactorUserMutation,
+  RefreshTokenUserMutation,
+  SignInUserMutation,
+} from '@/api/generated/graphql';
 import type { SignInDto } from '@/modules/user/types/user/sign-in-dto';
 import type {
   UserServiceFailure,
   UserServiceFailureReason,
 } from '@/modules/user/types/user-service/user-service-failure';
 import type { AuthError } from '@auth/types/auth-error';
+import type { SessionRefreshResult } from '@auth/types/session/session-refresh';
 import type {
   ChallengeFailedOutcome,
   ChallengeFailureReason,
@@ -15,6 +20,7 @@ import type {
 import type { SignInResult } from '@auth/types/two-factor/sign-in';
 import {
   CompleteTwoFactorUserResultSchema,
+  RefreshTokenUserResultSchema,
   SignInUserResultSchema,
 } from '@auth/utils/response-schemas';
 
@@ -77,6 +83,13 @@ const CHALLENGE_FAILURES = new Map<UserServiceFailureReason, ChallengeFailureRea
   ['aborted', 'network'],
 ]);
 
+const TRANSIENT_REFRESH_REASONS: ReadonlySet<UserServiceFailureReason> = new Set([
+  'network',
+  'server',
+  'rate_limited',
+  'aborted',
+]);
+
 const SERVER_CHALLENGE_FAILURE: ChallengeFailedOutcome = { kind: 'failed', reason: 'server' };
 
 @injectable()
@@ -94,7 +107,15 @@ export default class GraphQLSignInTransformer {
       };
     }
     if (data?.twoFactorEnabled === false && data.accessToken) {
-      return { ok: true, value: { kind: 'session', email, token: data.accessToken } };
+      return {
+        ok: true,
+        value: {
+          kind: 'session',
+          email,
+          token: data.accessToken,
+          refreshToken: data.refreshToken ?? null,
+        },
+      };
     }
     return { ok: false, error: TRANSIENT_SERVER };
   }
@@ -112,6 +133,7 @@ export default class GraphQLSignInTransformer {
     return {
       kind: 'completed',
       token: data.accessToken,
+      refreshToken: data.refreshToken ?? null,
       recoveryCodesRemaining: data.recoveryCodesRemaining ?? null,
     };
   }
@@ -119,5 +141,15 @@ export default class GraphQLSignInTransformer {
   public toChallengeFailure(failure: UserServiceFailure): ChallengeFailedOutcome {
     const reason = CHALLENGE_FAILURES.get(failure.reason);
     return reason === undefined ? SERVER_CHALLENGE_FAILURE : { kind: 'failed', reason };
+  }
+
+  public toRefreshResult(payload: RefreshTokenUserMutation | null): SessionRefreshResult {
+    const user = RefreshTokenUserResultSchema.safeParse(payload).data?.refreshTokenUser?.user;
+    if (user === undefined) return { kind: 'refused' };
+    return { kind: 'refreshed', token: user.accessToken, refreshToken: user.refreshToken };
+  }
+
+  public toRefreshFailure(failure: UserServiceFailure): SessionRefreshResult {
+    return { kind: TRANSIENT_REFRESH_REASONS.has(failure.reason) ? 'transient' : 'refused' };
   }
 }

@@ -42,11 +42,16 @@ const setUp = (): {
 };
 
 describe('CompleteTwoFactorUser document', () => {
-  it('selects exactly twoFactorEnabled, accessToken and recoveryCodesRemaining under user', () => {
-    expect(userSelection()).toEqual(['twoFactorEnabled', 'accessToken', 'recoveryCodesRemaining']);
+  it('selects both tokens, twoFactorEnabled and recoveryCodesRemaining under user', () => {
+    expect(userSelection()).toEqual([
+      'twoFactorEnabled',
+      'accessToken',
+      'refreshToken',
+      'recoveryCodesRemaining',
+    ]);
   });
 
-  it.each(['id', '_id', 'refreshToken', 'warning', 'success', 'secret', 'recoveryCodes'])(
+  it.each(['id', '_id', 'warning', 'success', 'secret', 'recoveryCodes'])(
     'never selects %s (must-fail guard)',
     (field) => {
       expect(userSelection()).not.toContain(field);

@@ -38,6 +38,7 @@ describe('AuthSecuritySignals.challengeSettled', () => {
     new AuthSecuritySignals(recorder, observability).challengeSettled({
       kind: 'completed',
       token,
+      refreshToken: buildToken(),
       recoveryCodesRemaining: 1,
     });
 

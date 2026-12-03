@@ -43,6 +43,9 @@ const AUTH_TOKENS = Object.freeze({
   SocialSignInProvider: Symbol('SocialSignInProvider'),
   SocialSignInDeps: Symbol('SocialSignInDeps'),
   AuthSession: Symbol('AuthSession'),
+  SessionTokenProvider: Symbol('SessionTokenProvider'),
+  SessionTokenProviderDeps: Symbol('SessionTokenProviderDeps'),
+  RestSignOutRepository: Symbol('RestSignOutRepository'),
 } as const);
 
 export default AUTH_TOKENS;

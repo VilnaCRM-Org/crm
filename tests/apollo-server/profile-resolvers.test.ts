@@ -335,6 +335,7 @@ describe('profile operations on the stateless mock', () => {
       'createUser',
       'disableTwoFactorUser',
       'initiateSocialSignInUser',
+      'refreshTokenUser',
       'regenerateRecoveryCodesUser',
       'requestPasswordResetUser',
       'resendEmailToUser',

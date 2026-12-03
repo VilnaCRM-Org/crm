@@ -1,29 +1,28 @@
 import { Box } from '@mui/material';
-import { type JSX, useCallback, useState } from 'react';
+import type { ChangeEvent, JSX } from 'react';
+import { useController } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import UICheckbox from '@/components/ui-checkbox';
 import UITextLink from '@/components/ui-text-link';
+import type { SignInDto } from '@/modules/user/types/user/sign-in-dto';
 import ROUTE_PATHS from '@/routes/route-paths';
 
 import styles from './styles';
 
 export default function UserOptions(): JSX.Element {
-  const [isChecked, setIsChecked] = useState(false);
+  const { field } = useController<SignInDto, 'rememberMe'>({ name: 'rememberMe' });
   const { t } = useTranslation();
 
-  const handleCheckboxChange = useCallback(
-    (): void => {
-      setIsChecked((prev) => !prev);
-    },
-    // Stryker disable next-line ArrayDeclaration: equivalent, deps stay Object.is-equal
-    []
-  );
+  const handleCheckboxChange = (event: ChangeEvent<HTMLInputElement>): void => {
+    field.onChange(event.target.checked);
+  };
+
   return (
     <Box sx={styles.authOptionsWrapper}>
       <UICheckbox
         label={t('sign_in.form.remember_me')}
-        checked={isChecked}
+        checked={field.value === true}
         onChange={handleCheckboxChange}
         sx={styles.rememberMeLabel}
       />

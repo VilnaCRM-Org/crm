@@ -3,6 +3,7 @@ import type { DependencyContainer, InjectionToken } from 'tsyringe';
 import ChunkRetryLoader from '@/lib/reliability/chunk-retry-loader';
 import type { SignUpDto } from '@/modules/user/types/user/sign-up-dto';
 import observabilityCore from '@/services/observability/observability-core';
+import type SessionTokenProvider from '@auth/data-providers/session-token-provider';
 import type { AuthError } from '@auth/types/auth-error';
 import type { AuthActions, AuthStateWriter } from '@auth/types/auth-store';
 
@@ -11,6 +12,36 @@ import type AuthStoreActions from './auth-store-actions';
 import useAuthState from './use-auth-state';
 import useAuthStore, { CLEARED_AUTH_STATE } from './use-auth-store';
 import useAuthToken from './use-auth-token';
+
+export class AuthProviderLoader {
+  private readonly container = new ChunkRetryLoader(
+    () => import('@/config/dependency-injection-config')
+  );
+
+  public async resolve<T>(token: InjectionToken<T>): Promise<T> {
+    const container = await this.loadContainer();
+    try {
+      return container.resolve<T>(token);
+    } catch (error) {
+      observabilityCore.captureError(error, { source: 'auth:provider-resolve' });
+      throw error;
+    }
+  }
+
+  public reportLoadFailure(error: unknown): void {
+    observabilityCore.captureError(error, { source: 'auth:sign-in-load' });
+  }
+
+  private async loadContainer(): Promise<DependencyContainer> {
+    try {
+      const { default: container } = await this.container.load();
+      return container;
+    } catch (error) {
+      observabilityCore.captureError(error, { source: 'auth:provider-load' });
+      throw error;
+    }
+  }
+}
 
 // Composition root: the DI graph (Apollo, zod, repositories) loads on the first auth
 // action, not at module load, so the authentication page never waits on it. Loading
@@ -22,6 +53,8 @@ class DeferredAuthActions implements AuthActions {
   private readonly state: AuthStateWriter = useAuthStore;
 
   private readonly loader = new ChunkRetryLoader(() => this.load());
+
+  private readonly providers = new AuthProviderLoader();
 
   private readonly loadFailure: AuthError = {
     kind: 'network',
@@ -37,7 +70,13 @@ class DeferredAuthActions implements AuthActions {
     if (actions) await actions.register(credentials, signal);
   }
 
-  public logout(): void {
+  public async logout(): Promise<void> {
+    const session = await import('@/modules/user/config/tokens')
+      .then(({ default: tokens }) =>
+        this.providers.resolve<SessionTokenProvider>(tokens.SessionTokenProvider)
+      )
+      .catch(() => null);
+    await session?.signOut();
     authSessionProvider.signOut();
   }
 
@@ -72,36 +111,6 @@ class DeferredAuthActions implements AuthActions {
     const { default: container } = await import('@/config/dependency-injection-config');
     const { default: ActionsClass } = await import('./auth-store-actions');
     return container.resolve(ActionsClass);
-  }
-}
-
-export class AuthProviderLoader {
-  private readonly container = new ChunkRetryLoader(
-    () => import('@/config/dependency-injection-config')
-  );
-
-  public async resolve<T>(token: InjectionToken<T>): Promise<T> {
-    const container = await this.loadContainer();
-    try {
-      return container.resolve<T>(token);
-    } catch (error) {
-      observabilityCore.captureError(error, { source: 'auth:provider-resolve' });
-      throw error;
-    }
-  }
-
-  public reportLoadFailure(error: unknown): void {
-    observabilityCore.captureError(error, { source: 'auth:sign-in-load' });
-  }
-
-  private async loadContainer(): Promise<DependencyContainer> {
-    try {
-      const { default: container } = await this.container.load();
-      return container;
-    } catch (error) {
-      observabilityCore.captureError(error, { source: 'auth:provider-load' });
-      throw error;
-    }
   }
 }
 

@@ -58,16 +58,22 @@ describe('GraphQL challenge completion through the container (integration)', () 
     useAuthStore.setState(CLEARED_AUTH_STATE);
   });
 
-  it('completes with the token and the remaining-code count, caches nothing', async () => {
+  it('completes with both tokens and the remaining-code count, caches nothing', async () => {
     const token = buildToken();
+    const refreshToken = buildToken();
     const answered = answerChallenge(() =>
-      payload({ twoFactorEnabled: true, accessToken: token, recoveryCodesRemaining: 2 })
+      payload({
+        twoFactorEnabled: true,
+        accessToken: token,
+        refreshToken,
+        recoveryCodesRemaining: 2,
+      })
     );
     const input = challenge();
 
     const result = await provider.completeChallenge(input, new AbortController().signal);
 
-    expect(result).toEqual({ kind: 'completed', token, recoveryCodesRemaining: 2 });
+    expect(result).toEqual({ kind: 'completed', token, refreshToken, recoveryCodesRemaining: 2 });
     expect(answered).toHaveLength(1);
     expect(answered[0]?.variables['input']).toEqual({
       pendingSessionId: input.pendingSessionId,
@@ -86,6 +92,7 @@ describe('GraphQL challenge completion through the container (integration)', () 
     await expect(provider.completeChallenge(challenge())).resolves.toEqual({
       kind: 'completed',
       token,
+      refreshToken: null,
       recoveryCodesRemaining: null,
     });
   });
@@ -222,7 +229,12 @@ describe('GraphQL challenge completion through the container (integration)', () 
     const setUser = jest.spyOn(observabilityCore, 'setUser').mockImplementation();
     const token = buildToken();
 
-    signals.challengeSettled({ kind: 'completed', token, recoveryCodesRemaining: null });
+    signals.challengeSettled({
+      kind: 'completed',
+      token,
+      refreshToken: buildToken(),
+      recoveryCodesRemaining: null,
+    });
 
     expect(setUser).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(setUser.mock.calls)).not.toContain(token);

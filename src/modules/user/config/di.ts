@@ -20,7 +20,7 @@ import ERROR_UTILS_TOKENS from '@/utils/error/tokens';
 import GraphQLUrl from '@/utils/get-graphql-url';
 import GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';
 import PasswordRecoveryProvider from '@auth/data-providers/password-recovery-provider';
-import socialSignInRegistrar from '@auth/di';
+import authFeatureRegistrar from '@auth/di';
 import {
   ApiErrorFactory,
   ApiStatusErrorFactory,
@@ -54,7 +54,7 @@ class UserModuleRegistrar implements ModuleRegistrar {
     this.registerRepository(container);
     this.registerAuthState(container);
     this.registerSessionLink(container);
-    socialSignInRegistrar.register(container);
+    authFeatureRegistrar.register(container);
     userSettingsRegistrar.register(container);
   }
 

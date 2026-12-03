@@ -209,7 +209,7 @@ describe('LoginForm', () => {
     expect(screen.getByRole('group', { name: 'login-form inert=false' })).toBeInTheDocument();
   });
 
-  it('seeds the form with empty credentials when the module loads inside the test', async () => {
+  it('seeds empty credentials and remember-me off when the module loads in the test', async () => {
     const FreshLoginForm = await loadIsolated(async () => {
       jest.doMock('react', () => React);
       jest.doMock('react-hook-form', () => ReactHookForm);
@@ -219,7 +219,7 @@ describe('LoginForm', () => {
     render(<FreshLoginForm postLogin={signedOut()} />);
 
     expect(mockUIForm).toHaveBeenLastCalledWith(
-      expect.objectContaining({ defaultValues: { email: '', password: '' } })
+      expect.objectContaining({ defaultValues: { email: '', password: '', rememberMe: false } })
     );
   });
 

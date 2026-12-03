@@ -41,7 +41,7 @@ describe('AuthSecuritySignals', () => {
 
     new AuthSecuritySignals(recorder, observability).loginSettled({
       ok: true,
-      value: { kind: 'session', email: buildEmail(), token: buildToken() },
+      value: { kind: 'session', email: buildEmail(), token: buildToken(), refreshToken: null },
     });
 
     expect(observability.setUser).toHaveBeenCalledWith({ id: expect.any(String) });

@@ -52,6 +52,15 @@ export interface SignInUserInput extends ClientMutationInput {
   rememberMe?: boolean | null;
 }
 
+export interface RefreshTokenInput extends ClientMutationInput {
+  refreshToken: string;
+}
+
+export interface SessionTokens {
+  accessToken: string;
+  refreshToken: string;
+}
+
 export interface TwoFactorCodeInput extends ClientMutationInput {
   twoFactorCode: string;
 }

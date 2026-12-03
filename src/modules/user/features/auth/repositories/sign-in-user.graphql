@@ -4,6 +4,7 @@ mutation SignInUser($input: signInUserInput!) {
       success
       twoFactorEnabled
       accessToken
+      refreshToken
       pendingSessionId
     }
   }

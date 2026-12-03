@@ -7,6 +7,7 @@ import type {
 } from '@/routes/types/protected-outlet-context';
 import useRecoveryCodesBanner from '@auth/hooks/use-recovery-codes-banner';
 import useSessionRedirectState from '@auth/hooks/use-session-redirect-state';
+import useSessionRefresh from '@auth/hooks/use-session-refresh';
 import authSessionProvider from '@auth/stores/auth-session-provider';
 import useAuthStore from '@auth/stores/use-auth-store';
 import useAuthToken from '@auth/stores/use-auth-token';
@@ -25,6 +26,7 @@ export default function ProtectedRoute(): JSX.Element {
   const { signedOut, signOut } = useSignOut();
   const redirectState = useSessionRedirectState(token, signedOut);
   const banner = useRecoveryCodesBanner();
+  useSessionRefresh();
   const outletContext: ProtectedSessionContext = {
     signOut,
     twoFactorStatus,

@@ -90,6 +90,7 @@ describe('auth response schemas', () => {
             success: true,
             twoFactorEnabled: true,
             accessToken: null,
+            refreshToken: null,
             pendingSessionId: buildPendingSessionId(),
           },
         },
@@ -141,7 +142,12 @@ describe('auth response schemas', () => {
       const { CompleteTwoFactorUserResultSchema } = await import('@auth/utils/response-schemas');
       const sample: CompleteTwoFactorUserMutation = {
         completeTwoFactorUser: {
-          user: { twoFactorEnabled: true, accessToken: buildToken(), recoveryCodesRemaining: 3 },
+          user: {
+            twoFactorEnabled: true,
+            accessToken: buildToken(),
+            refreshToken: buildToken(),
+            recoveryCodesRemaining: 3,
+          },
         },
       };
 

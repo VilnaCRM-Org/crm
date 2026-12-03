@@ -8,6 +8,13 @@ export function buildToken(): string {
   return faker.internet.jwt();
 }
 
+export function buildAccessToken(expiresInSeconds = 900): string {
+  const iat = Math.floor(Date.now() / 1000);
+  return faker.internet.jwt({
+    payload: { iat, nbf: iat, exp: iat + expiresInSeconds, sub: faker.string.uuid() },
+  });
+}
+
 export function buildResetToken(): string {
   return faker.string.alphanumeric(32);
 }

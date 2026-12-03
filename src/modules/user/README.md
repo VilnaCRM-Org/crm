@@ -99,6 +99,40 @@ free-for-all.
    `import()`-split inside the contract. Governed by
    `no-routes-import-feature-internals` (issue #105); see `src/routes/README.md`.
 
+## Session refresh (user-service v2.9.2)
+
+`signInUser` and `completeTwoFactorUser` return a `refreshToken` beside the `accessToken`. Both
+are written to `useAuthStore` together (`AuthSessionTokens`,
+`@auth/types/session/session-tokens.ts`) and cleared together. The sign-in form sends
+`rememberMe` from its checkbox (`false` when unchecked).
+
+`ProtectedRoute` mounts `useSessionRefresh`, which arms one timer while both tokens are in memory:
+it fires one minute before the access token's JWT `exp`, never later than 840 s (the 900 s TTL
+minus that minute) and at once when the token has already expired; an access token whose `exp`
+cannot be read falls back to the TTL. The timer resolves `SessionTokenProvider` from the lazily
+loaded container and calls `refresh()`:
+
+- **Single flight.** Concurrent calls share one `refreshTokenUser` request.
+- **Rotated.** The new access and refresh tokens replace both held ones, which re-arms the timer
+  from the new `exp`.
+- **Refused.** Any answer that is not a rotation — `Invalid refresh token.` (`UNAUTHORIZED`,
+  `401`), a malformed payload, or no refresh token held — ends the session through
+  `SessionLinkFactory.endSessionFor(token)`, exactly as a transport `401` does, and is never
+  retried: user-service treats a second reuse of a refresh token as theft.
+- **Transient.** A network, server, rate-limited or aborted failure, or a container chunk that
+  cannot load, keeps the session and retries once after 15 s, inside user-service's 60 s reuse
+  grace window. A second transient failure stops retrying and leaves the session to the next
+  `401`.
+- **Compare and set.** A result applies only while the store still holds the refresh token it
+  was sent with, so a sign-out or a new sign-in during a refresh is never undone.
+
+`RefreshTokenUser` is an anonymous operation of the session link: it never carries the Bearer
+header, so an expired access token is not sent and a `401` on it never ends a session by itself.
+Unmounting the protected layout, signing out, or a session without a refresh token (the seeded
+Lighthouse and e2e token, a sandbox demo session) clears or never arms the timer. The timer runs
+on the client clock, so a large skew between it and user-service shifts the refresh; a refresh
+that arrives after expiry is still accepted, because the refresh token outlives the access token.
+
 ## Sign-out through the protected outlet context (issue #106)
 
 The module barrel cannot export `authActions` (it would close a `no-circular`
@@ -131,7 +165,15 @@ route composer hands `AppLayout` the loaded component as a prop (see "Shell slot
 
 `signOut` comes from the `useSignOut` hook (`stores/use-sign-out.ts`). It loads `@auth/stores` with
 a **dynamic** `import()` through a `ChunkRetryLoader`, so the eager entrypoint does not grow, and
-calls `authActions.logout()` on the singleton. A final load failure is reported through
+calls `authActions.logout()` on the singleton. `logout()` first signs the session out on the
+server — it resolves `SessionTokenProvider` (`AUTH_TOKENS.SessionTokenProvider`) from the lazily
+loaded container, whose `signOut()` has `RestSignOutRepository` send `POST /api/signout` with an
+empty body, the in-memory access token as a Bearer header and `credentials: 'include'`, so
+user-service revokes the session and clears its `refresh_token` cookie — and then clears the local
+session through `authSessionProvider.signOut()`. The request runs under the usual request deadline
+and is never retried; a refused, failed or timed-out call, or a container that cannot be loaded,
+still clears the local session, so the user is never kept signed in because the server could not
+be reached. With no token in memory nothing is sent. A final load failure is reported through
 `observabilityCore` with `source: 'auth:sign-out'` and leaves the user on the protected page.
 `useSignOut` holds one re-entry latch for every shell sign-out control (the sidebar or drawer row
 and the chip-menu item): a second activation while a sign-out is pending does nothing, and the
@@ -863,8 +905,9 @@ Zustand store `useAuthStore` beside the token, never inside it, and hooks write 
 `setState`; the store gains no action and no `persist` middleware. A reload, a logout and arrival
 on `/sign-in` clear the pending session, and a challenge answer to sign-in clears any token the
 store still held, so completing the challenge is always the null-to-token change the post-login
-redirect waits for. No refresh token is kept anywhere in client state, and
-the id never appears in a URL or in `history.state`. See
+redirect waits for. The refresh token user-service returns with the access token is kept in the
+same store, in memory only, and is cleared with it; the id never appears in a URL or in
+`history.state`. See
 [`docs/state-architecture.md`](../../../docs/state-architecture.md).
 
 **Rejected.** Persisting either value (a stolen tab or a stray log would replay a session);

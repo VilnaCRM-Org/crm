@@ -137,9 +137,13 @@ The reference implementation is `src/modules/user/features/auth/stores/` — `us
 
 Session state is its own category, not a kind of client/UI state: `useAuthStore` is built the
 same way as any other store, but the token has a written persistence contract that no other
-store carries — it is in memory only, lives as long as the page, is never written to storage or
-a cookie, has no refresh, and is cleared by `authActions.logout()` alone. A `401` surfaces as
-an `AuthError` on the calling flow. Read it with `useAuthToken()` (re-renders only when the
+store carries — the access token and the refresh token beside it are in memory only, live as
+long as the page, are never written to storage or a cookie, and are cleared together by
+`authActions.logout()` or by the session link on a transport `401`. While a protected page is
+mounted, `useSessionRefresh` rotates both through `refreshTokenUser` one minute before the access
+token expires (see "Session refresh" in `src/modules/user/README.md`); user-service's own
+`refresh_token` cookie is a server concern the client never reads. A `401` surfaces as an
+`AuthError` on the calling flow. Read it with `useAuthToken()` (re-renders only when the
 token changes) or `useAuthState()`. Adding persistence is an architecture change that needs a
 new ADR, not a `localStorage` line.
 

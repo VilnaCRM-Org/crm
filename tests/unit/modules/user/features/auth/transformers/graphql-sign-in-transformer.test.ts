@@ -28,6 +28,7 @@ const user = (
       success: true,
       twoFactorEnabled: null,
       accessToken: null,
+      refreshToken: null,
       pendingSessionId: null,
       ...fields,
     },
@@ -57,6 +58,21 @@ describe('GraphQLSignInTransformer.toSignInResult', () => {
 
   it('turns a 2FA-off payload with a token into a session with a lower-cased e-mail', () => {
     const token = buildToken();
+    const refreshToken = buildToken();
+
+    const result = transformer.toSignInResult(
+      user({ twoFactorEnabled: false, accessToken: token, refreshToken }),
+      dto
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      value: { kind: 'session', email: dto.email.toLowerCase(), token, refreshToken },
+    });
+  });
+
+  it('keeps a session without a refresh token when the payload carries none', () => {
+    const token = buildToken();
 
     const result = transformer.toSignInResult(
       user({ twoFactorEnabled: false, accessToken: token }),
@@ -65,7 +81,7 @@ describe('GraphQLSignInTransformer.toSignInResult', () => {
 
     expect(result).toEqual({
       ok: true,
-      value: { kind: 'session', email: dto.email.toLowerCase(), token },
+      value: { kind: 'session', email: dto.email.toLowerCase(), token, refreshToken: null },
     });
   });
 
@@ -119,6 +135,10 @@ describe('GraphQLSignInTransformer.toSignInResult', () => {
   it.each<[string, SignInUserMutation]>([
     ['a numeric token', node({ twoFactorEnabled: false, accessToken: 42 })],
     ['an object token', node({ twoFactorEnabled: false, accessToken: { value: buildToken() } })],
+    [
+      'a numeric refresh token',
+      node({ twoFactorEnabled: false, accessToken: buildToken(), refreshToken: 42 }),
+    ],
     ['a numeric pending session', node({ twoFactorEnabled: true, pendingSessionId: 7 })],
     [
       'an object pending session',
@@ -152,9 +172,17 @@ describe('GraphQLSignInTransformer.toSignInResult', () => {
     const pendingSessionId = buildPendingSessionId();
     const email = dto.email.toLowerCase();
 
+    const refreshToken = buildToken();
+
+    expect(
+      loaded.toSignInResult(
+        node({ twoFactorEnabled: false, accessToken: token, refreshToken }),
+        dto
+      )
+    ).toEqual({ ok: true, value: { kind: 'session', email, token, refreshToken } });
     expect(
       loaded.toSignInResult(node({ twoFactorEnabled: false, accessToken: token }), dto)
-    ).toEqual({ ok: true, value: { kind: 'session', email, token } });
+    ).toEqual({ ok: true, value: { kind: 'session', email, token, refreshToken: null } });
     expect(loaded.toSignInResult(node({ twoFactorEnabled: true, pendingSessionId }), dto)).toEqual({
       ok: true,
       value: { kind: 'challenge', email, pendingSessionId },

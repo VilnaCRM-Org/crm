@@ -106,11 +106,11 @@ describe('GraphQLSignInProvider.login', () => {
     });
   });
 
-  it('takes exactly three collaborators and has two public methods', () => {
+  it('takes exactly three collaborators and has three public methods', () => {
     expect(GraphQLSignInProvider.length).toBe(3);
     expect(
       Object.getOwnPropertyNames(GraphQLSignInProvider.prototype).filter((n) => n !== 'constructor')
-    ).toEqual(['login', 'completeChallenge']);
+    ).toEqual(['login', 'completeChallenge', 'refresh']);
   });
 });
 
@@ -152,7 +152,12 @@ describe('GraphQLSignInProvider.completeChallenge', () => {
     expect(complete).toHaveBeenCalledWith(input, signal);
     expect(toResult).toHaveBeenCalledWith(payload);
     expect(result).toBe(toResult.mock.results[0]?.value);
-    expect(result).toEqual({ kind: 'completed', token, recoveryCodesRemaining: 1 });
+    expect(result).toEqual({
+      kind: 'completed',
+      token,
+      refreshToken: null,
+      recoveryCodesRemaining: 1,
+    });
   });
 
   it('normalises a thrown error with the signal and maps it via toChallengeFailure', async () => {

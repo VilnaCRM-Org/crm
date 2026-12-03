@@ -25,8 +25,9 @@ interface Harness {
 
 const completed = (
   token: string,
-  recoveryCodesRemaining: number | null = null
-): ChallengeResult => ({ kind: 'completed', token, recoveryCodesRemaining });
+  recoveryCodesRemaining: number | null = null,
+  refreshToken: string | null = null
+): ChallengeResult => ({ kind: 'completed', token, refreshToken, recoveryCodesRemaining });
 
 const failed = (reason: ChallengeFailureReason): ChallengeResult => ({ kind: 'failed', reason });
 
@@ -148,6 +149,7 @@ describe('useChallengeSubmit', () => {
       expect(setState).toHaveBeenCalledTimes(1);
       expect(setState).toHaveBeenCalledWith({
         token,
+        refreshToken: null,
         twoFactorStatus: 'enabled',
         pendingSessionId: null,
         recoveryCodesRemaining: kept,
@@ -156,16 +158,18 @@ describe('useChallengeSubmit', () => {
     }
   );
 
-  it('leaves exactly the token, status and count in the store on completion', async () => {
+  it('leaves exactly the two tokens, status and count in the store on completion', async () => {
     const h = harness();
     const token = buildToken();
-    h.completeChallenge.mockResolvedValue(completed(token, 1));
+    const refreshToken = buildToken();
+    h.completeChallenge.mockResolvedValue(completed(token, 1, refreshToken));
 
     await submit(h.deps);
 
     expect(useAuthStore.getState()).toEqual({
       ...CLEARED_AUTH_STATE,
       token,
+      refreshToken,
       twoFactorStatus: 'enabled',
       recoveryCodesRemaining: 1,
     });

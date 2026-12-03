@@ -148,6 +148,14 @@ export const TWO_FACTOR_SDL = upstreamSdl('two-factor-authentication');
 
 export const SOCIAL_IDENTITIES_SDL = upstreamSdl('social-identities');
 
+export const REFRESH_TOKEN_SDL = contractSdl(
+  'tests',
+  'apollo-server',
+  'fixtures',
+  'user-service-v2.9.2',
+  'refresh-token.graphql'
+);
+
 // The social operations the shared resolver map answers; every server built from that map needs
 // them in its schema (specs/social-sign-in, specs/social-account-linking).
 export const SOCIAL_SDL = [

@@ -23,7 +23,7 @@ import useLoginView from './use-login-view';
 
 const RegistrationNotification = lazy(() => registrationNotificationLoader.load());
 
-const LOGIN_DEFAULTS: SignInDto = { email: '', password: '' };
+const LOGIN_DEFAULTS: SignInDto = { email: '', password: '', rememberMe: false };
 
 function FocusEmailOnReturn({ returnCount }: FocusEmailOnReturnProps): null {
   const { setFocus } = useFormContext<SignInDto>();

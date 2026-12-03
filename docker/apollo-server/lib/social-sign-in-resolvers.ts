@@ -1,6 +1,8 @@
 import { GraphQLError } from 'graphql';
 import { v4 as uuidv4 } from 'uuid';
 
+import { issueSessionTokens } from './session-tokens';
+
 // Local stand-in for the user-service social sign-in mutations declared in
 // src/api/contracts/pending/social-sign-in.graphql (specs/social-sign-in).
 //
@@ -144,8 +146,7 @@ const signedIn = (): CompletePayload['user'] => ({
   id: `/api/users/${uuidv4()}`,
   success: true,
   twoFactorEnabled: false,
-  accessToken: `mock-access-${uuidv4()}`,
-  refreshToken: `mock-refresh-${uuidv4()}`,
+  ...issueSessionTokens(),
   pendingSessionId: null,
 });
 

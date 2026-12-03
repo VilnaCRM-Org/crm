@@ -1,6 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 
-import { buildToken } from '@tests/builders';
+import { buildAccessToken, buildToken } from '@tests/builders';
 
 // GraphQL stubs for the social sign-in specs (specs/social-sign-in, S4.1). initiateSocialSignInUser
 // answers with an authorization URL that is already the provider's redirect back to the SPA, so a
@@ -75,7 +75,12 @@ export async function answerComplete(
 export const signedIn = (): Record<string, unknown> => ({
   data: {
     completeSocialSignInUser: {
-      user: { twoFactorEnabled: false, accessToken: buildToken(), pendingSessionId: null },
+      user: {
+        twoFactorEnabled: false,
+        accessToken: buildAccessToken(),
+        refreshToken: buildToken(),
+        pendingSessionId: null,
+      },
     },
   },
 });
@@ -83,7 +88,7 @@ export const signedIn = (): Record<string, unknown> => ({
 export const twoFactor = (pendingSessionId: string): Record<string, unknown> => ({
   data: {
     completeSocialSignInUser: {
-      user: { twoFactorEnabled: true, accessToken: null, pendingSessionId },
+      user: { twoFactorEnabled: true, accessToken: null, refreshToken: null, pendingSessionId },
     },
   },
 });

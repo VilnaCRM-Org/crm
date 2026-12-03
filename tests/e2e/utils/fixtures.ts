@@ -1,6 +1,7 @@
 import { test as base, expect, type ConsoleMessage } from '@playwright/test';
 
 import stubCurrentUserBackend from '@tests/e2e/utils/current-user-backend';
+import stubSignOutBackend, { type SignOutBackend } from '@tests/e2e/utils/sign-out-backend';
 
 /**
  * Zero-tolerance runtime-error gate for the E2E suite (issue #168).
@@ -37,6 +38,8 @@ interface ConsoleGuardFixtures {
   /** Auto fixture that asserts no runtime errors escaped the test. */
   consoleGuard: void;
   currentUserBackend: void;
+  /** Auto fixture answering `POST /api/signout` like user-service v2.9.2, credentialed CORS. */
+  signOutBackend: SignOutBackend;
 }
 
 // Chromium's synthetic console line for a 4xx/5xx resource. It always *starts*
@@ -83,6 +86,12 @@ export const test = base.extend<ConsoleGuardFixtures>({
     async ({ context }, use): Promise<void> => {
       await stubCurrentUserBackend(context);
       await use();
+    },
+    { auto: true },
+  ],
+  signOutBackend: [
+    async ({ context }, use): Promise<void> => {
+      await use(await stubSignOutBackend(context));
     },
     { auto: true },
   ],

@@ -17,6 +17,7 @@ export default class SessionLinkFactory {
     'ConfirmPasswordReset',
     'SignInUser',
     'CompleteTwoFactorUser',
+    'RefreshTokenUser',
     'InitiateSocialSignIn',
     'CompleteSocialSignIn',
   ]);

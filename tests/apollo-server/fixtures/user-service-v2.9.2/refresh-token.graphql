@@ -1,0 +1,41 @@
+extend type Mutation {
+  "RefreshTokens a AuthPayload."
+  refreshTokenUser(input: refreshTokenUserInput!): refreshTokenUserPayload
+}
+
+"""
+RefreshTokens a AuthPayload.
+"""
+input refreshTokenUserInput {
+  clientMutationId: String
+  refreshToken: String!
+}
+
+"""
+RefreshTokens a AuthPayload.
+"""
+type refreshTokenUserPayload {
+  user: refreshTokenUserPayloadData
+  clientMutationId: String
+}
+
+"""
+RefreshTokens a AuthPayload.
+"""
+type refreshTokenUserPayloadData implements Node {
+  id: ID!
+  _id: String!
+  success: Boolean!
+  twoFactorEnabled: Boolean
+  accessToken: String
+  refreshToken: String
+  pendingSessionId: String
+  challengeId: String
+  publicKey: Iterable
+  credentialId: String
+  otpauthUri: String
+  secret: String
+  recoveryCodes: Iterable!
+  recoveryCodesRemaining: Int
+  warning: String
+}

@@ -242,7 +242,17 @@ a real environment before production enablement.
 - **MD-12 — Other sessions.** Real confirm revokes other sessions; not modelled.
 - **MD-13 — Bearer validation.** Real: JWT validated, cookie also accepted; mock: header presence.
 - **MD-14 — Enumeration timing.** Real dummy-hash timing not modelled; message uniform in both.
-- **MD-15 — Tokens.** Real JWTs with lifetimes; mock opaque strings; `rememberMe` not sent.
+- **MD-15 — Tokens.** Real JWTs with lifetimes (900 s access token); mock opaque
+  `mock-access-*` / `mock-refresh-*` strings with no expiry, so the client falls back to the
+  900 s TTL. `rememberMe` is sent from the sign-in checkbox; the mock ignores it.
+- **MD-26 — Refresh rotation.** Real: each refresh token is single use, with a 60 s grace window
+  for one reuse, and a second reuse revokes the session; mock: single use with no grace window,
+  held in process memory, so a superseded or unknown token is refused at once with
+  `UNAUTHORIZED` / `401` and a mock restart refuses every token issued before it.
+- **MD-27 — Server sign-out.** Real: `POST /api/signout` revokes the session and clears the
+  cookie; the Apollo mock has no REST surface, Mockoon answers it from the v2.9.2 spec without
+  credentialed CORS, and the e2e auto fixture `signOutBackend` and the msw default handler answer
+  it with `204`.
 - **MD-16 — `warning`, `id`, `_id`.** Never selected, so differences cannot reach the client.
 - **MD-17, MD-18 — Dropped (2026-10-08).** The mock holds no state, and no REST login remains.
 - **MD-19 — Third mock.** The msw handlers in integration tests share every drift class above.

@@ -15,6 +15,7 @@ const token = buildToken();
 const CLEARED: AuthState = {
   email: '',
   token: null,
+  refreshToken: null,
   user: null,
   loginLoading: false,
   loginError: null,
@@ -31,6 +32,7 @@ const registerError: AuthError = { kind: 'conflict', displayMessage: 'Taken', re
 const POPULATED: AuthState = {
   email,
   token,
+  refreshToken: buildToken(),
   user: { email, fullName },
   loginLoading: true,
   loginError,

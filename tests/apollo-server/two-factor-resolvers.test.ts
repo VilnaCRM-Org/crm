@@ -193,8 +193,8 @@ describe('2FA operations on the stateless mock', () => {
           user: {
             success: true,
             twoFactorEnabled: false,
-            accessToken: 'mock-access-token',
-            refreshToken: 'mock-refresh-token',
+            accessToken: expect.stringMatching(/^mock-access-[0-9a-f-]{36}$/u),
+            refreshToken: expect.stringMatching(/^mock-refresh-[0-9a-f-]{36}$/u),
             pendingSessionId: null,
           },
           clientMutationId,
@@ -294,8 +294,8 @@ describe('2FA operations on the stateless mock', () => {
           completeTwoFactorUser: {
             user: {
               twoFactorEnabled: true,
-              accessToken: 'mock-access-token',
-              refreshToken: 'mock-refresh-token',
+              accessToken: expect.stringMatching(/^mock-access-[0-9a-f-]{36}$/u),
+              refreshToken: expect.stringMatching(/^mock-refresh-[0-9a-f-]{36}$/u),
               recoveryCodesRemaining: null,
             },
             clientMutationId,

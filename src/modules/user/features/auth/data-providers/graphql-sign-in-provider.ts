@@ -5,6 +5,7 @@ import type UserServiceErrorTransformer from '@/modules/user/transformers';
 import type { SignInDto } from '@/modules/user/types/user/sign-in-dto';
 import type { GraphQLSignInRepository } from '@auth/repositories';
 import type GraphQLSignInTransformer from '@auth/transformers/graphql-sign-in-transformer';
+import type { SessionRefreshResult } from '@auth/types/session/session-refresh';
 import type { ChallengeResult, TwoFactorChallengeInput } from '@auth/types/two-factor/challenge';
 import type { SignInResult } from '@auth/types/two-factor/sign-in';
 
@@ -37,6 +38,14 @@ export default class GraphQLSignInProvider {
       return this.transformer.toChallengeResult(payload);
     } catch (caught) {
       return this.transformer.toChallengeFailure(this.errors.normalize(caught, signal));
+    }
+  }
+
+  public async refresh(refreshToken: string): Promise<SessionRefreshResult> {
+    try {
+      return this.transformer.toRefreshResult(await this.repository.refresh(refreshToken));
+    } catch (caught) {
+      return this.transformer.toRefreshFailure(this.errors.normalize(caught));
     }
   }
 }
