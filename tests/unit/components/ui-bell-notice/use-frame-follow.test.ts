@@ -7,19 +7,42 @@ const nextFrame = (): Promise<void> =>
     window.requestAnimationFrame(() => resolve());
   });
 
-const emit = async (type: string): Promise<void> => {
-  window.dispatchEvent(new Event(type));
+const twoFrames = async (): Promise<void> => {
+  await nextFrame();
   await nextFrame();
 };
 
+const emit = async (type: string): Promise<void> => {
+  window.dispatchEvent(new Event(type));
+  await twoFrames();
+};
+
 describe('useFrameFollow', () => {
-  it('runs in the frame after the followed event and after no other', async () => {
+  it('runs in the second frame after the followed event and after no other', async () => {
     const run = jest.fn();
     renderHook(() => useFrameFollow('focusin', run));
 
     await emit('resize');
     expect(run).not.toHaveBeenCalled();
-    await emit('focusin');
+    window.dispatchEvent(new Event('focusin'));
+    await nextFrame();
+    expect(run).not.toHaveBeenCalled();
+    await nextFrame();
+
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs once for events that arrive before it ran', async () => {
+    const run = jest.fn();
+    renderHook(() => useFrameFollow('resize', run));
+
+    window.dispatchEvent(new Event('resize'));
+    window.dispatchEvent(new Event('resize'));
+    await nextFrame();
+    window.dispatchEvent(new Event('resize'));
+    await nextFrame();
+    expect(run).not.toHaveBeenCalled();
+    await nextFrame();
 
     expect(run).toHaveBeenCalledTimes(1);
   });
@@ -45,6 +68,18 @@ describe('useFrameFollow', () => {
     window.dispatchEvent(new Event('resize'));
     unmount();
     await emit('resize');
+
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('cancels a run already waiting for its second frame on unmount', async () => {
+    const run = jest.fn();
+    const { unmount } = renderHook(() => useFrameFollow('resize', run));
+
+    window.dispatchEvent(new Event('resize'));
+    await nextFrame();
+    unmount();
+    await twoFrames();
 
     expect(run).not.toHaveBeenCalled();
   });

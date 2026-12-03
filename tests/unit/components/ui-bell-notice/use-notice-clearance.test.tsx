@@ -23,6 +23,11 @@ const nextFrame = (): Promise<void> =>
     window.requestAnimationFrame(() => resolve());
   });
 
+const settledFrame = async (): Promise<void> => {
+  await nextFrame();
+  await nextFrame();
+};
+
 const overhang = (): string => root.style.getPropertyValue('--app-top-overhang');
 
 const reveal = (): string => root.style.getPropertyValue('--app-top-reveal');
@@ -110,7 +115,7 @@ describe('useNoticeClearance', () => {
 
     element.getBoundingClientRect = (): DOMRect => ({ bottom: 150 }) as DOMRect;
     window.dispatchEvent(new Event('resize'));
-    await nextFrame();
+    await settledFrame();
     expect(overhang()).toBe('86px');
   });
 
@@ -143,7 +148,7 @@ describe('useNoticeClearance', () => {
     unmount();
 
     window.dispatchEvent(new Event('resize'));
-    await nextFrame();
+    await settledFrame();
 
     expect(overhang()).toBe('');
   });
@@ -195,7 +200,7 @@ describe('useNoticeClearance', () => {
 
       hold();
       expect(scrollBy).not.toHaveBeenCalled();
-      await nextFrame();
+      await settledFrame();
 
       expect(scrollBy).toHaveBeenCalledTimes(1);
       expect(scrollBy).toHaveBeenCalledWith({ top: -52 });
@@ -207,7 +212,7 @@ describe('useNoticeClearance', () => {
       unmount();
 
       hold();
-      await nextFrame();
+      await settledFrame();
 
       expect(scrollBy).not.toHaveBeenCalled();
     });

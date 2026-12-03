@@ -10,25 +10,30 @@ const nextFrame = (): Promise<void> =>
     window.requestAnimationFrame(() => resolve());
   });
 
+const settledFrame = async (): Promise<void> => {
+  await nextFrame();
+  await nextFrame();
+};
+
 describe('useMeasureOnResize', () => {
-  it('measures on mount and in the frame after a resize, when the layout has settled', async () => {
+  it('measures on mount and two frames after a resize, when the layout has settled', async () => {
     const measure = jest.fn();
     renderHook(() => useMeasureOnResize(measure, jest.fn()));
 
     expect(measure).toHaveBeenCalledTimes(1);
     window.dispatchEvent(new Event('resize'));
     expect(measure).toHaveBeenCalledTimes(1);
-    await nextFrame();
+    await settledFrame();
     expect(measure).toHaveBeenCalledTimes(2);
   });
 
-  it('measures once for several resizes in one frame', async () => {
+  it('measures once for several resizes before it runs', async () => {
     const measure = jest.fn();
     renderHook(() => useMeasureOnResize(measure, jest.fn()));
 
     window.dispatchEvent(new Event('resize'));
     window.dispatchEvent(new Event('resize'));
-    await nextFrame();
+    await settledFrame();
 
     expect(measure).toHaveBeenCalledTimes(2);
   });
@@ -39,7 +44,7 @@ describe('useMeasureOnResize', () => {
 
     window.dispatchEvent(new Event('resize'));
     unmount();
-    await nextFrame();
+    await settledFrame();
 
     expect(measure).toHaveBeenCalledTimes(1);
   });
@@ -51,7 +56,7 @@ describe('useMeasureOnResize', () => {
 
     unmount();
     window.dispatchEvent(new Event('resize'));
-    await nextFrame();
+    await settledFrame();
 
     expect(release).toHaveBeenCalledTimes(1);
     expect(measure).toHaveBeenCalledTimes(1);

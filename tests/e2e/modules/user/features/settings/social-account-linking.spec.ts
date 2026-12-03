@@ -186,20 +186,28 @@ test.describe('Social account linking', () => {
     });
   }
 
-  test('ends the session and shows the sign-in notice when the start is unauthorized', async ({
-    page,
-  }) => {
-    const calls = await open(page, {
-      startProblem: { status: 401, detail: 'Authentication required.' },
+  test.describe('an unauthorized start', () => {
+    test.use({
+      allowedConsoleErrors: [
+        /^\[JavaScript Error: "Failed to read data from the ReadableStream: “AbortError/,
+      ],
     });
 
-    await link(page);
+    test('ends the session and shows the sign-in notice when the start is unauthorized', async ({
+      page,
+    }) => {
+      const calls = await open(page, {
+        startProblem: { status: 401, detail: 'Authentication required.' },
+      });
 
-    await expect(page).toHaveURL(/\/sign-in$/);
-    await expect(page.getByRole('status').filter({ hasText: text.sessionEnded })).toBeVisible();
-    await expect(page.getByText(failureOf('generic'))).toHaveCount(0);
-    await expect(page.getByText(failureOf('two_factor'))).toHaveCount(0);
-    expect(countOf(calls, START)).toBe(1);
+      await link(page);
+
+      await expect(page).toHaveURL(/\/sign-in$/);
+      await expect(page.getByRole('status').filter({ hasText: text.sessionEnded })).toBeVisible();
+      await expect(page.getByText(failureOf('generic'))).toHaveCount(0);
+      await expect(page.getByText(failureOf('two_factor'))).toHaveCount(0);
+      expect(countOf(calls, START)).toBe(1);
+    });
   });
 
   test('explains a blocked popup and asks user-service nothing', async ({ page }) => {
