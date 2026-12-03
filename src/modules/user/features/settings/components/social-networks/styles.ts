@@ -7,16 +7,19 @@ import {
   SETTINGS_TABLET,
 } from '../profile-form/styles';
 
-import { SOCIAL_DIMMED, SOCIAL_DISABLED, SOCIAL_FORCED_COLORS } from './style-states';
+import {
+  SOCIAL_DIMMED,
+  SOCIAL_DISABLED,
+  SOCIAL_FORCED_COLORS,
+  SOCIAL_GRAYED_OUT,
+} from './style-states';
 
 const DIMMED_BUTTON = {
   ...SOCIAL_DIMMED,
   '&:hover': { backgroundColor: paletteColors.background.default },
 };
 
-const FORCED_GRAYED_OUT = {
-  [SOCIAL_DISABLED]: { borderColor: 'GrayText', color: 'GrayText', opacity: 1 },
-};
+const FORCED_GRAYED_OUT = { [SOCIAL_DISABLED]: SOCIAL_GRAYED_OUT };
 
 export default {
   card: {

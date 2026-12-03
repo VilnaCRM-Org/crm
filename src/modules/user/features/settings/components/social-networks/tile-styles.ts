@@ -2,7 +2,12 @@ import { customColors, paletteColors } from '@/styles/colors';
 
 import { SETTINGS_DESKTOP, SETTINGS_FOCUS_RING, SETTINGS_TABLET } from '../profile-form/styles';
 
-import { SOCIAL_DIMMED, SOCIAL_DISABLED, SOCIAL_FORCED_COLORS } from './style-states';
+import {
+  SOCIAL_DIMMED,
+  SOCIAL_DISABLED,
+  SOCIAL_FORCED_COLORS,
+  SOCIAL_GRAYED_OUT,
+} from './style-states';
 
 const VISUALLY_HIDDEN = {
   position: 'absolute',
@@ -42,7 +47,7 @@ export default {
     [SOCIAL_DISABLED]: SOCIAL_DIMMED,
     [SOCIAL_FORCED_COLORS]: {
       borderColor: 'ButtonText',
-      [SOCIAL_DISABLED]: { borderColor: 'GrayText', color: 'GrayText', opacity: 1 },
+      [SOCIAL_DISABLED]: SOCIAL_GRAYED_OUT,
     },
   },
   linked: {

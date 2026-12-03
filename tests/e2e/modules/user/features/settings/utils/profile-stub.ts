@@ -177,6 +177,26 @@ interface ChipReadSplit {
   readonly chipRead: Promise<void>;
 }
 
+type RouteHandler = (route: Route) => Promise<void>;
+
+interface InstalledStub {
+  readonly url: string | RegExp;
+  readonly handler: RouteHandler;
+}
+
+const installedStubs = new WeakMap<Page, InstalledStub[]>();
+
+async function install(page: Page, url: string | RegExp, handler: RouteHandler): Promise<void> {
+  await page.route(url, handler);
+  installedStubs.set(page, [...(installedStubs.get(page) ?? []), { url, handler }]);
+}
+
+async function removeInstalled(page: Page): Promise<void> {
+  const stubs = installedStubs.get(page) ?? [];
+  installedStubs.delete(page);
+  await Promise.all(stubs.map(({ url, handler }) => page.unroute(url, handler)));
+}
+
 async function splitChipRead(page: Page): Promise<ChipReadSplit> {
   let reads = 0;
   let releaseChunk: () => void = () => undefined;
@@ -187,7 +207,7 @@ async function splitChipRead(page: Page): Promise<ChipReadSplit> {
   const chipRead = new Promise<void>((resolve) => {
     chipArrived = resolve;
   });
-  await page.route(CURRENT_USER_CHUNK, async (route) => {
+  await install(page, CURRENT_USER_CHUNK, async (route) => {
     await chunkReleased;
     await route.fallback();
   });
@@ -214,9 +234,10 @@ export async function stubProfile(
   const shellCalls: RecordedCall[] = [];
   const count = (operation: ProfileOperation): number =>
     calls.filter((call) => call.operation === operation).length;
+  await removeInstalled(page);
   const split = settingsPages.has(page) ? await splitChipRead(page) : null;
 
-  await page.route(GRAPHQL_URL, async (route: Route) => {
+  await install(page, GRAPHQL_URL, async (route: Route) => {
     const name = (route.request().postDataJSON() as { operationName?: string }).operationName;
     if (name === 'SocialIdentities') return replyWithNoSocialLinks(route);
     if (!isProfileOperation(name)) return route.fallback();

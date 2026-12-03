@@ -1789,8 +1789,9 @@ build goes red. Know them before you touch a config file:
 - Access and refresh tokens are stored only in the in-memory auth store (`useAuthStore`, read
   through `useAuthToken`); neither is persisted to `localStorage`, cookies, or disk (ADR-002).
   The session is refreshed with `refreshTokenUser` shortly before the 900 s access token
-  expires — one flight per held refresh token, rotating both tokens, never retried — and a
-  refused refresh ends the session (see "Session refresh" in `src/modules/user/README.md`)
+  expires — one flight per held refresh token, rotating both tokens; a transient failure is
+  retried once 15 s later, a refused refresh is never retried and ends the session (see
+  "Session refresh" in `src/modules/user/README.md`)
 - `authActions.logout()` signs the session out on the server first (`POST /api/signout` with the
   Bearer token and `credentials: 'include'`, so user-service revokes it and clears its
   `refresh_token` cookie), then clears the local session even when that call fails
