@@ -269,14 +269,24 @@ script cannot execute, which is the property the CSP exists to protect.
 (`REACT_APP_MOCKOON_URL`, `REACT_APP_GRAPHQL_URL`, and the Sentry ingest host from
 `REACT_APP_SENTRY_DSN` when it is set), and the runtime overrides an operator sets at container
 start (`APP_CONFIG_API_BASE_URL`, `APP_CONFIG_GRAPHQL_URL`; issue #145, and
-`APP_CONFIG_NOTIFICATION_EVENTS_URL`; issue #391). The browser talks to the GraphQL, REST API and Sentry
-origins today, and to notification-service where that last setting names it. The setting is absent
+`APP_CONFIG_NOTIFICATION_EVENTS_URL`; issue #391). The browser talks to the GraphQL, REST API and
+Sentry origins today, and to notification-service where that last setting names it. That connection
+is the GraphQL subscription `events` on `/api/graphql`, and the CRM calls no REST or WebSocket route
+of the service ([ADR-004](docs/adr/004-notification-service-graphql-only.md)). The setting is absent
 by default. Connecting to the service directly departs from the rule that the frontend reaches
 services through the API gateway; it follows the owner's decision of 2026-11-23 to take broadcast
 events only (PRD items 37 to 40), and the setting may name a gateway origin instead without a code
 change. The service authorizes no subscriber, so the CRM takes broadcast events only from it, sends
-it no token, and shows no text an event carries; a stream served from the app's own origin would
-receive that origin's cookies. The REST base URL (`REACT_APP_MOCKOON_URL`,
+it no token, and shows no text an event carries, except the string values a catalog key
+interpolates, which must not carry personal data (feature
+[README](src/modules/user/features/notifications/README.md), "Broadcast events"); a stream served
+from the app's own origin would receive that origin's cookies. Neither the first GET nor a browser
+reconnect that carries `Last-Event-ID` is preflighted: the Fetch standard preflights a request with
+a non-safelisted header only when its unsafe-request flag is set, and an `EventSource` request does
+not set it, because the browser adds the header, not page script. Should an engine preflight all the
+same, the service's preflight answer allows `last-event-id` for a listed origin. The service sends
+no `Access-Control-Allow-Credentials`, which is why `withCredentials` stays off: with it on, the
+cross-origin read would fail. The REST base URL (`REACT_APP_MOCKOON_URL`,
 `APP_CONFIG_API_BASE_URL`) is read by the four REST callers user-service has no GraphQL operation
 for: server sign-out, the social sign-in start and callback, the social link start, and the
 profile-photo upload (`POST /api/users/{id}/avatar`, multipart). The generator reads the

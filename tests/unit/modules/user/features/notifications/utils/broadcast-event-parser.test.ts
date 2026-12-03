@@ -5,7 +5,7 @@ import loadIsolated from '@tests/unit/utils/isolated-module';
 const parser = new Parser();
 
 const parse = (overrides: Parameters<typeof buildBroadcastEvent>[0] = {}): unknown =>
-  parser.parse(JSON.stringify(buildBroadcastEvent(overrides)));
+  parser.parse(buildBroadcastEvent(overrides));
 
 const loadParser = async (): Promise<Parser> => {
   const IsolatedParser = await loadIsolated(
@@ -26,7 +26,7 @@ describe('BroadcastEventParser', () => {
     const event = buildBroadcastEvent({ data: { code } });
     const isolated = await loadParser();
 
-    expect(isolated.parse(JSON.stringify(event))).toEqual({
+    expect(isolated.parse(event)).toEqual({
       id: event.id,
       draft: { kind: 'success', messageKey, createdAt: Date.parse('2026-11-23T12:00:00Z') },
     });
@@ -40,7 +40,7 @@ describe('BroadcastEventParser', () => {
   ])('keeps the instant of %s', async (occurredAt, instant) => {
     const isolated = await loadParser();
 
-    expect(isolated.parse(JSON.stringify(buildBroadcastEvent({ occurredAt })))).toMatchObject({
+    expect(isolated.parse(buildBroadcastEvent({ occurredAt }))).toMatchObject({
       draft: { createdAt: Date.parse(instant) },
     });
   });
@@ -57,7 +57,7 @@ describe('BroadcastEventParser', () => {
     const isolated = await loadParser();
     jest.spyOn(Date, 'parse').mockReturnValue(0);
 
-    expect(isolated.parse(JSON.stringify(buildBroadcastEvent({ occurredAt })))).toBeNull();
+    expect(isolated.parse(buildBroadcastEvent({ occurredAt }))).toBeNull();
   });
 
   it('never carries text from the event', () => {
@@ -86,8 +86,28 @@ describe('BroadcastEventParser', () => {
     expect(parse(overrides)).toBeNull();
   });
 
-  it.each(['not json', 'null', '"text"', '[]'])('drops the frame %s', (text) => {
-    expect(parser.parse(text)).toBeNull();
+  it.each([
+    ['text', 'not json'],
+    ['null', null],
+    ['a number', 42],
+    ['a list', []],
+  ])('drops an envelope that is %s', (_name, envelope) => {
+    expect(parser.parse(envelope)).toBeNull();
+  });
+
+  it('drops an envelope that arrives as a JSON string', () => {
+    expect(parser.parse(JSON.stringify(buildBroadcastEvent()))).toBeNull();
+  });
+
+  it('drops an occurredAt that is no date without throwing', () => {
+    const envelope = buildBroadcastEvent({ occurredAt: 'abcd-ef-ghT12:00:00Z' });
+
+    expect(() => parser.parse(envelope)).not.toThrow();
+    expect(parser.parse(envelope)).toBeNull();
+  });
+
+  it('reads the broadcast type', () => {
+    expect(parser.type).toBe('crm.broadcast');
   });
 
   it('carries the string values the event sends for its message', () => {

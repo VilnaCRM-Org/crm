@@ -274,8 +274,9 @@ or through the public exports of another module — never a deep import.
 
 The frontend never talks to a microservice directly. It calls the BFF / API
 gateway, and the repository layer hides which service answered. The one exception is the
-notification broadcast stream, which connects to the origin `notificationEventsUrl` names and stays
-off while the setting is absent (`SECURITY.md`).
+notification broadcast subscription: the GraphQL subscription `events` over SSE on `/api/graphql`
+of the origin `notificationEventsUrl` names. It stays off while the setting is absent
+(`SECURITY.md`).
 
 - **user-service** (PHP, API Platform) — auth, registration, 2FA, OAuth,
   profile, password reset.
@@ -284,8 +285,8 @@ off while the setting is absent (`SECURITY.md`).
 - **core-service** (PHP, API Platform) — products, contacts, projects,
   attributes, tasks, dashboards, search, IP telephony settings,
   integrations.
-- **notification-service** (Golang) — SSE notifications, emails,
-  alerting.
+- **notification-service** (Rust) — real-time event delivery; the CRM reads it
+  through the GraphQL subscription `events` over SSE.
 - **webhook-service** (Golang) — inbound and outbound webhooks; webhook
   settings per project.
 - **analytics-service** (Golang) — analytics collection, dashboards,

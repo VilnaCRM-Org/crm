@@ -31,6 +31,10 @@ const page = {
   route: jest.fn(async (_glob: string, handler: RouteHandler) => {
     handlers.push(handler);
   }),
+  unroute: jest.fn(async (_glob: string, handler: RouteHandler) => {
+    const index = handlers.indexOf(handler);
+    if (index >= 0) handlers.splice(index, 1);
+  }),
 };
 
 type StubPage = Parameters<typeof stubSignIn>[0];
