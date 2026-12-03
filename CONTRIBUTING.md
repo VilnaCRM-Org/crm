@@ -430,10 +430,16 @@ sign-in and linking here therefore need user-service configured for crm, in its
 `http://vilnacrm.localhost` with credentials. `FRONTEND_BASE_URL` also builds the links in the
 confirmation, password reset and e-mail change e-mails, so those pages open in crm only while it
 names the crm origin. To test without a real provider, wire user-service's
-`DeterministicOAuthProvider` in an untracked `config/services_dev.yaml`.
+`DeterministicOAuthProvider` in an untracked `config/services_dev.yaml`. Its consent host,
+`oauth.mock.example`, does not resolve, so play the provider by hand: copy `state` from the failed
+authorize URL and open `/auth/callback/<provider>?code=<scenario>&state=<state>` in the same tab
+(the popup, for linking). Any `code` signs in as `<provider>-<scenario>@oauth.example.test`.
 
 The profile photo works the same way: on this stack `POST /api/users/{id}/avatar` and
-`GET /api/avatars/{key}` are proxied to user-service, which stores and serves the real photo. The
+`GET /api/avatars/{key}` are proxied to user-service, which stores and serves the real photo.
+user-service builds `avatarUrl` from `AVATAR_PUBLIC_BASE_URL`, which its `.env.dev` sets to
+`https://localhost/api/avatars`; the CSP `img-src` blocks that origin, so set
+`AVATAR_PUBLIC_BASE_URL=http://vilnacrm.localhost/api/avatars` in `.env.dev.local` as well. The
 `make start` Mockoon instead runs the `scripts/mockoon-avatar.js` overlay, which answers every
 upload with one fixed key and serves `docker/mockoon/avatar.webp` for it.
 
