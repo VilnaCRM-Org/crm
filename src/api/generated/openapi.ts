@@ -395,7 +395,7 @@ export interface paths {
         put?: never;
         /**
          * Exchange authorization data for tokens
-         * @description Exchanges an authorization code, password credentials, or refresh token for OAuth access and refresh tokens.
+         * @description Exchanges an authorization code, client credentials, or a refresh token for an OAuth access token; the authorization code and refresh token grants also return a refresh token.
          */
         post: operations["oauth_token_post"];
         delete?: never;
@@ -2690,20 +2690,18 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "grant_type": "password",
+                 *       "grant_type": "client_credentials",
                  *       "client_id": "dc0bc6323f16fecd4224a3860ca894c5",
                  *       "client_secret": "8897b24436ac63e457fbd7d0bd5b678686c0cb214ef92fa9e8464fc7",
                  *       "redirect_uri": "https://example.com",
                  *       "code": "e7f8c62113a47f7a5a9dca1f",
                  *       "refresh_token": "f7a5a9dca1fe7f8c62113a47",
-                 *       "username": "password-reset-confirm@example.com",
-                 *       "password": "Password1!",
                  *       "scope": "profile email"
                  *     }
                  */
                 "application/json": {
                     /** @enum {string} */
-                    grant_type: "password";
+                    grant_type: "authorization_code" | "refresh_token" | "client_credentials";
                     /** @enum {string} */
                     client_id?: "dc0bc6323f16fecd4224a3860ca894c5";
                     /** @enum {string} */
@@ -2716,10 +2714,6 @@ export interface operations {
                     /** @enum {string} */
                     code?: "e7f8c62113a47f7a5a9dca1f";
                     refresh_token?: string;
-                    /** @enum {string} */
-                    username: "password-reset-confirm@example.com";
-                    /** @enum {string} */
-                    password: "Password1!";
                     /** @enum {string} */
                     scope?: "profile email";
                 };
@@ -2744,7 +2738,7 @@ export interface operations {
                         token_type: string;
                         expires_in: number;
                         access_token: string;
-                        refresh_token: string;
+                        refresh_token?: string;
                     };
                 };
             };
