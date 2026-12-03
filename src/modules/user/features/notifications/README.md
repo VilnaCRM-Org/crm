@@ -209,8 +209,9 @@ REST stream, its WebSocket route or a REST inbox route.
 - **Refusal:** an error result (`data` without `events`, and a non-empty `errors`) closes the
   stream and is never sent again; so does `complete`. An error result is reported once as
   `app-shell:notifications-subscription` (a `BroadcastRefusalSignal`) with its code, property path
-  and violation code, never its message. A result that carries an event beside `errors` is read as
-  an event.
+  and violation code, never its message; an error without a token-shaped `extensions.code`, such as
+  the document error of a schema that has no `events` subscription, is reported as `document_error`.
+  A result that carries an event beside `errors` is read as an event.
 - **Credentials:** no token and no cross-origin credentials (`withCredentials` stays off); an
   `EventSource` still sends the cookies of its own origin, so a stream served from the app's origin
   receives them.

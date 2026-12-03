@@ -117,13 +117,19 @@ subscription with a GraphQL error result (a non-empty `errors` and no `data.even
 not a failure: the page closes the stream, never retries it, and reports it once as
 `app-shell:notifications-subscription` (a `BroadcastRefusalSignal`; see
 [Broadcast events](../../modules/user/features/notifications/README.md#broadcast-events)).
+A service that serves `/api/graphql` but whose schema has no `events` subscription answers with
+such an error result (a document error); when its error has no token-shaped `extensions.code`
+(letters, digits, `_`, `.` and `-`, at most 64 characters), it is reported with the code
+`document_error`, and it is not retried either.
 
 Each open tab holds one stream, so the origin should be served over HTTP/2: at most six HTTP/1.1
 connections per origin are shared by all tabs. The stream sends no token, no user id and no
 cross-origin credentials (`withCredentials` stays off). A stream served from the app's own origin
 still carries that origin's cookies, as any same-origin request does. An event carries a code and
-at most the string values a catalog key interpolates, never free text, and an accepted event stays
-in the in-memory history only: nothing is persisted. The container entrypoint adds the setting's
+an optional object of string values; the page keeps every entry as an i18n replacement without
+checking it against the catalog key, so the service contract, not the page, keeps those values free
+of personal data and free text. An accepted event stays in the in-memory history only: nothing is
+persisted. The container entrypoint adds the setting's
 origin to the CSP `connect-src`. The setting has no build-time default, so a malformed value reads
 as absent in the browser and aborts the container start. It names an origin: the request path is
 always `/api/graphql`, so a path prefix in the value is dropped.
