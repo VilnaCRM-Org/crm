@@ -1,19 +1,22 @@
 import ROUTE_PATHS from '@/routes/route-paths';
+import type { SocialCallbackOpening } from '@auth/types/social-sign-in/social-callback-opening';
 import type {
   SocialCallbackQuery,
   SocialCallbackView,
   SocialPendingView,
   SocialProviderLabels,
-  SocialStartingView,
+  SocialQueryOutcome,
 } from '@auth/types/social-sign-in/social-callback-view';
 import type { SocialProvider } from '@auth/types/social-sign-in/social-provider';
-import type { SocialSignInErrorKind } from '@auth/types/social-sign-in/social-sign-in-error-kind';
 import type {
+  SocialFailureOutcome,
   SocialSignInOutcome,
   SocialStartOutcome,
 } from '@auth/types/social-sign-in/social-sign-in-outcome';
 import socialProviderGuard from '@auth/utils/social-provider-guard';
 import socialSignInFlowSource from '@auth/utils/social-sign-in-flow-source';
+
+const PENDING_STATUSES: ReadonlySet<string> = new Set(['starting', 'linking', 'relaying']);
 
 const PROVIDER_LABELS: SocialProviderLabels = {
   google: 'Google',
@@ -40,18 +43,16 @@ class SocialCallbackViewMapper {
 
   public initialView(
     param: string | undefined,
-    query: SocialCallbackQuery,
-    starting: boolean
+    opening: SocialCallbackOpening
   ): SocialCallbackView {
     if (!socialProviderGuard.isSocialProvider(param)) {
       return { status: 'failed', provider: null, label: '', error: 'unsupported_provider' };
     }
-    return this.queryView(param, query, starting);
+    return this.queryView(param, opening);
   }
 
-  public startView(view: SocialStartingView, outcome: SocialStartOutcome): SocialCallbackView {
-    if (outcome.kind !== 'redirect') return this.failedView(view, this.errorOf(outcome));
-    socialSignInFlowSource.saveState({ provider: view.provider, state: outcome.state });
+  public startView(view: SocialPendingView, outcome: SocialStartOutcome): SocialCallbackView {
+    if (outcome.kind !== 'redirect') return this.failedView(view, outcome);
     return { status: 'leaving', label: view.label, authorizationUrl: outcome.authorizationUrl };
   }
 
@@ -60,50 +61,46 @@ class SocialCallbackViewMapper {
       const state = socialSignInFlowSource.takeChallengeState();
       return { status: 'redirect', label: view.label, to: ROUTE_PATHS.twoFactorChallenge, state };
     }
-    if (outcome.kind !== 'signed-in') return this.failedView(view, this.errorOf(outcome));
+    if (outcome.kind !== 'signed-in') return this.failedView(view, outcome);
     const to = socialSignInFlowSource.takeDestination();
     return { status: 'redirect', label: view.label, to, state: { focusMain: true } };
   }
 
   public unavailableView(view: SocialPendingView): SocialCallbackView {
-    return this.failedView(view, 'unavailable');
-  }
-
-  private failedView(view: SocialPendingView, error: SocialSignInErrorKind): SocialCallbackView {
-    return { status: 'failed', provider: view.provider, label: view.label, error };
+    return this.failedView(view, { kind: 'failed', error: 'unavailable' });
   }
 
   // An aborted relay usually has no page left to show it; a completion a newer sign-in overtook
   // while its page stayed mounted is an attempt that no longer counts.
-  private errorOf(outcome: SocialSignInOutcome | SocialStartOutcome): SocialSignInErrorKind {
-    return outcome.kind === 'failed' ? outcome.error : 'expired';
+  private failedView(view: SocialPendingView, outcome: SocialFailureOutcome): SocialCallbackView {
+    const error = outcome.kind === 'failed' ? outcome.error : 'expired';
+    return { status: 'failed', provider: view.provider, label: view.label, error };
   }
 
-  private queryView(
-    provider: SocialProvider,
-    query: SocialCallbackQuery,
-    starting: boolean
-  ): SocialCallbackView {
+  private queryView(provider: SocialProvider, opening: SocialCallbackOpening): SocialCallbackView {
     const label = PROVIDER_LABELS[provider];
-    const error = this.queryError(provider, query, starting);
-    if (error === 'start') return { status: 'starting', provider, label };
-    if (error === null) return { status: 'relaying', provider, label };
-    return { status: 'failed', provider, label, error };
+    const outcome = this.queryOutcome(opening);
+    if (this.isPending(outcome)) return { status: outcome, provider, label };
+    return { status: 'failed', provider, label, error: outcome };
   }
 
-  // A redirect without its state (or, unless it is a denial, without its code), a state this tab
-  // never started, and a provider-side denial all end here, before user-service is asked anything.
-  // A denial is bound to the tab's state like a code, so a forged one reads as expired.
-  private queryError(
-    provider: SocialProvider,
-    { code, state, error }: SocialCallbackQuery,
-    starting: boolean
-  ): SocialSignInErrorKind | 'start' | null {
+  private isPending(outcome: SocialQueryOutcome): outcome is SocialPendingView['status'] {
+    return PENDING_STATUSES.has(outcome);
+  }
+
+  // A redirect without its state (or, unless it is a denial, without its code) and a
+  // provider-side denial end here, before user-service is asked anything. A linking popup hands
+  // every redirect with a state to user-service, which sends the popup on to the link relay.
+  private queryOutcome({
+    query: { code, state, error },
+    starting,
+    linking,
+  }: SocialCallbackOpening): SocialQueryOutcome {
+    if (linking && state) return 'linking';
     if (!state || (error === null && !code)) {
-      return starting && error === null ? 'start' : 'missing_parameters';
+      return starting && error === null ? 'starting' : 'missing_parameters';
     }
-    if (!socialSignInFlowSource.matchesState({ provider, state })) return 'expired';
-    return error === null ? null : 'cancelled';
+    return error === null ? 'relaying' : 'cancelled';
   }
 }
 

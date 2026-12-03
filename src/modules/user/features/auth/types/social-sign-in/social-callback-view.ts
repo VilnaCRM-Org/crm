@@ -22,6 +22,12 @@ export interface SocialRelayingView {
   readonly label: string;
 }
 
+export interface SocialLinkingView {
+  readonly status: 'linking';
+  readonly provider: SocialProvider;
+  readonly label: string;
+}
+
 export interface SocialFailedView {
   readonly status: 'failed';
   readonly provider: SocialProvider | null;
@@ -42,7 +48,9 @@ export interface SocialLeavingView {
   readonly authorizationUrl: string;
 }
 
-export type SocialPendingView = SocialStartingView | SocialRelayingView;
+export type SocialPendingView = SocialStartingView | SocialRelayingView | SocialLinkingView;
+
+export type SocialQueryOutcome = SocialPendingView['status'] | SocialSignInErrorKind;
 
 export type SocialCallbackView =
   SocialPendingView | SocialFailedView | SocialRedirectView | SocialLeavingView;
@@ -67,7 +75,15 @@ export interface SocialCompleteRelay {
   readonly settle: (view: SocialCallbackView) => void;
 }
 
-export type SocialRelay = SocialStartRelay | SocialCompleteRelay;
+export interface SocialLinkRelay {
+  readonly kind: 'link';
+  readonly key: string;
+  readonly view: SocialLinkingView;
+  readonly query: SocialCallbackQuery;
+  readonly settle: (view: SocialCallbackView) => void;
+}
+
+export type SocialRelay = SocialStartRelay | SocialCompleteRelay | SocialLinkRelay;
 
 export type SocialRelayStart = (signal: AbortSignal) => Promise<SocialCallbackView>;
 

@@ -4,39 +4,35 @@ import type { ScreenSize } from './constants';
 
 const STATE = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
 const CALLBACK = '/auth/callback/google';
+const CALLBACK_PATH = /\/api\/auth\/social\/google\/callback$/u;
 
-type CompleteAnswer = 'none' | 'never' | 'unreachable';
+type CallbackAnswer = 'none' | 'never' | 'expired' | 'unreachable';
 
 export interface SocialCallbackShot {
   readonly name: string;
   readonly url: string;
-  readonly startedHere: boolean;
-  readonly complete: CompleteAnswer;
+  readonly complete: CallbackAnswer;
 }
 
 export const socialCallbackShots: ReadonlyArray<SocialCallbackShot> = [
   {
     name: 'social-callback-loading',
     url: `${CALLBACK}?code=visual&state=${STATE}`,
-    startedHere: true,
     complete: 'never',
   },
   {
     name: 'social-callback-cancelled',
     url: `${CALLBACK}?error=access_denied&state=${STATE}`,
-    startedHere: true,
     complete: 'none',
   },
   {
     name: 'social-callback-expired',
     url: `${CALLBACK}?code=visual&state=${STATE}`,
-    startedHere: false,
-    complete: 'none',
+    complete: 'expired',
   },
   {
     name: 'social-callback-unavailable',
     url: `${CALLBACK}?code=visual&state=${STATE}`,
-    startedHere: true,
     complete: 'unreachable',
   },
 ];
@@ -47,22 +43,42 @@ export const socialCallbackScreens: ReadonlyArray<ScreenSize> = [
   { width: 375, height: 1082, name: 'mobile' },
 ];
 
-async function answerComplete(route: Route, answer: CompleteAnswer): Promise<void> {
-  const body = route.request().postDataJSON() as { operationName?: string } | null;
-  if (body?.operationName !== 'CompleteSocialSignIn') {
-    await route.fallback();
+const EXPIRED_PROBLEM = JSON.stringify({
+  type: 'about:blank',
+  title: 'Invalid state',
+  status: 422,
+  detail: 'Invalid state',
+  error_code: 'invalid_state',
+});
+
+// 'never' leaves the request unanswered, so the page stays on its loading view.
+async function answerCallback(route: Route, answer: CallbackAnswer): Promise<void> {
+  const request = route.request();
+  const headers = {
+    'Access-Control-Allow-Origin': request.headers().origin ?? '*',
+    'Access-Control-Allow-Credentials': 'true',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Request-Id, X-Correlation-Id',
+  };
+  if (request.method() === 'OPTIONS') {
+    await route.fulfill({ status: 204, headers });
     return;
   }
   if (answer === 'unreachable') await route.abort('connectionrefused');
+  if (answer === 'expired') {
+    await route.fulfill({
+      status: 422,
+      headers,
+      contentType: 'application/problem+json',
+      body: EXPIRED_PROBLEM,
+    });
+  }
 }
 
 export async function arrangeSocialCallback(page: Page, shot: SocialCallbackShot): Promise<void> {
-  if (shot.startedHere) {
-    await page.addInitScript((saved) => {
-      window.sessionStorage.setItem('crm.socialSignIn.state', saved);
-    }, `google:${STATE}`);
-  }
   if (shot.complete !== 'none') {
-    await page.route('**/graphql', (route) => answerComplete(route, shot.complete));
+    await page.route(
+      (url) => CALLBACK_PATH.test(url.pathname),
+      (route) => answerCallback(route, shot.complete)
+    );
   }
 }

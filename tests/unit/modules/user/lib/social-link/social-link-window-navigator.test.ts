@@ -29,7 +29,12 @@ describe('socialLinkWindowNavigator', () => {
   });
 
   it('sends the popup to the provider without a history entry to come back to', () => {
-    const popup = { closed: false, location: { replace: jest.fn() }, close: jest.fn() };
+    const popup = {
+      closed: false,
+      location: { replace: jest.fn() },
+      sessionStorage: { setItem: jest.fn() },
+      close: jest.fn(),
+    };
 
     socialLinkWindowNavigator.leave(popup, 'https://provider.example/authorize');
 

@@ -10,7 +10,7 @@ import SessionTokenProvider from '@auth/data-providers/session-token-provider';
 import SocialSignInProvider from '@auth/data-providers/social-sign-in-provider';
 import {
   GraphQLEmailTokenRepository,
-  GraphQLSocialSignInRepository,
+  RestSocialSignInRepository,
   RestSignOutRepository,
   type SessionLinkFactory,
 } from '@auth/repositories';
@@ -32,7 +32,7 @@ import type AuthSecuritySignals from '@auth/utils/auth-security-signals';
 // budget (config/metrics-policy.json).
 class AuthFeatureRegistrar implements ModuleRegistrar {
   public register(container: DependencyContainer): void {
-    container.registerSingleton(AUTH_TOKENS.SocialSignInRepository, GraphQLSocialSignInRepository);
+    container.registerSingleton(AUTH_TOKENS.SocialSignInRepository, RestSocialSignInRepository);
     container.registerSingleton(AUTH_TOKENS.SocialSignInTransformer, SocialSignInTransformer);
     container.registerSingleton(AUTH_TOKENS.SocialSignInProvider, SocialSignInProvider);
     container.register<EarlierSession>(AUTH_TOKENS.AuthSession, { useValue: authSessionProvider });

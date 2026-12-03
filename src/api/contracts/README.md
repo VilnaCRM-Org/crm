@@ -98,23 +98,8 @@ a duplicate declaration silently, so each pending file opens with `# pending-aga
 codegen` and `make codegen-check`), fails when that header is missing or no longer names
 `GRAPHQL_SCHEMA_VERSION`. The pin bump that brings the declarations in deletes the file.
 
-`src/api/contracts/pending/social-sign-in.graphql` (`specs/social-sign-in/`):
-
-- **Pending against:** `v2.9.0`.
-- **Upstream source:** none yet; this is a provisional local contract. user-service `v2.9.0` still
-  exposes social sign-in only as REST (`GET /api/auth/social/{provider}` and its callback);
-  `initiateSocialSignInUser` and `completeSocialSignInUser` are declared here in its API Platform
-  style, for user-service to add. Failures carry the REST `error_code` values in
-  `extensions.error_code`. A completion must carry `twoFactorEnabled` `true` or `false`; a missing
-  or `null` flag does not say whether a challenge is due, so it is rejected, never read as
-  `false`.
-- **Mock answers:** `docker/apollo-server/lib/social-sign-in-resolvers.ts` issues a state per
-  initiate, consumes it once on complete and checks the provider. `OAUTH_MODE=mock` sends every
-  provider to the Mockoon mock consent page; `OAUTH_MODE=provider` sends a provider to its real
-  screen only when its `OAUTH_<PROVIDER>_CLIENT_ID` is set, and keeps the rest on the mock page
-  (see `docs/social-sign-in-local.md`).
-- **Removed by:** the contract pin bump to the first user-service release that declares both
-  mutations.
+No contract is pending today. The last one, `social-sign-in.graphql`, was deleted when crm moved
+social sign-in to user-service's REST flow (v2.9.2, ADR-006).
 
 The mock is stateless by default: `requestPasswordResetUser` and `confirmPasswordResetUser`
 answer every valid input with the same payload, so domain refusals, `429`, `503` and aborts are
@@ -183,9 +168,7 @@ Current-user mock rows (`docker/apollo-server/lib/profile-resolvers.ts`, v2.9.2)
   `TWO_FACTOR_CODE_INVALID` (401). A password change still needs `password`, else
   `INVALID_PASSWORD` (400).
 - `setPasswordUser` answers `PASSWORD_ALREADY_SET` (409) first while the account has a password,
-  then applies the same step-up checks, then records `hasPassword: true`. A social sign-in
-  completion records the account as password-less, which is how the first-password section shows
-  in the local stack.
+  then applies the same step-up checks, then records `hasPassword: true`.
 
 E-mail link mock rows (`docker/apollo-server/lib/email-token-resolvers.ts`, v2.9.2). crm reaches
 them from the public `/confirm-email`, `/email-change/confirm` and `/email-change/cancel` pages,

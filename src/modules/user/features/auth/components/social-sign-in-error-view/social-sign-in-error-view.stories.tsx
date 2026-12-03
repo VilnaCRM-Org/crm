@@ -31,6 +31,7 @@ const meta: Meta<typeof SocialSignInErrorView> = {
         'provider_mismatch',
         'unsupported_provider',
         'duplicate_email',
+        'identity_unlinked',
         'expired',
         'email_unavailable',
         'email_unverified',
@@ -62,6 +63,7 @@ export const MissingParameters: Story = { args: { kind: 'missing_parameters' } }
 export const ProviderMismatch: Story = { args: { kind: 'provider_mismatch' } };
 export const UnsupportedProvider: Story = { args: { kind: 'unsupported_provider' } };
 export const DuplicateEmail: Story = { args: { kind: 'duplicate_email' } };
+export const IdentityUnlinked: Story = { args: { kind: 'identity_unlinked' } };
 export const Expired: Story = { args: { kind: 'expired' } };
 export const EmailUnavailable: Story = { args: { kind: 'email_unavailable' } };
 export const EmailUnverified: Story = { args: { kind: 'email_unverified' } };

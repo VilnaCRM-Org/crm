@@ -621,10 +621,9 @@ describe('profile operations on the stateless mock', () => {
     });
   });
 
-  it('keeps the account, recovery, e-mail link, 2FA and social operations', () => {
+  it('keeps the account, recovery, e-mail link, 2FA and social link operations', () => {
     expect(Object.keys(resolvers.Mutation).sort()).toEqual([
       'cancelEmailChangeUser',
-      'completeSocialSignInUser',
       'completeTwoFactorUser',
       'confirmEmailChangeUser',
       'confirmPasswordResetUser',
@@ -632,7 +631,6 @@ describe('profile operations on the stateless mock', () => {
       'confirmUser',
       'createUser',
       'disableTwoFactorUser',
-      'initiateSocialSignInUser',
       'refreshTokenUser',
       'regenerateRecoveryCodesUser',
       'removeAvatarUser',

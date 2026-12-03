@@ -11,7 +11,6 @@ import {
   answerInitiate,
   E2E_STATE,
   refused,
-  refuseInitiate,
   signedIn,
   twoFactor,
   unreachableComplete,
@@ -66,7 +65,7 @@ test.describe('Social sign-in', () => {
 
   test('strips the code and state from the address bar', async ({ page }) => {
     await answerInitiate(page, 'secret-code');
-    await answerComplete(page, refused(422, 'state_expired'));
+    await answerComplete(page, refused(422, 'invalid_state'));
 
     await signInWith(page, 'Google');
 
@@ -75,26 +74,15 @@ test.describe('Social sign-in', () => {
     expect(page.url()).not.toContain(E2E_STATE);
   });
 
-  test('refuses a cancel for a state this tab never started', async ({ page }) => {
-    const completed = await answerComplete(page, signedIn());
-
-    await page.goto(`/auth/callback/github?error=access_denied&state=${E2E_STATE}`);
-
-    await expect(
-      page.getByRole('status').filter({ hasText: t('auth.social.error.expired') })
-    ).toBeVisible();
-    expect(completed).toHaveLength(0);
-  });
-
-  test('refuses a callback for a state this tab never started', async ({ page }) => {
-    const completed = await answerComplete(page, signedIn());
+  test('leaves the state check to user-service and shows its refusal', async ({ page }) => {
+    const completed = await answerComplete(page, refused(422, 'invalid_state'));
 
     await page.goto('/auth/callback/google?code=c&state=forged');
 
     await expect(
       page.getByRole('status').filter({ hasText: t('auth.social.error.expired') })
     ).toBeVisible();
-    expect(completed).toHaveLength(0);
+    expect(completed).toEqual([{ provider: 'google', code: 'c', state: 'forged' }]);
   });
 
   for (const [errorCode, status, messageKey, retryable] of [
@@ -104,6 +92,7 @@ test.describe('Social sign-in', () => {
     ['provider_email_unavailable', 422, 'email_unavailable', true],
     ['provider_unavailable', 503, 'unavailable', true],
     ['duplicate_email', 409, 'duplicate_email', false],
+    ['social_identity_unlinked', 409, 'identity_unlinked', false],
     ['provider_mismatch', 400, 'provider_mismatch', false],
     ['missing_oauth_parameters', 400, 'missing_parameters', true],
     ['unsupported_provider', 400, 'unsupported_provider', false],
@@ -266,8 +255,9 @@ test.describe('Social sign-in', () => {
     await expect(page.getByRole('main')).toBeFocused();
   });
 
-  test('never starts again on Back to a failed start', async ({ page }) => {
-    const initiated = await refuseInitiate(page, 503, 'provider_unavailable');
+  test('never starts again on Back to a failed sign-in', async ({ page }) => {
+    const initiated = await answerInitiate(page, 'e2e-code');
+    const completed = await answerComplete(page, refused(503, 'provider_unavailable'));
     await signInWith(page, 'Google');
     await expect(page.getByRole('heading', { level: 1, name: errorTitle('Google') })).toBeFocused();
     await page.getByRole('link', { name: backToSignIn }).click();
@@ -284,6 +274,7 @@ test.describe('Social sign-in', () => {
     ).toBeVisible();
     await expect(page.getByRole('heading', { level: 1, name: errorTitle('Google') })).toBeFocused();
     expect(initiated).toHaveLength(1);
+    expect(completed).toHaveLength(1);
 
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: tryAgain })).toBeFocused();

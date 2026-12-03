@@ -1,10 +1,10 @@
 import 'reflect-metadata';
 
-import { ApolloError } from '@apollo/client';
 import { createStore, type StoreApi } from 'zustand';
 
+import { HttpError } from '@/services/https-client/http-error';
 import SocialSignInProvider from '@auth/data-providers/social-sign-in-provider';
-import type { GraphQLSocialSignInRepository } from '@auth/repositories';
+import type { RestSocialSignInRepository } from '@auth/repositories';
 import SocialSignInTransformer from '@auth/transformers/social-sign-in-transformer';
 import type { AuthState } from '@auth/types/auth-store';
 import type { SocialSignInDeps } from '@auth/types/social-sign-in/social-sign-in-deps';
@@ -14,7 +14,8 @@ const PARAMS = { code: 'code-1', state: 'state-1' };
 
 interface Harness {
   provider: SocialSignInProvider;
-  initiate: jest.Mock;
+  startUrl: jest.Mock;
+  callbackUrl: jest.Mock;
   complete: jest.Mock;
   store: StoreApi<AuthState>;
   setState: jest.SpyInstance;
@@ -30,14 +31,15 @@ const SIGNED_OUT = {
 } as unknown as AuthState;
 
 const setup = (earlierToken: string | null = null): Harness => {
-  const initiate = jest.fn();
+  const startUrl = jest.fn();
+  const callbackUrl = jest.fn();
   const complete = jest.fn();
   const store = createStore<AuthState>()(() => ({ ...SIGNED_OUT, token: earlierToken }));
   const setState = jest.spyOn(store, 'setState');
   const signedIn = jest.fn();
   const loginFailed = jest.fn();
   const signOut = jest.fn();
-  const repository = { initiate, complete } as unknown as GraphQLSocialSignInRepository;
+  const repository = { startUrl, callbackUrl, complete } as unknown as RestSocialSignInRepository;
   const deps = {
     authState: store,
     securitySignals: { signedIn, loginFailed },
@@ -45,70 +47,67 @@ const setup = (earlierToken: string | null = null): Harness => {
     signedOut: SIGNED_OUT,
   } as unknown as SocialSignInDeps;
   const provider = new SocialSignInProvider(repository, new SocialSignInTransformer(), deps);
-  return { provider, initiate, complete, store, setState, signedIn, loginFailed, signOut };
+  return {
+    provider,
+    startUrl,
+    callbackUrl,
+    complete,
+    store,
+    setState,
+    signedIn,
+    loginFailed,
+    signOut,
+  };
 };
 
-const stateExpired = (): ApolloError =>
-  new ApolloError({
-    graphQLErrors: [{ message: 'x', extensions: { status: 422, error_code: 'state_expired' } }],
+const stateExpired = (): HttpError =>
+  new HttpError({
+    status: 422,
+    message: 'x',
+    cause: { body: JSON.stringify({ status: 422, error_code: 'invalid_state' }) },
   });
+
+const signedInBody = (accessToken = buildToken(), refreshToken = buildToken()): unknown => ({
+  '2fa_enabled': false,
+  access_token: accessToken,
+  refresh_token: refreshToken,
+});
+
+const pendingBody = (pendingSessionId: string): unknown => ({
+  '2fa_enabled': true,
+  pending_session_id: pendingSessionId,
+});
 
 describe('SocialSignInProvider', () => {
-  it('starts with the authorization URL and state user-service issued', async () => {
-    const { provider, initiate } = setup();
-    const initiation = { authorizationUrl: 'https://github.com/login/oauth/authorize', state: 's' };
-    initiate.mockResolvedValue(initiation);
-    const { signal } = new AbortController();
+  it('starts at the user-service start URL of the provider', () => {
+    const { provider, startUrl } = setup();
+    const url = 'https://api.example/api/auth/social/github';
+    startUrl.mockReturnValue(url);
 
-    await expect(provider.start('github', signal)).resolves.toEqual({
+    expect(provider.start('github')).toEqual({ kind: 'redirect', authorizationUrl: url });
+    expect(startUrl).toHaveBeenCalledWith('github');
+  });
+
+  it('forwards a linking popup to the user-service callback with the provider query', () => {
+    const { provider, callbackUrl, complete, loginFailed } = setup();
+    const url = 'https://api.example/api/auth/social/google/callback?code=c&state=s';
+    const query = { code: 'c', state: 's', error: null };
+    callbackUrl.mockReturnValue(url);
+
+    expect(provider.forwardLink('google', query)).toEqual({
       kind: 'redirect',
-      ...initiation,
+      authorizationUrl: url,
     });
-    expect(initiate).toHaveBeenCalledWith('github', signal);
-  });
-
-  it('reports an unreachable start as a network auth failure', async () => {
-    const { provider, initiate, loginFailed } = setup();
-    initiate.mockRejectedValue(new ApolloError({ networkError: new Error('offline') }));
-
-    await expect(provider.start('google', new AbortController().signal)).resolves.toEqual({
-      kind: 'failed',
-      error: 'unavailable',
-    });
-    expect(loginFailed).toHaveBeenCalledTimes(1);
-    expect(loginFailed).toHaveBeenCalledWith({ kind: 'network', status: undefined });
-  });
-
-  it('reports nothing when the caller aborted the start', async () => {
-    const { provider, initiate, loginFailed } = setup();
-    const controller = new AbortController();
-    controller.abort();
-    initiate.mockRejectedValue(new Error('aborted'));
-
-    await expect(provider.start('google', controller.signal)).resolves.toEqual({
-      kind: 'aborted',
-    });
-    expect(loginFailed).not.toHaveBeenCalled();
-  });
-
-  it('drops a start whose page went while the answer arrived', async () => {
-    const { provider, initiate, loginFailed } = setup();
-    const controller = new AbortController();
-    initiate.mockImplementation(() => {
-      controller.abort();
-      return Promise.resolve({ authorizationUrl: 'https://late.example.test', state: 'late' });
-    });
-
-    await expect(provider.start('google', controller.signal)).resolves.toEqual({
-      kind: 'aborted',
-    });
+    expect(callbackUrl).toHaveBeenCalledWith('google', query);
+    expect(complete).not.toHaveBeenCalled();
     expect(loginFailed).not.toHaveBeenCalled();
   });
 
   it('starts a clean session with the access token and marks it signed in', async () => {
     const { provider, complete, setState, signedIn, loginFailed, signOut } = setup();
     const accessToken = buildToken();
-    complete.mockResolvedValue({ twoFactorEnabled: false, accessToken });
+    const refreshToken = buildToken();
+    complete.mockResolvedValue(signedInBody(accessToken, refreshToken));
     const { signal } = new AbortController();
 
     await expect(provider.complete('google', PARAMS, signal)).resolves.toEqual({
@@ -120,6 +119,7 @@ describe('SocialSignInProvider', () => {
     expect(setState).toHaveBeenCalledWith({
       ...SIGNED_OUT,
       token: accessToken,
+      refreshToken,
       twoFactorStatus: 'disabled',
     });
     expect(signedIn).toHaveBeenCalledTimes(1);
@@ -130,7 +130,7 @@ describe('SocialSignInProvider', () => {
   it('starts the pending challenge for a 2FA account, with no token', async () => {
     const { provider, complete, setState, signedIn, signOut } = setup();
     const pendingSessionId = buildUserId();
-    complete.mockResolvedValue({ twoFactorEnabled: true, pendingSessionId });
+    complete.mockResolvedValue(pendingBody(pendingSessionId));
 
     await expect(
       provider.complete('github', PARAMS, new AbortController().signal)
@@ -145,8 +145,8 @@ describe('SocialSignInProvider', () => {
   });
 
   it.each([
-    ['a session', { twoFactorEnabled: false, accessToken: 'new-token' }],
-    ['a pending challenge', { twoFactorEnabled: true, pendingSessionId: 'p-1' }],
+    ['a session', signedInBody('new-token')],
+    ['a pending challenge', pendingBody('p-1')],
   ])('ends an earlier session before it starts %s', async (_label, completion) => {
     const { provider, complete, setState, signOut } = setup('earlier-token');
     complete.mockResolvedValue(completion);
@@ -173,7 +173,7 @@ describe('SocialSignInProvider', () => {
     complete.mockImplementation(() => {
       changes.forEach((change) => store.setState(change));
       setState.mockClear();
-      return Promise.resolve({ twoFactorEnabled: false, accessToken: buildToken() });
+      return Promise.resolve(signedInBody());
     });
 
     await expect(
@@ -192,7 +192,7 @@ describe('SocialSignInProvider', () => {
     complete.mockImplementation(() => {
       store.setState({ token: null });
       setState.mockClear();
-      return Promise.resolve({ twoFactorEnabled: false, accessToken: buildToken() });
+      return Promise.resolve(signedInBody());
     });
 
     await expect(
@@ -230,7 +230,7 @@ describe('SocialSignInProvider', () => {
     const controller = new AbortController();
     complete.mockImplementation(() => {
       controller.abort();
-      return Promise.resolve({ twoFactorEnabled: true, pendingSessionId: 'late' });
+      return Promise.resolve(pendingBody('late'));
     });
 
     await expect(provider.complete('google', PARAMS, controller.signal)).resolves.toEqual({
@@ -246,7 +246,7 @@ describe('SocialSignInProvider', () => {
     const accessToken = buildToken();
     complete.mockImplementation(() => {
       store.setState({ email: 'typed@example.com', loginLoading: true });
-      return Promise.resolve({ twoFactorEnabled: false, accessToken });
+      return Promise.resolve(signedInBody(accessToken));
     });
 
     await provider.complete('google', PARAMS, new AbortController().signal);
@@ -255,7 +255,7 @@ describe('SocialSignInProvider', () => {
   });
 
   it.each([
-    ['settles', Promise.resolve({ twoFactorEnabled: true, pendingSessionId: 'p-1' })],
+    ['settles', Promise.resolve(pendingBody('p-1'))],
     ['fails', null],
   ])('stops watching the store once the completion %s', async (_label, answer) => {
     const { provider, complete, store } = setup();
@@ -281,6 +281,17 @@ describe('SocialSignInProvider', () => {
     });
     expect(loginFailed).toHaveBeenCalledTimes(1);
     expect(loginFailed).toHaveBeenCalledWith({ kind: 'validation', status: 422 });
+    expect(setState).not.toHaveBeenCalled();
+  });
+
+  it('reports an answer without a body as a generic failure', async () => {
+    const { provider, complete, setState, loginFailed } = setup();
+    complete.mockResolvedValue(undefined);
+
+    await expect(
+      provider.complete('google', PARAMS, new AbortController().signal)
+    ).resolves.toEqual({ kind: 'failed', error: 'generic' });
+    expect(loginFailed).toHaveBeenCalledWith({ kind: 'unknown', status: undefined });
     expect(setState).not.toHaveBeenCalled();
   });
 

@@ -1,3 +1,4 @@
+import type { SocialCallbackOpening } from '@auth/types/social-sign-in/social-callback-opening';
 import type { SocialCallbackQuery } from '@auth/types/social-sign-in/social-callback-view';
 import type SocialCallbackViewMapperModule from '@auth/utils/social-callback-view-mapper';
 import loadIsolated from '@tests/unit/utils/isolated-module';
@@ -6,8 +7,6 @@ type Mapper = typeof SocialCallbackViewMapperModule;
 
 interface Loaded {
   mapper: Mapper;
-  saveState: jest.SpyInstance;
-  matchesState: jest.SpyInstance;
   takeDestination: jest.SpyInstance;
   takeChallengeState: jest.SpyInstance;
 }
@@ -19,8 +18,6 @@ const load = (): Promise<Loaded> =>
     const flow = (await import('@auth/utils/social-sign-in-flow-source')).default;
     return {
       mapper,
-      saveState: jest.spyOn(flow, 'saveState').mockImplementation(() => undefined),
-      matchesState: jest.spyOn(flow, 'matchesState').mockReturnValue(true),
       takeDestination: jest.spyOn(flow, 'takeDestination').mockReturnValue('/orders'),
       takeChallengeState: jest
         .spyOn(flow, 'takeChallengeState')
@@ -34,6 +31,15 @@ const query = (
   code: fields.code ?? null,
   state: fields.state ?? null,
   error: fields.error ?? null,
+});
+
+const opening = (
+  fields: SocialCallbackQuery,
+  flags: Partial<Pick<SocialCallbackOpening, 'starting' | 'linking'>> = {}
+): SocialCallbackOpening => ({
+  query: fields,
+  starting: flags.starting ?? false,
+  linking: flags.linking ?? false,
 });
 
 const starting = { status: 'starting', provider: 'google', label: 'Google' } as const;
@@ -73,7 +79,7 @@ describe('socialCallbackViewMapper', () => {
   ])('starts %s with its display label', async (provider, label) => {
     const { mapper } = await load();
 
-    expect(mapper.initialView(provider, query(), true)).toEqual({
+    expect(mapper.initialView(provider, opening(query(), { starting: true }))).toEqual({
       status: 'starting',
       provider,
       label,
@@ -83,48 +89,37 @@ describe('socialCallbackViewMapper', () => {
   it('refuses an unknown provider with an empty label', async () => {
     const { mapper } = await load();
 
-    expect(mapper.initialView('myspace', query(), true)).toEqual({
+    expect(mapper.initialView('myspace', opening(query(), { starting: true }))).toEqual({
       status: 'failed',
       provider: null,
       label: '',
       error: 'unsupported_provider',
     });
-    expect(mapper.initialView(undefined, query(), false)).toMatchObject({ provider: null });
+    expect(mapper.initialView(undefined, opening(query()))).toMatchObject({ provider: null });
   });
 
   it.each([
     ['without a code', { error: 'access_denied', state: 's' }],
     ['even beside a code', { error: 'access_denied', code: 'c', state: 's' }],
-  ])("reports a denial for this tab's state as cancelled, %s", async (_label, fields) => {
-    const { mapper, matchesState } = await load();
+  ])('reports a provider denial as cancelled, %s', async (_label, fields) => {
+    const { mapper } = await load();
 
-    expect(mapper.initialView('google', query(fields), false)).toEqual({
+    expect(mapper.initialView('google', opening(query(fields)))).toEqual({
       status: 'failed',
       provider: 'google',
       label: 'Google',
       error: 'cancelled',
     });
-    expect(matchesState).toHaveBeenCalledWith({ provider: 'google', state: 's' });
-  });
-
-  it('reports a denial for a state this tab did not start as expired', async () => {
-    const { mapper, matchesState } = await load();
-    matchesState.mockReturnValue(false);
-
-    expect(
-      mapper.initialView('google', query({ error: 'access_denied', state: 'forged' }), false)
-    ).toMatchObject({ status: 'failed', error: 'expired' });
   });
 
   it.each([true, false])(
     'reports a denial without a state as missing parameters (starting: %s)',
     async (starting) => {
-      const { mapper, matchesState } = await load();
+      const { mapper } = await load();
 
       expect(
-        mapper.initialView('google', query({ error: 'access_denied' }), starting)
+        mapper.initialView('google', opening(query({ error: 'access_denied' }), { starting }))
       ).toMatchObject({ status: 'failed', error: 'missing_parameters' });
-      expect(matchesState).not.toHaveBeenCalled();
     }
   );
 
@@ -135,50 +130,57 @@ describe('socialCallbackViewMapper', () => {
   ])('reports %s as missing parameters when not starting', async (_label, fields) => {
     const { mapper } = await load();
 
-    expect(mapper.initialView('google', query(fields), false)).toMatchObject({
+    expect(mapper.initialView('google', opening(query(fields)))).toMatchObject({
       status: 'failed',
       error: 'missing_parameters',
     });
   });
 
-  it('relays a code and state this tab started', async () => {
-    const { mapper, matchesState } = await load();
+  it('relays a code and state to user-service, which owns the state check', async () => {
+    const { mapper } = await load();
 
-    expect(mapper.initialView('github', query({ code: 'c', state: 's' }), false)).toEqual(relaying);
-    expect(matchesState).toHaveBeenCalledWith({ provider: 'github', state: 's' });
+    expect(mapper.initialView('github', opening(query({ code: 'c', state: 's' })))).toEqual(
+      relaying
+    );
   });
 
-  it('refuses a state this tab did not start as expired', async () => {
-    const { mapper, matchesState } = await load();
-    matchesState.mockReturnValue(false);
+  it.each([
+    ['a code', { code: 'c', state: 's' }],
+    ['a denial', { error: 'access_denied', state: 's' }],
+  ])('hands a linking popup redirect with %s on to user-service', async (_label, fields) => {
+    const { mapper } = await load();
 
-    expect(mapper.initialView('github', query({ code: 'c', state: 's' }), true)).toEqual({
-      status: 'failed',
+    expect(mapper.initialView('github', opening(query(fields), { linking: true }))).toEqual({
+      status: 'linking',
       provider: 'github',
       label: 'GitHub',
-      error: 'expired',
     });
   });
 
-  it('saves the issued state and leaves for the authorization URL', async () => {
-    const { mapper, saveState } = await load();
-    const url = 'https://accounts.google.com/o/oauth2/v2/auth?state=s';
+  it('reports a linking popup redirect without a state as missing parameters', async () => {
+    const { mapper } = await load();
 
     expect(
-      mapper.startView(starting, { kind: 'redirect', authorizationUrl: url, state: 's' })
-    ).toEqual({
+      mapper.initialView('github', opening(query({ code: 'c' }), { linking: true }))
+    ).toMatchObject({ status: 'failed', error: 'missing_parameters' });
+  });
+
+  it('leaves for the authorization URL', async () => {
+    const { mapper } = await load();
+    const url = 'http://localhost:8080/api/auth/social/google';
+
+    expect(mapper.startView(starting, { kind: 'redirect', authorizationUrl: url })).toEqual({
       status: 'leaving',
       label: 'Google',
       authorizationUrl: url,
     });
-    expect(saveState).toHaveBeenCalledWith({ provider: 'google', state: 's' });
   });
 
   it.each([
     ['a failed start', { kind: 'failed', error: 'unsupported_provider' }, 'unsupported_provider'],
     ['an aborted start', { kind: 'aborted' }, 'expired'],
-  ] as const)('shows %s as an error and saves no state', async (_label, outcome, error) => {
-    const { mapper, saveState } = await load();
+  ] as const)('shows %s as an error', async (_label, outcome, error) => {
+    const { mapper } = await load();
 
     expect(mapper.startView(starting, outcome)).toEqual({
       status: 'failed',
@@ -186,7 +188,6 @@ describe('socialCallbackViewMapper', () => {
       label: 'Google',
       error,
     });
-    expect(saveState).not.toHaveBeenCalled();
   });
 
   it('redirects a signed-in completion to the saved destination with focus on main', async () => {

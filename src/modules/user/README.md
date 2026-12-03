@@ -1464,23 +1464,30 @@ module grows:
 
 ## Social sign-in decisions
 
-The Google, GitHub, Facebook and Twitter/X buttons sign in through two GraphQL mutations that are
-pending until user-service declares them (`src/api/contracts/pending/social-sign-in.graphql`;
-planning in `specs/social-sign-in/`).
+The Google, GitHub, Facebook and Twitter/X buttons sign in through user-service's REST flow,
+`GET /api/auth/social/{provider}` and `GET /api/auth/social/{provider}/callback` (v2.9.2; planning
+in `specs/social-sign-in/`, transport in [ADR-006](../../../docs/adr/006-social-sign-in-over-rest.md)).
 
-- **Flow.** A button opens `/auth/callback/:provider` with `{ socialStart: true }`; the page calls
-  `initiateSocialSignInUser`, keeps the returned `state` and replaces its history entry with the
-  provider's authorization URL. The provider redirects back to the same page, which checks the
-  `state` against the one this tab started with and calls `completeSocialSignInUser`.
+- **Flow.** A button opens `/auth/callback/:provider` with `{ socialStart: true }`; the page
+  replaces its history entry with user-service's start URL. user-service stores the `state`, sets
+  the `HttpOnly` flow-binding cookie and redirects to the provider, which redirects back to the
+  same page. The page strips `code`, `state` and `error`, then sends the code to the callback with
+  `credentials: 'include'`, so the cookie (not the tab) binds the attempt to the browser.
+- **Link flow.** The settings linking popup is marked in its own `sessionStorage`
+  (`socialLinkFlowSource`, `src/modules/user/lib/social-link/`) before it leaves for the provider.
+  A marked callback replaces itself with user-service's callback URL instead of fetching it, and
+  user-service redirects the popup to `/auth/social-link`, the relay of ADR-005.
 - **Layers.** `useSocialCallback` (hook) → `SocialSignInProvider` (data provider, resolved through
-  `AuthProviderLoader`) → `GraphQLSocialSignInRepository`, with `SocialSignInTransformer` mapping
-  `extensions.error_code` to a `SocialSignInErrorKind`. Like a password sign-in, the provider
-  first signs out any earlier session the store still holds, then writes
-  `{ ...CLEARED_AUTH_STATE, token, twoFactorStatus: 'disabled' }` and emits `signedIn()`.
+  `AuthProviderLoader`) → `RestSocialSignInRepository`, with `SocialSignInTransformer` mapping the
+  snake_case body to a completion and the problem+json `error_code` to a `SocialSignInErrorKind`
+  (`social_identity_unlinked` has its own copy). Like a password sign-in, the provider first signs
+  out any earlier session the store still holds, then writes
+  `{ ...CLEARED_AUTH_STATE, token, refreshToken, twoFactorStatus: 'disabled' }` and emits
+  `signedIn()`.
 - **Paint path.** The buttons only add a `sessionStorage` write and an in-app navigation. The
   page and its hooks load with the `social-callback` chunk; the data provider, repository and
   schemas come with the DI container chunk `AuthProviderLoader` loads.
-- **Single use.** Each mutation runs once per start or per `state`, even under StrictMode, and is
+- **Single use.** The callback request runs once per `code`, even under StrictMode, and is
   never retried; "Try again" starts a new round trip and replaces the failed attempt's entry. The
   start marker is spent when the page reads it, so Back to a failed start never starts again.
 - **Leaving.** The relay counts the pages that share a request and aborts it once none is left. A

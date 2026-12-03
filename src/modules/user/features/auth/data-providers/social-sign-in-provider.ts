@@ -1,8 +1,9 @@
 import { inject, injectable } from 'tsyringe';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import type { GraphQLSocialSignInRepository } from '@auth/repositories';
+import type { RestSocialSignInRepository } from '@auth/repositories';
 import type SocialSignInTransformer from '@auth/transformers/social-sign-in-transformer';
+import type { SocialCallbackQuery } from '@auth/types/social-sign-in/social-callback-view';
 import type { SocialProvider } from '@auth/types/social-sign-in/social-provider';
 import type { SocialSignInDeps } from '@auth/types/social-sign-in/social-sign-in-deps';
 import type {
@@ -13,26 +14,22 @@ import type {
 } from '@auth/types/social-sign-in/social-sign-in-outcome';
 import type { SocialCompletion } from '@auth/types/social-sign-in/social-sign-in-result';
 
-// The auth store, the security signals and the earlier session are the ones a password sign-in
-// uses, so a social sign-in starts a session and reports exactly as a password one does.
 @injectable()
 export default class SocialSignInProvider {
   constructor(
     @inject(AUTH_TOKENS.SocialSignInRepository)
-    private readonly repository: GraphQLSocialSignInRepository,
+    private readonly repository: RestSocialSignInRepository,
     @inject(AUTH_TOKENS.SocialSignInTransformer)
     private readonly transformer: SocialSignInTransformer,
     @inject(AUTH_TOKENS.SocialSignInDeps) private readonly deps: SocialSignInDeps
   ) {}
 
-  public async start(provider: SocialProvider, signal: AbortSignal): Promise<SocialStartOutcome> {
-    try {
-      const initiation = await this.repository.initiate(provider, signal);
-      signal.throwIfAborted();
-      return this.transformer.toStart(initiation);
-    } catch (caught) {
-      return this.failed(caught, signal);
-    }
+  public start(provider: SocialProvider): SocialStartOutcome {
+    return this.transformer.toStart(this.repository.startUrl(provider));
+  }
+
+  public forwardLink(provider: SocialProvider, query: SocialCallbackQuery): SocialStartOutcome {
+    return this.transformer.toStart(this.repository.callbackUrl(provider, query));
   }
 
   public async complete(
@@ -43,7 +40,8 @@ export default class SocialSignInProvider {
     const superseded = new AbortController();
     const stopWatching = this.onSessionChange(() => superseded.abort());
     try {
-      const completion = await this.repository.complete(provider, params, signal);
+      const payload = await this.repository.complete(provider, params, signal);
+      const completion = this.transformer.toCompletion(payload);
       const dropped = signal.aborted || superseded.signal.aborted;
       return dropped ? { kind: 'aborted' } : this.settle(completion);
     } catch (caught) {
@@ -64,12 +62,13 @@ export default class SocialSignInProvider {
   private settle(completion: SocialCompletion): SocialSignInOutcome {
     this.endEarlierSession();
     const { signedOut } = this.deps;
-    if (completion.twoFactorEnabled === true) {
+    if (completion.twoFactorEnabled) {
       this.deps.authState.setState({ ...signedOut, pendingSessionId: completion.pendingSessionId });
     } else {
       this.deps.authState.setState({
         ...signedOut,
         token: completion.accessToken,
+        refreshToken: completion.refreshToken,
         twoFactorStatus: 'disabled',
       });
       this.deps.securitySignals.signedIn();

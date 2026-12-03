@@ -11,8 +11,11 @@ export interface SocialLinkReply {
 
 export type SocialLinkLocation = Pick<Location, 'replace'>;
 
+export type SocialLinkStorage = Pick<Storage, 'setItem'>;
+
 export interface SocialLinkWindow {
   readonly location: SocialLinkLocation;
+  readonly sessionStorage: SocialLinkStorage;
   readonly closed: boolean;
   close(): void;
 }

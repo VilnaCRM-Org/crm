@@ -52,10 +52,11 @@ async function relay(
   signal: AbortSignal
 ): Promise<SocialCallbackView> {
   if (run.kind === 'start') {
-    return socialCallbackViewMapper.startView(
-      run.view,
-      await provider.start(run.view.provider, signal)
-    );
+    return socialCallbackViewMapper.startView(run.view, provider.start(run.view.provider));
+  }
+  if (run.kind === 'link') {
+    const forward = provider.forwardLink(run.view.provider, run.query);
+    return socialCallbackViewMapper.startView(run.view, forward);
   }
   const outcome = await provider.complete(run.view.provider, run.params, signal);
   return socialCallbackViewMapper.outcomeView(run.view, outcome);

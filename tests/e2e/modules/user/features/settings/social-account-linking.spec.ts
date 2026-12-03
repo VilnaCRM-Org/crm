@@ -11,6 +11,7 @@ import {
   text,
 } from '@tests/e2e/modules/user/features/settings/utils/settings-page';
 import {
+  CALLBACK,
   cancelUnlinkButton,
   confirmUnlinkButton,
   countOf,
@@ -82,6 +83,12 @@ test.describe('Social account linking', () => {
     await expect(page).toHaveURL(/\/settings$/);
     expect(calls.filter((call) => call.operation === START)).toEqual([
       { operation: START, input: { provider: 'google' } },
+    ]);
+    expect(calls.filter((call) => call.operation === CALLBACK)).toEqual([
+      {
+        operation: CALLBACK,
+        input: { provider: 'google', code: 'e2e-link-code', state: 'e2e-link-state' },
+      },
     ]);
   });
 

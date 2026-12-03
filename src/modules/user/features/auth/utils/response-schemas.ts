@@ -71,26 +71,13 @@ export const RefreshTokenUserResultSchema = z
 
 export const SignOutResponseSchema = z.unknown();
 
-// The social sign-in mutations (src/api/contracts/pending/social-sign-in.graphql; pending until a
-// user-service release declares them). The authorization URL leaves the app, so only an http(s)
-// URL is accepted; the access token or the pending 2FA session must be present for its branch.
-const HTTP_PROTOCOL = /^https?$/;
-const SocialAuthorizationUrlSchema = z.url({ protocol: HTTP_PROTOCOL });
-
-export const SocialInitiateResultSchema = z.object({
-  initiateSocialSignInUser: z.object({
-    user: z.object({ authorizationUrl: SocialAuthorizationUrlSchema, state: z.string().min(1) }),
+export const SocialCallbackPayloadSchema = z.discriminatedUnion('2fa_enabled', [
+  z.object({ '2fa_enabled': z.literal(true), pending_session_id: z.string().min(1) }),
+  z.object({
+    '2fa_enabled': z.literal(false),
+    access_token: z.string().min(1),
+    refresh_token: z.string().min(1),
   }),
-});
+]);
 
-export const SocialCompleteResultSchema = z.object({
-  completeSocialSignInUser: z.object({
-    user: z.union([
-      z.object({ twoFactorEnabled: z.literal(true), pendingSessionId: z.string().min(1) }),
-      z.object({
-        twoFactorEnabled: z.literal(false),
-        accessToken: z.string().min(1),
-      }),
-    ]),
-  }),
-});
+export const SocialProblemSchema = z.object({ error_code: z.string().optional() });

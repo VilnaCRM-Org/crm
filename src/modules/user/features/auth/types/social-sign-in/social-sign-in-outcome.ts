@@ -1,10 +1,4 @@
-import type { SocialProvider } from './social-provider';
 import type { SocialSignInErrorKind } from './social-sign-in-error-kind';
-
-export interface SocialExpectedState {
-  readonly provider: SocialProvider;
-  readonly state: string;
-}
 
 export interface SocialCallbackParams {
   readonly code: string;
@@ -32,7 +26,6 @@ export interface SocialAbortedOutcome {
 export interface SocialRedirectOutcome {
   readonly kind: 'redirect';
   readonly authorizationUrl: string;
-  readonly state: string;
 }
 
 export type SocialFailureOutcome = SocialFailedOutcome | SocialAbortedOutcome;

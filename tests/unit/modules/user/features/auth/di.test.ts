@@ -6,7 +6,7 @@ import EmailTokenProvider from '@auth/data-providers/email-token-provider';
 import SessionTokenProvider from '@auth/data-providers/session-token-provider';
 import SocialSignInProvider from '@auth/data-providers/social-sign-in-provider';
 import authFeatureRegistrar from '@auth/di';
-import { GraphQLEmailTokenRepository, GraphQLSocialSignInRepository } from '@auth/repositories';
+import { GraphQLEmailTokenRepository, RestSocialSignInRepository } from '@auth/repositories';
 import RestSignOutRepository from '@auth/repositories/rest-sign-out-repository';
 import authSessionProvider from '@auth/stores/auth-session-provider';
 import { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
@@ -21,7 +21,7 @@ describe('auth feature registrar', () => {
     authFeatureRegistrar.register(child);
 
     expect(registerSingleton.mock.calls).toEqual([
-      [AUTH_TOKENS.SocialSignInRepository, GraphQLSocialSignInRepository],
+      [AUTH_TOKENS.SocialSignInRepository, RestSocialSignInRepository],
       [AUTH_TOKENS.SocialSignInTransformer, SocialSignInTransformer],
       [AUTH_TOKENS.SocialSignInProvider, SocialSignInProvider],
       [AUTH_TOKENS.RestSignOutRepository, RestSignOutRepository],

@@ -18,8 +18,6 @@ export default class SessionLinkFactory {
     'SignInUser',
     'CompleteTwoFactorUser',
     'RefreshTokenUser',
-    'InitiateSocialSignIn',
-    'CompleteSocialSignIn',
   ]);
 
   constructor(@inject(AUTH_TOKENS.SessionLinkDeps) private readonly deps: SessionLinkDeps) {}

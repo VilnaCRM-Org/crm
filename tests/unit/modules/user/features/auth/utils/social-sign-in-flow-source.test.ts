@@ -2,7 +2,6 @@ import type SocialSignInFlowSourceModule from '@auth/utils/social-sign-in-flow-s
 import loadIsolated from '@tests/unit/utils/isolated-module';
 
 const DESTINATION_KEY = 'crm.socialSignIn.destination';
-const STATE_KEY = 'crm.socialSignIn.state';
 const from = (pathname: string, search = '', hash = ''): unknown => ({
   from: { pathname, search, hash },
 });
@@ -65,20 +64,6 @@ describe('socialSignInFlowSource', () => {
     expect(socialSignInFlowSource.takeChallengeState()).toEqual(from('/'));
   });
 
-  it('matches only the state saved for the same provider, without consuming it', () => {
-    socialSignInFlowSource.saveState({ provider: 'google', state: 's-1' });
-
-    expect(window.sessionStorage.getItem(STATE_KEY)).toBe('google:s-1');
-    expect(socialSignInFlowSource.matchesState({ provider: 'google', state: 's-1' })).toBe(true);
-    expect(socialSignInFlowSource.matchesState({ provider: 'google', state: 's-1' })).toBe(true);
-    expect(socialSignInFlowSource.matchesState({ provider: 'github', state: 's-1' })).toBe(false);
-    expect(socialSignInFlowSource.matchesState({ provider: 'google', state: 's-2' })).toBe(false);
-  });
-
-  it('matches nothing when no state was saved', () => {
-    expect(socialSignInFlowSource.matchesState({ provider: 'google', state: 's-1' })).toBe(false);
-  });
-
   it('falls back safely and never throws when storage is unavailable', () => {
     jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('quota');
@@ -91,10 +76,6 @@ describe('socialSignInFlowSource', () => {
     });
 
     expect(() => socialSignInFlowSource.saveDestination(from('/settings'))).not.toThrow();
-    expect(() =>
-      socialSignInFlowSource.saveState({ provider: 'google', state: 's' })
-    ).not.toThrow();
     expect(socialSignInFlowSource.takeDestination()).toBe('/');
-    expect(socialSignInFlowSource.matchesState({ provider: 'google', state: 's' })).toBe(false);
   });
 });

@@ -11,11 +11,11 @@ import type {
   SocialSignInOutcome,
   SocialStartOutcome,
 } from '@auth/types/social-sign-in/social-sign-in-outcome';
-import socialSignInFlowSource from '@auth/utils/social-sign-in-flow-source';
 import socialSignInNavigator from '@auth/utils/social-sign-in-navigator';
 import createLocaleI18n from '@tests/unit/utils/create-locale-i18n';
 
-const mockStart = jest.fn<Promise<SocialStartOutcome>, unknown[]>();
+const mockStart = jest.fn<SocialStartOutcome, unknown[]>();
+const mockForwardLink = jest.fn<SocialStartOutcome, unknown[]>();
 const mockComplete = jest.fn<Promise<SocialSignInOutcome>, unknown[]>();
 const mockResolve = jest.fn();
 
@@ -36,7 +36,8 @@ const i18n = createLocaleI18n('uk');
 
 const CALLBACK = '/auth/callback/google';
 const EXPIRED = 'Спроба входу застаріла або вже використана. Спробуйте ще раз.';
-const AUTHORIZE = 'https://accounts.google.com/o/oauth2/v2/auth?state=issued';
+const AUTHORIZE = 'http://localhost:8080/api/auth/social/google';
+const LINK_FLOW_KEY = 'crm.socialLink.flow';
 
 let entryCounter = 0;
 
@@ -75,13 +76,12 @@ const visit = (path: string, search = '', state: unknown = null): ReturnType<typ
 const startFlow = (path = CALLBACK): ReturnType<typeof render> =>
   visit(path, '', { socialStart: true });
 
-// A provider redirect back for a state this tab started with.
+// A provider redirect back; user-service, not this tab, checks the state against its cookie.
 const returnFrom = (
   provider: SocialProvider,
   query: Record<string, string>
 ): ReturnType<typeof render> => {
   const state = query.state ?? nextState();
-  socialSignInFlowSource.saveState({ provider, state });
   const search = new URLSearchParams({ ...query, state }).toString();
   return visit(`/auth/callback/${provider}`, `?${search}`);
 };
@@ -90,7 +90,12 @@ describe('SocialCallback page', () => {
   beforeEach(() => {
     mockStart.mockReset();
     mockComplete.mockReset();
-    mockResolve.mockReset().mockResolvedValue({ start: mockStart, complete: mockComplete });
+    mockForwardLink.mockReset();
+    mockResolve.mockReset().mockResolvedValue({
+      start: mockStart,
+      complete: mockComplete,
+      forwardLink: mockForwardLink,
+    });
   });
 
   afterEach(() => {
@@ -100,22 +105,15 @@ describe('SocialCallback page', () => {
   });
 
   describe('starting from a provider button', () => {
-    it('asks user-service once for the authorization URL, saves its state and leaves', async () => {
+    it('leaves once for the user-service start URL', async () => {
       const leave = jest.spyOn(socialSignInNavigator, 'leave').mockImplementation(() => undefined);
-      mockStart.mockResolvedValue({
-        kind: 'redirect',
-        authorizationUrl: AUTHORIZE,
-        state: 'issued',
-      });
+      mockStart.mockReturnValue({ kind: 'redirect', authorizationUrl: AUTHORIZE });
 
       startFlow();
 
       await waitFor(() => expect(leave).toHaveBeenCalledWith(AUTHORIZE));
       expect(mockStart).toHaveBeenCalledTimes(1);
-      expect(mockStart).toHaveBeenCalledWith('google', expect.any(AbortSignal));
-      expect(socialSignInFlowSource.matchesState({ provider: 'google', state: 'issued' })).toBe(
-        true
-      );
+      expect(mockStart).toHaveBeenCalledWith('google');
       const heading = screen.getByRole('heading', { level: 1 });
       expect(heading).toHaveTextContent('Виконуємо вхід через Google…');
       expect(heading).toHaveStyle({ fontSize: '1.375rem', fontWeight: '700' });
@@ -125,7 +123,7 @@ describe('SocialCallback page', () => {
       const restart = jest
         .spyOn(socialSignInNavigator, 'restart')
         .mockImplementation(() => undefined);
-      mockStart.mockResolvedValue({ kind: 'failed', error: 'unavailable' });
+      mockStart.mockReturnValue({ kind: 'failed', error: 'unavailable' });
 
       startFlow('/auth/callback/github');
 
@@ -137,7 +135,7 @@ describe('SocialCallback page', () => {
     });
 
     it('shows a start the service could not answer as unavailable', async () => {
-      mockStart.mockResolvedValue({ kind: 'failed', error: 'unavailable' });
+      mockStart.mockReturnValue({ kind: 'failed', error: 'unavailable' });
 
       startFlow();
 
@@ -172,22 +170,18 @@ describe('SocialCallback page', () => {
       expect(window.history.state).toEqual({ idx: 3 });
     });
 
-    it('refuses a state this tab never started, without calling user-service', async () => {
-      socialSignInFlowSource.saveState({ provider: 'google', state: 'mine' });
+    it('relays a state this tab never saw, since user-service checks it', async () => {
+      mockComplete.mockReturnValue(new Promise(() => undefined));
 
-      visit(CALLBACK, '?code=c&state=forged');
+      visit(CALLBACK, '?code=c&state=from-elsewhere');
 
-      expect(await screen.findByText(EXPIRED)).toBeInTheDocument();
-      expect(mockResolve).not.toHaveBeenCalled();
-    });
-
-    it('refuses a state started for another provider', async () => {
-      socialSignInFlowSource.saveState({ provider: 'github', state: 'shared' });
-
-      visit(CALLBACK, '?code=c&state=shared');
-
-      expect(await screen.findByText(EXPIRED)).toBeInTheDocument();
-      expect(mockResolve).not.toHaveBeenCalled();
+      await waitFor(() =>
+        expect(mockComplete).toHaveBeenCalledWith(
+          'google',
+          { code: 'c', state: 'from-elsewhere' },
+          expect.any(AbortSignal)
+        )
+      );
     });
 
     it('announces the sign-in in progress with the provider name', async () => {
@@ -276,14 +270,38 @@ describe('SocialCallback page', () => {
     expect(mockResolve).not.toHaveBeenCalled();
   });
 
-  it('refuses a cancel for a state this tab never started', async () => {
-    socialSignInFlowSource.saveState({ provider: 'google', state: 'mine' });
+  describe('in the settings linking popup', () => {
+    it('forwards the provider redirect to user-service instead of signing in', async () => {
+      const leave = jest.spyOn(socialSignInNavigator, 'leave').mockImplementation(() => undefined);
+      const forward = 'http://localhost:8080/api/auth/social/github/callback?code=c&state=s';
+      mockForwardLink.mockReturnValue({ kind: 'redirect', authorizationUrl: forward });
+      window.sessionStorage.setItem(LINK_FLOW_KEY, 'link');
 
-    visit(CALLBACK, '?error=access_denied&state=forged');
+      visit('/auth/callback/github', '?code=c&state=s');
 
-    expect(await screen.findByText(EXPIRED)).toBeInTheDocument();
-    expect(screen.queryByText(/скасовано/)).not.toBeInTheDocument();
-    expect(mockResolve).not.toHaveBeenCalled();
+      await waitFor(() => expect(leave).toHaveBeenCalledWith(forward));
+      expect(mockForwardLink).toHaveBeenCalledTimes(1);
+      expect(mockComplete).not.toHaveBeenCalled();
+      expect(window.sessionStorage.getItem(LINK_FLOW_KEY)).toBeNull();
+      expect(window.location.search).toBe('');
+    });
+
+    it('forwards a provider denial too, so the link page reports it', async () => {
+      jest.spyOn(socialSignInNavigator, 'leave').mockImplementation(() => undefined);
+      mockForwardLink.mockReturnValue({ kind: 'redirect', authorizationUrl: AUTHORIZE });
+      window.sessionStorage.setItem(LINK_FLOW_KEY, 'link');
+
+      visit('/auth/callback/github', '?error=access_denied&state=s');
+
+      await waitFor(() =>
+        expect(mockForwardLink).toHaveBeenCalledWith('github', {
+          code: null,
+          state: 's',
+          error: 'access_denied',
+        })
+      );
+      expect(screen.queryByText(/скасовано/)).not.toBeInTheDocument();
+    });
   });
 
   it.each([

@@ -12,7 +12,7 @@ describe('auth repositories barrel', () => {
     expect(typeof repositories.GraphQLSignInRepository).toBe('function');
     expect(typeof repositories.RegistrationAPI).toBe('function');
     expect(typeof repositories.RestSignOutRepository).toBe('function');
-    expect(typeof repositories.GraphQLSocialSignInRepository).toBe('function');
+    expect(typeof repositories.RestSocialSignInRepository).toBe('function');
     expect(typeof repositories.GraphQLEmailTokenRepository).toBe('function');
   });
 
@@ -25,9 +25,9 @@ describe('auth repositories barrel', () => {
       'GraphQLEmailTokenRepository',
       'GraphQLPasswordRecoveryRepository',
       'GraphQLSignInRepository',
-      'GraphQLSocialSignInRepository',
       'RegistrationAPI',
       'RestSignOutRepository',
+      'RestSocialSignInRepository',
     ]);
   });
 });

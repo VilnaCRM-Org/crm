@@ -7,7 +7,11 @@ const GRAPHQL_URL = '**/graphql';
 
 const START_URL = '**/api/social-identities/*/link';
 
+const CALLBACK_PATH = /\/api\/auth\/social\/([^/]+)\/callback$/u;
+
 export const START = 'StartSocialLink';
+
+export const CALLBACK = 'SocialLinkCallback';
 
 export interface SocialLinkStartProblem {
   readonly status: number;
@@ -72,8 +76,9 @@ async function routeGraphql(
   });
 }
 
-// user-service would send the popup to the provider and then back to the SPA's relay page, so
-// the stubbed authorization URL is that relay page already and the popup never leaves the origin.
+// user-service would send the popup to the provider, which redirects back to the SPA's callback
+// page, so the stubbed authorization URL is that redirect already. The marked popup hands it on to
+// the user-service callback, which this stub answers with the redirect to the link relay page.
 async function routeStart(
   page: Page,
   calls: SocialLinkCall[],
@@ -99,14 +104,44 @@ async function routeStart(
         body: JSON.stringify({ title: 'An error occurred', ...problem }),
       });
     }
-    const query = new URLSearchParams({ social_link: replies.result ?? 'linked', provider });
+    const back = new URLSearchParams({ code: 'e2e-link-code', state: 'e2e-link-state' });
     return route.fulfill({
       status: 200,
       headers: cors,
       contentType: 'application/json',
-      body: JSON.stringify({ authorization_url: `${origin}/auth/social-link?${query.toString()}` }),
+      body: JSON.stringify({
+        authorization_url: `${origin}/auth/callback/${provider}?${back.toString()}`,
+      }),
     });
   });
+}
+
+async function routeCallback(
+  page: Page,
+  calls: SocialLinkCall[],
+  replies: SocialLinkReplies
+): Promise<void> {
+  await page.context().route(
+    (url) => CALLBACK_PATH.test(url.pathname),
+    async (route: Route) => {
+      const url = new URL(route.request().url());
+      const provider = CALLBACK_PATH.exec(url.pathname)?.[1] ?? '';
+      const { origin } = new URL(page.url());
+      calls.push({
+        operation: CALLBACK,
+        input: {
+          provider,
+          code: url.searchParams.get('code') ?? '',
+          state: url.searchParams.get('state') ?? '',
+        },
+      });
+      const query = new URLSearchParams({ social_link: replies.result ?? 'linked', provider });
+      return route.fulfill({
+        status: 302,
+        headers: { Location: `${origin}/auth/social-link?${query.toString()}` },
+      });
+    }
+  );
 }
 
 export async function stubSocialLinks(
@@ -116,6 +151,7 @@ export async function stubSocialLinks(
   const calls: SocialLinkCall[] = [];
   await routeGraphql(page, calls, replies);
   await routeStart(page, calls, replies);
+  await routeCallback(page, calls, replies);
   return calls;
 }
 

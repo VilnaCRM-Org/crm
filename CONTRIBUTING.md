@@ -357,12 +357,11 @@ static website. A sandbox has no backend, so two things make it reviewable (issu
 
 ### Social sign-in in development
 
-Social sign-in runs through the pending `initiateSocialSignInUser` and `completeSocialSignInUser`
-GraphQL mutations, which the Apollo mock answers. By default each provider button leads to a
-Mockoon mock consent page with one link per outcome. Set `OAUTH_MODE=provider` and a Google or
-GitHub client ID in `.env`, then run `make apollo-restart`, to go through the real consent screen
-instead. Registering the OAuth clients, the redirect URIs and troubleshooting are in
-[`docs/social-sign-in-local.md`](docs/social-sign-in-local.md).
+Social sign-in runs over user-service's REST flow (`GET /api/auth/social/{provider}` and its
+`/callback`), which the `make start` Mockoon answers: each provider button leads to a mock
+consent page with one link per outcome. A real provider screen needs the real user-service (see
+below), which holds the client secrets. Registering the OAuth clients, the redirect URIs and
+troubleshooting are in [`docs/social-sign-in-local.md`](docs/social-sign-in-local.md).
 
 ### Password reset e-mails in development
 
@@ -418,12 +417,14 @@ the browser sees one origin:
 | Other `/api/…`  | Mockoon, which proxies to user-service |
 | Everything else | The rsbuild dev server, including HMR  |
 
-That includes the social link start, `POST /api/social-identities/{provider}/link`: this Mockoon
-runs `sign-in.template.json`, which proxies it to user-service; the popup, not Mockoon, then goes
-to the provider. Only the
-`make start` dev stack's Mockoon loads the `scripts/mockoon-social-oauth.js` overlay that answers
-the start with a mock consent page. Linking here therefore needs user-service configured for crm,
-in its `.env.dev.local`, because Symfony's `.env.dev` overrides `.env.local`:
+That includes social sign-in (`GET /api/auth/social/{provider}` and its `/callback`) and the
+link start, `POST /api/social-identities/{provider}/link`: this Mockoon runs
+`sign-in.template.json`, which proxies them to user-service; the browser, not Mockoon, then goes
+to the provider. Only the `make start` dev stack's Mockoon loads the
+`scripts/mockoon-social-oauth.js` overlay that answers them with a mock consent page. Social
+sign-in and linking here therefore need user-service configured for crm, in its
+`.env.dev.local`, because Symfony's `.env.dev` overrides `.env.local`:
+`OAUTH_<PROVIDER>_REDIRECT_URI=http://vilnacrm.localhost/auth/callback/<provider>`,
 `FRONTEND_BASE_URL=http://vilnacrm.localhost`,
 `OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link` and a `CORS_ALLOW_ORIGIN` that admits
 `http://vilnacrm.localhost`. To test without a real provider, wire user-service's

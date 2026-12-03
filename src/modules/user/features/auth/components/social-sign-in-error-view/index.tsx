@@ -24,6 +24,7 @@ const ERROR_ROWS: SocialSignInErrorTable = {
   provider_mismatch: { messageKey: 'auth.social.error.provider_mismatch', retryable: false },
   unsupported_provider: { messageKey: 'auth.social.error.unsupported_provider', retryable: false },
   duplicate_email: { messageKey: 'auth.social.error.duplicate_email', retryable: false },
+  identity_unlinked: { messageKey: 'auth.social.error.identity_unlinked', retryable: false },
   expired: { messageKey: 'auth.social.error.expired', retryable: true },
   email_unavailable: { messageKey: 'auth.social.error.email_unavailable', retryable: true },
   email_unverified: { messageKey: 'auth.social.error.email_unverified', retryable: true },
