@@ -1,22 +1,28 @@
 import { inject, injectable } from 'tsyringe';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import type { SessionRefreshResult } from '@auth/types/session/session-refresh';
+import type {
+  SessionRefreshFlight,
+  SessionRefreshResult,
+} from '@auth/types/session/session-refresh';
 import type { SessionTokenProviderDeps } from '@auth/types/session/session-token-provider-deps';
 
 @injectable()
 export default class SessionTokenProvider {
-  private inFlight: Promise<SessionRefreshResult> | null = null;
+  private inFlight: SessionRefreshFlight | null = null;
 
   constructor(
     @inject(AUTH_TOKENS.SessionTokenProviderDeps) private readonly deps: SessionTokenProviderDeps
   ) {}
 
   public refresh(): Promise<SessionRefreshResult> {
-    this.inFlight ??= this.rotate().finally(() => {
-      this.inFlight = null;
+    const { refreshToken } = this.deps.authStore.getState();
+    if (this.inFlight?.refreshToken === refreshToken) return this.inFlight.request;
+    const request = this.rotate().finally(() => {
+      if (this.inFlight?.request === request) this.inFlight = null;
     });
-    return this.inFlight;
+    this.inFlight = { refreshToken, request };
+    return request;
   }
 
   public async signOut(): Promise<void> {

@@ -269,7 +269,7 @@ script cannot execute, which is the property the CSP exists to protect.
 (`REACT_APP_MOCKOON_URL`, `REACT_APP_GRAPHQL_URL`, and the Sentry ingest host from
 `REACT_APP_SENTRY_DSN` when it is set), and the runtime overrides an operator sets at container
 start (`APP_CONFIG_API_BASE_URL`, `APP_CONFIG_GRAPHQL_URL`; issue #145, and
-`APP_CONFIG_NOTIFICATION_EVENTS_URL`; issue #391). The browser talks only to the GraphQL and Sentry
+`APP_CONFIG_NOTIFICATION_EVENTS_URL`; issue #391). The browser talks to the GraphQL, REST API and Sentry
 origins today, and to notification-service where that last setting names it. The setting is absent
 by default. Connecting to the service directly departs from the rule that the frontend reaches
 services through the API gateway; it follows the owner's decision of 2026-11-23 to take broadcast
@@ -277,9 +277,9 @@ events only (PRD items 37 to 40), and the setting may name a gateway origin inst
 change. The service authorizes no subscriber, so the CRM takes broadcast events only from it, sends
 it no token, and shows no text an event carries; a stream served from the app's own origin would
 receive that origin's cookies. The REST base URL (`REACT_APP_MOCKOON_URL`,
-`APP_CONFIG_API_BASE_URL`) is read by the two REST callers user-service has no GraphQL operation
-for: the social link start and the profile-photo upload
-(`POST /api/users/{id}/avatar`, multipart). The generator reads the
+`APP_CONFIG_API_BASE_URL`) is read by the four REST callers user-service has no GraphQL operation
+for: server sign-out, the social sign-in start and callback, the social link start, and the
+profile-photo upload (`POST /api/users/{id}/avatar`, multipart). The generator reads the
 build-time values from the tracked `.env.example` — never from the untracked local `.env`
 (issue #142) — so the committed `serve.json` is identical on every machine; the container
 entrypoint renders the served `/app/serve.json` from the immutable baseline the image ships

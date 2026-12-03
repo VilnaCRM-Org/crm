@@ -93,7 +93,7 @@ describe('profile header styles', () => {
       borderRadius: '50%',
       overflow: 'hidden',
     });
-    expect(badgeSpinner).toEqual({ color: '#FFFFFF' });
+    expect(badgeSpinner).toEqual({ color: '#1A1C1E' });
     expect(fileInput).toEqual({
       border: 0,
       clip: 'rect(0 0 0 0)',

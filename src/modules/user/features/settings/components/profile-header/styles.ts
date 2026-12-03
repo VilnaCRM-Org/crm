@@ -65,7 +65,7 @@ export default {
     overflow: 'hidden',
   },
   badgeIcon: { width: '1rem', height: '1rem', fill: 'none' },
-  badgeSpinner: { color: paletteColors.background.default },
+  badgeSpinner: { color: customColors.text.dark },
   fileInput: {
     border: 0,
     clip: 'rect(0 0 0 0)',

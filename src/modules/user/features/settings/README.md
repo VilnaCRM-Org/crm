@@ -329,7 +329,11 @@ resend that settles before React commits the adopted entity is dropped. The redu
 still carries the e-mail as a second guard. Save is never held by a resend. A Save for the unchanged
 address that succeeds while a resend is in flight moves `adoption.revision()` on, so the resend
 still shows its notice, because the link was sent, but drops its older `confirmed` flag. A failed
-Save adopts nothing, so the revision stays and the resend applies its confirmation.
+Save adopts nothing, so the revision stays and the resend applies its confirmation. The one
+exception is `password_already_set`: it adopts `hasPassword: true` into the latest loaded user
+(`useSaveSettle` reads it through a ref, as `useAvatarSettle` does, so a change adopted while the
+Save was in flight survives), and like any adoption it moves the revision on, so an in-flight
+resend drops its older `confirmed` flag until the next load.
 
 ## Profile photo
 

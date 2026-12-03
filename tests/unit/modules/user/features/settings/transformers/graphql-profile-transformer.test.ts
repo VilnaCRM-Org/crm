@@ -11,6 +11,7 @@ import {
   buildFirstPasswordChange,
   buildFullName,
   buildPassword,
+  buildPasswordChange,
   buildProfileChange,
   buildTotpCode,
   buildUserEntityFromNode,
@@ -81,10 +82,9 @@ describe('GraphQLProfileTransformer.toRequest for an update', () => {
   });
 
   it('sends each field under its API name', () => {
-    const change = buildProfileChange({
+    const change = buildPasswordChange({
+      fullName: buildFullName(),
       email: buildEmail(),
-      currentPassword: buildPassword(),
-      newPassword: buildPassword(),
       twoFactorCode: buildTotpCode(),
     });
 

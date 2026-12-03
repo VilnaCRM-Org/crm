@@ -75,7 +75,7 @@ const requestEmailChange = ({ email, twoFactorCode }: UpdateUserInput): void => 
   if (email.toLowerCase() === SEEDED_USER.email) return recordPendingEmail(null);
   assertStepUp(twoFactorCode);
   recordPendingEmail(email);
-  issueEmailChangeTokens(email);
+  issueEmailChangeTokens();
 };
 
 const rejectForeignUser = (id: string): void => {

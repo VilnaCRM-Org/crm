@@ -6,10 +6,10 @@ let issued: EmailChangeTokens | null = null;
 
 const newToken = (): string => randomBytes(32).toString('hex');
 
-export const issueEmailChangeTokens = (email: string): EmailChangeTokens => {
+export const issueEmailChangeTokens = (): EmailChangeTokens => {
   issued = { confirmation: newToken(), cancellation: newToken() };
   console.info(
-    `E-mail change requested for ${email}: /email-change/confirm?token=${issued.confirmation} ` +
+    `E-mail change requested: /email-change/confirm?token=${issued.confirmation} ` +
       `or /email-change/cancel?token=${issued.cancellation}`
   );
   return issued;

@@ -71,11 +71,14 @@ describe('GraphQLSignInTransformer.toSignInResult', () => {
     });
   });
 
-  it('keeps a session without a refresh token when the payload carries none', () => {
+  it.each([
+    ['carries none', {}],
+    ['carries an empty one', { refreshToken: '' }],
+  ])('keeps a session without a refresh token when the payload %s', (_case, extra) => {
     const token = buildToken();
 
     const result = transformer.toSignInResult(
-      user({ twoFactorEnabled: false, accessToken: token }),
+      user({ twoFactorEnabled: false, accessToken: token, ...extra }),
       dto
     );
 

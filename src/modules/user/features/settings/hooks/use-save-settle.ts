@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef } from 'react';
+
 import useNotifications from '@/hooks/use-notifications';
 import type {
   NotificationAction,
@@ -73,10 +75,10 @@ function failureDrafts(
   return { items: [{ kind: 'error', messageKey, action }] };
 }
 
-function adoptOutcome(outcome: ProfileUpdateOutcome, { adoption, user }: ProfileEditContext): void {
-  if (outcome.kind === 'ok') return adoption.adopt(outcome.user);
+function adoptOutcome(outcome: ProfileUpdateOutcome, { props, latest }: SaveSettleContext): void {
+  if (outcome.kind === 'ok') return props.adoption.adopt(outcome.user);
   if (outcome.kind === 'failed' && outcome.reason === 'password_already_set') {
-    adoption.adopt({ ...user, hasPassword: true });
+    props.adoption.adopt({ ...latest.current, hasPassword: true });
   }
 }
 
@@ -88,7 +90,7 @@ function settleSave(
   if (outcome.kind === 'invalid') {
     return context.dispatch({ type: 'invalid', errors: outcome.errors });
   }
-  adoptOutcome(outcome, context.props);
+  adoptOutcome(outcome, context);
   const drafts = outcome.kind === 'ok' ? savedDrafts(change) : failureDrafts(outcome, context);
   if (drafts === null) return;
   context.raise(drafts);
@@ -97,7 +99,11 @@ function settleSave(
 
 export default function useSaveSettle(options: SaveSettleOptions): SaveSettle {
   const { raise } = useNotifications();
+  const latest = useRef(options.props.user);
+  useLayoutEffect(() => {
+    latest.current = options.props.user;
+  });
 
   return (outcome: ProfileUpdateOutcome, change: ProfileChange): void =>
-    settleSave(outcome, change, { ...options, raise });
+    settleSave(outcome, change, { ...options, raise, latest });
 }

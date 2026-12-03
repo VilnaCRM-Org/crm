@@ -81,6 +81,30 @@ describe('SessionTokenProvider.refresh', () => {
     expect(second).toBe(first);
   });
 
+  it('starts a new refresh for a session that changed while an old one is in flight', async () => {
+    const h = harness(signedIn());
+    const old = deferred();
+    const fresh = deferred();
+    h.refresh.mockReturnValueOnce(old.promise).mockReturnValueOnce(fresh.promise);
+    const first = h.session.refresh();
+    const replaced = signedIn();
+    h.authStore.setState(replaced);
+
+    const second = h.session.refresh();
+    expect(second).not.toBe(first);
+    expect(h.refresh).toHaveBeenLastCalledWith(replaced.refreshToken);
+
+    old.resolve({ kind: 'transient' });
+    await first;
+    expect(h.session.refresh()).toBe(second);
+
+    const rotated = { kind: 'refreshed', token: buildToken(), refreshToken: buildToken() } as const;
+    fresh.resolve(rotated);
+    await expect(second).resolves.toBe(rotated);
+    expect(h.refresh).toHaveBeenCalledTimes(2);
+    expect(h.authStore.getState()).toMatchObject({ token: rotated.token });
+  });
+
   it('starts a new refresh once the previous one has settled', async () => {
     const h = harness(signedIn());
     h.refresh.mockResolvedValue({ kind: 'transient' });

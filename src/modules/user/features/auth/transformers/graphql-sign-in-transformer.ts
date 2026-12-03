@@ -113,7 +113,7 @@ export default class GraphQLSignInTransformer {
           kind: 'session',
           email,
           token: data.accessToken,
-          refreshToken: data.refreshToken ?? null,
+          refreshToken: data.refreshToken || null,
         },
       };
     }
@@ -133,7 +133,7 @@ export default class GraphQLSignInTransformer {
     return {
       kind: 'completed',
       token: data.accessToken,
-      refreshToken: data.refreshToken ?? null,
+      refreshToken: data.refreshToken || null,
       recoveryCodesRemaining: data.recoveryCodesRemaining ?? null,
     };
   }

@@ -27,7 +27,7 @@ export default class AvatarProvider {
     const { rest, transformer, session } = this.deps;
     const token = session.currentToken();
     try {
-      return transformer.toUploaded(await rest.upload(request, signal));
+      return this.answered(transformer.toUploaded(await rest.upload(request, signal)), 'upload');
     } catch (caught) {
       const outcome = this.reported(transformer.toUploadFailure(caught), caught, 'upload');
       if (outcome.reason === 'session_ended') session.endSessionFor(token);
@@ -38,10 +38,18 @@ export default class AvatarProvider {
   public async remove(userId: string, signal: AbortSignal): Promise<AvatarChangeOutcome> {
     const { profile, transformer } = this.deps;
     try {
-      return transformer.toRemoved(await profile.removeAvatar(userId, signal));
+      return this.answered(
+        transformer.toRemoved(await profile.removeAvatar(userId, signal)),
+        'remove'
+      );
     } catch (caught) {
       return this.reported(transformer.toRemoveFailure(caught, signal), caught, 'remove');
     }
+  }
+
+  private answered(outcome: AvatarChangeOutcome, stage: string): AvatarChangeOutcome {
+    if (outcome.kind === 'changed') return outcome;
+    return this.reported(outcome, new Error(`The avatar ${stage} answer carried no photo`), stage);
   }
 
   private reported(

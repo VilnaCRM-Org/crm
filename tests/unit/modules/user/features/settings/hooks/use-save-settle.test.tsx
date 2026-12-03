@@ -10,7 +10,8 @@ import {
   buildEmail,
   buildFirstPasswordChange,
   buildFullName,
-  buildPassword,
+  buildPasswordChange,
+  buildAvatarUrl,
   buildUserEntity,
 } from '@tests/builders';
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
@@ -93,7 +94,7 @@ describe('useSaveSettle', () => {
 
     result.current(
       { kind: 'ok', user: buildUserEntity() },
-      { ...NAME_CHANGE, newPassword: buildPassword(), email: buildEmail() }
+      { ...NAME_CHANGE, ...buildPasswordChange({ email: buildEmail() }) }
     );
 
     expect(raised()).toEqual([
@@ -197,6 +198,21 @@ describe('useSaveSettle', () => {
       { kind: 'error', messageKey: 'settings.toasts.password_already_set' },
     ]);
     expect(dispatch).toHaveBeenCalledWith({ type: 'settled', saved: false });
+  });
+
+  it('adopts the password into the latest user, not the one held when the save began', () => {
+    const { options, adopt } = partsOf();
+    const { result, rerender } = renderHook((props: SaveSettleOptions) => useSaveSettle(props), {
+      wrapper,
+      initialProps: options,
+    });
+    const settle = result.current;
+    const newer = { ...options.props.user, avatarUrl: buildAvatarUrl() };
+
+    rerender({ ...options, props: { ...options.props, user: newer } });
+    settle({ kind: 'failed', reason: 'password_already_set' }, buildFirstPasswordChange());
+
+    expect(adopt).toHaveBeenCalledWith({ ...newer, hasPassword: true });
   });
 
   it('dispatches field errors without raising', () => {

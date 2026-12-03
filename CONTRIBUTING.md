@@ -432,8 +432,12 @@ confirmation, password reset and e-mail change e-mails, so those pages open in c
 names the crm origin. To test without a real provider, wire user-service's
 `DeterministicOAuthProvider` in an untracked `config/services_dev.yaml`. Its consent host,
 `oauth.mock.example`, does not resolve, so play the provider by hand: copy `state` from the failed
-authorize URL and open `/auth/callback/<provider>?code=<scenario>&state=<state>` in the same tab
-(the popup, for linking). Any `code` signs in as `<provider>-<scenario>@oauth.example.test`.
+authorize URL and open
+`http://vilnacrm.localhost/auth/callback/<provider>?code=<scenario>&state=<state>` in the same tab
+(the popup, for linking). During sign-in any `code` signs in as
+`<provider>-<scenario>@oauth.example.test`; during linking the callback issues no tokens: it links the
+provider to the signed-in account and redirects the popup to `/auth/social-link`, which relays the
+result to the opener.
 
 The profile photo works the same way: on this stack `POST /api/users/{id}/avatar` and
 `GET /api/avatars/{key}` are proxied to user-service, which stores and serves the real photo.

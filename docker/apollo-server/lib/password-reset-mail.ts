@@ -1,7 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
-import { GraphQLError } from 'graphql';
-
+import { refuse } from './profile-account';
 import { IssuedResetToken, ResetMailConfig } from './types';
 
 const TOKEN_TTL_MS = 60 * 60 * 1000;
@@ -9,10 +8,6 @@ const DEFAULT_LINK_BASE_URL = 'http://localhost:3000';
 const SENDER = { Email: 'noreply@vilnacrm.com', Name: 'VilnaCRM' };
 
 const tokens = new Map<string, IssuedResetToken>();
-
-const rejectToken = (message: string, code: string, status: number): never => {
-  throw new GraphQLError(message, { extensions: { code, status } });
-};
 
 export function resetMailConfig(env: NodeJS.ProcessEnv = process.env): ResetMailConfig | null {
   const mailpitUrl = env.MAILPIT_API_URL?.trim();
@@ -44,17 +39,17 @@ export function revokeResetToken(token: string): void {
 export function redeemResetToken(token: string, now: number = Date.now()): void {
   const issued = tokens.get(token);
   if (!issued) {
-    return rejectToken('Password reset token not found', 'PASSWORD_RESET_TOKEN_NOT_FOUND', 404);
+    return refuse('Password reset token not found', 'PASSWORD_RESET_TOKEN_NOT_FOUND', 404);
   }
   if (issued.used) {
-    return rejectToken(
+    return refuse(
       'Password reset token has already been used',
       'PASSWORD_RESET_TOKEN_ALREADY_USED',
       400
     );
   }
   if (issued.expiresAt <= now) {
-    return rejectToken('Password reset token has expired', 'PASSWORD_RESET_TOKEN_EXPIRED', 400);
+    return refuse('Password reset token has expired', 'PASSWORD_RESET_TOKEN_EXPIRED', 400);
   }
   issued.used = true;
 }

@@ -116,7 +116,7 @@ describe('AvatarProvider', () => {
     expect(report).toHaveBeenCalledWith(caught, { source: 'settings:avatar', stage: 'upload' });
   });
 
-  it('answers an upload without a body as rejected without reporting a thrown error', async () => {
+  it('answers an upload without a body as rejected and reports it once', async () => {
     const { provider, rest, report } = build();
     rest.upload.mockResolvedValue(undefined);
 
@@ -124,7 +124,26 @@ describe('AvatarProvider', () => {
       kind: 'failed',
       reason: 'rejected',
     });
-    expect(report).not.toHaveBeenCalled();
+    expect(report).toHaveBeenCalledTimes(1);
+    expect(report).toHaveBeenCalledWith(new Error('The avatar upload answer carried no photo'), {
+      source: 'settings:avatar',
+      stage: 'upload',
+    });
+  });
+
+  it('answers a removal without a user as rejected and reports it once', async () => {
+    const { provider, profile, report } = build();
+    profile.removeAvatar.mockResolvedValue({ removeAvatarUser: null });
+
+    await expect(provider.remove(buildUserIri(), signal)).resolves.toEqual({
+      kind: 'failed',
+      reason: 'rejected',
+    });
+    expect(report).toHaveBeenCalledTimes(1);
+    expect(report).toHaveBeenCalledWith(new Error('The avatar remove answer carried no photo'), {
+      source: 'settings:avatar',
+      stage: 'remove',
+    });
   });
 
   it('answers a removal rejected as unauthenticated as an ended session', async () => {

@@ -16,3 +16,8 @@ export type SessionRefreshResult =
   SessionRefreshedOutcome | SessionRefreshRefusedOutcome | SessionRefreshTransientOutcome;
 
 export type SessionRefreshKind = SessionRefreshResult['kind'];
+
+export interface SessionRefreshFlight {
+  readonly refreshToken: string | null;
+  readonly request: Promise<SessionRefreshResult>;
+}

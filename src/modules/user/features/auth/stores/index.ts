@@ -71,11 +71,15 @@ class DeferredAuthActions implements AuthActions {
   }
 
   public async logout(): Promise<void> {
-    const session = await import('@/modules/user/config/tokens')
-      .then(({ default: tokens }) =>
-        this.providers.resolve<SessionTokenProvider>(tokens.SessionTokenProvider)
-      )
-      .catch(() => null);
+    let session: SessionTokenProvider | null = null;
+    try {
+      const { default: tokens } = await import('@/modules/user/config/tokens');
+      session = await this.providers
+        .resolve<SessionTokenProvider>(tokens.SessionTokenProvider)
+        .catch(() => null);
+    } catch (error) {
+      observabilityCore.captureError(error, { source: 'auth:sign-out-session' });
+    }
     await session?.signOut();
     authSessionProvider.signOut();
   }

@@ -81,6 +81,28 @@ describe('session refresh through the container (integration)', () => {
     ]);
   });
 
+  it('starts a new refresh for a session replaced while the old one is in flight', async () => {
+    const old = seedSession();
+    const pairs = [0, 1].map(() => ({ token: buildToken(), refreshToken: buildToken() }));
+    const answered = answerRefresh(() => {
+      const next = pairs[answered.length - 1] ?? { token: '', refreshToken: '' };
+      return rotated(next.token, next.refreshToken);
+    });
+
+    const first = session.refresh();
+    const replaced = seedSession();
+    const second = session.refresh();
+
+    await expect(Promise.all([first, second])).resolves.toEqual(
+      pairs.map((pair) => ({ kind: 'refreshed', ...pair }))
+    );
+    expect(answered.map(({ variables }) => variables['input'])).toEqual([
+      { refreshToken: old.refreshToken, clientMutationId: expect.any(String) },
+      { refreshToken: replaced.refreshToken, clientMutationId: expect.any(String) },
+    ]);
+    expect(useAuthStore.getState()).toMatchObject(pairs[1] ?? {});
+  });
+
   it('ends the session when user-service refuses the refresh token', async () => {
     seedSession();
     answerRefresh(refusedRefresh);

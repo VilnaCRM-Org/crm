@@ -14,7 +14,7 @@ import {
   buildEmail,
   buildFirstPasswordChange,
   buildFullName,
-  buildPassword,
+  buildPasswordChange,
   buildProfileChange,
   buildUserIri,
   buildUserEntityFromNode,
@@ -241,7 +241,7 @@ describe('ProfileProvider', () => {
       ['a change with nothing to compare', buildProfileChange({ fullName: undefined }), {}, 'ok'],
       [
         'a password change, which a read cannot show',
-        buildProfileChange({ fullName: NAME, newPassword: buildPassword() }),
+        buildPasswordChange({ fullName: NAME }),
         { initials: NAME },
         'failed',
       ],
@@ -250,6 +250,21 @@ describe('ProfileProvider', () => {
       ['a first password unknown', buildFirstPasswordChange(), { hasPassword: null }, 'failed'],
     ] as const)('settles %s by the re-read', async (_case, change, overrides, kind) => {
       await expect(afterReread(change, overrides)).resolves.toBe(kind);
+    });
+
+    it('ends the session when the re-read is refused as unauthenticated', async () => {
+      const { provider, repository } = build();
+      repository.update.mockRejectedValue(timedOut());
+      repository.read.mockRejectedValue(
+        new ApolloError({
+          networkError: Object.assign(new Error('Unauthorized'), { statusCode: 401 }),
+        })
+      );
+
+      await expect(provider.update(buildProfileChange(), signal)).resolves.toEqual({
+        kind: 'failed',
+        reason: 'session_ended',
+      });
     });
 
     it('reports the change unconfirmed when the read fails too', async () => {

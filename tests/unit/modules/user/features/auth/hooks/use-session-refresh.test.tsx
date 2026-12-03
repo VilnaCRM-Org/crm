@@ -12,6 +12,7 @@ const NOW = Date.UTC(2026, 11, 3, 12, 0, 0);
 const MINUTE = 60_000;
 const FALLBACK_DELAY = 14 * MINUTE;
 const RETRY_DELAY = 15_000;
+const FLOOR_DELAY = 15_000;
 
 const base64Url = (value: string): string =>
   btoa(value).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -93,11 +94,13 @@ describe('useSessionRefresh scheduling', () => {
   it.each([
     ['already expired', -MINUTE],
     ['inside the lead minute', 30_000],
-  ])('refreshes at once when the token is %s', async (_label, expiresIn) => {
+  ])('waits only the 15-second floor when the token is %s', async (_label, expiresIn) => {
     const h = mount(expiringIn(expiresIn));
 
-    await advance(0);
+    await advance(FLOOR_DELAY - 1);
+    expect(h.refresh).not.toHaveBeenCalled();
 
+    await advance(1);
     expect(h.refresh).toHaveBeenCalledTimes(1);
   });
 
@@ -152,7 +155,7 @@ describe('useSessionRefresh failures', () => {
   it('retries a transient failure once, fifteen seconds later, and then stops', async () => {
     const h = mount(expiringIn(MINUTE), buildToken(), { kind: 'transient' });
 
-    await advance(0);
+    await advance(FLOOR_DELAY);
     expect(h.refresh).toHaveBeenCalledTimes(1);
 
     await advance(RETRY_DELAY - 1);
@@ -180,7 +183,7 @@ describe('useSessionRefresh failures', () => {
     const h = mount(expiringIn(MINUTE));
     h.resolve.mockRejectedValue(new Error('chunk failed'));
 
-    await advance(0);
+    await advance(FLOOR_DELAY);
     expect(h.resolve).toHaveBeenCalledTimes(1);
 
     await advance(RETRY_DELAY);
@@ -193,7 +196,7 @@ describe('useSessionRefresh failures', () => {
 
   it('drops the retry when the session ends before it fires', async () => {
     const h = mount(expiringIn(MINUTE), buildToken(), { kind: 'transient' });
-    await advance(0);
+    await advance(FLOOR_DELAY);
 
     h.unmount();
     await advance(60 * MINUTE);
@@ -209,7 +212,7 @@ describe('useSessionRefresh failures', () => {
         settle = resolve;
       })
     );
-    await advance(0);
+    await advance(FLOOR_DELAY);
 
     h.unmount();
     settle({ kind: 'transient' });

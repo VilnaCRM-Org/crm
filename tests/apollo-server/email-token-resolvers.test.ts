@@ -265,7 +265,8 @@ describe('e-mail token operations on the mock', () => {
     const first = await execute(server, CONFIRM_CHANGE, { token: confirmation ?? '' });
     const second = await execute(server, CONFIRM_CHANGE, { token: confirmation ?? '' });
 
-    expect(line).toContain(`E-mail change requested for ${email}: /email-change/confirm?token=`);
+    expect(line).toMatch(/^E-mail change requested: \/email-change\/confirm\?token=/u);
+    expect(line).not.toContain(email);
     expect(first.errors).toBeUndefined();
     expect(second.errors?.[0]?.extensions?.code).toBe('EMAIL_CHANGE_TOKEN_NOT_FOUND');
   });
@@ -280,7 +281,7 @@ describe('the issued e-mail change tokens', () => {
   afterEach(() => jest.restoreAllMocks());
 
   it('issues two different 64-hex tokens per request', () => {
-    const tokens = issueEmailChangeTokens(buildEmail());
+    const tokens = issueEmailChangeTokens();
 
     expect(tokens.confirmation).toMatch(/^[0-9a-f]{64}$/u);
     expect(tokens.cancellation).toMatch(/^[0-9a-f]{64}$/u);
@@ -288,7 +289,7 @@ describe('the issued e-mail change tokens', () => {
   });
 
   it('consumes the cancellation once and voids the confirmation with it', () => {
-    const tokens = issueEmailChangeTokens(buildEmail());
+    const tokens = issueEmailChangeTokens();
 
     expect(consumeEmailChangeToken(tokens.confirmation, 'cancellation')).toBe(false);
     expect(consumeEmailChangeToken(tokens.cancellation, 'cancellation')).toBe(true);
@@ -296,8 +297,8 @@ describe('the issued e-mail change tokens', () => {
   });
 
   it('forgets earlier tokens when a new change is requested or the mock resets', () => {
-    const earlier = issueEmailChangeTokens(buildEmail());
-    const later = issueEmailChangeTokens(buildEmail());
+    const earlier = issueEmailChangeTokens();
+    const later = issueEmailChangeTokens();
 
     expect(consumeEmailChangeToken(earlier.confirmation, 'confirmation')).toBe(false);
     resetEmailChangeTokens();

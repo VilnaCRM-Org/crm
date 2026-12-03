@@ -67,6 +67,7 @@ export default class ProfileProvider {
     signal: AbortSignal
   ): Promise<ProfileUpdateOutcome> {
     const read = await this.read(signal);
+    if (read.kind === 'failed' && read.reason === 'session_ended') return read;
     if (read.kind === 'ok' && this.applied(change, read.user)) return read;
     return { kind: 'failed', reason: 'unconfirmed' };
   }

@@ -55,7 +55,7 @@ barrel, never by a deep `types/user/*` import.
 ### The User domain types (TB-2)
 
 `src/modules/user/types/user/` holds the `[type]` cards of the Miro board's User module frame,
-one type-only file per card: `UserEntity`, `SignInDto`, `SignUpDto` (which `extends SignInDto`),
+one type-only file per card: `UserEntity`, `SignInDto`, `SignUpDto`,
 `RestorePasswordDto`, `CreateNewPasswordDto`, `TwoFactorDto` (the board's `2FADTO`, one
 `twoFactorCode` field holding a canonical TOTP or recovery code) and `TwoFactorSettingsEntity`
 (`two-factor-settings-entity.ts`: the status, the setup `otpauthUri` and `secret`, and the
@@ -71,7 +71,11 @@ registered in the container; each hook builds one per mount.
 
 TB-2: a board type crosses component and form boundaries as itself (`UIForm<SignInDto>`), and
 form values may only `extends` a DTO to add UI-only fields. The `*Dto` and `*Entity` names are
-reserved for this folder;
+reserved for this folder. `sign-in-dto.ts` also holds `SignInCredentials`, the `email` and
+`password` pair that `SignInDto` (adding the boolean `rememberMe`) and `SignUpDto` both extend.
+The login field components name it rather than `SignInDto`: `UIFormField` and `UIPasswordField`
+type `rules` over every path of their form type, so `rememberMe` would widen each string
+validator's value to `string | boolean | undefined`. The form itself stays `UIForm<SignInDto>`.
 [`tests/unit/tooling/domain-type-names.test.ts`](../../../tests/unit/tooling/domain-type-names.test.ts)
 fails when an interface or alias with either suffix is declared anywhere else in `src/`.
 
@@ -108,11 +112,14 @@ are written to `useAuthStore` together (`AuthSessionTokens`,
 
 `ProtectedRoute` mounts `useSessionRefresh`, which arms one timer while both tokens are in memory:
 it fires one minute before the access token's JWT `exp`, never later than 840 s (the 900 s TTL
-minus that minute) and at once when the token has already expired; an access token whose `exp`
-cannot be read falls back to the TTL. The timer resolves `SessionTokenProvider` from the lazily
+minus that minute) and never sooner than 15 s, so a token that already looks expired (a client
+clock running ahead of user-service) cannot drive refreshes back to back; an access token whose
+`exp` cannot be read falls back to the TTL. The timer resolves `SessionTokenProvider` from the lazily
 loaded container and calls `refresh()`:
 
-- **Single flight.** Concurrent calls share one `refreshTokenUser` request.
+- **Single flight.** Concurrent calls for the same held refresh token share one `refreshTokenUser`
+  request; a call made after the session changed starts its own, so a new session never takes the
+  dropped result of an old one.
 - **Rotated.** The new access and refresh tokens replace both held ones, which re-arms the timer
   from the new `exp`.
 - **Refused.** Any answer that is not a rotation — `Invalid refresh token.` (`UNAUTHORIZED`,

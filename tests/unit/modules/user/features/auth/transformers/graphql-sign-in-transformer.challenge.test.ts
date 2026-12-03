@@ -72,6 +72,14 @@ describe('GraphQLSignInTransformer.toChallengeResult', () => {
     }
   );
 
+  it('drops an empty refresh token from a completed outcome', () => {
+    const token = buildToken();
+
+    expect(
+      transformer.toChallengeResult(completion({ accessToken: token, refreshToken: '' }))
+    ).toEqual({ kind: 'completed', token, refreshToken: null, recoveryCodesRemaining: null });
+  });
+
   it('keeps a completed outcome when twoFactorEnabled is absent', () => {
     const token = buildToken();
 

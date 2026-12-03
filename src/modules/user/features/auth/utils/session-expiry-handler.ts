@@ -27,7 +27,7 @@ export default class SessionExpiryHandler {
   private delayFor(token: string): number {
     const now = Date.now();
     const expiresAt = this.deps.expiry.expiresAt(token) ?? now + this.ttlMs;
-    return Math.max(Math.min(expiresAt - now, this.ttlMs) - this.leadMs, 0);
+    return Math.max(Math.min(expiresAt - now, this.ttlMs) - this.leadMs, this.retryMs);
   }
 
   private async handle(retry: boolean): Promise<void> {

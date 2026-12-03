@@ -18,6 +18,7 @@ import {
   buildFirstPasswordChange,
   buildFullName,
   buildPassword,
+  buildPasswordChange,
   buildProfileChange,
   buildToken,
   buildUserIri,
@@ -252,11 +253,7 @@ describe('ProfileProvider over the container client (integration)', () => {
 
   it('reports an unanswered password change unconfirmed even after a good re-read', async () => {
     const fullName = buildFullName();
-    const change = buildProfileChange({
-      fullName,
-      currentPassword: buildPassword(),
-      newPassword: buildPassword(),
-    });
+    const change = buildPasswordChange({ fullName });
     answerProfileOperation('UpdateUser', { respond: () => HttpResponse.error() });
     answerProfileOperation('CurrentUser', {
       respond: () =>
@@ -280,6 +277,15 @@ describe('ProfileProvider over the container client (integration)', () => {
       kind: 'ok',
       user: buildUserEntityFromNode(node),
     });
+  });
+
+  it('ends the session when the re-read after an unanswered save gets a 401', async () => {
+    answerProfileOperation('UpdateUser', { respond: () => HttpResponse.error() });
+    answerProfileOperation('CurrentUser', { respond: (): Response => problem(401) });
+
+    await expect(provider.update(buildProfileChange(), signal)).resolves.toEqual(
+      failed('session_ended')
+    );
   });
 
   it('reports an unanswered save unconfirmed when the re-read fails too', async () => {
