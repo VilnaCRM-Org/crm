@@ -305,6 +305,7 @@ const ALLOWED_TARGETS = [
     path: [
       '^src/services/https-client/response-messages[.]ts$',
       '^src/services/error/error-codes[.]ts$',
+      '^src/modules/user/transformers/error-codes[.]ts$',
     ],
     specifier:
       '(?:^[.][.]?/(?:[^/]+/)*|^@/services/(?:https-client|error)/)' +
