@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { MutableRefObject } from 'react';
 
 import type { TwoFactorStatus } from '@/routes/types/protected-outlet-context';
 
@@ -46,22 +47,33 @@ function initialTransition(status: TwoFactorStatus): TwoFactorSettingsTransition
   });
 }
 
-export default function useTwoFactorTransition(status: TwoFactorStatus): TransitionStore {
-  const [current, setCurrent] = useState(() => initialTransition(status));
-  const latest = useRef(current);
+function useSeedFollower(
+  status: TwoFactorStatus,
+  commit: (next: TwoFactorSettingsTransition) => void
+): MutableRefObject<TwoFactorStatus | null> {
   const seed = useRef<TwoFactorStatus | null>(status);
 
   useEffect(() => {
     if (seed.current === null || seed.current === status) return;
     seed.current = status;
-    latest.current = initialTransition(status);
-    setCurrent(latest.current);
-  }, [status]);
+    commit(initialTransition(status));
+  }, [status, commit]);
+
+  return seed;
+}
+
+export default function useTwoFactorTransition(status: TwoFactorStatus): TransitionStore {
+  const [current, setCurrent] = useState(() => initialTransition(status));
+  const latest = useRef(current);
+  const commit = (next: TwoFactorSettingsTransition): void => {
+    latest.current = next;
+    setCurrent(next);
+  };
+  const seed = useSeedFollower(status, commit);
 
   const apply = (transition: TwoFactorSettingsTransition): void => {
     seed.current = null;
-    latest.current = reconcile(transition);
-    setCurrent(latest.current);
+    commit(reconcile(transition));
   };
 
   return { current, read: () => latest.current, apply };
