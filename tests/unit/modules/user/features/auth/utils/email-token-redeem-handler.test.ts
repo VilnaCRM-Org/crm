@@ -6,11 +6,15 @@ import {
   ConfirmUserDocument,
 } from '@/api/generated/graphql';
 import ApiError from '@/modules/user/lib/api-errors/api-error';
+import type UserServiceGraphQLClient from '@/modules/user/lib/graphql/user-service-graphql-client';
 import observabilityCore from '@/services/observability/observability-core';
 import sessionCorrelation from '@/services/observability/session-correlation';
 import authSessionProvider from '@auth/stores/auth-session-provider';
+import type EmailTokenTransformer from '@auth/transformers/email-token-transformer';
 import type { EmailTokenAction } from '@auth/types/email-token/email-token-action';
-import emailTokenRedeemHandler from '@auth/utils/email-token-redeem-handler';
+import emailTokenRedeemHandler, {
+  EmailTokenRedeemHandler,
+} from '@auth/utils/email-token-redeem-handler';
 import { buildCodedError, buildEmailToken } from '@tests/builders';
 
 const DOCUMENTS: ReadonlyArray<[EmailTokenAction, string, DocumentNode]> = [
@@ -22,7 +26,9 @@ const DOCUMENTS: ReadonlyArray<[EmailTokenAction, string, DocumentNode]> = [
 const REDEEMED = { kind: 'redeemed' };
 
 const answer = (text: string, status = 200): jest.SpyInstance =>
-  jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(text, { status }));
+  jest
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async (): Promise<Response> => new Response(text, { status }));
 
 const coded = (code: string, status: number): string =>
   JSON.stringify({ data: null, errors: [buildCodedError(code, status)] });
@@ -70,8 +76,12 @@ describe('emailTokenRedeemHandler', () => {
   it('sends a fresh clientMutationId with every redemption', async () => {
     const fetchSpy = answer('{"data":{}}');
 
-    await emailTokenRedeemHandler.redeem('confirm_email', buildEmailToken());
-    await emailTokenRedeemHandler.redeem('confirm_email', buildEmailToken());
+    await expect(
+      emailTokenRedeemHandler.redeem('confirm_email', buildEmailToken())
+    ).resolves.toEqual(REDEEMED);
+    await expect(
+      emailTokenRedeemHandler.redeem('confirm_email', buildEmailToken())
+    ).resolves.toEqual(REDEEMED);
 
     const [first, second] = fetchSpy.mock.calls.map(
       ([, init]: [unknown, RequestInit]) =>
@@ -155,6 +165,38 @@ describe('emailTokenRedeemHandler', () => {
     await emailTokenRedeemHandler.redeem('confirm_email_change', buildEmailToken());
 
     expect(signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a session that replaced the one held when the e-mail change was sent', async () => {
+    answer('{"data":{}}');
+    jest
+      .spyOn(authSessionProvider, 'token')
+      .mockReturnValueOnce(buildEmailToken())
+      .mockReturnValue(buildEmailToken());
+    const signOut = jest.spyOn(authSessionProvider, 'signOut').mockImplementation(() => undefined);
+
+    await expect(
+      emailTokenRedeemHandler.redeem('confirm_email_change', buildEmailToken())
+    ).resolves.toEqual(REDEEMED);
+
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it('redeems through the collaborators it is given', async () => {
+    const send = jest.fn().mockResolvedValue({ status: 200, text: '{"data":{}}' });
+    const outcome = { kind: 'redeemed' } as const;
+    const toRedeemedOutcome = jest.fn().mockReturnValue(outcome);
+    const handler = new EmailTokenRedeemHandler(
+      { send } as unknown as UserServiceGraphQLClient,
+      undefined,
+      { toRedeemedOutcome } as unknown as EmailTokenTransformer
+    );
+    const fetchSpy = jest.spyOn(globalThis, 'fetch');
+
+    await expect(handler.redeem('confirm_email', buildEmailToken())).resolves.toBe(outcome);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(toRedeemedOutcome).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it('signs nobody out after a confirmed e-mail change without a session', async () => {

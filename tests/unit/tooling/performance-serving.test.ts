@@ -773,9 +773,12 @@ describe('performance serving config', () => {
   );
 
   it('recognises the lazy container load of the auth composition root', () => {
-    expect(CONTAINER_IMPORT.test(readFile('src/modules/user/features/auth/stores/index.ts'))).toBe(
-      true
+    const compositionRoot = readFile('src/modules/user/features/auth/stores/index.ts');
+    const loads = [...compositionRoot.matchAll(new RegExp(CONTAINER_IMPORT, 'g'))].map(
+      ([, specifier]) => specifier
     );
+
+    expect(loads).toContain('@/config/dependency-injection-config');
   });
 
   it.each(['confirm-email', 'email-change-confirm', 'email-change-cancel'])(

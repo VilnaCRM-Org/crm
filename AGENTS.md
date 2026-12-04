@@ -1034,10 +1034,11 @@ the social sign-in `social-sign-in-flow-source`, `social-sign-in-navigator` and
 issue #116), `locale-formatter-core`, the `security-event-core` and its
 `auth-failure-monitor` leaf, the observability
 core/correlation-id/sentry-client/sentry-config/pii-scrubber/pii-text-scrubber/web-vitals leaves,
-the app-shell
-session (`auth-session-provider`) and the chip's current-user read (`current-user-client`,
-`current-user-source`, issue #362), the session renewal (`session-renewal-loader`) and the
-e-mail link redeem (`email-token-redeem-handler`, PR #416)) are exempt by
+the session
+the sign-in submit and the e-mail link redeem end (`auth-session-provider`), the chip's
+current-user read (`current-user-client`, `current-user-source`, issue #362), the outlet session
+renewal (`session-renewal-loader`) and the e-mail link redeem (`email-token-redeem-handler`,
+PR #416)) are exempt by
 explicit path in `EXEMPT_RENDER_PATH_FILES`. Hooks such as `use-auth-token`,
 `use-auth-state`, and `use-focus-on-mount` sit inside gated directories and are carved out by the
 structural `react-hooks` entry in `EXEMPT_PATTERNS` (`src/**/use-*.ts`) — that entry is

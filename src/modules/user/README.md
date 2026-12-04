@@ -160,11 +160,11 @@ react-router **outlet context**: `ProtectedRoute` renders
 `<Outlet context={…} />` typed as `ProtectedOutletContext`
 (`src/routes/types/protected-outlet-context.ts`), and `AppLayout` forwards it. The context
 `ProtectedRoute` builds is a `ProtectedSessionContext`: beside `signOut` and the two-factor state
-it carries `session`, the container-free `authSessionProvider`
-(`@auth/stores/auth-session-provider.ts`), whose `token()` reads the in-memory token and whose
-`rejected(token)` answers a `401` for that token: it refreshes the session while the store still
-holds the token and reports `refreshed`, `refused` or `transient` (see "Renewal on a `401`"). The
-shell's current-user read uses it (issue #362).
+it carries `session`, the container-free `sessionRenewalLoader`
+(`@auth/stores/session-renewal-loader.ts`), whose `token()` reads the in-memory token and whose
+`rejected(token)`, which loads `SessionTokenProvider` on demand, answers a `401` for that token: it
+refreshes the session while the store still holds the token and reports `refreshed`, `refused` or
+`transient` (see "Renewal on a `401`"). The shell's current-user read uses it (issue #362).
 
 The outlet context is the **only seam** through which a non-auth feature reads or writes auth
 state. Besides `signOut` it carries the known two-factor status (`twoFactorStatus`, a
@@ -519,7 +519,8 @@ Three public auth-card pages answer the links user-service e-mails:
 
 ### One state machine behind all three
 
-**Decision.** `emailTokenRedeemHandler` (`auth/utils/email-token-redeem-handler.ts`) sends one of
+**Decision.** `emailTokenRedeemHandler` (`features/auth/utils/email-token-redeem-handler.ts`) sends
+one of
 the three mutations with `{ token, clientMutationId }` and no Bearer token, since the mutations
 are public, over `UserServiceGraphQLClient` (`src/modules/user/lib/graphql/`), the same
 container-free transport the app-shell chip reads `meUser` through. `UserServiceErrorTransformer`,
@@ -554,9 +555,12 @@ that way, and Lighthouse audits all three pages against the same budgets as the 
 
 **Context.** user-service revokes every session of the user when it confirms an e-mail change.
 
-**Decision.** The handler ends the local session through `authSessionProvider.signOut()` when a
-token is held and sends no `/api/signout`: the server session is already gone, and a request
-with a revoked session would only fail. The page then points to sign-in with the new address.
+**Decision.** The handler ends the local session through `authSessionProvider.signOut()` when the
+store still holds the token it held when the request was sent, and sends no `/api/signout`: the
+server session is already gone, and a request with a revoked session would only fail. A session
+that replaced it while the request was in flight (a sign-out and a new sign-in) is kept; a token
+the refresh timer rotated meanwhile is kept too and ends on its next `401`, when its revoked
+refresh token is refused. The page then points to sign-in with the new address.
 
 ### Next steps per state
 

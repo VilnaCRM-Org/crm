@@ -41,17 +41,18 @@ const MUTATIONS: Readonly<Record<EmailTokenAction, EmailTokenMutation>> = {
   },
 };
 
-class EmailTokenRedeemHandler {
-  private readonly client = new UserServiceGraphQLClient();
-
-  private readonly failures = new UserServiceErrorTransformer(new FieldViolationParser());
-
-  private readonly transformer = new EmailTokenTransformer();
+export class EmailTokenRedeemHandler {
+  constructor(
+    private readonly client = new UserServiceGraphQLClient(),
+    private readonly failures = new UserServiceErrorTransformer(new FieldViolationParser()),
+    private readonly transformer = new EmailTokenTransformer()
+  ) {}
 
   public async redeem(action: EmailTokenAction, token: string): Promise<EmailTokenOutcome> {
     const requestId = correlationIdProvider.next();
+    const session = authSessionProvider.token();
     const failure = await this.attempt(action, token, requestId);
-    if (failure === null) return this.redeemed(action);
+    if (failure === null) return this.redeemed(action, session);
     this.capture(failure, action, requestId);
 
     return this.transformer.fromFailure(failure);
@@ -88,12 +89,16 @@ class EmailTokenRedeemHandler {
     }
   }
 
-  private redeemed(action: EmailTokenAction): EmailTokenOutcome {
-    if (action === 'confirm_email_change' && authSessionProvider.token() !== null) {
+  private redeemed(action: EmailTokenAction, session: string | null): EmailTokenOutcome {
+    if (action === 'confirm_email_change' && session !== null && this.holds(session)) {
       authSessionProvider.signOut();
     }
 
     return this.transformer.toRedeemedOutcome();
+  }
+
+  private holds(session: string): boolean {
+    return authSessionProvider.token() === session;
   }
 
   private bodyOf(action: EmailTokenAction, token: string): string {

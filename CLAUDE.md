@@ -2711,9 +2711,10 @@ Three different things are outside the gate, and the distinction matters when yo
   `security-event-core` and its `auth-failure-monitor` leaf, the observability core /
   correlation-id / sentry-client / sentry-config / pii-scrubber / pii-text-scrubber / web-vitals
   leaves, the
-  app-shell session (`auth-session-provider`) and the chip's current-user read
-  (`current-user-client`, `current-user-source`, issue #362), the session renewal
-  (`session-renewal-loader`) and the e-mail link redeem (`email-token-redeem-handler`, PR #416).
+  session the sign-in submit and the e-mail link redeem end (`auth-session-provider`), the chip's
+  current-user read (`current-user-client`, `current-user-source`, issue #362), the outlet
+  session renewal (`session-renewal-loader`) and the e-mail link redeem
+  (`email-token-redeem-handler`, PR #416).
 
 Those stay off the container so the auth page paints without tsyringe — **never** eager-import
 `dependency-injection-config.ts` into the paint path, and never convert one of them into a
@@ -3410,16 +3411,17 @@ override replaces.
    (`ProtectedSessionContext`, `{ signOut, session }`, issues #106 and #362) and passes it to
    `UIAppShell`, which renders it in the sidebar, the mobile navigation drawer and the user menu;
    `AppLayout` still forwards the same context to the page outlet. `session` is the container-free
-   `authSessionProvider`: the header chip's current-user read takes the token from it and ends
-   a session the API rejects through it, so no protected page loads the DI container for the
-   chip. The sign-out redirect carries
-   `state.focusMain`, so `AuthPageLayout` focuses `<main>` of `/sign-in` through the same
-   `useArrivalFocus` hook, which then clears the marker from the history entry so Back never moves
-   focus again. The hook clears the marker only while the router is settled on that entry: still
-   on it and, under a data router, with no navigation pending. A replace fired after Back or a
-   newer navigation has left the entry would overwrite the entry that took its place, and one
-   fired while a loader-backed navigation is still loading would cancel that navigation. A Back or
-   Forward arrival never takes focus, so an entry left uncleared is only cleared on its next visit.
+   `sessionRenewalLoader`: the header chip's current-user read takes the token from it and hands
+   it a token the API rejects (`rejected(token)` refreshes the session and ends it only when the
+   refresh is refused), so no protected page loads the DI container for the chip. The sign-out
+   redirect carries `state.focusMain`, so `AuthPageLayout` focuses `<main>` of `/sign-in` through
+   the same `useArrivalFocus` hook, which then clears the marker from the history entry so Back
+   never moves focus again. The hook clears the marker only while the router is settled on that
+   entry: still on it and, under a data router, with no navigation pending. A replace fired after
+   Back or a newer navigation has left the entry would overwrite the entry that took its place, and
+   one fired while a loader-backed navigation is still loading would cancel that navigation. A Back
+   or Forward arrival never takes focus, so an entry left uncleared is only cleared on its next
+   visit.
 
 4. **Testing Philosophy**:
    - Unit tests for components and utilities
