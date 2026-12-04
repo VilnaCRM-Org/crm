@@ -690,5 +690,42 @@ describe('settings page save outcomes (page)', () => {
       ).toBeVisible();
       expect(await screen.findByLabelText(CURRENT)).toBeInTheDocument();
     });
+
+    it('asks for the app code the server requires and sends it on the next save', async () => {
+      const REQUIRED = 'Введіть код із застосунку автентифікації';
+      await mount({ node: social, twoFactorStatus: 'unknown' });
+      const answered = answerProfileOperation('SetPasswordUser', {
+        respond: () =>
+          answered.length === 1
+            ? graphQLError({
+                message: 'Two-factor code required.',
+                extensions: { code: 'FORBIDDEN', status: 403 },
+              })
+            : HttpResponse.json({
+                data: { setPasswordUser: { user: { ...social, hasPassword: true } } },
+              }),
+      });
+      expect(screen.queryByLabelText(CODE)).not.toBeInTheDocument();
+      await typeInto(NEW, NEW_PASSWORD);
+
+      await userEvent.click(saveButton(SET_PASSWORD));
+
+      expect(await screen.findByText(REQUIRED)).toBeVisible();
+      await waitFor(() => expect(field(CODE)).toHaveFocus());
+      expect(field(CODE)).toHaveAttribute('aria-invalid', 'true');
+      expect(field(CODE)).toHaveAccessibleDescription(expect.stringContaining(REQUIRED));
+      await typeInto(CODE, TOTP);
+      await userEvent.click(saveButton(SET_PASSWORD));
+
+      expect(await screen.findByText('Ви встановили пароль')).toBeVisible();
+      expect(screen.queryByText(REQUIRED)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(CODE)).not.toBeInTheDocument();
+      expect(answered[1]?.variables['input']).toStrictEqual({
+        id: loaded.id,
+        newPassword: NEW_PASSWORD,
+        twoFactorCode: TOTP,
+        clientMutationId: expect.any(String),
+      });
+    });
   });
 });

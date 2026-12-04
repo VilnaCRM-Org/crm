@@ -91,7 +91,8 @@ export const A11Y_EXCEPTIONS: readonly A11yException[] = [
     selector: '#auth-form-card > a.MuiButton-contained[href="/settings"]',
     reason:
       'E-mail link result action to settings: white on the Figma primary #1EAEFF is 2.45:1; ' +
-      'kept by owner decision (colours follow Figma, 2026-11-23; gap accepted 2026-11-24).',
+      'owner decision 2026-12-03 (PR #416 plan D2): build these frameless pages from the ' +
+      'recovery result card and its tokens; contrast gaps accepted by the owner 2026-11-24.',
     trackingUrl: PALETTE_CONTRAST_ISSUE,
   },
   {

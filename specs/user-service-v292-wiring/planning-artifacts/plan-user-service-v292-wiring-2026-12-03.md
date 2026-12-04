@@ -17,12 +17,12 @@ the error-code table in user-service `docs/graphql-error-codes.md`, and the merg
 
 ## Decisions (maintainer, 2026-12-03)
 
-| ID  | Decision                                                                                                                                                                                                                     |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1  | Social sign-in moves from the provisional GraphQL contract to user-service's REST flow. The provider redirect URI points at crm, and crm's callback page branches between the sign-in flow and the settings link flow.       |
-| D2  | Four surfaces without a Figma frame are built now from existing patterns: `/confirm-email`, the e-mail change flow, setting a first password, and the avatar. Screenshots go to the maintainer before they are final.        |
-| D3  | Sessions: server sign-out on logout, the refresh token kept in memory with a single-flight refresh before the access token expires, and `rememberMe` sent from the sign-in checkbox.                                         |
-| D4  | Errors are classified by `extensions.code` first. Message matching survives only for the two refusals upstream still sends without a code of their own (`Two-factor code required.` and `Access Denied.`, both `FORBIDDEN`). |
+| ID  | Decision                                                                                                                                                                                                                                |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | Social sign-in moves from the provisional GraphQL contract to user-service's REST flow. The provider redirect URI points at crm, and crm's callback page branches between the sign-in flow and the settings link flow.                  |
+| D2  | Four surfaces without a Figma frame are built now from existing patterns: `/confirm-email`, the e-mail change flow, setting a first password, and the avatar. Screenshots went to the maintainer on 2026-12-03, before they were final. |
+| D3  | Sessions: server sign-out on logout, the refresh token kept in memory with a single-flight refresh before the access token expires, and `rememberMe` sent from the sign-in checkbox.                                                    |
+| D4  | Errors are classified by `extensions.code` first. Message matching survives only for the two refusals upstream still sends without a code of their own (`Two-factor code required.` and `Access Denied.`, both `FORBIDDEN`).            |
 
 ## Stories
 

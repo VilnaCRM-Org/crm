@@ -445,7 +445,37 @@ describe('ProfileSectionForm', () => {
         'emailTwoFactorCode-helper-text'
       );
       expect(field(CODE)).toHaveAttribute('aria-invalid', 'true');
+      expect(field(CODE)).toHaveAccessibleDescription(expect.stringContaining(message));
       await waitFor(() => expect(field(CODE)).toHaveFocus());
+    });
+
+    it.each([
+      ['code_required', 'Введіть код із застосунку автентифікації'],
+      ['code_invalid', WRONG_CODE],
+    ] as const)('routes a %s error to the first-password code field', async (reason, message) => {
+      mockUpdate.mockResolvedValue(invalidWith({ field: 'twoFactorCode', reason }));
+      render(sectionForm('password', contextOf({ ...user, hasPassword: false }, true)), {
+        wrapper,
+      });
+      await userEvent.type(field(NEW), NEW_PASSWORD);
+      await userEvent.type(field(CODE), TOTP);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Встановити пароль' }));
+
+      expect(await screen.findByText(message)).toHaveAttribute(
+        'id',
+        'passwordTwoFactorCode-helper-text'
+      );
+      expect(field(CODE)).toHaveAttribute('aria-invalid', 'true');
+      expect(field(CODE)).toHaveAccessibleDescription(expect.stringContaining(message));
+      expect(field(NEW)).not.toHaveAttribute('aria-invalid', 'true');
+      await waitFor(() => expect(field(CODE)).toHaveFocus());
+      expect(mockUpdate.mock.calls[0]?.[0]).toStrictEqual({
+        kind: 'set_password',
+        id: user.id,
+        newPassword: NEW_PASSWORD,
+        twoFactorCode: TOTP,
+      });
     });
 
     it('ignores a current password error in the e-mail form', async () => {
