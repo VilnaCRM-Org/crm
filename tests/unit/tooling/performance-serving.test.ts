@@ -763,13 +763,41 @@ describe('performance serving config', () => {
     ['en', 'uk'].forEach((locale) => {
       expect(Object.keys(merged[locale]?.translation ?? {})).not.toContain('email_token');
     });
-    expect(redeem).toContain(
-      '  const [tokensLoader] = useState(\n' +
-        "    () => new ChunkRetryLoader(() => import('@/modules/user/config/tokens'))\n  );"
-    );
-    expect(moduleLevelChunkLoadersOf(redeem)).toEqual([]);
-    expect(staticImportsOf(redeem)).not.toContain('@/modules/user/config/tokens');
+    expect(staticImportsOf(redeem)).toEqual(['react', '@auth/utils/email-token-redeem-handler']);
   });
+
+  const REDEEM_HANDLER = 'src/modules/user/features/auth/utils/email-token-redeem-handler.ts';
+  const CONTAINER_IMPORT = new RegExp(
+    String.raw`import\(\s*'(@/config/dependency-injection-config|` +
+      String.raw`@/modules/user/config/tokens|@auth/stores)'`
+  );
+
+  it('recognises the lazy container load of the auth composition root', () => {
+    expect(CONTAINER_IMPORT.test(readFile('src/modules/user/features/auth/stores/index.ts'))).toBe(
+      true
+    );
+  });
+
+  it.each(['confirm-email', 'email-change-confirm', 'email-change-cancel'])(
+    'redeems the %s token without Apollo, zod or the container on the page',
+    (page) => {
+      const { files } = eagerGraphOf(`src/modules/user/features/auth/routes/${page}/index.tsx`);
+      const heavy = [...files].flatMap((source) =>
+        staticImportsOf(readFile(source))
+          .filter((specifier) =>
+            /^(tsyringe|reflect-metadata|zod|@apollo\/|graphql)/.test(specifier)
+          )
+          .map((specifier) => `${source} -> ${specifier}`)
+      );
+      const containerLoads = [...eagerGraphOf(REDEEM_HANDLER).files].filter((source) =>
+        CONTAINER_IMPORT.test(readFile(source))
+      );
+
+      expect(files).toContain(REDEEM_HANDLER);
+      expect(heavy).toEqual([]);
+      expect(containerLoads).toEqual([]);
+    }
+  );
 
   it('finds every module-level chunk-retry loader shape and ignores one built per mount', () => {
     const source = [

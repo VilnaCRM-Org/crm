@@ -1,9 +1,7 @@
 import type { ApolloError } from '@apollo/client';
 import type { NetworkError } from '@apollo/client/errors';
 import type { GraphQLFormattedError } from 'graphql';
-import { inject, injectable } from 'tsyringe';
 
-import AUTH_TOKENS from '@/modules/user/config/tokens';
 import type FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
 import type {
   FieldViolationSet,
@@ -21,12 +19,8 @@ import {
 
 const NO_VIOLATIONS: FieldViolationSet = { items: [], complete: true };
 
-@injectable()
 export default class UserServiceErrorTransformer {
-  constructor(
-    @inject(AUTH_TOKENS.FieldViolationParser)
-    private readonly violations: FieldViolationParser
-  ) {}
+  constructor(private readonly violations: FieldViolationParser) {}
 
   public normalize(error: unknown, signal?: AbortSignal): UserServiceFailure {
     const { networkError, graphQLErrors } = (error ?? {}) as Partial<ApolloError>;

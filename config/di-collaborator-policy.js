@@ -231,8 +231,8 @@ const EXEMPT_RENDER_PATH_FILES = [
   {
     path: 'src/modules/user/features/settings/utils/current-user-client.ts',
     reason:
-      'Container-free GraphQL transport for the app-shell chip: runtime URL, Bearer token, ' +
-      'correlation headers and the request deadline without Apollo or tsyringe (issue #362).',
+      'Container-free CurrentUser request for the app-shell chip over the shared user-service ' +
+      'GraphQL transport, without Apollo or tsyringe (issue #362, PR #416).',
   },
   {
     path: 'src/modules/user/features/settings/utils/current-user-source.ts',
@@ -240,6 +240,12 @@ const EXEMPT_RENDER_PATH_FILES = [
       'Container-free current-user read behind the app-shell chip; composes the client, the ' +
       'response parser and the display-name mapper and reports through observabilityCore ' +
       '(issue #362).',
+  },
+  {
+    path: 'src/modules/user/features/auth/utils/email-token-redeem-handler.ts',
+    reason:
+      'Container-free redeem behind the three e-mail link pages: one GraphQL mutation over the ' +
+      'shared transport, so the pages paint without Apollo or the container (PR #416).',
   },
   {
     path: 'src/modules/user/features/auth/utils/auth-error-reporter.ts',

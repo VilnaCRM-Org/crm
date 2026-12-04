@@ -1,17 +1,11 @@
-import type { ApolloClient, NormalizedCacheObject } from '@apollo/client';
 import { HttpResponse } from 'msw';
 
 import '../../../../setup';
-import container from '@/config/dependency-injection-config';
-import AUTH_TOKENS from '@/modules/user/config/tokens';
 import observabilityCore from '@/services/observability/observability-core';
-import EmailTokenProvider from '@auth/data-providers/email-token-provider';
-import { GraphQLEmailTokenRepository } from '@auth/repositories';
-import { AuthProviderLoader } from '@auth/stores';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
-import EmailTokenTransformer from '@auth/transformers/email-token-transformer';
 import type { EmailTokenAction } from '@auth/types/email-token/email-token-action';
 import type { EmailTokenOutcome } from '@auth/types/email-token/outcome';
+import emailTokenRedeemHandler from '@auth/utils/email-token-redeem-handler';
 import {
   buildAccessToken,
   buildClientMutationId,
@@ -54,37 +48,25 @@ const violationBody = (path: string, code?: string): Response =>
 const failed = (reason: string): EmailTokenOutcome =>
   ({ kind: 'failed', reason }) as EmailTokenOutcome;
 
-describe('EmailTokenProvider over the container and msw', () => {
-  let provider: EmailTokenProvider;
-
-  beforeEach(async () => {
+describe('emailTokenRedeemHandler over msw', () => {
+  beforeEach(() => {
     useAuthStore.setState(CLEARED_AUTH_STATE);
-    provider = await new AuthProviderLoader().resolve<EmailTokenProvider>(
-      AUTH_TOKENS.EmailTokenProvider
-    );
+    jest.spyOn(observabilityCore, 'captureError').mockImplementation(() => undefined);
   });
 
   afterEach(() => {
     server.resetHandlers();
     useAuthStore.setState(CLEARED_AUTH_STATE);
-  });
-
-  it('registers the repository, transformer and provider as container singletons', () => {
-    expect(provider).toBeInstanceOf(EmailTokenProvider);
-    expect(container.resolve(AUTH_TOKENS.EmailTokenProvider)).toBe(provider);
-    expect(container.resolve(AUTH_TOKENS.EmailTokenRepository)).toBeInstanceOf(
-      GraphQLEmailTokenRepository
-    );
-    expect(container.resolve(AUTH_TOKENS.EmailTokenTransformer)).toBeInstanceOf(
-      EmailTokenTransformer
-    );
+    jest.restoreAllMocks();
   });
 
   it.each(ACTIONS)('sends %s once with the token and a fresh clientMutationId', async (action) => {
     const token = buildEmailToken();
     const answered = answerEmailTokenOperation(action, () => redeemedBody(action));
 
-    await expect(provider.redeem(action, token)).resolves.toEqual({ kind: 'redeemed' });
+    await expect(emailTokenRedeemHandler.redeem(action, token)).resolves.toEqual({
+      kind: 'redeemed',
+    });
 
     expect(answered).toEqual([
       { variables: { input: { token, clientMutationId: expect.any(String) } } },
@@ -158,11 +140,19 @@ describe('EmailTokenProvider over the container and msw', () => {
       'confirm_email_change',
       failed('transient'),
     ],
+    [
+      'an unreadable body',
+      (): Response => new HttpResponse('not json', { status: 200 }),
+      'confirm_email',
+      failed('transient'),
+    ],
     ['a network error', (): Response => HttpResponse.error(), 'confirm_email', failed('transient')],
   ])('answers %s with its outcome', async (_name, respond, action, expected) => {
     const answered = answerEmailTokenOperation(action, respond);
 
-    await expect(provider.redeem(action, buildEmailToken())).resolves.toEqual(expected);
+    await expect(emailTokenRedeemHandler.redeem(action, buildEmailToken())).resolves.toEqual(
+      expected
+    );
     expect(answered).toHaveLength(1);
   });
 
@@ -170,7 +160,7 @@ describe('EmailTokenProvider over the container and msw', () => {
     useAuthStore.setState({ token: buildAccessToken() });
     answerEmailTokenOperation('confirm_email_change', () => redeemedBody('confirm_email_change'));
 
-    await provider.redeem('confirm_email_change', buildEmailToken());
+    await emailTokenRedeemHandler.redeem('confirm_email_change', buildEmailToken());
 
     expect(useAuthStore.getState().token).toBeNull();
   });
@@ -182,7 +172,7 @@ describe('EmailTokenProvider over the container and msw', () => {
       useAuthStore.setState({ token });
       answerEmailTokenOperation(action, () => redeemedBody(action));
 
-      await provider.redeem(action, buildEmailToken());
+      await emailTokenRedeemHandler.redeem(action, buildEmailToken());
 
       expect(useAuthStore.getState().token).toBe(token);
     }
@@ -195,28 +185,25 @@ describe('EmailTokenProvider over the container and msw', () => {
       codedBody('EMAIL_CHANGE_TOKEN_EXPIRED', 400)
     );
 
-    await provider.redeem('confirm_email_change', buildEmailToken());
+    await emailTokenRedeemHandler.redeem('confirm_email_change', buildEmailToken());
 
     expect(useAuthStore.getState().token).toBe(token);
   });
-});
 
-describe('GraphQLEmailTokenRepository over failures the Apollo link never saw', () => {
-  afterEach(() => jest.restoreAllMocks());
-
-  it('reports a client error through the observability boundary and rethrows it', async () => {
-    const caught = new TypeError('client bug');
-    const captureError = jest.spyOn(observabilityCore, 'captureError').mockImplementation();
-    const client = container.resolve<ApolloClient<NormalizedCacheObject>>(AUTH_TOKENS.ApolloClient);
-    jest.spyOn(client, 'mutate').mockRejectedValue(caught);
-    const repository = container.resolve<GraphQLEmailTokenRepository>(
-      AUTH_TOKENS.EmailTokenRepository
+  it('reports a refused redemption through the observability boundary', async () => {
+    answerEmailTokenOperation('confirm_email', () =>
+      codedBody('CONFIRMATION_TOKEN_NOT_FOUND', 404)
     );
 
-    await expect(repository.redeem('cancel_email_change', buildEmailToken())).rejects.toBe(caught);
-    expect(captureError).toHaveBeenCalledWith(caught, {
-      source: 'auth:email-token',
-      stage: 'cancel_email_change',
-    });
+    await emailTokenRedeemHandler.redeem('confirm_email', buildEmailToken());
+
+    expect(observabilityCore.captureError).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: 'ConfirmUser failed',
+        code: 'confirmation_token_not_found',
+        status: 404,
+      }),
+      expect.objectContaining({ source: 'auth:email-token', stage: 'confirm_email' })
+    );
   });
 });

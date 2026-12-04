@@ -126,10 +126,14 @@ class UserModuleRegistrar implements ModuleRegistrar {
       PasswordRecoveryTransformer
     );
     container.registerSingleton(AUTH_TOKENS.FieldViolationParser, FieldViolationParser);
-    container.registerSingleton(
-      AUTH_TOKENS.UserServiceErrorTransformer,
-      UserServiceErrorTransformer
-    );
+    container.register<UserServiceErrorTransformer>(AUTH_TOKENS.UserServiceErrorTransformer, {
+      useFactory: instanceCachingFactory(
+        (c) =>
+          new UserServiceErrorTransformer(
+            c.resolve<FieldViolationParser>(AUTH_TOKENS.FieldViolationParser)
+          )
+      ),
+    });
     container.registerSingleton(AUTH_TOKENS.UserDisplayNameMapper, UserDisplayNameMapper);
   }
 

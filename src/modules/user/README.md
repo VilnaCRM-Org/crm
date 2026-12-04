@@ -515,16 +515,25 @@ Three public auth-card pages answer the links user-service e-mails:
 
 ### One state machine behind all three
 
-**Decision.** The layers follow the Miro board as the recovery flow does:
-`GraphQLEmailTokenRepository` sends one of the three mutations with `{ token, clientMutationId }`,
-`EmailTokenTransformer` turns a `UserServiceErrorTransformer` failure into one reason
-(`invalid_link`, `expired_link`, `email_taken`, `rate_limited` or `transient`), and the
-`EmailTokenProvider` Data provider returns a `redeemed` or `failed` outcome, never throwing. The
-pages share `EmailTokenPage`; `useEmailTokenRun` reads `?token=` once through `useResetToken`,
-which strips it from the address with a history replace, and keeps one request per attempt in a
-ref, so StrictMode's second effect reuses the first request instead of sending another.
-`useEmailTokenView` maps the action and outcome to one row of copy and a next step. A missing or
-oversized token is the invalid link without a request.
+**Decision.** `emailTokenRedeemHandler` (`auth/utils/email-token-redeem-handler.ts`) sends one of
+the three mutations with `{ token, clientMutationId }` and no Bearer token, since the mutations
+are public, over `UserServiceGraphQLClient` (`src/modules/user/lib/graphql/`), the same
+container-free transport the app-shell chip reads `meUser` through. `UserServiceErrorTransformer`,
+now an undecorated class the composition root builds with a factory, classifies the answer the way
+the Apollo path did: a status of 300 or more by its status, otherwise the first token error or the first
+GraphQL error. `EmailTokenTransformer` turns that failure into one reason (`invalid_link`,
+`expired_link`, `email_taken`, `rate_limited` or `transient`), and the handler returns a
+`redeemed` or `failed` outcome, never throwing, and reports a failure through `observabilityCore`
+with the request id. The pages share `EmailTokenPage`; `useEmailTokenRun` reads `?token=` once
+through `useResetToken`, which strips it from the address with a history replace, and keeps one
+request per attempt in a ref, so StrictMode's second effect reuses the first request instead of
+sending another. `useEmailTokenView` maps the action and outcome to one row of copy and a next
+step. A missing or oversized token is the invalid link without a request.
+
+**Revised in PR #416.** The first version resolved an `EmailTokenProvider` from the container over
+`GraphQLEmailTokenRepository` and Apollo. Each page sends its mutation as soon as it mounts, so
+Lighthouse counted the container, tsyringe and Apollo in every page load: about 312 kB of script
+against the 265 kB `resource-summary` budget. The handler keeps that request off the container.
 
 **Rejected.** One hook per page (three copies of the same machine under the zero-tolerance jscpd
 gate) and routing the pages through the protected settings feature (a link opened in a signed-out
@@ -532,16 +541,16 @@ browser would stop at sign-in and lose its token).
 
 ### The pages stay off the eager bundle
 
-Each page is its own `webpackChunkName` chunk; its copy is the lazy `email-token-catalog`
-(`config/i18n-catalog-policy.json`), and the auth tokens and the container load only when the
-request is sent, through a per-mount `ChunkRetryLoader` and `AuthProviderLoader`. A failed load
-is the transient state with a retry.
+Each page is its own `webpackChunkName` chunk and its copy is the lazy `email-token-catalog`
+(`config/i18n-catalog-policy.json`). The request never loads the container, tsyringe, Apollo or
+zod; `tests/unit/tooling/performance-serving.test.ts` walks each page's static graph to keep it
+that way, and Lighthouse audits all three pages against the same budgets as the sign-in page.
 
 ### A confirmed e-mail change ends the local session only
 
 **Context.** user-service revokes every session of the user when it confirms an e-mail change.
 
-**Decision.** The Data provider ends the local session through `AuthSession.signOut()` when a
+**Decision.** The handler ends the local session through `authSessionProvider.signOut()` when a
 token is held and sends no `/api/signout`: the server session is already gone, and a request
 with a revoked session would only fail. The page then points to sign-in with the new address.
 

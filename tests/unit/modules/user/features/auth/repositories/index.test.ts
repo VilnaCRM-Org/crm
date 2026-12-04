@@ -13,7 +13,6 @@ describe('auth repositories barrel', () => {
     expect(typeof repositories.RegistrationAPI).toBe('function');
     expect(typeof repositories.RestSignOutRepository).toBe('function');
     expect(typeof repositories.RestSocialSignInRepository).toBe('function');
-    expect(typeof repositories.GraphQLEmailTokenRepository).toBe('function');
   });
 
   it('exports exactly the public classes of the auth repositories module', () => {
@@ -22,7 +21,6 @@ describe('auth repositories barrel', () => {
       'ApiStatusErrorFactory',
       'AuthErrorFactory',
       'BaseAPI',
-      'GraphQLEmailTokenRepository',
       'GraphQLPasswordRecoveryRepository',
       'GraphQLSignInRepository',
       'RegistrationAPI',

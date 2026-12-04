@@ -1,5 +1,3 @@
-import { injectable } from 'tsyringe';
-
 import type { UserServiceFailure } from '@/modules/user/types/user-service/user-service-failure';
 import type {
   EmailTokenFailedOutcome,
@@ -16,7 +14,6 @@ const FAILURE_REASONS = new Map<string, EmailTokenFailureReason>([
   ['rate_limited', 'rate_limited'],
 ]);
 
-@injectable()
 export default class EmailTokenTransformer {
   public toRedeemedOutcome(): EmailTokenRedeemedOutcome {
     return REDEEMED;

@@ -1,5 +1,3 @@
-import { injectable } from 'tsyringe';
-
 import type {
   FieldViolation,
   FieldViolationSet,
@@ -7,7 +5,6 @@ import type {
 
 const TAKEN_CODE = 'EMAIL_ALREADY_REGISTERED';
 
-@injectable()
 export default class FieldViolationParser {
   public parse(extensions: unknown): FieldViolationSet {
     const { violations } = Object(extensions) as { violations?: unknown };
