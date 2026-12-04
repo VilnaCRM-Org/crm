@@ -10,11 +10,6 @@ import type {
 import correlationIdProvider from '@/services/observability/correlation-id-provider';
 import sessionCorrelation from '@/services/observability/session-correlation';
 
-const FALLBACK_GRAPHQL_URL = 'http://localhost:4000/graphql';
-
-const MISSING_PRODUCTION_URL =
-  'A GraphQL URL must be defined in production environment. Cannot default to localhost.';
-
 export default class UserServiceGraphQLClient {
   private readonly deadlines = new RequestDeadlineFactory(this.configuredTimeoutMs());
 
@@ -61,9 +56,13 @@ export default class UserServiceGraphQLClient {
   private endpoint(): string {
     const url = appConfigSource.url('graphqlUrl') ?? rawEnv.snapshot().graphqlUrl;
     if (url) return url;
-    if (rawEnv.nodeEnv() === 'production') throw new Error(MISSING_PRODUCTION_URL);
+    if (rawEnv.nodeEnv() === 'production') {
+      throw new Error(
+        'A GraphQL URL must be defined in production environment. Cannot default to localhost.'
+      );
+    }
 
-    return FALLBACK_GRAPHQL_URL;
+    return 'http://localhost:4000/graphql';
   }
 
   private configuredTimeoutMs(): number | undefined {
