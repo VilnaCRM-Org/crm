@@ -148,7 +148,9 @@ The fourteenth covers the settings link of the e-mail link result card on `/conf
 `/email-change/confirm` and `/email-change/cancel`
 (`#auth-form-card > a.MuiButton-contained[href="/settings"]`, PR #416): it renders through the
 same `RecoveryResultView` as the recovery in-card links, white on `#1EAEFF` at 2.45:1, and carries
-the same design-owned debt.
+the same design-owned debt. It is an owner decision, not an oversight: the product owner ruled on
+2026-11-23 that every colour follows Figma and on 2026-11-24 accepted the contrast gaps that
+follow from it, so the action keeps the Figma primary until #276 changes the token.
 
 A known gap axe cannot see, tracked under the same issue: auth input placeholders render the
 `grey[50]` `#969B9D` token at full opacity (about 2.8:1 on white, under the 4.5:1 of SC 1.4.3),

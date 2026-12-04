@@ -438,7 +438,7 @@ describe('2FA operations on the stateless mock', () => {
   });
 
   describe('error shaping by the shared formatError', () => {
-    it('keeps a violation message thrown with BAD_USER_INPUT', async () => {
+    it('keeps a violation message thrown with VALIDATION_FAILED', async () => {
       const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
 
       const result = await execute(server, CONFIRM, { twoFactorCode: 'nope' });

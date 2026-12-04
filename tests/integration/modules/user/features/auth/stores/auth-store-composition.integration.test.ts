@@ -22,7 +22,7 @@ describe('auth stores composition root integration', () => {
 
     authActions.resetRegistration();
     authActions.clearLoginError();
-    authActions.logout();
+    await authActions.logout();
     authActions.reset();
 
     expect(useAuthStore.getState()).toMatchObject({
