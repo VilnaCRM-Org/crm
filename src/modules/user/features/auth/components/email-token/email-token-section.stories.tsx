@@ -1,17 +1,8 @@
-import type { Decorator, Meta, StoryObj } from '@storybook/react-webpack5';
-import type { JSX } from 'react';
+import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
-import AuthCard from '@auth/components/auth-card';
 import EmailTokenSection from '@auth/components/email-token/email-token-section';
+import { inRecoveryCard } from '@stories/auth-card-decorators';
 import { withMemoryRouter } from '@stories/router-decorators';
-
-const inRecoveryCard: Decorator = function RecoveryCardDecorator(Story): JSX.Element {
-  return (
-    <AuthCard variant="recovery">
-      <Story />
-    </AuthCard>
-  );
-};
 
 const meta: Meta<typeof EmailTokenSection> = {
   title: 'Auth/EmailToken/EmailTokenSection',

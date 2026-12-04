@@ -112,18 +112,6 @@ describe('stubSetup', () => {
     });
   });
 
-  it.each([
-    ['rate_limited', 429],
-    ['unavailable', 503],
-  ] as const)('answers %s with an empty HTTP %i response', async (outcome, status) => {
-    const { handler } = await registerSetup([outcome]);
-    const call = fakeRoute('SetupTwoFactorUser');
-
-    await handler(call);
-
-    expect(call.fulfill).toHaveBeenCalledWith({ status, body: '' });
-  });
-
   it('aborts the request for the network outcome', async () => {
     const { handler } = await registerSetup(['network']);
     const call = fakeRoute('SetupTwoFactorUser');
@@ -184,41 +172,6 @@ describe('stubConfirm', () => {
     });
   });
 
-  it.each([
-    ['invalid_code', 'Invalid two-factor code.', 401, 'TWO_FACTOR_CODE_INVALID'],
-    [
-      'setup_not_initiated',
-      'Two-factor setup not initiated.',
-      401,
-      'TWO_FACTOR_SETUP_NOT_INITIATED',
-    ],
-  ] as const)(
-    'answers %s as a GraphQL error carrying status %i',
-    async (outcome, message, status, code) => {
-      const { handler } = await registerConfirm([outcome]);
-      const call = fakeRoute('ConfirmTwoFactorUser');
-
-      await handler(call);
-
-      expect(bodyOf(call)).toEqual({
-        data: null,
-        errors: [{ message, extensions: { code, status } }],
-      });
-    }
-  );
-
-  it.each([
-    ['rate_limited', 429],
-    ['unavailable', 503],
-  ] as const)('answers %s with an empty HTTP %i response', async (outcome, status) => {
-    const { handler } = await registerConfirm([outcome]);
-    const call = fakeRoute('ConfirmTwoFactorUser');
-
-    await handler(call);
-
-    expect(call.fulfill).toHaveBeenCalledWith({ status, body: '' });
-  });
-
   it('aborts the request for the network outcome and ignores other operations', async () => {
     const { handler } = await registerConfirm(['network']);
     const call = fakeRoute('ConfirmTwoFactorUser');
@@ -274,36 +227,6 @@ describe('stubDisable', () => {
     expect(other.fallback).toHaveBeenCalledTimes(1);
   });
 
-  it.each([
-    ['invalid_code', 'Invalid two-factor code.', 401, 'TWO_FACTOR_CODE_INVALID'],
-    ['not_enabled', 'Two-factor authentication is not enabled.', 403, 'TWO_FACTOR_NOT_ENABLED'],
-  ] as const)(
-    'answers %s as a GraphQL error carrying status %i',
-    async (outcome, message, status, code) => {
-      const { handler } = await registerDisable([outcome]);
-      const call = fakeRoute('DisableTwoFactorUser');
-
-      await handler(call);
-
-      expect(bodyOf(call)).toEqual({
-        data: null,
-        errors: [{ message, extensions: { code, status } }],
-      });
-    }
-  );
-
-  it.each([
-    ['rate_limited', 429],
-    ['unavailable', 503],
-  ] as const)('answers %s with an empty HTTP %i response', async (outcome, status) => {
-    const { handler } = await registerDisable([outcome]);
-    const call = fakeRoute('DisableTwoFactorUser');
-
-    await handler(call);
-
-    expect(call.fulfill).toHaveBeenCalledWith({ status, body: '' });
-  });
-
   it('aborts the request for the network outcome', async () => {
     const { handler } = await registerDisable(['network']);
     const call = fakeRoute('DisableTwoFactorUser');
@@ -335,36 +258,6 @@ describe('stubRegenerate', () => {
     });
   });
 
-  it.each([
-    ['reauth_required', 'Re-authentication required.', 403, 'REAUTHENTICATION_REQUIRED'],
-    ['not_enabled', 'Two-factor authentication is not enabled.', 403, 'TWO_FACTOR_NOT_ENABLED'],
-  ] as const)(
-    'answers %s as a GraphQL error carrying status %i',
-    async (outcome, message, status, code) => {
-      const { handler } = await registerRegenerate([outcome]);
-      const call = fakeRoute('RegenerateRecoveryCodesUser');
-
-      await handler(call);
-
-      expect(bodyOf(call)).toEqual({
-        data: null,
-        errors: [{ message, extensions: { code, status } }],
-      });
-    }
-  );
-
-  it.each([
-    ['rate_limited', 429],
-    ['unavailable', 503],
-  ] as const)('answers %s with an empty HTTP %i response', async (outcome, status) => {
-    const { handler } = await registerRegenerate([outcome]);
-    const call = fakeRoute('RegenerateRecoveryCodesUser');
-
-    await handler(call);
-
-    expect(call.fulfill).toHaveBeenCalledWith({ status, body: '' });
-  });
-
   it('aborts the request for the network outcome and ignores other operations', async () => {
     const { handler } = await registerRegenerate(['network']);
     const call = fakeRoute('RegenerateRecoveryCodesUser');
@@ -389,4 +282,84 @@ describe('stubRegenerate', () => {
       ].sort()
     );
   });
+});
+
+describe('two-factor settings error replies', () => {
+  const INVALID = ['Invalid two-factor code.', 401, 'TWO_FACTOR_CODE_INVALID'] as const;
+  const NOT_ENABLED = [
+    'Two-factor authentication is not enabled.',
+    403,
+    'TWO_FACTOR_NOT_ENABLED',
+  ] as const;
+
+  it.each([
+    [
+      'confirm invalid_code',
+      'ConfirmTwoFactorUser',
+      (): Promise<Registered> => registerConfirm(['invalid_code']),
+      INVALID,
+    ],
+    [
+      'confirm setup_not_initiated',
+      'ConfirmTwoFactorUser',
+      (): Promise<Registered> => registerConfirm(['setup_not_initiated']),
+      ['Two-factor setup not initiated.', 401, 'TWO_FACTOR_SETUP_NOT_INITIATED'],
+    ],
+    [
+      'disable invalid_code',
+      'DisableTwoFactorUser',
+      (): Promise<Registered> => registerDisable(['invalid_code']),
+      INVALID,
+    ],
+    [
+      'disable not_enabled',
+      'DisableTwoFactorUser',
+      (): Promise<Registered> => registerDisable(['not_enabled']),
+      NOT_ENABLED,
+    ],
+    [
+      'regenerate reauth_required',
+      'RegenerateRecoveryCodesUser',
+      (): Promise<Registered> => registerRegenerate(['reauth_required']),
+      ['Re-authentication required.', 403, 'REAUTHENTICATION_REQUIRED'],
+    ],
+    [
+      'regenerate not_enabled',
+      'RegenerateRecoveryCodesUser',
+      (): Promise<Registered> => registerRegenerate(['not_enabled']),
+      NOT_ENABLED,
+    ],
+  ] as const)(
+    'answers %s as a GraphQL error carrying its status',
+    async (_label, operation, register, [message, status, code]) => {
+      const { handler } = await register();
+      const call = fakeRoute(operation);
+
+      await handler(call);
+
+      expect(bodyOf(call)).toEqual({
+        data: null,
+        errors: [{ message, extensions: { code, status } }],
+      });
+    }
+  );
+
+  it.each([
+    ['setup', 'SetupTwoFactorUser', registerSetup],
+    ['confirm', 'ConfirmTwoFactorUser', registerConfirm],
+    ['disable', 'DisableTwoFactorUser', registerDisable],
+    ['regenerate', 'RegenerateRecoveryCodesUser', registerRegenerate],
+  ] as const)(
+    'answers %s rate_limited and unavailable with empty 429 and 503 responses',
+    async (_label, operation, register) => {
+      const limited = fakeRoute(operation);
+      const down = fakeRoute(operation);
+
+      await (await register(['rate_limited'])).handler(limited);
+      await (await register(['unavailable'])).handler(down);
+
+      expect(limited.fulfill).toHaveBeenCalledWith({ status: 429, body: '' });
+      expect(down.fulfill).toHaveBeenCalledWith({ status: 503, body: '' });
+    }
+  );
 });

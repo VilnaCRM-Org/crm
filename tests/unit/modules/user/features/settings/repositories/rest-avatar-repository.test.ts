@@ -1,31 +1,17 @@
 import 'reflect-metadata';
 
 import { RestAvatarRepository } from '@/modules/user/features/settings/repositories';
-import type { SocialLinkSession } from '@/modules/user/features/settings/types/social-link/session';
 import * as schemas from '@/modules/user/features/settings/utils/response-schemas';
-import type { HttpsClient } from '@/services/types/https-client/https-client';
-import type UserServiceApiUrl from '@/utils/user-service-api-url';
 import { buildAvatarFile, buildAvatarUrl, buildToken, buildUserId } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
+import restRepositoryHarness, {
+  type RestRepositoryHarness,
+} from '@tests/unit/utils/rest-repository-harness';
 
 const { signal } = new AbortController();
 
-const build = (
-  token: string | null
-): { repository: RestAvatarRepository; post: jest.Mock; resolve: jest.Mock } => {
-  const post = jest.fn().mockResolvedValue({ avatarUrl: 'stored' });
-  const resolve = jest.fn((path: string) => `https://api.example${path}`);
-  const session: SocialLinkSession = { getState: () => ({ token }) };
-  return {
-    repository: new RestAvatarRepository(
-      { post } as unknown as HttpsClient,
-      { resolve } as unknown as UserServiceApiUrl,
-      session
-    ),
-    post,
-    resolve,
-  };
-};
+const build = (token: string | null): RestRepositoryHarness<RestAvatarRepository> =>
+  restRepositoryHarness(RestAvatarRepository, token, { avatarUrl: 'stored' });
 
 describe('RestAvatarRepository', () => {
   it('posts the file once as the multipart "avatar" part, with a token and no retry', async () => {
@@ -78,12 +64,7 @@ describe('RestAvatarRepository', () => {
     const { default: Isolated } = await loadIsolated(
       () => import('@/modules/user/features/settings/repositories/rest-avatar-repository')
     );
-    const post = jest.fn().mockResolvedValue(undefined);
-    const repository = new Isolated(
-      { post } as unknown as HttpsClient,
-      { resolve: (path: string): string => path } as unknown as UserServiceApiUrl,
-      { getState: (): { token: null } => ({ token: null }) }
-    );
+    const { repository, post } = restRepositoryHarness(Isolated, null, undefined);
 
     await repository.upload(
       { kind: 'upload', userId: buildUserId(), file: buildAvatarFile() },

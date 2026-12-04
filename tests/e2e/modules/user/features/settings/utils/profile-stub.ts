@@ -151,11 +151,7 @@ const recordOf = (request: Request): RecordedCall => {
 };
 
 const isProfileOperation = (name: string | undefined): name is ProfileOperation =>
-  name === 'CurrentUser' ||
-  name === 'UpdateUser' ||
-  name === 'SetPasswordUser' ||
-  name === 'ResendEmailToUser' ||
-  name === 'RemoveAvatarUser';
+  name !== undefined && Object.hasOwn(DEFAULT_REPLIES, name);
 
 const CURRENT_USER_CHUNK = /current-user[^/]*\.js(?:\?.*)?$/;
 

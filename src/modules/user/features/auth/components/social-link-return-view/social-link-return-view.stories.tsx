@@ -1,16 +1,7 @@
-import type { Decorator, Meta, StoryObj } from '@storybook/react-webpack5';
-import type { JSX } from 'react';
+import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
-import AuthCard from '@auth/components/auth-card';
 import SocialLinkReturnView from '@auth/components/social-link-return-view';
-
-const inRecoveryCard: Decorator = function RecoveryCardDecorator(Story): JSX.Element {
-  return (
-    <AuthCard variant="recovery">
-      <Story />
-    </AuthCard>
-  );
-};
+import { inRecoveryCard } from '@stories/auth-card-decorators';
 
 const meta: Meta<typeof SocialLinkReturnView> = {
   title: 'Auth/Components/SocialLinkReturnView',

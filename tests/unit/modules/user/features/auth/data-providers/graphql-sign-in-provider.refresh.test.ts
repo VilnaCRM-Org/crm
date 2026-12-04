@@ -1,29 +1,9 @@
 import 'reflect-metadata';
 
-import UserServiceErrorTransformer from '@/modules/user/transformers';
-import FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
-import GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';
-import type { GraphQLSignInRepository } from '@auth/repositories';
-import GraphQLSignInTransformer from '@auth/transformers/graphql-sign-in-transformer';
 import { buildToken } from '@tests/builders';
+import graphQLSignInProviderHarness from '@tests/unit/utils/graphql-sign-in-provider-harness';
 
-const setUp = (): {
-  provider: GraphQLSignInProvider;
-  refresh: jest.Mock;
-  transformer: GraphQLSignInTransformer;
-  errors: UserServiceErrorTransformer;
-} => {
-  const refresh = jest.fn();
-  const repository = { refresh } as unknown as GraphQLSignInRepository;
-  const transformer = new GraphQLSignInTransformer();
-  const errors = new UserServiceErrorTransformer(new FieldViolationParser());
-  return {
-    provider: new GraphQLSignInProvider(repository, transformer, errors),
-    refresh,
-    transformer,
-    errors,
-  };
-};
+const setUp = graphQLSignInProviderHarness;
 
 describe('GraphQLSignInProvider.refresh', () => {
   it('hands the rotated payload to toRefreshResult and returns its result', async () => {

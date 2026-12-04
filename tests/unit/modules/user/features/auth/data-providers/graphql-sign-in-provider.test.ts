@@ -1,10 +1,6 @@
 import 'reflect-metadata';
 
-import UserServiceErrorTransformer from '@/modules/user/transformers';
-import FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
 import GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';
-import type { GraphQLSignInRepository } from '@auth/repositories';
-import GraphQLSignInTransformer from '@auth/transformers/graphql-sign-in-transformer';
 import type { TwoFactorChallengeInput } from '@auth/types/two-factor/challenge';
 import {
   buildEmail,
@@ -13,24 +9,9 @@ import {
   buildToken,
   buildTotpCode,
 } from '@tests/builders';
+import graphQLSignInProviderHarness from '@tests/unit/utils/graphql-sign-in-provider-harness';
 
-const setUp = (): {
-  provider: GraphQLSignInProvider;
-  signIn: jest.Mock;
-  transformer: GraphQLSignInTransformer;
-  errors: UserServiceErrorTransformer;
-} => {
-  const signIn = jest.fn();
-  const repository = { signIn } as unknown as GraphQLSignInRepository;
-  const transformer = new GraphQLSignInTransformer();
-  const errors = new UserServiceErrorTransformer(new FieldViolationParser());
-  return {
-    provider: new GraphQLSignInProvider(repository, transformer, errors),
-    signIn,
-    transformer,
-    errors,
-  };
-};
+const setUp = graphQLSignInProviderHarness;
 
 const dto = (): { email: string; password: string } => ({
   email: buildEmail(),
@@ -120,19 +101,7 @@ describe('GraphQLSignInProvider.completeChallenge', () => {
     twoFactorCode: buildTotpCode(),
   });
 
-  const setUpChallenge = (): ReturnType<typeof setUp> & { complete: jest.Mock } => {
-    const complete = jest.fn();
-    const repository = { completeChallenge: complete } as unknown as GraphQLSignInRepository;
-    const transformer = new GraphQLSignInTransformer();
-    const errors = new UserServiceErrorTransformer(new FieldViolationParser());
-    return {
-      provider: new GraphQLSignInProvider(repository, transformer, errors),
-      signIn: jest.fn(),
-      complete,
-      transformer,
-      errors,
-    };
-  };
+  const setUpChallenge = graphQLSignInProviderHarness;
 
   it('hands the payload to toChallengeResult and returns its result', async () => {
     const { provider, complete, transformer } = setUpChallenge();

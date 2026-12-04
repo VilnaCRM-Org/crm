@@ -1,20 +1,11 @@
-import type { Decorator, Meta, StoryObj } from '@storybook/react-webpack5';
-import type { JSX } from 'react';
+import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
-import AuthCard from '@auth/components/auth-card';
 import SocialSignInErrorView from '@auth/components/social-sign-in-error-view';
+import { inRecoveryCard } from '@stories/auth-card-decorators';
 import { withMemoryRouter } from '@stories/router-decorators';
 import { noop } from '@stories/story-callbacks';
 
 // The callback page renders the view inside the recovery auth card; the story does the same.
-const inRecoveryCard: Decorator = function RecoveryCardDecorator(Story): JSX.Element {
-  return (
-    <AuthCard variant="recovery">
-      <Story />
-    </AuthCard>
-  );
-};
-
 const meta: Meta<typeof SocialSignInErrorView> = {
   title: 'Auth/Components/SocialSignInErrorView',
   component: SocialSignInErrorView,

@@ -99,22 +99,6 @@ describe('scripts/ci/check-security-headers.mjs (issue #113)', () => {
     }
   });
 
-  it('passes when the runtime API origin is present in connect-src', async () => {
-    const headers = baseline();
-    const server = await serve(
-      withHeader(
-        headers,
-        CSP_HEADER,
-        cspOf(headers).replace('connect-src', `connect-src ${RUNTIME_ORIGIN}`)
-      )
-    );
-    try {
-      expect((await runGate(server.url, '--expect-connect', RUNTIME_ORIGIN)).status).toBe(0);
-    } finally {
-      await server.close();
-    }
-  });
-
   it.each<[string, (headers: HeaderList) => HeaderList, string]>([
     [
       'X-Content-Type-Options is dropped',
@@ -197,37 +181,31 @@ describe('scripts/ci/check-security-headers.mjs (issue #113)', () => {
     }
   });
 
-  it('fails when the expected runtime origin never reached connect-src', async () => {
-    const server = await serve(baseline());
-    try {
-      const { status, stderr } = await runGate(server.url, '--expect-connect', RUNTIME_ORIGIN);
-
-      expect(status).toBe(1);
-      expect(stderr).toContain(`connect-src lacks ${RUNTIME_ORIGIN}`);
-    } finally {
-      await server.close();
-    }
-  });
-
-  it('passes when the runtime avatar origin is present in img-src', async () => {
+  it.each([
+    ['connect-src', '--expect-connect', RUNTIME_ORIGIN],
+    ['img-src', '--expect-img', AVATAR_ORIGIN],
+  ])('passes when the runtime origin is present in %s', async (directive, flag, origin) => {
     const headers = baseline();
     const server = await serve(
-      withHeader(headers, CSP_HEADER, cspOf(headers).replace('img-src', `img-src ${AVATAR_ORIGIN}`))
+      withHeader(headers, CSP_HEADER, cspOf(headers).replace(directive, `${directive} ${origin}`))
     );
     try {
-      expect((await runGate(server.url, '--expect-img', AVATAR_ORIGIN)).status).toBe(0);
+      expect((await runGate(server.url, flag, origin)).status).toBe(0);
     } finally {
       await server.close();
     }
   });
 
-  it('fails when the expected avatar origin never reached img-src', async () => {
+  it.each([
+    ['connect-src', '--expect-connect', RUNTIME_ORIGIN],
+    ['img-src', '--expect-img', AVATAR_ORIGIN],
+  ])('fails when the expected origin never reached %s', async (directive, flag, origin) => {
     const server = await serve(baseline());
     try {
-      const { status, stderr } = await runGate(server.url, '--expect-img', AVATAR_ORIGIN);
+      const { status, stderr } = await runGate(server.url, flag, origin);
 
       expect(status).toBe(1);
-      expect(stderr).toContain(`img-src lacks ${AVATAR_ORIGIN}`);
+      expect(stderr).toContain(`${directive} lacks ${origin}`);
     } finally {
       await server.close();
     }

@@ -1,30 +1,20 @@
 import 'reflect-metadata';
 
 import { RestSocialLinkRepository } from '@/modules/user/features/settings/repositories';
-import type { SocialLinkSession } from '@/modules/user/features/settings/types/social-link/session';
 import * as schemas from '@/modules/user/features/settings/utils/response-schemas';
 import type { HttpsClient } from '@/services/types/https-client/https-client';
 import type UserServiceApiUrl from '@/utils/user-service-api-url';
 import { buildToken } from '@tests/builders';
+import restRepositoryHarness, {
+  type RestRepositoryHarness,
+} from '@tests/unit/utils/rest-repository-harness';
 
 const { signal } = new AbortController();
 
-const build = (
-  token: string | null
-): { repository: RestSocialLinkRepository; post: jest.Mock; resolve: jest.Mock } => {
-  const post = jest.fn().mockResolvedValue({ authorization_url: 'https://provider.example/a' });
-  const resolve = jest.fn((path: string) => `https://api.example${path}`);
-  const session: SocialLinkSession = { getState: () => ({ token }) };
-  return {
-    repository: new RestSocialLinkRepository(
-      { post } as unknown as HttpsClient,
-      { resolve } as unknown as UserServiceApiUrl,
-      session
-    ),
-    post,
-    resolve,
-  };
-};
+const build = (token: string | null): RestRepositoryHarness<RestSocialLinkRepository> =>
+  restRepositoryHarness(RestSocialLinkRepository, token, {
+    authorization_url: 'https://provider.example/a',
+  });
 
 describe('RestSocialLinkRepository', () => {
   it('starts a link once, with the bearer token, cookies included and no retry', async () => {

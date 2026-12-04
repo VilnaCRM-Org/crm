@@ -1,16 +1,9 @@
-import type { Decorator, Meta, StoryObj } from '@storybook/react-webpack5';
+import type { Meta, StoryObj } from '@storybook/react-webpack5';
 import type { JSX } from 'react';
 
-import AuthCard from '@auth/components/auth-card';
 import CardPendingView from '@auth/components/card-pending-view';
-
-const inRecoveryCard: Decorator = function RecoveryCardDecorator(Story): JSX.Element {
-  return (
-    <AuthCard variant="recovery">
-      <Story />
-    </AuthCard>
-  );
-};
+import SocialSignInPendingView from '@auth/components/social-sign-in-pending-view';
+import { inRecoveryCard } from '@stories/auth-card-decorators';
 
 const meta: Meta<typeof CardPendingView> = {
   title: 'Auth/Components/CardPendingView',
@@ -23,7 +16,9 @@ const meta: Meta<typeof CardPendingView> = {
       description: {
         component:
           'The waiting state of a card page that calls user-service on arrival: the message as ' +
-          'a visible, unfocused h1 and the deferred spinner that announces it politely.',
+          'a visible, unfocused h1 and the deferred spinner that announces it politely. The ' +
+          'social sign-in callback shows it through SocialSignInPendingView, which names the ' +
+          'provider in the message.',
       },
     },
   },
@@ -31,7 +26,16 @@ const meta: Meta<typeof CardPendingView> = {
 
 export default meta;
 
-export const ConfirmingEmail: StoryObj<typeof CardPendingView> = {};
-export const CancellingEmailChange: StoryObj<typeof CardPendingView> = {
-  args: { message: 'Скасовуємо зміну пошти…' },
+type Story = StoryObj<typeof CardPendingView>;
+
+export const ConfirmingEmail: Story = {};
+
+export const CancellingEmailChange: Story = { args: { message: 'Скасовуємо зміну пошти…' } };
+
+export const SocialSignInWithGoogle: Story = {
+  render: (): JSX.Element => <SocialSignInPendingView providerLabel="Google" />,
+};
+
+export const SocialSignInWithGitHub: Story = {
+  render: (): JSX.Element => <SocialSignInPendingView providerLabel="GitHub" />,
 };
