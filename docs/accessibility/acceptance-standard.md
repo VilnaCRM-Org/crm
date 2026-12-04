@@ -150,12 +150,13 @@ The fourteenth covers the settings link of the e-mail link result card on `/conf
 `/email-change/confirm` and `/email-change/cancel`
 (`#auth-form-card > a.MuiButton-contained[href="/settings"]`, PR #416): it renders through the
 same `RecoveryResultView` as the recovery in-card links, white on `#1EAEFF` at 2.45:1, and carries
-the same design-owned debt. It is an owner decision for these pages, not an oversight: the three
-pages have no Figma frame, and on 2026-12-03 the product owner decided (decision D2 of
+the same design-owned debt. It is a maintainer decision for these pages, not an oversight: the
+three pages have no Figma frame, and on 2026-12-03 the maintainer decided (decision D2 of
 `specs/user-service-v292-wiring/planning-artifacts/plan-user-service-v292-wiring-2026-12-03.md`)
-to build them from the existing recovery result card and its tokens, and was shown their
-screenshots the same day. That decision rests on the owner's rulings of 2026-11-23 (every colour
-follows Figma) and 2026-11-24 (the contrast gaps that follow are accepted), so the action keeps the
+to build them from the existing recovery result card and its tokens. Screenshots of the unfinished
+pages went to the maintainer the same day; that was a check of work in progress, not a sign-off on
+a final design. The decision rests on the rulings of 2026-11-23 (every colour follows Figma) and
+2026-11-24 (the contrast gaps that follow are accepted), so the action keeps the
 Figma primary until #276 changes the token.
 
 A known gap axe cannot see, tracked under the same issue: auth input placeholders render the
