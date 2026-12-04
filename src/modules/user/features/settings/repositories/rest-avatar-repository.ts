@@ -13,6 +13,8 @@ const AVATAR_PART = 'avatar';
 
 @injectable()
 export default class RestAvatarRepository {
+  private readonly uploadTimeoutMs = 60_000;
+
   constructor(
     @inject(HTTP_TOKENS.HttpsClient) private readonly httpsClient: HttpsClient,
     @inject(AUTH_TOKENS.UserServiceApiUrl) private readonly apiUrl: UserServiceApiUrl,
@@ -32,6 +34,7 @@ export default class RestAvatarRepository {
         schema: AvatarUploadResultSchema,
         signal,
         headers: this.headers(),
+        timeoutMs: this.uploadTimeoutMs,
         retry: false,
       }
     );

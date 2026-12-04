@@ -223,6 +223,18 @@ describe('ProfileProvider', () => {
         'ok',
       ],
       [
+        'an e-mail change the server stored in lower case',
+        buildProfileChange({ fullName: undefined, email: EMAIL.toUpperCase() }),
+        { pendingEmail: EMAIL.toLowerCase() },
+        'ok',
+      ],
+      [
+        'an e-mail change the server stored in upper case',
+        buildProfileChange({ fullName: undefined, email: EMAIL.toLowerCase() }),
+        { pendingEmail: EMAIL.toUpperCase() },
+        'ok',
+      ],
+      [
         'an e-mail change only stored, not pending',
         buildProfileChange({ fullName: undefined, email: EMAIL }),
         { email: EMAIL, pendingEmail: null },

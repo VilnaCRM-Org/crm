@@ -83,7 +83,7 @@ export default class ProfileProvider {
   }
 
   private emailApplied({ email }: ProfileUpdateChange, user: UserEntity): boolean {
-    return email === undefined || email === user.pendingEmail;
+    return email === undefined || email.toLowerCase() === user.pendingEmail?.toLowerCase();
   }
 
   private failure(caught: unknown, signal: AbortSignal, stage: string): UserServiceFailure {

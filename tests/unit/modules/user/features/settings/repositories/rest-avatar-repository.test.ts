@@ -37,6 +37,7 @@ describe('RestAvatarRepository', () => {
       schema: schemas.AvatarUploadResultSchema,
       signal,
       headers: { items: [{ name: 'Authorization', value: `Bearer ${token}` }] },
+      timeoutMs: 60_000,
       retry: false,
     });
   });
