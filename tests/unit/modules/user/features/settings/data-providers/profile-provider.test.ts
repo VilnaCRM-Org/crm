@@ -408,7 +408,7 @@ describe('ProfileProvider', () => {
     [
       'a recognised refusal',
       new ApolloError({
-        graphQLErrors: [{ message: 'Access Denied.' }],
+        graphQLErrors: [{ message: 'Access Denied.', extensions: { code: 'FORBIDDEN' } }],
       }),
     ],
   ])('captures nothing for %s', async (_name, rejection) => {

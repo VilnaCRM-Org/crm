@@ -175,9 +175,19 @@ describe('settings page e-mail resend (page)', () => {
     expect(resendLink()).toHaveFocus();
   });
 
-  it('shows the rate-limit notice without an action for a 429', async () => {
+  it.each([
+    ['a 429', (): Response => new HttpResponse(null, { status: 429 })],
+    [
+      'the coded resend cooldown',
+      (): Response =>
+        graphQLError({
+          message: 'Cannot send new email till 2026-10-08T10:00:00+00:00',
+          extensions: { code: 'CONFIRMATION_RESEND_TOO_SOON', status: 429 },
+        }),
+    ],
+  ])('shows the rate-limit notice without an action for %s', async (_name, fail) => {
     await mount();
-    answerResend(() => new HttpResponse(null, { status: 429 }));
+    answerResend(fail);
 
     await userEvent.click(resendLink());
 
@@ -186,11 +196,7 @@ describe('settings page e-mail resend (page)', () => {
   });
 
   it.each([
-    [
-      'the resend time-out',
-      (): Response =>
-        graphQLError({ message: 'Cannot send new email till 2026-10-08T10:00:00+00:00' }),
-    ],
+    ['an uncoded GraphQL error', (): Response => graphQLError({ message: 'Unexpected failure' })],
     ['a 503', (): Response => new HttpResponse(null, { status: 503 })],
   ])('shows the resend failure without an action for %s', async (_name, fail) => {
     await mount();

@@ -287,6 +287,10 @@ rather than the invalid-link view; `make test-load-password-recovery` (the
 `tests/memory-leak/tests/password-recovery.js` memlab scenario types into the request form,
 fills the reset form until its client validation fires, and returns to `/sign-in`.
 
+The three e-mail link pages (`/confirm-email`, `/email-change/confirm`, `/email-change/cancel`,
+PR #416) are cold entry points from user-service e-mails, so Lighthouse audits them too, each
+with a fixed dummy `?token=` that renders the invalid-link result.
+
 Load test scenarios (configurable in `./test/load/config.json.dist`):
 
 - smoke, average, stress, spike

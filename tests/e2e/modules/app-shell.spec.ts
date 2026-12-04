@@ -57,6 +57,9 @@ const PUBLIC_PATHS: readonly string[] = [
   '/definitely-not-a-route',
   ROUTE_PATHS.passwordRecovery,
   `${ROUTE_PATHS.passwordReset}?token=LighthouseAuditResetToken0000001`,
+  `${ROUTE_PATHS.confirmEmail}?token=LighthouseAuditEmailToken0000001`,
+  `${ROUTE_PATHS.emailChangeConfirm}?token=LighthouseAuditEmailToken0000001`,
+  `${ROUTE_PATHS.emailChangeCancel}?token=LighthouseAuditEmailToken0000001`,
 ];
 
 const SHELL_CHUNK = /ui-app-shell|user-menu|current-user|protected-layout/;

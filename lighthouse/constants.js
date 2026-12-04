@@ -13,6 +13,7 @@ const baseUrl =
 const normalizedBaseUrl = baseUrl === '/' ? '/' : baseUrl.replace(/\/+$/, '');
 
 const RESET_TOKEN = 'LighthouseAuditResetToken0000001';
+const EMAIL_TOKEN = 'LighthouseAuditEmailToken0000001';
 
 const pages = [
   normalizedBaseUrl,
@@ -27,6 +28,11 @@ const pages = [
   normalizedBaseUrl === '/'
     ? `/password-reset?token=${RESET_TOKEN}`
     : `${normalizedBaseUrl}/password-reset?token=${RESET_TOKEN}`,
+  ...['/confirm-email', '/email-change/confirm', '/email-change/cancel'].map((route) =>
+    normalizedBaseUrl === '/'
+      ? `${route}?token=${EMAIL_TOKEN}`
+      : `${normalizedBaseUrl}${route}?token=${EMAIL_TOKEN}`
+  ),
 ];
 
 module.exports = {

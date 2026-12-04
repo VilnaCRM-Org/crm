@@ -22,7 +22,7 @@ describe('lighthouse constants', () => {
     process.env = originalEnv;
   });
 
-  it('expands the base URL into the protected, auth, error-page and recovery pages', () => {
+  it('expands the base URL into every audited page, the e-mail link pages included', () => {
     const { pages } = jest.requireActual<{ pages: string[] }>(constantsModulePath);
 
     expect(pages).toEqual([
@@ -34,6 +34,9 @@ describe('lighthouse constants', () => {
       'http://prod:3001/definitely-not-a-route',
       'http://prod:3001/password-recovery',
       'http://prod:3001/password-reset?token=LighthouseAuditResetToken0000001',
+      'http://prod:3001/confirm-email?token=LighthouseAuditEmailToken0000001',
+      'http://prod:3001/email-change/confirm?token=LighthouseAuditEmailToken0000001',
+      'http://prod:3001/email-change/cancel?token=LighthouseAuditEmailToken0000001',
     ]);
   });
 });

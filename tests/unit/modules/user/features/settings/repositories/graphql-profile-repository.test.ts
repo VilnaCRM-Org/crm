@@ -16,7 +16,7 @@ interface FakeClient {
 
 const build = (): { repository: GraphQLProfileRepository; client: FakeClient } => {
   const client: FakeClient = {
-    query: jest.fn().mockResolvedValue({ data: { users: null } }),
+    query: jest.fn().mockResolvedValue({ data: { meUser: null } }),
     mutate: jest.fn().mockResolvedValue({ data: { updateUser: null } }),
   };
   const repository = new GraphQLProfileRepository(
@@ -38,7 +38,7 @@ describe('GraphQLProfileRepository', () => {
     const { repository, client } = build();
     const { signal } = new AbortController();
 
-    await expect(repository.read(signal)).resolves.toEqual({ users: null });
+    await expect(repository.read(signal)).resolves.toEqual({ meUser: null });
 
     expect(client.query).toHaveBeenCalledTimes(1);
     expect(client.query).toHaveBeenCalledWith({

@@ -28,8 +28,10 @@ assert tab order, `:focus-visible`, a visible focus change and Space/Enter activ
 lanes ride the `accessibility testing` check. Lighthouse keeps its 0.95 desktop / 0.90 mobile
 accessibility scores on `/`, `/sign-in`, `/sign-up`, `/forbidden`, `/server-error`, the catch-all
 404 (`/definitely-not-a-route`), `/password-recovery` and `/password-reset` (with a fixed, non-empty
-dummy value in its `token` query parameter, so the form renders rather than the invalid-link state)
-as a second signal, not the primary gate.
+dummy value in its `token` query parameter, so the form renders rather than the invalid-link state),
+and the three e-mail link pages `/confirm-email`, `/email-change/confirm` and
+`/email-change/cancel` (each with a fixed dummy `token`, so they audit the invalid-link result a
+cold entry from a stale e-mail shows) as a second signal, not the primary gate.
 
 The **rule set** is one constant, [`WCAG_AA_TAGS`][config] = `wcag2a`, `wcag2aa`, `wcag21a`,
 `wcag21aa`; both axe layers import it and no test re-declares it. `best-practice` rules are
@@ -201,6 +203,14 @@ that a tile is linked. The tile's accessible name ends with ", підключе�
 is named "Відключити {provider}", so assistive technology does not rely on them, and the bin's
 focus ring is the shared 2 px `#1A1C1E` outline. No axe rule tests non-text contrast, so no
 exception entry exists; the gap is tracked in #276 and is resolved when it closes.
+
+The avatar edit badge in the settings profile header (`AvatarMenuButton`, PR #416) keeps the
+Figma primary on the owner's decisions of 2026-11-23 (every colour follows Figma) and 2026-11-24
+(the contrast gaps that follow are accepted): a white pencil glyph on a `#1EAEFF` disc, 2.45:1,
+under the 3:1 of SC 1.4.11, and the button's only visible identifier. Its accessible name is the
+localized `settings.avatar.change` `aria-label`, and its focus ring is the shared outline. No axe
+rule tests non-text contrast, so no exception entry exists; the gap is tracked in #276 and is
+resolved when it closes.
 
 The sign-in two-factor challenge submits on its sixth digit with no advance notice, which departs
 from WCAG 3.2.2 On Input: entering a value changes context, and a person who has not been told so

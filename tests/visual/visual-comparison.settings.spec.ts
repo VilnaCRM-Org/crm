@@ -1,6 +1,14 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import {
+  avatarButton,
+  avatarMenuItem,
+  avatarText,
+  avatarUrlOn,
+  photosOf,
+  stubAvatar,
+} from '@tests/e2e/modules/user/features/settings/utils/avatar-stub';
+import {
   holdReply,
   replyWithViolations,
   TAKEN_EMAIL_VIOLATION,
@@ -22,6 +30,7 @@ import {
   saveButton,
   saveEmailButton,
   saveNameButton,
+  setPasswordButton,
   text,
 } from '@tests/e2e/modules/user/features/settings/utils/settings-page';
 import { freezeClock } from '@tests/e2e/utils/freeze-clock';
@@ -121,6 +130,21 @@ const settingsSnapshotName = (screen: ScreenSize, name: string): string =>
 const takeSettingsSnapshot = (page: Page, screen: ScreenSize, name: string): Promise<void> =>
   takeStableSnapshot(page, settingsSnapshotName(screen, name));
 
+async function openWithPhoto(page: Page, screen: ScreenSize, baseURL?: string): Promise<void> {
+  await stubAvatar(page);
+  const avatarUrl = avatarUrlOn(new URL(PAGES.SETTINGS, baseURL).origin);
+  await openSettings(page, screen, { CurrentUser: [replyWithProfile({ avatarUrl })] });
+  await expectResting(page);
+  await expect(photosOf(page).filter({ visible: true }).first()).toBeVisible();
+  await expect
+    .poll(() =>
+      photosOf(page).evaluateAll((images) =>
+        images.every((image) => image instanceof HTMLImageElement && image.naturalWidth > 0)
+      )
+    )
+    .toBe(true);
+}
+
 async function scrollToTop(page: Page): Promise<void> {
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
@@ -177,6 +201,31 @@ test.describe.parallel('Settings visual tests (issue #330)', () => {
       await expect(page.getByText(text.unconfirmed, { exact: true })).toBeVisible();
 
       await takeSettingsSnapshot(page, screen, 'unconfirmed');
+    });
+
+    test(`[settings] stored photo ${screen.name}`, async ({ page, baseURL }) => {
+      await openWithPhoto(page, screen, baseURL);
+
+      await takeSettingsSnapshot(page, screen, 'photo');
+    });
+
+    test(`[settings] photo menu open ${screen.name}`, async ({ page, baseURL }) => {
+      await openWithPhoto(page, screen, baseURL);
+      await avatarButton(page).click();
+      await expect(avatarMenuItem(page, avatarText.remove)).toBeVisible();
+
+      await takeSettingsSnapshot(page, screen, 'photo-menu');
+    });
+
+    test(`[settings] first password ${screen.name}`, async ({ page }) => {
+      await openSettings(page, screen, {
+        CurrentUser: [replyWithProfile({ hasPassword: false })],
+      });
+      await expectResting(page);
+      await expect(currentPasswordField(page)).toHaveCount(0);
+      await expect(setPasswordButton(page)).toBeVisible();
+
+      await takeSettingsSnapshot(page, screen, 'first-password');
     });
 
     test(`[settings] field errors ${screen.name}`, async ({ page }) => {
