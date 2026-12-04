@@ -29,6 +29,12 @@ export interface AvatarUploadRequest {
   readonly file: File;
 }
 
+export interface AvatarUploadAttempt {
+  readonly request: AvatarUploadRequest;
+  readonly signal: AbortSignal;
+  readonly renewed: boolean;
+}
+
 export interface AvatarRemoveRequest {
   readonly kind: 'remove';
   readonly userId: string;

@@ -79,7 +79,6 @@ describe('AvatarProvider', () => {
   });
 
   it.each([
-    ['refreshed', 'transient'],
     ['transient', 'transient'],
     ['refused', 'session_ended'],
   ] as const)('answers an upload refused with 401 and a %s session as %s', async (kind, reason) => {
@@ -89,6 +88,38 @@ describe('AvatarProvider', () => {
 
     await expect(provider.upload(upload(), signal)).resolves.toEqual({ kind: 'failed', reason });
     expect(rejected).toHaveBeenCalledWith(startToken);
+    expect(rest.upload).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends an upload refused with 401 once more after the session refreshed', async () => {
+    const { provider, rest, rejected } = build();
+    const request = upload();
+    const avatarUrl = buildAvatarUrl();
+    rejected.mockResolvedValue('refreshed');
+    rest.upload
+      .mockRejectedValueOnce(new HttpError({ status: 401, message: 'Unauthorized' }))
+      .mockResolvedValueOnce({ avatarUrl });
+
+    await expect(provider.upload(request, signal)).resolves.toEqual({
+      kind: 'changed',
+      avatarUrl,
+    });
+    expect(rest.upload).toHaveBeenCalledTimes(2);
+    expect(rest.upload).toHaveBeenLastCalledWith(request, signal);
+    expect(rejected).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers transient when the resent upload is refused with 401 again', async () => {
+    const { provider, rest, rejected } = build();
+    rejected.mockResolvedValue('refreshed');
+    rest.upload.mockRejectedValue(new HttpError({ status: 401, message: 'Unauthorized' }));
+
+    await expect(provider.upload(upload(), signal)).resolves.toEqual({
+      kind: 'failed',
+      reason: 'transient',
+    });
+    expect(rest.upload).toHaveBeenCalledTimes(2);
+    expect(rejected).toHaveBeenCalledTimes(2);
   });
 
   it('ends the session that started an upload answered 401', async () => {

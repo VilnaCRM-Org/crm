@@ -2712,7 +2712,8 @@ Three different things are outside the gate, and the distinction matters when yo
   correlation-id / sentry-client / sentry-config / pii-scrubber / pii-text-scrubber / web-vitals
   leaves, the
   app-shell session (`auth-session-provider`) and the chip's current-user read
-  (`current-user-client`, `current-user-source`, issue #362).
+  (`current-user-client`, `current-user-source`, issue #362), the session renewal
+  (`session-renewal-loader`) and the e-mail link redeem (`email-token-redeem-handler`, PR #416).
 
 Those stay off the container so the auth page paints without tsyringe — **never** eager-import
 `dependency-injection-config.ts` into the paint path, and never convert one of them into a

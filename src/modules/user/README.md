@@ -131,14 +131,18 @@ loaded container and calls `refresh()`:
   or is refused.
 - **Renewal on a `401`.** A transport `401` on a request sent with the token the store still holds
   does not end the session by itself. The session link, the chip's `currentUserSource` and the
-  avatar and social-link providers hand that token to `authSessionProvider.rejected(token)`, which
-  runs the same single-flight refresh. `refreshed`: the link sends the operation once more with the
-  new Bearer header and `currentUserSource` reads once more; a second `401` is not renewed again.
+  avatar and social-link providers hand that token to the outlet's `session.rejected(token)`
+  (`sessionRenewalLoader`, which loads `SessionTokenProvider` on demand), which runs the same
+  single-flight refresh. `refreshed`: the link sends the operation once more with the new Bearer
+  header, `currentUserSource` reads once more and the avatar provider uploads once more; a second
+  `401` is not renewed again. A social link start is not resent: after `refreshed` or `transient`
+  it answers `unavailable`, and the user starts it again.
   `refused`: the refresh has already ended the session. `transient`: the caller shows its failure
   and the session stays. A `401` for a token the store no longer holds answers `refreshed` without
   a request, and with no session held it answers `refused`.
 - **Compare and set.** A result applies only while the store still holds the refresh token it
-  was sent with, so a sign-out or a new sign-in during a refresh is never undone.
+  was sent with, so a sign-out or a new sign-in during a refresh is never undone. Its caller then
+  hears `transient`, not `refreshed`, so nothing is resent with the new session's token.
 
 `RefreshTokenUser` is an anonymous operation of the session link: it never carries the Bearer
 header, so an expired access token is not sent and a `401` on it never ends a session by itself.
@@ -751,13 +755,16 @@ the session on it. The settings Transformer has no mapping for it, so the settin
 as `rejected` and shows its failure state while the token stays. The chip's
 `CurrentUserResponseParser` reads it as `unavailable`, so `currentUserSource` returns `unavailable`
 and the chip keeps the name it already shows (FR-5.3).
-**Revised in PR #416.** With the refresh token held in memory, a `401` first asks
-`authSessionProvider.rejected(token)` for a refresh instead of ending the session at once, and the
-outlet session's `end(token)` became `rejected(token)`; the current-token check is unchanged. Only
-a refused refresh ends the session (see "Renewal on a `401`").
-The link receives its five collaborators as one `SessionLinkDeps` value
+
+**Revised in PR #416.** With the refresh token held in memory, a `401` first asks the outlet's
+`session.rejected(token)` for a refresh instead of ending the session at once, and the outlet
+session's `end(token)` became `rejected(token)`; the current-token check is unchanged. Only a
+refused refresh ends the session (see "Renewal on a `401`").
+
+The link receives its six collaborators as one `SessionLinkDeps` value
 (`AUTH_TOKENS.SessionLinkDeps`): the store, `CLEARED_AUTH_STATE` itself rather than a copy, the
-sandbox demo session, `ObservabilityService` and the error transformer, because a constructor may
+sandbox demo session, `ObservabilityService`, the error transformer and the session renewal
+(`session.rejected(token)`), because a constructor may
 take three arguments under `make lint-metrics`. `ProtectedRoute`, which now remembers that it saw a
 token, then shows the `session_ended` notice on `/sign-in`, in its own neutral info tone. #315's
 `RequestPasswordReset` and `ConfirmPasswordReset` are anonymous, so a reset link opened while

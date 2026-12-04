@@ -5,8 +5,11 @@ import type { ProtectedSession, SessionRejection } from '@/routes/types/protecte
 import type {
   SessionRefreshFlight,
   SessionRefreshResult,
+  SessionRefreshTransientOutcome,
 } from '@auth/types/session/session-refresh';
 import type { SessionTokenProviderDeps } from '@auth/types/session/session-token-provider-deps';
+
+const SUPERSEDED: SessionRefreshTransientOutcome = { kind: 'transient' };
 
 @injectable()
 export default class SessionTokenProvider implements ProtectedSession {
@@ -49,7 +52,8 @@ export default class SessionTokenProvider implements ProtectedSession {
       return { kind: 'refused' };
     }
     const result = await this.deps.provider.refresh(refreshToken);
-    if (this.deps.authStore.getState().refreshToken === refreshToken) this.settle(result, token);
+    if (this.deps.authStore.getState().refreshToken !== refreshToken) return SUPERSEDED;
+    this.settle(result, token);
     return result;
   }
 

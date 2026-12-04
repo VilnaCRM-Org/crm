@@ -162,7 +162,7 @@ describe('SessionTokenProvider.refresh', () => {
     ['a rotated pair', { kind: 'refreshed', token: buildToken(), refreshToken: buildToken() }],
     ['a refusal', { kind: 'refused' }],
   ])(
-    'drops %s when the session changed while the refresh was in flight',
+    'drops %s and answers transient when the session changed while the refresh was in flight',
     async (_label, result) => {
       const h = harness(signedIn());
       const pending = deferred();
@@ -173,7 +173,7 @@ describe('SessionTokenProvider.refresh', () => {
       h.authStore.setState(replaced);
       pending.resolve(result);
 
-      await expect(refreshing).resolves.toBe(result);
+      await expect(refreshing).resolves.toEqual({ kind: 'transient' });
       expect(h.authStore.getState()).toEqual({ ...CLEARED_AUTH_STATE, ...replaced });
       expect(h.endSessionFor).not.toHaveBeenCalled();
     }
@@ -196,6 +196,19 @@ describe('SessionTokenProvider.rejected', () => {
     await expect(h.session.rejected(state.token ?? null)).resolves.toBe('refused');
 
     expect(h.refresh).toHaveBeenCalledWith(state.refreshToken);
+  });
+
+  it('answers transient when another session replaced it during the refresh', async () => {
+    const state = signedIn();
+    const h = harness(state);
+    const pending = deferred();
+    h.refresh.mockReturnValue(pending.promise);
+    const answer = h.session.rejected(state.token ?? null);
+
+    h.authStore.setState(signedIn());
+    pending.resolve({ kind: 'refreshed', token: buildToken(), refreshToken: buildToken() });
+
+    await expect(answer).resolves.toBe('transient');
   });
 
   it('answers refreshed without a refresh when a newer token already replaced it', async () => {

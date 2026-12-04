@@ -7,6 +7,7 @@ import type {
   AvatarChangeOutcome,
   AvatarChangeRequest,
   AvatarFailedOutcome,
+  AvatarUploadAttempt,
   AvatarUploadRequest,
 } from '../types/avatar';
 import type { AvatarProviderDeps } from '../types/avatar/provider-deps';
@@ -23,19 +24,8 @@ export default class AvatarProvider {
       : this.remove(request.userId, signal);
   }
 
-  public async upload(
-    request: AvatarUploadRequest,
-    signal: AbortSignal
-  ): Promise<AvatarChangeOutcome> {
-    const { rest, transformer, session } = this.deps;
-    const token = session.token();
-    try {
-      return this.answered(transformer.toUploaded(await rest.upload(request, signal)), 'upload');
-    } catch (caught) {
-      const outcome = this.reported(transformer.toUploadFailure(caught), caught, 'upload');
-      if (outcome.reason !== 'session_ended') return outcome;
-      return this.renewed(await session.rejected(token), outcome);
-    }
+  public upload(request: AvatarUploadRequest, signal: AbortSignal): Promise<AvatarChangeOutcome> {
+    return this.send({ request, signal, renewed: false });
   }
 
   public async remove(userId: string, signal: AbortSignal): Promise<AvatarChangeOutcome> {
@@ -55,7 +45,27 @@ export default class AvatarProvider {
     return this.reported(outcome, new Error(`The avatar ${stage} answer carried no photo`), stage);
   }
 
-  private renewed(kind: SessionRejection, outcome: AvatarFailedOutcome): AvatarFailedOutcome {
+  private async send(attempt: AvatarUploadAttempt): Promise<AvatarChangeOutcome> {
+    const { rest, transformer, session } = this.deps;
+    const token = session.token();
+    try {
+      return this.answered(
+        transformer.toUploaded(await rest.upload(attempt.request, attempt.signal)),
+        'upload'
+      );
+    } catch (caught) {
+      const outcome = this.reported(transformer.toUploadFailure(caught), caught, 'upload');
+      if (outcome.reason !== 'session_ended') return outcome;
+      return this.renewed(await session.rejected(token), outcome, attempt);
+    }
+  }
+
+  private renewed(
+    kind: SessionRejection,
+    outcome: AvatarFailedOutcome,
+    attempt: AvatarUploadAttempt
+  ): Promise<AvatarChangeOutcome> | AvatarFailedOutcome {
+    if (kind === 'refreshed' && !attempt.renewed) return this.send({ ...attempt, renewed: true });
     return kind === 'refused' ? outcome : RETRYABLE;
   }
 

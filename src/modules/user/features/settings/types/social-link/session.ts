@@ -1,13 +1,10 @@
-import type { SessionRejection } from '@/routes/types/protected-outlet-context';
+import type { ProtectedSession } from '@/routes/types/protected-outlet-context';
 
 export interface SocialLinkSessionState {
   readonly token: string | null;
 }
 
-export interface SocialLinkSessionEnder {
-  token(): string | null;
-  rejected(token: string | null): Promise<SessionRejection>;
-}
+export type SocialLinkSessionEnder = Pick<ProtectedSession, 'token' | 'rejected'>;
 
 export interface SocialLinkSession {
   getState(): SocialLinkSessionState;

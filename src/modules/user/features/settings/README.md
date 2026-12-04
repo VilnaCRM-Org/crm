@@ -43,12 +43,14 @@ decisions are recorded in `## User Settings decisions` of the [user module READM
   `X-Correlation-Id` and the request deadline. `CurrentUserResponseParser` narrows the answer by
   hand and reads `meUser.initials` (the full name), `meUser.id` and `meUser.avatarUrl`; a `null`
   `meUser` is a failed read. A
-  transport 401 ends the session through `session.end(token)`, which, like `SessionLinkFactory`,
-  only ends it while the store still holds the token the request carried; a GraphQL error with
+  transport 401 hands the token to the outlet `session.rejected(token)`: a refreshed session reads
+  once more, a refused refresh has ended the session, and a transient one keeps it; like
+  `SessionLinkFactory`, only a 401 for the token the store still holds renews; a GraphQL error with
   extension status 401 only resets the chip to pending. Every other failure, a GraphQL
   `Access Denied.` included, keeps the last good name or shows the name-less chip, and is
   captured through `observabilityCore` (`source: 'settings:current-user'`) unless the caller
-  aborted the read. The settings page itself still reads through `ProfileProvider`.
+  aborted the read; a transport 401 is captured only when the renewal did not read again. The
+  settings page itself still reads through `ProfileProvider`.
 - The chip follows the settings page without a reload. Every profile the page adopts
   (`useUserAdoption.adopt`, after a rename, an e-mail change or a photo change) is published to
   `stores/use-current-user-override-store.ts` as `{ userId, fullName, avatarUrl }`, and every
@@ -128,10 +130,11 @@ copied:
 Built here:
 
 - The `submitRef`, `submitSx` and `footer` props of `UIForm`.
-- `SessionLinkFactory` (`@auth/repositories`), where a transport 401 on an Apollo operation ends
-  a session. No settings file imports it: the user module's composition root
+- `SessionLinkFactory` (`@auth/repositories`), where a transport 401 on an Apollo operation asks
+  the session renewal for a refresh and ends the session only when it is refused. No settings file
+  imports it: the user module's composition root
   (`src/modules/user/config/di.ts`) puts its link on the Apollo client the settings repositories
-  receive by injection. The chip's container-free read ends a session through the outlet `session`
+  receive by injection. The chip's container-free read renews through the outlet `session`
   instead.
 - The `UI*` moves of #315's field pieces (`UIFormField`, `UIPasswordField`,
   `UIPasswordPolicyRules`, `UIServerFieldError`) and the policy catalog.
@@ -379,7 +382,9 @@ second change is ignored until it settles.
 | 401           | `unauthenticated`      | `session_ended` | `…failures.session_ended`            |
 | anything else | anything else          | `rejected`      | `…failures.rejected`, reported once  |
 
-A 401 upload also ends the session for the token it carried. Every outcome is raised through the
+A 401 upload hands the token it carried to `session.rejected(token)`: a refreshed session uploads
+once more (a second 401 answers `transient`), a transient refresh answers `transient` and keeps
+the session, and only a refused refresh ends it (`session_ended`). Every outcome is raised through the
 page's notifications, success as a status and failure as an alert, and the button takes the
 `saveRef` return target, so closing the notice returns focus to it.
 
@@ -458,10 +463,11 @@ Figma section `6242:41691` is the source of truth; the frames are 1440 (`313:102
   GraphQL `FORBIDDEN` with the message `Two-factor code required.` /
   `TWO_FACTOR_CODE_INVALID`; any other `FORBIDDEN`, such as `Access Denied.`, is generic); each
   shows a notice (`reauthenticate`, `two_factor`) and nothing prompts for a code yet.
-  A link start refused with a 401 other than the wrong-code answer ends the session through
-  `SessionLinkFactory.endSessionFor(token)`, the same steps the GraphQL link takes on a 401, and
-  shows nothing. Like the GraphQL link, it ends the session only while the store still holds the
-  token the start was sent with, so a late 401 never signs out a newer session. An unlink answered
+  A link start refused with a 401 other than the wrong-code answer hands the token it was sent
+  with to `session.rejected(token)`, the renewal the GraphQL link uses. A refused refresh has ended
+  the session and shows nothing; a refreshed or transient one keeps it and answers `unavailable`,
+  so the user starts the link again. Like the GraphQL link, only a 401 for the token the store
+  still holds renews, so a late 401 never signs out a newer session. An unlink answered
   `SOCIAL_IDENTITY_NOT_FOUND` is already done, so the tile shows unlinked. An attempt ends on its
   answer, on the next click, when the card goes away, or 600 s after the popup leaves for the
   provider. That is how long user-service keeps the flow (`OAUTH_STATE_TTL_SECONDS`, the

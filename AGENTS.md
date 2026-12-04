@@ -1036,7 +1036,8 @@ issue #116), `locale-formatter-core`, the `security-event-core` and its
 core/correlation-id/sentry-client/sentry-config/pii-scrubber/pii-text-scrubber/web-vitals leaves,
 the app-shell
 session (`auth-session-provider`) and the chip's current-user read (`current-user-client`,
-`current-user-source`, issue #362)) are exempt by
+`current-user-source`, issue #362), the session renewal (`session-renewal-loader`) and the
+e-mail link redeem (`email-token-redeem-handler`, PR #416)) are exempt by
 explicit path in `EXEMPT_RENDER_PATH_FILES`. Hooks such as `use-auth-token`,
 `use-auth-state`, and `use-focus-on-mount` sit inside gated directories and are carved out by the
 structural `react-hooks` entry in `EXEMPT_PATTERNS` (`src/**/use-*.ts`) — that entry is
@@ -1790,7 +1791,8 @@ build goes red. Know them before you touch a config file:
   through `useAuthToken`); neither is persisted to `localStorage`, cookies, or disk (ADR-002).
   The session is refreshed with `refreshTokenUser` shortly before the 900 s access token
   expires — one flight per held refresh token, rotating both tokens; a transient failure is
-  retried once 15 s later, a refused refresh is never retried and ends the session (see
+  retried every 15 s until the refresh rotates or is refused, a refused refresh is never retried
+  and ends the session (see
   "Session refresh" in `src/modules/user/README.md`)
 - `authActions.logout()` signs the session out on the server first (`POST /api/signout` with the
   Bearer token and `credentials: 'include'`, so user-service revokes it and clears its

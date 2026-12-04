@@ -7,7 +7,7 @@ import type { CurrentUserOverride } from '../types/current-user/current-user-ove
 import type {
   CurrentUserAttempt,
   CurrentUserFailedOutcome,
-  CurrentUserFailureCause,
+  CurrentUserErrorParse,
   CurrentUserIdentity,
   CurrentUserParse,
   CurrentUserReadOutcome,
@@ -56,28 +56,28 @@ class CurrentUserSource {
       return { kind: 'ok', identity: this.identify({ userId: id, fullName, avatarUrl }) };
     }
     if (attempt.signal.aborted) return UNAVAILABLE;
-    this.capture(parsed.error, attempt.requestId);
 
-    return this.outcomeFor(parsed.reason, attempt);
+    return this.outcomeFor(parsed, attempt);
   }
 
   private outcomeFor(
-    reason: CurrentUserFailureCause,
+    { reason, error }: CurrentUserErrorParse,
     attempt: CurrentUserAttempt
   ): Promise<CurrentUserReadOutcome> | CurrentUserReadOutcome {
-    if (reason === 'unauthorized') return this.renew(attempt);
+    if (reason === 'unauthorized') return this.renew(error, attempt);
+    this.capture(error, attempt.requestId);
 
     return reason === 'unavailable' ? UNAVAILABLE : SESSION_ENDED;
   }
 
-  private async renew({
-    session,
-    token,
-    signal,
-    renewed,
-  }: CurrentUserAttempt): Promise<CurrentUserReadOutcome> {
+  private async renew(
+    error: unknown,
+    attempt: CurrentUserAttempt
+  ): Promise<CurrentUserReadOutcome> {
+    const { session, token, signal, renewed, requestId } = attempt;
     const kind = await session.rejected(token);
     if (kind === 'refreshed' && !renewed) return this.read(session, signal, true);
+    this.capture(error, requestId);
 
     return kind === 'refused' ? SESSION_ENDED : UNAVAILABLE;
   }

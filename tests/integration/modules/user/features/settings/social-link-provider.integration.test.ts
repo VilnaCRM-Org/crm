@@ -249,7 +249,7 @@ describe('SocialLinkProvider over the container clients (integration)', () => {
         return problem(401, { detail: 'Authentication required.' });
       });
 
-      await expect(start()).resolves.toEqual({ kind: 'aborted' });
+      await expect(start()).resolves.toEqual(failed('unavailable'));
       expect(useAuthStore.getState().token).toBe(newer);
     });
 

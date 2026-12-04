@@ -93,9 +93,10 @@ describe('session refresh through the container (integration)', () => {
     const replaced = seedSession();
     const second = session.refresh();
 
-    await expect(Promise.all([first, second])).resolves.toEqual(
-      pairs.map((pair) => ({ kind: 'refreshed', ...pair }))
-    );
+    await expect(Promise.all([first, second])).resolves.toEqual([
+      { kind: 'transient' },
+      { kind: 'refreshed', ...pairs[1] },
+    ]);
     expect(answered.map(({ variables }) => variables['input'])).toEqual([
       { refreshToken: old.refreshToken, clientMutationId: expect.any(String) },
       { refreshToken: replaced.refreshToken, clientMutationId: expect.any(String) },
@@ -121,7 +122,7 @@ describe('session refresh through the container (integration)', () => {
     expect(useAuthStore.getState().token).toBeNull();
   });
 
-  it('never restores a session signed out while its refresh was in flight', async () => {
+  it('answers transient for a session signed out while its refresh was in flight', async () => {
     seedSession();
     const next = { token: buildToken(), refreshToken: buildToken() };
     answerRefresh(() => {
@@ -129,7 +130,7 @@ describe('session refresh through the container (integration)', () => {
       return rotated(next.token, next.refreshToken);
     });
 
-    await expect(session.refresh()).resolves.toEqual({ kind: 'refreshed', ...next });
+    await expect(session.refresh()).resolves.toEqual({ kind: 'transient' });
 
     expect(useAuthStore.getState()).toMatchObject({ token: null, refreshToken: null });
   });

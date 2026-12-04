@@ -1,4 +1,5 @@
 import AUTH_TOKENS from '@/modules/user/config/tokens';
+import observabilityCore from '@/services/observability/observability-core';
 import { AuthProviderLoader } from '@auth/stores';
 import sessionRenewalLoader from '@auth/stores/session-renewal-loader';
 import useAuthStore from '@auth/stores/use-auth-store';
@@ -32,6 +33,14 @@ describe('sessionRenewalLoader', () => {
     expect(rejected).toHaveBeenCalledWith(token);
   });
 
+  it('reports nothing when the provider answers', async () => {
+    resolving({ refresh: jest.fn().mockResolvedValue({ kind: 'transient' }) });
+    const capture = jest.spyOn(observabilityCore, 'captureError');
+
+    await expect(sessionRenewalLoader.refresh()).resolves.toBe('transient');
+    expect(capture).not.toHaveBeenCalled();
+  });
+
   it('refreshes through the session token provider and reports its kind', async () => {
     const refresh = jest.fn().mockResolvedValue({ kind: 'refused' });
     const resolve = resolving({ refresh });
@@ -46,10 +55,14 @@ describe('sessionRenewalLoader', () => {
     ['rejected', (): Promise<string> => sessionRenewalLoader.rejected(buildToken())],
     ['refresh', (): Promise<string> => sessionRenewalLoader.refresh()],
   ])('reports %s as transient when the provider cannot be resolved', async (_name, call) => {
-    jest
-      .spyOn(AuthProviderLoader.prototype, 'resolve')
-      .mockRejectedValue(new Error('chunk failed'));
+    const failure = new Error('chunk failed');
+    jest.spyOn(AuthProviderLoader.prototype, 'resolve').mockRejectedValue(failure);
+    const capture = jest
+      .spyOn(observabilityCore, 'captureError')
+      .mockImplementation(() => undefined);
 
     await expect(call()).resolves.toBe('transient');
+    expect(capture).toHaveBeenCalledTimes(1);
+    expect(capture).toHaveBeenCalledWith(failure, { source: 'auth:session-renewal' });
   });
 });

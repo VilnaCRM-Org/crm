@@ -181,21 +181,29 @@ describe('SocialLinkProvider', () => {
     expect(report).not.toHaveBeenCalled();
   });
 
-  it('hands the token of a link start refused with 401 to the session', async () => {
-    const { provider, rest, report, rejected } = build();
-    rest.start.mockRejectedValue(
-      new HttpError({
-        status: 401,
-        message: '401',
-        cause: { body: JSON.stringify({ detail: 'Authentication required.' }) },
-      })
-    );
+  it.each<[SessionRejection, unknown]>([
+    ['refused', { kind: 'aborted' }],
+    ['refreshed', { kind: 'failed', reason: 'unavailable' }],
+    ['transient', { kind: 'failed', reason: 'unavailable' }],
+  ])(
+    'hands the token of a link start refused with 401 to the session (%s)',
+    async (kind, expected) => {
+      const { provider, rest, report, rejected } = build();
+      rejected.mockResolvedValue(kind);
+      rest.start.mockRejectedValue(
+        new HttpError({
+          status: 401,
+          message: '401',
+          cause: { body: JSON.stringify({ detail: 'Authentication required.' }) },
+        })
+      );
 
-    await expect(provider.start('google', signal)).resolves.toEqual({ kind: 'aborted' });
-    expect(rejected).toHaveBeenCalledTimes(1);
-    expect(rejected).toHaveBeenCalledWith(startToken);
-    expect(report).not.toHaveBeenCalled();
-  });
+      await expect(provider.start('google', signal)).resolves.toEqual(expected);
+      expect(rejected).toHaveBeenCalledTimes(1);
+      expect(rejected).toHaveBeenCalledWith(startToken);
+      expect(report).not.toHaveBeenCalled();
+    }
+  );
 
   it('keeps the session when a refusal is not an ended session', async () => {
     const { provider, rest, rejected } = build();

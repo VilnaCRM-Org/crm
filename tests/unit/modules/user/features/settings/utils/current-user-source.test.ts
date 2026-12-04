@@ -27,8 +27,10 @@ const userBody = (initials: string): unknown => ({
   data: { meUser: buildUserNode({ initials }) },
 });
 
-const sentRequestId = (fetchSpy: jest.SpyInstance): unknown =>
-  ((fetchSpy.mock.calls[0]?.[1] as RequestInit).headers as Record<string, string>)['X-Request-Id'];
+const sentRequestId = (fetchSpy: jest.SpyInstance, call = 0): unknown =>
+  ((fetchSpy.mock.calls[call]?.[1] as RequestInit).headers as Record<string, string>)[
+    'X-Request-Id'
+  ];
 
 const signal = (): AbortSignal => new AbortController().signal;
 
@@ -129,6 +131,7 @@ describe('currentUserSource', () => {
     );
     expect(sent).toEqual([`Bearer ${first}`, `Bearer ${second}`]);
     expect(session.rejected).toHaveBeenCalledWith(first);
+    expect(capture).not.toHaveBeenCalled();
   });
 
   it('reads only once more when the refreshed token is rejected too', async () => {
@@ -142,10 +145,16 @@ describe('currentUserSource', () => {
     });
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     expect(session.rejected).toHaveBeenCalledTimes(2);
+    expect(capture).toHaveBeenCalledTimes(1);
+    expect(capture).toHaveBeenCalledWith(expect.any(ApiError), {
+      source: 'settings:current-user',
+      'X-Request-Id': sentRequestId(fetchSpy, 1),
+    });
   });
 
   it('keeps the session and reports unavailable when the refresh is transient', async () => {
-    const session = sessionWith(buildToken());
+    const token = buildToken();
+    const session = sessionWith(token);
     session.rejected.mockResolvedValue('transient');
     const fetchSpy = answer({ errors: [] }, 401);
 
@@ -153,7 +162,9 @@ describe('currentUserSource', () => {
       kind: 'failed',
       reason: 'unavailable',
     });
+    expect(session.rejected).toHaveBeenCalledWith(token);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(capture).toHaveBeenCalledTimes(1);
   });
 
   it('reports a GraphQL 401 at HTTP 200 as an ended session without a refresh', async () => {

@@ -1,5 +1,6 @@
 import ChunkRetryLoader from '@/lib/reliability/chunk-retry-loader';
 import type { ProtectedSession, SessionRejection } from '@/routes/types/protected-outlet-context';
+import observabilityCore from '@/services/observability/observability-core';
 import type SessionTokenProvider from '@auth/data-providers/session-token-provider';
 import type { SessionRefreshKind } from '@auth/types/session/session-refresh';
 
@@ -13,17 +14,22 @@ class SessionRenewalLoader implements ProtectedSession {
   public async rejected(token: string | null): Promise<SessionRejection> {
     try {
       return await (await this.provider()).rejected(token);
-    } catch {
-      return 'transient';
+    } catch (error) {
+      return this.unresolved(error);
     }
   }
 
   public async refresh(): Promise<SessionRefreshKind> {
     try {
       return (await (await this.provider()).refresh()).kind;
-    } catch {
-      return 'transient';
+    } catch (error) {
+      return this.unresolved(error);
     }
+  }
+
+  private unresolved(error: unknown): 'transient' {
+    observabilityCore.captureError(error, { source: 'auth:session-renewal' });
+    return 'transient';
   }
 
   private async provider(): Promise<SessionTokenProvider> {

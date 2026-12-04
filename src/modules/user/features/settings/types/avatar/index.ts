@@ -8,6 +8,7 @@ export type {
   AvatarHttpFailure,
   AvatarIntent,
   AvatarRemoveRequest,
+  AvatarUploadAttempt,
   AvatarUploadRequest,
   AvatarUploadResult,
 } from './avatar-change';

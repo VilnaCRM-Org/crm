@@ -219,8 +219,9 @@ const EXEMPT_RENDER_PATH_FILES = [
   {
     path: 'src/modules/user/features/auth/stores/auth-session-provider.ts',
     reason:
-      'Container-free session the protected outlet context hands the shell: it reads the ' +
-      'in-memory token and signs an earlier session out, off the container (issue #362).',
+      'Container-free session the sign-in submit flow, the e-mail link redeem and the DI ' +
+      'AuthSession token use: it reads the in-memory token and signs an earlier session out, ' +
+      'off the container (issue #362).',
   },
   {
     path: 'src/modules/user/features/auth/stores/session-renewal-loader.ts',
