@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { container } from 'tsyringe';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
+import type { RejectableSession } from '@/routes/types/protected-outlet-context';
 import SessionTokenProvider from '@auth/data-providers/session-token-provider';
 import SocialSignInProvider from '@auth/data-providers/social-sign-in-provider';
 import authFeatureRegistrar from '@auth/di';
@@ -10,6 +11,7 @@ import RestSignOutRepository from '@auth/repositories/rest-sign-out-repository';
 import authSessionProvider from '@auth/stores/auth-session-provider';
 import { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import SocialSignInTransformer from '@auth/transformers/social-sign-in-transformer';
+import { buildToken } from '@tests/builders';
 
 describe('auth feature registrar', () => {
   it('registers the social sign-in and session classes as singletons', () => {
@@ -46,6 +48,20 @@ describe('auth feature registrar', () => {
       sessionLink,
     });
     expect(child.resolve(AUTH_TOKENS.SessionTokenProvider)).toBeInstanceOf(SessionTokenProvider);
+  });
+
+  it('renews a rejected token through the session token provider on demand', async () => {
+    const child = container.createChildContainer();
+    authFeatureRegistrar.register(child);
+    const token = buildToken();
+    const rejected = jest.fn().mockResolvedValue('transient');
+    child.register(AUTH_TOKENS.SessionTokenProvider, { useValue: { rejected } });
+
+    const renewal = child.resolve<RejectableSession>(AUTH_TOKENS.SessionRenewal);
+
+    expect(rejected).not.toHaveBeenCalled();
+    await expect(renewal.rejected(token)).resolves.toBe('transient');
+    expect(rejected).toHaveBeenCalledWith(token);
   });
 
   it('binds the store, signals and session collaborators a social sign-in uses', () => {
