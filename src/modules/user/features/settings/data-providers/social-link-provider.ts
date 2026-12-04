@@ -33,7 +33,7 @@ export default class SocialLinkProvider {
 
   public start(id: SocialLinkProviderId, signal: AbortSignal): Promise<SocialLinkStartOutcome> {
     const { rest, starts, session } = this.deps;
-    const token = session.currentToken();
+    const token = session.token();
     return this.settle(
       async () => starts.toStart(await rest.start(id, signal)),
       (caught) => this.startFailure(caught, signal, token),
@@ -75,7 +75,7 @@ export default class SocialLinkProvider {
   ): SocialLinkFailureOutcome {
     const { session, starts } = this.deps;
     if (!starts.endsSession(caught)) return starts.toFailure(caught, signal);
-    session.endSessionFor(token);
+    void session.rejected(token);
     return ABORTED;
   }
 

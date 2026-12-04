@@ -152,7 +152,7 @@ describe('useSessionRefresh scheduling', () => {
 });
 
 describe('useSessionRefresh failures', () => {
-  it('retries a transient failure once, fifteen seconds later, and then stops', async () => {
+  it('retries a transient failure every fifteen seconds until it settles', async () => {
     const h = mount(expiringIn(MINUTE), buildToken(), { kind: 'transient' });
 
     await advance(FLOOR_DELAY);
@@ -164,8 +164,12 @@ describe('useSessionRefresh failures', () => {
     await advance(1);
     expect(h.refresh).toHaveBeenCalledTimes(2);
 
+    h.refresh.mockResolvedValue({ kind: 'refused' });
+    await advance(RETRY_DELAY);
+    expect(h.refresh).toHaveBeenCalledTimes(3);
+
     await advance(60 * MINUTE);
-    expect(h.refresh).toHaveBeenCalledTimes(2);
+    expect(h.refresh).toHaveBeenCalledTimes(3);
   });
 
   it.each<[string, SessionRefreshResult]>([
@@ -179,7 +183,7 @@ describe('useSessionRefresh failures', () => {
     expect(h.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('treats a container that fails to load as transient and retries once', async () => {
+  it('treats a container that fails to load as transient and retries', async () => {
     const h = mount(expiringIn(MINUTE));
     h.resolve.mockRejectedValue(new Error('chunk failed'));
 
@@ -188,10 +192,14 @@ describe('useSessionRefresh failures', () => {
 
     await advance(RETRY_DELAY);
     expect(h.resolve).toHaveBeenCalledTimes(2);
+    expect(h.refresh).not.toHaveBeenCalled();
+
+    h.resolve.mockResolvedValue({ refresh: h.refresh });
+    await advance(RETRY_DELAY);
+    expect(h.refresh).toHaveBeenCalledTimes(1);
 
     await advance(60 * MINUTE);
-    expect(h.resolve).toHaveBeenCalledTimes(2);
-    expect(h.refresh).not.toHaveBeenCalled();
+    expect(h.resolve).toHaveBeenCalledTimes(3);
   });
 
   it('drops the retry when the session ends before it fires', async () => {

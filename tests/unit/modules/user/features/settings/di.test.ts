@@ -56,12 +56,12 @@ describe('user settings registrar', () => {
   it('bundles the social link collaborators into one provider dependency', () => {
     const child = container.createChildContainer();
     const unseenFailures = { report: jest.fn() };
-    const session = { currentToken: jest.fn(), endSessionFor: jest.fn() };
+    const session = { token: jest.fn(), rejected: jest.fn() };
     userSettingsRegistrar.register(child);
     child.register(AUTH_TOKENS.ApolloClient, { useValue: {} });
     child.register(AUTH_TOKENS.UserServiceErrorTransformer, { useValue: {} });
     child.register(AUTH_TOKENS.AuthStore, { useValue: {} });
-    child.register(AUTH_TOKENS.SessionLinkFactory, { useValue: session });
+    child.register(AUTH_TOKENS.SessionTokenProvider, { useValue: session });
     child.register(HTTP_TOKENS.HttpsClient, { useValue: {} });
     child.register(RUNTIME_TOKENS.AppConfig, { useValue: {} });
     child.register(OBSERVABILITY_TOKENS.UnseenFailureReporter, { useValue: unseenFailures });
@@ -79,12 +79,12 @@ describe('user settings registrar', () => {
   it('bundles the avatar collaborators into one provider dependency', () => {
     const child = container.createChildContainer();
     const unseenFailures = { report: jest.fn() };
-    const session = { currentToken: jest.fn(), endSessionFor: jest.fn() };
+    const session = { token: jest.fn(), rejected: jest.fn() };
     userSettingsRegistrar.register(child);
     child.register(AUTH_TOKENS.ApolloClient, { useValue: {} });
     child.register(AUTH_TOKENS.UserServiceErrorTransformer, { useValue: {} });
     child.register(AUTH_TOKENS.AuthStore, { useValue: {} });
-    child.register(AUTH_TOKENS.SessionLinkFactory, { useValue: session });
+    child.register(AUTH_TOKENS.SessionTokenProvider, { useValue: session });
     child.register(HTTP_TOKENS.HttpsClient, { useValue: {} });
     child.register(RUNTIME_TOKENS.AppConfig, { useValue: {} });
     child.register(OBSERVABILITY_TOKENS.UnseenFailureReporter, { useValue: unseenFailures });

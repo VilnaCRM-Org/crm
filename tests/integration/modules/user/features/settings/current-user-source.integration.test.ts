@@ -2,12 +2,13 @@ import { HttpResponse, type JsonBodyType } from 'msw';
 
 import '../../../../setup';
 import currentUserSource from '@/modules/user/features/settings/utils/current-user-source';
-import authSessionProvider from '@auth/stores/auth-session-provider';
+import sessionRenewalLoader from '@auth/stores/session-renewal-loader';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import { buildToken, buildUserNode } from '@tests/builders';
 
 import { answerProfileOperation } from '../../../../mocks/profile-operations';
 import server from '../../../../mocks/server';
+import { answerRefresh } from '../../../../mocks/sign-in-operations';
 
 const freshSignal = (): AbortSignal => new AbortController().signal;
 
@@ -15,7 +16,7 @@ const answerJson = (body: JsonBodyType, status = 200): ReturnType<typeof answerP
   answerProfileOperation('CurrentUser', { respond: () => HttpResponse.json(body, { status }) });
 
 const read = (): ReturnType<typeof currentUserSource.read> =>
-  currentUserSource.read(authSessionProvider, freshSignal());
+  currentUserSource.read(sessionRenewalLoader, freshSignal());
 
 describe('currentUserSource over msw (integration)', () => {
   let token: string;
@@ -45,7 +46,51 @@ describe('currentUserSource over msw (integration)', () => {
     expect(answered[0]?.authorization).toBe(`Bearer ${token}`);
   });
 
-  it('ends the session the 401 answered and reports it ended', async () => {
+  it('refreshes the session behind a 401 and reads again with the rotated token', async () => {
+    const rotated = { token: buildToken(), refreshToken: buildToken() };
+    useAuthStore.setState({ refreshToken: buildToken() });
+    answerRefresh(() =>
+      HttpResponse.json({
+        data: {
+          refreshTokenUser: {
+            user: { accessToken: rotated.token, refreshToken: rotated.refreshToken },
+          },
+        },
+      })
+    );
+    const answered = answerProfileOperation('CurrentUser', {
+      respond: () =>
+        answered.length === 1
+          ? new HttpResponse(null, { status: 401 })
+          : HttpResponse.json({ data: { meUser: buildUserNode({ initials: 'Koval Anna' }) } }),
+    });
+
+    await expect(read()).resolves.toMatchObject({ kind: 'ok' });
+    expect(answered.map((request) => request.authorization)).toEqual([
+      `Bearer ${token}`,
+      `Bearer ${rotated.token}`,
+    ]);
+  });
+
+  it('reports unavailable when the read with the rotated token is refused too', async () => {
+    useAuthStore.setState({ refreshToken: buildToken() });
+    answerRefresh(() =>
+      HttpResponse.json({
+        data: {
+          refreshTokenUser: { user: { accessToken: buildToken(), refreshToken: buildToken() } },
+        },
+      })
+    );
+    const answered = answerProfileOperation('CurrentUser', {
+      respond: () => new HttpResponse(null, { status: 401 }),
+    });
+
+    await expect(read()).resolves.toEqual({ kind: 'failed', reason: 'unavailable' });
+    expect(answered).toHaveLength(2);
+    expect(useAuthStore.getState().token).not.toBeNull();
+  });
+
+  it('ends the session when the refresh behind a 401 is refused', async () => {
     answerProfileOperation('CurrentUser', {
       respond: () => new HttpResponse(null, { status: 401 }),
     });
@@ -54,16 +99,18 @@ describe('currentUserSource over msw (integration)', () => {
     expect(useAuthStore.getState().token).toBeNull();
   });
 
-  it('keeps a newer session when the 401 answered an older token', async () => {
+  it('keeps a newer session when the 401 answered an older token and reads with it', async () => {
     const newer = buildToken();
-    answerProfileOperation('CurrentUser', {
+    const answered = answerProfileOperation('CurrentUser', {
       respond: () => {
+        if (answered.length > 1) return HttpResponse.json({ data: { meUser: buildUserNode() } });
         useAuthStore.setState({ token: newer });
         return new HttpResponse(null, { status: 401 });
       },
     });
 
-    await expect(read()).resolves.toEqual({ kind: 'failed', reason: 'session_ended' });
+    await expect(read()).resolves.toMatchObject({ kind: 'ok' });
+    expect(answered[1]?.authorization).toBe(`Bearer ${newer}`);
     expect(useAuthStore.getState().token).toBe(newer);
   });
 
@@ -115,7 +162,7 @@ describe('currentUserSource over msw (integration)', () => {
     });
     const controller = new AbortController();
 
-    const reading = currentUserSource.read(authSessionProvider, controller.signal);
+    const reading = currentUserSource.read(sessionRenewalLoader, controller.signal);
     controller.abort();
 
     await expect(reading).resolves.toEqual({ kind: 'failed', reason: 'unavailable' });
@@ -129,7 +176,7 @@ describe('currentUserSource over msw (integration)', () => {
       return new Response(null, { status: 401 });
     });
 
-    await expect(currentUserSource.read(authSessionProvider, controller.signal)).resolves.toEqual({
+    await expect(currentUserSource.read(sessionRenewalLoader, controller.signal)).resolves.toEqual({
       kind: 'failed',
       reason: 'unavailable',
     });

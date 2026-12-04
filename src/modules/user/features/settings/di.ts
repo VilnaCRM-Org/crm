@@ -57,7 +57,7 @@ class UserSettingsRegistrar implements ModuleRegistrar {
         rest: c.resolve<RestAvatarRepository>(AUTH_TOKENS.RestAvatarRepository),
         profile: c.resolve<GraphQLProfileRepository>(AUTH_TOKENS.GraphQLProfileRepository),
         transformer: c.resolve<AvatarTransformer>(AUTH_TOKENS.AvatarTransformer),
-        session: c.resolve<SocialLinkSessionEnder>(AUTH_TOKENS.SessionLinkFactory),
+        session: c.resolve<SocialLinkSessionEnder>(AUTH_TOKENS.SessionTokenProvider),
         unseenFailures: c.resolve<UnseenFailureReporter>(
           OBSERVABILITY_TOKENS.UnseenFailureReporter
         ),
@@ -92,7 +92,7 @@ class UserSettingsRegistrar implements ModuleRegistrar {
         AUTH_TOKENS.GraphQLSocialLinkTransformer
       ),
       starts: c.resolve<SocialLinkStartTransformer>(AUTH_TOKENS.SocialLinkStartTransformer),
-      session: c.resolve<SocialLinkSessionEnder>(AUTH_TOKENS.SessionLinkFactory),
+      session: c.resolve<SocialLinkSessionEnder>(AUTH_TOKENS.SessionTokenProvider),
       unseenFailures: c.resolve<UnseenFailureReporter>(OBSERVABILITY_TOKENS.UnseenFailureReporter),
     };
   }

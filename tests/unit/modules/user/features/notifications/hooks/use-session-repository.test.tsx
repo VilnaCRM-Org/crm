@@ -22,7 +22,7 @@ const repositoryOf = (): jest.Mocked<NotificationRepository> => ({
 
 const sessionOf = (token: string | null): ProtectedSession => ({
   token: () => token,
-  end: () => undefined,
+  rejected: () => Promise.resolve('refused'),
 });
 
 const scope = { repository: repositoryOf(), session: sessionOf(null) };

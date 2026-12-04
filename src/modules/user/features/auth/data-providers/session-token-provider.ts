@@ -1,6 +1,7 @@
 import { inject, injectable } from 'tsyringe';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
+import type { ProtectedSession, SessionRejection } from '@/routes/types/protected-outlet-context';
 import type {
   SessionRefreshFlight,
   SessionRefreshResult,
@@ -8,12 +9,22 @@ import type {
 import type { SessionTokenProviderDeps } from '@auth/types/session/session-token-provider-deps';
 
 @injectable()
-export default class SessionTokenProvider {
+export default class SessionTokenProvider implements ProtectedSession {
   private inFlight: SessionRefreshFlight | null = null;
 
   constructor(
     @inject(AUTH_TOKENS.SessionTokenProviderDeps) private readonly deps: SessionTokenProviderDeps
   ) {}
+
+  public token(): string | null {
+    return this.deps.authStore.getState().token;
+  }
+
+  public async rejected(token: string | null): Promise<SessionRejection> {
+    const current = this.token();
+    if (current === null) return 'refused';
+    return token === current ? (await this.refresh()).kind : 'refreshed';
+  }
 
   public refresh(): Promise<SessionRefreshResult> {
     const { refreshToken } = this.deps.authStore.getState();

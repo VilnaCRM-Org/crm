@@ -180,6 +180,44 @@ describe('SessionTokenProvider.refresh', () => {
   );
 });
 
+describe('SessionTokenProvider.rejected', () => {
+  it('reads the token the store holds now', () => {
+    const state = signedIn();
+    const h = harness(state);
+
+    expect(h.session.token()).toBe(state.token);
+  });
+
+  it('refreshes the session the rejected token still belongs to', async () => {
+    const state = signedIn();
+    const h = harness(state);
+    h.refresh.mockResolvedValue({ kind: 'refused' });
+
+    await expect(h.session.rejected(state.token ?? null)).resolves.toBe('refused');
+
+    expect(h.refresh).toHaveBeenCalledWith(state.refreshToken);
+  });
+
+  it('answers refreshed without a refresh when a newer token already replaced it', async () => {
+    const h = harness(signedIn());
+
+    await expect(h.session.rejected(buildToken())).resolves.toBe('refreshed');
+
+    expect(h.refresh).not.toHaveBeenCalled();
+  });
+
+  it.each([null, 'stale-token'])(
+    'answers refused without a refresh when no session is left (rejected %s)',
+    async (token) => {
+      const h = harness();
+
+      await expect(h.session.rejected(token)).resolves.toBe('refused');
+
+      expect(h.refresh).not.toHaveBeenCalled();
+    }
+  );
+});
+
 describe('SessionTokenProvider.signOut', () => {
   it('signs the held access token out on the server', async () => {
     const token = buildToken();

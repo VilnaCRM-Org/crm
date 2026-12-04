@@ -8,14 +8,13 @@ describe('authSessionProvider over the auth store (integration)', () => {
     useAuthStore.setState(CLEARED_AUTH_STATE);
   });
 
-  it('ends the session only for the token the store still holds', () => {
+  it('reads the held token and signs the session out', () => {
     const token = buildToken();
     useAuthStore.setState({ token });
-
-    authSessionProvider.end(buildToken());
     expect(authSessionProvider.token()).toBe(token);
 
-    authSessionProvider.end(token);
-    expect(authSessionProvider.token()).toBeNull();
+    authSessionProvider.signOut();
+
+    expect(useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
   });
 });

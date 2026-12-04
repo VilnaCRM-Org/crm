@@ -8,7 +8,10 @@ import { noop } from './story-callbacks';
 
 export const storySession: ProtectedSessionContext = {
   signOut: noop,
-  session: { token: () => 'story-session-token', end: noop },
+  session: {
+    token: () => 'story-session-token',
+    rejected: () => Promise.resolve('transient'),
+  },
   twoFactorStatus: 'unknown',
   setTwoFactorStatus: noop,
 };

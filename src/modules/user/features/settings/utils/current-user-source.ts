@@ -7,6 +7,7 @@ import type { CurrentUserOverride } from '../types/current-user/current-user-ove
 import type {
   CurrentUserAttempt,
   CurrentUserFailedOutcome,
+  CurrentUserFailureCause,
   CurrentUserIdentity,
   CurrentUserParse,
   CurrentUserReadOutcome,
@@ -28,13 +29,14 @@ class CurrentUserSource {
 
   public async read(
     session: ProtectedSession,
-    signal: AbortSignal
+    signal: AbortSignal,
+    renewed = false
   ): Promise<CurrentUserReadOutcome> {
     const token = session.token();
     if (token === null) return SESSION_ENDED;
-    const attempt = { session, token, signal, requestId: correlationIdProvider.next() };
+    const attempt = { session, token, signal, renewed, requestId: correlationIdProvider.next() };
     try {
-      return this.settle(this.parser.parse(await this.client.send(attempt)), attempt);
+      return await this.settle(this.parser.parse(await this.client.send(attempt)), attempt);
     } catch (error) {
       return this.failed(error, attempt);
     }
@@ -44,7 +46,10 @@ class CurrentUserSource {
     return { ...this.displayNames.fromFullName(fullName), id: userId, avatarUrl };
   }
 
-  private settle(parsed: CurrentUserParse, attempt: CurrentUserAttempt): CurrentUserReadOutcome {
+  private async settle(
+    parsed: CurrentUserParse,
+    attempt: CurrentUserAttempt
+  ): Promise<CurrentUserReadOutcome> {
     if (parsed.kind === 'ok') {
       const { id, fullName, avatarUrl } = parsed;
 
@@ -52,9 +57,29 @@ class CurrentUserSource {
     }
     if (attempt.signal.aborted) return UNAVAILABLE;
     this.capture(parsed.error, attempt.requestId);
-    if (parsed.reason === 'unauthorized') attempt.session.end(attempt.token);
 
-    return parsed.reason === 'unavailable' ? UNAVAILABLE : SESSION_ENDED;
+    return this.outcomeFor(parsed.reason, attempt);
+  }
+
+  private outcomeFor(
+    reason: CurrentUserFailureCause,
+    attempt: CurrentUserAttempt
+  ): Promise<CurrentUserReadOutcome> | CurrentUserReadOutcome {
+    if (reason === 'unauthorized') return this.renew(attempt);
+
+    return reason === 'unavailable' ? UNAVAILABLE : SESSION_ENDED;
+  }
+
+  private async renew({
+    session,
+    token,
+    signal,
+    renewed,
+  }: CurrentUserAttempt): Promise<CurrentUserReadOutcome> {
+    const kind = await session.rejected(token);
+    if (kind === 'refreshed' && !renewed) return this.read(session, signal, true);
+
+    return kind === 'refused' ? SESSION_ENDED : UNAVAILABLE;
   }
 
   private failed(error: unknown, attempt: CurrentUserAttempt): CurrentUserReadOutcome {

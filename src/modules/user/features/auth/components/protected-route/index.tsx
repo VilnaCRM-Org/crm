@@ -8,7 +8,7 @@ import type {
 import useRecoveryCodesBanner from '@auth/hooks/use-recovery-codes-banner';
 import useSessionRedirectState from '@auth/hooks/use-session-redirect-state';
 import useSessionRefresh from '@auth/hooks/use-session-refresh';
-import authSessionProvider from '@auth/stores/auth-session-provider';
+import sessionRenewalLoader from '@auth/stores/session-renewal-loader';
 import useAuthStore from '@auth/stores/use-auth-store';
 import useAuthToken from '@auth/stores/use-auth-token';
 import useSignOut from '@auth/stores/use-sign-out';
@@ -32,7 +32,7 @@ export default function ProtectedRoute(): JSX.Element {
     twoFactorStatus,
     setTwoFactorStatus,
     banner,
-    session: authSessionProvider,
+    session: sessionRenewalLoader,
   };
 
   return token ? (

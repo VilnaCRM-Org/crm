@@ -44,6 +44,7 @@ const AUTH_TOKENS = Object.freeze({
   SocialSignInProvider: Symbol('SocialSignInProvider'),
   SocialSignInDeps: Symbol('SocialSignInDeps'),
   AuthSession: Symbol('AuthSession'),
+  SessionRenewal: Symbol('SessionRenewal'),
   SessionTokenProvider: Symbol('SessionTokenProvider'),
   SessionTokenProviderDeps: Symbol('SessionTokenProviderDeps'),
   RestSignOutRepository: Symbol('RestSignOutRepository'),

@@ -220,7 +220,13 @@ const EXEMPT_RENDER_PATH_FILES = [
     path: 'src/modules/user/features/auth/stores/auth-session-provider.ts',
     reason:
       'Container-free session the protected outlet context hands the shell: it reads the ' +
-      'in-memory token and ends a session the API rejected, off the container (issue #362).',
+      'in-memory token and signs an earlier session out, off the container (issue #362).',
+  },
+  {
+    path: 'src/modules/user/features/auth/stores/session-renewal-loader.ts',
+    reason:
+      'Container-free session the protected outlet context and the refresh timer use: it loads ' +
+      'the session token provider on demand to renew a token the API rejected (PR #416).',
   },
   {
     path: 'src/modules/user/features/settings/utils/current-user-client.ts',

@@ -23,7 +23,7 @@ import type { ProtectedSessionContext } from '@/routes/types/protected-outlet-co
 import type { ShellSlotProps } from '@/routes/types/shell-slot';
 import ProtectedRoute from '@auth/components/protected-route';
 import { useAuthStore } from '@auth/stores';
-import authSessionProvider from '@auth/stores/auth-session-provider';
+import sessionRenewalLoader from '@auth/stores/session-renewal-loader';
 import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 
@@ -153,7 +153,7 @@ describe('ProtectedLayoutLoader', () => {
     );
 
     expect(await screen.findByText('dashboard')).toBeInTheDocument();
-    expect(lastContext?.session).toBe(authSessionProvider);
+    expect(lastContext?.session).toBe(sessionRenewalLoader);
     expect(lastContext?.signOut).toEqual(expect.any(Function));
   });
 

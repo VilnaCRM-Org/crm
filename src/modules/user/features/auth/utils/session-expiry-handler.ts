@@ -1,6 +1,4 @@
-import type SessionTokenProvider from '@auth/data-providers/session-token-provider';
 import type { SessionExpiryHandlerDeps } from '@auth/types/session/session-expiry-handler-deps';
-import type { SessionRefreshKind } from '@auth/types/session/session-refresh';
 
 export default class SessionExpiryHandler {
   private readonly leadMs = 60_000;
@@ -16,7 +14,7 @@ export default class SessionExpiryHandler {
   constructor(private readonly deps: SessionExpiryHandlerDeps) {}
 
   public arm(token: string): void {
-    this.timer = setTimeout(() => void this.handle(true), this.delayFor(token));
+    this.timer = setTimeout(() => void this.handle(), this.delayFor(token));
   }
 
   public cancel(): void {
@@ -30,24 +28,10 @@ export default class SessionExpiryHandler {
     return Math.max(Math.min(expiresAt - now, this.ttlMs) - this.leadMs, this.retryMs);
   }
 
-  private async handle(retry: boolean): Promise<void> {
-    const kind = await this.refreshOnce();
-    if (this.active && retry && kind === 'transient') {
-      this.timer = setTimeout(() => void this.handle(false), this.retryMs);
-    }
-  }
-
-  private async refreshOnce(): Promise<SessionRefreshKind> {
-    try {
-      const [{ AuthProviderLoader }, { default: tokens }] = await Promise.all([
-        this.deps.loaders.stores.load(),
-        this.deps.loaders.tokens.load(),
-      ]);
-      const providers = new AuthProviderLoader();
-      const provider = await providers.resolve<SessionTokenProvider>(tokens.SessionTokenProvider);
-      return (await provider.refresh()).kind;
-    } catch {
-      return 'transient';
+  private async handle(): Promise<void> {
+    const kind = await this.deps.session.refresh();
+    if (this.active && kind === 'transient') {
+      this.timer = setTimeout(() => void this.handle(), this.retryMs);
     }
   }
 }

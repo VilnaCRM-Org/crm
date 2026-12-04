@@ -9,7 +9,7 @@ import type {
 
 export const inertSession: ProtectedSession = {
   token: () => null,
-  end: () => undefined,
+  rejected: () => Promise.resolve('refused'),
 };
 
 interface SessionOutletProps {

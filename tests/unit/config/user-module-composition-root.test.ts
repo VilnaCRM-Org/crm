@@ -20,6 +20,7 @@ import type { SocialLinkProviderDeps } from '@/modules/user/features/settings/ty
 import RegistrationResponseMapper from '@/modules/user/store/registration-response-mapper';
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
 import UserServiceErrorTransformer from '@/modules/user/transformers';
+import type { RejectableSession } from '@/routes/types/protected-outlet-context';
 import HTTP_TOKENS from '@/services/https-client/tokens';
 import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
 import GraphQLUrl from '@/utils/get-graphql-url';
@@ -32,6 +33,7 @@ import PasswordRecoveryTransformer from '@auth/transformers/password-recovery-tr
 import SocialSignInTransformer from '@auth/transformers/social-sign-in-transformer';
 import type { AuthStoreActionsDeps } from '@auth/types/auth-store-actions-deps';
 import type { SessionLinkDeps } from '@auth/types/session-link-deps';
+import { buildToken } from '@tests/builders';
 
 const GRAPHQL_CLIENT_TOKENS = [AUTH_TOKENS.GraphQLUrl, AUTH_TOKENS.ApolloClient];
 const ERROR_FACTORY_TOKENS = [AUTH_TOKENS.ApiStatusErrorFactory, AUTH_TOKENS.ApiErrorFactory];
@@ -95,6 +97,7 @@ const SESSION_TOKENS = [
   AUTH_TOKENS.RestSignOutRepository,
   AUTH_TOKENS.SessionTokenProviderDeps,
   AUTH_TOKENS.SessionTokenProvider,
+  AUTH_TOKENS.SessionRenewal,
 ];
 const EMAIL_TOKEN_TOKENS = [
   AUTH_TOKENS.EmailTokenRepository,
@@ -226,6 +229,7 @@ describe('user module composition root', () => {
       'SandboxDemoSessionProvider',
       'SessionLinkDeps',
       'SessionLinkFactory',
+      'SessionRenewal',
       'SessionTokenProvider',
       'SessionTokenProviderDeps',
       'SocialLinkProvider',
@@ -338,11 +342,23 @@ describe('user module composition root', () => {
       rest: child.resolve(AUTH_TOKENS.RestSocialLinkRepository),
       transformer: child.resolve(AUTH_TOKENS.GraphQLSocialLinkTransformer),
       starts: child.resolve(AUTH_TOKENS.SocialLinkStartTransformer),
-      session: child.resolve(AUTH_TOKENS.SessionLinkFactory),
+      session: child.resolve(AUTH_TOKENS.SessionTokenProvider),
       unseenFailures,
     });
     expect(deps.unseenFailures).toBe(unseenFailures);
-    expect(deps.session).toBeInstanceOf(SessionLinkFactory);
+  });
+
+  it('renews a rejected token through the session token provider only when asked', async () => {
+    const child = registeredContainer();
+    const token = buildToken();
+    const rejected = jest.fn().mockResolvedValue('refreshed');
+    child.register(AUTH_TOKENS.SessionTokenProvider, { useValue: { rejected } });
+
+    const renewal = child.resolve<RejectableSession>(AUTH_TOKENS.SessionRenewal);
+    expect(rejected).not.toHaveBeenCalled();
+
+    await expect(renewal.rejected(token)).resolves.toBe('refreshed');
+    expect(rejected).toHaveBeenCalledWith(token);
   });
 
   it('binds the session link factory as a singleton over the session link bundle', () => {

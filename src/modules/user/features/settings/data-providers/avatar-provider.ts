@@ -1,6 +1,7 @@
 import { inject, injectable } from 'tsyringe';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
+import type { SessionRejection } from '@/routes/types/protected-outlet-context';
 
 import type {
   AvatarChangeOutcome,
@@ -9,6 +10,8 @@ import type {
   AvatarUploadRequest,
 } from '../types/avatar';
 import type { AvatarProviderDeps } from '../types/avatar/provider-deps';
+
+const RETRYABLE: AvatarFailedOutcome = { kind: 'failed', reason: 'transient' };
 
 @injectable()
 export default class AvatarProvider {
@@ -25,13 +28,13 @@ export default class AvatarProvider {
     signal: AbortSignal
   ): Promise<AvatarChangeOutcome> {
     const { rest, transformer, session } = this.deps;
-    const token = session.currentToken();
+    const token = session.token();
     try {
       return this.answered(transformer.toUploaded(await rest.upload(request, signal)), 'upload');
     } catch (caught) {
       const outcome = this.reported(transformer.toUploadFailure(caught), caught, 'upload');
-      if (outcome.reason === 'session_ended') session.endSessionFor(token);
-      return outcome;
+      if (outcome.reason !== 'session_ended') return outcome;
+      return this.renewed(await session.rejected(token), outcome);
     }
   }
 
@@ -50,6 +53,10 @@ export default class AvatarProvider {
   private answered(outcome: AvatarChangeOutcome, stage: string): AvatarChangeOutcome {
     if (outcome.kind === 'changed') return outcome;
     return this.reported(outcome, new Error(`The avatar ${stage} answer carried no photo`), stage);
+  }
+
+  private renewed(kind: SessionRejection, outcome: AvatarFailedOutcome): AvatarFailedOutcome {
+    return kind === 'refused' ? outcome : RETRYABLE;
   }
 
   private reported(

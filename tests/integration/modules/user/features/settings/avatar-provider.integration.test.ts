@@ -20,6 +20,7 @@ import { resetClientStores } from '@tests/utils/reset-client-stores';
 
 import { answerProfileOperation } from '../../../../mocks/profile-operations';
 import server from '../../../../mocks/server';
+import { answerRefresh } from '../../../../mocks/sign-in-operations';
 
 interface Uploaded {
   readonly url: string;
@@ -164,6 +165,24 @@ describe('AvatarProvider over the container clients (integration)', () => {
           controller.signal
         )
       ).resolves.toEqual(failed('transient'));
+    });
+
+    it('answers an upload refused with a 401 as transient once the session refreshed', async () => {
+      const rotated = buildToken();
+      useAuthStore.setState({ refreshToken: buildToken() });
+      answerRefresh(() =>
+        HttpResponse.json({
+          data: {
+            refreshTokenUser: { user: { accessToken: rotated, refreshToken: buildToken() } },
+          },
+        })
+      );
+      answerUpload(() => problem(401));
+
+      await expect(
+        provider.change({ kind: 'upload', userId: buildUserIri(), file: buildAvatarFile() }, signal)
+      ).resolves.toEqual(failed('transient'));
+      expect(useAuthStore.getState().token).toBe(rotated);
     });
 
     it('ends the session for an upload refused with a 401', async () => {

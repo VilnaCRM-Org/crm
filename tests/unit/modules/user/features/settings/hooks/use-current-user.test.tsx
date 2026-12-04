@@ -19,7 +19,10 @@ type CurrentUserIdentity = NonNullable<ReturnType<typeof useCurrentUser>['identi
 
 const mockRead = jest.fn<Promise<CurrentUserReadOutcome>, [ProtectedSession, AbortSignal]>();
 
-const session: ProtectedSession = { token: () => null, end: () => undefined };
+const session: ProtectedSession = {
+  token: () => null,
+  rejected: () => Promise.resolve('refused'),
+};
 
 const context: ProtectedSessionContext = {
   signOut: () => undefined,

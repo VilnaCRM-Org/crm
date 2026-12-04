@@ -28,6 +28,7 @@ export interface CurrentUserRequest {
 
 export interface CurrentUserAttempt extends CurrentUserRequest {
   readonly session: ProtectedSession;
+  readonly renewed: boolean;
 }
 
 export interface CurrentUserResponse {

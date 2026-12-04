@@ -124,12 +124,19 @@ loaded container and calls `refresh()`:
   from the new `exp`.
 - **Refused.** Any answer that is not a rotation — `Invalid refresh token.` (`UNAUTHORIZED`,
   `401`), a malformed payload, or no refresh token held — ends the session through
-  `SessionLinkFactory.endSessionFor(token)`, exactly as a transport `401` does, and is never
-  retried: user-service treats a second reuse of a refresh token as theft.
+  `SessionLinkFactory.endSessionFor(token)`, the way `logout()` does, and is never retried:
+  user-service treats a second reuse of a refresh token as theft.
 - **Transient.** A network, server, rate-limited or aborted failure, or a container chunk that
-  cannot load, keeps the session and retries once after 15 s, inside user-service's 60 s reuse
-  grace window. A second transient failure stops retrying and leaves the session to the next
-  `401`.
+  cannot load, keeps the session, and the timer tries again every 15 s until the refresh rotates
+  or is refused.
+- **Renewal on a `401`.** A transport `401` on a request sent with the token the store still holds
+  does not end the session by itself. The session link, the chip's `currentUserSource` and the
+  avatar and social-link providers hand that token to `authSessionProvider.rejected(token)`, which
+  runs the same single-flight refresh. `refreshed`: the link sends the operation once more with the
+  new Bearer header and `currentUserSource` reads once more; a second `401` is not renewed again.
+  `refused`: the refresh has already ended the session. `transient`: the caller shows its failure
+  and the session stays. A `401` for a token the store no longer holds answers `refreshed` without
+  a request, and with no session held it answers `refused`.
 - **Compare and set.** A result applies only while the store still holds the refresh token it
   was sent with, so a sign-out or a new sign-in during a refresh is never undone.
 
@@ -151,8 +158,9 @@ react-router **outlet context**: `ProtectedRoute` renders
 `ProtectedRoute` builds is a `ProtectedSessionContext`: beside `signOut` and the two-factor state
 it carries `session`, the container-free `authSessionProvider`
 (`@auth/stores/auth-session-provider.ts`), whose `token()` reads the in-memory token and whose
-`end(token)` ends the session the way `logout()` does, but only while the store still holds that
-token. The shell's current-user read uses it (issue #362).
+`rejected(token)` answers a `401` for that token: it refreshes the session while the store still
+holds the token and reports `refreshed`, `refused` or `transient` (see "Renewal on a `401`"). The
+shell's current-user read uses it (issue #362).
 
 The outlet context is the **only seam** through which a non-auth feature reads or writes auth
 state. Besides `signOut` it carries the known two-factor status (`twoFactorStatus`, a
@@ -734,6 +742,10 @@ the session on it. The settings Transformer has no mapping for it, so the settin
 as `rejected` and shows its failure state while the token stays. The chip's
 `CurrentUserResponseParser` reads it as `unavailable`, so `currentUserSource` returns `unavailable`
 and the chip keeps the name it already shows (FR-5.3).
+**Revised in PR #416.** With the refresh token held in memory, a `401` first asks
+`authSessionProvider.rejected(token)` for a refresh instead of ending the session at once, and the
+outlet session's `end(token)` became `rejected(token)`; the current-token check is unchanged. Only
+a refused refresh ends the session (see "Renewal on a `401`").
 The link receives its five collaborators as one `SessionLinkDeps` value
 (`AUTH_TOKENS.SessionLinkDeps`): the store, `CLEARED_AUTH_STATE` itself rather than a copy, the
 sandbox demo session, `ObservabilityService` and the error transformer, because a constructor may

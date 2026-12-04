@@ -4,6 +4,7 @@ import type { StoreApi } from 'zustand';
 import type { ModuleRegistrar } from '@/config/types/module-registrar';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import type UserServiceErrorTransformer from '@/modules/user/transformers';
+import type { RejectableSession, SessionRejection } from '@/routes/types/protected-outlet-context';
 import EmailTokenProvider from '@auth/data-providers/email-token-provider';
 import GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';
 import SessionTokenProvider from '@auth/data-providers/session-token-provider';
@@ -73,6 +74,12 @@ class AuthFeatureRegistrar implements ModuleRegistrar {
       }),
     });
     container.registerSingleton(AUTH_TOKENS.SessionTokenProvider, SessionTokenProvider);
+    container.register<RejectableSession>(AUTH_TOKENS.SessionRenewal, {
+      useFactory: (c) => ({
+        rejected: (token): Promise<SessionRejection> =>
+          c.resolve<SessionTokenProvider>(AUTH_TOKENS.SessionTokenProvider).rejected(token),
+      }),
+    });
   }
 }
 

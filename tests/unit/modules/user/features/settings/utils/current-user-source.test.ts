@@ -1,21 +1,27 @@
 import currentUserSource from '@/modules/user/features/settings/utils/current-user-source';
 import ApiError from '@/modules/user/lib/api-errors/api-error';
-import type { ProtectedSession } from '@/routes/types/protected-outlet-context';
+import type { ProtectedSession, SessionRejection } from '@/routes/types/protected-outlet-context';
 import correlationIdProvider from '@/services/observability/correlation-id-provider';
 import observabilityCore from '@/services/observability/observability-core';
 import { buildAvatarUrl, buildToken, buildUserIri, buildUserNode } from '@tests/builders';
 
 interface SessionStub extends ProtectedSession {
-  readonly end: jest.Mock<void, [string]>;
+  readonly rejected: jest.Mock<Promise<SessionRejection>, [string | null]>;
 }
 
-const sessionWith = (token: string | null): SessionStub => ({
-  token: () => token,
-  end: jest.fn<void, [string]>(),
-});
+const sessionWith = (token: string | null, ...renewed: string[]): SessionStub => {
+  const tokens = [token, ...renewed];
+  return {
+    token: (): string | null =>
+      tokens.length > 1 ? (tokens.shift() ?? null) : (tokens[0] ?? null),
+    rejected: jest.fn<Promise<SessionRejection>, [string | null]>().mockResolvedValue('refused'),
+  };
+};
 
 const answer = (body: unknown, status = 200): jest.SpyInstance =>
-  jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(body), { status }));
+  jest
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(() => Promise.resolve(new Response(JSON.stringify(body), { status })));
 
 const userBody = (initials: string): unknown => ({
   data: { meUser: buildUserNode({ initials }) },
@@ -83,10 +89,10 @@ describe('currentUserSource', () => {
       reason: 'session_ended',
     });
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(session.end).not.toHaveBeenCalled();
+    expect(session.rejected).not.toHaveBeenCalled();
   });
 
-  it('ends the session it sent the token of when the API answers 401', async () => {
+  it('reports the session ended when the refresh behind a 401 is refused', async () => {
     const token = buildToken();
     const session = sessionWith(token);
     const fetchSpy = answer({ errors: [] }, 401);
@@ -95,14 +101,70 @@ describe('currentUserSource', () => {
       kind: 'failed',
       reason: 'session_ended',
     });
-    expect(session.end).toHaveBeenCalledTimes(1);
-    expect(session.end).toHaveBeenCalledWith(token);
-    expect(session.end.mock.contexts[0]).toBe(session);
+    expect(session.rejected).toHaveBeenCalledTimes(1);
+    expect(session.rejected).toHaveBeenCalledWith(token);
+    expect(session.rejected.mock.contexts[0]).toBe(session);
     expect(capture).toHaveBeenCalledWith(expect.any(ApiError), {
       source: 'settings:current-user',
       'X-Request-Id': sentRequestId(fetchSpy),
     });
     expect(capture.mock.calls[0]?.[0]).toMatchObject({ status: 401 });
+  });
+
+  it('reads again with the refreshed token after a 401', async () => {
+    const [first, second] = [buildToken(), buildToken()];
+    const session = sessionWith(first, second);
+    session.rejected.mockResolvedValue('refreshed');
+    const fetchSpy = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(JSON.stringify({ errors: [] }), { status: 401 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(userBody('Anna Koval'))));
+
+    await expect(currentUserSource.read(session, signal())).resolves.toMatchObject({
+      kind: 'ok',
+      identity: { displayName: 'Anna Koval' },
+    });
+    const sent = fetchSpy.mock.calls.map(
+      ([, init]) => ((init as RequestInit).headers as Record<string, string>).authorization
+    );
+    expect(sent).toEqual([`Bearer ${first}`, `Bearer ${second}`]);
+    expect(session.rejected).toHaveBeenCalledWith(first);
+  });
+
+  it('reads only once more when the refreshed token is rejected too', async () => {
+    const session = sessionWith(buildToken(), buildToken());
+    session.rejected.mockResolvedValue('refreshed');
+    const fetchSpy = answer({ errors: [] }, 401);
+
+    await expect(currentUserSource.read(session, signal())).resolves.toEqual({
+      kind: 'failed',
+      reason: 'unavailable',
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(session.rejected).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the session and reports unavailable when the refresh is transient', async () => {
+    const session = sessionWith(buildToken());
+    session.rejected.mockResolvedValue('transient');
+    const fetchSpy = answer({ errors: [] }, 401);
+
+    await expect(currentUserSource.read(session, signal())).resolves.toEqual({
+      kind: 'failed',
+      reason: 'unavailable',
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a GraphQL 401 at HTTP 200 as an ended session without a refresh', async () => {
+    const session = sessionWith(buildToken());
+    answer({ data: null, errors: [{ message: 'Unauthorized', extensions: { status: 401 } }] });
+
+    await expect(currentUserSource.read(session, signal())).resolves.toEqual({
+      kind: 'failed',
+      reason: 'session_ended',
+    });
+    expect(session.rejected).not.toHaveBeenCalled();
   });
 
   it('reports a denied GraphQL answer as unavailable without ending the session', async () => {
@@ -114,7 +176,7 @@ describe('currentUserSource', () => {
       kind: 'failed',
       reason: 'unavailable',
     });
-    expect(session.end).not.toHaveBeenCalled();
+    expect(session.rejected).not.toHaveBeenCalled();
     expect(capture).toHaveBeenCalledTimes(1);
     expect(capture.mock.calls[0]?.[0]).toMatchObject({ cause: errors });
   });
@@ -131,7 +193,7 @@ describe('currentUserSource', () => {
       kind: 'failed',
       reason: 'unavailable',
     });
-    expect(session.end).not.toHaveBeenCalled();
+    expect(session.rejected).not.toHaveBeenCalled();
     expect(capture).toHaveBeenCalledTimes(1);
     expect(capture.mock.calls[0]?.[1]).toEqual({
       source: 'settings:current-user',
@@ -148,7 +210,7 @@ describe('currentUserSource', () => {
       kind: 'failed',
       reason: 'unavailable',
     });
-    expect(session.end).not.toHaveBeenCalled();
+    expect(session.rejected).not.toHaveBeenCalled();
     expect(capture).toHaveBeenCalledWith(failure, {
       source: 'settings:current-user',
       'X-Request-Id': correlationIdProvider.currentId,
@@ -172,7 +234,7 @@ describe('currentUserSource', () => {
         kind: 'failed',
         reason: 'unavailable',
       });
-      expect(session.end).not.toHaveBeenCalled();
+      expect(session.rejected).not.toHaveBeenCalled();
       expect(capture).not.toHaveBeenCalled();
     }
   );
