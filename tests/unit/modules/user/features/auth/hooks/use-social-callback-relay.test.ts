@@ -11,7 +11,8 @@ import socialSignInFlowSource from '@auth/utils/social-sign-in-flow-source';
 
 const starting = { status: 'starting', provider: 'google', label: 'Google' } as const;
 const relaying = { status: 'relaying', provider: 'github', label: 'GitHub' } as const;
-const AUTHORIZE = 'https://accounts.google.com/o/oauth2/v2/auth?state=s';
+const AUTHORIZE = 'http://localhost:8080/api/auth/social/google';
+const FORWARD = 'http://localhost:8080/api/auth/social/github/callback?code=c&state=s';
 
 let keyCounter = 0;
 const nextKey = (): string => {
@@ -24,19 +25,30 @@ interface Harness {
   resolve: jest.Mock;
   start: jest.Mock;
   complete: jest.Mock;
+  forwardLink: jest.Mock;
 }
 
 const harness = (): Harness => {
   const start = jest.fn();
   const complete = jest.fn();
-  const resolve = jest.fn().mockResolvedValue({ start, complete });
-  return { loader: { resolve } as unknown as AuthProviderLoader, resolve, start, complete };
+  const forwardLink = jest.fn();
+  const resolve = jest.fn().mockResolvedValue({ start, complete, forwardLink });
+  const loader = { resolve } as unknown as AuthProviderLoader;
+  return { loader, resolve, start, complete, forwardLink };
 };
 
 const startRun = (settle: (view: SocialCallbackView) => void): SocialRelay => ({
   kind: 'start',
   key: nextKey(),
   view: starting,
+  settle,
+});
+
+const linkRun = (settle: (view: SocialCallbackView) => void): SocialRelay => ({
+  kind: 'link',
+  key: nextKey(),
+  view: { status: 'linking', provider: 'github', label: 'GitHub' },
+  query: { code: 'c', state: 's', error: null },
   settle,
 });
 
@@ -64,7 +76,7 @@ describe('useSocialCallbackRelay', () => {
 
   it('starts through the provider it resolves and settles the leaving view', async () => {
     const { loader, resolve, start } = harness();
-    start.mockResolvedValue({ kind: 'redirect', authorizationUrl: AUTHORIZE, state: 's' });
+    start.mockReturnValue({ kind: 'redirect', authorizationUrl: AUTHORIZE });
     const settle = jest.fn();
     const run = startRun(settle);
 
@@ -78,7 +90,25 @@ describe('useSocialCallbackRelay', () => {
       })
     );
     expect(resolve).toHaveBeenCalledWith(AUTH_TOKENS.SocialSignInProvider);
-    expect(start).toHaveBeenCalledWith('google', expect.any(AbortSignal));
+    expect(start).toHaveBeenCalledWith('google');
+  });
+
+  it('forwards a linking popup redirect and settles the leaving view', async () => {
+    const { loader, forwardLink, complete } = harness();
+    forwardLink.mockReturnValue({ kind: 'redirect', authorizationUrl: FORWARD });
+    const settle = jest.fn();
+
+    renderHook(() => useSocialCallbackRelay(loader, linkRun(settle)));
+
+    await waitFor(() =>
+      expect(settle).toHaveBeenCalledWith({
+        status: 'leaving',
+        label: 'GitHub',
+        authorizationUrl: FORWARD,
+      })
+    );
+    expect(forwardLink).toHaveBeenCalledWith('github', { code: 'c', state: 's', error: null });
+    expect(complete).not.toHaveBeenCalled();
   });
 
   it('completes with the run parameters and settles the outcome view', async () => {
@@ -134,7 +164,7 @@ describe('useSocialCallbackRelay', () => {
 
   it('starts a fresh relay for the same key once the first one settled', async () => {
     const { loader, start } = harness();
-    start.mockResolvedValue({ kind: 'failed', error: 'unavailable' });
+    start.mockReturnValue({ kind: 'failed', error: 'unavailable' });
     const settle = jest.fn();
     const run = startRun(settle);
 
@@ -201,30 +231,30 @@ describe('useSocialCallbackRelay', () => {
     expect(signalOf(complete).aborted).toBe(false);
   });
 
-  it('starts over when an abandoned start is revisited, whenever the first one ends', async () => {
-    const { loader, start } = harness();
+  it('starts over when an abandoned relay is revisited, whenever the first one ends', async () => {
+    const { loader, complete } = harness();
     let finishFirst: (value: unknown) => void = () => undefined;
-    start.mockReturnValueOnce(
+    complete.mockReturnValueOnce(
       new Promise((resolve) => {
         finishFirst = resolve;
       })
     );
-    start.mockImplementation(pendingForever);
-    const run = startRun(jest.fn());
+    complete.mockImplementation(pendingForever);
+    const run = completeRun(jest.fn());
 
     const { unmount } = renderHook(() => useSocialCallbackRelay(loader, run));
-    await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(complete).toHaveBeenCalledTimes(1));
     unmount();
     await Promise.resolve();
     renderHook(() => useSocialCallbackRelay(loader, run));
-    await waitFor(() => expect(start).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(complete).toHaveBeenCalledTimes(2));
 
     finishFirst({ kind: 'aborted' });
     await new Promise((resolve) => setTimeout(resolve, 0));
     renderHook(() => useSocialCallbackRelay(loader, run));
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(start).toHaveBeenCalledTimes(2);
+    expect(complete).toHaveBeenCalledTimes(2);
   });
 
   it('never counts a page of a settled request against a newer one', async () => {
@@ -260,17 +290,17 @@ describe('useSocialCallbackRelay', () => {
   });
 
   it('does not settle after the hook unmounted', async () => {
-    const { loader, start } = harness();
+    const { loader, complete } = harness();
     let finish: (value: unknown) => void = () => undefined;
-    start.mockReturnValue(
+    complete.mockReturnValue(
       new Promise((resolve) => {
         finish = resolve;
       })
     );
     const settle = jest.fn();
 
-    const { unmount } = renderHook(() => useSocialCallbackRelay(loader, startRun(settle)));
-    await waitFor(() => expect(start).toHaveBeenCalled());
+    const { unmount } = renderHook(() => useSocialCallbackRelay(loader, completeRun(settle)));
+    await waitFor(() => expect(complete).toHaveBeenCalled());
     unmount();
     finish({ kind: 'failed', error: 'generic' });
     await new Promise((resolve) => setTimeout(resolve, 0));

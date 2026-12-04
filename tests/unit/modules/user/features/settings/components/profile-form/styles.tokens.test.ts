@@ -135,27 +135,25 @@ describe('profile form styles', () => {
 
   it('places the unconfirmed row under the input and lets it wrap by phrase', async () => {
     const { emailRow } = await loadStyles();
+    const desktop = { lineHeight: '1.125rem', fontSize: '1rem', margin: '-0.1875rem 0 0 9.5rem' };
+    const tablet = {
+      lineHeight: '1.375rem',
+      fontSize: '1.125rem',
+      margin: '-0.1875rem 0 -0.4375rem 10.8125rem',
+    };
 
     expect(emailRow).toEqual({
-      display: 'flex',
-      flexWrap: 'wrap',
-      alignItems: 'baseline',
-      columnGap: '0.5rem',
-      rowGap: '0.25rem',
-      margin: '-0.5rem 0 -0.0625rem',
-      fontFamily: 'Inter',
-      fontSize: '0.875rem',
+      [DESKTOP]: desktop,
+      [TABLET]: tablet,
       lineHeight: '1.125rem',
-      [TABLET]: {
-        margin: '-0.1875rem 0 -0.4375rem 10.8125rem',
-        fontSize: '1.125rem',
-        lineHeight: '1.375rem',
-      },
-      [DESKTOP]: {
-        margin: '-0.1875rem 0 0 9.5rem',
-        fontSize: '1rem',
-        lineHeight: '1.125rem',
-      },
+      fontSize: '0.875rem',
+      fontFamily: 'Inter',
+      margin: '-0.5rem 0 -0.0625rem',
+      rowGap: '0.25rem',
+      columnGap: '0.5rem',
+      alignItems: 'baseline',
+      flexWrap: 'wrap',
+      display: 'flex',
     });
   });
 
@@ -195,51 +193,53 @@ describe('profile form styles', () => {
 
   it('puts the label beside a 70 px input from the tablet frame, 64 px on desktop', async () => {
     const { field } = await loadStyles();
+    const desktop = {
+      '& .MuiOutlinedInput-input::placeholder': { lineHeight: '1.125rem', fontSize: '1rem' },
+      '& .MuiOutlinedInput-input': {
+        fontSize: '1rem',
+        paddingBottom: '1.4375rem',
+        paddingTop: '1.4375rem',
+        height: '4rem',
+      },
+      '& label': {
+        lineHeight: '1.125rem',
+        fontSize: '1rem',
+        minHeight: '4rem',
+        flexBasis: '9.5rem',
+      },
+      marginBottom: '0.75rem',
+    };
+    const tablet = {
+      '& .MuiOutlinedInput-input': {
+        fontSize: '1.125rem',
+        paddingBottom: '1.625rem',
+        paddingTop: '1.625rem',
+        maxHeight: 'none',
+        height: '4.375rem',
+      },
+      '& .MuiTextField-root': { flex: '1 1 0' },
+      '& label': {
+        lineHeight: '1.375rem',
+        fontSize: '1.125rem',
+        margin: 0,
+        minHeight: '4.375rem',
+        alignItems: 'center',
+        display: 'flex',
+        flex: '0 0 10.8125rem',
+      },
+      alignItems: 'flex-start',
+      flexDirection: 'row',
+      marginBottom: '0.8125rem',
+    };
 
     expect(field).toEqual({
-      marginBottom: '1rem',
-      flexWrap: 'nowrap',
-      '& label': { lineHeight: '1.125rem' },
-      '& .MuiTextField-root': { minWidth: 0 },
+      [DESKTOP]: desktop,
+      [TABLET]: tablet,
       '& .MuiOutlinedInput-input': { color: '#1A1C1E' },
-      [TABLET]: {
-        marginBottom: '0.8125rem',
-        flexDirection: 'row',
-        alignItems: 'flex-start',
-        '& label': {
-          flex: '0 0 10.8125rem',
-          display: 'flex',
-          alignItems: 'center',
-          minHeight: '4.375rem',
-          margin: 0,
-          fontSize: '1.125rem',
-          lineHeight: '1.375rem',
-        },
-        '& .MuiTextField-root': { flex: '1 1 0' },
-        '& .MuiOutlinedInput-input': {
-          height: '4.375rem',
-          maxHeight: 'none',
-          paddingTop: '1.625rem',
-          paddingBottom: '1.625rem',
-          fontSize: '1.125rem',
-        },
-      },
-      [DESKTOP]: {
-        marginBottom: '0.75rem',
-        '& label': {
-          flexBasis: '9.5rem',
-          minHeight: '4rem',
-          fontSize: '1rem',
-          lineHeight: '1.125rem',
-        },
-        '& .MuiOutlinedInput-input': {
-          height: '4rem',
-          paddingTop: '1.4375rem',
-          paddingBottom: '1.4375rem',
-          fontSize: '1rem',
-        },
-        '& .MuiOutlinedInput-input::placeholder': { fontSize: '1rem', lineHeight: '1.125rem' },
-      },
+      '& .MuiTextField-root': { minWidth: 0 },
+      '& label': { lineHeight: '1.125rem' },
+      flexWrap: 'nowrap',
+      marginBottom: '1rem',
     });
   });
 

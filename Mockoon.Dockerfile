@@ -6,15 +6,18 @@ SHELL ["/bin/ash", "-o", "pipefail", "-c"]
 
 RUN npm install -g @mockoon/cli@9.2.0
 
-ARG OPENAPI_SPEC_SHA256=85bc3407ff7e2500732cd2a8404fc1458c841fcf97bb6e8b0a077d5e0eb467ce
+ARG OPENAPI_SPEC_SHA256=ff19031cc0f8c864f59c03abbb5f79e0f7bf0628af586d01504f5d1f8161fe0a
 
-ADD https://raw.githubusercontent.com/VilnaCRM-Org/user-service/v2.9.0/.github/openapi-spec/spec.yaml /app/data.yaml
+ADD https://raw.githubusercontent.com/VilnaCRM-Org/user-service/v2.9.2/.github/openapi-spec/spec.yaml /app/data.yaml
 
 RUN echo "${OPENAPI_SPEC_SHA256}  /app/data.yaml" | sha256sum -c - \
     && mockoon-cli import --input /app/data.yaml --output /app/base.json
 
-# The mock OAuth provider consent page, merged at container start (specs/social-sign-in).
+# The mock OAuth provider consent page and the avatar routes, merged at container start
+# (specs/social-sign-in, PR #416 S8); the photo route serves the WebP beside them.
 COPY scripts/mockoon-social-oauth.js /app/mockoon-social-oauth.js
+COPY scripts/mockoon-avatar.js /app/mockoon-avatar.js
+COPY docker/mockoon/avatar.webp /app/mock-avatar.webp
 COPY scripts/docker/mockoon-entrypoint.sh /app/mockoon-entrypoint.sh
 
 # The probe docker-compose.yml runs, carried by the image (issue #139).

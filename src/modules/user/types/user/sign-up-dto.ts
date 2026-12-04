@@ -1,5 +1,5 @@
-import type { SignInDto } from './sign-in-dto';
+import type { SignInCredentials } from './sign-in-dto';
 
-export interface SignUpDto extends SignInDto {
+export interface SignUpDto extends SignInCredentials {
   readonly fullName: string;
 }

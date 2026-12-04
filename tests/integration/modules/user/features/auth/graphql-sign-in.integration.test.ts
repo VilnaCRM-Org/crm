@@ -64,13 +64,15 @@ describe('GraphQL sign-in through the container (integration)', () => {
     );
   });
 
-  it('signs in without 2FA, sends one request and caches nothing', async () => {
+  it('signs in without 2FA with both tokens, sends one request and caches nothing', async () => {
     const token = buildToken();
+    const refreshToken = buildToken();
     const answered = answerSignIn(() =>
       payload({
         success: true,
         twoFactorEnabled: false,
         accessToken: token,
+        refreshToken,
         pendingSessionId: null,
       })
     );
@@ -80,15 +82,44 @@ describe('GraphQL sign-in through the container (integration)', () => {
 
     expect(result).toEqual({
       ok: true,
-      value: { kind: 'session', email: input.email.toLowerCase(), token },
+      value: { kind: 'session', email: input.email.toLowerCase(), token, refreshToken },
     });
     expect(answered).toHaveLength(1);
     expect(Object.keys(answered[0]?.variables['input'] as object).sort()).toEqual([
       'clientMutationId',
       'email',
       'password',
+      'rememberMe',
     ]);
     expect(write).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [true, true],
+    [false, false],
+    [undefined, false],
+  ])('sends rememberMe %p as %p', async (rememberMe, sent) => {
+    const answered = answerSignIn(() =>
+      payload({ success: true, twoFactorEnabled: false, accessToken: buildToken() })
+    );
+
+    await provider.login(
+      { ...dto(), ...(rememberMe === undefined ? {} : { rememberMe }) },
+      new AbortController().signal
+    );
+
+    expect(answered[0]?.variables['input']).toMatchObject({ rememberMe: sent });
+  });
+
+  it('answers a null refresh token when the server sends none', async () => {
+    const token = buildToken();
+    answerSignIn(() => payload({ success: true, twoFactorEnabled: false, accessToken: token }));
+    const input = dto();
+
+    await expect(provider.login(input, new AbortController().signal)).resolves.toEqual({
+      ok: true,
+      value: { kind: 'session', email: input.email.toLowerCase(), token, refreshToken: null },
+    });
   });
 
   it('answers a challenge with the pending session id', async () => {
@@ -125,15 +156,18 @@ describe('GraphQL sign-in through the container (integration)', () => {
   it.each<[string, () => Response]>([
     ['a transport 401', (): Response => new HttpResponse(null, { status: 401 })],
     [
-      'a GraphQL 401 message',
-      (): Response => graphQLError('Invalid credentials.', { status: 401 }),
+      'a GraphQL UNAUTHORIZED 401',
+      (): Response => graphQLError('Invalid credentials.', { code: 'UNAUTHORIZED', status: 401 }),
     ],
     [
       'a 422 violation',
       (): Response =>
-        graphQLError('email: This value is not a valid email address.', { status: 422 }),
+        graphQLError('email: This value is not a valid email address.', {
+          code: 'VALIDATION_FAILED',
+          status: 422,
+          violations: [{ path: 'email', message: 'This value is not a valid email address.' }],
+        }),
     ],
-    ['a refusal without a status', (): Response => graphQLError('Invalid credentials.')],
   ])('classifies %s as the one invalid_credentials failure', async (_name, respond) => {
     const answered = answerSignIn(respond);
 
@@ -147,7 +181,11 @@ describe('GraphQL sign-in through the container (integration)', () => {
 
   it.each<[string, () => Response]>([
     ['a transport 423', (): Response => new HttpResponse(null, { status: 423 })],
-    ['a GraphQL 423', (): Response => graphQLError('Account temporarily locked', { status: 423 })],
+    [
+      'a GraphQL CLIENT_ERROR 423',
+      (): Response =>
+        graphQLError('Account temporarily locked', { code: 'CLIENT_ERROR', status: 423 }),
+    ],
   ])('classifies %s as locked', async (_name, respond) => {
     answerSignIn(respond);
 

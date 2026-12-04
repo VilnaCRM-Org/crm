@@ -1,14 +1,16 @@
 import type { UserEntity } from '@/modules/user/types/user/user-entity';
 
-export type ProfileField = 'fullName' | 'email' | 'currentPassword' | 'newPassword';
+export type ProfileField =
+  'fullName' | 'email' | 'currentPassword' | 'newPassword' | 'twoFactorCode';
 
 export type FieldErrorReason =
   | 'name_rejected'
   | 'email_taken'
   | 'email_invalid'
   | 'password_wrong'
-  | 'password_not_accepted'
-  | 'new_password_rejected';
+  | 'new_password_rejected'
+  | 'code_required'
+  | 'code_invalid';
 
 export interface ProfileFieldError {
   readonly field: ProfileField;
@@ -19,7 +21,14 @@ export interface ProfileFieldErrorSet {
   readonly items: readonly ProfileFieldError[];
 }
 
-export type ProfileFailureReason = 'session_ended' | 'rate_limited' | 'transient' | 'rejected';
+export type ProfileFailureReason =
+  | 'session_ended'
+  | 'rate_limited'
+  | 'reauth_required'
+  | 'password_already_set'
+  | 'transient'
+  | 'unconfirmed'
+  | 'rejected';
 
 export interface ProfileUserOutcome {
   readonly kind: 'ok';

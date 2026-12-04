@@ -6,22 +6,22 @@ const UserNodeSchema = z.object({
   email: z.string(),
   initials: z.string(),
   confirmed: z.boolean(),
+  twoFactorEnabled: z.boolean().nullable(),
+  hasPassword: z.boolean().nullable(),
+  pendingEmail: z.string().nullable(),
+  avatarUrl: z.string().nullable(),
 });
 
 const ConfirmationNodeSchema = z.object({ id: z.string(), confirmed: z.boolean() });
 
-export const CurrentUserResultSchema = z
-  .object({
-    users: z
-      .object({
-        edges: z.array(z.object({ node: UserNodeSchema.nullable() }).nullable()).nullable(),
-      })
-      .nullable(),
-  })
-  .nullish();
+export const CurrentUserResultSchema = z.object({ meUser: UserNodeSchema.nullable() }).nullish();
 
 export const UpdateUserResultSchema = z
   .object({ updateUser: z.object({ user: UserNodeSchema.nullable() }).nullable() })
+  .nullish();
+
+export const SetPasswordResultSchema = z
+  .object({ setPasswordUser: z.object({ user: UserNodeSchema.nullable() }).nullable() })
   .nullish();
 
 export const ResendEmailResultSchema = z
@@ -103,3 +103,13 @@ export const UnlinkSocialIdentityResultSchema = z
       .nullable(),
   })
   .nullable();
+
+export const AvatarUploadResultSchema = z.object({ avatarUrl: z.string().nullable() });
+
+export const RemoveAvatarResultSchema = z
+  .object({
+    removeAvatarUser: z
+      .object({ user: z.object({ avatarUrl: z.string().nullable() }).nullable() })
+      .nullable(),
+  })
+  .nullish();

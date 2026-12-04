@@ -3,20 +3,26 @@ import type { JSX, ReactNode } from 'react';
 import { MemoryRouter, Outlet, Route, Routes, useNavigate } from 'react-router';
 
 import useCurrentUser from '@/modules/user/features/settings/hooks/use-current-user';
+import useCurrentUserOverrideStore from '@/modules/user/features/settings/stores';
 import currentUserSource from '@/modules/user/features/settings/utils/current-user-source';
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
-import type { UserDisplayName } from '@/modules/user/types/lib/user-display-name';
 import type {
   ProtectedSession,
   ProtectedSessionContext,
 } from '@/routes/types/protected-outlet-context';
-import { buildFullName } from '@tests/builders';
+import { buildAvatarUrl, buildFullName, buildUserIri } from '@tests/builders';
+import { resetClientStores } from '@tests/utils/reset-client-stores';
 
 type CurrentUserReadOutcome = Awaited<ReturnType<typeof currentUserSource.read>>;
 
+type CurrentUserIdentity = NonNullable<ReturnType<typeof useCurrentUser>['identity']>;
+
 const mockRead = jest.fn<Promise<CurrentUserReadOutcome>, [ProtectedSession, AbortSignal]>();
 
-const session: ProtectedSession = { token: () => null, end: () => undefined };
+const session: ProtectedSession = {
+  token: () => null,
+  rejected: () => Promise.resolve('refused'),
+};
 
 const context: ProtectedSessionContext = {
   signOut: () => undefined,
@@ -36,10 +42,15 @@ const wrapper = ({ children }: { children: ReactNode }): JSX.Element => (
 );
 
 const mapper = new UserDisplayNameMapper();
-const olena = mapper.fromFullName(buildFullName());
-const anna = mapper.fromFullName(buildFullName());
+const identityOf = (avatarUrl: string | null = null): CurrentUserIdentity => ({
+  ...mapper.fromFullName(buildFullName()),
+  id: buildUserIri(),
+  avatarUrl,
+});
+const olena = identityOf();
+const anna = identityOf(buildAvatarUrl());
 
-const named = (identity: UserDisplayName): CurrentUserReadOutcome => ({ kind: 'ok', identity });
+const named = (identity: CurrentUserIdentity): CurrentUserReadOutcome => ({ kind: 'ok', identity });
 
 const settle = (outcome: CurrentUserReadOutcome): void => {
   mockRead.mockResolvedValue(outcome);
@@ -47,6 +58,7 @@ const settle = (outcome: CurrentUserReadOutcome): void => {
 
 describe('useCurrentUser', () => {
   beforeEach(() => {
+    resetClientStores();
     mockRead.mockReset();
     jest.spyOn(currentUserSource, 'read').mockImplementation(mockRead);
   });
@@ -204,5 +216,112 @@ describe('useCurrentUser', () => {
     const { result: after } = renderHook(() => useCurrentUser(), { wrapper });
 
     expect(after.current).toEqual({ status: 'pending', identity: null });
+  });
+
+  const publish = (userId: string, avatarUrl: string | null = buildAvatarUrl()): string => {
+    const fullName = buildFullName();
+    act(() => useCurrentUserOverrideStore.getState().publish({ userId, fullName, avatarUrl }));
+    return fullName;
+  };
+
+  const shown = (id: string, fullName: string, avatarUrl: string | null): CurrentUserIdentity => ({
+    ...mapper.fromFullName(fullName),
+    id,
+    avatarUrl,
+  });
+
+  it('shows a saved name and photo for the same user at once, without another read', async () => {
+    settle(named(olena));
+    const avatarUrl = buildAvatarUrl();
+    const { result } = renderHook(() => useCurrentUser(), { wrapper });
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+
+    const fullName = publish(olena.id, avatarUrl);
+
+    expect(result.current).toEqual({
+      status: 'ready',
+      identity: shown(olena.id, fullName, avatarUrl),
+    });
+    expect(mockRead).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a removed photo as null', async () => {
+    settle(named(anna));
+    const { result } = renderHook(() => useCurrentUser(), { wrapper });
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+
+    const fullName = publish(anna.id, null);
+
+    expect(result.current.identity).toEqual(shown(anna.id, fullName, null));
+  });
+
+  it('ignores a change saved for another user', async () => {
+    settle(named(anna));
+    const { result } = renderHook(() => useCurrentUser(), { wrapper });
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+
+    publish(buildUserIri());
+
+    expect(result.current).toEqual({ status: 'ready', identity: anna });
+  });
+
+  it('keeps no identity while pending even with a saved change', () => {
+    mockRead.mockReturnValue(new Promise(() => undefined));
+    useCurrentUserOverrideStore
+      .getState()
+      .publish({ userId: olena.id, fullName: buildFullName(), avatarUrl: buildAvatarUrl() });
+
+    const { result } = renderHook(() => useCurrentUser(), { wrapper });
+
+    expect(result.current).toEqual({ status: 'pending', identity: null });
+  });
+
+  it('lets a read that starts after the saved change replace it', async () => {
+    settle(named(olena));
+    const { result } = renderNavigable();
+    await waitFor(() => expect(result.current.state).toEqual(NAMED));
+    publish(olena.id);
+    const fresher = { ...anna, id: olena.id };
+    settle(named(fresher));
+
+    act(() => result.current.go('/boards'));
+
+    await waitFor(() =>
+      expect(result.current.state).toEqual({ status: 'ready', identity: fresher })
+    );
+  });
+
+  it('keeps a saved change over a read that was already in flight when it was saved', async () => {
+    let answer: (outcome: CurrentUserReadOutcome) => void = () => undefined;
+    mockRead.mockImplementation(
+      () =>
+        new Promise<CurrentUserReadOutcome>((done) => {
+          answer = done;
+        })
+    );
+    const { result } = renderHook(() => useCurrentUser(), { wrapper });
+    const avatarUrl = buildAvatarUrl();
+
+    const fullName = publish(olena.id, avatarUrl);
+    await act(async () => answer(named(olena)));
+
+    expect(result.current).toEqual({
+      status: 'ready',
+      identity: shown(olena.id, fullName, avatarUrl),
+    });
+  });
+
+  it('keeps a saved change after a later re-read fails', async () => {
+    settle(named(olena));
+    const { result } = renderNavigable();
+    await waitFor(() => expect(result.current.state).toEqual(NAMED));
+    const fullName = publish(olena.id, null);
+    settle({ kind: 'failed', reason: 'unavailable' });
+
+    act(() => result.current.go('/boards'));
+    await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(2));
+    await act(async () => undefined);
+
+    expect(result.current.state.identity).toEqual(shown(olena.id, fullName, null));
   });
 });

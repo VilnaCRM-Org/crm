@@ -9,4 +9,5 @@ export interface ProfileFormState {
   readonly lastSettleSaved: boolean;
   readonly cleared: number;
   readonly attempts: number;
+  readonly codeRequested: boolean;
 }

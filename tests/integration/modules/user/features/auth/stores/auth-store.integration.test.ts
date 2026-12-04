@@ -67,15 +67,17 @@ describe('Auth Store Integration', () => {
       useAuthStore.setState({
         email: credentials.email,
         token,
+        refreshToken: buildToken(),
         twoFactorStatus: 'enabled',
         pendingSessionId: buildPendingSessionId(),
         recoveryCodesRemaining: 2,
       });
 
-      authActions.logout();
+      await authActions.logout();
 
       const state = useAuthStore.getState();
       expect(state.token).toBeNull();
+      expect(state.refreshToken).toBeNull();
       expect(state.email).toBe('');
       expect(state.loginError).toBeNull();
       expect(state.loginLoading).toBe(false);
@@ -203,7 +205,11 @@ describe('Auth Store Integration', () => {
             errors: [
               {
                 message: `email: ${message}`,
-                extensions: { status: 422, violations: [{ path: 'email', message }] },
+                extensions: {
+                  code: 'VALIDATION_FAILED',
+                  status: 422,
+                  violations: [{ path: 'email', message, code: 'EMAIL_ALREADY_REGISTERED' }],
+                },
               },
             ],
           })
@@ -271,7 +277,7 @@ describe('Auth Store Integration', () => {
       expect(AuthStoreSelectors.registerError(state)).toBeNull();
       expect(AuthStoreSelectors.isAuthenticated(state)).toBe(true);
 
-      authActions.logout();
+      await authActions.logout();
       const loggedOut = useAuthStore.getState();
       expect(AuthStoreSelectors.isAuthenticated(loggedOut)).toBe(false);
     });

@@ -43,50 +43,55 @@ async function submitRegistration(page: Page, reply: RegistrationReply): Promise
 
 test.describe.parallel('Registration Notification Visual Tests', () => {
   for (const screen of screenSizes) {
-    test(`[notification-success] ${screen.name}`, async ({ page }) => {
-      await page.setViewportSize({ width: screen.width, height: screen.height });
-      await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' });
+    test.describe(() => {
+      test.use({ viewport: { width: screen.width, height: screen.height } });
 
-      await submitRegistration(page, successResponse);
+      test(`[notification-success] ${screen.name}`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' });
 
-      await expect(
-        page.getByRole('heading', { level: 2, name: successNotificationTitle })
-      ).toBeFocused();
-      await expect(page.getByRole('status').filter({ hasText: successDescription })).toHaveText(
-        successDescription
-      );
-      await page.waitForLoadState('networkidle');
-      await page.mouse.move(0, 0);
+        await submitRegistration(page, successResponse);
 
-      await expect(page).toHaveScreenshot(
-        getRegistrationNotificationSnapshotName(currentLanguage, screen.name, 'success'),
-        {
-          fullPage: true,
-          animations: 'disabled',
-          scale: 'css',
-        }
-      );
-    });
+        await expect(
+          page.getByRole('heading', { level: 2, name: successNotificationTitle })
+        ).toBeFocused();
+        await expect(page.getByRole('status').filter({ hasText: successDescription })).toHaveText(
+          successDescription
+        );
+        await page.waitForLoadState('networkidle');
+        await page.mouse.move(0, 0);
 
-    test(`[notification-error] ${screen.name}`, async ({ page }) => {
-      await page.setViewportSize({ width: screen.width, height: screen.height });
-      await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' });
+        await expect(page).toHaveScreenshot(
+          getRegistrationNotificationSnapshotName(currentLanguage, screen.name, 'success'),
+          {
+            fullPage: true,
+            animations: 'disabled',
+            scale: 'css',
+          }
+        );
+      });
 
-      await submitRegistration(page, serverErrorResponse(400, { message: 'EMAIL_ALREADY_EXISTS' }));
+      test(`[notification-error] ${screen.name}`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' });
 
-      await expect(page.getByRole('heading', { level: 2, name: errorTitle })).toBeFocused();
-      await expect(page.getByRole('alert')).not.toBeEmpty();
-      await page.waitForLoadState('networkidle');
-      await page.mouse.move(0, 0);
+        await submitRegistration(
+          page,
+          serverErrorResponse(400, { message: 'EMAIL_ALREADY_EXISTS' })
+        );
 
-      await expect(page).toHaveScreenshot(
-        getRegistrationNotificationSnapshotName(currentLanguage, screen.name, 'error'),
-        {
-          fullPage: true,
-          animations: 'disabled',
-          scale: 'css',
-        }
-      );
+        await expect(page.getByRole('heading', { level: 2, name: errorTitle })).toBeFocused();
+        await expect(page.getByRole('alert')).not.toBeEmpty();
+        await page.waitForLoadState('networkidle');
+        await page.mouse.move(0, 0);
+
+        await expect(page).toHaveScreenshot(
+          getRegistrationNotificationSnapshotName(currentLanguage, screen.name, 'error'),
+          {
+            fullPage: true,
+            animations: 'disabled',
+            scale: 'css',
+          }
+        );
+      });
     });
   }
 });

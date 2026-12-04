@@ -4,11 +4,12 @@ import { MemoryRouter, Route, Routes, useLocation, useNavigationType } from 'rea
 
 import useSocialCallback from '@auth/hooks/use-social-callback';
 import socialCallbackViewMapper from '@auth/utils/social-callback-view-mapper';
-import socialSignInFlowSource from '@auth/utils/social-sign-in-flow-source';
 import socialSignInNavigator from '@auth/utils/social-sign-in-navigator';
 
+const LINK_FLOW_KEY = 'crm.socialLink.flow';
 const mockStart = jest.fn();
 const mockComplete = jest.fn();
+const mockForwardLink = jest.fn();
 const mockLoader = { resolve: jest.fn() };
 
 jest.mock('@auth/hooks/use-auth-provider-loader', () => ({
@@ -66,7 +67,12 @@ describe('useSocialCallback', () => {
     landings.length = 0;
     mockStart.mockReset();
     mockComplete.mockReset();
-    mockLoader.resolve.mockReset().mockResolvedValue({ start: mockStart, complete: mockComplete });
+    mockForwardLink.mockReset();
+    mockLoader.resolve.mockReset().mockResolvedValue({
+      start: mockStart,
+      complete: mockComplete,
+      forwardLink: mockForwardLink,
+    });
   });
 
   afterEach(() => {
@@ -76,7 +82,7 @@ describe('useSocialCallback', () => {
   });
 
   it('opens in the starting view when the router state asks for a start', () => {
-    mockStart.mockReturnValue(new Promise(() => undefined));
+    mockLoader.resolve.mockReturnValue(new Promise(() => undefined));
 
     const { result } = render('/auth/callback/google', '', { socialStart: true });
 
@@ -104,7 +110,7 @@ describe('useSocialCallback', () => {
   });
 
   it('spends the start marker of its entry, so opening the entry again never starts', async () => {
-    mockStart.mockResolvedValue({ kind: 'failed', error: 'unavailable' });
+    mockStart.mockReturnValue({ kind: 'failed', error: 'unavailable' });
     window.history.replaceState({ usr: { socialStart: true }, idx: 1 }, '', '/');
     const open = (): ReturnType<typeof render> =>
       renderHook(() => useSocialCallback(), {
@@ -124,16 +130,43 @@ describe('useSocialCallback', () => {
 
   it('leaves for the authorization URL after a successful start', async () => {
     const leave = jest.spyOn(socialSignInNavigator, 'leave').mockImplementation(() => undefined);
-    const url = 'https://accounts.google.com/o/oauth2/v2/auth?state=hook';
-    mockStart.mockResolvedValue({ kind: 'redirect', authorizationUrl: url, state: 'hook' });
+    const url = 'http://localhost:8080/api/auth/social/google';
+    mockStart.mockReturnValue({ kind: 'redirect', authorizationUrl: url });
 
     render('/auth/callback/google', '', { socialStart: true });
 
     await waitFor(() => expect(leave).toHaveBeenCalledWith(url));
+    expect(mockStart).toHaveBeenCalledWith('google');
   });
 
-  it('relays a matching code and state, then navigates to the saved page', async () => {
-    socialSignInFlowSource.saveState({ provider: 'github', state: 'hook-2' });
+  it('forwards a linking popup redirect to user-service and drops the mark', async () => {
+    const leave = jest.spyOn(socialSignInNavigator, 'leave').mockImplementation(() => undefined);
+    const url = 'http://localhost:8080/api/auth/social/github/callback?code=c&state=s';
+    mockForwardLink.mockReturnValue({ kind: 'redirect', authorizationUrl: url });
+    window.sessionStorage.setItem(LINK_FLOW_KEY, 'link');
+
+    const { result } = render('/auth/callback/github', '?code=c&state=s');
+
+    expect(result.current.view).toEqual({ status: 'linking', provider: 'github', label: 'GitHub' });
+    expect(window.sessionStorage.getItem(LINK_FLOW_KEY)).toBeNull();
+    await waitFor(() => expect(leave).toHaveBeenCalledWith(url));
+    expect(mockForwardLink).toHaveBeenCalledWith('github', { code: 'c', state: 's', error: null });
+    expect(mockComplete).not.toHaveBeenCalled();
+    expect(result.current.retry).toBeUndefined();
+  });
+
+  it('signs in when the link mark belongs to no flow value', async () => {
+    window.sessionStorage.setItem(LINK_FLOW_KEY, 'other');
+    mockComplete.mockReturnValue(new Promise(() => undefined));
+
+    const { result } = render('/auth/callback/github', '?code=c&state=s');
+
+    expect(result.current.view.status).toBe('relaying');
+    await waitFor(() => expect(mockComplete).toHaveBeenCalled());
+    expect(mockForwardLink).not.toHaveBeenCalled();
+  });
+
+  it('relays a code and state, then navigates to the saved page', async () => {
     window.sessionStorage.setItem('crm.socialSignIn.destination', '/orders');
     mockComplete.mockResolvedValue({ kind: 'signed-in' });
 
@@ -162,7 +195,7 @@ describe('useSocialCallback', () => {
     const restart = jest
       .spyOn(socialSignInNavigator, 'restart')
       .mockImplementation(() => undefined);
-    mockStart.mockResolvedValue({ kind: 'failed', error: 'unavailable' });
+    mockStart.mockReturnValue({ kind: 'failed', error: 'unavailable' });
 
     const { result } = render('/auth/callback/github', '', { socialStart: true });
     await waitFor(() => expect(result.current.view.status).toBe('failed'));
@@ -172,7 +205,7 @@ describe('useSocialCallback', () => {
   });
 
   it('offers no retry while the flow is still pending', () => {
-    mockStart.mockReturnValue(new Promise(() => undefined));
+    mockLoader.resolve.mockReturnValue(new Promise(() => undefined));
 
     const { result } = render('/auth/callback/github', '', { socialStart: true });
 

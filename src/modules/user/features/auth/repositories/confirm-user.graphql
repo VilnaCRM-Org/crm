@@ -1,0 +1,5 @@
+mutation ConfirmUser($input: confirmUserInput!) {
+  confirmUser(input: $input) {
+    clientMutationId
+  }
+}

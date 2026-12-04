@@ -11,7 +11,9 @@ import useMeasureOnResize from './use-measure-on-resize';
 const HEADER_HEIGHT = parseFloat(layoutStyles.headerHeight);
 
 function release(): void {
-  document.documentElement.style.removeProperty(layoutStyles.overhangProperty);
+  const { style } = document.documentElement;
+  style.removeProperty(layoutStyles.overhangProperty);
+  style.removeProperty(layoutStyles.revealProperty);
 }
 
 function hiddenBy(area: DOMRect, { bottom, left, right }: DOMRect): boolean {
@@ -24,6 +26,16 @@ function heldByKeyboardOnPage(element: HTMLElement): boolean {
   return element.matches(':focus-visible') && element.matches('main *, footer *');
 }
 
+function makeRoom(needed: number): void {
+  const shortfall = needed - window.scrollY;
+  if (shortfall <= 0) {
+    return;
+  }
+  const { style } = document.documentElement;
+  const room = parseFloat(style.getPropertyValue(layoutStyles.revealProperty)) || 0;
+  style.setProperty(layoutStyles.revealProperty, `${room + shortfall}px`);
+}
+
 function revealCovered(area: DOMRect): void {
   const { activeElement } = document;
   if (!(activeElement instanceof HTMLElement) || !heldByKeyboardOnPage(activeElement)) {
@@ -31,7 +43,9 @@ function revealCovered(area: DOMRect): void {
   }
   const held = activeElement.getBoundingClientRect();
   if (hiddenBy(area, held)) {
-    window.scrollBy({ top: -Math.ceil(area.bottom - held.top) });
+    const needed = Math.ceil(area.bottom - held.top);
+    makeRoom(needed);
+    window.scrollBy({ top: -needed });
   }
 }
 

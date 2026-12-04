@@ -1,9 +1,9 @@
 import type { AuthResult } from '@auth/types/auth-error';
+import type { AuthSessionTokens } from '@auth/types/session/session-tokens';
 
-export interface SignInSessionOutcome {
+export interface SignInSessionOutcome extends AuthSessionTokens {
   readonly kind: 'session';
   readonly email: string;
-  readonly token: string;
 }
 
 export interface SignInChallengeOutcome {

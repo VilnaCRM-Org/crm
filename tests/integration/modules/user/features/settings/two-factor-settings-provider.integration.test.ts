@@ -16,6 +16,7 @@ import securityEventCore from '@/services/security-events/security-event-core';
 import SecurityEventReporter from '@/services/security-events/security-event-reporter';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import {
+  buildCodedError,
   buildOtpauthUri,
   buildRecoveryCodeSet,
   buildToken,
@@ -171,8 +172,11 @@ describe('TwoFactorSettingsProvider over the container client (integration)', ()
     });
 
     it.each([
-      ['no extensions', { message: 'Access Denied.' }],
-      ['extensions.status 403', { message: 'Access Denied.', extensions: { status: 403 } }],
+      ['FORBIDDEN', { message: 'Access Denied.', extensions: { code: 'FORBIDDEN', status: 403 } }],
+      [
+        'FORBIDDEN without a status',
+        { message: 'Access Denied.', extensions: { code: 'FORBIDDEN' } },
+      ],
     ])('ends the session on "Access Denied." with %s and keeps the token', async (_n, error) => {
       answerTwoFactorSettings(operation, (): Response => graphQLError(error));
 
@@ -217,16 +221,16 @@ describe('TwoFactorSettingsProvider over the container client (integration)', ()
   });
 
   it.each([
-    ['Two-factor authentication is already enabled.', 'already_enabled', 'SetupTwoFactorUser'],
-    ['Two-factor setup not initiated.', 'setup_not_initiated', 'ConfirmTwoFactorUser'],
-    ['Invalid two-factor code.', 'invalid_code', 'ConfirmTwoFactorUser'],
-    ['Invalid two-factor code.', 'invalid_code', 'DisableTwoFactorUser'],
-    ['Two-factor authentication is not enabled.', 'not_enabled', 'DisableTwoFactorUser'],
-    ['Re-authentication required.', 'reauth_required', 'RegenerateRecoveryCodesUser'],
-  ] as const)('maps "%s" to %s for %s', async (message, reason, operation) => {
-    answerTwoFactorSettings(operation, () =>
-      graphQLError({ message, extensions: { status: 403 } })
-    );
+    ['TWO_FACTOR_ALREADY_ENABLED', 409, 'already_enabled', 'SetupTwoFactorUser'],
+    ['TWO_FACTOR_ALREADY_ENABLED', 409, 'already_enabled', 'ConfirmTwoFactorUser'],
+    ['TWO_FACTOR_SETUP_NOT_INITIATED', 401, 'setup_not_initiated', 'ConfirmTwoFactorUser'],
+    ['TWO_FACTOR_CODE_INVALID', 401, 'invalid_code', 'ConfirmTwoFactorUser'],
+    ['TWO_FACTOR_CODE_INVALID', 401, 'invalid_code', 'DisableTwoFactorUser'],
+    ['TWO_FACTOR_NOT_ENABLED', 403, 'not_enabled', 'DisableTwoFactorUser'],
+    ['TWO_FACTOR_NOT_ENABLED', 403, 'not_enabled', 'RegenerateRecoveryCodesUser'],
+    ['REAUTHENTICATION_REQUIRED', 403, 'reauth_required', 'RegenerateRecoveryCodesUser'],
+  ] as const)('maps %s %i to %s for %s', async (code, status, reason, operation) => {
+    answerTwoFactorSettings(operation, () => graphQLError(buildCodedError(code, status)));
 
     await expect(run(operation)).resolves.toEqual(failed(reason));
   });
@@ -290,8 +294,7 @@ describe('TwoFactorSettingsProvider over the container client (integration)', ()
       [
         'a wrong code',
         'failed',
-        (): Response =>
-          graphQLError({ message: 'Invalid two-factor code.', extensions: { status: 403 } }),
+        (): Response => graphQLError(buildCodedError('TWO_FACTOR_CODE_INVALID', 401)),
       ],
     ] as const)('when it settles as %s', async (_name, kind, respond) => {
       const spies = watchSecuritySignals();

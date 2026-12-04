@@ -152,6 +152,15 @@ export default {
     color: customColors.text.muted,
     [SETTINGS_TABLET]: { lineHeight: '1.125rem' },
   },
+  emailPending: {
+    flexBasis: '100%',
+    margin: 0,
+    fontWeight: 400,
+    lineHeight: '1rem',
+    overflowWrap: 'anywhere',
+    color: customColors.text.muted,
+    [SETTINGS_TABLET]: { lineHeight: '1.125rem' },
+  },
   resendLink: {
     minHeight: '1.5rem',
     margin: '-0.1875rem 0',

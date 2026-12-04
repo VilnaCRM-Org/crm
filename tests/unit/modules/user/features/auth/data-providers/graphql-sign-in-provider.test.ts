@@ -1,10 +1,6 @@
 import 'reflect-metadata';
 
-import UserServiceErrorTransformer from '@/modules/user/transformers';
-import FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
 import GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';
-import type { GraphQLSignInRepository } from '@auth/repositories';
-import GraphQLSignInTransformer from '@auth/transformers/graphql-sign-in-transformer';
 import type { TwoFactorChallengeInput } from '@auth/types/two-factor/challenge';
 import {
   buildEmail,
@@ -13,24 +9,9 @@ import {
   buildToken,
   buildTotpCode,
 } from '@tests/builders';
+import graphQLSignInProviderHarness from '@tests/unit/utils/graphql-sign-in-provider-harness';
 
-const setUp = (): {
-  provider: GraphQLSignInProvider;
-  signIn: jest.Mock;
-  transformer: GraphQLSignInTransformer;
-  errors: UserServiceErrorTransformer;
-} => {
-  const signIn = jest.fn();
-  const repository = { signIn } as unknown as GraphQLSignInRepository;
-  const transformer = new GraphQLSignInTransformer();
-  const errors = new UserServiceErrorTransformer(new FieldViolationParser());
-  return {
-    provider: new GraphQLSignInProvider(repository, transformer, errors),
-    signIn,
-    transformer,
-    errors,
-  };
-};
+const setUp = graphQLSignInProviderHarness;
 
 const dto = (): { email: string; password: string } => ({
   email: buildEmail(),
@@ -106,11 +87,11 @@ describe('GraphQLSignInProvider.login', () => {
     });
   });
 
-  it('takes exactly three collaborators and has two public methods', () => {
+  it('takes exactly three collaborators and has three public methods', () => {
     expect(GraphQLSignInProvider.length).toBe(3);
     expect(
       Object.getOwnPropertyNames(GraphQLSignInProvider.prototype).filter((n) => n !== 'constructor')
-    ).toEqual(['login', 'completeChallenge']);
+    ).toEqual(['login', 'completeChallenge', 'refresh']);
   });
 });
 
@@ -120,19 +101,7 @@ describe('GraphQLSignInProvider.completeChallenge', () => {
     twoFactorCode: buildTotpCode(),
   });
 
-  const setUpChallenge = (): ReturnType<typeof setUp> & { complete: jest.Mock } => {
-    const complete = jest.fn();
-    const repository = { completeChallenge: complete } as unknown as GraphQLSignInRepository;
-    const transformer = new GraphQLSignInTransformer();
-    const errors = new UserServiceErrorTransformer(new FieldViolationParser());
-    return {
-      provider: new GraphQLSignInProvider(repository, transformer, errors),
-      signIn: jest.fn(),
-      complete,
-      transformer,
-      errors,
-    };
-  };
+  const setUpChallenge = graphQLSignInProviderHarness;
 
   it('hands the payload to toChallengeResult and returns its result', async () => {
     const { provider, complete, transformer } = setUpChallenge();
@@ -152,7 +121,12 @@ describe('GraphQLSignInProvider.completeChallenge', () => {
     expect(complete).toHaveBeenCalledWith(input, signal);
     expect(toResult).toHaveBeenCalledWith(payload);
     expect(result).toBe(toResult.mock.results[0]?.value);
-    expect(result).toEqual({ kind: 'completed', token, recoveryCodesRemaining: 1 });
+    expect(result).toEqual({
+      kind: 'completed',
+      token,
+      refreshToken: null,
+      recoveryCodesRemaining: 1,
+    });
   });
 
   it('normalises a thrown error with the signal and maps it via toChallengeFailure', async () => {

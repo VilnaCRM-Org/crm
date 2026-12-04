@@ -107,8 +107,9 @@ describe('LazyCatalogLoader', () => {
     );
   });
 
-  it('ships the settings shell, profile, social, toasts and two-factor groups per locale', () => {
+  it('ships the settings shell, avatar, profile, social, toasts and two-factor groups', () => {
     const groups = [
+      'avatar',
       'errors',
       'heading',
       'profile',
@@ -124,5 +125,6 @@ describe('LazyCatalogLoader', () => {
     expect(settingsEn.settings.profile.greeting).toBe('Welcome!');
     expect(settingsUk.settings.profile.greeting).toBe('Вітаємо!');
     expect(settingsUk.settings.social.heading).toBe('Соціальні мережі');
+    expect(settingsEn.settings.avatar.change).toBe('Change profile photo');
   });
 });

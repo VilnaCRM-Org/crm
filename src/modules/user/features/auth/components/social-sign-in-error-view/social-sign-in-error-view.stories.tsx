@@ -1,20 +1,11 @@
-import type { Decorator, Meta, StoryObj } from '@storybook/react-webpack5';
-import type { JSX } from 'react';
+import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
-import AuthCard from '@auth/components/auth-card';
 import SocialSignInErrorView from '@auth/components/social-sign-in-error-view';
+import { inRecoveryCard } from '@stories/auth-card-decorators';
 import { withMemoryRouter } from '@stories/router-decorators';
 import { noop } from '@stories/story-callbacks';
 
 // The callback page renders the view inside the recovery auth card; the story does the same.
-const inRecoveryCard: Decorator = function RecoveryCardDecorator(Story): JSX.Element {
-  return (
-    <AuthCard variant="recovery">
-      <Story />
-    </AuthCard>
-  );
-};
-
 const meta: Meta<typeof SocialSignInErrorView> = {
   title: 'Auth/Components/SocialSignInErrorView',
   component: SocialSignInErrorView,
@@ -31,6 +22,7 @@ const meta: Meta<typeof SocialSignInErrorView> = {
         'provider_mismatch',
         'unsupported_provider',
         'duplicate_email',
+        'identity_unlinked',
         'expired',
         'email_unavailable',
         'email_unverified',
@@ -62,6 +54,7 @@ export const MissingParameters: Story = { args: { kind: 'missing_parameters' } }
 export const ProviderMismatch: Story = { args: { kind: 'provider_mismatch' } };
 export const UnsupportedProvider: Story = { args: { kind: 'unsupported_provider' } };
 export const DuplicateEmail: Story = { args: { kind: 'duplicate_email' } };
+export const IdentityUnlinked: Story = { args: { kind: 'identity_unlinked' } };
 export const Expired: Story = { args: { kind: 'expired' } };
 export const EmailUnavailable: Story = { args: { kind: 'email_unavailable' } };
 export const EmailUnverified: Story = { args: { kind: 'email_unverified' } };

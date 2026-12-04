@@ -26,6 +26,8 @@ const meta: Meta<typeof UserProfileSettings> = {
     },
     saveRef: { current: null },
     headingRef: { current: null },
+    twoFactorOn: false,
+    signOut: noop,
   },
   parameters: {
     docs: {

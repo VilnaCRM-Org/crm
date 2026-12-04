@@ -345,10 +345,10 @@ What Figma leaves open, and how it was built:
 
 - The drawer avatar copy is the header avatar itself: the user menu slot publishes an aria-hidden
   copy of its 40 px `UserAvatar` through the shell slot's `onAvatar` callback, so it shows the same
-  monogram (`ОП` for the demo user), the same no-data person glyph while the user is pending or
-  after a failed read, and costs no second `currentUser` read. Figma fills
-  it with a photo; user-service has no avatar field (G5 in `src/modules/user/README.md`), so the
-  monogram stands in for it exactly as it does in the header. Until the slot chunk loads, or when
+  photo or monogram (`ОП` for the demo user), the same no-data person glyph while the user is
+  pending or after a failed read, and costs no second `currentUser` read. Figma fills it with a
+  photo; the copy shows `meUser.avatarUrl` (user-service v2.9.2) when the user has one and the
+  monogram otherwise, exactly as the header does. Until the slot chunk loads, or when
   it fails, the drawer keeps its own 40 px `#E1E7EA` circle with the 24 px person glyph in
   `#1A1C1E`, the same size, so nothing shifts.
 - The Settings header is the drawn 48 px open and collapsed, with the chevron 12 px from its top in

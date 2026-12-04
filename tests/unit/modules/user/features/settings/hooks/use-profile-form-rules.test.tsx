@@ -9,6 +9,7 @@ import ChangePassword from '@/modules/user/features/settings/components/change-p
 import useProfileFormRules from '@/modules/user/features/settings/hooks/use-profile-form-rules';
 import type { ProfileFormValues } from '@/modules/user/features/settings/types/user-profile';
 import ProfileChangeDetector from '@/modules/user/features/settings/utils/profile-change-detector';
+import TwoFactorCodeNormalizer from '@/modules/user/lib/two-factor-code-normalizer';
 import { buildProfileFormValues, buildUserEntity } from '@tests/builders';
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 
@@ -20,7 +21,7 @@ const wrapper = ({ children }: { children: ReactNode }): JSX.Element => (
 
 const user = buildUserEntity({ fullName: 'admin', email: 'admin@example.com' });
 
-const changes = new ProfileChangeDetector();
+const changes = new ProfileChangeDetector(new TwoFactorCodeNormalizer());
 
 const rules = (): ReturnType<typeof useProfileFormRules> =>
   renderHook(() => useProfileFormRules(user, changes), { wrapper }).result.current;
@@ -49,7 +50,12 @@ function PasswordSection(): JSX.Element {
 
   return (
     <FormProvider {...methods}>
-      <ChangePassword rules={formRules} evaluate={formRules.evaluate} busy={false} />
+      <ChangePassword
+        rules={formRules}
+        evaluate={formRules.evaluate}
+        busy={false}
+        firstPassword={false}
+      />
     </FormProvider>
   );
 }
@@ -79,21 +85,35 @@ describe('useProfileFormRules', () => {
     expect(run(rules().email, 'other@example.com')).toBe(true);
   });
 
-  it.each([
-    ['fullNamePassword', { fullName: 'Олена Іванівна' }],
-    ['emailPassword', { email: 'other@example.com' }],
-    ['currentPassword', { newPassword: 'Password123' }],
-  ] as const)('requires %s only while its own section changed', (field, edit) => {
-    const changed = values(edit);
-    const others = values({
-      fullName: field === 'fullNamePassword' ? user.fullName : 'Олена Іванівна',
-      email: field === 'emailPassword' ? user.email : 'other@example.com',
-      newPassword: field === 'currentPassword' ? '' : 'Password123',
-    });
+  it('requires the current password only while a new password is typed', () => {
+    const changed = values({ newPassword: 'Password123' });
 
-    expect(run(rules()[field], '', changed)).toBe("Це поле обов'язкове");
-    expect(run(rules()[field], '', others)).toBe(true);
-    expect(run(rules()[field], 'abc', changed)).toBe(true);
+    expect(run(rules().currentPassword, '', changed)).toBe("Це поле обов'язкове");
+    expect(run(rules().currentPassword, 'abc', changed)).toBe(true);
+    expect(
+      run(
+        rules().currentPassword,
+        '',
+        values({ fullName: 'Олена Іванівна', email: 'o@example.com' })
+      )
+    ).toBe(true);
+  });
+
+  it.each([
+    ['emailTwoFactorCode', { email: 'other@example.com' }, { newPassword: 'Password123' }],
+    ['passwordTwoFactorCode', { newPassword: 'Password123' }, { email: 'other@example.com' }],
+  ] as const)('checks %s only while its own section changed', (field, edit, other) => {
+    const changed = values(edit);
+    const unchanged = values(other);
+
+    expect(run(rules()[field], '', unchanged)).toBe(true);
+    expect(run(rules()[field], '12', unchanged)).toBe(true);
+    expect(run(rules()[field], '', changed)).toBe('Введіть код із застосунку автентифікації');
+    expect(run(rules()[field], '12', changed)).toBe(
+      'Введіть 6 цифр або резервний код у форматі XXXX-XXXX'
+    );
+    expect(run(rules()[field], ' 123456 ', changed)).toBe(true);
+    expect(run(rules()[field], 'ABCD-EFGH', changed)).toBe(true);
   });
 
   it('treats a new password as optional and checks a typed one against the policy', () => {

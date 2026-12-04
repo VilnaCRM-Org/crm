@@ -1,10 +1,14 @@
 import type { RefObject } from 'react';
 
+import type { UserEntity } from '@/modules/user/types/user/user-entity';
+
 import type { ProfileLoadState, ProfileLoadStatus } from '../hooks/use-profile-load';
 
 export interface UserProfileSettingsProps extends ProfileLoadState {
   readonly saveRef: RefObject<HTMLElement | null>;
   readonly headingRef: RefObject<HTMLElement | null>;
+  readonly twoFactorOn: boolean;
+  readonly signOut: () => void;
 }
 
 export interface ProfileLoadErrorProps {
@@ -24,4 +28,9 @@ export interface ProfileSkeletonSectionProps {
 
 export interface ProfileSkeletonFieldProps {
   readonly field: string;
+}
+
+export interface ReadyProfileProps {
+  readonly settings: UserProfileSettingsProps;
+  readonly user: UserEntity;
 }

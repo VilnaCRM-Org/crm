@@ -2,7 +2,10 @@ import ROUTE_PATHS from '@/routes/route-paths';
 import { expectShellReady, sidebarSignOutOf } from '@tests/e2e/utils/app-shell';
 import { test, expect } from '@tests/e2e/utils/fixtures';
 import { t } from '@tests/e2e/utils/initialize-localization';
-import { seedPreloadedAuthToken } from '@tests/utils/seed-preloaded-auth-token';
+import {
+  PRELOADED_AUTH_TOKEN,
+  seedPreloadedAuthToken,
+} from '@tests/utils/seed-preloaded-auth-token';
 
 const BASE_TITLE = 'VilnaCRM';
 
@@ -79,7 +82,10 @@ test.describe('Home page E2E Tests (issue #106)', () => {
     await expect(page.getByRole('main').getByRole('contentinfo')).toHaveCount(0);
   });
 
-  test('signs out to the sign-in page and moves focus to its main landmark', async ({ page }) => {
+  test('signs out to the sign-in page and moves focus to its main landmark', async ({
+    page,
+    signOutBackend,
+  }) => {
     await sidebarSignOutOf(page).click();
 
     await expect(page).toHaveURL(/\/sign-in$/);
@@ -88,5 +94,8 @@ test.describe('Home page E2E Tests (issue #106)', () => {
     await expect(page.getByRole('heading', { level: 1, name: homeHeading })).toHaveCount(0);
     await expect(page.getByRole('banner')).toHaveCount(0);
     await expect(sidebarSignOutOf(page)).toHaveCount(0);
+    expect(signOutBackend.calls).toEqual([
+      { authorization: `Bearer ${PRELOADED_AUTH_TOKEN}`, body: '{}' },
+    ]);
   });
 });

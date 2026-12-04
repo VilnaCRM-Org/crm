@@ -1,4 +1,3 @@
-import type { ApolloError, ServerError } from '@apollo/client';
 import { injectable } from 'tsyringe';
 
 import type { AuthFailureReason } from '@/services/types/security-events/security-event';
@@ -10,16 +9,19 @@ import type {
   SocialStartOutcome,
 } from '@auth/types/social-sign-in/social-sign-in-outcome';
 import type {
+  SocialCallbackPayload,
   SocialCompletion,
-  SocialInitiation,
+  SocialHttpFailure,
+  SocialProblem,
 } from '@auth/types/social-sign-in/social-sign-in-result';
+import { SocialProblemSchema } from '@auth/utils/response-schemas';
 
-// user-service `extensions.error_code` → the message the callback page shows (PRD FR12).
 const ERROR_KINDS = new Map<string, SocialSignInErrorKind>([
   ['missing_oauth_parameters', 'missing_parameters'],
   ['provider_mismatch', 'provider_mismatch'],
   ['unsupported_provider', 'unsupported_provider'],
   ['duplicate_email', 'duplicate_email'],
+  ['social_identity_unlinked', 'identity_unlinked'],
   ['invalid_state', 'expired'],
   ['state_expired', 'expired'],
   ['provider_email_unavailable', 'email_unavailable'],
@@ -37,12 +39,24 @@ const SERVER_ERROR = 500;
 
 @injectable()
 export default class SocialSignInTransformer {
-  public toStart(initiation: SocialInitiation): SocialStartOutcome {
-    return { kind: 'redirect', ...initiation };
+  public toStart(authorizationUrl: string): SocialStartOutcome {
+    return { kind: 'redirect', authorizationUrl };
+  }
+
+  public toCompletion(payload: SocialCallbackPayload | undefined): SocialCompletion {
+    if (payload === undefined) throw new TypeError('The social sign-in callback answered no body.');
+    if (payload['2fa_enabled']) {
+      return { twoFactorEnabled: true, pendingSessionId: payload.pending_session_id };
+    }
+    return {
+      twoFactorEnabled: false,
+      accessToken: payload.access_token,
+      refreshToken: payload.refresh_token,
+    };
   }
 
   public toOutcome(completion: SocialCompletion): SocialSignInOutcome {
-    return completion.twoFactorEnabled === true
+    return completion.twoFactorEnabled
       ? { kind: 'two-factor', pendingSessionId: completion.pendingSessionId }
       : { kind: 'signed-in' };
   }
@@ -54,33 +68,34 @@ export default class SocialSignInTransformer {
 
   public signalOf(error: unknown): SocialFailureSignal {
     const status = this.statusOf(error);
-    return { kind: this.isUnanswered(error) ? 'network' : this.reasonOf(status), status };
-  }
-
-  private isUnanswered(error: unknown): boolean {
-    const { networkError } = Object(error) as Partial<ApolloError>;
-    return Boolean(networkError) && this.statusOf(error) === undefined;
+    return { kind: this.reasonOf(status), status };
   }
 
   private statusOf(error: unknown): number | undefined {
-    const { networkError, graphQLErrors } = Object(error) as Partial<ApolloError>;
-    const { statusCode } = Object(networkError) as Partial<ServerError>;
-    const status: unknown = statusCode ?? graphQLErrors?.[0]?.extensions?.status;
-    return typeof status === 'number' ? status : undefined;
+    const { name, status } = Object(error) as SocialHttpFailure;
+    return name === 'HttpError' && typeof status === 'number' ? status : undefined;
   }
 
   private reasonOf(status: number | undefined): AuthFailureReason {
+    if (status === 0) return 'network';
     if (status === undefined || status < CLIENT_ERROR) return 'unknown';
     return status >= SERVER_ERROR ? 'server' : (STATUS_REASONS.get(status) ?? 'validation');
   }
 
-  // No answer at all (a dropped connection or the deadline) is "unavailable"; a GraphQL error names
-  // its reason in `extensions.error_code`, and anything unmapped, including an HTTP error status or
-  // an unparsable body, is "generic".
   private errorKindOf(error: unknown): SocialSignInErrorKind {
-    if (this.isUnanswered(error)) return 'unavailable';
-    const { graphQLErrors } = Object(error) as Partial<ApolloError>;
-    const code = graphQLErrors?.[0]?.extensions?.error_code;
-    return (typeof code === 'string' ? ERROR_KINDS.get(code) : undefined) ?? 'generic';
+    const status = this.statusOf(error);
+    if (status === 0 || (status ?? 0) >= SERVER_ERROR) return 'unavailable';
+    const { error_code: code } = this.problemOf(error);
+    return (code === undefined ? undefined : ERROR_KINDS.get(code)) ?? 'generic';
+  }
+
+  private problemOf(error: unknown): SocialProblem {
+    const { cause } = Object(error) as SocialHttpFailure;
+    const { body } = Object(cause) as { body?: unknown };
+    try {
+      return SocialProblemSchema.parse(JSON.parse(String(body)));
+    } catch {
+      return {};
+    }
   }
 }

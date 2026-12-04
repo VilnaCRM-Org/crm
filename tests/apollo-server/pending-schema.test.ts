@@ -142,7 +142,7 @@ describe('pending schema wiring of the mock image', () => {
 
     expect(schemaFilePath).toBe(path.join(repoOutDir, 'schema.graphql'));
     expect(pendingSchemaDir).toBe(repoPendingDir);
-    expect(fs.readdirSync(pendingSchemaDir)).toContain('social-sign-in.graphql');
+    expect(fs.readdirSync(pendingSchemaDir)).toEqual(['.gitkeep']);
   });
 
   it('starts the server from the folder its compiled entry runs in', () => {

@@ -12,7 +12,7 @@ import type {
 } from '../../types/components/social-networks';
 
 import TileLabel from './social-tile-label';
-import styles from './styles';
+import styles from './tile-styles';
 
 function LinkControl({ tile, busy, controlRef, onActivate }: SocialTileControlProps): JSX.Element {
   const { t } = useTranslation();

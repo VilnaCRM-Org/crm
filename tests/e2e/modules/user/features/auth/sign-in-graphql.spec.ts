@@ -20,6 +20,7 @@ import { bounceFromProtectedDestination, signOutToSignIn } from '@tests/e2e/util
 import {
   replyWithUnauthenticated,
   SIGN_IN_ACCESS_TOKEN,
+  SIGN_IN_REFRESH_TOKEN,
   stubSignIn,
   type SignInOutcome,
 } from '@tests/e2e/utils/two-factor-responses';
@@ -32,7 +33,11 @@ const submitLabel: string = t('sign_in.form.submit_button');
 const homeHeading: string = t('home.heading');
 
 const credentials = buildCredentials();
-const secrets = { token: SIGN_IN_ACCESS_TOKEN, password: credentials.password };
+const secrets = {
+  token: SIGN_IN_ACCESS_TOKEN,
+  refreshToken: SIGN_IN_REFRESH_TOKEN,
+  password: credentials.password,
+};
 
 async function submitCredentials(page: Page): Promise<void> {
   await fillInput(page.getByPlaceholder(emailPlaceholder), credentials.email);
@@ -89,10 +94,10 @@ test.describe('Sign-in over GraphQL signInUser (issue #331)', () => {
       input: {
         email: credentials.email,
         password: credentials.password,
+        rememberMe: false,
         clientMutationId: expect.any(String),
       },
     });
-    expect(signIn.calls[0]?.variables.input).not.toHaveProperty('rememberMe');
     await expectNoSecrets(page, secrets);
 
     await continueButtonOf(page).click();

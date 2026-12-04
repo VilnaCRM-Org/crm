@@ -234,7 +234,14 @@ describe('useTwoFactorChallenge', () => {
   it.each([
     [failed('expired_session')],
     [failed('locked')],
-    [{ kind: 'completed', token: buildToken(), recoveryCodesRemaining: null } as ChallengeResult],
+    [
+      {
+        kind: 'completed',
+        token: buildToken(),
+        refreshToken: null,
+        recoveryCodesRemaining: null,
+      } as ChallengeResult,
+    ],
     [null],
   ])('leaves the view alone for %j', async (result) => {
     const view = setUp();

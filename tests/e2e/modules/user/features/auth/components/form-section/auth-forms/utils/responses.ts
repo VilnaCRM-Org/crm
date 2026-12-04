@@ -29,7 +29,13 @@ export async function emailTakenResponse(route: Route): Promise<void> {
       errors: [
         {
           message: `email: ${ALREADY_REGISTERED}`,
-          extensions: { status: 422, violations: [{ path: 'email', message: ALREADY_REGISTERED }] },
+          extensions: {
+            code: 'VALIDATION_FAILED',
+            status: 422,
+            violations: [
+              { path: 'email', message: ALREADY_REGISTERED, code: 'EMAIL_ALREADY_REGISTERED' },
+            ],
+          },
         },
       ],
     }),

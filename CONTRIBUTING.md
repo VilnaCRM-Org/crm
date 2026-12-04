@@ -357,12 +357,11 @@ static website. A sandbox has no backend, so two things make it reviewable (issu
 
 ### Social sign-in in development
 
-Social sign-in runs through the pending `initiateSocialSignInUser` and `completeSocialSignInUser`
-GraphQL mutations, which the Apollo mock answers. By default each provider button leads to a
-Mockoon mock consent page with one link per outcome. Set `OAUTH_MODE=provider` and a Google or
-GitHub client ID in `.env`, then run `make apollo-restart`, to go through the real consent screen
-instead. Registering the OAuth clients, the redirect URIs and troubleshooting are in
-[`docs/social-sign-in-local.md`](docs/social-sign-in-local.md).
+Social sign-in runs over user-service's REST flow (`GET /api/auth/social/{provider}` and its
+`/callback`), which the `make start` Mockoon answers: each provider button leads to a mock
+consent page with one link per outcome. A real provider screen needs the real user-service (see
+below), which holds the client secrets. Registering the OAuth clients, the redirect URIs and
+troubleshooting are in [`docs/social-sign-in-local.md`](docs/social-sign-in-local.md).
 
 ### Password reset e-mails in development
 
@@ -418,20 +417,43 @@ the browser sees one origin:
 | Other `/api/…`  | Mockoon, which proxies to user-service |
 | Everything else | The rsbuild dev server, including HMR  |
 
-That includes the social link start, `POST /api/social-identities/{provider}/link`: this Mockoon
-runs `sign-in.template.json`, which proxies it to user-service; the popup, not Mockoon, then goes
-to the provider. Only the
-`make start` dev stack's Mockoon loads the `scripts/mockoon-social-oauth.js` overlay that answers
-the start with a mock consent page. Linking here therefore needs user-service configured for crm,
-in its `.env.dev.local`, because Symfony's `.env.dev` overrides `.env.local`:
+That includes social sign-in (`GET /api/auth/social/{provider}` and its `/callback`) and the
+link start, `POST /api/social-identities/{provider}/link`: this Mockoon runs
+`sign-in.template.json`, which proxies them to user-service; the browser, not Mockoon, then goes
+to the provider. Only the `make start` dev stack's Mockoon loads the
+`scripts/mockoon-social-oauth.js` overlay that answers them with a mock consent page. Social
+sign-in and linking here therefore need user-service configured for crm, in its
+`.env.dev.local`, because Symfony's `.env.dev` overrides `.env.local`:
+`OAUTH_<PROVIDER>_REDIRECT_URI=http://vilnacrm.localhost/auth/callback/<provider>`,
 `FRONTEND_BASE_URL=http://vilnacrm.localhost`,
 `OAUTH_SOCIAL_LINK_REDIRECT_PATH=/auth/social-link` and a `CORS_ALLOW_ORIGIN` that admits
-`http://vilnacrm.localhost`. To test without a real provider, wire user-service's
-`DeterministicOAuthProvider` in an untracked `config/services_dev.yaml`.
+`http://vilnacrm.localhost` with credentials. `FRONTEND_BASE_URL` also builds the links in the
+confirmation, password reset and e-mail change e-mails, so those pages open in crm only while it
+names the crm origin. To test without a real provider, wire user-service's
+`DeterministicOAuthProvider` in an untracked `config/services_dev.yaml`. Its consent host,
+`oauth.mock.example`, does not resolve, so play the provider by hand: copy `state` from the failed
+authorize URL and open
+`http://vilnacrm.localhost/auth/callback/<provider>?code=<scenario>&state=<state>` in the same tab
+(the popup, for linking). During sign-in any `code` signs in as
+`<provider>-<scenario>@oauth.example.test`; during linking the callback issues no tokens: it links the
+provider to the signed-in account and redirects the popup to `/auth/social-link`, which relays the
+result to the opener.
 
-The one origin avoids CORS: user-service rejects the `X-Request-Id` and `X-Correlation-Id`
-preflight (user-service #514). `.localhost` needs no `/etc/hosts` entry and browsers treat it as a
-secure context, which a `.local` name is not.
+The profile photo works the same way: on this stack `POST /api/users/{id}/avatar` and
+`GET /api/avatars/{key}` are proxied to user-service, which stores and serves the real photo.
+user-service builds `avatarUrl` from `AVATAR_PUBLIC_BASE_URL`, which its `.env.dev` sets to
+`https://localhost/api/avatars`; the CSP `img-src` blocks that origin, so set
+`AVATAR_PUBLIC_BASE_URL=http://vilnacrm.localhost/api/avatars` in `.env.dev.local` as well. The
+`make start` Mockoon instead runs the `scripts/mockoon-avatar.js` overlay, which answers every
+upload with one fixed key and serves `docker/mockoon/avatar.webp` for it.
+
+The one origin keeps crm and the API on the same site, which the social flow-binding cookie
+needs: it is `SameSite=Lax`, so a deployment serves both on one site over HTTPS
+([ADR-006](docs/adr/006-social-sign-in-over-rest.md)). CORS is no longer a reason for it:
+user-service#514 admits the `X-Request-Id` and `X-Correlation-Id` preflight, and a deployment with
+the API on another origin of the same site sets `CORS_ALLOW_ORIGIN` to admit crm with credentials.
+`.localhost` needs no `/etc/hosts` entry and browsers treat it as a secure context, which a
+`.local` name is not.
 
 **Mockoon provides the sign-in token.** `sign-in.template.json` answers `SignInUser` for the demo
 user with a token, and every other operation reaches user-service. A made-up token would not work,
@@ -456,8 +478,10 @@ What that means when you test by hand:
 - The local demo account is deliberately not the sandbox demo (`demo@vilnacrm.com` / `Demo1234`):
   a development build accepts that pair without any request, so its fake token would reach the
   real user-service and end the session on the first settings call.
-- Settings is real. Each save sends the current password, and user-service rejects a wrong one.
-  After a password change the old password stops working there and the new one starts.
+- Settings is real. A rename and an e-mail change send no password; an e-mail change needs a
+  sign-in within the last five minutes and, with 2FA on, a code. A password change sends the
+  current password, and user-service rejects a wrong one. After a password change the old
+  password stops working there and the new one starts.
 - Changing the password keeps this session, because user-service revokes only the other sessions.
 - To issue a new token after changing the demo password, delete the generated file and run
   `LOCAL_DEMO_PASSWORD=<new password> make start-local-stack`.
@@ -513,7 +537,8 @@ regenerated `serve.json`. `make lint-security-headers` (part of `make lint`) fai
 disagree, and `make check-security-headers` — the `security headers` job of the `security testing`
 workflow — builds `--target production`, boots it, asserts every header on the HTML shell, a deep
 route, the manifest and a hashed asset, then boots it again with `APP_CONFIG_*` API overrides that
-must reach `connect-src`. The policy loader refuses a weakened baseline outright (no `nosniff`, a
+must reach `connect-src`, and the API and `APP_CONFIG_AVATAR_ORIGIN` origins that must reach
+`img-src`. The policy loader refuses a weakened baseline outright (no `nosniff`, a
 short HSTS, a widened `frame-ancestors`, `'unsafe-eval'` on scripts), so satisfy the gate by fixing
 the policy, never by editing `serve.json` by hand or by relaxing a floor to make a run pass.
 
@@ -545,7 +570,7 @@ off the test path so the unit fetch-stub and the integration MSW server never co
 excludes the `tests/unit/{tooling,scripts,performance,load}` meta-tests — they read source files as
 text and break once Stryker instruments them — and runs ts-jest with `isolatedModules` (no per-file
 type-check). `stryker.config.mjs` sets `ignoreStatic: true`. Those three keep the run affordable:
-CI runners are 2-core, so parallelism comes from the shard count (currently 76), not from Stryker's
+CI runners are 2-core, so parallelism comes from the shard count (currently 96), not from Stryker's
 in-process concurrency.
 
 **Every mutant is classified on its merits.** A score is only worth enforcing when each status was
@@ -563,7 +588,7 @@ mutants into one type-check pass and re-splits any group whose error cannot be p
 mutant. `tests/unit/tooling/mutation-checker-config.test.ts` fails the build if any of these
 regresses; never relax them to buy wall-clock.
 
-`mutation-testing.yml` fans `make test-mutation-shard` across a 76-way matrix; each shard mutates a
+`mutation-testing.yml` fans `make test-mutation-shard` across a 96-way matrix; each shard mutates a
 deterministic, disjoint slice and uploads a per-shard JSON report. The slice is bin-packed by
 **mutant-run cost** (heaviest file to the lightest shard), not sliced round-robin and not packed
 by file size, because the run costs whatever its slowest shard costs: round-robin left one shard
@@ -612,7 +637,7 @@ set. A missing shard report makes the merge fail closed. The merge math is unit-
 (`make start-dev`) because mutation tests mock all backends and need neither Mockoon nor Apollo.
 
 `mutation-testing-full.yml` runs weekly (`schedule:` + `workflow_dispatch`) as the authoritative
-pass: the same 76-way matrix, but **cold and from scratch** so the score can't inherit stale reused
+pass: the same 96-way matrix, but **cold and from scratch** so the score can't inherit stale reused
 results, and its merge job saves the fresh baseline PRs restore. Tune its cadence (e.g. nightly
 `0 3 * * *`) against CI cost. It is not a pull-request required check.
 
@@ -636,11 +661,11 @@ Run it locally either way (heavy — prefer letting CI shard it):
 make test-mutation                                   # full, gated, single-process run
 # or reproduce the sharded CI flow against a running dev service:
 make start-dev
-make test-mutation-shard MUTATION_SHARD_INDEX=0 MUTATION_SHARD_TOTAL=76  # repeat for 1..75
+make test-mutation-shard MUTATION_SHARD_INDEX=0 MUTATION_SHARD_TOTAL=96  # repeat for 1..95
 # PR mode (incremental): only mutants the diff touches re-run
-make slice-mutation-baseline MUTATION_SHARD_INDEX=0 MUTATION_SHARD_TOTAL=76  # needs reports/mutation-baseline.json
-make test-mutation-shard MUTATION_SHARD_INDEX=0 MUTATION_SHARD_TOTAL=76 MUTATION_INCREMENTAL=1
-make merge-mutation-reports MUTATION_SHARD_TOTAL=76
+make slice-mutation-baseline MUTATION_SHARD_INDEX=0 MUTATION_SHARD_TOTAL=96  # needs reports/mutation-baseline.json
+make test-mutation-shard MUTATION_SHARD_INDEX=0 MUTATION_SHARD_TOTAL=96 MUTATION_INCREMENTAL=1
+make merge-mutation-reports MUTATION_SHARD_TOTAL=96
 make merge-mutation-baseline                         # union the shard reports into the baseline
 ```
 

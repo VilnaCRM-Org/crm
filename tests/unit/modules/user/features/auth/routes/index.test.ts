@@ -3,10 +3,17 @@ import type { RouteModule } from '@/routes/types/route-module';
 import TwoFactorChallenge from '@auth/routes/two-factor';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 
+jest.mock('@auth/assets/chevron-left.svg', () => ({
+  __esModule: true,
+  ReactComponent: (): null => null,
+}));
+
 // The whole contract is one module-level literal, so it is evaluated inside the test body. Loaded
 // at import scope its mutants carry no per-test coverage and are only reported `Ignored` when some
 // unrelated suite in the same shard happens to pull the route registry — which made the file's
 // classification depend on shard packing rather than on an assertion (issue #171).
+type PageModule = Promise<{ default: unknown }>;
+
 const loadAuthRoutes = (): Promise<RouteModule> =>
   loadIsolated(async () => (await import('@auth/routes')).default);
 
@@ -15,7 +22,7 @@ describe('auth route contract', () => {
     expect((await loadAuthRoutes()).id).toBe('user.auth');
   });
 
-  it('declares the sign-up, sign-in, challenge, recovery and callback routes', async () => {
+  it('declares the sign-in, sign-up, recovery, social and e-mail token routes', async () => {
     const { routes } = await loadAuthRoutes();
 
     expect(routes.map((route) => route.path)).toEqual([
@@ -26,6 +33,9 @@ describe('auth route contract', () => {
       ROUTE_PATHS.passwordReset,
       ROUTE_PATHS.socialCallback,
       ROUTE_PATHS.socialLinkReturn,
+      ROUTE_PATHS.confirmEmail,
+      ROUTE_PATHS.emailChangeConfirm,
+      ROUTE_PATHS.emailChangeCancel,
     ]);
   });
 
@@ -40,6 +50,9 @@ describe('auth route contract', () => {
       { titleKey: 'password_reset.title' },
       { titleKey: 'auth.social.callback_title' },
       { titleKey: 'auth.social.link_title' },
+      { titleKey: 'email_token.page_title.confirm_email' },
+      { titleKey: 'email_token.page_title.confirm_email_change' },
+      { titleKey: 'email_token.page_title.cancel_email_change' },
     ]);
   });
 
@@ -47,6 +60,9 @@ describe('auth route contract', () => {
     const { routes } = await loadAuthRoutes();
 
     expect(routes.map((route) => route.guard)).toEqual([
+      'public',
+      'public',
+      'public',
       'public',
       'public',
       'public',
@@ -94,5 +110,23 @@ describe('auth route contract', () => {
     const { default: SocialLinkReturn } = await import('@auth/routes/social-link-return');
 
     await expect(route?.load?.()).resolves.toMatchObject({ default: SocialLinkReturn });
+  });
+
+  it.each<[string, () => PageModule]>([
+    [ROUTE_PATHS.confirmEmail, async (): PageModule => import('@auth/routes/confirm-email')],
+    [
+      ROUTE_PATHS.emailChangeConfirm,
+      async (): PageModule => import('@auth/routes/email-change-confirm'),
+    ],
+    [
+      ROUTE_PATHS.emailChangeCancel,
+      async (): PageModule => import('@auth/routes/email-change-cancel'),
+    ],
+  ])('loads the %s page lazily from its own module', async (path, importPage) => {
+    const { routes } = await loadAuthRoutes();
+    const route = routes.find((candidate) => candidate.path === path);
+    const { default: Page } = await importPage();
+
+    await expect(route?.load?.()).resolves.toMatchObject({ default: Page });
   });
 });

@@ -21,106 +21,13 @@
 # this client, and entries MUST be pruned on the next pin bump so a stale acknowledgement can
 # never silently cover a new break.
 #
-# Pin bump v2.8.0 -> v2.9.0 (oasdiff v1.28.0, 50 ERR findings). crm sends no request to any
-# endpoint below. Its user operations go through GraphQL except one: the social link start,
-# POST /api/social-identities/{provider}/link, which user-service v2.9.0 offers only over REST.
-# That endpoint is new in v2.9.0, so it carries no finding here. src/ imports nothing from
-# src/api/generated/openapi.ts.
-#
-# GET /api/oauth/authorize
-# user-service v2.9.0 tightens the OAuth authorize query (response_type enum, non-empty
-# parameters) and moves its 400/401 errors to problem+json without `message`. crm never calls this
-# endpoint.
-in api get /api/oauth/authorize the `query` request parameter `response_type` was restricted to a list of enum values
-in api get /api/oauth/authorize for the `query` request parameter `client_id`, the minlength was increased from `0` to `1`
-in api get /api/oauth/authorize for the `query` request parameter `redirect_uri`, the minlength was increased from `0` to `1`
-in api get /api/oauth/authorize for the `query` request parameter `response_type`, the minlength was increased from `0` to `1`
-in api get /api/oauth/authorize for the `query` request parameter `scope`, the minlength was increased from `0` to `1`
-in api get /api/oauth/authorize for the `query` request parameter `state`, the minlength was increased from `0` to `1`
-in api get /api/oauth/authorize removed the required property `message` from the response with the `400` status
-in api get /api/oauth/authorize removed the required property `message` from the response with the `401` status
+# Pin bump v2.9.0 -> v2.9.2 (oasdiff v1.28.0, 2 ERR findings). The v2.8.0 -> v2.9.0 entries were
+# pruned with this bump. src/ imports nothing from src/api/generated/openapi.ts.
 #
 # POST /api/oauth/token
-# user-service v2.9.0 documents the token endpoint with the password grant (required username and
-# password), single-value example enums and patterns, and problem+json errors without `message`.
-# crm never calls this endpoint; it receives its tokens from GraphQL signInUser.
-in api post /api/oauth/token added the new required request property `password`
-in api post /api/oauth/token added the new required request property `username`
-in api post /api/oauth/token request property `client_id` was restricted to a list of enum values
-in api post /api/oauth/token request property `client_secret` was restricted to a list of enum values
-in api post /api/oauth/token request property `code` was restricted to a list of enum values
-in api post /api/oauth/token request property `grant_type` was restricted to a list of enum values
-in api post /api/oauth/token request property `redirect_uri` was restricted to a list of enum values
-in api post /api/oauth/token added the pattern `^(authorization_code|refresh_token|password)$` to the request property `grant_type`
-in api post /api/oauth/token added the pattern `^.+$` to the request property `client_id`
-in api post /api/oauth/token added the pattern `^.+$` to the request property `client_secret`
-in api post /api/oauth/token added the pattern `^.+$` to the request property `code`
-in api post /api/oauth/token added the pattern `^.+$` to the request property `refresh_token`
-in api post /api/oauth/token added the pattern `^https?://.+$` to the request property `redirect_uri`
-in api post /api/oauth/token the `redirect_uri` request property `format` changed from `none` to `uri`
-in api post /api/oauth/token removed the required property `message` from the response with the `400` status
-in api post /api/oauth/token removed the required property `message` from the response with the `401` status
-#
-# GET /api/users
-# user-service v2.9.0 sets a floor of 1 on itemsPerPage. crm lists users only over GraphQL.
-in api get /api/users for the `query` request parameter `itemsperpage`, the min was increased from `0.00` to `1.00`
-#
-# POST /api/users
-# user-service v2.9.0 documents the password (8-64, digit and letter) and initials patterns on
-# REST registration. crm registers over GraphQL createUser, never over this endpoint.
-in api post /api/users the `password` request property's maxlength was decreased to `64`
-in api post /api/users the `password` request property's minlength was increased from `0` to `8`
-in api post /api/users added the pattern `^(?!\d).*\s.*$` to the request property `initials`
-in api post /api/users added the pattern `^(?=.*[0-9])(?=.*[a-z]).{8,64}$` to the request property `password`
-#
-# POST /api/users/batch
-# user-service v2.9.0 requires at least one user in a batch. crm never calls the batch endpoint.
-in api post /api/users/batch the `users` request property's minitems was increased to `1`
-#
-# PATCH /api/users/confirm
-# user-service v2.9.0 documents the confirmation token as a single-value example enum. crm never
-# calls this endpoint.
-in api patch /api/users/confirm request property `token` was restricted to a list of enum values
-#
-# DELETE /api/users/{id}
-# user-service v2.9.0 documents the path id as a uuid with a single-value example enum, moves
-# errors to problem+json, and no longer declares an application/json body on the 204 response. crm
-# never calls DELETE /api/users/{id}; it reaches users only over GraphQL.
-in api delete /api/users/{id} the `path` request parameter `id` was restricted to a list of enum values
-in api delete /api/users/{id} for the `path` request parameter `id`, the `format` was changed from `none` to `uuid`
-in api delete /api/users/{id} removed the media type `application/json` for the response with the status `204`
-#
-# GET /api/users/{id}
-# user-service v2.9.0 documents the path id as a uuid with a single-value example enum and moves
-# errors to problem+json. crm never calls GET /api/users/{id}; it reaches users only over GraphQL.
-in api get /api/users/{id} the `path` request parameter `id` was restricted to a list of enum values
-in api get /api/users/{id} for the `path` request parameter `id`, the `format` was changed from `none` to `uuid`
-#
-# PATCH /api/users/{id}
-# user-service v2.9.0 documents the path id as a uuid with a single-value example enum, moves
-# errors to problem+json and documents the password rules on updates. crm reaches users only over
-# GraphQL (updateUser, resendEmailToUser), never over these REST paths.
-in api patch /api/users/{id} the `path` request parameter `id` was restricted to a list of enum values
-in api patch /api/users/{id} for the `path` request parameter `id`, the `format` was changed from `none` to `uuid`
-in api patch /api/users/{id} the `newpassword` request property's maxlength was decreased to `64`
-in api patch /api/users/{id} added the pattern `\s` to the request property `oldpassword`
-in api patch /api/users/{id} added the pattern `^(?!\d).*\s.*$` to the request property `initials`
-in api patch /api/users/{id} added the pattern `^(?=.*[0-9])(?=.*[a-z]).{8,64}$` to the request property `newpassword`
-#
-# PUT /api/users/{id}
-# user-service v2.9.0 documents the path id as a uuid with a single-value example enum, moves
-# errors to problem+json and documents the password rules on updates. crm reaches users only over
-# GraphQL (updateUser, resendEmailToUser), never over these REST paths.
-in api put /api/users/{id} the `path` request parameter `id` was restricted to a list of enum values
-in api put /api/users/{id} for the `path` request parameter `id`, the `format` was changed from `none` to `uuid`
-in api put /api/users/{id} the `newpassword` request property's maxlength was decreased to `64`
-in api put /api/users/{id} added the pattern `\s` to the request property `oldpassword`
-in api put /api/users/{id} added the pattern `^(?!\d).*\s.*$` to the request property `initials`
-in api put /api/users/{id} added the pattern `^(?=.*[0-9])(?=.*[a-z]).{8,64}$` to the request property `newpassword`
-#
-# POST /api/users/{id}/resend-confirmation-email
-# user-service v2.9.0 documents the path id as a uuid with a single-value example enum and moves
-# errors to problem+json. crm resends confirmation emails over GraphQL resendEmailToUser, never over
-# this REST path.
-in api post /api/users/{id}/resend-confirmation-email the `path` request parameter `id` was restricted to a list of enum values
-in api post /api/users/{id}/resend-confirmation-email for the `path` request parameter `id`, the `format` was changed from `none` to `uuid`
+# user-service v2.9.1 (#472) disables the OAuth2 password grant, so `password` leaves the
+# `grant_type` enum and a 200 no longer always carries `refresh_token` (the client credentials
+# grant issues none). crm never calls this endpoint: it signs in through GraphQL `signInUser` and
+# refreshes through GraphQL `refreshTokenUser`.
+in api post /api/oauth/token removed the enum value `password` of the request property `grant_type`
+in api post /api/oauth/token the response property `refresh_token` became optional for the status `200`

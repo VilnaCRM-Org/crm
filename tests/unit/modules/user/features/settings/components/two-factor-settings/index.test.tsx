@@ -14,7 +14,7 @@ const mockHook = jest.fn();
 
 jest.mock('@/modules/user/features/settings/hooks/use-two-factor-settings', () => ({
   __esModule: true,
-  default: (): unknown => mockHook(),
+  default: (twoFactorEnabled: boolean | null): unknown => mockHook(twoFactorEnabled),
 }));
 
 function Wrapper({ children }: { children: ReactNode }): JSX.Element {
@@ -31,7 +31,7 @@ describe('TwoFactorSettings', () => {
   it('renders the panel for the props the hook returns, off view included', () => {
     mockHook.mockReturnValue(panelProps());
 
-    render(<TwoFactorSettings />, { wrapper: Wrapper });
+    render(<TwoFactorSettings twoFactorEnabled={null} />, { wrapper: Wrapper });
 
     expect(screen.getByRole('region', { name: 'Двофакторна автентифікація' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Почати налаштування' })).toBeInTheDocument();
@@ -40,7 +40,7 @@ describe('TwoFactorSettings', () => {
   it('wires the hook callbacks to the controls', async () => {
     const props = panelProps();
     mockHook.mockReturnValue(props);
-    render(<TwoFactorSettings />, { wrapper: Wrapper });
+    render(<TwoFactorSettings twoFactorEnabled={null} />, { wrapper: Wrapper });
 
     await userEvent.click(screen.getByRole('button', { name: 'Почати налаштування' }));
 
@@ -57,11 +57,19 @@ describe('TwoFactorSettings', () => {
       panelProps({ isSubmitting: true, settings, view: viewState('setup') })
     );
 
-    render(<TwoFactorSettings />, { wrapper: Wrapper });
+    render(<TwoFactorSettings twoFactorEnabled={null} />, { wrapper: Wrapper });
 
     expect(screen.getByRole('heading', { level: 2, name: 'Налаштуйте 2FA' })).toBeInTheDocument();
     expect(screen.getByLabelText('Цифра 1 з 6')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.queryByRole('button', { name: 'Почати налаштування' })).not.toBeInTheDocument();
     expect(mockHook).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([true, false, null])('hands the two-factor flag %s to the hook', (twoFactorEnabled) => {
+    mockHook.mockReturnValue(panelProps());
+
+    render(<TwoFactorSettings twoFactorEnabled={twoFactorEnabled} />, { wrapper: Wrapper });
+
+    expect(mockHook).toHaveBeenCalledWith(twoFactorEnabled);
   });
 });

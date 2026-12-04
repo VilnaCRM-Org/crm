@@ -1,0 +1,5 @@
+mutation ConfirmEmailChangeUser($input: confirmEmailChangeUserInput!) {
+  confirmEmailChangeUser(input: $input) {
+    clientMutationId
+  }
+}

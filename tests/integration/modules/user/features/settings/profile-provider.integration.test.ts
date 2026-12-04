@@ -9,15 +9,24 @@ import type GraphQLProfileTransformer from '@/modules/user/features/settings/tra
 import DeadlineFetchAdapter from '@/services/https-client/deadline-fetch-adapter';
 import { HttpError } from '@/services/https-client/http-error';
 import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
+import UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
 import type { ObservabilityService } from '@/services/types/observability/observability';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import {
+  buildCodedError,
   buildEmail,
+  buildFirstPasswordChange,
+  buildFullName,
   buildPassword,
+  buildPasswordChange,
   buildProfileChange,
   buildToken,
   buildUserIri,
+  buildUserEntityFromNode,
   buildUserNode,
+  buildValidationError,
+  buildViolation,
+  TAKEN_EMAIL_CODE,
 } from '@tests/builders';
 
 import {
@@ -36,7 +45,7 @@ const run = (operation: ProfileOperation, caller: AbortSignal = signal): Promise
   return provider.resend(buildUserIri(), caller);
 };
 
-const OPERATIONS: readonly ProfileOperation[] = ['CurrentUser', 'UpdateUser', 'ResendEmailToUser'];
+const OPERATIONS = ['CurrentUser', 'UpdateUser', 'ResendEmailToUser'] as const;
 
 const problem = (status: number): Response =>
   new HttpResponse(
@@ -56,6 +65,12 @@ const graphQLError = (error: object): Response =>
   HttpResponse.json({ data: null, errors: [error] });
 
 const failed = (reason: string): object => ({ kind: 'failed', reason });
+
+const NO_ANSWER: Readonly<Record<(typeof OPERATIONS)[number], string>> = {
+  CurrentUser: 'transient',
+  UpdateUser: 'unconfirmed',
+  ResendEmailToUser: 'transient',
+};
 
 describe('ProfileProvider over the container client (integration)', () => {
   const token = buildToken();
@@ -81,20 +96,37 @@ describe('ProfileProvider over the container client (integration)', () => {
   it('returns the user entity for a read and the update outcome for a save', async () => {
     const node = buildUserNode();
     answerProfileOperation('CurrentUser', {
-      respond: () => HttpResponse.json({ data: { users: { edges: [{ node }] } } }),
+      respond: () => HttpResponse.json({ data: { meUser: node } }),
     });
     answerProfileOperation('UpdateUser', {
       respond: () => HttpResponse.json({ data: { updateUser: { user: node } } }),
     });
-    const user = {
-      id: node.id,
-      fullName: node.initials,
-      email: node.email,
-      confirmed: node.confirmed,
-    };
+    const user = buildUserEntityFromNode(node);
 
     await expect(provider.read(signal)).resolves.toEqual({ kind: 'ok', user });
     await expect(provider.update(buildProfileChange(), signal)).resolves.toEqual({
+      kind: 'ok',
+      user,
+    });
+  });
+
+  it('carries two-factor, password, pending e-mail and avatar into the entity', async () => {
+    const node = buildUserNode({
+      twoFactorEnabled: true,
+      hasPassword: false,
+      pendingEmail: buildEmail(),
+      avatarUrl: 'https://cdn.example.com/avatars/olena.png',
+    });
+    answerProfileOperation('CurrentUser', {
+      respond: () => HttpResponse.json({ data: { meUser: { ...node, __typename: 'User' } } }),
+    });
+    answerProfileOperation('UpdateUser', {
+      respond: () => HttpResponse.json({ data: { updateUser: { user: node } } }),
+    });
+    const user = buildUserEntityFromNode(node);
+
+    await expect(provider.read(signal)).resolves.toStrictEqual({ kind: 'ok', user });
+    await expect(provider.update(buildProfileChange(), signal)).resolves.toStrictEqual({
       kind: 'ok',
       user,
     });
@@ -115,6 +147,12 @@ describe('ProfileProvider over the container client (integration)', () => {
   });
 
   describe.each(OPERATIONS)('%s', (operation) => {
+    beforeEach(() => {
+      answerProfileOperation('CurrentUser', {
+        respond: () => HttpResponse.json({ data: { meUser: buildUserNode() } }),
+      });
+    });
+
     it('clears the token on a transport 401 and ends the session', async () => {
       answerProfileOperation(operation, { respond: (): Response => problem(401) });
 
@@ -123,8 +161,8 @@ describe('ProfileProvider over the container client (integration)', () => {
     });
 
     it.each([
-      ['no extensions', { message: 'Access Denied.' }],
-      ['extensions.status 403', { message: 'Access Denied.', extensions: { status: 403 } }],
+      ['FORBIDDEN', buildCodedError('FORBIDDEN', 403, 'Access Denied.')],
+      ['no code', { message: 'Access Denied.', extensions: { status: 403 } }],
     ])('rejects "Access Denied." with %s and keeps the live session', async (_n, error) => {
       answerProfileOperation(operation, { respond: (): Response => graphQLError(error) });
 
@@ -136,7 +174,6 @@ describe('ProfileProvider over the container client (integration)', () => {
       ['HTTP 429', (): Response => problem(429), 'rate_limited'],
       ['HTTP 500', (): Response => problem(500), 'transient'],
       ['HTTP 503', (): Response => problem(503), 'transient'],
-      ['a network failure', (): Response => HttpResponse.error(), 'transient'],
       [
         'a code-less GraphQL error',
         (): Response => graphQLError({ message: 'Something odd' }),
@@ -156,12 +193,19 @@ describe('ProfileProvider over the container client (integration)', () => {
       expect(useAuthStore.getState().token).toBe(token);
     });
 
-    it('answers a deadline with a transient failure', async () => {
+    it(`answers a network failure with ${NO_ANSWER[operation]}`, async () => {
+      answerProfileOperation(operation, { respond: (): Response => HttpResponse.error() });
+
+      await expect(run(operation)).resolves.toEqual(failed(NO_ANSWER[operation]));
+      expect(useAuthStore.getState().token).toBe(token);
+    });
+
+    it(`answers a deadline with ${NO_ANSWER[operation]}`, async () => {
       jest
         .spyOn(DeadlineFetchAdapter.prototype, 'fetch')
         .mockRejectedValueOnce(new HttpError({ status: 0, message: 'Request timed out' }));
 
-      await expect(run(operation)).resolves.toEqual(failed('transient'));
+      await expect(run(operation)).resolves.toEqual(failed(NO_ANSWER[operation]));
     });
 
     it('sends nothing and settles for a signal that was aborted before the call', async () => {
@@ -176,14 +220,91 @@ describe('ProfileProvider over the container client (integration)', () => {
     });
   });
 
-  it('answers an empty connection and a malformed read with a rejection', async () => {
+  it('re-reads after an unanswered save and reports it saved when the read shows it', async () => {
+    const fullName = buildFullName();
+    const change = buildProfileChange({ fullName });
+    const node = buildUserNode({ id: change.id, initials: fullName });
+    answerProfileOperation('UpdateUser', { respond: () => HttpResponse.error() });
+    const reread = answerProfileOperation('CurrentUser', {
+      respond: () => HttpResponse.json({ data: { meUser: node } }),
+    });
+
+    await expect(provider.update(change, signal)).resolves.toEqual({
+      kind: 'ok',
+      user: buildUserEntityFromNode(node),
+    });
+    expect(reread).toHaveLength(1);
+  });
+
+  it('reports an unanswered e-mail change saved once the re-read shows it pending', async () => {
+    const email = buildEmail();
+    const change = buildProfileChange({ fullName: undefined, email });
+    const node = buildUserNode({ id: change.id, pendingEmail: email });
+    answerProfileOperation('UpdateUser', { respond: () => HttpResponse.error() });
     answerProfileOperation('CurrentUser', {
-      respond: () => HttpResponse.json({ data: { users: { edges: [] } } }),
+      respond: () => HttpResponse.json({ data: { meUser: node } }),
+    });
+
+    await expect(provider.update(change, signal)).resolves.toEqual({
+      kind: 'ok',
+      user: buildUserEntityFromNode(node),
+    });
+  });
+
+  it('reports an unanswered password change unconfirmed even after a good re-read', async () => {
+    const fullName = buildFullName();
+    const change = buildPasswordChange({ fullName });
+    answerProfileOperation('UpdateUser', { respond: () => HttpResponse.error() });
+    answerProfileOperation('CurrentUser', {
+      respond: () =>
+        HttpResponse.json({
+          data: { meUser: buildUserNode({ id: change.id, initials: fullName }) },
+        }),
+    });
+
+    await expect(provider.update(change, signal)).resolves.toEqual(failed('unconfirmed'));
+  });
+
+  it('reports an unanswered first password saved once the re-read shows a password', async () => {
+    const change = buildFirstPasswordChange();
+    const node = buildUserNode({ id: change.id, hasPassword: true });
+    answerProfileOperation('SetPasswordUser', { respond: () => HttpResponse.error() });
+    answerProfileOperation('CurrentUser', {
+      respond: () => HttpResponse.json({ data: { meUser: node } }),
+    });
+
+    await expect(provider.update(change, signal)).resolves.toEqual({
+      kind: 'ok',
+      user: buildUserEntityFromNode(node),
+    });
+  });
+
+  it('ends the session when the re-read after an unanswered save gets a 401', async () => {
+    answerProfileOperation('UpdateUser', { respond: () => HttpResponse.error() });
+    answerProfileOperation('CurrentUser', { respond: (): Response => problem(401) });
+
+    await expect(provider.update(buildProfileChange(), signal)).resolves.toEqual(
+      failed('session_ended')
+    );
+  });
+
+  it('reports an unanswered save unconfirmed when the re-read fails too', async () => {
+    answerProfileOperation('UpdateUser', { respond: () => HttpResponse.error() });
+    answerProfileOperation('CurrentUser', { respond: () => HttpResponse.error() });
+
+    await expect(provider.update(buildProfileChange(), signal)).resolves.toEqual(
+      failed('unconfirmed')
+    );
+  });
+
+  it('answers the users connection and a null meUser with a rejection', async () => {
+    answerProfileOperation('CurrentUser', {
+      respond: () => HttpResponse.json({ data: { users: { edges: [{ node: buildUserNode() }] } } }),
     });
     await expect(provider.read(signal)).resolves.toEqual(failed('rejected'));
 
     answerProfileOperation('CurrentUser', {
-      respond: () => HttpResponse.json({ data: { users: { edges: [{ node: null }] } } }),
+      respond: () => HttpResponse.json({ data: { meUser: null } }),
     });
     await expect(provider.read(signal)).resolves.toEqual(failed('rejected'));
   });
@@ -193,11 +314,12 @@ describe('ProfileProvider over the container client (integration)', () => {
       respond: () => HttpResponse.json({ data: { updateUser: { user: buildUserNode() } } }),
     });
     const change = {
+      kind: 'update',
       id: buildUserIri(),
       currentPassword: buildPassword(),
       email: buildEmail(),
       newPassword: buildPassword(),
-    };
+    } as const;
 
     await provider.update(change, signal);
 
@@ -216,7 +338,7 @@ describe('ProfileProvider over the container client (integration)', () => {
       'CurrentUser',
       (): Response =>
         HttpResponse.json({
-          data: { users: { edges: [{ node: { ...buildUserNode(), confirmed: 'yes' } }] } },
+          data: { meUser: { ...buildUserNode(), confirmed: 'yes' } },
         }),
     ],
     [
@@ -244,11 +366,15 @@ describe('ProfileProvider over the container client (integration)', () => {
   });
 
   it.each([
-    ['carries a line no field claims', 'initials: This value is too long.\nSomething else broke.'],
-    ['names a field the form does not own', 'token: This value is not valid.'],
-  ])('rejects an update whose violation message %s', async (_name, message) => {
+    ['carries a violation without a path', [buildViolation('initials'), { message: 'Broke.' }]],
+    ['names a field the form does not own', [buildViolation('token')]],
+  ])('rejects an update whose violation list %s', async (_name, violations) => {
     answerProfileOperation('UpdateUser', {
-      respond: () => graphQLError({ message, extensions: { code: 'BAD_USER_INPUT', status: 422 } }),
+      respond: () =>
+        graphQLError({
+          message: 'Validation failed.',
+          extensions: { code: 'VALIDATION_FAILED', status: 422, violations },
+        }),
     });
 
     await expect(provider.update(buildProfileChange(), signal)).resolves.toEqual(
@@ -258,10 +384,7 @@ describe('ProfileProvider over the container client (integration)', () => {
 
   it('maps an update violation to a field error, a resend one to a rejection', async () => {
     const violation = (): Response =>
-      graphQLError({
-        message: 'initials: This value is too long.',
-        extensions: { code: 'BAD_USER_INPUT', status: 422 },
-      });
+      graphQLError(buildValidationError([buildViolation('initials')]));
     answerProfileOperation('UpdateUser', { respond: violation });
     answerProfileOperation('ResendEmailToUser', { respond: violation });
 
@@ -272,14 +395,11 @@ describe('ProfileProvider over the container client (integration)', () => {
     await expect(provider.resend(buildUserIri(), signal)).resolves.toEqual(failed('rejected'));
   });
 
-  it('answers a taken e-mail with the taken field error', async () => {
-    answerProfileOperation('UpdateUser', {
-      respond: () =>
-        graphQLError({
-          message: 'email: This email address is already registered',
-          extensions: { code: 'BAD_USER_INPUT', status: 422 },
-        }),
-    });
+  it.each([
+    ['a violation', buildValidationError([buildViolation('email', { code: TAKEN_EMAIL_CODE })])],
+    ['a top-level 409', buildCodedError(TAKEN_EMAIL_CODE, 409)],
+  ])('answers a taken e-mail reported as %s with the taken field error', async (_name, error) => {
+    answerProfileOperation('UpdateUser', { respond: () => graphQLError(error) });
 
     await expect(provider.update(buildProfileChange(), signal)).resolves.toEqual({
       kind: 'invalid',
@@ -287,9 +407,128 @@ describe('ProfileProvider over the container client (integration)', () => {
     });
   });
 
-  it('answers "Old password is invalid" on UpdateUser with password_wrong', async () => {
+  it.each([
+    [
+      'REAUTHENTICATION_REQUIRED',
+      buildCodedError('REAUTHENTICATION_REQUIRED', 403),
+      'reauth_required',
+    ],
+  ])(
+    'answers %s on UpdateUser with its own outcome and no unseen-failure report',
+    async (_name, error, reason) => {
+      const report = jest.spyOn(UnseenFailureReporter.prototype, 'report');
+      answerProfileOperation('UpdateUser', { respond: () => graphQLError(error) });
+
+      await expect(provider.update(buildProfileChange(), signal)).resolves.toEqual(failed(reason));
+      expect(report).not.toHaveBeenCalled();
+      expect(useAuthStore.getState().token).toBe(token);
+    }
+  );
+
+  it.each([
+    [
+      'FORBIDDEN "Two-factor code required."',
+      buildCodedError('FORBIDDEN', 403, 'Two-factor code required.'),
+      'code_required',
+    ],
+    [
+      'TWO_FACTOR_CODE_INVALID',
+      buildCodedError('TWO_FACTOR_CODE_INVALID', 401, 'Invalid two-factor code.'),
+      'code_invalid',
+    ],
+  ])('answers %s on UpdateUser with a code field error', async (_name, error, reason) => {
+    answerProfileOperation('UpdateUser', { respond: () => graphQLError(error) });
+
+    await expect(provider.update(buildProfileChange(), signal)).resolves.toEqual({
+      kind: 'invalid',
+      errors: { items: [{ field: 'twoFactorCode', reason }] },
+    });
+    expect(useAuthStore.getState().token).toBe(token);
+  });
+
+  it('sends an e-mail change with its code and no password', async () => {
+    const answered = answerProfileOperation('UpdateUser', {
+      respond: () => HttpResponse.json({ data: { updateUser: { user: buildUserNode() } } }),
+    });
+    const change = {
+      kind: 'update',
+      id: buildUserIri(),
+      email: buildEmail(),
+      twoFactorCode: '123456',
+    } as const;
+
+    await provider.update(change, signal);
+
+    expect(answered[0]?.variables['input']).toStrictEqual({
+      id: change.id,
+      email: change.email,
+      twoFactorCode: '123456',
+      clientMutationId: expect.any(String),
+    });
+  });
+
+  describe('a first password', () => {
+    it('sends setPasswordUser with the new password and code, and adopts the answer', async () => {
+      const node = { ...buildUserNode(), hasPassword: true };
+      const answered = answerProfileOperation('SetPasswordUser', {
+        respond: () => HttpResponse.json({ data: { setPasswordUser: { user: node } } }),
+      });
+      const change = buildFirstPasswordChange({ twoFactorCode: 'ABCD-EFGH' });
+
+      await expect(provider.update(change, signal)).resolves.toEqual({
+        kind: 'ok',
+        user: buildUserEntityFromNode(node),
+      });
+      expect(answered).toHaveLength(1);
+      expect(answered[0]?.authorization).toBe(`Bearer ${token}`);
+      expect(answered[0]?.variables['input']).toStrictEqual({
+        id: change.id,
+        newPassword: change.newPassword,
+        twoFactorCode: 'ABCD-EFGH',
+        clientMutationId: expect.any(String),
+      });
+    });
+
+    it.each([
+      [
+        'PASSWORD_ALREADY_SET',
+        buildCodedError('PASSWORD_ALREADY_SET', 409, 'Password is already set'),
+        failed('password_already_set'),
+      ],
+      [
+        'REAUTHENTICATION_REQUIRED',
+        buildCodedError('REAUTHENTICATION_REQUIRED', 403, 'Re-authentication required.'),
+        failed('reauth_required'),
+      ],
+      [
+        'TWO_FACTOR_CODE_INVALID',
+        buildCodedError('TWO_FACTOR_CODE_INVALID', 401, 'Invalid two-factor code.'),
+        {
+          kind: 'invalid',
+          errors: { items: [{ field: 'twoFactorCode', reason: 'code_invalid' }] },
+        },
+      ],
+    ])('answers %s with its own outcome', async (_name, error, outcome) => {
+      answerProfileOperation('SetPasswordUser', { respond: () => graphQLError(error) });
+
+      await expect(provider.update(buildFirstPasswordChange(), signal)).resolves.toEqual(outcome);
+    });
+
+    it('rejects an answer without a user', async () => {
+      answerProfileOperation('SetPasswordUser', {
+        respond: () => HttpResponse.json({ data: { setPasswordUser: { user: null } } }),
+      });
+
+      await expect(provider.update(buildFirstPasswordChange(), signal)).resolves.toEqual(
+        failed('rejected')
+      );
+    });
+  });
+
+  it('answers INVALID_PASSWORD on UpdateUser with password_wrong', async () => {
     answerProfileOperation('UpdateUser', {
-      respond: (): Response => graphQLError({ message: 'Old password is invalid' }),
+      respond: (): Response =>
+        graphQLError(buildCodedError('INVALID_PASSWORD', 400, 'Old password is invalid')),
     });
 
     await expect(provider.update(buildProfileChange(), signal)).resolves.toEqual({
@@ -305,7 +544,7 @@ describe('ProfileProvider over the container client (integration)', () => {
     const observability = container.resolve<ObservabilityService>(
       OBSERVABILITY_TOKENS.ObservabilityService
     );
-    jest.spyOn(transformer, 'toUpdateInput').mockImplementation(() => {
+    jest.spyOn(transformer, 'toRequest').mockImplementation(() => {
       throw bug;
     });
     const captureError = jest.spyOn(observability, 'captureError');

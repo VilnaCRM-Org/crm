@@ -1034,9 +1034,11 @@ the social sign-in `social-sign-in-flow-source`, `social-sign-in-navigator` and
 issue #116), `locale-formatter-core`, the `security-event-core` and its
 `auth-failure-monitor` leaf, the observability
 core/correlation-id/sentry-client/sentry-config/pii-scrubber/pii-text-scrubber/web-vitals leaves,
-the app-shell
-session (`auth-session-provider`) and the chip's current-user read (`current-user-client`,
-`current-user-source`, issue #362)) are exempt by
+the session
+the sign-in submit and the e-mail link redeem end (`auth-session-provider`), the chip's
+current-user read (`current-user-client`, `current-user-source`, issue #362), the outlet session
+renewal (`session-renewal-loader`) and the e-mail link redeem (`email-token-redeem-handler`,
+PR #416)) are exempt by
 explicit path in `EXEMPT_RENDER_PATH_FILES`. Hooks such as `use-auth-token`,
 `use-auth-state`, and `use-focus-on-mount` sit inside gated directories and are carved out by the
 structural `react-hooks` entry in `EXEMPT_PATTERNS` (`src/**/use-*.ts`) — that entry is
@@ -1268,7 +1270,7 @@ scenario file that exports nothing fails, and zero executed scenarios fails inst
 vacuously. Waive a third-party false positive only through a reviewed `trace` + `reason` entry in
 `tests/memory-leak/leak-allowlist.json`.
 
-`make test-mutation` runs the full, gated Stryker suite locally. In CI it is sharded across a 76-way
+`make test-mutation` runs the full, gated Stryker suite locally. In CI it is sharded across a 96-way
 matrix (`make test-mutation-shard`) and a final job merges the per-shard reports and re-enforces the
 same `break` threshold (`make merge-mutation-reports`) — same gate, much faster. Lighthouse runs
 as a desktop/mobile matrix, and every workflow cancels superseded runs via `concurrency`. See
@@ -1786,9 +1788,16 @@ build goes red. Know them before you touch a config file:
 
 ### API Authentication
 
-- Access token is stored only in the in-memory auth store (`useAuthStore`, read
-  through `useAuthToken`); it is never persisted to `localStorage`, cookies, or disk, has
-  no refresh, and only `authActions.logout()` clears it (ADR-002)
+- Access and refresh tokens are stored only in the in-memory auth store (`useAuthStore`, read
+  through `useAuthToken`); neither is persisted to `localStorage`, cookies, or disk (ADR-002).
+  The session is refreshed with `refreshTokenUser` shortly before the 900 s access token
+  expires — one flight per held refresh token, rotating both tokens; a transient failure is
+  retried every 15 s until the refresh rotates or is refused, a refused refresh is never retried
+  and ends the session (see
+  "Session refresh" in `src/modules/user/README.md`)
+- `authActions.logout()` signs the session out on the server first (`POST /api/signout` with the
+  Bearer token and `credentials: 'include'`, so user-service revokes it and clears its
+  `refresh_token` cookie), then clears the local session even when that call fails
 - **Testing/LHCI only**: a token may be preloaded at runtime via
   `window.__PRELOADED_AUTH_TOKEN__` or inlined at build time from the
   `REACT_APP_LHCI_PRELOADED_AUTH_TOKEN` env var, so the Lighthouse, Playwright and visual
@@ -1813,7 +1822,8 @@ build goes red. Know them before you touch a config file:
   nobody in and restores nothing, which unit tests pin against the production domain, localhost
   and look-alike hosts. On a sandbox the demo session is remembered in `localStorage` (the demo
   email only) until sign-out; real tokens stay memory-only
-- No refresh-token or HTTP-only cookie handling is implemented in this frontend module
+- The frontend never reads user-service's HTTP-only cookies; the refresh token lives only in
+  memory, so a reload signs the user out
 
 ### Browser Security Headers (issue #113)
 
@@ -1835,9 +1845,14 @@ build goes red. Know them before you touch a config file:
   `REACT_APP_MOCKOON_URL` / `REACT_APP_GRAPHQL_URL` / `REACT_APP_SENTRY_DSN` origins at
   generation time, and the runtime `APP_CONFIG_API_BASE_URL` / `APP_CONFIG_GRAPHQL_URL` /
   `APP_CONFIG_NOTIFICATION_EVENTS_URL` origins
-  appended by the container entrypoint. The REST pair has no client reader today and stays
-  admitted only until the `apiBaseUrl` setting is decided (`src/config/runtime/README.md`). A new
-  foreign origin is a new environment variable in `connectSrcFromEnv`, never a hard-coded host
+  appended by the container entrypoint. The REST pair is read by server sign-out, the social
+  sign-in start and callback, the social link start and the profile-photo upload. A new foreign
+  origin is a new environment variable in `connectSrcFromEnv`,
+  never a hard-coded host
+- `img-src` is `'self' data:` plus the photo origins (`imgSrcFromEnv`): the build-time
+  `REACT_APP_MOCKOON_URL` and the runtime `APP_CONFIG_API_BASE_URL` / `APP_CONFIG_AVATAR_ORIGIN`
+  origins. `APP_CONFIG_AVATAR_ORIGIN` names a CDN or object-store origin serving profile photos;
+  only the entrypoint reads it
 - `make check-security-headers` (the `security headers` job of the `security testing` workflow)
   builds `--target production`, boots it, and asserts every header on the emitted responses,
   then boots it again with the `APP_CONFIG_*` URL overrides, the notification events origin

@@ -188,7 +188,7 @@ const EXEMPT_RENDER_PATH_FILES = [
     path: 'src/modules/user/features/auth/utils/social-callback-view-mapper.ts',
     reason:
       'Container-free decision table of the social callback page; it composes the provider guard ' +
-      'and the flow source off the container (specs/social-sign-in).',
+      'and the destination source off the container (specs/social-sign-in).',
   },
   {
     path: 'src/modules/user/features/auth/utils/social-sign-in-navigator.ts',
@@ -219,14 +219,21 @@ const EXEMPT_RENDER_PATH_FILES = [
   {
     path: 'src/modules/user/features/auth/stores/auth-session-provider.ts',
     reason:
-      'Container-free session the protected outlet context hands the shell: it reads the ' +
-      'in-memory token and ends a session the API rejected, off the container (issue #362).',
+      'Container-free session the sign-in submit flow, the e-mail link redeem and the DI ' +
+      'AuthSession token use: it reads the in-memory token and signs an earlier session out, ' +
+      'off the container (issue #362).',
+  },
+  {
+    path: 'src/modules/user/features/auth/stores/session-renewal-loader.ts',
+    reason:
+      'Container-free session the protected outlet context and the refresh timer use: it loads ' +
+      'the session token provider on demand to renew a token the API rejected (PR #416).',
   },
   {
     path: 'src/modules/user/features/settings/utils/current-user-client.ts',
     reason:
-      'Container-free GraphQL transport for the app-shell chip: runtime URL, Bearer token, ' +
-      'correlation headers and the request deadline without Apollo or tsyringe (issue #362).',
+      'Container-free CurrentUser request for the app-shell chip over the shared user-service ' +
+      'GraphQL transport, without Apollo or tsyringe (issue #362, PR #416).',
   },
   {
     path: 'src/modules/user/features/settings/utils/current-user-source.ts',
@@ -234,6 +241,12 @@ const EXEMPT_RENDER_PATH_FILES = [
       'Container-free current-user read behind the app-shell chip; composes the client, the ' +
       'response parser and the display-name mapper and reports through observabilityCore ' +
       '(issue #362).',
+  },
+  {
+    path: 'src/modules/user/features/auth/utils/email-token-redeem-handler.ts',
+    reason:
+      'Container-free redeem behind the three e-mail link pages: one GraphQL mutation over the ' +
+      'shared transport, so the pages paint without Apollo or the container (PR #416).',
   },
   {
     path: 'src/modules/user/features/auth/utils/auth-error-reporter.ts',
@@ -305,6 +318,7 @@ const ALLOWED_TARGETS = [
     path: [
       '^src/services/https-client/response-messages[.]ts$',
       '^src/services/error/error-codes[.]ts$',
+      '^src/modules/user/transformers/error-codes[.]ts$',
     ],
     specifier:
       '(?:^[.][.]?/(?:[^/]+/)*|^@/services/(?:https-client|error)/)' +

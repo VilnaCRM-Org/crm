@@ -1,4 +1,5 @@
 import type { TwoFactorDto } from '@/modules/user/types/user/two-factor-dto';
+import type { AuthSessionTokens } from '@auth/types/session/session-tokens';
 
 export interface TwoFactorChallengeInput extends TwoFactorDto {
   readonly pendingSessionId: string;
@@ -7,9 +8,8 @@ export interface TwoFactorChallengeInput extends TwoFactorDto {
 export type ChallengeFailureReason =
   'invalid_code' | 'expired_session' | 'locked' | 'rate_limited' | 'network' | 'server';
 
-export interface ChallengeCompletedOutcome {
+export interface ChallengeCompletedOutcome extends AuthSessionTokens {
   readonly kind: 'completed';
-  readonly token: string;
   readonly recoveryCodesRemaining: number | null;
 }
 

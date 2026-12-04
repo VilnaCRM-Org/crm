@@ -1,0 +1,51 @@
+import { inject, injectable } from 'tsyringe';
+
+import AUTH_TOKENS from '@/modules/user/config/tokens';
+import HTTP_TOKENS from '@/services/https-client/tokens';
+import type { HttpsClient, RequestHeaders } from '@/services/types/https-client/https-client';
+import type UserServiceApiUrl from '@/utils/user-service-api-url';
+
+import type { AvatarUploadRequest, AvatarUploadResult } from '../types/avatar';
+import type { SocialLinkSession } from '../types/social-link/session';
+import { AvatarUploadResultSchema } from '../utils/response-schemas';
+
+const AVATAR_PART = 'avatar';
+
+@injectable()
+export default class RestAvatarRepository {
+  private readonly uploadTimeoutMs = 60_000;
+
+  constructor(
+    @inject(HTTP_TOKENS.HttpsClient) private readonly httpsClient: HttpsClient,
+    @inject(AUTH_TOKENS.UserServiceApiUrl) private readonly apiUrl: UserServiceApiUrl,
+    @inject(AUTH_TOKENS.AuthStore) private readonly session: SocialLinkSession
+  ) {}
+
+  public upload(
+    { userId, file }: AvatarUploadRequest,
+    signal: AbortSignal
+  ): Promise<AvatarUploadResult | undefined> {
+    const body = new FormData();
+    body.append(AVATAR_PART, file);
+    return this.httpsClient.post(
+      this.apiUrl.resolve(`/api/users/${this.pathId(userId)}/avatar`),
+      body,
+      {
+        schema: AvatarUploadResultSchema,
+        signal,
+        headers: this.headers(),
+        timeoutMs: this.uploadTimeoutMs,
+        retry: false,
+      }
+    );
+  }
+
+  private pathId(userId: string): string {
+    return encodeURIComponent(userId.slice(userId.lastIndexOf('/') + 1));
+  }
+
+  private headers(): RequestHeaders {
+    const { token } = this.session.getState();
+    return { items: token === null ? [] : [{ name: 'Authorization', value: `Bearer ${token}` }] };
+  }
+}

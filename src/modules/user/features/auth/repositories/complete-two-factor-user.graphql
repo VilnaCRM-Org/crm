@@ -3,6 +3,7 @@ mutation CompleteTwoFactorUser($input: completeTwoFactorUserInput!) {
     user {
       twoFactorEnabled
       accessToken
+      refreshToken
       recoveryCodesRemaining
     }
   }

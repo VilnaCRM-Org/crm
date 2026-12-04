@@ -10,6 +10,8 @@ const {
   ORIGIN_PATTERN,
   PROVIDER_PATTERN,
   REDIRECT_URI_PATTERN,
+  REFERER_PATTERN,
+  SCENARIO_ANSWERS,
   STATE_PATTERN,
   SCENARIOS,
   addMockRoutes,
@@ -32,6 +34,9 @@ describe('mockoon-social-oauth', () => {
       'get __mock-oauth/:provider/link',
       'options api/social-identities/:provider/link',
       'post api/social-identities/:provider/link',
+      'get api/auth/social/:provider',
+      'options api/auth/social/:provider/callback',
+      'get api/auth/social/:provider/callback',
       'get api/health',
     ]);
     expect(merged.rootChildren.map((c) => c.uuid)).toEqual(merged.routes.map((r) => r.uuid));
@@ -57,7 +62,7 @@ describe('mockoon-social-oauth', () => {
     const routes = addMockRoutes(env).routes.map((r) => `${r.method} ${r.endpoint}`);
 
     expect(routes.indexOf('post api/social-identities/:provider/link')).toBe(3);
-    expect(routes.lastIndexOf('post api/social-identities/:provider/link')).toBe(5);
+    expect(routes.lastIndexOf('post api/social-identities/:provider/link')).toBe(8);
   });
 
   it('links every scenario and a denial back to the redirect URI with the given state', () => {
@@ -83,8 +88,10 @@ describe('mockoon-social-oauth', () => {
       'mock-unverified',
       'mock-no-email',
       'mock-duplicate',
+      'mock-unlinked',
       'mock-unavailable',
     ]);
+    expect(Object.keys(SCENARIO_ANSWERS)).toEqual(Object.keys(SCENARIOS));
   });
 
   describe('reflected input', () => {
@@ -272,10 +279,10 @@ describe('mockoon-social-oauth', () => {
       });
     });
 
-    it('sends every result back to the relay route with the provider', () => {
+    it('sends every result to the SPA callback the way a provider redirect would', () => {
       const [consent, rejected] = routeOf('get', '__mock-oauth/:provider/link').responses;
-      const back = "{{queryParam 'origin'}}/auth/social-link";
       const provider = "{{urlParam 'provider'}}";
+      const back = `{{queryParam 'origin'}}/auth/callback/${provider}`;
 
       expect(Object.keys(LINK_RESULTS)).toEqual([
         'linked',
@@ -286,9 +293,11 @@ describe('mockoon-social-oauth', () => {
         'provider_unavailable',
       ]);
       for (const [result, label] of Object.entries(LINK_RESULTS)) {
-        expect(consent.body).toContain(
-          `<a href="${back}?social_link=${result}&amp;provider=${provider}">${label}</a>`
-        );
+        const query =
+          result === 'cancelled'
+            ? 'error=access_denied&amp;state={{uuid}}'
+            : `code=mock-link-${result}&amp;state={{uuid}}`;
+        expect(consent.body).toContain(`<a href="${back}?${query}">${label}</a>`);
       }
       expect(consent.body).toContain(`<h1>Mock ${provider} link consent</h1>`);
       expect(consent.rules).toEqual([
@@ -322,6 +331,146 @@ describe('mockoon-social-oauth', () => {
     });
   });
 
+  describe('social sign-in over REST', () => {
+    const routeOf = (method, endpoint) =>
+      addMockRoutes(importedEnv()).routes.find(
+        (r) => r.method === method && r.endpoint === endpoint
+      );
+    const provider = "{{urlParam 'provider'}}";
+    const referer = "{{header 'Referer'}}";
+    const regex = (target, modifier, value, invert = false) => ({
+      target,
+      modifier,
+      value,
+      invert,
+      operator: 'regex',
+    });
+    const cors = [
+      { key: 'Access-Control-Allow-Origin', value: "{{header 'Origin'}}" },
+      { key: 'Access-Control-Allow-Credentials', value: 'true' },
+      { key: 'Vary', value: 'Origin' },
+    ];
+
+    it('starts by binding the flow and redirecting a local page to the consent page', () => {
+      const [started, unsupported, rejected] = routeOf(
+        'get',
+        'api/auth/social/:provider'
+      ).responses;
+
+      expect(started).toMatchObject({ statusCode: 302, default: false, rulesOperator: 'AND' });
+      expect(started.headers).toEqual([
+        {
+          key: 'Location',
+          value:
+            "http://{{header 'Host'}}/__mock-oauth/" +
+            `${provider}/authorize?redirect_uri=${referer}auth/callback/${provider}&state={{uuid}}`,
+        },
+        { key: 'Cache-Control', value: 'no-store' },
+        {
+          key: 'Set-Cookie',
+          value: 'oauth_flow_binding={{uuid}}; Path=/api/auth/social; HttpOnly; SameSite=Lax',
+        },
+      ]);
+      expect(started.rules).toEqual([
+        regex('params', 'provider', PROVIDER_PATTERN),
+        regex('header', 'Referer', REFERER_PATTERN),
+        regex('header', 'Host', HOST_PATTERN),
+      ]);
+      expect(unsupported).toMatchObject({ statusCode: 400, default: false });
+      expect(unsupported.rules).toEqual([regex('params', 'provider', PROVIDER_PATTERN, true)]);
+      expect(JSON.parse(unsupported.body)).toEqual({
+        type: '/errors/400',
+        title: 'An error occurred',
+        detail: 'Unsupported OAuth provider.',
+        status: 400,
+        error_code: 'unsupported_provider',
+      });
+      expect(rejected).toMatchObject({
+        statusCode: 400,
+        default: true,
+        body: 'Invalid mock social sign-in start.',
+      });
+    });
+
+    it.each(Object.keys(SCENARIOS))('answers the %s scenario like user-service', (code) => {
+      const answer = routeOf('get', 'api/auth/social/:provider/callback').responses.find(
+        ({ label }) => label === `Sign-in flow: ${code}`
+      );
+      const [status, errorCode, detail] = SCENARIO_ANSWERS[code];
+
+      expect(answer.statusCode).toBe(status);
+      expect(answer.rules).toEqual([
+        regex('query', 'code', `^${code}$`),
+        regex('header', 'Origin', ORIGIN_PATTERN),
+      ]);
+      expect(answer.headers.slice(0, 3)).toEqual(cors);
+      expect(answer.headers).toContainEqual({ key: 'Cache-Control', value: 'no-store' });
+      expect(answer.headers).toContainEqual({
+        key: 'Content-Type',
+        value: status === 200 ? 'application/json' : 'application/problem+json',
+      });
+      expect(JSON.parse(answer.body)).toMatchObject(
+        status === 200
+          ? { '2fa_enabled': code === 'mock-2fa' }
+          : { status, error_code: errorCode, detail }
+      );
+    });
+
+    it('answers the two success shapes with the tokens or the pending session', () => {
+      const responses = routeOf('get', 'api/auth/social/:provider/callback').responses;
+      const bodyOf = (code) =>
+        JSON.parse(responses.find(({ label }) => label === `Sign-in flow: ${code}`).body);
+
+      expect(bodyOf('mock-success')).toEqual({
+        '2fa_enabled': false,
+        access_token: 'mock-access-{{uuid}}',
+        refresh_token: 'mock-refresh-{{uuid}}',
+      });
+      expect(bodyOf('mock-2fa')).toEqual({ '2fa_enabled': true, pending_session_id: '{{uuid}}' });
+    });
+
+    it.each(Object.keys(LINK_RESULTS))('sends a %s link flow on to the relay route', (result) => {
+      const answer = routeOf('get', 'api/auth/social/:provider/callback').responses.find(
+        ({ label }) => label === `Link flow: ${result}`
+      );
+      const matched =
+        result === 'cancelled'
+          ? regex('query', 'error', '^access_denied$')
+          : regex('query', 'code', `^mock-link-${result}$`);
+
+      expect(answer.statusCode).toBe(302);
+      expect(answer.headers[0]).toEqual({
+        key: 'Location',
+        value: `${referer}auth/social-link?social_link=${result}&provider=${provider}`,
+      });
+      expect(answer.rules).toEqual([matched, regex('header', 'Referer', REFERER_PATTERN)]);
+    });
+
+    it('lets a local origin send the credentialed callback, and refuses anything else', () => {
+      const [allowed] = routeOf('options', 'api/auth/social/:provider/callback').responses;
+      const responses = routeOf('get', 'api/auth/social/:provider/callback').responses;
+
+      expect(allowed.headers).toContainEqual({
+        key: 'Access-Control-Allow-Methods',
+        value: 'GET, OPTIONS',
+      });
+      expect(responses.at(-1)).toMatchObject({
+        default: true,
+        statusCode: 400,
+        body: 'Invalid mock social sign-in callback.',
+      });
+    });
+
+    it.each([
+      ['http://localhost:3000/', true],
+      ['http://crm.localhost/', true],
+      ['http://localhost:3000/sign-in', false],
+      ['http://evil.test/', false],
+    ])('accepts %s as a referer: %s', (value, expected) => {
+      expect(new RegExp(REFERER_PATTERN).test(value)).toBe(expected);
+    });
+  });
+
   describe('main', () => {
     let dir;
 
@@ -342,10 +491,11 @@ describe('mockoon-social-oauth', () => {
       try {
         main([input, output]);
 
-        expect(JSON.parse(fs.readFileSync(output, 'utf8')).routes).toHaveLength(5);
+        expect(JSON.parse(fs.readFileSync(output, 'utf8')).routes).toHaveLength(8);
         expect(fs.readFileSync(output, 'utf8').endsWith('}\n')).toBe(true);
         expect(write).toHaveBeenCalledWith(
-          'mockoon-social-oauth: added the mock consent pages and the link start\n'
+          'mockoon-social-oauth: added the social sign-in routes, the consent pages and the ' +
+            'link start\n'
         );
       } finally {
         write.mockRestore();

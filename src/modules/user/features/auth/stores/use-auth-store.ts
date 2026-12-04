@@ -7,6 +7,7 @@ import type { AuthState } from '@auth/types/auth-store';
 export const CLEARED_AUTH_STATE: AuthState = {
   email: '',
   token: null,
+  refreshToken: null,
   user: null,
   loginLoading: false,
   loginError: null,

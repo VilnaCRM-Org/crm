@@ -29,7 +29,7 @@ test.describe('Social sign-in on a touch device', () => {
 
   test('the callback error actions meet the 44 px touch floor', async ({ page }) => {
     await answerInitiate(page, 'touch-code');
-    await answerComplete(page, refused(422, 'state_expired'));
+    await answerComplete(page, refused(422, 'invalid_state'));
     await page.goto('/sign-in');
     await page
       .getByRole('button', { name: t('auth.oauth.continue_with', { provider: 'Google' }) })

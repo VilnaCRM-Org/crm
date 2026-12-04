@@ -18,10 +18,6 @@ export interface ProfileSectionFormProps {
   readonly section: ProfileSection;
 }
 
-export interface SaveHintProps {
-  readonly id: string;
-}
-
 export type ReportSectionChange = (changed: boolean) => void;
 
 export interface ProfileSectionFieldsProps {
@@ -31,6 +27,8 @@ export interface ProfileSectionFieldsProps {
   readonly save: ProfileSave;
   readonly onChange: ReportSectionChange;
 }
+
+export type PasswordFieldsProps = Omit<ProfileSectionFieldsProps, 'section' | 'onChange'>;
 
 export interface RevealedSectionFieldsProps extends Omit<ProfileSectionFieldsProps, 'section'> {
   readonly section: RevealedProfileSection;
@@ -70,10 +68,16 @@ export interface SectionOfflineNotices {
   readonly revealed: OfflineNoticeMode;
 }
 
-export interface SectionPasswordProps {
-  readonly section: RevealedProfileSection;
+export type TwoFactorCodeFieldName = 'emailTwoFactorCode' | 'passwordTwoFactorCode';
+
+export interface TwoFactorCodeFieldProps {
+  readonly name: TwoFactorCodeFieldName;
   readonly rules: ProfileFormRules;
   readonly busy: boolean;
+}
+
+export interface EmailPendingProps {
+  readonly pendingEmail: string;
 }
 
 export interface SectionBodyProps {

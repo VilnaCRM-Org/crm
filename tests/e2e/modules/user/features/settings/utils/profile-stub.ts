@@ -4,7 +4,8 @@ import { seedPreloadedAuthToken } from '@tests/utils/seed-preloaded-auth-token';
 
 const GRAPHQL_URL = '**/graphql';
 
-export type ProfileOperation = 'CurrentUser' | 'UpdateUser' | 'ResendEmailToUser';
+export type ProfileOperation =
+  'CurrentUser' | 'UpdateUser' | 'SetPasswordUser' | 'ResendEmailToUser' | 'RemoveAvatarUser';
 
 export type Reply = (route: Route) => Promise<void>;
 
@@ -26,24 +27,44 @@ export type ProfileReplies = Partial<Record<ProfileOperation, Reply[]>>;
 /** The initials the chip shows for PROFILE_NODE; they lead the chip's accessible name. */
 export const PROFILE_MONOGRAM = 'ОП';
 
-export const PROFILE_NODE = {
+export interface StubbedUser {
+  readonly id: string;
+  readonly email: string;
+  readonly initials: string;
+  readonly confirmed: boolean;
+  readonly twoFactorEnabled: boolean | null;
+  readonly hasPassword: boolean | null;
+  readonly pendingEmail: string | null;
+  readonly avatarUrl: string | null;
+}
+
+export const PROFILE_NODE: StubbedUser = {
   id: '/api/users/0193a9e2-7c1d-7d8e-9f3a-5b6c7d8e9f01',
   email: 'olena.petrenko@example.com',
   initials: 'Олена Петренко',
   confirmed: true,
+  twoFactorEnabled: false,
+  hasPassword: true,
+  pendingEmail: null,
+  avatarUrl: null,
 };
 
 const json = (route: Route, status: number, body: unknown): Promise<void> =>
   route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
-export const replyWithProfile = (overrides: Partial<typeof PROFILE_NODE> = {}): Reply => {
+export const replyWithProfile = (overrides: Partial<StubbedUser> = {}): Reply => {
   const node = { ...PROFILE_NODE, ...overrides };
-  return (route) => json(route, 200, { data: { users: { edges: [{ node }] } } });
+  return (route) => json(route, 200, { data: { meUser: node } });
 };
 
-export const replyWithSaved = (overrides: Partial<typeof PROFILE_NODE> = {}): Reply => {
+export const replyWithSaved = (overrides: Partial<StubbedUser> = {}): Reply => {
   const user = { ...PROFILE_NODE, ...overrides };
   return (route) => json(route, 200, { data: { updateUser: { user } } });
+};
+
+export const replyWithPasswordSet = (overrides: Partial<StubbedUser> = {}): Reply => {
+  const user = { ...PROFILE_NODE, ...overrides, hasPassword: true };
+  return (route) => json(route, 200, { data: { setPasswordUser: { user } } });
 };
 
 export const replyWithUnparsedUpdate: Reply = (route) =>
@@ -52,6 +73,11 @@ export const replyWithUnparsedUpdate: Reply = (route) =>
 export const replyWithResent = (): Reply => (route) =>
   json(route, 200, { data: { resendEmailToUser: { user: { ...PROFILE_NODE } } } });
 
+export const replyWithAvatarRemoved = (): Reply => (route) =>
+  json(route, 200, {
+    data: { removeAvatarUser: { user: { id: PROFILE_NODE.id, avatarUrl: null } } },
+  });
+
 export const replyWithNoSocialLinks: Reply = (route) =>
   json(route, 200, { data: { socialIdentities: { edges: [] } } });
 
@@ -59,6 +85,36 @@ export const replyWithGraphQLError = (message: string, status?: number): Reply =
   const extensions = status === undefined ? undefined : { status };
   return (route) => json(route, 200, { data: null, errors: [{ message, extensions }] });
 };
+
+export interface StubbedViolation {
+  readonly path: string;
+  readonly message: string;
+  readonly code?: string;
+}
+
+export const TAKEN_EMAIL_VIOLATION: StubbedViolation = {
+  path: 'email',
+  message: 'This email address is already registered',
+  code: 'EMAIL_ALREADY_REGISTERED',
+};
+
+export const replyWithCodedError =
+  (message: string, status: number, code: string): Reply =>
+  (route) =>
+    json(route, 200, { data: null, errors: [{ message, extensions: { code, status } }] });
+
+export const replyWithViolations =
+  (...violations: StubbedViolation[]): Reply =>
+  (route) =>
+    json(route, 200, {
+      data: null,
+      errors: [
+        {
+          message: violations.map(({ path, message }) => `${path}: ${message}`).join('\n'),
+          extensions: { code: 'VALIDATION_FAILED', status: 422, violations },
+        },
+      ],
+    });
 
 export const replyWithStatus =
   (status: number): Reply =>
@@ -76,7 +132,9 @@ export const replyWithEndedSession: Reply = (route) =>
 const DEFAULT_REPLIES: Record<ProfileOperation, Reply> = {
   CurrentUser: replyWithProfile(),
   UpdateUser: replyWithSaved(),
+  SetPasswordUser: replyWithPasswordSet(),
   ResendEmailToUser: replyWithResent(),
+  RemoveAvatarUser: replyWithAvatarRemoved(),
 };
 
 const recordOf = (request: Request): RecordedCall => {
@@ -93,11 +151,18 @@ const recordOf = (request: Request): RecordedCall => {
 };
 
 const isProfileOperation = (name: string | undefined): name is ProfileOperation =>
-  name === 'CurrentUser' || name === 'UpdateUser' || name === 'ResendEmailToUser';
+  name !== undefined && Object.hasOwn(DEFAULT_REPLIES, name);
 
 const CURRENT_USER_CHUNK = /current-user[^/]*\.js(?:\?.*)?$/;
 
 const CHIP_REPLY: Reply = replyWithProfile();
+
+const chipReplies = new WeakMap<Page, Reply>();
+
+/** Answers the app-shell chip's own read of the signed-in user with this profile instead. */
+export function stubChipProfile(page: Page, overrides: Partial<StubbedUser>): void {
+  chipReplies.set(page, replyWithProfile(overrides));
+}
 
 const settingsPages = new WeakSet<Page>();
 
@@ -106,6 +171,26 @@ type CurrentUserCaller = 'first-page-read' | 'chip' | 'page';
 interface ChipReadSplit {
   readonly callerOfNextRead: () => CurrentUserCaller;
   readonly chipRead: Promise<void>;
+}
+
+type RouteHandler = (route: Route) => Promise<void>;
+
+interface InstalledStub {
+  readonly url: string | RegExp;
+  readonly handler: RouteHandler;
+}
+
+const installedStubs = new WeakMap<Page, InstalledStub[]>();
+
+async function install(page: Page, url: string | RegExp, handler: RouteHandler): Promise<void> {
+  await page.route(url, handler);
+  installedStubs.set(page, [...(installedStubs.get(page) ?? []), { url, handler }]);
+}
+
+async function removeInstalled(page: Page): Promise<void> {
+  const stubs = installedStubs.get(page) ?? [];
+  installedStubs.delete(page);
+  await Promise.all(stubs.map(({ url, handler }) => page.unroute(url, handler)));
 }
 
 async function splitChipRead(page: Page): Promise<ChipReadSplit> {
@@ -118,7 +203,7 @@ async function splitChipRead(page: Page): Promise<ChipReadSplit> {
   const chipRead = new Promise<void>((resolve) => {
     chipArrived = resolve;
   });
-  await page.route(CURRENT_USER_CHUNK, async (route) => {
+  await install(page, CURRENT_USER_CHUNK, async (route) => {
     await chunkReleased;
     await route.fallback();
   });
@@ -145,16 +230,17 @@ export async function stubProfile(
   const shellCalls: RecordedCall[] = [];
   const count = (operation: ProfileOperation): number =>
     calls.filter((call) => call.operation === operation).length;
+  await removeInstalled(page);
   const split = settingsPages.has(page) ? await splitChipRead(page) : null;
 
-  await page.route(GRAPHQL_URL, async (route: Route) => {
+  await install(page, GRAPHQL_URL, async (route: Route) => {
     const name = (route.request().postDataJSON() as { operationName?: string }).operationName;
     if (name === 'SocialIdentities') return replyWithNoSocialLinks(route);
     if (!isProfileOperation(name)) return route.fallback();
     const caller = name === 'CurrentUser' && split ? split.callerOfNextRead() : 'page';
     if (caller === 'chip') {
       shellCalls.push(recordOf(route.request()));
-      return CHIP_REPLY(route);
+      return (chipReplies.get(page) ?? CHIP_REPLY)(route);
     }
     calls.push(recordOf(route.request()));
     const queue = replies[name] ?? [];

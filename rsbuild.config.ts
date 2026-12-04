@@ -37,15 +37,14 @@ const { publicVars } = loadEnv({ mode, prefixes: ['REACT_APP_'] });
 // process.env picks up a shell override exactly as the bundle's inlined value does. HMR is a
 // same-origin WebSocket, which `'self'` already admits under CSP Level 3.
 const securityHeaderPolicy = loadPolicy();
+const { connectSrcFromEnv, imgSrcFromEnv } = securityHeaderPolicy.contentSecurityPolicy;
 const devSecurityHeaders = Object.fromEntries(
   [
     ...responseHeaders(securityHeaderPolicy),
     ...documentHeaders(
       securityHeaderPolicy,
-      originsFromEnv(
-        securityHeaderPolicy.contentSecurityPolicy.connectSrcFromEnv.build,
-        process.env
-      )
+      originsFromEnv(connectSrcFromEnv.build, process.env),
+      originsFromEnv(imgSrcFromEnv.build, process.env)
     ),
   ].map(({ key, value }) => [key, value])
 );

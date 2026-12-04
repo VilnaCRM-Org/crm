@@ -1,7 +1,10 @@
 import { GraphQLError } from 'graphql';
 
-import { isSocialProvider } from './social-sign-in-resolvers';
-import type { SocialProvider } from './social-sign-in-resolvers';
+const PROVIDERS = ['google', 'github', 'facebook', 'twitter'] as const;
+type SocialProvider = (typeof PROVIDERS)[number];
+
+const isSocialProvider = (value: string): value is SocialProvider =>
+  (PROVIDERS as readonly string[]).includes(value);
 
 // Local stand-in for the user-service v2.9.0 linked-identity operations, socialIdentities and
 // unlinkSocialIdentityUser. A link starts and finishes over REST upstream, so the mock only lists
@@ -45,7 +48,7 @@ const linkedProviderOf = ({ provider }: UnlinkInput): SocialProvider => {
   const name = provider.trim().toLowerCase();
   if (isSocialProvider(name) && linkedProviders.has(name)) return name;
   throw new GraphQLError('Social identity not found.', {
-    extensions: { code: 'SOCIAL_IDENTITY_NOT_FOUND' },
+    extensions: { code: 'SOCIAL_IDENTITY_NOT_FOUND', status: 404 },
   });
 };
 

@@ -14,7 +14,7 @@ import type {
   SectionPasswordRuleContext,
 } from '../types/hooks/use-profile-form-rules';
 import type { ProfileFormValues } from '../types/user-profile/profile-form-values';
-import type { ProfileSection } from '../types/user-profile/profile-section';
+import type { CodeSection } from '../types/user-profile/profile-section';
 import type ProfileChangeDetector from '../utils/profile-change-detector';
 
 function nameRule(
@@ -39,15 +39,31 @@ function emailRule(
   };
 }
 
-function sectionPasswordRule(
-  section: ProfileSection,
+function currentPasswordRule(
   { user, changes }: SectionPasswordRuleContext,
   t: TFunction
 ): ProfileFieldRules {
   const required = t('sign_up.form.password_input.required');
   return {
     validate: (value, values) =>
-      value !== '' || !changes.sectionChanged(section, user, values) || required,
+      value !== '' || !changes.sectionChanged('password', user, values) || required,
+    deps: ['newPassword'],
+  };
+}
+
+function twoFactorCodeRule(
+  section: CodeSection,
+  { user, changes }: SectionPasswordRuleContext,
+  t: TFunction
+): ProfileFieldRules {
+  const required = t('settings.errors.code_required');
+  const format = t('settings.two_factor.errors.format');
+  return {
+    validate: (value, values): ValidateResult => {
+      if (!changes.sectionChanged(section, user, values)) return true;
+      if (value === '') return required;
+      return changes.twoFactorCode(value) !== undefined || format;
+    },
   };
 }
 
@@ -73,10 +89,10 @@ export default function useProfileFormRules(
   return {
     fullName: nameRule(user, changes, t),
     email: emailRule(user, changes, t),
-    fullNamePassword: sectionPasswordRule('fullName', context, t),
-    emailPassword: sectionPasswordRule('email', context, t),
-    currentPassword: { ...sectionPasswordRule('password', context, t), deps: ['newPassword'] },
+    emailTwoFactorCode: twoFactorCodeRule('email', context, t),
+    currentPassword: currentPasswordRule(context, t),
     newPassword: newPasswordRule(changes, t),
+    passwordTwoFactorCode: twoFactorCodeRule('password', context, t),
     evaluate: (value: string): PasswordRuleViewSet => passwordValidator.evaluate(value),
   };
 }

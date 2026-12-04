@@ -12,6 +12,7 @@ import RegistrationResponseMapper from '@/modules/user/store/registration-respon
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
 import UserServiceErrorTransformer from '@/modules/user/transformers';
 import FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
+import type { RejectableSession } from '@/routes/types/protected-outlet-context';
 import type ApolloLinkFactory from '@/services/observability/apollo-link-factory';
 import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
 import type { ObservabilityService } from '@/services/types/observability/observability';
@@ -20,7 +21,7 @@ import ERROR_UTILS_TOKENS from '@/utils/error/tokens';
 import GraphQLUrl from '@/utils/get-graphql-url';
 import GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';
 import PasswordRecoveryProvider from '@auth/data-providers/password-recovery-provider';
-import socialSignInRegistrar from '@auth/di';
+import authFeatureRegistrar from '@auth/di';
 import {
   ApiErrorFactory,
   ApiStatusErrorFactory,
@@ -54,7 +55,7 @@ class UserModuleRegistrar implements ModuleRegistrar {
     this.registerRepository(container);
     this.registerAuthState(container);
     this.registerSessionLink(container);
-    socialSignInRegistrar.register(container);
+    authFeatureRegistrar.register(container);
     userSettingsRegistrar.register(container);
   }
 
@@ -86,6 +87,7 @@ class UserModuleRegistrar implements ModuleRegistrar {
         ),
         observability: c.resolve<ObservabilityService>(OBSERVABILITY_TOKENS.ObservabilityService),
         errors: c.resolve<UserServiceErrorTransformer>(AUTH_TOKENS.UserServiceErrorTransformer),
+        session: c.resolve<RejectableSession>(AUTH_TOKENS.SessionRenewal),
       }),
     });
     container.registerSingleton(AUTH_TOKENS.SessionLinkFactory, SessionLinkFactory);
@@ -124,10 +126,14 @@ class UserModuleRegistrar implements ModuleRegistrar {
       PasswordRecoveryTransformer
     );
     container.registerSingleton(AUTH_TOKENS.FieldViolationParser, FieldViolationParser);
-    container.registerSingleton(
-      AUTH_TOKENS.UserServiceErrorTransformer,
-      UserServiceErrorTransformer
-    );
+    container.register<UserServiceErrorTransformer>(AUTH_TOKENS.UserServiceErrorTransformer, {
+      useFactory: instanceCachingFactory(
+        (c) =>
+          new UserServiceErrorTransformer(
+            c.resolve<FieldViolationParser>(AUTH_TOKENS.FieldViolationParser)
+          )
+      ),
+    });
     container.registerSingleton(AUTH_TOKENS.UserDisplayNameMapper, UserDisplayNameMapper);
   }
 

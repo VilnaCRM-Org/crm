@@ -28,6 +28,7 @@ const user = (
       success: true,
       twoFactorEnabled: null,
       accessToken: null,
+      refreshToken: null,
       pendingSessionId: null,
       ...fields,
     },
@@ -57,15 +58,33 @@ describe('GraphQLSignInTransformer.toSignInResult', () => {
 
   it('turns a 2FA-off payload with a token into a session with a lower-cased e-mail', () => {
     const token = buildToken();
+    const refreshToken = buildToken();
 
     const result = transformer.toSignInResult(
-      user({ twoFactorEnabled: false, accessToken: token }),
+      user({ twoFactorEnabled: false, accessToken: token, refreshToken }),
       dto
     );
 
     expect(result).toEqual({
       ok: true,
-      value: { kind: 'session', email: dto.email.toLowerCase(), token },
+      value: { kind: 'session', email: dto.email.toLowerCase(), token, refreshToken },
+    });
+  });
+
+  it.each([
+    ['carries none', {}],
+    ['carries an empty one', { refreshToken: '' }],
+  ])('keeps a session without a refresh token when the payload %s', (_case, extra) => {
+    const token = buildToken();
+
+    const result = transformer.toSignInResult(
+      user({ twoFactorEnabled: false, accessToken: token, ...extra }),
+      dto
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      value: { kind: 'session', email: dto.email.toLowerCase(), token, refreshToken: null },
     });
   });
 
@@ -119,6 +138,10 @@ describe('GraphQLSignInTransformer.toSignInResult', () => {
   it.each<[string, SignInUserMutation]>([
     ['a numeric token', node({ twoFactorEnabled: false, accessToken: 42 })],
     ['an object token', node({ twoFactorEnabled: false, accessToken: { value: buildToken() } })],
+    [
+      'a numeric refresh token',
+      node({ twoFactorEnabled: false, accessToken: buildToken(), refreshToken: 42 }),
+    ],
     ['a numeric pending session', node({ twoFactorEnabled: true, pendingSessionId: 7 })],
     [
       'an object pending session',
@@ -152,9 +175,17 @@ describe('GraphQLSignInTransformer.toSignInResult', () => {
     const pendingSessionId = buildPendingSessionId();
     const email = dto.email.toLowerCase();
 
+    const refreshToken = buildToken();
+
+    expect(
+      loaded.toSignInResult(
+        node({ twoFactorEnabled: false, accessToken: token, refreshToken }),
+        dto
+      )
+    ).toEqual({ ok: true, value: { kind: 'session', email, token, refreshToken } });
     expect(
       loaded.toSignInResult(node({ twoFactorEnabled: false, accessToken: token }), dto)
-    ).toEqual({ ok: true, value: { kind: 'session', email, token } });
+    ).toEqual({ ok: true, value: { kind: 'session', email, token, refreshToken: null } });
     expect(loaded.toSignInResult(node({ twoFactorEnabled: true, pendingSessionId }), dto)).toEqual({
       ok: true,
       value: { kind: 'challenge', email, pendingSessionId },
@@ -176,7 +207,7 @@ describe('GraphQLSignInTransformer.toSignInResult', () => {
 describe('GraphQLSignInTransformer.toSignInFailure', () => {
   const transformer = new GraphQLSignInTransformer();
 
-  it.each<UserServiceFailureReason>(['violation', 'unauthenticated', 'refused'])(
+  it.each<UserServiceFailureReason>(['violation', 'unauthenticated'])(
     'gives %s the one identical invalid_credentials failure, whatever its status',
     (reason) => {
       expect(transformer.toSignInFailure(failure(reason))).toEqual(INVALID_CREDENTIALS);
@@ -186,50 +217,17 @@ describe('GraphQLSignInTransformer.toSignInFailure', () => {
     }
   );
 
-  const SHARED_ROW_REASONS: readonly UserServiceFailureReason[] = [
-    'server',
-    'unknown',
-    'access_denied',
-    'invalid_password',
-    'invalid_code',
-    'expired_session',
-    'setup_not_initiated',
-    'already_enabled',
-    'not_enabled',
-    'reauth_required',
-    'locked',
-    'rate_limited',
-    'network',
-  ];
-
-  const UNIFORM_ROWS = SHARED_ROW_REASONS.flatMap((reason) =>
-    [401, 422].map((status) => [reason, status] as const)
-  );
-
-  it.each(UNIFORM_ROWS)(
-    'decides a %s answer with status %p on the status: the uniform invalid_credentials failure',
-    (reason, status) => {
-      expect(transformer.toSignInFailure(failure(reason, status))).toEqual(INVALID_CREDENTIALS);
-    }
-  );
-
-  it.each<UserServiceFailureReason>(['access_denied', 'invalid_code', 'unknown'])(
-    'decides a %s answer with status 423 on the status: the locked failure',
-    (reason) => {
-      expect(transformer.toSignInFailure(failure(reason, 423))).toMatchObject({
-        error: { reason: 'locked', status: 423 },
-      });
-    }
-  );
-
-  it.each<UserServiceFailureReason>(['access_denied', 'invalid_code', 'unknown'])(
-    'decides a %s answer with status 429 on the status: the rate-limited failure',
-    (reason) => {
-      expect(transformer.toSignInFailure(failure(reason, 429))).toMatchObject({
-        error: { reason: 'rate_limited', status: 429 },
-      });
-    }
-  );
+  it.each<[UserServiceFailureReason, number]>([
+    ['unknown', 401],
+    ['unknown', 422],
+    ['access_denied', 401],
+    ['invalid_code', 423],
+    ['unknown', 429],
+  ])('decides a %s answer with status %p on its reason, never on the status', (reason, status) => {
+    expect(transformer.toSignInFailure(failure(reason, status))).toMatchObject({
+      error: { reason: 'transient', retryable: true },
+    });
+  });
 
   it('maps locked to an authentication failure with status 423 and no retry', () => {
     expect(transformer.toSignInFailure(failure('locked', 423))).toEqual({
@@ -300,7 +298,7 @@ describe('GraphQLSignInTransformer.toSignInFailure', () => {
   });
 
   it('keeps every invalid_credentials cause field-for-field identical (NFR-3)', () => {
-    const results = (['violation', 'unauthenticated', 'refused'] as const).map((reason) =>
+    const results = (['violation', 'unauthenticated'] as const).map((reason) =>
       JSON.stringify(transformer.toSignInFailure(failure(reason)))
     );
 
@@ -318,29 +316,16 @@ describe('GraphQLSignInTransformer.toSignInFailure', () => {
 
   it.each<[UserServiceFailureReason, number | null, object]>([
     ['aborted', null, { kind: 'network', displayMessage: '', retryable: false, aborted: true }],
-    ['refused', 401, INVALID_CREDENTIALS.error],
-    ['access_denied', 401, INVALID_CREDENTIALS.error],
-    ['reauth_required', 422, INVALID_CREDENTIALS.error],
-    [
-      'invalid_code',
-      423,
-      {
-        kind: 'authentication',
-        displayMessage: 'sign_in.errors.locked',
-        retryable: false,
-        status: 423,
-        reason: 'locked',
-      },
-    ],
+    ['violation', 422, INVALID_CREDENTIALS.error],
+    ['unauthenticated', 401, INVALID_CREDENTIALS.error],
     [
       'unknown',
-      429,
+      401,
       {
         kind: 'server',
-        displayMessage: 'sign_in.errors.rate_limited',
-        retryable: false,
-        status: 429,
-        reason: 'rate_limited',
+        displayMessage: 'sign_in.errors.transient',
+        retryable: true,
+        reason: 'transient',
       },
     ],
     [

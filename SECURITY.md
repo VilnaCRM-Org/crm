@@ -237,7 +237,7 @@ The Content-Security-Policy:
 | `default-src`     | `'self'`                 | nothing foreign loads unless a directive says so |
 | `script-src`      | `'self'`                 | no `'unsafe-inline'`, `'unsafe-eval'`, or host   |
 | `style-src`       | `'self' 'unsafe-inline'` | the Emotion/MUI accommodation, see below         |
-| `img-src`         | `'self' data:`           | RSBuild inlines icons under 4 KiB as `data:`     |
+| `img-src`         | `'self' data:` + photos  | inlined icons, and profile photos, see below     |
 | `font-src`        | `'self'`                 | Golos and Inter are self-hosted woff2            |
 | `connect-src`     | `'self'` + API origins   | derived from the environment, see below          |
 | `manifest-src`    | `'self'`                 | `/site.webmanifest`                              |
@@ -269,10 +269,10 @@ script cannot execute, which is the property the CSP exists to protect.
 (`REACT_APP_MOCKOON_URL`, `REACT_APP_GRAPHQL_URL`, and the Sentry ingest host from
 `REACT_APP_SENTRY_DSN` when it is set), and the runtime overrides an operator sets at container
 start (`APP_CONFIG_API_BASE_URL`, `APP_CONFIG_GRAPHQL_URL`; issue #145, and
-`APP_CONFIG_NOTIFICATION_EVENTS_URL`; issue #391). The browser talks only to the GraphQL and Sentry
-origins today, and to notification-service where that last setting names it. That connection is the
-GraphQL subscription `events` on `/api/graphql`, and the CRM calls no REST or WebSocket route of the
-service ([ADR-004](docs/adr/004-notification-service-graphql-only.md)). The setting is absent
+`APP_CONFIG_NOTIFICATION_EVENTS_URL`; issue #391). The browser talks to the GraphQL, REST API and
+Sentry origins today, and to notification-service where that last setting names it. That connection
+is the GraphQL subscription `events` on `/api/graphql`, and the CRM calls no REST or WebSocket route
+of the service ([ADR-004](docs/adr/004-notification-service-graphql-only.md)). The setting is absent
 by default. Connecting to the service directly departs from the rule that the frontend reaches
 services through the API gateway; it follows the owner's decision of 2026-11-23 to take broadcast
 events only (PRD items 37 to 40), and the setting may name a gateway origin instead without a code
@@ -287,9 +287,9 @@ not set it, because the browser adds the header, not page script. Should an engi
 same, the service's preflight answer allows `last-event-id` for a listed origin. The service sends
 no `Access-Control-Allow-Credentials`, which is why `withCredentials` stays off: with it on, the
 cross-origin read would fail. The REST base URL (`REACT_APP_MOCKOON_URL`,
-`APP_CONFIG_API_BASE_URL`) has no client reader since the last REST caller went, and stays
-admitted only until the separate decision on keeping the `apiBaseUrl` setting
-(`src/config/runtime/README.md`) narrows the policy. The generator reads the
+`APP_CONFIG_API_BASE_URL`) is read by the four REST callers user-service has no GraphQL operation
+for: server sign-out, the social sign-in start and callback, the social link start, and the
+profile-photo upload (`POST /api/users/{id}/avatar`, multipart). The generator reads the
 build-time values from the tracked `.env.example` — never from the untracked local `.env`
 (issue #142) — so the committed `serve.json` is identical on every machine; the container
 entrypoint renders the served `/app/serve.json` from the immutable baseline the image ships
@@ -299,6 +299,16 @@ reachable under the enforced policy and an override that is changed or cleared b
 leaves no stale origin behind. Runtime overrides extend the list rather than replace it, and the
 entrypoint refuses to start on a value that is not an absolute `http(s)` URL. Sentry is a build-time
 value: a DSN set at build time allows its ingest origin, an empty DSN allows nothing extra.
+
+**How `img-src` is derived.** `'self' data:` covers the bundle: RSBuild inlines icons under
+4 KiB as `data:`. A profile photo is the one foreign image (PR #416, story S8): user-service answers
+`avatarUrl` on its own origin, `GET /api/avatars/{key}`, so `img-src` admits the build-time
+`REACT_APP_MOCKOON_URL` origin and, at container start, the `APP_CONFIG_API_BASE_URL` origin
+(`imgSrcFromEnv` in `config/security-headers.json`). A deployment that serves photos from a CDN or
+an object-store origin instead names it in `APP_CONFIG_AVATAR_ORIGIN`; the entrypoint refuses to
+start on a value that is not an absolute `http(s)` URL, and nothing in the browser reads it — it
+only extends `img-src`. The photo is rendered as an `<img>` with an empty `alt`, never fetched by
+script, so no `connect-src` entry is needed for it.
 
 **The build-time origins are the template's.** The committed `serve.json` allows
 `http://localhost:8080` and `http://localhost:4000` because the tracked `.env.example` points the
@@ -442,6 +452,21 @@ the setup secret, the pending session id, the submitted code, a recovery code an
 URI never reach Sentry.
 The end-to-end specs also assert that none of them is left in the URL, the title, the history
 state, `localStorage`, `sessionStorage` or IndexedDB (`expectNoSecrets`).
+
+### Session lifetime and sign-out (user-service v2.9.2)
+
+The access token (900 s) and the refresh token live in memory only, in `useAuthStore`, and never
+reach storage, a URL, the history state or a telemetry payload (`piiScrubber` redacts any key
+containing `token`). While a protected page is open, the client rotates both through
+`refreshTokenUser` one minute before the access token expires. A transport `401` on a request that
+carried the current access token runs the same single-flight refresh before anything ends: a
+rotation lets the request be sent once more with the new token, and only a refused refresh ends the
+session, which is never retried, because user-service revokes a session whose refresh token is
+reused outside its 60 s grace window. Transient failures keep the session and retry every 15 s.
+Sign-out calls `POST /api/signout` with the Bearer token and `credentials: 'include'` before
+clearing the local session, so user-service revokes the server session and its `refresh_token`
+cookie; a failed or timed-out call still clears the local session. A tab closed without signing out
+leaves the server session to expire on its own.
 
 ### Correlation
 

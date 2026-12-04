@@ -3,79 +3,43 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import UIFormField from '@/components/ui-form-field';
-import UIPasswordField from '@/components/ui-password-field';
+import type { UserEntity } from '@/modules/user/types/user/user-entity';
 
 import useEmailRow from '../../hooks/use-email-row';
 import useSectionReveal from '../../hooks/use-section-reveal';
 import type {
   EmailFieldProps,
+  EmailPendingProps,
   EmailStatusProps,
   FullNameFieldProps,
+  PasswordFieldsProps,
   ProfileSectionFieldsProps,
   RevealedSectionFieldsProps,
-  SaveHintProps,
-  SectionPasswordProps,
 } from '../../types/components/profile-form';
 import type { ProfileFormValues } from '../../types/user-profile/profile-form-values';
-import type { RevealedProfileSection } from '../../types/user-profile/profile-section';
 import ChangePassword from '../change-password';
 
 import EmailStatusRow from './email-status-row';
 import styles from './styles';
+import TwoFactorCodeField from './two-factor-code-field';
 
 const EMAIL_STATUS_ID = 'email-status';
-const NAME_HINT_ID = 'full-name-save-hint';
-const EMAIL_HINT_ID = 'email-save-hint';
+const EMAIL_HINT_ID = 'email-change-hint';
+const EMAIL_PENDING_ID = 'email-pending';
 
-const PASSWORD_LABELS: Record<RevealedProfileSection, string> = {
-  fullName: 'settings.profile.full_name_password',
-  email: 'settings.profile.email_password',
-};
-
-const PASSWORD_FIELDS: Record<RevealedProfileSection, 'fullNamePassword' | 'emailPassword'> = {
-  fullName: 'fullNamePassword',
-  email: 'emailPassword',
-};
-
-function SaveHint({ id }: SaveHintProps): JSX.Element {
-  const { t } = useTranslation();
-
-  return (
-    <Box component="span" id={id} sx={styles.visuallyHidden}>
-      {t('settings.profile.save_needs_password')}
-    </Box>
-  );
-}
-
-function SectionPassword({ section, rules, busy }: SectionPasswordProps): JSX.Element {
-  const { t } = useTranslation();
-  const field = PASSWORD_FIELDS[section];
-
-  return (
-    <UIPasswordField<ProfileFormValues>
-      name={field}
-      label={t(PASSWORD_LABELS[section])}
-      placeholder={t('sign_in.form.password_input.placeholder')}
-      autoComplete="current-password"
-      rules={rules[field]}
-      readOnly={busy}
-      sx={styles.field}
-    />
-  );
-}
-
-function RevealedPassword({
+function SectionReveal({
   context,
   section,
   rules,
   save,
   onChange,
 }: RevealedSectionFieldsProps): JSX.Element | null {
-  const { user } = context;
+  const { user, twoFactorOn } = context;
   const changed = useSectionReveal({ section, user, changes: save.changes, onChange });
+  const asksForCode = twoFactorOn || save.state.codeRequested;
 
-  return changed ? (
-    <SectionPassword section={section} rules={rules} busy={save.isSubmitting} />
+  return changed && section === 'email' && asksForCode ? (
+    <TwoFactorCodeField name="emailTwoFactorCode" rules={rules} busy={save.isSubmitting} />
   ) : null;
 }
 
@@ -83,29 +47,53 @@ function FullNameField({ rules, busy }: FullNameFieldProps): JSX.Element {
   const { t } = useTranslation();
 
   return (
-    <>
-      <UIFormField<ProfileFormValues>
-        name="fullName"
-        label={t('settings.profile.full_name')}
-        placeholder={t('sign_up.form.name_input.placeholder')}
-        type="text"
-        autoComplete="name"
-        describedBy={NAME_HINT_ID}
-        rules={rules.fullName}
-        inputProps={{ readOnly: busy }}
-        sx={styles.field}
-      />
-      <SaveHint id={NAME_HINT_ID} />
-    </>
+    <UIFormField<ProfileFormValues>
+      name="fullName"
+      label={t('settings.profile.full_name')}
+      placeholder={t('sign_up.form.name_input.placeholder')}
+      type="text"
+      autoComplete="name"
+      rules={rules.fullName}
+      inputProps={{ readOnly: busy }}
+      sx={styles.field}
+    />
   );
 }
 
-function EmailStatus({ context, busy }: EmailStatusProps): JSX.Element | null {
+function EmailNotes({ context, busy }: EmailStatusProps): JSX.Element | null {
   const emailRow = useEmailRow(context, busy);
+  const { pendingEmail } = context.user;
+  if (emailRow.confirmed && pendingEmail === null) return null;
 
-  return emailRow.confirmed ? null : (
-    <EmailStatusRow statusId={EMAIL_STATUS_ID} busy={emailRow.busy} onResend={emailRow.resend} />
+  return (
+    <Box sx={styles.emailRow}>
+      {!emailRow.confirmed && (
+        <EmailStatusRow
+          statusId={EMAIL_STATUS_ID}
+          busy={emailRow.busy}
+          onResend={emailRow.resend}
+        />
+      )}
+      {pendingEmail !== null && <EmailPending pendingEmail={pendingEmail} />}
+    </Box>
   );
+}
+
+function EmailPending({ pendingEmail }: EmailPendingProps): JSX.Element {
+  const { t } = useTranslation();
+
+  return (
+    <Box component="p" id={EMAIL_PENDING_ID} sx={styles.emailPending}>
+      {t('settings.profile.email_pending', { email: pendingEmail })}
+    </Box>
+  );
+}
+
+function emailDescription({ confirmed, pendingEmail }: UserEntity): string {
+  const ids = [EMAIL_HINT_ID];
+  if (!confirmed) ids.push(EMAIL_STATUS_ID);
+  if (pendingEmail !== null) ids.push(EMAIL_PENDING_ID);
+  return ids.join(' ');
 }
 
 function EmailField({ context, rules, busy }: EmailFieldProps): JSX.Element {
@@ -119,34 +107,43 @@ function EmailField({ context, rules, busy }: EmailFieldProps): JSX.Element {
         placeholder={t('sign_up.form.email_input.placeholder')}
         type="email"
         autoComplete="email"
-        describedBy={context.user.confirmed ? EMAIL_HINT_ID : `${EMAIL_HINT_ID} ${EMAIL_STATUS_ID}`}
+        describedBy={emailDescription(context.user)}
         rules={rules.email}
         inputProps={{ readOnly: busy }}
         sx={styles.field}
       />
-      <SaveHint id={EMAIL_HINT_ID} />
-      <EmailStatus context={context} busy={busy} />
+      <Box component="span" id={EMAIL_HINT_ID} sx={styles.visuallyHidden}>
+        {t('settings.profile.email_change_hint')}
+      </Box>
+      <EmailNotes context={context} busy={busy} />
     </>
   );
 }
 
-export default function SectionFields({
-  context,
-  section,
-  rules,
-  save,
-  onChange,
-}: ProfileSectionFieldsProps): JSX.Element {
-  if (section === 'password') {
-    return (
+function PasswordFields({ context, rules, save }: PasswordFieldsProps): JSX.Element {
+  const { user, twoFactorOn } = context;
+  const firstPassword = save.changes.setsFirstPassword(user);
+  const asksForCode = firstPassword && (twoFactorOn || save.state.codeRequested);
+
+  return (
+    <>
       <ChangePassword
-        key={`password-${save.state.cleared}`}
+        key={`password-${save.state.cleared}-${String(firstPassword)}`}
         rules={rules}
         evaluate={rules.evaluate}
         busy={save.isSubmitting}
+        firstPassword={firstPassword}
       />
-    );
-  }
+      {asksForCode && (
+        <TwoFactorCodeField name="passwordTwoFactorCode" rules={rules} busy={save.isSubmitting} />
+      )}
+    </>
+  );
+}
+
+export default function SectionFields(props: ProfileSectionFieldsProps): JSX.Element {
+  const { context, section, rules, save, onChange } = props;
+  if (section === 'password') return <PasswordFields context={context} rules={rules} save={save} />;
   const busy = save.isSubmitting;
 
   return (
@@ -156,7 +153,7 @@ export default function SectionFields({
       ) : (
         <EmailField context={context} rules={rules} busy={busy} />
       )}
-      <RevealedPassword
+      <SectionReveal
         context={context}
         section={section}
         rules={rules}

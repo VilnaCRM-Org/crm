@@ -10,6 +10,11 @@ import loadIsolated from '@tests/unit/utils/isolated-module';
 
 type SchemasModule = typeof import('@/modules/user/features/settings/utils/response-schemas');
 
+const ACCOUNT_FIELDS = ['twoFactorEnabled', 'hasPassword', 'pendingEmail', 'avatarUrl'];
+
+const nodeWithout = (key: string): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(buildUserNode()).filter(([name]) => name !== key));
+
 const loadSchemas = (): Promise<SchemasModule> =>
   loadIsolated(async () => await import('@/modules/user/features/settings/utils/response-schemas'));
 
@@ -17,16 +22,13 @@ describe('settings response schemas', () => {
   it('accepts the generated CurrentUser shape and hands the node back unchanged', async () => {
     const { CurrentUserResultSchema } = await loadSchemas();
     const node = buildUserNode();
-    const payload = { users: { edges: [{ node }] } };
+    const payload = { meUser: node };
 
     expect(CurrentUserResultSchema.safeParse(payload)).toEqual({ success: true, data: payload });
   });
 
   it.each([
-    ['a null connection', { users: null }],
-    ['null edges', { users: { edges: null } }],
-    ['a null edge', { users: { edges: [null] } }],
-    ['a null node', { users: { edges: [{ node: null }] } }],
+    ['a null user', { meUser: null }],
     ['undefined data', undefined],
     ['null data', null],
   ])('accepts %s as a nullish CurrentUser envelope', async (_name, payload) => {
@@ -35,19 +37,56 @@ describe('settings response schemas', () => {
     expect(CurrentUserResultSchema.safeParse(payload)).toEqual({ success: true, data: payload });
   });
 
-  it.each([
-    ['a missing confirmed flag', { id: 'a', email: 'a@b.co', initials: 'A B' }],
-    ['a missing id', { email: 'a@b.co', initials: 'A B', confirmed: true }],
-    ['a missing e-mail', { id: 'a', initials: 'A B', confirmed: true }],
-    ['missing initials', { id: 'a', email: 'a@b.co', confirmed: true }],
-    [
-      'a non-boolean confirmed flag',
-      { id: 'a', email: 'a@b.co', initials: 'A B', confirmed: 'yes' },
-    ],
-  ])('rejects a CurrentUser node with %s', async (_name, node) => {
+  it('accepts a node whose four account fields are all null', async () => {
     const { CurrentUserResultSchema } = await loadSchemas();
+    const node = buildUserNode({
+      twoFactorEnabled: null,
+      hasPassword: null,
+      pendingEmail: null,
+      avatarUrl: null,
+    });
 
-    expect(CurrentUserResultSchema.safeParse({ users: { edges: [{ node }] } }).success).toBe(false);
+    expect(CurrentUserResultSchema.safeParse({ meUser: node })).toEqual({
+      success: true,
+      data: { meUser: node },
+    });
+  });
+
+  it('accepts two-factor on, no password, a pending address and an avatar', async () => {
+    const { CurrentUserResultSchema } = await loadSchemas();
+    const node = buildUserNode({
+      twoFactorEnabled: true,
+      hasPassword: false,
+      pendingEmail: buildEmail(),
+      avatarUrl: 'https://cdn.example.com/avatars/olena.png',
+    });
+
+    expect(CurrentUserResultSchema.safeParse({ meUser: node })).toEqual({
+      success: true,
+      data: { meUser: node },
+    });
+  });
+
+  it.each(['id', 'email', 'initials', 'confirmed', ...ACCOUNT_FIELDS])(
+    'rejects a CurrentUser node without %s',
+    async (key) => {
+      const { CurrentUserResultSchema } = await loadSchemas();
+
+      expect(CurrentUserResultSchema.safeParse({ meUser: nodeWithout(key) }).success).toBe(false);
+    }
+  );
+
+  it.each([
+    ['a non-boolean confirmed flag', 'confirmed', 'yes'],
+    ['a non-boolean two-factor flag', 'twoFactorEnabled', 'yes'],
+    ['a non-boolean password flag', 'hasPassword', 1],
+    ['a non-string pending e-mail', 'pendingEmail', false],
+    ['a non-string avatar URL', 'avatarUrl', 7],
+  ])('rejects a CurrentUser node with %s', async (_name, key, value) => {
+    const { CurrentUserResultSchema } = await loadSchemas();
+    const node = { ...buildUserNode(), [key]: value };
+
+    expect(CurrentUserResultSchema.safeParse({ meUser: node }).success).toBe(false);
   });
 
   it('accepts the generated UpdateUser shape and hands the user back unchanged', async () => {
@@ -61,12 +100,16 @@ describe('settings response schemas', () => {
     });
   });
 
-  it('rejects an UpdateUser user without the confirmed flag', async () => {
-    const { UpdateUserResultSchema } = await loadSchemas();
-    const user = { id: 'a', email: 'a@b.co', initials: 'A B' };
+  it.each(['confirmed', ...ACCOUNT_FIELDS])(
+    'rejects an UpdateUser user without %s',
+    async (key) => {
+      const { UpdateUserResultSchema } = await loadSchemas();
 
-    expect(UpdateUserResultSchema.safeParse({ updateUser: { user } }).success).toBe(false);
-  });
+      expect(
+        UpdateUserResultSchema.safeParse({ updateUser: { user: nodeWithout(key) } }).success
+      ).toBe(false);
+    }
+  );
 
   it('accepts the generated ResendEmailToUser shape and hands the user back as is', async () => {
     const { ResendEmailResultSchema } = await loadSchemas();
@@ -312,5 +355,12 @@ describe('settings response schemas', () => {
     const { UnlinkSocialIdentityResultSchema: schema } = await loadSchemas();
 
     expect(schema.safeParse(payload).success).toBe(false);
+  });
+
+  it('keeps the set-password payload with its user node', async () => {
+    const { SetPasswordResultSchema } = await loadSchemas();
+    const payload = { setPasswordUser: { user: buildUserNode() } };
+
+    expect(SetPasswordResultSchema.parse(payload)).toEqual(payload);
   });
 });

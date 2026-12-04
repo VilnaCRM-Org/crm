@@ -1,0 +1,5 @@
+mutation CancelEmailChangeUser($input: cancelEmailChangeUserInput!) {
+  cancelEmailChangeUser(input: $input) {
+    clientMutationId
+  }
+}

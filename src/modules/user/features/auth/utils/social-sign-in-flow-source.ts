@@ -1,16 +1,13 @@
 import ROUTE_PATHS from '@/routes/route-paths';
 import type { RedirectNavigationState } from '@/routes/types/navigation-state';
-import type { SocialExpectedState } from '@auth/types/social-sign-in/social-sign-in-outcome';
 import loginRedirectTarget from '@auth/utils/login-redirect-target';
 
 const DESTINATION_KEY = 'crm.socialSignIn.destination';
-const STATE_KEY = 'crm.socialSignIn.state';
 const PARSE_BASE = 'http://destination.invalid';
 
 // What a social sign-in round trip must remember while the browser is at the provider: where
-// the user was heading (issue #150), and the state user-service issued, so the callback only
-// accepts the state this tab started with (login-CSRF binding). Both live in sessionStorage; the
-// destination is read once and validated by loginRedirectTarget on save and on read.
+// the user was heading (issue #150). It lives in sessionStorage, is read once, and is validated
+// by loginRedirectTarget on save and on read.
 class SocialSignInFlowSource {
   public saveDestination(routerState: unknown): void {
     this.write(DESTINATION_KEY, loginRedirectTarget.resolve(routerState));
@@ -28,21 +25,11 @@ class SocialSignInFlowSource {
     return { from: { pathname, search, hash } };
   }
 
-  public saveState(expected: SocialExpectedState): void {
-    this.write(STATE_KEY, `${expected.provider}:${expected.state}`);
-  }
-
-  // Read without consuming it, so StrictMode's repeated initializer sees the same answer; a stale
-  // value is harmless because user-service accepts each state once.
-  public matchesState(expected: SocialExpectedState): boolean {
-    return this.read(STATE_KEY) === `${expected.provider}:${expected.state}`;
-  }
-
   private write(key: string, value: string): void {
     try {
       window.sessionStorage.setItem(key, value);
     } catch {
-      // Storage is unavailable (private mode, quota): the callback then cannot match its state.
+      // Storage is unavailable (private mode, quota): the sign-in then lands on the home page.
     }
   }
 

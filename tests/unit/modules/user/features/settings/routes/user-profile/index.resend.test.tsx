@@ -32,7 +32,6 @@ const FAILED = 'Не вдалося надіслати посилання. Сп�
 const STATUS = 'E-mail не підтверджено';
 
 const NEW_EMAIL = buildEmail();
-const ENTERED_PASSWORD = buildPassword();
 const CURRENT_PASSWORD = buildPassword();
 
 const unconfirmed = buildUserNode({
@@ -52,7 +51,7 @@ const resendPayload = (confirmed: boolean): Response =>
 
 const mount = async (node = unconfirmed): Promise<void> => {
   answerProfileOperation('CurrentUser', {
-    respond: () => HttpResponse.json({ data: { users: { edges: [{ node }] } } }),
+    respond: () => HttpResponse.json({ data: { meUser: node } }),
   });
   render(
     <I18nextProvider i18n={createSettingsLocaleI18n('uk', ['en'])}>
@@ -162,10 +161,9 @@ describe('settings page e-mail resend (page)', () => {
     expect(email()).toHaveFocus();
   });
 
-  it('keeps unsaved edits and typed passwords because the form is not remounted', async () => {
+  it('keeps unsaved edits and a typed password because the form is not remounted', async () => {
     await mount();
     await userEvent.type(screen.getByLabelText('Ваше ПІБ'), ' Іванівна');
-    await userEvent.type(screen.getByLabelText('Пароль для зміни імені'), ENTERED_PASSWORD);
     await userEvent.type(screen.getByLabelText('Поточний пароль'), CURRENT_PASSWORD);
     answerResend(() => resendPayload(false));
 
@@ -173,14 +171,23 @@ describe('settings page e-mail resend (page)', () => {
 
     await screen.findByText(RESENT);
     expect(screen.getByLabelText('Ваше ПІБ')).toHaveValue(`${unconfirmed.initials} Іванівна`);
-    expect(screen.getByLabelText('Пароль для зміни імені')).toHaveValue(ENTERED_PASSWORD);
     expect(screen.getByLabelText('Поточний пароль')).toHaveValue(CURRENT_PASSWORD);
     expect(resendLink()).toHaveFocus();
   });
 
-  it('shows the rate-limit notice without an action for a 429', async () => {
+  it.each([
+    ['a 429', (): Response => new HttpResponse(null, { status: 429 })],
+    [
+      'the coded resend cooldown',
+      (): Response =>
+        graphQLError({
+          message: 'Cannot send new email till 2026-10-08T10:00:00+00:00',
+          extensions: { code: 'CONFIRMATION_RESEND_TOO_SOON', status: 429 },
+        }),
+    ],
+  ])('shows the rate-limit notice without an action for %s', async (_name, fail) => {
     await mount();
-    answerResend(() => new HttpResponse(null, { status: 429 }));
+    answerResend(fail);
 
     await userEvent.click(resendLink());
 
@@ -189,11 +196,7 @@ describe('settings page e-mail resend (page)', () => {
   });
 
   it.each([
-    [
-      'the resend time-out',
-      (): Response =>
-        graphQLError({ message: 'Cannot send new email till 2026-10-08T10:00:00+00:00' }),
-    ],
+    ['an uncoded GraphQL error', (): Response => graphQLError({ message: 'Unexpected failure' })],
     ['a 503', (): Response => new HttpResponse(null, { status: 503 })],
   ])('shows the resend failure without an action for %s', async (_name, fail) => {
     await mount();
@@ -246,13 +249,12 @@ describe('settings page e-mail resend (page)', () => {
     const updates = answerProfileOperation('UpdateUser', {
       respond: () =>
         HttpResponse.json({
-          data: { updateUser: { user: { ...unconfirmed, email: NEW_EMAIL } } },
+          data: { updateUser: { user: { ...unconfirmed, pendingEmail: NEW_EMAIL } } },
         }),
     });
     await userEvent.click(resendLink());
     await userEvent.clear(email());
     await userEvent.type(email(), NEW_EMAIL);
-    await userEvent.type(screen.getByLabelText('Пароль для зміни пошти'), ENTERED_PASSWORD);
     const save = screen.getByRole('button', { name: 'Зберегти пошту' });
 
     expect(save).toBeEnabled();
@@ -265,13 +267,13 @@ describe('settings page e-mail resend (page)', () => {
     expect(screen.queryByText(RESENT)).not.toBeInTheDocument();
     expect(updates).toHaveLength(1);
     expect(screen.getByText(STATUS)).toBeVisible();
-    expect(email()).toHaveValue(NEW_EMAIL);
+    expect(email()).toHaveValue(unconfirmed.email);
+    expect(screen.getByText(new RegExp(`Очікує підтвердження: ${NEW_EMAIL}`))).toBeVisible();
   });
 
   it('is aria-disabled and sends nothing while an e-mail save is in flight', async () => {
     await mount();
     await userEvent.type(email(), 'x');
-    await userEvent.type(screen.getByLabelText('Пароль для зміни пошти'), ENTERED_PASSWORD);
     answerProfileOperation('UpdateUser', {
       delayMs: 60,
       respond: () => HttpResponse.json({ data: { updateUser: { user: unconfirmed } } }),
@@ -289,7 +291,6 @@ describe('settings page e-mail resend (page)', () => {
   it('stays usable while a name save is in flight, because that save owns no e-mail', async () => {
     await mount();
     await userEvent.type(screen.getByLabelText('Ваше ПІБ'), ' Іванівна');
-    await userEvent.type(screen.getByLabelText('Пароль для зміни імені'), ENTERED_PASSWORD);
     answerProfileOperation('UpdateUser', {
       delayMs: 60,
       respond: () => HttpResponse.json({ data: { updateUser: { user: unconfirmed } } }),

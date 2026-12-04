@@ -3,7 +3,8 @@ import { render, screen } from '@testing-library/react';
 
 import UserChipBody from '@/modules/user/features/settings/components/user-menu/user-chip-body';
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
-import { buildFullName } from '@tests/builders';
+import { buildAvatarUrl, buildFullName } from '@tests/builders';
+import { getPhoto } from '@tests/unit/utils/avatar-photo';
 
 const identity = new UserDisplayNameMapper().fromFullName(buildFullName());
 
@@ -46,5 +47,12 @@ describe('UserChipBody', () => {
 
     expect(container).toContainHTML('data-testid="PersonOutlinedIcon"');
     expect(screen.queryByText(/\S/u)).not.toBeInTheDocument();
+  });
+
+  it('shows the user photo in place of the monogram', () => {
+    const avatarUrl = buildAvatarUrl();
+    render(<UserChipBody layout="desktop" identity={{ ...identity, avatarUrl }} />);
+
+    expect(getPhoto()).toHaveAttribute('src', avatarUrl);
   });
 });

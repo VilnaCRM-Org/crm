@@ -34,15 +34,16 @@ jobs:
           persist-credentials: false
 
       # Issue #174: this was pinned to a `main`-branch commit, so the pinned code never
-      # corresponded to a reviewed release. Repinned to the 1.5.0 release-tag commit; both
-      # revisions declare the same inputs, so the repin is input-compatible.
+      # corresponded to a reviewed release. Repinned to the 1.6.0 release-tag commit (bumped
+      # from 1.5.0); its action.yml was checked and still declares GITHUB_TOKEN and
+      # ignorePaths, so the pin is input-compatible.
       #
       # `GITHUB_TOKEN`, not `githubToken`: the action declares the former, and Actions maps
       # input names verbatim (`INPUT_GITHUBTOKEN` vs `INPUT_GITHUB_TOKEN`), so the old spelling
       # was an unrecognized input that the action never read. It worked only because the
       # declared default is `${{ github.token }}` — the same value.
       - name: Compress Images
-        uses: calibreapp/image-actions@9d037c06280028c110ff61c433ad4dc7d33c3c43 # 1.5.0
+        uses: calibreapp/image-actions@761ca74da1e23f79c4892b4311e153f2d93780eb # 1.6.0
         with:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ignorePaths: 'node_modules/**,tests/**'

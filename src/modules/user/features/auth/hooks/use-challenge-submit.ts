@@ -34,6 +34,7 @@ function completedPatch(outcome: ChallengeCompletedOutcome): AuthStatePatch {
   const { recoveryCodesRemaining: remaining } = outcome;
   return {
     token: outcome.token,
+    refreshToken: outcome.refreshToken,
     twoFactorStatus: 'enabled',
     pendingSessionId: null,
     recoveryCodesRemaining:

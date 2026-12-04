@@ -33,8 +33,8 @@ jest.mock('@/providers/di', () => ({
 
 const NAME = 'Ваше ПІБ';
 const EMAIL = 'E-mail';
-const NAME_PASSWORD = 'Пароль для зміни імені';
-const EMAIL_PASSWORD = 'Пароль для зміни пошти';
+const CODE = 'Код із застосунку';
+const TOTP = '123456';
 const CURRENT = 'Поточний пароль';
 const NEW = 'Новий пароль';
 const SAVE_NAME = 'Зберегти ім’я';
@@ -44,6 +44,8 @@ const CLEAR = 'Очистити';
 const NO_CHANGES = 'Немає змін для збереження';
 const OFFLINE = "Ви офлайн. Надсилання недоступне, доки з'єднання не відновиться.";
 const WRONG_PASSWORD = 'Неправильний поточний пароль';
+const WRONG_CODE = 'Невірний код. Спробуйте ще раз.';
+const BAD_NAME = 'Будь ласка, введіть повне ім’я у правильному форматі';
 
 const user = buildUserEntity({
   fullName: buildFullName(),
@@ -57,7 +59,7 @@ const wrapper = ({ children }: { children: ReactNode }): JSX.Element => (
   </I18nextProvider>
 );
 
-const contextOf = (entity = user): ProfileSectionFormProps['context'] => ({
+const contextOf = (entity = user, twoFactorOn = false): ProfileSectionFormProps['context'] => ({
   user: entity,
   adoption: {
     adopt: jest.fn(),
@@ -67,7 +69,12 @@ const contextOf = (entity = user): ProfileSectionFormProps['context'] => ({
   },
   saveRef: createRef<HTMLElement>(),
   headingRef: createRef<HTMLElement>(),
+  twoFactorOn,
+  signOut: jest.fn(),
 });
+
+const contextFor = (section: ProfileSection): ProfileSectionFormProps['context'] =>
+  contextOf(user, section === 'email');
 
 const renderFresh = async (section: ProfileSection, context = contextOf()): Promise<void> => {
   const Fresh = await loadIsolated(async () => {
@@ -126,12 +133,11 @@ const invalidWith = (...items: ProfileFieldError[]): object => ({
 
 const revealName = async (): Promise<void> => {
   await userEvent.type(field(NAME), ' Іванівна');
-  await userEvent.type(field(NAME_PASSWORD), ENTERED_PASSWORD);
 };
 
 const revealEmail = async (): Promise<void> => {
   await userEvent.type(field(EMAIL), '.ua');
-  await userEvent.type(field(EMAIL_PASSWORD), ENTERED_PASSWORD);
+  await userEvent.type(field(CODE), TOTP);
 };
 
 const revealPassword = async (): Promise<void> => {
@@ -150,13 +156,19 @@ type A11yState = 'resting' | 'revealed' | 'busy' | 'field error';
 const A11Y_STATES: readonly A11yState[] = ['resting', 'revealed', 'busy', 'field error'];
 
 const A11Y_SECTIONS = [
-  ['fullName', SAVE_NAME, NAME_PASSWORD],
-  ['email', SAVE_EMAIL, EMAIL_PASSWORD],
-  ['password', SAVE, CURRENT],
+  ['fullName', SAVE_NAME],
+  ['email', SAVE_EMAIL],
+  ['password', SAVE],
 ] as const;
 
-const A11Y_CASES = A11Y_SECTIONS.flatMap(([section, saveLabel, passwordLabel]) =>
-  A11Y_STATES.map((state) => [section, state, saveLabel, passwordLabel] as const)
+const A11Y_ERRORS: Record<ProfileSection, readonly [ProfileFieldError, string, string]> = {
+  fullName: [{ field: 'fullName', reason: 'name_rejected' }, NAME, BAD_NAME],
+  email: [{ field: 'twoFactorCode', reason: 'code_invalid' }, CODE, WRONG_CODE],
+  password: [{ field: 'currentPassword', reason: 'password_wrong' }, CURRENT, WRONG_PASSWORD],
+};
+
+const A11Y_CASES = A11Y_SECTIONS.flatMap(([section, saveLabel]) =>
+  A11Y_STATES.map((state) => [section, state, saveLabel] as const)
 );
 
 const submit = async (saveLabel: string): Promise<void> => {
@@ -165,7 +177,7 @@ const submit = async (saveLabel: string): Promise<void> => {
 
 const A11Y_DRIVERS: Record<
   A11yState,
-  (section: ProfileSection, saveLabel: string, passwordLabel: string) => Promise<void>
+  (section: ProfileSection, saveLabel: string) => Promise<void>
 > = {
   resting: async () => undefined,
   revealed: async (section) => {
@@ -177,14 +189,13 @@ const A11Y_DRIVERS: Record<
     await submit(saveLabel);
     await waitFor(() => expect(screen.getByRole('button', { name: saveLabel })).toBeDisabled());
   },
-  'field error': async (section, saveLabel, passwordLabel) => {
-    mockUpdate.mockResolvedValue(
-      invalidWith({ field: 'currentPassword', reason: 'password_wrong' })
-    );
+  'field error': async (section, saveLabel) => {
+    const [error, label, message] = A11Y_ERRORS[section];
+    mockUpdate.mockResolvedValue(invalidWith(error));
     await REVEALS[section]();
     await submit(saveLabel);
-    expect(await screen.findByText(WRONG_PASSWORD)).toBeInTheDocument();
-    await waitFor(() => expect(field(passwordLabel)).toHaveAttribute('aria-invalid', 'true'));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    await waitFor(() => expect(field(label)).toHaveAttribute('aria-invalid', 'true'));
   },
 };
 
@@ -197,15 +208,16 @@ describe('ProfileSectionForm', () => {
 
   describe('at rest', () => {
     it.each([
-      ['fullName', NAME, NAME_PASSWORD, SAVE_NAME],
-      ['email', EMAIL, EMAIL_PASSWORD, SAVE_EMAIL],
+      ['fullName', NAME, SAVE_NAME],
+      ['email', EMAIL, SAVE_EMAIL],
     ] as const)(
       'shows only the %s field and hides its Save with display none',
-      (section, label, passwordLabel, saveLabel) => {
-        render(sectionForm(section), { wrapper });
+      (section, label, saveLabel) => {
+        render(sectionForm(section, contextOf(user, true)), { wrapper });
 
         expect(field(label)).toBeVisible();
-        expect(screen.queryByLabelText(passwordLabel)).not.toBeInTheDocument();
+        expect(screen.getAllByRole('textbox')).toHaveLength(1);
+        expect(screen.queryByLabelText(CODE)).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: saveLabel })).not.toBeInTheDocument();
         expect(hiddenButton(saveLabel)).toHaveStyle({ display: 'none' });
         expect(screen.queryByRole('button', { name: CLEAR })).not.toBeInTheDocument();
@@ -254,16 +266,17 @@ describe('ProfileSectionForm', () => {
 
   describe('reveal and collapse', () => {
     it.each([
-      ['fullName', NAME, ' Іванівна', NAME_PASSWORD, SAVE_NAME],
-      ['email', EMAIL, '.ua', EMAIL_PASSWORD, SAVE_EMAIL],
+      ['fullName', NAME, ' Іванівна', SAVE_NAME],
+      ['email', EMAIL, '.ua', SAVE_EMAIL],
     ] as const)(
-      'reveals the %s password, Save and Clear once the value differs',
-      async (section, label, edit, passwordLabel, saveLabel) => {
+      'reveals the %s Save and Clear, and no password, once the value differs',
+      async (section, label, edit, saveLabel) => {
         render(sectionForm(section), { wrapper });
 
         await userEvent.type(field(label), edit);
 
-        expect(field(passwordLabel)).toBeVisible();
+        expect(screen.getAllByRole('textbox')).toHaveLength(1);
+        expect(screen.queryByLabelText(CODE)).not.toBeInTheDocument();
         const save = screen.getByRole('button', { name: saveLabel });
         expect(save).toBeVisible();
         expect(save).toHaveStyle({ display: 'inline-flex' });
@@ -271,27 +284,36 @@ describe('ProfileSectionForm', () => {
       }
     );
 
+    it('reveals the code field of an e-mail change while 2FA is on', async () => {
+      render(sectionForm('email', contextOf(user, true)), { wrapper });
+
+      await userEvent.type(field(EMAIL), '.ua');
+
+      expect(field(CODE)).toBeVisible();
+      expect(screen.getByRole('button', { name: SAVE_EMAIL })).toBeVisible();
+    });
+
     it('collapses again when the value is typed back to the saved one', async () => {
-      render(sectionForm('fullName'), { wrapper });
-      await userEvent.type(field(NAME), 'x');
-      expect(field(NAME_PASSWORD)).toBeVisible();
+      render(sectionForm('email', contextOf(user, true)), { wrapper });
+      await userEvent.type(field(EMAIL), 'x');
+      expect(field(CODE)).toBeVisible();
 
-      await userEvent.type(field(NAME), '{Backspace}');
+      await userEvent.type(field(EMAIL), '{Backspace}');
 
-      expect(screen.queryByLabelText(NAME_PASSWORD)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(CODE)).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: CLEAR })).not.toBeInTheDocument();
-      expect(hiddenButton(SAVE_NAME)).toHaveStyle({ display: 'none' });
-      expect(field(NAME)).toHaveFocus();
+      expect(hiddenButton(SAVE_EMAIL)).toHaveStyle({ display: 'none' });
+      expect(field(EMAIL)).toHaveFocus();
     });
 
     it('moves focus to the input when Clear removes itself', async () => {
-      render(sectionForm('email'), { wrapper });
+      render(sectionForm('email', contextOf(user, true)), { wrapper });
       await revealEmail();
 
       await userEvent.click(screen.getByRole('button', { name: CLEAR }));
 
       expect(field(EMAIL)).toHaveValue(user.email);
-      expect(screen.queryByLabelText(EMAIL_PASSWORD)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(CODE)).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: CLEAR })).not.toBeInTheDocument();
       expect(field(EMAIL)).toHaveFocus();
       expect(mockUpdate).not.toHaveBeenCalled();
@@ -314,26 +336,24 @@ describe('ProfileSectionForm', () => {
       render(<AdoptingSection />, { wrapper });
       await userEvent.clear(field(NAME));
       await userEvent.type(field(NAME), NEW_NAME);
-      await userEvent.type(field(NAME_PASSWORD), ENTERED_PASSWORD);
 
       await userEvent.click(screen.getByRole('button', { name: SAVE_NAME }));
 
       await waitFor(() => expect(field(NAME)).toHaveFocus());
       expect(field(NAME)).toHaveValue(NEW_NAME);
-      expect(screen.queryByLabelText(NAME_PASSWORD)).not.toBeInTheDocument();
       expect(hiddenButton(SAVE_NAME)).toHaveStyle({ display: 'none' });
     });
 
     it('keeps the form open and its values after a failed save', async () => {
       mockUpdate.mockResolvedValue({ kind: 'failed', reason: 'rejected' });
-      render(sectionForm('fullName'), { wrapper });
-      await revealName();
+      render(sectionForm('email', contextOf(user, true)), { wrapper });
+      await revealEmail();
 
-      await userEvent.click(screen.getByRole('button', { name: SAVE_NAME }));
+      await userEvent.click(screen.getByRole('button', { name: SAVE_EMAIL }));
 
-      await waitFor(() => expect(screen.getByRole('button', { name: SAVE_NAME })).toHaveFocus());
-      expect(field(NAME_PASSWORD)).toHaveValue(ENTERED_PASSWORD);
-      expect(field(NAME)).toHaveValue(`${user.fullName} Іванівна`);
+      await waitFor(() => expect(screen.getByRole('button', { name: SAVE_EMAIL })).toHaveFocus());
+      expect(field(CODE)).toHaveValue(TOTP);
+      expect(field(EMAIL)).toHaveValue(`${user.email}.ua`);
     });
   });
 
@@ -351,31 +371,48 @@ describe('ProfileSectionForm', () => {
       expect(screen.queryByRole('button', { name: CLEAR })).not.toBeInTheDocument();
     });
 
-    it('sends only the name with its own password', async () => {
+    it('sends only the name, with no password', async () => {
       render(sectionForm('fullName'), { wrapper });
       await revealName();
 
       await userEvent.click(screen.getByRole('button', { name: SAVE_NAME }));
 
       await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
-      expect(mockUpdate.mock.calls[0]?.[0]).toEqual({
+      expect(mockUpdate.mock.calls[0]?.[0]).toStrictEqual({
+        kind: 'update',
         id: user.id,
-        currentPassword: ENTERED_PASSWORD,
         fullName: `${user.fullName} Іванівна`,
       });
     });
 
-    it('sends only the e-mail with its own password', async () => {
-      render(sectionForm('email'), { wrapper });
+    it('sends only the e-mail with its code, with no password', async () => {
+      render(sectionForm('email', contextOf(user, true)), { wrapper });
       await revealEmail();
 
       await userEvent.click(screen.getByRole('button', { name: SAVE_EMAIL }));
 
       await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
-      expect(mockUpdate.mock.calls[0]?.[0]).toEqual({
+      expect(mockUpdate.mock.calls[0]?.[0]).toStrictEqual({
+        kind: 'update',
         id: user.id,
-        currentPassword: ENTERED_PASSWORD,
         email: `${user.email}.ua`,
+        twoFactorCode: TOTP,
+      });
+    });
+
+    it('labels the Save of a first password and sends it with no current password', async () => {
+      render(sectionForm('password', contextOf({ ...user, hasPassword: false })), { wrapper });
+      await userEvent.type(field(NEW), NEW_PASSWORD);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Встановити пароль' }));
+
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
+      expect(screen.queryByLabelText(CURRENT)).not.toBeInTheDocument();
+      expect(mockUpdate.mock.calls[0]?.[0]).toStrictEqual({
+        kind: 'set_password',
+        id: user.id,
+        newPassword: NEW_PASSWORD,
+        twoFactorCode: undefined,
       });
     });
 
@@ -394,24 +431,66 @@ describe('ProfileSectionForm', () => {
 
   describe('server errors', () => {
     it.each([
-      ['fullName', revealName, NAME_PASSWORD, SAVE_NAME, 'fullNamePassword'],
-      ['email', revealEmail, EMAIL_PASSWORD, SAVE_EMAIL, 'emailPassword'],
-    ] as const)(
-      'routes a current password error to the %s password field',
-      async (section, reveal, label, saveLabel, id) => {
-        mockUpdate.mockResolvedValue(
-          invalidWith({ field: 'currentPassword', reason: 'password_wrong' })
-        );
-        render(sectionForm(section), { wrapper });
-        await reveal();
+      ['code_required', 'Введіть код із застосунку автентифікації'],
+      ['code_invalid', WRONG_CODE],
+    ] as const)('routes a %s error to the e-mail code field', async (reason, message) => {
+      mockUpdate.mockResolvedValue(invalidWith({ field: 'twoFactorCode', reason }));
+      render(sectionForm('email', contextOf(user, true)), { wrapper });
+      await revealEmail();
 
-        await userEvent.click(screen.getByRole('button', { name: saveLabel }));
+      await userEvent.click(screen.getByRole('button', { name: SAVE_EMAIL }));
 
-        expect(await screen.findByText(WRONG_PASSWORD)).toHaveAttribute('id', `${id}-helper-text`);
-        expect(field(label)).toHaveAttribute('aria-invalid', 'true');
-        await waitFor(() => expect(field(label)).toHaveFocus());
-      }
-    );
+      expect(await screen.findByText(message)).toHaveAttribute(
+        'id',
+        'emailTwoFactorCode-helper-text'
+      );
+      expect(field(CODE)).toHaveAttribute('aria-invalid', 'true');
+      expect(field(CODE)).toHaveAccessibleDescription(expect.stringContaining(message));
+      await waitFor(() => expect(field(CODE)).toHaveFocus());
+    });
+
+    it.each([
+      ['code_required', 'Введіть код із застосунку автентифікації'],
+      ['code_invalid', WRONG_CODE],
+    ] as const)('routes a %s error to the first-password code field', async (reason, message) => {
+      mockUpdate.mockResolvedValue(invalidWith({ field: 'twoFactorCode', reason }));
+      render(sectionForm('password', contextOf({ ...user, hasPassword: false }, true)), {
+        wrapper,
+      });
+      await userEvent.type(field(NEW), NEW_PASSWORD);
+      await userEvent.type(field(CODE), TOTP);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Встановити пароль' }));
+
+      expect(await screen.findByText(message)).toHaveAttribute(
+        'id',
+        'passwordTwoFactorCode-helper-text'
+      );
+      expect(field(CODE)).toHaveAttribute('aria-invalid', 'true');
+      expect(field(CODE)).toHaveAccessibleDescription(expect.stringContaining(message));
+      expect(field(NEW)).not.toHaveAttribute('aria-invalid', 'true');
+      await waitFor(() => expect(field(CODE)).toHaveFocus());
+      expect(mockUpdate.mock.calls[0]?.[0]).toStrictEqual({
+        kind: 'set_password',
+        id: user.id,
+        newPassword: NEW_PASSWORD,
+        twoFactorCode: TOTP,
+      });
+    });
+
+    it('ignores a current password error in the e-mail form', async () => {
+      mockUpdate.mockResolvedValue(
+        invalidWith({ field: 'currentPassword', reason: 'password_wrong' })
+      );
+      render(sectionForm('email', contextOf(user, true)), { wrapper });
+      await revealEmail();
+
+      await userEvent.click(screen.getByRole('button', { name: SAVE_EMAIL }));
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
+      await act(async () => undefined);
+
+      expect(screen.queryByText(WRONG_PASSWORD)).not.toBeInTheDocument();
+    });
 
     it('routes a current password error to the current field of the password form', async () => {
       mockUpdate.mockResolvedValue(
@@ -430,23 +509,21 @@ describe('ProfileSectionForm', () => {
       await waitFor(() => expect(field(CURRENT)).toHaveFocus());
     });
 
-    it('focuses the name before its password when the server rejects both', async () => {
+    it('focuses the e-mail before its code when the server rejects both', async () => {
       mockUpdate.mockResolvedValue(
         invalidWith(
-          { field: 'currentPassword', reason: 'password_not_accepted' },
-          { field: 'fullName', reason: 'name_rejected' }
+          { field: 'twoFactorCode', reason: 'code_invalid' },
+          { field: 'email', reason: 'email_taken' }
         )
       );
-      render(sectionForm('fullName'), { wrapper });
-      await revealName();
+      render(sectionForm('email', contextOf(user, true)), { wrapper });
+      await revealEmail();
 
-      await userEvent.click(screen.getByRole('button', { name: SAVE_NAME }));
+      await userEvent.click(screen.getByRole('button', { name: SAVE_EMAIL }));
 
-      expect(
-        await screen.findByText('Будь ласка, введіть повне ім’я у правильному форматі')
-      ).toBeInTheDocument();
-      expect(field(NAME_PASSWORD)).toHaveAttribute('aria-invalid', 'true');
-      await waitFor(() => expect(field(NAME)).toHaveFocus());
+      expect(await screen.findByText(WRONG_CODE)).toBeInTheDocument();
+      expect(field(CODE)).toHaveAttribute('aria-invalid', 'true');
+      await waitFor(() => expect(field(EMAIL)).toHaveFocus());
     });
 
     it.each([
@@ -454,7 +531,7 @@ describe('ProfileSectionForm', () => {
       ['email_invalid', 'Будь ласка, введіть коректну електронну адресу'],
     ] as const)('shows the %s message on the e-mail field', async (reason, message) => {
       mockUpdate.mockResolvedValue(invalidWith({ field: 'email', reason }));
-      render(sectionForm('email'), { wrapper });
+      render(sectionForm('email', contextOf(user, true)), { wrapper });
       await revealEmail();
 
       await userEvent.click(screen.getByRole('button', { name: SAVE_EMAIL }));
@@ -519,6 +596,23 @@ describe('ProfileSectionForm', () => {
     });
 
     it.each([
+      ['fullName', SAVE_NAME],
+      ['email', SAVE_EMAIL],
+    ] as const)('keeps the %s Save label for a user with no password', async (section, label) => {
+      await renderFresh(section, contextOf({ ...user, hasPassword: false }));
+
+      expect(hiddenButton(label)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Встановити пароль' })).not.toBeInTheDocument();
+    });
+
+    it('labels the Save of a first password', async () => {
+      await renderFresh('password', contextOf({ ...user, hasPassword: false }));
+
+      expect(hiddenButton('Встановити пароль')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: SAVE })).not.toBeInTheDocument();
+    });
+
+    it.each([
       [
         'name_rejected',
         'fullName',
@@ -526,22 +620,10 @@ describe('ProfileSectionForm', () => {
         NAME,
         'Будь ласка, введіть повне ім’я у правильному форматі',
       ],
-      [
-        'password_wrong',
-        'currentPassword',
-        'fullName',
-        NAME_PASSWORD,
-        'Неправильний поточний пароль',
-      ],
       ['email_taken', 'email', 'email', EMAIL, 'Електронна адреса вже використовується'],
       ['email_invalid', 'email', 'email', EMAIL, 'Будь ласка, введіть коректну електронну адресу'],
-      [
-        'password_not_accepted',
-        'currentPassword',
-        'email',
-        EMAIL_PASSWORD,
-        'Поточний пароль не прийнято. Перевірте його та спробуйте ще раз',
-      ],
+      ['code_invalid', 'twoFactorCode', 'email', CODE, WRONG_CODE],
+      ['code_required', 'twoFactorCode', 'email', CODE, 'Введіть код із застосунку автентифікації'],
       ['password_wrong', 'currentPassword', 'password', CURRENT, 'Неправильний поточний пароль'],
       [
         'new_password_rejected',
@@ -554,7 +636,7 @@ describe('ProfileSectionForm', () => {
       'maps %s on %s to its message, under its field, focused, in the %s section',
       async (reason, name, section, label, message) => {
         mockUpdate.mockResolvedValue(invalidWith({ field: name, reason }));
-        await renderFresh(section);
+        await renderFresh(section, contextFor(section));
         await REVEALS[section]();
 
         await userEvent.keyboard('{Enter}');
@@ -617,9 +699,9 @@ describe('ProfileSectionForm', () => {
   describe('accessibility', () => {
     it.each(A11Y_CASES)(
       'has no accessibility violation in the %s section, %s',
-      async (section, state, saveLabel, passwordLabel) => {
-        const { container } = render(sectionForm(section), { wrapper });
-        await A11Y_DRIVERS[state](section, saveLabel, passwordLabel);
+      async (section, state, saveLabel) => {
+        const { container } = render(sectionForm(section, contextFor(section)), { wrapper });
+        await A11Y_DRIVERS[state](section, saveLabel);
 
         await expectNoA11yViolations(container);
       }
@@ -627,12 +709,13 @@ describe('ProfileSectionForm', () => {
   });
 
   describe('three forms side by side', () => {
-    it('never duplicates an input id, with both passwords revealed', async () => {
+    it('never duplicates an input id, with both code fields revealed', async () => {
+      const social = { ...user, hasPassword: false };
       render(
         <>
-          {sectionForm('fullName')}
-          {sectionForm('email')}
-          {sectionForm('password')}
+          {sectionForm('fullName', contextOf(social, true))}
+          {sectionForm('email', contextOf(social, true))}
+          {sectionForm('password', contextOf(social, true))}
         </>,
         { wrapper }
       );
@@ -640,14 +723,18 @@ describe('ProfileSectionForm', () => {
       await userEvent.type(field(NAME), 'x');
       await userEvent.type(field(EMAIL), 'x');
 
-      expect(
-        [NAME, NAME_PASSWORD, EMAIL, EMAIL_PASSWORD, CURRENT, NEW].map((l) => field(l).id)
-      ).toEqual([
+      const [emailCode, passwordCode] = screen.getAllByLabelText(CODE);
+      expect([
+        field(NAME).id,
+        field(EMAIL).id,
+        emailCode?.id,
+        passwordCode?.id,
+        field(NEW).id,
+      ]).toEqual([
         'fullName',
-        'fullNamePassword',
         'email',
-        'emailPassword',
-        'currentPassword',
+        'emailTwoFactorCode',
+        'passwordTwoFactorCode',
         'newPassword',
       ]);
       const allIds = [...document.body.innerHTML.matchAll(/ id="([^"]+)"/g)].map((id) => id[1]);

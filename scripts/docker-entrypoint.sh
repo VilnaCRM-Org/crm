@@ -11,8 +11,8 @@
 # misconfigured deployment never starts serving rather than degrading silently in the browser.
 # The same start-up renders the served serve.json from the immutable baseline the image ships,
 # extending the Content-Security-Policy connect-src with the APP_CONFIG_* API origins (issue
-# #113), so a repointed API is reachable under the enforced CSP and a cleared override leaves
-# no stale origin behind on restart.
+# #113) and img-src with the API and avatar origins, so a repointed API is reachable under the
+# enforced CSP and a cleared override leaves no stale origin behind on restart.
 #
 # POSIX sh on purpose - the production image is plain alpine with the node binary: no bash,
 # no jq and no envsubst.

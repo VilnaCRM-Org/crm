@@ -18,20 +18,24 @@ export interface UserMenuSlotProps {
   readonly onAvatar: UserAvatarCopyHandler;
 }
 
-export type UserIdentityHandler = (identity: UserDisplayName | null) => void;
+export interface ChipIdentity extends UserDisplayName {
+  readonly avatarUrl?: string | null | undefined;
+}
+
+export type UserIdentityHandler = (identity: ChipIdentity | null) => void;
 
 export interface CurrentUserMenuProps {
   readonly onIdentity: UserIdentityHandler;
 }
 
 export interface UserMenuProps {
-  readonly identity: UserDisplayName | null;
+  readonly identity: ChipIdentity | null;
   readonly signOut: SignOutHandler;
   readonly onAvatar?: UserAvatarCopyHandler | undefined;
 }
 
 export interface UserAvatarCopyOptions {
-  readonly identity: UserDisplayName | null;
+  readonly identity: ChipIdentity | null;
   readonly onAvatar?: UserAvatarCopyHandler | undefined;
 }
 
@@ -40,18 +44,19 @@ export type UserAvatarSize = 'chip' | 'avatar';
 export interface UserAvatarProps {
   readonly monogram: string;
   readonly size: UserAvatarSize;
+  readonly avatarUrl?: string | null | undefined;
 }
 
 export interface UserChipProps {
   readonly layout: ShellLayout;
-  readonly identity: UserDisplayName | null;
+  readonly identity: ChipIdentity | null;
   readonly menu: UserMenuState;
   readonly menuId: string;
 }
 
 export interface UserChipBodyProps {
   readonly layout: 'desktop' | 'tablet';
-  readonly identity: UserDisplayName | null;
+  readonly identity: ChipIdentity | null;
 }
 
 export interface UserChipNameProps {

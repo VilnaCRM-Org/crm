@@ -12,6 +12,14 @@
       ]
     },
     {
+      "catalog": "modules/user/features/auth/routes/email-token-catalog/i18n",
+      "owners": [
+        "modules/user/features/auth/routes/index.ts",
+        "modules/user/features/auth/components/email-token",
+        "modules/user/features/auth/hooks/use-email-token-view.ts"
+      ]
+    },
+    {
       "catalog": "components/ui-password-policy-rules/i18n",
       "owners": ["components/ui-password-policy-rules"]
     },
@@ -37,6 +45,7 @@
         "modules/user/features/settings/hooks/use-profile-load.ts",
         "modules/user/features/settings/hooks/use-profile-save.ts",
         "modules/user/features/settings/hooks/use-regenerate-form-props.ts",
+        "modules/user/features/settings/hooks/use-save-settle.ts",
         "modules/user/features/settings/hooks/use-settled-focus.ts",
         "modules/user/features/settings/hooks/use-setup-form-props.ts"
       ]

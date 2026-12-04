@@ -14,9 +14,11 @@ export interface ProfileEditContext {
   readonly adoption: UserEntityAdoption;
   readonly saveRef: RefObject<HTMLElement | null>;
   readonly headingRef: RefObject<HTMLElement | null>;
+  readonly twoFactorOn: boolean;
+  readonly signOut: () => void;
 }
 
-export type SavedAspect = Exclude<ProfileField, 'currentPassword'>;
+export type SavedAspect = Exclude<ProfileField, 'currentPassword' | 'twoFactorCode'>;
 
 export interface ProfileSave {
   readonly state: ProfileFormState;

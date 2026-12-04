@@ -344,6 +344,7 @@ describe('useTwoFactorSetup plans loaded inside the test', () => {
     const rows: Partial<Record<TwoFactorSettingsFailureReason, ReturnType<typeof viewState>>> = {
       invalid_code: viewState('setup', { fieldError: 'invalid_code', fieldErrorOccurrence: 1 }),
       setup_not_initiated: viewState('off', { statusCode: 'stale' }),
+      already_enabled: viewState('on', { statusCode: 'already_on' }),
     };
     const next = rows[reason] ?? viewState('setup', { banner, bannerOccurrence: 1 });
     expect(apply.mock.calls).toStrictEqual(
@@ -351,7 +352,9 @@ describe('useTwoFactorSetup plans loaded inside the test', () => {
         ? []
         : [[{ settings: setupView.settings, view: next }]]
     );
-    expect(recordStatus).not.toHaveBeenCalled();
+    expect(recordStatus.mock.calls).toStrictEqual(
+      reason === 'already_enabled' ? [['enabled']] : []
+    );
   });
 
   it.each(['', '12345', '1234567', 'abcdef', '123 45'])(

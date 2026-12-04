@@ -3,7 +3,8 @@ import { GraphQLError } from 'graphql';
 import {
   isValidEmail,
   MAX_EMAIL_LENGTH,
-  rejectViolation,
+  rejectFieldViolation,
+  TAKEN_EMAIL_CODE,
 } from '../../docker/apollo-server/lib/violations';
 
 const label63 = 'a'.repeat(63);
@@ -56,20 +57,45 @@ describe('MAX_EMAIL_LENGTH', () => {
   });
 });
 
-describe('rejectViolation', () => {
-  it('throws a coded 422 violation naming the property', () => {
-    const thrown = ((): unknown => {
-      try {
-        return rejectViolation('email', 'This value is not a valid email address.');
-      } catch (caught: unknown) {
-        return caught;
-      }
-    })();
+const thrownBy = (reject: () => never): unknown => {
+  try {
+    return reject();
+  } catch (caught: unknown) {
+    return caught;
+  }
+};
+
+describe('rejectFieldViolation', () => {
+  it('throws VALIDATION_FAILED 422 naming the property in its message and violations', () => {
+    const thrown = thrownBy(() =>
+      rejectFieldViolation('email', 'This value is not a valid email address.')
+    );
 
     expect(thrown).toBeInstanceOf(GraphQLError);
     expect(thrown).toMatchObject({
       message: 'email: This value is not a valid email address.',
-      extensions: { code: 'BAD_USER_INPUT', status: 422 },
+      extensions: {
+        code: 'VALIDATION_FAILED',
+        status: 422,
+        violations: [{ path: 'email', message: 'This value is not a valid email address.' }],
+      },
     });
+    expect((thrown as GraphQLError).extensions.violations).toEqual([
+      { path: 'email', message: 'This value is not a valid email address.' },
+    ]);
+  });
+
+  it('adds the violation code when one is given', () => {
+    const thrown = thrownBy(() =>
+      rejectFieldViolation('email', 'This email address is already registered', TAKEN_EMAIL_CODE)
+    );
+
+    expect((thrown as GraphQLError).extensions.violations).toEqual([
+      {
+        path: 'email',
+        message: 'This email address is already registered',
+        code: 'EMAIL_ALREADY_REGISTERED',
+      },
+    ]);
   });
 });

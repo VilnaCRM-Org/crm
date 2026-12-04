@@ -287,6 +287,10 @@ rather than the invalid-link view; `make test-load-password-recovery` (the
 `tests/memory-leak/tests/password-recovery.js` memlab scenario types into the request form,
 fills the reset form until its client validation fires, and returns to `/sign-in`.
 
+The three e-mail link pages (`/confirm-email`, `/email-change/confirm`, `/email-change/cancel`,
+PR #416) are cold entry points from user-service e-mails, so Lighthouse audits them too, each
+with a fixed dummy `?token=` that renders the invalid-link result.
+
 Load test scenarios (configurable in `./test/load/config.json.dist`):
 
 - smoke, average, stress, spike
@@ -294,7 +298,7 @@ Load test scenarios (configurable in `./test/load/config.json.dist`):
 ### CI parallelization
 
 `make test-mutation` runs the full, gated Stryker suite locally. In CI it is **sharded** across a
-76-way matrix (`make test-mutation-shard`, lean `make start-dev` container) and a final
+96-way matrix (`make test-mutation-shard`, lean `make start-dev` container) and a final
 `merge and enforce gate` job merges the per-shard JSON reports and re-enforces the same `break`
 threshold read from `stryker.config.mjs` (`make merge-mutation-reports`). On pull requests the shards
 run **incrementally** (`MUTATION_INCREMENTAL=1`, from one shared incremental baseline), so only
@@ -327,7 +331,7 @@ mutate scope. The same list is in
 `scripts/ci/mutation-related-tests.mjs`, and
 `tests/unit/tooling/mutation-related-tests.test.ts` fails when the two differ. The config also uses
 ts-jest `isolatedModules`, and `stryker.config.mjs` sets `ignoreStatic: true`.
-These keep the run affordable — parallelism comes from the 76-way shard count rather than
+These keep the run affordable — parallelism comes from the 96-way shard count rather than
 Stryker's in-process concurrency.
 
 **Shards are packed by mutant-run cost.** `scripts/ci/mutation-scope.mjs` counts each file's
@@ -363,11 +367,12 @@ shard under the file cap that holds the fewest mutants (the lighter load, then t
 breaking ties), so the 1.05x figure is a target the fallback can overshoot, never a guarantee.
 Counting the whole scope takes about 4 s, so every shard job and the merge job
 count at run time and derive the same packing from the same commit; no weight file is committed, so
-none can go stale. At 588 files the scope holds 528 sharded files; 60 files run in no shard. The 76
-shards carry 46 to 146 runnable mutants (mean 139) and 1,616 to 3,224 weight units, except
-`ui-form/styles.ts`, alone at 5,394. Weighing by scored mutants alone had packed that scrubber's 103
-mutants (then still inside `pii-scrubber.ts`, 149 mutants with 37 related test files) and
-`lazy-catalog-loader.ts` (111 related test files) into shards that ran an estimated 22 and 29
+none can go stale. At 713 files the scope holds 642 sharded files; 71 files run in no shard. The 96
+shards carry 64 to 147 runnable mutants (mean 140) and 1,700 to 3,770 weight units, except
+`ui-form/styles.ts` and `auth-store-actions.ts`, alone at 5,394 and 4,576. Weighing by scored
+mutants alone had packed that scrubber's 103 mutants (then still inside `pii-scrubber.ts`, 149
+mutants with 37 related test files) and `lazy-catalog-loader.ts` (111 related test files) into
+shards that ran an estimated 22 and 29
 minutes cold, while 45 of the 48 shards finished an incremental run in about a minute. A file is the
 unit a shard cannot split, so a file that alone outgrows the kill switch is split by responsibility,
 as the scrubber was twice: its free-text patterns moved to `PiiTextScrubber`, and when that file
@@ -375,7 +380,8 @@ alone still took 14.6 minutes cold, its two-factor patterns moved to `TwoFactorT
 60 mutants). The cap binds the same way: at 63 shards it fell to 166, under the 177 runnable
 mutants `user-service-error-transformer.ts` held alone, so its field-violation parsing moved to an
 injected `FieldViolationParser`; at 76 it was 139, one over the 138 runnable mutants
-`graphql-sign-in-transformer.ts` holds alone, and is 146 since #331 and #150 grew the scope.
+`graphql-sign-in-transformer.ts` holds alone, and was 146 once #331 and #150 grew the scope; at 96
+it is 147, and two files were split to fit under it (see below).
 File size was a poor proxy too: under the 30-shard
 size packing a cold shard 11 drew 253 mutants and met the 15-minute kill switch before it finished.
 `tests/unit/tooling/mutation-checker-config.test.ts` fails when the heaviest cold shard at the
@@ -386,7 +392,7 @@ hashes a packing input.
 
 The shard count is a wall-clock lever: the split is balanced over the whole mutate scope, but an
 incremental run only re-runs the mutants a diff invalidates, and those cluster by area. A diff
-touching one area can therefore land most of its re-run cost in a single shard; 76 shards keep that
+touching one area can therefore land most of its re-run cost in a single shard; 96 shards keep that
 hot shard inside the `timeout-minutes` kill switch. Raise the count if a shard starts approaching
 it — never the kill switch. The count went from 16 to 24 when Stryker 10's `CallExpression` mutator
 added 164 mutants and a cold run pushed shards 5 and 14 into the 15-minute kill switch, and from 24
@@ -417,13 +423,20 @@ count at which every shard still holds within 1.05x the mean: at 77 the cap fall
 the 138 that `graphql-sign-in-transformer.ts` holds alone. At 76 the three files land on three
 shards, the heaviest holding 103 of the mutants (about 12 min projected), but a shard filled to the
 139 cap at that rate would still project to about 14.7 min, so a further raise needs the files over
-the next cap split by responsibility first. The mutant cap alone left the light shards to absorb a pile
-of small files, so the file-spread check (no shard over twice the mean file count) passed or failed
-by chance as files changed: 63 failed it once a later commit added files. The packing therefore also
+the next cap split by responsibility first. It went from 76 to 96 on 2026-12-03, at the owner's
+choice, when the user-service wiring (#416) raised the mean to 177 runnable mutants a shard and
+a cold run met the kill switch on shards 23 and 60 (141 of 186 and 172 of 173 tested, no
+survivor) and lost shard 3's runner, while the slowest shards that finished took 15.0 and 14.2
+min. Two files held more than the 147 cap at 96 and were split by responsibility first: the
+tile styles of `social-networks/styles.ts` (157) moved to `tile-styles.ts`, and the failure
+tables of `graphql-profile-transformer.ts` (152) to an injected `ProfileFailureTransformer`. The
+mutant cap alone left the light shards to absorb a pile of small files, so the file-spread check (no
+shard over twice the mean file count) passed or failed by chance as files changed: 63 failed it once
+a later commit added files. The packing therefore also
 caps every shard at twice the mean file count. That cap is a hard bound rather than a target:
 `total` shards at the cap always seat every sharded file, so the mutant fallback never has to
 breach it, and the spread holds by construction while the scope has at least half as many sharded
-files as there are shards (528 against 76 today). Below that, twice the mean is under one file and
+files as there are shards (642 against 96 today). Below that, twice the mean is under one file and
 `fileCap` clamps the cap to `max(1, …)`, so a shard holding one file is over twice the mean.
 
 ### Honest mutant classification (issue #171)
@@ -566,8 +579,8 @@ so the annotation stays rather than the simpler-looking `{}`. Adding a nineteent
 standard of proof, and a non-empty array needs the stability argument spelled out, not assumed.
 
 The enforced floor is **100%**: `break = 100`, so a single surviving mutant fails the gate. The
-mutate scope is the 588 files counted under "Mutation testing scope and baseline" above; not all of
-them produce scored mutants — the 60 unsharded ones hold no runnable mutant (re-export barrels,
+mutate scope is the 713 files counted under "Mutation testing scope and baseline" above; not all of
+them produce scored mutants — the 71 unsharded ones hold no runnable mutant (re-export barrels,
 token modules, route maps), and a sharded file whose only mutants are static is skipped by
 `ignoreStatic`.
 
@@ -747,7 +760,7 @@ request, distinct from `static testing` and `performance testing`.
 the offending element must match (`Element.matches`, so axe's hashed emotion class strings are
 not valid scopes and `*` is rejected by the filter), a reason and a tracking issue;
 `applyA11yExceptions` drops only the matching nodes and keeps every other node of the same rule.
-The allowlist today carries thirteen `color-contrast` entries rooted in the Figma palette tokens
+The allowlist today carries fourteen `color-contrast` entries rooted in the Figma palette tokens
 (`#1EAEFF` primary, `grey[50]` `#969B9D`, the `UILink` theme dropping the palette, the
 error-page primary actions and decorative status digits, the sign-in "Забули пароль?" brand
 text link at 2.45:1 by the product owner's DEV-67 decision, issue #309, the password-recovery
@@ -758,7 +771,8 @@ owner's call on issue #330, and the current navigation row and sub-item, Figma's
 on the 10 % `#1EAEFF` tint at about 2.8:1 by the owner's OQ-14 decision, issue #362, the
 two-factor challenge's "Назад" back control in the Figma `#969B9D` at 2.81:1 by the owner's
 decision of 2026-11-04, issue #331, and the social sign-in callback's primary action, white on
-`#1EAEFF` at 2.45:1 by the owner's decision of 2026-11-19, specs/social-sign-in), tracked in
+`#1EAEFF` at 2.45:1 by the owner's decision of 2026-11-19, specs/social-sign-in, and the
+e-mail link result card's settings link, white on `#1EAEFF` at 2.45:1, PR #416), tracked in
 issue #276 and deleted when it closes. Each entry is a known WCAG 2.1 AA non-conformance kept by owner
 decision, not a pass; the owner re-confirmed the current navigation row on 2026-11-09.
 `tests/unit/a11y/a11y-gate.test.tsx` pins that a nameless button and an `alt`-less image really
@@ -1030,23 +1044,20 @@ tracking issue the week its fix ships.
 **The deployable image ships no package manager.** The runtime base was `node:alpine`, whose
 bundled npm and its `node_modules` were the bulk of the image findings, and the `dockerfile
 performance` dive gate (`.dive-ci`, `highestWastedBytes: 20MB`) forbids the obvious fix of deleting
-base-layer files in a later layer. The Dockerfile now resolves `serve@14.2.7` in a throwaway
+base-layer files in a later layer. The Dockerfile now resolves `serve@14.2.8` in a throwaway
 `serve-tools` stage (`node:24.11.0-alpine3.21`) and builds `serve-base`
 `FROM mirror.gcr.io/library/alpine:3.24` — pinned `curl`, `libgcc`, `libstdc++`, and
-`libssl3` / `libcrypto3` at the patched OpenSSL (the base image can lag an OpenSSL fix), a
+`libssl3` / `libcrypto3` at the patched OpenSSL and `busybox` / `ssl_client` at the patched
+BusyBox (the base image can lag either fix), a
 `node` user at uid/gid 1000 — copying in only `/usr/local/bin/node` and the resolved
-`/usr/local/lib/node_modules/serve` tree. `serve@14.2.7` pins `compression@1.8.1` exactly, which
-carries CVE-2026-87776, so the `serve-tools` stage sets `dependencies.compression` to `1.8.2` in
-the installed package and re-runs a production-only `npm install`; drop that step once a `serve`
-release ships the fix. `production` and `test-harness` both build on
+`/usr/local/lib/node_modules/serve` tree. `serve@14.2.8` depends on `compression@1.8.2`, which
+fixes CVE-2026-87776, so the stage no longer rewrites that dependency after install.
+`production` and `test-harness` both build on
 `serve-base`, so the harness image is the same runtime plus the seeded bundle. Measured: 280 MB →
 57 MB, zero fixable HIGH/CRITICAL findings, hadolint and dive green. A new runtime binary is
 resolved in `serve-tools` and copied in; npm, corepack and yarn never return to the runtime stage.
-`serve@14.2.7` pins `compression` exactly at 1.8.1 (CVE-2026-87776, fixed in 1.8.2), so the
-same stage rewrites that one dependency of the installed `serve` and reinstalls its production
-tree; drop the repin once a `serve` release depends on a fixed `compression`.
 `NO_UPDATE_CHECK=1` stops `serve` from contacting the npm registry at container start, and the
-`serve` bump (`14.2.0` → `14.2.7`) negotiates Brotli where the client accepts it, so measured
+`serve` bump (`14.2.0` → `14.2.8`) negotiates Brotli where the client accepts it, so measured
 transfer sizes can only shrink against the Lighthouse resource budgets.
 
 **The `dependencies` map is what the blocking scan scores.** `@apollo/server`,
@@ -1286,7 +1297,7 @@ keyed on `github.event.merge_group.head_ref` and `cancel-in-progress` true only 
 pull-request run, so a push to a pull request never cancels a queue entry. `static testing`
 skips its ADR-drift steps on a queue run (the gate needs `github.base_ref`, the pull-request
 body and its labels, which `merge_group` does not carry; its verdict was already decided on the
-pull request). `mutation testing` stays out — a 76-way matrix queued on every merge is
+pull request). `mutation testing` stays out — a 96-way matrix queued on every merge is
 wall-clock and runner cost, not a gate — as do the browser and measurement suites, the
 workflows that read the pull-request payload, and every path-filtered workflow.
 [`tests/unit/tooling/merge-queue-gates.test.ts`](tests/unit/tooling/merge-queue-gates.test.ts)
@@ -2700,8 +2711,10 @@ Three different things are outside the gate, and the distinction matters when yo
   `security-event-core` and its `auth-failure-monitor` leaf, the observability core /
   correlation-id / sentry-client / sentry-config / pii-scrubber / pii-text-scrubber / web-vitals
   leaves, the
-  app-shell session (`auth-session-provider`) and the chip's current-user read
-  (`current-user-client`, `current-user-source`, issue #362).
+  session the sign-in submit and the e-mail link redeem end (`auth-session-provider`), the chip's
+  current-user read (`current-user-client`, `current-user-source`, issue #362), the outlet
+  session renewal (`session-renewal-loader`) and the e-mail link redeem
+  (`email-token-redeem-handler`, PR #416).
 
 Those stay off the container so the auth page paints without tsyringe — **never** eager-import
 `dependency-injection-config.ts` into the paint path, and never convert one of them into a
@@ -2814,8 +2827,10 @@ container-resolved classes inject it instead of value-importing it (issue #130).
    validates the **committed** block in `public/index.html` against the schema so the shipped
    default cannot drift from the contract.
 
-**Settings:** `apiBaseUrl` (`APP_CONFIG_API_BASE_URL`; no client reader since `url-builder` went
-with the last REST caller, so today it only widens the CSP `connect-src`), `graphqlUrl`
+**Settings:** `apiBaseUrl` (`APP_CONFIG_API_BASE_URL`, read by `UserServiceApiUrl` for the four
+REST callers user-service has no GraphQL operation for — server sign-out, the social sign-in start
+and callback (ADR-006), the social link start, and the profile-photo upload — falling back to
+`REACT_APP_MOCKOON_URL`; its origin also widens the CSP `connect-src` and `img-src`), `graphqlUrl`
 (`APP_CONFIG_GRAPHQL_URL`, injected into `GraphQLUrl`, falling back to `REACT_APP_GRAPHQL_URL`),
 `notificationEventsUrl` (`APP_CONFIG_NOTIFICATION_EVENTS_URL`, the origin of notification-service,
 empty by default: the bell then opens no stream; broadcast events only, issue #391), and
@@ -2915,7 +2930,9 @@ for every kind, at 3:1 or more on the page; only the status icon keeps its colou
 hides the card. Closing a row moves focus to the next close button, then the previous one, then the
 published `returnFocusRef` while it is connected and enabled, then `fallbackFocusRef`, then the
 bell. The card sets `--app-top-overhang`, so a focused control is never hidden under it, and
-scrolls a control that already has focus into view when it measures itself over it. The bell won a
+scrolls a control that already has focus into view when it measures itself over it; when the page
+is too short to scroll that far, it first adds the missing height to the top of `<main>` through
+`--app-top-reveal`, which it removes again on unmount. The bell won a
 comparison of three variants (owner decision 2026-11-23; see the user module README's notifications
 decision).
 
@@ -3296,19 +3313,22 @@ the runtime image ships beside the entrypoint:
   `make lint-security-headers` (in `make lint`, so in `static testing`) fails when the committed
   file differs. The build-time `connect-src` origins come from the tracked `.env.example` only
   (never the untracked local `.env`, issue #142), so the output is identical on every machine.
-- **The container entrypoint extends `connect-src`.** `scripts/docker-entrypoint.sh` runs
-  `scripts/render-security-headers.js` after `render-app-config.js`, rendering the served
+- **The container entrypoint extends `connect-src` and `img-src`.** `scripts/docker-entrypoint.sh`
+  runs `scripts/render-security-headers.js` after `render-app-config.js`, rendering the served
   `/app/serve.json` from the immutable baseline the image ships at `/app/config/serve.json`
   plus the origins of `APP_CONFIG_API_BASE_URL` / `APP_CONFIG_GRAPHQL_URL` /
-  `APP_CONFIG_NOTIFICATION_EVENTS_URL`, so a repointed API or a
-  configured notification event stream is reachable under the enforced policy without a rebuild and
-  an override that is changed or cleared between restarts leaves no stale origin behind. Invalid
+  `APP_CONFIG_NOTIFICATION_EVENTS_URL` in `connect-src`, and of `APP_CONFIG_API_BASE_URL` /
+  `APP_CONFIG_AVATAR_ORIGIN` in `img-src`, so a repointed API, a configured notification event
+  stream or a CDN serving profile photos is reachable under the enforced policy without a rebuild,
+  and an override that is changed or cleared between restarts leaves no stale origin behind.
+  `APP_CONFIG_AVATAR_ORIGIN` is not an `app-config` key: nothing in the browser reads it. Invalid
   values abort the start.
 - **The RSBuild dev server** sets `server.headers` from the same policy, so a CSP break surfaces
   on `make start`. HMR is a same-origin WebSocket, which `'self'` admits.
 
 The baseline: `default-src 'self'`; `script-src 'self'` (no `'unsafe-inline'`, no
-`'unsafe-eval'`); `style-src 'self' 'unsafe-inline'`; `img-src 'self' data:`;
+`'unsafe-eval'`); `style-src 'self' 'unsafe-inline'`; `img-src 'self' data:` + photo origins (the
+build-time `REACT_APP_MOCKOON_URL` origin, where user-service answers `avatarUrl`, story S8);
 `font-src 'self'`; `connect-src 'self'` + API origins; `manifest-src 'self'`;
 `frame-ancestors 'none'`; `form-action 'self'`; `base-uri 'self'`; `object-src 'none'`; plus
 HSTS (`max-age=31536000; includeSubDomains`), `X-Frame-Options: DENY`,
@@ -3333,14 +3353,15 @@ at `/`.
 workflow, pull requests only) builds `--target production`, boots it, and asserts the response
 headers on `/`, `/sign-in`, `/site.webmanifest` and a hashed `/static/**` asset and the document
 headers plus the CSP on the two documents; then boots it again with the `APP_CONFIG_API_BASE_URL`,
-`APP_CONFIG_GRAPHQL_URL` and `APP_CONFIG_NOTIFICATION_EVENTS_URL` overrides and asserts the API and
-the notification events origins reached `connect-src`
-(`scripts/ci/check-security-headers.sh`), so the entrypoint step cannot go dead unnoticed.
-`connect-src` is compared as an exact set — the committed `serve.json` sources plus the expected
-overrides, nothing more — every other directive must equal the policy, a directive the policy does
-not declare is a finding (`script-src-elem 'unsafe-inline'` would otherwise slip past a strict
-`script-src`), and a repeated directive is rejected outright, because browsers enforce the first
-occurrence and a checker that kept the last one could be talked past. `loadPolicy()` refuses a
+`APP_CONFIG_GRAPHQL_URL`, `APP_CONFIG_NOTIFICATION_EVENTS_URL` and `APP_CONFIG_AVATAR_ORIGIN`
+overrides and asserts the API and the notification events origins reached `connect-src` and the API
+and avatar origins reached `img-src` (`scripts/ci/check-security-headers.sh`), so the entrypoint
+step cannot go dead unnoticed. `connect-src` and `img-src` are compared as exact sets — the
+committed `serve.json` sources plus the expected overrides, nothing more — every other directive
+must equal the policy, a directive the policy does not declare is a finding
+(`script-src-elem 'unsafe-inline'` would otherwise slip past a strict `script-src`), and a repeated
+directive is rejected outright, because browsers enforce the first occurrence and a checker that
+kept the last one could be talked past. `loadPolicy()` refuses a
 weakened policy — no `nosniff`, HSTS under 180 days or without `includeSubDomains`,
 `X-Frame-Options` outside `DENY`/`SAMEORIGIN`, a widened
 `default-src`/`frame-ancestors`/`base-uri`/`object-src`, `'unsafe-inline'` / `'unsafe-eval'` / a
@@ -3360,9 +3381,9 @@ the gate is advisory and a PR that trips it stays mergeable.
 
 **Honest scope:** the CSP is enforced by the browser on responses `serve` emits; a reverse proxy
 or CDN in front of the container must forward, not strip, these headers, and HSTS only takes
-effect once the app is served over TLS. Runtime overrides _extend_ `connect-src` — the build-time
-origins stay allowed — because the entrypoint cannot know which inlined fallback the override
-replaces.
+effect once the app is served over TLS. Runtime overrides _extend_ `connect-src` and `img-src` —
+the build-time origins stay allowed — because the entrypoint cannot know which inlined fallback the
+override replaces.
 
 **No suppression:** change a header by editing the policy and regenerating, never by editing
 `serve.json` by hand, narrowing the probed paths, or relaxing a floor to make a run pass.
@@ -3390,16 +3411,17 @@ replaces.
    (`ProtectedSessionContext`, `{ signOut, session }`, issues #106 and #362) and passes it to
    `UIAppShell`, which renders it in the sidebar, the mobile navigation drawer and the user menu;
    `AppLayout` still forwards the same context to the page outlet. `session` is the container-free
-   `authSessionProvider`: the header chip's current-user read takes the token from it and ends
-   a session the API rejects through it, so no protected page loads the DI container for the
-   chip. The sign-out redirect carries
-   `state.focusMain`, so `AuthPageLayout` focuses `<main>` of `/sign-in` through the same
-   `useArrivalFocus` hook, which then clears the marker from the history entry so Back never moves
-   focus again. The hook clears the marker only while the router is settled on that entry: still
-   on it and, under a data router, with no navigation pending. A replace fired after Back or a
-   newer navigation has left the entry would overwrite the entry that took its place, and one
-   fired while a loader-backed navigation is still loading would cancel that navigation. A Back or
-   Forward arrival never takes focus, so an entry left uncleared is only cleared on its next visit.
+   `sessionRenewalLoader`: the header chip's current-user read takes the token from it and hands
+   it a token the API rejects (`rejected(token)` refreshes the session and ends it only when the
+   refresh is refused), so no protected page loads the DI container for the chip. The sign-out
+   redirect carries `state.focusMain`, so `AuthPageLayout` focuses `<main>` of `/sign-in` through
+   the same `useArrivalFocus` hook, which then clears the marker from the history entry so Back
+   never moves focus again. The hook clears the marker only while the router is settled on that
+   entry: still on it and, under a data router, with no navigation pending. A replace fired after
+   Back or a newer navigation has left the entry would overwrite the entry that took its place, and
+   one fired while a loader-backed navigation is still loading would cancel that navigation. A Back
+   or Forward arrival never takes focus, so an entry left uncleared is only cleared on its next
+   visit.
 
 4. **Testing Philosophy**:
    - Unit tests for components and utilities

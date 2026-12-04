@@ -23,15 +23,18 @@ export const STORY_USER: UserEntity = {
   fullName: 'Олена Петренко',
   email: 'olena.petrenko@example.com',
   confirmed: true,
+  twoFactorEnabled: false,
+  hasPassword: true,
+  pendingEmail: null,
+  avatarUrl: null,
 };
 
 function applied(user: UserEntity, change: ProfileChange): UserEntity {
-  const email = change.email ?? user.email;
+  if (change.kind === 'set_password') return { ...user, hasPassword: true };
   return {
     ...user,
     fullName: change.fullName ?? user.fullName,
-    email,
-    confirmed: email === user.email && user.confirmed,
+    pendingEmail: change.email ?? user.pendingEmail,
   };
 }
 

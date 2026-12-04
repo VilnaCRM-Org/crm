@@ -33,6 +33,7 @@ const stateOf = (settled: number, lastSettleSaved = false): ProfileFormState => 
   settled,
   saved: 0,
   lastSettleSaved,
+  codeRequested: false,
   cleared: 0,
   attempts: 0,
 });

@@ -73,7 +73,10 @@ interface Mounted {
   readonly report: jest.Mock;
 }
 
-const session: ProtectedSession = { token: () => 'session-token', end: () => undefined };
+const session: ProtectedSession = {
+  token: () => 'session-token',
+  rejected: () => Promise.resolve('refused'),
+};
 
 const wrap = (repository: NotificationRepository, children: ReactNode): JSX.Element => (
   <I18nextProvider i18n={createBellLocaleI18n('uk')}>

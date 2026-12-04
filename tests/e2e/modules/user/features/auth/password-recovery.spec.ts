@@ -140,7 +140,11 @@ test.describe('Password recovery request step (issue #315)', () => {
         errors: [
           {
             message: 'email: This value is not a valid email address.',
-            extensions: { status: 422 },
+            extensions: {
+              code: 'VALIDATION_FAILED',
+              status: 422,
+              violations: [{ path: 'email', message: 'This value is not a valid email address.' }],
+            },
           },
         ],
       })
@@ -156,8 +160,16 @@ test.describe('Password recovery request step (issue #315)', () => {
   for (const [name, answer] of [
     ['an HTTP 429', (route: Route): Promise<void> => route.fulfill({ status: 429, body: '' })],
     [
-      'a message-only GraphQL error',
-      json({ data: null, errors: [{ message: 'Too many requests.' }] }),
+      'a PASSWORD_RESET_RATE_LIMITED GraphQL error',
+      json({
+        data: null,
+        errors: [
+          {
+            message: 'Too many requests.',
+            extensions: { code: 'PASSWORD_RESET_RATE_LIMITED', status: 429 },
+          },
+        ],
+      }),
     ],
   ] as const) {
     test(`shows the rate-limit banner without a retry control for ${name}`, async ({ page }) => {

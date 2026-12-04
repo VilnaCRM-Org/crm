@@ -12,9 +12,6 @@
         "password": "Password"
       },
       "full_name": "Your full name",
-      "full_name_password": "Password to change your name",
-      "email_password": "Password to change your e-mail",
-      "save_needs_password": "To save a change, enter your current password.",
       "current_password": "Current password",
       "new_password": "New password",
       "new_password_hint": "Enter a new password to replace your current one.",
@@ -25,7 +22,14 @@
       "clear": "Clear",
       "no_changes": "There are no changes to save",
       "email_unconfirmed": "E-mail not confirmed",
-      "resend": "Send again"
+      "resend": "Send again",
+      "email_change_hint": "We will send a confirmation link to the new address. Your current address stays active until you confirm the new one.",
+      "email_pending": "Waiting for confirmation: {{email}}. Your current address stays active until you open the link we sent to the new one.",
+      "two_factor_code": "Code from the app",
+      "two_factor_code_hint": "Enter a 6-digit code from the authenticator app or a recovery code.",
+      "first_password_note": "You sign in with a social account. Set a password to also sign in with your e-mail.",
+      "first_password_hint": "Enter a password for signing in with your e-mail.",
+      "set_password": "Set password"
     },
     "social": {
       "heading": "Social networks",
@@ -60,15 +64,20 @@
       "password_changed": "You have changed your password",
       "resent": "The confirmation link has been sent again",
       "save_failed_transient": "The changes could not be saved. Check your connection and try again.",
+      "save_unconfirmed": "The server did not answer, so we cannot tell whether the changes were saved. Check them before you try again.",
       "save_failed": "The changes could not be saved. Please try again later.",
+      "reauth_required": "For your security, this change needs a sign-in within the last 5 minutes. Sign in again, then save the change.",
       "rate_limited": "Too many attempts. Please try again later.",
-      "resend_failed": "The link could not be sent. Try again."
+      "resend_failed": "The link could not be sent. Try again.",
+      "password_set": "You have set a password",
+      "password_already_set": "Your account already has a password. Enter the current one to change it.",
+      "sign_in_again": "Sign in again"
     },
     "errors": {
       "password_wrong": "The current password is incorrect",
-      "password_not_accepted": "The current password was not accepted. Check it and try again.",
       "new_password_rejected": "The password does not meet the requirements. Check the rules below",
-      "new_password_same": "The new password must differ from the current one"
+      "new_password_same": "The new password must differ from the current one",
+      "code_required": "Enter a code from the authenticator app"
     },
     "two_factor": {
       "title": "Two-factor authentication",
@@ -148,6 +157,28 @@
       "reauth": {
         "message": "For security, new codes can only be generated within 5 minutes of signing in. Sign in again to continue.",
         "sign_in": "Sign in again"
+      }
+    },
+    "avatar": {
+      "change": "Change profile photo",
+      "upload": "Upload photo",
+      "remove": "Remove photo",
+      "file_label": "Choose a profile photo (JPEG, PNG or WebP, up to 2 MB)",
+      "busy": {
+        "upload": "Uploading the photo…",
+        "remove": "Removing the photo…"
+      },
+      "uploaded": "Profile photo updated",
+      "removed": "Profile photo removed",
+      "failures": {
+        "wrong_type": "Choose a JPEG, PNG or WebP image",
+        "too_large": "The photo is larger than 2 MB. Choose a smaller one",
+        "invalid": "This image cannot be used. Choose another photo",
+        "rate_limited": "Too many photo changes. Wait a minute and try again",
+        "unavailable": "Photo storage is unavailable right now. Try again later",
+        "transient": "The photo was not saved. Check your connection and try again",
+        "session_ended": "Your session has ended. Sign in again to change your photo",
+        "rejected": "The photo could not be changed. Try again"
       }
     }
   }

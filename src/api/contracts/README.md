@@ -37,7 +37,7 @@ Choose the transport by the nature of the endpoint, not by convenience:
 - **When both transports expose the same resource** (today `/api/users`), use GraphQL.
 - **Social account linking starts over REST.** user-service has no GraphQL link start, so the
   link start is `POST /api/social-identities/{provider}/link`; the linked list and the unlink stay
-  on GraphQL (see "Pending contracts").
+  on GraphQL (see "Released in v2.9.0").
 
 The transport is an implementation detail of the **repository** layer. Components and hooks
 never see transport types — they consume repository return types (see the layered architecture
@@ -98,23 +98,8 @@ a duplicate declaration silently, so each pending file opens with `# pending-aga
 codegen` and `make codegen-check`), fails when that header is missing or no longer names
 `GRAPHQL_SCHEMA_VERSION`. The pin bump that brings the declarations in deletes the file.
 
-`src/api/contracts/pending/social-sign-in.graphql` (`specs/social-sign-in/`):
-
-- **Pending against:** `v2.9.0`.
-- **Upstream source:** none yet; this is a provisional local contract. user-service `v2.9.0` still
-  exposes social sign-in only as REST (`GET /api/auth/social/{provider}` and its callback);
-  `initiateSocialSignInUser` and `completeSocialSignInUser` are declared here in its API Platform
-  style, for user-service to add. Failures carry the REST `error_code` values in
-  `extensions.error_code`. A completion must carry `twoFactorEnabled` `true` or `false`; a missing
-  or `null` flag does not say whether a challenge is due, so it is rejected, never read as
-  `false`.
-- **Mock answers:** `docker/apollo-server/lib/social-sign-in-resolvers.ts` issues a state per
-  initiate, consumes it once on complete and checks the provider. `OAUTH_MODE=mock` sends every
-  provider to the Mockoon mock consent page; `OAUTH_MODE=provider` sends a provider to its real
-  screen only when its `OAUTH_<PROVIDER>_CLIENT_ID` is set, and keeps the rest on the mock page
-  (see `docs/social-sign-in-local.md`).
-- **Removed by:** the contract pin bump to the first user-service release that declares both
-  mutations.
+No contract is pending today. The last one, `social-sign-in.graphql`, was deleted when crm moved
+social sign-in to user-service's REST flow (v2.9.2, ADR-006).
 
 The mock is stateless by default: `requestPasswordResetUser` and `confirmPasswordResetUser`
 answer every valid input with the same payload, so domain refusals, `429`, `503` and aborts are
@@ -124,10 +109,11 @@ mails a single-use, one-hour token through Mailpit, and a confirm rejects a toke
 (a token whose e-mail Mailpit refused or never received is revoked on the spot), or one already
 used or expired, as a `token` violation (`password-reset-mail.ts`; see
 `CONTRIBUTING.md`, "Password reset e-mails in development"). The test compose and the unit
-suites never set it, so they keep the stateless answers. Deleting one extension
-means removing its file; the two resolvers stay. Deleting the last one removes the folder, so it
-also removes the `codegen.ts` entry, the `Apollo.Dockerfile` copy and the pending folder read in
-`schema-loader.ts`: the mock refuses to start without the folder it was told to read.
+suites never set it, so they keep the stateless answers. Deleting an extension means removing
+its file; its resolvers stay when the pinned schema declares the same operations. The folder
+itself stays, holding only `.gitkeep`, so the `codegen.ts` entry, the `Apollo.Dockerfile` copy
+and the pending folder read in `schema-loader.ts` keep working and the next pending contract
+needs no wiring: the mock refuses to start without the folder it was told to read.
 
 ## Released in v2.9.0
 
@@ -139,8 +125,8 @@ maps it to `unknown`, never `any`). The Apollo mock suites build their servers f
 excerpts of the release in `tests/apollo-server/fixtures/user-service-v2.9.0/`, so they no longer
 read a pending file for those operations.
 
-Two-factor mock rows (`docker/apollo-server/lib/two-factor-resolvers.ts`, no state between
-requests):
+Two-factor mock rows (`docker/apollo-server/lib/two-factor-resolvers.ts`; the only state is the
+account's `twoFactorEnabled` flag that `meUser` reports, see the current-user rows below):
 
 - `signInUser` with a valid e-mail answers `accessToken` and `twoFactorEnabled: false`; with the
   local part `2fa` it answers `pendingSessionId` and `twoFactorEnabled: true`, and no token.
@@ -161,6 +147,48 @@ as upstream does. The mock answers only manual clicking through the local stack.
 upstream answer (401 and 403 on the protected operations, 409, 423, 429, 5xx, no answer) is
 exercised where CI runs it: Playwright `page.route` stubs in the browser lanes and msw handlers in
 the integration suite.
+
+Current-user mock rows (`docker/apollo-server/lib/profile-resolvers.ts`, v2.9.2):
+
+- `meUser` answers the seeded user with `avatarUrl: null`; `hasPassword` and `pendingEmail` come
+  from the mock's one account (`docker/apollo-server/lib/profile-account.ts`). Like every other
+  mock operation it reads no token, so it never answers `null` or a 401; those come from msw and
+  `page.route`. crm no longer reads `users(first: 1)`, which the mock still answers for the same
+  seeded user.
+- `twoFactorEnabled` is the one value the mock remembers for its single account: `signInUser`
+  sets it to whether the e-mail's local part is `2fa`, `completeTwoFactorUser` and
+  `confirmTwoFactorUser` set it on, `disableTwoFactorUser` sets it off. It starts off, so a
+  reload after turning 2FA on in the local stack shows the on card, as the real API does.
+- `updateUser` answers the same fields and, as v2.9.2 does, takes no password for a rename or an
+  e-mail change. A new e-mail is only requested: the address stays the seeded one and the new one
+  is remembered as `pendingEmail` (sending the seeded address clears it). The request needs a
+  sign-in within the last 300 s, recorded by `signInUser`, `completeTwoFactorUser` and the social
+  sign-in completion, else `REAUTHENTICATION_REQUIRED` (403); a mock restart forgets the sign-in.
+  With two-factor on it also needs `twoFactorCode`: none is `FORBIDDEN`
+  `Two-factor code required.` (403), and a malformed code or `000000` is
+  `TWO_FACTOR_CODE_INVALID` (401). A password change still needs `password`, else
+  `INVALID_PASSWORD` (400).
+- `setPasswordUser` answers `PASSWORD_ALREADY_SET` (409) first while the account has a password,
+  then applies the same step-up checks, then records `hasPassword: true`.
+
+E-mail link mock rows (`docker/apollo-server/lib/email-token-resolvers.ts`, v2.9.2). crm reaches
+them from the public `/confirm-email`, `/email-change/confirm` and `/email-change/cancel` pages,
+which read `?token=` once, strip it from the address and send `confirmUser`,
+`confirmEmailChangeUser` or `cancelEmailChangeUser` with `{ token, clientMutationId }`:
+
+- Each operation answers a fixed, reusable demo token: `confirm-email-demo-token`,
+  `email-change-confirm-demo-token` and `email-change-cancel-demo-token`. Any other token is
+  `CONFIRMATION_TOKEN_NOT_FOUND` or `EMAIL_CHANGE_TOKEN_NOT_FOUND` (404); a blank token is a
+  `token` violation (422).
+- `email-change-expired-demo-token` is `EMAIL_CHANGE_TOKEN_EXPIRED` (400) and
+  `email-change-taken-demo-token` is `EMAIL_ALREADY_REGISTERED` (409); both clear the pending
+  address first, as upstream discards the pending change. `rate-limited-demo-token` answers HTTP
+  `429` on all three operations.
+- An `updateUser` e-mail change also issues a one-shot confirmation and cancellation token pair,
+  printed in the Apollo log as the two page URLs. Redeeming either voids both.
+- A confirmed change clears the pending address and revokes every refresh token the mock has
+  issued (`resetSessionTokens`), as upstream revokes every session; crm then ends only its local
+  session and sends no `/api/signout`.
 
 Social account linking (`specs/social-account-linking/`) spans both transports in `v2.9.0`:
 
@@ -201,19 +229,22 @@ a real environment before production enablement.
 - **MD-1 — Schema source.** The operations come from the `v2.9.0` release; the pending file copied
   from `main` at `a95c1e85` was deleted by that bump, and `make contract-diff` found no breaking
   change for them.
-- **MD-2 — Error codes.** Mock errors add `extensions.code`; real errors carry only
-  `extensions.status` and `category`, and real domain exceptions carry no `extensions` at all. The
-  client never reads `code` (FR-4 test) and classifies a status-less error by its message (§1).
-- **MD-3 — Error messages.** The completion, confirm and disable `401` messages are mirrored
-  exactly; real wording may change in a release. Constants live in one transformer (§1).
+- **MD-2 — Error codes.** Closed by `v2.9.2`: every real error carries `extensions.code` and
+  `extensions.status`, and the mock, msw and the Playwright stubs send the same codes. The client
+  classifies by `code` first and reads a message only for the two `FORBIDDEN` texts (#416).
+- **MD-3 — Error messages.** Only `Access Denied.` and `Two-factor code required.` under
+  `FORBIDDEN` are read, matched whole; a wording change to any other message cannot change a
+  result. The mock mirrors the real messages, but nothing depends on them (#416).
 - **MD-4 — `429` shape.** Real: HTTP `429` problem+json with `Retry-After`. The local mock has no
   `429`; the msw handlers and the Playwright stubs answer HTTP `429` with `Retry-After`. The
   client reads the status and never the body, so the body cannot reach it.
-- **MD-5 — HTTP status of GraphQL errors.** Real: reportedly 200, unverified; mock: Apollo Server's
-  status. The shared error transformer reads a transport `401` as `unauthenticated` without
-  reading its body, so an operation-specific `401` sent as a transport `401` would read as a
-  session end; user-service sends its 2FA `401`s as GraphQL errors, and Follow-up 5.1 re-checks
-  that against the released server (FR-34 accepted risk).
+- **MD-5 — HTTP status of GraphQL errors.** Real: the status travels in `extensions.status`; the
+  transport status is reportedly 200, unverified; mock: Apollo Server's status. The shared error
+  transformer reads a GraphQL error's `code` before its `extensions.status` and reads a transport
+  `401` as `unauthenticated` without reading its body, so an operation-specific `401` sent as a
+  transport `401` would still read as a session end; user-service sends its 2FA `401`s as coded
+  GraphQL errors, and Follow-up 5.1 re-checks that against the released server (FR-34 accepted
+  risk).
 - **MD-6 — TOTP.** Real: SHA-1, current and previous window, replay-protected; mock: fixed codes.
 - **MD-7 — Secret and URI.** Real: random per setup; mock: fixed (keeps QR baselines stable).
 - **MD-8 — Recovery codes.** Real: random, hashed, single use; mock: a fixed list, never consumed
@@ -221,16 +252,50 @@ a real environment before production enablement.
 - **MD-9 — Pending session.** Real: 300 s TTL, five attempts; mock: none, any pending id passes.
 - **MD-10 — Rate limits and lockout.** Real: counters per IP, e-mail and user; mock: none (msw and
   the route stubs inject `423` and `429`).
-- **MD-11 — Sudo window.** Real: session age under 300 s; mock: none (the stubs inject the `403`).
+- **MD-11 — Sudo window.** Real: session age under 300 s; mock: the time of its last sign-in
+  under 300 s, for `updateUser` e-mail changes and `setPasswordUser`; everywhere else the stubs
+  inject the `403`.
 - **MD-12 — Other sessions.** Real confirm revokes other sessions; not modelled.
 - **MD-13 — Bearer validation.** Real: JWT validated, cookie also accepted; mock: header presence.
 - **MD-14 — Enumeration timing.** Real dummy-hash timing not modelled; message uniform in both.
-- **MD-15 — Tokens.** Real JWTs with lifetimes; mock opaque strings; `rememberMe` not sent.
+- **MD-15 — Tokens.** Real JWTs with lifetimes (900 s access token); mock opaque
+  `mock-access-*` / `mock-refresh-*` strings with no expiry, so the client falls back to the
+  900 s TTL. `rememberMe` is sent from the sign-in checkbox; the mock ignores it.
+- **MD-26 — Refresh rotation.** Real: each refresh token is single use, with a 60 s grace window
+  for one reuse, and a second reuse revokes the session; mock: single use with no grace window,
+  held in process memory, so a superseded or unknown token is refused at once with
+  `UNAUTHORIZED` / `401` and a mock restart refuses every token issued before it.
+- **MD-27 — Server sign-out.** Real: `POST /api/signout` revokes the session and clears the
+  cookie; the Apollo mock has no REST surface, Mockoon answers it from the v2.9.2 spec without
+  credentialed CORS, and the e2e auto fixture `signOutBackend` and the msw default handler answer
+  it with `204`.
+- **MD-28 — E-mail link tokens.** Real: random tokens with server-side expiry, sent by e-mail;
+  confirm checks expiry before a taken address; cancel never expires. Mock: fixed demo tokens that
+  never expire plus a one-shot pair per `updateUser` change, logged instead of mailed; expiry and
+  a taken address are fixed tokens, not computed.
+- **MD-29 — Session revocation on a confirmed e-mail change.** Real: every session and refresh
+  token of the user is revoked; mock: every refresh token it issued, for its single account.
+  msw and `page.route` answer a confirm without revoking anything; the client ends its local
+  session either way.
+- **MD-30 — Avatar storage and processing.** Real: the upload is sniffed from its bytes (JPEG,
+  PNG or WebP), size- and dimension-limited, re-encoded to a 512×512 WebP without metadata, stored
+  under a fresh 32-hex key, and the previous photo is deleted. Mockoon (`scripts/mockoon-avatar.js`)
+  checks only the Bearer header, a local `Origin` and a multipart `Content-Type`, and answers every
+  upload with the same fixed key; `GET /api/avatars/{key}` serves one fixed WebP
+  (`docker/mockoon/avatar.webp`) for any well-formed key. `413`, `415`, `422 INVALID_AVATAR`,
+  `429` and `503` come only from msw and `page.route`.
+- **MD-31 — Avatar state across mocks.** The Apollo mock's `currentUser.avatarUrl` defaults to
+  `null` and `removeAvatarUser` sets it back to `null`; it never learns of a Mockoon upload, so a
+  reload after a local upload shows the monogram again. The page and the chip keep the uploaded
+  URL until then through the adopted profile and the per-user override.
+- **MD-32 — Photo origin.** Real: `avatarUrl` is absolute on the user-service origin, or 404s with
+  the s3 driver when a CDN serves the photos (hence `APP_CONFIG_AVATAR_ORIGIN`); Mockoon answers
+  it on the `Host` the upload reached, and the Playwright stubs on the app's own origin.
 - **MD-16 — `warning`, `id`, `_id`.** Never selected, so differences cannot reach the client.
 - **MD-17, MD-18 — Dropped (2026-10-08).** The mock holds no state, and no REST login remains.
 - **MD-19 — Third mock.** The msw handlers in integration tests share every drift class above.
-- **MD-20 — CORS.** Same-origin in the test stack; upstream allows `Authorization` but not the
-  correlation headers until user-service#514 ships (§8).
+- **MD-20 — CORS.** Closed upstream: user-service#514 allows `Authorization`, `X-Request-Id` and
+  `X-Correlation-Id`; the test stack is same-origin, so it never exercises CORS.
 - **MD-24, MD-25 — Dropped (2026-10-08).** The mock reads no token, as #330's does; every
   401/403 branch comes from msw and `page.route`.
 

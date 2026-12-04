@@ -7,8 +7,8 @@ import browserNavigator from '@auth/utils/browser-navigator';
 import socialSignInFlowSource from '@auth/utils/social-sign-in-flow-source';
 
 // Moves a social sign-in through its three hops (specs/social-sign-in): into the callback page,
-// which asks user-service for the provider's authorization URL; out to that URL in this tab,
-// because the session token lives in this tab's memory only; and back in for a retry.
+// which resolves user-service's start URL; out to that URL in this tab, because the session token
+// lives in this tab's memory only; and back in for a retry.
 class SocialSignInNavigator {
   public start(provider: SocialProvider, routerState: unknown, navigate: NavigateFunction): void {
     socialSignInFlowSource.saveDestination(routerState);

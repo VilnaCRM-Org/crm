@@ -14,6 +14,8 @@ import type { SocialLinkProviderDeps } from '../types/social-link/provider-deps'
 
 const ABORTED: SocialLinkFailureOutcome = { kind: 'aborted' };
 
+const UNAVAILABLE: SocialLinkFailureOutcome = { kind: 'failed', reason: 'unavailable' };
+
 @injectable()
 export default class SocialLinkProvider {
   constructor(
@@ -33,7 +35,7 @@ export default class SocialLinkProvider {
 
   public start(id: SocialLinkProviderId, signal: AbortSignal): Promise<SocialLinkStartOutcome> {
     const { rest, starts, session } = this.deps;
-    const token = session.currentToken();
+    const token = session.token();
     return this.settle(
       async () => starts.toStart(await rest.start(id, signal)),
       (caught) => this.startFailure(caught, signal, token),
@@ -56,27 +58,26 @@ export default class SocialLinkProvider {
 
   private async settle<TOutcome extends SocialLinkSettledOutcome>(
     run: () => Promise<TOutcome>,
-    fail: (caught: unknown) => TOutcome,
+    fail: (caught: unknown) => TOutcome | Promise<TOutcome>,
     stage: string
   ): Promise<TOutcome> {
     try {
       return await run();
     } catch (caught) {
-      const outcome = fail(caught);
+      const outcome = await fail(caught);
       if (outcome.kind === 'failed' && outcome.reason === 'generic') this.report(caught, stage);
       return outcome;
     }
   }
 
-  private startFailure(
+  private async startFailure(
     caught: unknown,
     signal: AbortSignal,
     token: string | null
-  ): SocialLinkFailureOutcome {
+  ): Promise<SocialLinkFailureOutcome> {
     const { session, starts } = this.deps;
     if (!starts.endsSession(caught)) return starts.toFailure(caught, signal);
-    session.endSessionFor(token);
-    return ABORTED;
+    return (await session.rejected(token)) === 'refused' ? ABORTED : UNAVAILABLE;
   }
 
   private report(caught: unknown, stage: string): void {

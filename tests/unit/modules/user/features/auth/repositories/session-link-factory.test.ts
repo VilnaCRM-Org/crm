@@ -4,6 +4,7 @@ import type { StoreApi } from 'zustand';
 import type { SandboxDemoSessionProvider } from '@/config/env/sandbox-demo-session-provider';
 import UserServiceErrorTransformer from '@/modules/user/transformers';
 import FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
+import type { SessionRejection } from '@/routes/types/protected-outlet-context';
 import type { ObservabilityService } from '@/services/types/observability/observability';
 import SessionLinkFactory from '@auth/repositories/session-link-factory';
 import type { AuthState } from '@auth/types/auth-store';
@@ -25,6 +26,7 @@ interface Harness {
   readonly clearUser: jest.Mock;
   readonly signOut: jest.Mock;
   readonly setState: jest.Mock;
+  readonly rejected: jest.Mock<Promise<SessionRejection>, [string | null]>;
   readonly signedOut: AuthState;
   readonly headers: Array<Record<string, string> | undefined>;
 }
@@ -35,6 +37,9 @@ const harness = (session: SessionBox, terminal: ApolloLink | null = null): Harne
   const setState = jest.fn();
   const signedOut = { email: buildEmail(), token: null } as AuthState;
   const headers: Harness['headers'] = [];
+  const rejected = jest
+    .fn<Promise<SessionRejection>, [string | null]>()
+    .mockResolvedValue('refused');
   const factory = new SessionLinkFactory({
     authStore: {
       getState: () => ({ token: session.token }),
@@ -44,6 +49,7 @@ const harness = (session: SessionBox, terminal: ApolloLink | null = null): Harne
     sandboxDemoSession: { signOut } as unknown as SandboxDemoSessionProvider,
     observability: { clearUser } as unknown as ObservabilityService,
     errors: new UserServiceErrorTransformer(new FieldViolationParser()),
+    session: { rejected },
   });
   const recorder = new ApolloLink((operation) => {
     headers.push(operation.getContext().headers as Record<string, string> | undefined);
@@ -55,6 +61,7 @@ const harness = (session: SessionBox, terminal: ApolloLink | null = null): Harne
     clearUser,
     signOut,
     setState,
+    rejected,
     signedOut,
     headers,
   };
@@ -82,6 +89,16 @@ const failing = (error: Error, beforeError: () => void = (): void => undefined):
 
 const unauthorized = failing(unauthorizedError());
 
+const unauthorizedOnce = (headers: Harness['headers']): ApolloLink => {
+  let calls = 0;
+  return new ApolloLink((operation) => {
+    calls += 1;
+    headers.push(operation.getContext().headers as Record<string, string> | undefined);
+    if (calls === 1) return new Observable((observer) => observer.error(unauthorizedError()));
+    return Observable.of({ data: { field: 'value' } });
+  });
+};
+
 describe('SessionLinkFactory', () => {
   it('sends the token read from the store as a Bearer header', async () => {
     const token = buildToken();
@@ -106,8 +123,7 @@ describe('SessionLinkFactory', () => {
     'ConfirmPasswordReset',
     'SignInUser',
     'CompleteTwoFactorUser',
-    'InitiateSocialSignIn',
-    'CompleteSocialSignIn',
+    'RefreshTokenUser',
   ])('sends %s without an Authorization header', async (name) => {
     const { link, headers } = harness({ token: buildToken() });
 
@@ -136,13 +152,14 @@ describe('SessionLinkFactory', () => {
     ['a token that has since been replaced', (): string => buildToken()],
     ['no token', (): null => null],
   ])('keeps the session when asked to end it for %s', (_case, tokenOf) => {
-    const { factory, clearUser, signOut, setState } = harness({ token: buildToken() });
+    const { factory, clearUser, signOut, setState, rejected } = harness({ token: buildToken() });
 
     factory.endSessionFor(tokenOf());
 
     expect(clearUser).not.toHaveBeenCalled();
     expect(signOut).not.toHaveBeenCalled();
     expect(setState).not.toHaveBeenCalled();
+    expect(rejected).not.toHaveBeenCalled();
   });
 
   it('keeps the session when no session is held', () => {
@@ -154,51 +171,87 @@ describe('SessionLinkFactory', () => {
     expect(setState).not.toHaveBeenCalled();
   });
 
-  it('ends the session like logout() on a transport 401 and passes the error on', async () => {
-    const { link, clearUser, signOut, setState, signedOut } = harness(
-      { token: buildToken() },
-      unauthorized
-    );
+  it('hands the rejected token to the session and passes the error on when refused', async () => {
+    const token = buildToken();
+    const error = unauthorizedError();
+    const { link, rejected, setState } = harness({ token }, failing(error));
 
-    const outcome = await send(link, 'Profile');
+    await expect(send(link, 'Profile')).resolves.toBe(error);
 
-    expect(outcome).toBeInstanceOf(Error);
-    expect(clearUser).toHaveBeenCalledTimes(1);
-    expect(signOut).toHaveBeenCalledTimes(1);
-    expect(setState).toHaveBeenCalledTimes(1);
-    expect(setState).toHaveBeenCalledWith(signedOut);
-    expect(clearUser.mock.invocationCallOrder[0]).toBeLessThan(
-      signOut.mock.invocationCallOrder[0] as number
-    );
-    expect(signOut.mock.invocationCallOrder[0]).toBeLessThan(
-      setState.mock.invocationCallOrder[0] as number
-    );
+    expect(rejected).toHaveBeenCalledTimes(1);
+    expect(rejected).toHaveBeenCalledWith(token);
+    expect(setState).not.toHaveBeenCalled();
   });
 
-  it('ends the session on a status-only 401, the read the error transformer makes', async () => {
+  it('sends the operation again with the refreshed token after a 401', async () => {
+    const session: SessionBox = { token: buildToken() };
+    const refreshed = buildToken();
+    const sent: Harness['headers'] = [];
+    const { link, rejected } = harness(session, unauthorizedOnce(sent));
+    rejected.mockImplementation(() => {
+      session.token = refreshed;
+      return Promise.resolve('refreshed');
+    });
+
+    await expect(send(link, 'Profile')).resolves.toBe('complete');
+
+    expect(sent).toEqual([
+      expect.objectContaining({ Authorization: expect.stringMatching(/^Bearer /) }),
+      { Authorization: `Bearer ${refreshed}` },
+    ]);
+    expect(sent[0]).not.toEqual(sent[1]);
+  });
+
+  it.each<[string, SessionRejection, string | null]>([
+    ['a transient refresh', 'transient', buildToken()],
+    ['a refresh that left no session', 'refreshed', null],
+  ])('passes the 401 on after %s', async (_case, kind, next) => {
+    const session: SessionBox = { token: buildToken() };
+    const error = unauthorizedError();
+    let sent = 0;
+    const { link, rejected } = harness(
+      session,
+      failing(error, () => {
+        sent += 1;
+      })
+    );
+    rejected.mockImplementation(() => {
+      session.token = next;
+      return Promise.resolve(kind);
+    });
+
+    await expect(send(link, 'Profile')).resolves.toBe(error);
+    expect(sent).toBe(1);
+  });
+
+  it('asks the session to renew on a status-only 401 too', async () => {
     const statusOnly = new ApolloLink(
       () =>
         new Observable((observer) =>
           observer.error(Object.assign(new Error('Unauthorized'), { status: 401 }))
         )
     );
-    const { link, setState } = harness({ token: buildToken() }, statusOnly);
+    const { link, rejected } = harness({ token: buildToken() }, statusOnly);
 
     await send(link, 'Profile');
 
-    expect(setState).toHaveBeenCalledTimes(1);
+    expect(rejected).toHaveBeenCalledTimes(1);
   });
 
   it.each(['ConfirmPasswordReset', 'SignInUser', 'CompleteTwoFactorUser'])(
     'leaves the session alone when %s is answered with 401',
     async (name) => {
-      const { link, clearUser, signOut, setState } = harness({ token: buildToken() }, unauthorized);
+      const { link, clearUser, signOut, setState, rejected } = harness(
+        { token: buildToken() },
+        unauthorized
+      );
 
       await send(link, name);
 
       expect(clearUser).not.toHaveBeenCalled();
       expect(signOut).not.toHaveBeenCalled();
       expect(setState).not.toHaveBeenCalled();
+      expect(rejected).not.toHaveBeenCalled();
     }
   );
 
@@ -208,13 +261,14 @@ describe('SessionLinkFactory', () => {
     const rotating = failing(unauthorizedError(), () => {
       session.token = later;
     });
-    const { link, clearUser, signOut, setState } = harness(session, rotating);
+    const { link, clearUser, signOut, setState, rejected } = harness(session, rotating);
 
     await send(link, 'Profile');
 
     expect(clearUser).not.toHaveBeenCalled();
     expect(signOut).not.toHaveBeenCalled();
     expect(setState).not.toHaveBeenCalled();
+    expect(rejected).not.toHaveBeenCalled();
   });
 
   it('leaves a signed-out store alone when a 401 answers a pre-sign-out request', async () => {
@@ -222,32 +276,34 @@ describe('SessionLinkFactory', () => {
     const signingOut = failing(unauthorizedError(), () => {
       session.token = null;
     });
-    const { link, clearUser, signOut, setState } = harness(session, signingOut);
+    const { link, clearUser, signOut, setState, rejected } = harness(session, signingOut);
 
     await send(link, 'Profile');
 
     expect(clearUser).not.toHaveBeenCalled();
     expect(signOut).not.toHaveBeenCalled();
     expect(setState).not.toHaveBeenCalled();
+    expect(rejected).not.toHaveBeenCalled();
   });
 
   it('leaves the store alone when a 401 answers a request that carried no token', async () => {
-    const { link, clearUser, signOut, setState } = harness({ token: null }, unauthorized);
+    const { link, clearUser, signOut, setState, rejected } = harness({ token: null }, unauthorized);
 
     await send(link, 'Profile');
 
     expect(clearUser).not.toHaveBeenCalled();
     expect(signOut).not.toHaveBeenCalled();
     expect(setState).not.toHaveBeenCalled();
+    expect(rejected).not.toHaveBeenCalled();
   });
 
   it.each([403, 429, 503])('leaves the session alone on a transport %i', async (statusCode) => {
     const rejecting = failing(Object.assign(new Error('failed'), { statusCode }));
-    const { link, setState } = harness({ token: buildToken() }, rejecting);
+    const { link, rejected } = harness({ token: buildToken() }, rejecting);
 
     await send(link, 'Profile');
 
-    expect(setState).not.toHaveBeenCalled();
+    expect(rejected).not.toHaveBeenCalled();
   });
 
   it('leaves the session alone on a GraphQL error at HTTP 200', async () => {
@@ -257,19 +313,19 @@ describe('SessionLinkFactory', () => {
         errors: [{ message: 'Unauthorized', extensions: { status: 401 } }],
       })
     );
-    const { link, setState } = harness({ token: buildToken() }, graphQLFailure);
+    const { link, rejected } = harness({ token: buildToken() }, graphQLFailure);
 
     await send(link, 'Profile');
 
-    expect(setState).not.toHaveBeenCalled();
+    expect(rejected).not.toHaveBeenCalled();
   });
 
   it('leaves the session alone on a network error without a status', async () => {
     const rejecting = failing(new TypeError('Failed to fetch'));
-    const { link, setState } = harness({ token: buildToken() }, rejecting);
+    const { link, rejected } = harness({ token: buildToken() }, rejecting);
 
     await send(link, 'Profile');
 
-    expect(setState).not.toHaveBeenCalled();
+    expect(rejected).not.toHaveBeenCalled();
   });
 });

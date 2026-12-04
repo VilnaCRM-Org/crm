@@ -6,6 +6,7 @@ import UILiveStatus from '@/components/ui-live-status';
 
 import type {
   ProfileLoadAnnouncementsProps,
+  ReadyProfileProps,
   UserProfileSettingsProps,
 } from '../../types/components/user-profile-settings';
 import ProfileForm from '../profile-form';
@@ -34,6 +35,23 @@ function ProfileLoadAnnouncements({ status }: ProfileLoadAnnouncementsProps): JS
   );
 }
 
+function ReadyProfile({ settings, user }: ReadyProfileProps): JSX.Element {
+  return (
+    <Box sx={styles.card}>
+      <ProfileHeader user={user} adoption={settings.adoption} saveRef={settings.saveRef} />
+      <ProfileForm
+        user={user}
+        adoption={settings.adoption}
+        refocus={settings.refocus}
+        saveRef={settings.saveRef}
+        headingRef={settings.headingRef}
+        twoFactorOn={settings.twoFactorOn}
+        signOut={settings.signOut}
+      />
+    </Box>
+  );
+}
+
 export default function UserProfileSettings(props: UserProfileSettingsProps): JSX.Element {
   const { status, user, refocus } = props;
   return (
@@ -49,18 +67,7 @@ export default function UserProfileSettings(props: UserProfileSettingsProps): JS
           <ProfileLoadError onRetry={props.retry} focus={refocus} />
         </Box>
       )}
-      {status === 'ready' && user && (
-        <Box sx={styles.card}>
-          <ProfileHeader fullName={user.fullName} />
-          <ProfileForm
-            user={user}
-            adoption={props.adoption}
-            refocus={refocus}
-            saveRef={props.saveRef}
-            headingRef={props.headingRef}
-          />
-        </Box>
-      )}
+      {status === 'ready' && user && <ReadyProfile settings={props} user={user} />}
     </>
   );
 }

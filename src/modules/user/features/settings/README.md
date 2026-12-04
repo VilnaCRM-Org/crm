@@ -12,12 +12,13 @@ decisions are recorded in `## User Settings decisions` of the [user module READM
 - `routes/user-profile/index.tsx` — `UserProfile`, the page: title, heading, subtitle, grid,
   and the `UINotificationOutlet` that announces its outcomes.
 - `components/` — `user-profile-settings` (states), `profile-header`, `profile-form`
-  (`ProfileSectionForm`, `SectionFields` with its `EmailField` and `EmailStatus`, `ClearButton`,
+  (`ProfileSectionForm`, `SectionFields` with its `EmailField` and `EmailNotes`, `ClearButton`,
   `EmailStatusRow`), `change-password`,
   `settings-grid`, `social-networks`, `two-factor-settings` (the two-factor card, issue #331),
   `qr-code-image` (the setup QR code, drawn as one inline SVG path) and `user-menu` (the
   app-shell chip and menu, issue #362, with its own lazy `user_menu.*` catalog).
-- `components/two-factor-settings/` — `TwoFactorSettings` calls `useTwoFactorSettings` and hands
+- `components/two-factor-settings/` — `TwoFactorSettings` takes the loaded user's
+  `twoFactorEnabled` (or `null`), calls `useTwoFactorSettings` with it and hands
   the result to `TwoFactorPanel`, which picks one view from a `Record<TwoFactorSettingsView, …>`
   table: `OffView`, `SetupView`, `CodesView`, `OnView`, `DisableView`, `RegenerateView` and
   `ReauthView`. The pieces they share are the card header and status heading, the setup guide
@@ -40,17 +41,30 @@ decisions are recorded in `## User Settings decisions` of the [user module READM
   profile repository sends (a unit test pins it to the generated `CurrentUserDocument`) to the
   runtime GraphQL URL, falling back to the build-time one, with the Bearer token, `X-Request-Id`,
   `X-Correlation-Id` and the request deadline. `CurrentUserResponseParser` narrows the answer by
-  hand and reads only `initials` (the full name). A transport 401 ends the session through
-  `session.end(token)`, which, like `SessionLinkFactory`, only ends it while the store still holds
-  the token the request carried; a GraphQL error with extension status 401 only resets the chip to
-  pending. Every other failure, a GraphQL `Access Denied.` included, keeps the last good name or
-  shows the name-less chip,
-  and is captured through `observabilityCore` (`source: 'settings:current-user'`) unless the
-  caller aborted the read. The settings page itself still reads through `ProfileProvider`.
+  hand and reads `meUser.initials` (the full name), `meUser.id` and `meUser.avatarUrl`; a `null`
+  `meUser` is a failed read. A
+  transport 401 hands the token to the outlet `session.rejected(token)`: a refreshed session reads
+  once more, a refused refresh has ended the session, and a transient one keeps it; like
+  `SessionLinkFactory`, only a 401 for the token the store still holds renews; a GraphQL error with
+  extension status 401 only resets the chip to pending. Every other failure, a GraphQL
+  `Access Denied.` included, keeps the last good name or shows the name-less chip, and is
+  captured through `observabilityCore` (`source: 'settings:current-user'`) unless the caller
+  aborted the read; a transport 401 is captured only when the renewal did not read again. The
+  settings page itself still reads through `ProfileProvider`.
+- The chip follows the settings page without a reload. Every profile the page adopts
+  (`useUserAdoption.adopt`, after a rename, an e-mail change or a photo change) is published to
+  `stores/use-current-user-override-store.ts` as `{ userId, fullName, avatarUrl }`, and every
+  publish raises the store's `revision`. `useCurrentUser` notes the revision when its read starts
+  and lays the published name and photo over the read's identity only while the publish is newer
+  than that read and names the same user, so a rename shows in the chip at once, and a read that
+  starts after the publish (the next navigation) replaces it instead of keeping a stale photo URL.
 - `components/social-networks/` — `SocialNetworksCard` and `SocialTile`, which draws a linked tile
   with `LinkedTile` unless Storybook hands it one of the two trial renderers (`BadgeLinkedTile` in
   `social-tile-badge.tsx` and `LabelledLinkedTile` in `social-tile-labelled.tsx`, over
   `variant-styles.ts`), all sharing `TileLabel`; see [Linked tile styles](#linked-tile-styles).
+  The card, failure and unlink-confirmation styles live in `styles.ts`, the tile and label styles
+  in `tile-styles.ts`, and the disabled and forced-colours selectors both share in
+  `style-states.ts`.
 - `hooks/` — `useProfileLoad`, `useProfileSave`, `useSaveSettle`, `useEmailResend`, `useEmailRow`,
   `useProfileFormRules`, `useProfileFormModel`, `useSettledFocus`, `useSectionReveal`,
   `useCollapseFocus`, `useBlurHold`, `useDisplayName`,
@@ -58,8 +72,9 @@ decisions are recorded in `## User Settings decisions` of the [user module READM
 - `hooks/` for social accounts — `useSocialLinks` over `useSocialLinkAttempt`, `useSocialUnlink`,
   `useSocialLinkSettle` and `useSocialBusy`; `useUnlinkConfirmation` asks before an unlink; a tile
   keeps the keyboard through `useTileFocus`.
-- `hooks/` for two-factor — the compose hook `useTwoFactorSettings` over `useTwoFactorTransition`
-  (the view state store) and the three operations `useTwoFactorSetup`, `useTwoFactorDisable` and
+- `hooks/` for two-factor — the compose hook `useTwoFactorSettings` over `useTwoFactorSeed` (records
+  the loaded user's `twoFactorEnabled` as the outlet status), `useTwoFactorTransition` (the view
+  state store) and the three operations `useTwoFactorSetup`, `useTwoFactorDisable` and
   `useRecoveryCodesRegenerate`, which settle through `useTwoFactorSettle`. The panel reads
   `useTwoFactorHeading`, `usePreviousView`, `useStatusText` and `useTwoFactorBanner`; the views
   build their forms with `useSetupFormProps`, `useCodesFormProps`, `useDisableFormProps`,
@@ -67,17 +82,26 @@ decisions are recorded in `## User Settings decisions` of the [user module READM
   `useConfirmationShell`. Focus and feedback are `useConfirmFieldFocus`, `useOptionalFocus`,
   `useEscapeCancel`, `useCopyToClipboard`, `useCopyAnnouncement`, `useKeyInfoTooltip`,
   `useKeyInfoControls` and `useKeyInfoDismissal`.
-- `data-providers/` — `ProfileProvider`, `TwoFactorSettingsProvider` and `SocialLinkProvider`, the
-  translation boundaries.
-- `transformers/` — `GraphQLProfileTransformer`, `GraphQLTwoFactorSettingsTransformer` and
-  `GraphQLSocialLinkTransformer` and `SocialLinkStartTransformer` (the REST start).
+- `data-providers/` — `ProfileProvider`, `TwoFactorSettingsProvider`, `SocialLinkProvider` and
+  `AvatarProvider`, the translation boundaries.
+- Profile photo (PR #416, S8) — `components/avatar-image` (`AvatarImage`, the photo or its
+  fallback), `components/profile-header/avatar-control.tsx` (`AvatarControl` with its
+  `AvatarMenuButton`, `AvatarMenu`, `AvatarFileInput` and `AvatarBusyStatus`), the hooks
+  `useAvatarChange` over `useAvatarSubmit` and `useAvatarSettle`, `utils/avatar-file-validator.ts`
+  (`AvatarFileValidator`), `AvatarTransformer`, and
+  `RestAvatarRepository` with `GraphQLProfileRepository.removeAvatar`; see
+  [Profile photo](#profile-photo).
+- `transformers/` — `GraphQLProfileTransformer` over `ProfileFailureTransformer` (the failure
+  tables), `GraphQLTwoFactorSettingsTransformer`,
+  `GraphQLSocialLinkTransformer`, `SocialLinkStartTransformer` (the REST start) and
+  `AvatarTransformer` (the photo upload and removal).
 - `repositories/` — `GraphQLProfileRepository` and its three GraphQL document seams, and
   `GraphQLTwoFactorSettingsRepository` with its four (`setup`, `confirm`, `disable` and
   `regenerate-recovery-codes` mutations, each a `.graphql` document beside its typed
   mutation), `GraphQLSocialLinkRepository` with one query (`socialIdentities`) and one mutation
   (`unlinkSocialIdentityUser`), and `RestSocialLinkRepository` for the link start
-  (`POST /api/social-identities/{provider}/link`); all three are on the user-service v2.9.0
-  contract, see `src/api/contracts/README.md`.
+  (`POST /api/social-identities/{provider}/link`); all three are on the pinned user-service
+  contract (`v2.9.2`), see `src/api/contracts/README.md`.
 - `utils/` — `ProfileChangeDetector`, `TileFocusHandler`, the zod `response-schemas`, and the
   container-free chip read: `currentUserSource`, `CurrentUserClient`, `CurrentUserResponseParser`.
 - `types/` — type-only files, grouped by source area (TB-1).
@@ -106,10 +130,11 @@ copied:
 Built here:
 
 - The `submitRef`, `submitSx` and `footer` props of `UIForm`.
-- `SessionLinkFactory` (`@auth/repositories`), where a transport 401 on an Apollo operation ends
-  a session. No settings file imports it: the user module's composition root
+- `SessionLinkFactory` (`@auth/repositories`), where a transport 401 on an Apollo operation asks
+  the session renewal for a refresh and ends the session only when it is refused. No settings file
+  imports it: the user module's composition root
   (`src/modules/user/config/di.ts`) puts its link on the Apollo client the settings repositories
-  receive by injection. The chip's container-free read ends a session through the outlet `session`
+  receive by injection. The chip's container-free read renews through the outlet `session`
   instead.
 - The `UI*` moves of #315's field pieces (`UIFormField`, `UIPasswordField`,
   `UIPasswordPolicyRules`, `UIServerFieldError`) and the policy catalog.
@@ -124,6 +149,17 @@ Built here:
   the `TwoFactorDto` and `TwoFactorCodeNormalizer` in the user module, and `twoFactorStatus` /
   `setTwoFactorStatus` on `ProtectedOutletContext`, which `ProtectedRoute` provides and through
   which the card reads and records the account's two-factor status.
+- The current user (user-service v2.9.2): both reads, the page's `ProfileProvider` and the chip's
+  `CurrentUserClient`, send the `CurrentUser` document, which selects `meUser { id email initials
+confirmed twoFactorEnabled hasPassword pendingEmail avatarUrl }`; `UpdateUser` selects the same
+  fields. `UserEntity` carries the last four as nullable values (`twoFactorEnabled`,
+  `hasPassword`, `pendingEmail`, `avatarUrl`) for the profile, pending e-mail, first-password and
+  avatar surfaces. The page hands the loaded user's `twoFactorEnabled` to `TwoFactorSettings`;
+  `useTwoFactorSeed` records a non-null value as `'enabled'` or `'disabled'` through
+  `setTwoFactorStatus`, and `useTwoFactorTransition` follows a status that arrives that way until
+  the user starts a two-factor action on the card, so a seeded session or a change made in
+  another session shows the right card. A `null` flag records nothing and the card keeps the
+  status the sign-in left (`'unknown'` shows the off view).
 
 Two-factor authentication (#331) reuses these rather than rebuilding them (architecture §15.3):
 it imports the `UserProfile` shell and its grid slot, the `UIForm` `footer` slot, the `error.text`
@@ -145,15 +181,18 @@ UserProfile [component]<route>          title, useProfileLoad
   │ │ ├ ProfileSkeleton (aria-hidden) | ProfileLoadError (message; the alert announces it)
   │ │ └ card: ProfileHeader, ProfileForm
   │ │     ├ ProfileSectionForm fullName     UIForm key=saved, submitRef, onInvalid
-  │ │     │ ├ "Ваше ПІБ"; once changed: "Пароль для зміни імені", "Зберегти ім’я", ClearButton
+  │ │     │ ├ "Ваше ПІБ"; once changed: "Зберегти ім’я", ClearButton
   │ │     │ └ UIServerFieldError per field, p role=status
   │ │     ├ h2 "Особисті дані"
   │ │     ├ ProfileSectionForm email        UIForm key=saved, submitRef, onInvalid
-  │ │     │ ├ e-mail + EmailStatusRow; once changed: "Пароль для зміни пошти", "Зберегти пошту",
-  │ │     │ │ ClearButton
+  │ │     │ ├ e-mail + EmailStatusRow, the pending row while `pendingEmail` is set; once
+  │ │     │ │ changed: the change hint, TwoFactorCodeField (2FA on or a code was asked for),
+  │ │     │ │ "Зберегти пошту", ClearButton
   │ │     │ └ UIServerFieldError per field, p role=status
   │ │     └ ProfileSectionForm password     UIForm key=saved, submitRef, onInvalid, ClearButton
-  │ │       ├ ChangePassword key=cleared: h2 "Пароль", both passwords, policy rules
+  │ │       ├ ChangePassword key=cleared: h2 "Пароль", both passwords, policy rules; with
+  │ │       │ `hasPassword: false` the first-password note, the new password only,
+  │ │       │ TwoFactorCodeField when 2FA is on, "Встановити пароль"
   │ │       └ UIServerFieldError per field, p role=status
   │ ├ SocialNetworks                    h2 "Соціальні мережі", four tiles, notifications
   │ └ TwoFactorSettings                 section, useTwoFactorSettings; reports inside its card
@@ -184,7 +223,7 @@ reaches a Repository, a Transformer or a Data provider; a hook reaches the Data 
 | React hook (2FA)      | `useTwoFactorSettings` over the three two-factor operation hooks |
 | Data provider         | `ProfileProvider` (three `@inject` collaborators)                |
 | Data provider (2FA)   | `TwoFactorSettingsProvider` (three `@inject` collaborators)      |
-| Transformer           | `GraphQLProfileTransformer`, over #315's error transformer       |
+| Transformer           | `GraphQLProfileTransformer` over `ProfileFailureTransformer`     |
 | Transformer (2FA)     | `GraphQLTwoFactorSettingsTransformer`                            |
 | Repository            | `GraphQLProfileRepository` and the three document seams          |
 | Repository (2FA)      | `GraphQLTwoFactorSettingsRepository` and the four document seams |
@@ -206,15 +245,28 @@ Its collaborators are the Repository, the Transformer and `UnseenFailureReporter
 never reached the link (a programming error) is captured once, as #315's recovery flow does,
 before it becomes `failed: rejected`.
 
-| Method           | Outcome                     | Meaning                                        |
-| ---------------- | --------------------------- | ---------------------------------------------- |
-| `read`, `update` | `ok` with a `UserEntity`    | the profile as stored                          |
-| `update`         | `invalid` with field errors | name, e-mail, current or new password rejected |
-| `resend`         | `sent`                      | the link was sent; carries the stored flag     |
-| any              | `failed: session_ended`     | HTTP 401                                       |
-| any              | `failed: rate_limited`      | HTTP 429                                       |
-| any              | `failed: transient`         | network, 5xx, time-out or abort                |
-| any              | `failed: rejected`          | any other answer, including "Access Denied."   |
+| Method           | Outcome                        | Meaning                                    |
+| ---------------- | ------------------------------ | ------------------------------------------ |
+| `read`, `update` | `ok` with a `UserEntity`       | the profile as stored                      |
+| `update`         | `invalid` with field errors    | name, e-mail, a password or a code refused |
+| `update`         | `ok` after a `set_password`    | the first password is stored               |
+| `resend`         | `sent`                         | the link was sent; carries the stored flag |
+| any              | `failed: session_ended`        | HTTP 401                                   |
+| any              | `failed: rate_limited`         | HTTP 429                                   |
+| any              | `failed: reauth_required`      | `REAUTHENTICATION_REQUIRED`                |
+| `update`         | `failed: password_already_set` | `PASSWORD_ALREADY_SET` (409)               |
+| any              | `failed: transient`            | network, 5xx, time-out or abort            |
+| `update`         | `ok` or `failed: unconfirmed`  | no answer, then the re-read decides        |
+| any              | `failed: rejected`             | any other answer, even "Access Denied."    |
+
+An `update` that gets no answer at all (a dropped connection or the request deadline) may still
+have been applied, so `ProfileProvider` reads the profile again. When it finds the change in
+that read (the new name, the new address as `pendingEmail`, or
+`hasPassword: true` after a first password), the outcome is `ok` with the read profile; otherwise,
+and always for a password change, which a read cannot show, it is `failed: unconfirmed`. That
+outcome notifies `settings.toasts.save_unconfirmed` without a "Спробувати ще раз" action, so the
+user checks the value before sending it again rather than repeating a change that may have landed.
+A 5xx keeps `transient` and its retry.
 
 `session_ended` is the one outcome the page answers with nothing, because the link has already
 cleared the token and `ProtectedRoute` redirects. "Access Denied." clears no token, so a page that
@@ -222,7 +274,16 @@ receives it is still signed in; it is `rejected` and gets the same error notific
 Save, read or resend (amended 2026-11-02, superseding the earlier `session_ended` mapping).
 
 Field error reasons are `name_rejected`, `email_taken`, `email_invalid`, `password_wrong`,
-`password_not_accepted` and `new_password_rejected`. The hooks turn every notification reason into an
+`new_password_rejected`, `code_required` and `code_invalid`; a taken e-mail arrives as the
+`EMAIL_ALREADY_REGISTERED` violation code or as the same code at the top level with status 409,
+and both give `email_taken`. The two code reasons belong to the `twoFactorCode` field: `FORBIDDEN`
+with the message `Two-factor code required.` is `code_required`, and `TWO_FACTOR_CODE_INVALID` is
+`code_invalid`. `code_required` also keeps the code field shown for the rest of the page's life,
+so a server that asks for a code the outlet did not know about still gets one.
+`reauth_required` gets its own notification (`settings.toasts.reauth_required`) with a
+"sign in again" action that calls the outlet's `signOut`, because only a fresh sign-in satisfies
+the five-minute window. `password_already_set` notifies and adopts `hasPassword: true`, so the
+password section turns into the change form. The hooks turn every notification reason into an
 i18n key; a field error reason is copy that `ServerFieldErrors` (`server-field-errors.tsx`) looks up
 in its module-private `ERROR_MESSAGES` table when it renders the error under its field, and it focuses
 the first field, in field order, that has one. A `currentPassword` error goes to the password field
@@ -249,11 +310,27 @@ control. The transient-failure "Спробувати ще раз"
 clicks the Save of the section that failed, so a name failure followed by an e-mail save retries
 the name alone.
 
-Each section sends only its own field and its own password (`ProfileChangeDetector.detect`), and a
+Since user-service v2.9.2 a rename and an e-mail change send no password. A rename needs no
+proof. An e-mail change needs a sign-in within the last five minutes and, with two-factor on, a
+code from the authenticator app or a recovery code (`twoFactorCode`, normalized by
+`TwoFactorCodeNormalizer` with `'any'`); the stored address does not change until the new one is
+confirmed, so the e-mail field keeps the current address and the pending row shows
+`pendingEmail`, after a save and on every load. The e-mailed links land on the public
+`/email-change/confirm` and `/email-change/cancel` auth pages (see the user module README, "E-mail
+link pages"), whose failure states point back here; a confirmed change signs the user out
+everywhere, so the next visit starts at sign-in. A password change still sends `currentPassword`.
+An account with `hasPassword: false` (a social sign-up) sets its first password through
+`setPasswordUser` with `newPassword` and, with two-factor on, `twoFactorCode`; the change is a
+`FirstPasswordChange` (`kind: 'set_password'`) next to the `ProfileUpdateChange`
+(`kind: 'update'`).
+
+Each section sends only its own field (`ProfileChangeDetector.detect`), and a
 form remounts only on its own successful save (`key=saved`), so a draft in another form survives.
 `ProfileSectionForm` calls one compose hook, `useProfileFormModel`, which calls `useProfileSave` and
-`useProfileFormRules`; `EmailStatus` (in `section-fields.tsx`, under `EmailField`) calls
-`useEmailRow` (over `useEmailResend`) and renders `EmailStatusRow`; all take the hook-owned
+`useProfileFormRules`; `EmailNotes` (in `section-fields.tsx`, under `EmailField`) calls
+`useEmailRow` (over `useEmailResend`) and draws one wrapping row holding `EmailStatusRow` while the
+address is unconfirmed and the full-width pending line while `pendingEmail` is set, and nothing
+when neither applies; all take the hook-owned
 `ProfileEditContext`. A resend that settles after a Save changed the address has no visible effect:
 before it confirms, notifies or moves focus it asks `adoption.isCurrent(email)` with the e-mail it was
 issued for, which `adopt` answers synchronously (a ref written before the dispatch), so even a
@@ -261,7 +338,55 @@ resend that settles before React commits the adopted entity is dropped. The redu
 still carries the e-mail as a second guard. Save is never held by a resend. A Save for the unchanged
 address that succeeds while a resend is in flight moves `adoption.revision()` on, so the resend
 still shows its notice, because the link was sent, but drops its older `confirmed` flag. A failed
-Save adopts nothing, so the revision stays and the resend applies its confirmation.
+Save adopts nothing, so the revision stays and the resend applies its confirmation. The one
+exception is `password_already_set`: it adopts `hasPassword: true` into the latest loaded user
+(`useSaveSettle` reads it through a ref, as `useAvatarSettle` does, so a change adopted while the
+Save was in flight survives), and like any adoption it moves the revision on, so an in-flight
+resend drops its older `confirmed` flag until the next load.
+
+## Profile photo
+
+PR #416, story S8, on the user-service v2.9.2 contract. The header monogram and the app-shell chip
+show `avatarUrl` as an `<img>` with an empty `alt` inside the existing `aria-hidden` disc, so the
+name is never announced twice; `AvatarImage` falls back to the monogram while the URL is `null` and
+after the image fails to load (`onError`), and keeps a failed URL down until the URL changes. The
+chip stays container-free: `CurrentUserResponseParser` also reads `meUser.id` and
+`meUser.avatarUrl`, and `AvatarImage` imports no DI.
+
+The pencil badge is a real button (`settings.avatar.change`, `aria-haspopup="menu"`,
+`aria-expanded`, `aria-controls` while open) that opens an MUI menu: "Upload photo" clicks a
+visually hidden, labelled file input (`accept="image/jpeg,image/png,image/webp"`), and "Remove
+photo" is listed only while a photo exists. Closing the menu returns focus to the button. A file of
+another type or over 2 MiB is refused before anything is sent, each with its own message. While a
+change runs the button is `aria-disabled`, shows a spinner and a polite status announces it; a
+second change is ignored until it settles.
+
+- Upload — `RestAvatarRepository.upload`: `POST /api/users/{id}/avatar` with one `avatar` part in a
+  `FormData` body (no manual `Content-Type`), the Bearer token, the request deadline and
+  `retry: false`, so a create-like write is never sent twice.
+- Removal — `GraphQLProfileRepository.removeAvatar`, the `removeAvatarUser` mutation.
+- Outcomes — `AvatarProvider.change` answers `changed` with the new URL (`null` after a removal)
+  or `failed` with a reason, and never throws.
+- Adoption without a reload — `useAvatarSettle` adopts the URL into the loaded profile
+  (`adoption.adopt`), which updates the header and publishes the change to the chip through
+  `useCurrentUserOverrideStore` (see the app-shell chip above); an override for another user is
+  ignored.
+
+| Upload answer | Removal failure        | Reason          | Message key                          |
+| ------------- | ---------------------- | --------------- | ------------------------------------ |
+| 422           | —                      | `invalid`       | `settings.avatar.failures.invalid`   |
+| 413           | —                      | `too_large`     | `settings.avatar.failures.too_large` |
+| 429           | `rate_limited`         | `rate_limited`  | `…failures.rate_limited`             |
+| 503           | —                      | `unavailable`   | `…failures.unavailable`              |
+| 0, other 5xx  | network, server, abort | `transient`     | `…failures.transient`                |
+| 401           | `unauthenticated`      | `session_ended` | `…failures.session_ended`            |
+| anything else | anything else          | `rejected`      | `…failures.rejected`, reported once  |
+
+A 401 upload hands the token it carried to `session.rejected(token)`: a refreshed session uploads
+once more (a second 401 answers `transient`), a transient refresh answers `transient` and keeps
+the session, and only a refused refresh ends it (`session_ended`). Every outcome is raised through the
+page's notifications, success as a status and failure as an alert, and the button takes the
+`saveRef` return target, so closing the notice returns focus to it.
 
 ## Figma parity
 
@@ -302,9 +427,9 @@ Figma section `6242:41691` is the source of truth; the frames are 1440 (`313:102
 - **"Вітаємо!" uses the Figma grey `#969B9D`** at 2.81:1, below the 4.5:1 text minimum, by the
   product owner's call; `#settings-greeting` carries a scoped `color-contrast` exception in
   `tests/utils/a11y/axe-config.ts`, tracked with the other palette debt in #276.
-- **The pencil badge is decoration** (`315:11418`): a 26 px `#1EAEFF` disc with the white
-  `edit-02` outline at the monogram's corner, 5 px lower on a phone, inside the hidden
-  monogram. Uploading a photo waits for user-service#519 and is tracked in #361.
+- **The pencil badge** (`315:11418`) is a 26 px `#1EAEFF` disc with the white `edit-02` outline
+  at the monogram's corner, 5 px lower on a phone. It is the button that uploads or removes the
+  photo, see [Profile photo](#profile-photo).
 - **The social networks card sits under the profile card in one column** (`476:46530`,
   `386:27239`, `386:27457`), 12 / 15 / 19 px below it, so the 2FA card still takes the second
   grid column. Its tiles follow each frame as drawn, including the ones that disagree: a 1 px
@@ -312,7 +437,7 @@ Figma section `6242:41691` is the source of truth; the frames are 1440 (`313:102
   desktop against 23 px at the top, icon-only tiles below 768 px that fill the columns first
   (Google and GitHub on top, as on the sign-in provider grid), and the Figma heading copy
   "Социальные сети" translated to "Соціальні мережі" / "Social networks".
-- **The tiles link and unlink through a popup** (on user-service v2.9.0; the plan is the
+- **The tiles link and unlink through a popup** (since user-service v2.9.0; the plan is the
   [social account linking PRD](../../../../../specs/social-account-linking/planning-artifacts/prd-social-account-linking-2026-11-23.md)).
   The list is the `socialIdentities` query and unlinking is `unlinkSocialIdentityUser`, both
   GraphQL; starting a link is REST, because user-service has no GraphQL start:
@@ -338,10 +463,11 @@ Figma section `6242:41691` is the source of truth; the frames are 1440 (`313:102
   GraphQL `FORBIDDEN` with the message `Two-factor code required.` /
   `TWO_FACTOR_CODE_INVALID`; any other `FORBIDDEN`, such as `Access Denied.`, is generic); each
   shows a notice (`reauthenticate`, `two_factor`) and nothing prompts for a code yet.
-  A link start refused with a 401 other than the wrong-code answer ends the session through
-  `SessionLinkFactory.endSessionFor(token)`, the same steps the GraphQL link takes on a 401, and
-  shows nothing. Like the GraphQL link, it ends the session only while the store still holds the
-  token the start was sent with, so a late 401 never signs out a newer session. An unlink answered
+  A link start refused with a 401 other than the wrong-code answer hands the token it was sent
+  with to `session.rejected(token)`, the renewal the GraphQL link uses. A refused refresh has ended
+  the session and shows nothing; a refreshed or transient one keeps it and answers `unavailable`,
+  so the user starts the link again. Like the GraphQL link, only a 401 for the token the store
+  still holds renews, so a late 401 never signs out a newer session. An unlink answered
   `SOCIAL_IDENTITY_NOT_FOUND` is already done, so the tile shows unlinked. An attempt ends on its
   answer, on the next click, when the card goes away, or 600 s after the popup leaves for the
   provider. That is how long user-service keeps the flow (`OAUTH_STATE_TTL_SECONDS`, the

@@ -1,0 +1,8 @@
+mutation RefreshTokenUser($input: refreshTokenUserInput!) {
+  refreshTokenUser(input: $input) {
+    user {
+      accessToken
+      refreshToken
+    }
+  }
+}

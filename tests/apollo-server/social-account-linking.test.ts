@@ -63,7 +63,7 @@ describe('social identities on the mock', () => {
     expect(data?.unlinkSocialIdentityUser).toBeNull();
     expect(errors).toHaveLength(1);
     expect(errors?.[0]?.message).toBe('Social identity not found.');
-    expect(errors?.[0]?.extensions).toEqual({ code: 'SOCIAL_IDENTITY_NOT_FOUND' });
+    expect(errors?.[0]?.extensions).toEqual({ code: 'SOCIAL_IDENTITY_NOT_FOUND', status: 404 });
     expect(log).toHaveBeenCalledTimes(1);
     expect(log).toHaveBeenCalledWith(
       'GraphQL Error:',

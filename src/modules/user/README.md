@@ -55,7 +55,7 @@ barrel, never by a deep `types/user/*` import.
 ### The User domain types (TB-2)
 
 `src/modules/user/types/user/` holds the `[type]` cards of the Miro board's User module frame,
-one type-only file per card: `UserEntity`, `SignInDto`, `SignUpDto` (which `extends SignInDto`),
+one type-only file per card: `UserEntity`, `SignInDto`, `SignUpDto`,
 `RestorePasswordDto`, `CreateNewPasswordDto`, `TwoFactorDto` (the board's `2FADTO`, one
 `twoFactorCode` field holding a canonical TOTP or recovery code) and `TwoFactorSettingsEntity`
 (`two-factor-settings-entity.ts`: the status, the setup `otpauthUri` and `secret`, and the
@@ -71,7 +71,11 @@ registered in the container; each hook builds one per mount.
 
 TB-2: a board type crosses component and form boundaries as itself (`UIForm<SignInDto>`), and
 form values may only `extends` a DTO to add UI-only fields. The `*Dto` and `*Entity` names are
-reserved for this folder;
+reserved for this folder. `sign-in-dto.ts` also holds `SignInCredentials`, the `email` and
+`password` pair that `SignInDto` (adding the boolean `rememberMe`) and `SignUpDto` both extend.
+The login field components name it rather than `SignInDto`: `UIFormField` and `UIPasswordField`
+type `rules` over every path of their form type, so `rememberMe` would widen each string
+validator's value to `string | boolean | undefined`. The form itself stays `UIForm<SignInDto>`.
 [`tests/unit/tooling/domain-type-names.test.ts`](../../../tests/unit/tooling/domain-type-names.test.ts)
 fails when an interface or alias with either suffix is declared anywhere else in `src/`.
 
@@ -99,6 +103,54 @@ free-for-all.
    `import()`-split inside the contract. Governed by
    `no-routes-import-feature-internals` (issue #105); see `src/routes/README.md`.
 
+## Session refresh (user-service v2.9.2)
+
+`signInUser` and `completeTwoFactorUser` return a `refreshToken` beside the `accessToken`. Both
+are written to `useAuthStore` together (`AuthSessionTokens`,
+`@auth/types/session/session-tokens.ts`) and cleared together. The sign-in form sends
+`rememberMe` from its checkbox (`false` when unchecked).
+
+`ProtectedRoute` mounts `useSessionRefresh`, which arms one timer while both tokens are in memory:
+it fires one minute before the access token's JWT `exp`, never later than 840 s (the 900 s TTL
+minus that minute) and never sooner than 15 s, so a token that already looks expired (a client
+clock running ahead of user-service) cannot drive refreshes back to back; an access token whose
+`exp` cannot be read falls back to the TTL. The timer resolves `SessionTokenProvider` from the lazily
+loaded container and calls `refresh()`:
+
+- **Single flight.** Concurrent calls for the same held refresh token share one `refreshTokenUser`
+  request; a call made after the session changed starts its own, so a new session never takes the
+  dropped result of an old one.
+- **Rotated.** The new access and refresh tokens replace both held ones, which re-arms the timer
+  from the new `exp`.
+- **Refused.** Any answer that is not a rotation — `Invalid refresh token.` (`UNAUTHORIZED`,
+  `401`), a malformed payload, or no refresh token held — ends the session through
+  `SessionLinkFactory.endSessionFor(token)`, the way `logout()` does, and is never retried:
+  user-service treats a second reuse of a refresh token as theft.
+- **Transient.** A network, server, rate-limited or aborted failure, or a container chunk that
+  cannot load, keeps the session, and the timer tries again every 15 s until the refresh rotates
+  or is refused.
+- **Renewal on a `401`.** A transport `401` on a request sent with the token the store still holds
+  does not end the session by itself. The session link, the chip's `currentUserSource` and the
+  avatar and social-link providers hand that token to the outlet's `session.rejected(token)`
+  (`sessionRenewalLoader`, which loads `SessionTokenProvider` on demand), which runs the same
+  single-flight refresh. `refreshed`: the link sends the operation once more with the new Bearer
+  header, `currentUserSource` reads once more and the avatar provider uploads once more; a second
+  `401` is not renewed again. A social link start is not resent: after `refreshed` or `transient`
+  it answers `unavailable`, and the user starts it again.
+  `refused`: the refresh has already ended the session. `transient`: the caller shows its failure
+  and the session stays. A `401` for a token the store no longer holds answers `refreshed` without
+  a request, and with no session held it answers `refused`.
+- **Compare and set.** A result applies only while the store still holds the refresh token it
+  was sent with, so a sign-out or a new sign-in during a refresh is never undone. Its caller then
+  hears `transient`, not `refreshed`, so nothing is resent with the new session's token.
+
+`RefreshTokenUser` is an anonymous operation of the session link: it never carries the Bearer
+header, so an expired access token is not sent and a `401` on it never ends a session by itself.
+Unmounting the protected layout, signing out, or a session without a refresh token (the seeded
+Lighthouse and e2e token, a sandbox demo session) clears or never arms the timer. The timer runs
+on the client clock, so a large skew between it and user-service shifts the refresh; a refresh
+that arrives after expiry is still accepted, because the refresh token outlives the access token.
+
 ## Sign-out through the protected outlet context (issue #106)
 
 The module barrel cannot export `authActions` (it would close a `no-circular`
@@ -108,10 +160,11 @@ react-router **outlet context**: `ProtectedRoute` renders
 `<Outlet context={…} />` typed as `ProtectedOutletContext`
 (`src/routes/types/protected-outlet-context.ts`), and `AppLayout` forwards it. The context
 `ProtectedRoute` builds is a `ProtectedSessionContext`: beside `signOut` and the two-factor state
-it carries `session`, the container-free `authSessionProvider`
-(`@auth/stores/auth-session-provider.ts`), whose `token()` reads the in-memory token and whose
-`end(token)` ends the session the way `logout()` does, but only while the store still holds that
-token. The shell's current-user read uses it (issue #362).
+it carries `session`, the container-free `sessionRenewalLoader`
+(`@auth/stores/session-renewal-loader.ts`), whose `token()` reads the in-memory token and whose
+`rejected(token)`, which loads `SessionTokenProvider` on demand, answers a `401` for that token: it
+refreshes the session while the store still holds the token and reports `refreshed`, `refused` or
+`transient` (see "Renewal on a `401`"). The shell's current-user read uses it (issue #362).
 
 The outlet context is the **only seam** through which a non-auth feature reads or writes auth
 state. Besides `signOut` it carries the known two-factor status (`twoFactorStatus`, a
@@ -131,7 +184,17 @@ route composer hands `AppLayout` the loaded component as a prop (see "Shell slot
 
 `signOut` comes from the `useSignOut` hook (`stores/use-sign-out.ts`). It loads `@auth/stores` with
 a **dynamic** `import()` through a `ChunkRetryLoader`, so the eager entrypoint does not grow, and
-calls `authActions.logout()` on the singleton. A final load failure is reported through
+calls `authActions.logout()` on the singleton. `logout()` first signs the session out on the
+server — it loads the token module through its own `ChunkRetryLoader`, so one stale chunk is retried
+before the server step is skipped, and resolves `SessionTokenProvider`
+(`AUTH_TOKENS.SessionTokenProvider`) from the lazily loaded container, whose `signOut()` has
+`RestSignOutRepository` send `POST /api/signout` with an empty body, the in-memory access token as a
+Bearer header and `credentials: 'include'`, so
+user-service revokes the session and clears its `refresh_token` cookie — and then clears the local
+session through `authSessionProvider.signOut()`. The request runs under the usual request deadline
+and is never retried; a refused, failed or timed-out call, or a container that cannot be loaded,
+still clears the local session, so the user is never kept signed in because the server could not
+be reached. With no token in memory nothing is sent. A final load failure is reported through
 `observabilityCore` with `source: 'auth:sign-out'` and leaves the user on the protected page.
 `useSignOut` holds one re-entry latch for every shell sign-out control (the sidebar or drawer row
 and the chip-menu item): a second activation while a sign-out is pending does nothing, and the
@@ -242,6 +305,9 @@ translated message for meaning.
 **Rejected.** Classification by message text (translated, unstable); one transformer per
 operation (#330 and #331 reuse the shape step and append rows only).
 
+**Superseded in part (#416).** user-service `v2.9.2` codes every error; the record "Failures are
+classified by `extensions.code` first" below replaces the message and refusal steps.
+
 ### One request outcome for every address
 
 **Context.** A reset request must not tell an attacker whether an address has an account.
@@ -254,8 +320,8 @@ differ, and none of those depends on the account existing.
 
 ### Pending schema extension until user-service releases the mutations
 
-**Context.** user-service declares both mutations on `main` only; the pinned contract v2.8.0
-has neither.
+**Context.** user-service declared both mutations on `main` only; the then pinned contract
+v2.8.0 had neither.
 
 **Decision.** The declarations are copied verbatim from user-service `main` into one pending
 extension under `src/api/contracts/` that codegen and the stateless local Apollo mock read (see
@@ -264,6 +330,9 @@ first release that declares them deletes the extension and its wiring.
 
 **Rejected.** Waiting for a release (blocks the feature); a commit-SHA pin (the pin check needs
 equal `vX.Y.Z` tags); a self-expiring checker (a manual follow-up deletion is simpler).
+
+**Resolved (v2.9.0).** user-service `v2.9.0` declares both mutations, and the pin bump to it
+deleted `password-reset.graphql`. The pending mechanism stays for the next contract that needs it.
 
 ### The reset token stays in memory
 
@@ -327,20 +396,19 @@ destination page (still a silent swap to `/`); a timed auto-redirect (WCAG 2.2.1
 ### The local stack mails the reset link to Mailpit
 
 **Context.** user-service delivers the reset link only by e-mail, with SMTP pointed at a mail
-catcher in development, and its released contract does not carry the reset mutations yet. A
-reviewer has to be able to walk the whole flow, from the request to the e-mail to the new
-password, on a local stack.
+catcher in development. A reviewer has to be able to walk the whole flow, from the request to the
+e-mail to the new password, on a local stack without running user-service.
 
 **Decision.** `make start` also runs Mailpit (`Mailpit.Dockerfile`, inbox at
 `http://localhost:8025`), and the dev compose gives the Apollo mock `MAILPIT_API_URL`. In that
 mode a request for an address signed up in the session, or for `demo@vilnacrm.com`, issues a
 random single-use token valid for one hour and posts the user-service reset e-mail (subject,
 template copy and token) through Mailpit's send API, with the link built from
-`PASSWORD_RESET_LINK_BASE_URL` (default `http://localhost:3000`), the frontend base URL
-user-service#512 asks for. A confirm with a token the mock never mailed, a used one or an
-expired one is rejected as a `token` violation, which the page shows as the invalid link. Without
-`MAILPIT_API_URL` (the test compose, the unit suites) the mock stays stateless. The frontend has
-no demo path for the reset: it always calls the API.
+`PASSWORD_RESET_LINK_BASE_URL` (default `http://localhost:3000`), the mock's counterpart of
+user-service's `FRONTEND_BASE_URL` (user-service#512). A confirm with a token the mock never
+mailed, a used one or an expired one is rejected as a `token` violation, which the page shows as
+the invalid link. Without `MAILPIT_API_URL` (the test compose, the unit suites) the mock stays
+stateless. The frontend has no demo path for the reset: it always calls the API.
 
 **Rejected.** A demo reset token and a "open the link from the e-mail" button on the sent step
 (it skipped the API, so the mail was never exercised); SMTP from the mock (it would add a mail
@@ -430,12 +498,80 @@ validation on the domain types.
 
 ### Upstream requests
 
-The flow depends on user-service for three things: a reset link host on the SPA origin, a
-release tag that declares both mutations, and (optionally) a machine-readable code on GraphQL
-errors. The GraphQL limiter gaps are tracked upstream in
-[user-service #462](https://github.com/VilnaCRM-Org/user-service/issues/462),
-[#469](https://github.com/VilnaCRM-Org/user-service/issues/469) and
-[#470](https://github.com/VilnaCRM-Org/user-service/issues/470).
+The flow depended on user-service for three things, all resolved upstream: a reset link host on
+the SPA origin (`FRONTEND_BASE_URL`,
+[user-service #512](https://github.com/VilnaCRM-Org/user-service/issues/512)), a release tag that
+declares both mutations (`v2.9.0`), and a machine-readable code on GraphQL errors (`v2.9.2`,
+[#522](https://github.com/VilnaCRM-Org/user-service/issues/522)). The GraphQL limiter gaps are
+tracked upstream in [#469](https://github.com/VilnaCRM-Org/user-service/issues/469), which
+[#462](https://github.com/VilnaCRM-Org/user-service/issues/462) and
+[#470](https://github.com/VilnaCRM-Org/user-service/issues/470) were closed as duplicates of.
+
+## E-mail link pages (user-service v2.9.2)
+
+Three public auth-card pages answer the links user-service e-mails:
+
+| Route key            | Path                    | Mutation                 |
+| -------------------- | ----------------------- | ------------------------ |
+| `confirmEmail`       | `/confirm-email`        | `confirmUser`            |
+| `emailChangeConfirm` | `/email-change/confirm` | `confirmEmailChangeUser` |
+| `emailChangeCancel`  | `/email-change/cancel`  | `cancelEmailChangeUser`  |
+
+### One state machine behind all three
+
+**Decision.** `emailTokenRedeemHandler` (`features/auth/utils/email-token-redeem-handler.ts`) sends
+one of
+the three mutations with `{ token, clientMutationId }` and no Bearer token, since the mutations
+are public, over `UserServiceGraphQLClient` (`src/modules/user/lib/graphql/`), the same
+container-free transport the app-shell chip reads `meUser` through. `UserServiceErrorTransformer`,
+now an undecorated class the composition root builds with a factory, classifies the answer the way
+the Apollo path did: a status of 300 or more by its status, otherwise the first token error or the first
+GraphQL error. `EmailTokenTransformer` turns that failure into one reason (`invalid_link`,
+`expired_link`, `email_taken`, `rate_limited` or `transient`), and the handler returns a
+`redeemed` or `failed` outcome, never throwing, and reports a failure through `observabilityCore`
+with the request id. The pages share `EmailTokenPage`; `useEmailTokenRun` reads `?token=` once
+through `useResetToken`, which strips it from the address with a history replace, and keeps one
+request per attempt in a ref, so StrictMode's second effect reuses the first request instead of
+sending another. `useEmailTokenView` maps the action and outcome to one row of copy and a next
+step. A missing or oversized token is the invalid link without a request.
+
+**Revised in PR #416.** The first version resolved an `EmailTokenProvider` from the container over
+`GraphQLEmailTokenRepository` and Apollo. Each page sends its mutation as soon as it mounts, so
+Lighthouse counted the container, tsyringe and Apollo in every page load: about 312 kB of script
+against the 265 kB `resource-summary` budget. The handler keeps that request off the container.
+
+**Rejected.** One hook per page (three copies of the same machine under the zero-tolerance jscpd
+gate) and routing the pages through the protected settings feature (a link opened in a signed-out
+browser would stop at sign-in and lose its token).
+
+### The pages stay off the eager bundle
+
+Each page is its own `webpackChunkName` chunk and its copy is the lazy `email-token-catalog`
+(`config/i18n-catalog-policy.json`). The request never loads the container, tsyringe, Apollo or
+zod; `tests/unit/tooling/performance-serving.test.ts` walks each page's static graph to keep it
+that way, and Lighthouse audits all three pages against the same budgets as the sign-in page.
+
+### A confirmed e-mail change ends the local session only
+
+**Context.** user-service revokes every session of the user when it confirms an e-mail change.
+
+**Decision.** The handler ends the local session through `authSessionProvider.signOut()` when the
+store still holds the token it held when the request was sent, and sends no `/api/signout`: the
+server session is already gone, and a request with a revoked session would only fail. A session
+that replaced it while the request was in flight (a sign-out and a new sign-in) is kept; a token
+the refresh timer rotated meanwhile is kept too and ends on its next `401`, when its revoked
+refresh token is refused. The page then points to sign-in with the new address.
+
+### Next steps per state
+
+- Retry re-sends the same in-memory token; if the first request had already used it, the retry
+  lands on the invalid link.
+- A rate-limited answer offers sign-in, not a retry: the visitor opens the e-mail link again later.
+- An e-mail confirmation that succeeds points to sign-in, or to the app when signed in. A dead
+  confirmation link tells a signed-out visitor to sign in and resend from settings, and points a
+  signed-in one straight to the settings resend (`resendEmailToUser`).
+- The e-mail change pages point to `/settings`; a signed-out visitor passes through sign-in on
+  the way, as `ProtectedRoute` keeps the destination.
 
 ## User Settings decisions
 
@@ -450,7 +586,7 @@ password policy — is referenced below, not repeated.
 
 ### No feature flag for the settings page
 
-**Context.** user-service v2.8.0 authenticates nobody, and an earlier revision of this work
+**Context.** user-service v2.8.0 authenticated nobody, and an earlier revision of this work
 shipped the page behind a `userSettings` runtime flag, off in production and on in the test
 stack. The product owner decided not to wait for the backend.
 
@@ -459,26 +595,55 @@ routes, registered in every environment, and the app shell's sidebar, drawer and
 link to them. No flag is declared and the route registry has no flag gate, so the router tree is
 the one `ProtectedRoute` and `AppLayout` already build.
 
-**Consequence, accepted.** Until user-service ships its authentication surface (G1), every
-environment that deploys this page reads and updates whichever user the unauthenticated API
-returns, not the signed-in one. The product owner accepted that exposure in production.
+**Consequence, accepted.** Until user-service shipped its authentication surface (G1), every
+environment that deployed this page read and updated whichever user the unauthenticated API
+returned, not the signed-in one. The product owner accepted that exposure in production. It is
+gone: the pinned `v2.9.2` authenticates every call, and the page reads the token's own user
+through `meUser` (see the next record).
 
 **Rejected.** A `flag` field on route contracts with a gate that renders the not-found page while
 the flag is off, and a matching `flag` on shell navigation items that the shell filtered out
 (machinery kept for routes that no longer need it); gating inside the page chunk
 (`ProtectedRoute` redirects first and the chunk is requested).
 
-### The current user is the first edge of `users(first: 1)`
+### The current user is `meUser`
 
-**Context.** The pinned schema has no `me` query, and upstream scopes the `users` collection to
-its owner.
+**Context.** user-service v2.9.2 answers `meUser` with the user the access token belongs to (or
+`null` when that user no longer exists). Earlier pins had no such query, so the page read the
+first edge of `users(first: 1)`, which upstream scopes to its owner.
 
-**Decision.** The page reads `users(first: 1)` and sends the IRI of that edge back verbatim in
-`updateUser`; nothing decodes the JWT.
+**Decision.** The page and the shell chip read `meUser`, selecting `id email initials confirmed
+twoFactorEnabled hasPassword pendingEmail avatarUrl`, and the page sends that IRI back verbatim in
+`updateUser`, which selects the same fields; nothing decodes the JWT. A `null` `meUser` is a
+rejected read. A non-null `twoFactorEnabled` seeds the two-factor status in the auth store
+through `setTwoFactorStatus`.
 
 **Rejected.** Decoding the token for an id (a second source of identity, and a format the SPA
-does not own); a pending schema extension for a `me` query (a contract the backend has not
-agreed to).
+does not own); keeping `users(first: 1)` once the backend offers a query for exactly this.
+
+### Profile changes carry step-up proof, not the current password
+
+**Context.** user-service v2.9.2 dropped the current password from renames and e-mail changes. A
+rename needs no proof; an e-mail change needs a sign-in within the last five minutes
+(`REAUTHENTICATION_REQUIRED` otherwise) and, with two-factor on, a code (`FORBIDDEN`
+`Two-factor code required.` without one, `TWO_FACTOR_CODE_INVALID` for a wrong one). The address
+only changes once the new one is confirmed, and `pendingEmail` reports the request. An account
+created through a social sign-in has `hasPassword: false` and sets its first password through
+`setPasswordUser`, which answers `PASSWORD_ALREADY_SET` when one exists.
+
+**Decision.** The name and e-mail forms carry no password field. The e-mail form shows a
+`twoFactorCode` field, which takes an authenticator code or a recovery code, when the outlet's
+two-factor status is `enabled` or once the server has answered `code_required`; both code answers
+are field errors on that field. `REAUTHENTICATION_REQUIRED` is a notification whose
+"sign in again" action calls the outlet's `signOut`. The e-mail field keeps the stored address
+and a pending row shows `pendingEmail`, after a save and on load. With `hasPassword: false` the
+password form asks only for the new password (plus the code with two-factor on) and saves through
+`setPasswordUser`; `PASSWORD_ALREADY_SET` adopts `hasPassword: true` and shows the change form.
+The password change form still sends `currentPassword`.
+
+**Rejected.** Keeping a password field "for safety" (upstream ignores it); a modal re-sign-in
+inside the page (only a fresh session satisfies the window); a confirmation field for the first
+password (the change form has none either).
 
 ### One mapper names the user for the settings header and the shell chip
 
@@ -508,22 +673,32 @@ belong to the recovery flow above. The settings page is the board's
 components, which run React hooks over `useAbortableSubmit`. The `ProfileProvider` Data provider
 is the translation boundary: it takes three injected collaborators (the Repository, the
 Transformer and `UnseenFailureReporter`), hands every result and every rejection to
-`GraphQLProfileTransformer`, which composes #315's `UserServiceErrorTransformer`, calls
+`GraphQLProfileTransformer`, which composes `ProfileFailureTransformer` (itself over #315's
+`UserServiceErrorTransformer`), calls
 `GraphQLProfileRepository`, and captures a failure that never reached the link, as #315's
 recovery flow does. Every value that crosses a layer carries a named type (TB-1), and the
 recovery flow's `UserEntity` is passed down as itself rather than copied (TB-2).
 
 **Rejected.** Controller, service and handler classes (not on the board); a deps bag in place of
-three injected collaborators; a second Transformer for failures (the shape step is shared).
+three injected collaborators; a fourth collaborator on `ProfileProvider` for failures (the rca
+constructor cap is three).
+
+**Amended (#416).** The failure tables and the field-error rule moved from
+`GraphQLProfileTransformer` into `ProfileFailureTransformer`, which the profile Transformer
+injects and delegates `failure`, `invalid` and `failed` to. The shape step stays shared; the
+split exists because one file is the unit a mutation shard cannot divide, and the profile
+Transformer alone held 152 runnable mutants, over the 147 a shard holds at 96 shards.
 
 ### Only changed fields travel, through the container's Apollo client
 
-**Context.** The update carries the current password and a new one, and the process-wide
-`InMemoryCache` would keep them; a retried update could be applied twice.
+**Context.** A password change carries the current password and a new one, and the
+process-wide `InMemoryCache` would keep them; a retried update could be applied twice.
 
-**Decision.** `updateUser` receives a change-only input that always carries the `id` and the
-current password. It runs with `fetchPolicy: 'no-cache'`, a minimal selection, the abort signal
-and no retry link. `resendEmailToUser` selects only `id` and `confirmed`.
+**Decision.** `updateUser` receives a change-only input that always carries the `id`; since
+`v2.9.2` only a password change adds the current password, and an e-mail change adds the
+`twoFactorCode` when one is asked for. It runs with `fetchPolicy: 'no-cache'`, the profile
+selection of "The current user is `meUser`", the abort signal and no retry link.
+`resendEmailToUser` selects only `id` and `confirmed`.
 
 **Rejected.** Sending the whole form (it would overwrite unchanged fields and re-trigger the
 uniqueness check on an unchanged e-mail); the default cache policy (it would keep passwords); a
@@ -543,13 +718,13 @@ step between the violation step and the generic refusal step cover "Access Denie
 password is invalid" and "Старий пароль невірний"; the e-mail uniqueness text, in en and uk, is
 a set read inside the violation step that yields the taken reason. Every other message still
 classifies by shape, so #315's "never reads the message for meaning" case stays green.
-`GraphQLProfileTransformer` then maps the failure to field errors or to one of four reasons.
+`ProfileFailureTransformer` then maps the failure to field errors or to one of four reasons.
 
 It also amends #315's violation step by name. API Platform reports several constraint violations
 of one `updateUser` as a multi-line message, so the step reads one `FieldViolation` per line
 instead of one for the whole message. A line with an unknown property is flagged, not dropped:
 the set carries `complete: false` and keeps every recognised line. The rule that an unknown line
-means no field errors and one notification lives in `GraphQLProfileTransformer`, the settings consumer,
+means no field errors and one notification lives in `ProfileFailureTransformer`, the settings consumer,
 so the shared step stays shape-only. On the confirm step of password recovery a `token` line
 anywhere in the message still gives `invalid_link`, before or after a `newPassword` line and
 beside an unknown line.
@@ -557,6 +732,11 @@ beside an unknown line.
 **Rejected.** Matching `extensions.code` (upstream drops it); a substring or case-insensitive
 match of a message (it would turn a translation change into a silent misclassification); half
 field errors and half notification for one failure.
+
+**Superseded in part (#416).** The exact-message rows are gone: `v2.9.2` sends
+`INVALID_PASSWORD`, `EMAIL_ALREADY_REGISTERED` and a per-violation `code`, read as described in
+"Failures are classified by `extensions.code` first" below. Only "Access Denied." keeps a message
+row, under the `FORBIDDEN` code.
 
 ### One rule ends a session, in the link
 
@@ -579,9 +759,16 @@ the session on it. The settings Transformer has no mapping for it, so the settin
 as `rejected` and shows its failure state while the token stays. The chip's
 `CurrentUserResponseParser` reads it as `unavailable`, so `currentUserSource` returns `unavailable`
 and the chip keeps the name it already shows (FR-5.3).
-The link receives its five collaborators as one `SessionLinkDeps` value
+
+**Revised in PR #416.** With the refresh token held in memory, a `401` first asks the outlet's
+`session.rejected(token)` for a refresh instead of ending the session at once, and the outlet
+session's `end(token)` became `rejected(token)`; the current-token check is unchanged. Only a
+refused refresh ends the session (see "Renewal on a `401`").
+
+The link receives its six collaborators as one `SessionLinkDeps` value
 (`AUTH_TOKENS.SessionLinkDeps`): the store, `CLEARED_AUTH_STATE` itself rather than a copy, the
-sandbox demo session, `ObservabilityService` and the error transformer, because a constructor may
+sandbox demo session, `ObservabilityService`, the error transformer and the session renewal
+(`session.rejected(token)`), because a constructor may
 take three arguments under `make lint-metrics`. `ProtectedRoute`, which now remembers that it saw a
 token, then shows the `session_ended` notice on `/sign-in`, in its own neutral info tone. #315's
 `RequestPasswordReset` and `ConfirmPasswordReset` are anonymous, so a reset link opened while
@@ -697,43 +884,72 @@ exception (the gate accepts one rule, one selector, a reason and a tracking issu
 
 **Context.** The local Apollo mock is for development, and the browser lanes cannot reach it.
 
-**Decision.** `users`, `updateUser` (the owner check and one e-mail violation) and
-`resendEmailToUser` (the same owner check) answer from one seeded user. Every other error shape —
-the transport 401, the wrong password, the taken e-mail, 429, 5xx, the time-out — lives in msw and
-`page.route`.
+**Decision.** `meUser`, `updateUser`, `setPasswordUser`, `resendEmailToUser` and
+`removeAvatarUser` answer from one seeded user (`docker/apollo-server/lib/profile-resolvers.ts`),
+with the owner check and the few rows the contracts guide lists under "Current-user mock rows".
+Every other error shape — the transport 401, the taken e-mail, 429, 5xx, the time-out — lives in
+msw and `page.route`.
 
 **Rejected.** A stateful mock that models 401, 429, 5xx and the time-out (it would be a second,
 untested implementation of the backend).
 
 ### Upstream requests of the settings page
 
-The page depends on user-service for the items below, filed as issues. None of them blocks a
-deployment: until G1 ships, the page runs with the exposure accepted under "No feature flag for the
-settings page" above. The page is tracked in
-[crm #330](https://github.com/VilnaCRM-Org/crm/issues/330).
+The page depended on user-service for the items below, filed as issues. Every one is resolved:
+G1–G6 and G8 shipped by `v2.9.2`, which crm pins and uses (#416), and G7 was closed as a duplicate
+of the open limiter issue [#469](https://github.com/VilnaCRM-Org/user-service/issues/469). The page
+is tracked in [crm #330](https://github.com/VilnaCRM-Org/crm/issues/330).
 
 - **G1** — release `main`'s authentication surface:
-  [user-service #513](https://github.com/VilnaCRM-Org/user-service/issues/513).
+  [user-service #513](https://github.com/VilnaCRM-Org/user-service/issues/513). Shipped; the
+  exposure under "No feature flag for the settings page" is gone.
 - **G2** — a `me` query for the signed-in user:
-  [#515](https://github.com/VilnaCRM-Org/user-service/issues/515).
+  [#515](https://github.com/VilnaCRM-Org/user-service/issues/515). Shipped as `meUser`.
 - **G3** — the caller's own unchanged e-mail is rejected as already taken:
-  [#516](https://github.com/VilnaCRM-Org/user-service/issues/516).
+  [#516](https://github.com/VilnaCRM-Org/user-service/issues/516). Fixed.
 - **G4** — profile changes without the current password, and OAuth users:
   [#518](https://github.com/VilnaCRM-Org/user-service/issues/518), with the password-policy
-  mismatch in [#517](https://github.com/VilnaCRM-Org/user-service/issues/517).
+  mismatch in [#517](https://github.com/VilnaCRM-Org/user-service/issues/517). Shipped; the page
+  sends no password for a rename or an e-mail change and sets a first password through
+  `setPasswordUser`.
 - **G5** — avatar field, upload and storage:
-  [#519](https://github.com/VilnaCRM-Org/user-service/issues/519).
+  [#519](https://github.com/VilnaCRM-Org/user-service/issues/519). Shipped; see "Profile photo"
+  below.
 - **G6** — signed-in social link, list and unlink:
-  [#520](https://github.com/VilnaCRM-Org/user-service/issues/520).
+  [#520](https://github.com/VilnaCRM-Org/user-service/issues/520). Shipped in `v2.9.0`.
 - **G7** — GraphQL `updateUser` and `deleteUser` bypass the rate limiters:
-  [#521](https://github.com/VilnaCRM-Org/user-service/issues/521).
+  [#521](https://github.com/VilnaCRM-Org/user-service/issues/521). Closed as a duplicate of #469.
 - **G8** — a machine-readable `extensions.code` on domain errors:
-  [#522](https://github.com/VilnaCRM-Org/user-service/issues/522).
+  [#522](https://github.com/VilnaCRM-Org/user-service/issues/522). Shipped in `v2.9.2`; the
+  client reads it (#416).
 
 [#514](https://github.com/VilnaCRM-Org/user-service/issues/514) (CORS headers for `X-Request-Id`
-and `X-Correlation-Id`) is the production blocker for every GraphQL call from the SPA. The page,
+and `X-Correlation-Id`) was the production blocker for every GraphQL call from the SPA; it has
+shipped upstream. The page,
 its shared pieces and its layer stack are described in the
 [settings feature README](features/settings/README.md).
+
+### Profile photo: REST upload, GraphQL removal, a per-user override for the chip
+
+**Context.** user-service v2.9.2 accepts a profile photo only as `multipart/form-data` on
+`POST /api/users/{id}/avatar` (no GraphQL upload), removes it both over REST
+(`DELETE /api/users/{id}/avatar`) and over GraphQL (`removeAvatarUser`), and answers `avatarUrl`
+on its own `GET /api/avatars/{key}` (PR #416, story S8). The header reads the photo from the
+loaded profile, but the app-shell chip reads the signed-in user through its own container-free
+`currentUserSource`, so a change adopted by the page does not reach it.
+
+**Decision.** The upload goes over REST through `HttpsClient` (`RestAvatarRepository`), with
+`retry: false`, and the removal over GraphQL (`GraphQLProfileRepository.removeAvatar`), the same
+client every other profile write uses. After a change the page adopts the URL into its profile
+and writes a zustand override keyed by the user id; `useCurrentUser` lays it over the chip's
+identity only while the ids match, so a photo never shows on another account after a sign-out and
+sign-in, and `resetClientStores` clears it. The CSP `img-src` admits the API origin and the
+optional `APP_CONFIG_AVATAR_ORIGIN` (see `SECURITY.md`).
+
+**Rejected.** Re-reading the chip identity after a change (an extra request per change, and on the
+local stack the Apollo mock and Mockoon keep separate state, so it would read the old photo back);
+removal over REST (a second transport for a write GraphQL already offers); retrying the upload (a
+create-like write, the same rule as `RegistrationAPI`).
 
 ## Two-factor authentication decisions
 
@@ -750,8 +966,8 @@ session link and the `/settings` page — is referenced below, not repeated.
 ### GraphQL-only sign-in, with the REST login removed
 
 **Context.** Sign-in was a REST placeholder that posted to the create-user endpoint and could not
-express a second step. user-service implements `signInUser` and the 2FA mutations over GraphQL on
-`main` only; the pinned `v2.8.0` has none of them, and the user's rule is that every
+express a second step. user-service implemented `signInUser` and the 2FA mutations over GraphQL on
+`main` only, the then pinned `v2.8.0` had none of them, and the user's rule is that every
 user-service operation goes through a GraphQL repository.
 
 **Decision.** `useSignInSubmit` writes the loading state, then loads `SignInSubmitProcessor`
@@ -767,9 +983,9 @@ password-recovery pages through a `ChunkRetryLoader` it also builds once per mou
 initializer. The provider calls the transport-only
 `GraphQLSignInRepository` and translates through `GraphQLSignInTransformer` and
 `UserServiceErrorTransformer`. The REST login client, its API config, its response mapper and
-`AuthRepositoryImpl.login` are deleted; registration (`createUser`) and logout are unchanged.
-Production sign-in has no backend until user-service ships `signInUser`, exactly as the REST
-placeholder had none.
+`AuthRepositoryImpl.login` are deleted; registration (`createUser`) is unchanged. Production
+sign-in had no backend until a release carried `signInUser`; the pinned `v2.9.2` does, and
+sign-in, the 2FA challenge and the session refresh run against it.
 
 **Rejected.** Keeping the REST placeholder behind a flag-selected sign-in Strategy (a Strategy over
 a placeholder with no working backend); waiting for the user-service release before building
@@ -836,6 +1052,10 @@ maps `Iterable` to `unknown`, never `any`, and the stateless mock answers the si
 `docker/apollo-server/lib/two-factor-resolvers.ts`. The pin bump deletes the file by hand; there
 is no expiry checker.
 
+**Resolved (v2.9.0).** `v2.9.0` declares the six operations and `scalar Iterable`, and the pin bump
+to it deleted the pending file. `codegen.ts` still maps `Iterable` to `unknown`, and the mock
+resolvers stay.
+
 **Rejected.** A second mechanism for this feature (two ways to extend the schema); hand-written
 operation types (they would drift from the contract); a stateful mock (every refusal is exercised
 by `page.route` stubs and msw handlers, where CI runs it).
@@ -850,8 +1070,9 @@ Zustand store `useAuthStore` beside the token, never inside it, and hooks write 
 `setState`; the store gains no action and no `persist` middleware. A reload, a logout and arrival
 on `/sign-in` clear the pending session, and a challenge answer to sign-in clears any token the
 store still held, so completing the challenge is always the null-to-token change the post-login
-redirect waits for. No refresh token is kept anywhere in client state, and
-the id never appears in a URL or in `history.state`. See
+redirect waits for. The refresh token user-service returns with the access token is kept in the
+same store, in memory only, and is cleared with it; the id never appears in a URL or in
+`history.state`. See
 [`docs/state-architecture.md`](../../../docs/state-architecture.md).
 
 **Rejected.** Persisting either value (a stolen tab or a stray log would replay a session);
@@ -887,12 +1108,13 @@ through which a non-auth feature reads or writes auth state; `SignOutContext` st
 `signOut` that the shell and its user-menu slot receive.
 
 **Rejected.** Importing `useAuthStore` from the settings feature (a feature-to-feature edge that
-dependency-cruiser forbids); a status query (user-service has no 2FA query, and `User` exposes no
-2FA field); a second store for the status (two sources for one fact).
+dependency-cruiser forbids); a status query of its own (`meUser.twoFactorEnabled`, which the
+profile read already returns, seeds the same outlet status instead, see "The current user is
+`meUser`"); a second store for the status (two sources for one fact).
 
 ### No feature flag for the two-factor section
 
-**Context.** The 2FA operations are mocked until a user-service release carries `signInUser` and
+**Context.** The 2FA operations were mocked until a user-service release carried `signInUser` and
 the 2FA mutations, and an earlier revision of this work hid the section behind a `twoFactorAuth`
 runtime flag, off in production and on in the test stack. The product owner decided not to wait
 for the backend, as for the settings page itself.
@@ -901,12 +1123,11 @@ for the backend, as for the settings page itself.
 `SettingsGrid`. No flag is declared, so every environment, the browser lanes included, renders the
 section, and the challenge at `/sign-in/two-factor` stays registered everywhere as before.
 
-**Consequence, accepted.** Until that user-service release ships, a deployment that talks to the
-real user-service offers turning 2FA on, turning it off and regenerating the codes against a
-backend that cannot answer them, so those operations end in the section's error banner rather than
-succeeding. The product owner accepted that in production. The local dev and test stacks are not
-affected: their Apollo mock implements the 2FA mutations, so setup, disable and regeneration
-succeed there.
+**Consequence, accepted.** Until that user-service release shipped, a deployment that talked to
+the real user-service offered turning 2FA on, turning it off and regenerating the codes against a
+backend that could not answer them, so those operations ended in the section's error banner. The
+product owner accepted that in production. It is gone: the pinned `v2.9.2` (and `v2.9.0` before
+it) answers every 2FA operation. The local dev and test stacks answer them from the Apollo mock.
 
 **Rejected.** A `twoFactorAuth` flag that hides the section (a second page variant to keep
 tested, for a section the product owner chose to ship); a flag that selects the sign-in transport
@@ -936,11 +1157,41 @@ so the file fits one mutation shard; its rows and order are the transformer's.
 as a wrong code); reading `extensions.code` (upstream sends none); a second classifier per feature
 (the shape step is shared).
 
+**Superseded (#416).** The six message rows and the sign-in status-before-reason rule are replaced
+by the codes of the next record; a `423` still gives `locked`.
+
+### Failures are classified by `extensions.code` first
+
+**Context.** user-service `v2.9.2` (G8, user-service#522) gives every GraphQL error an
+upper-case `extensions.code` and an `extensions.status`. Input violations arrive as
+`VALIDATION_FAILED` (422) with `extensions.violations: [{ path, message, code? }]`; a taken e-mail
+is the violation code `EMAIL_ALREADY_REGISTERED`, or the same code at the top level with the
+status 409. A 403 with no code of its own is `FORBIDDEN`, so two different refusals share that
+code and differ only by their message.
+
+**Decision.** `UserServiceErrorTransformer` reads the first GraphQL error (or the one carrying a
+`token` violation) in this order: `VALIDATION_FAILED` gives `violation` with the field set
+`FieldViolationParser` reads from `extensions.violations` (path, plus `taken` for the
+`EMAIL_ALREADY_REGISTERED` violation code); a top-level `EMAIL_ALREADY_REGISTERED` gives the same
+`violation` with a taken `email`; one data table maps every domain code to a reason (the four
+`PASSWORD_RESET_TOKEN_*` codes all give `invalid_reset_token`, which password recovery shows as the
+invalid link, never retryable); `FORBIDDEN` with exactly `Access Denied.` gives `access_denied`
+and with exactly `Two-factor code required.` gives `two_factor_required`; anything else falls back
+to `extensions.status` (401, 422, 423, 429), and an error with neither code nor status is
+`unknown`. The two `FORBIDDEN` texts are the only messages read. Settings shows its own notice
+for `reauth_required` and for `two_factor_required`; sign-in maps by reason only, so a wrong
+password (`UNAUTHORIZED` 401) is still the one invalid-credentials failure. The local Apollo mock,
+msw and the Playwright stubs send these shapes.
+
+**Rejected.** Keeping the message rows as a fallback (two sources of truth for one failure); a
+`refused` reason for an uncoded message (`v2.9.2` sends no such error); matching `FORBIDDEN` by
+code alone (it would show a 2FA prompt for any denied access).
+
 ### The QR encoder is `qrcode-generator`, drawn as SVG in the settings chunk
 
 **Context.** user-service returns an `otpauthUri` and the raw `secret`, never an image. The
 secret must not leave the browser, and the content security policy allows only same-origin
-images and `data:`.
+images, `data:` and the profile-photo origins.
 
 **Decision.** `qrcode-generator` (MIT, pinned exactly) encodes the URI at error correction `M`.
 `qr-code-image.tsx` is the only file that imports it; it reads the module matrix and draws one
@@ -1010,7 +1261,10 @@ announced again; offline, the Retry action is `aria-disabled` and described by t
 notice. `useTwoFactorTransition` keeps the
 entity and the view state, and reconciles every transition: the URI and key survive only in the
 `setup` view, the recovery codes only in `codes`, and the status follows the view, so "Готово", a
-stale setup and unmount all leave an entity with `null` secrets.
+stale setup and unmount all leave an entity with `null` secrets. Until the first transition is
+applied it also follows the outlet status, so a `twoFactorEnabled` that `useTwoFactorSeed` records
+after the profile read turns the off card on (or back off); once the user has started an action
+on the card, a later status no longer replaces the view.
 
 ### The 2FA card against the Figma frames
 
@@ -1275,23 +1529,30 @@ module grows:
 
 ## Social sign-in decisions
 
-The Google, GitHub, Facebook and Twitter/X buttons sign in through two GraphQL mutations that are
-pending until user-service declares them (`src/api/contracts/pending/social-sign-in.graphql`;
-planning in `specs/social-sign-in/`).
+The Google, GitHub, Facebook and Twitter/X buttons sign in through user-service's REST flow,
+`GET /api/auth/social/{provider}` and `GET /api/auth/social/{provider}/callback` (v2.9.2; planning
+in `specs/social-sign-in/`, transport in [ADR-006](../../../docs/adr/006-social-sign-in-over-rest.md)).
 
-- **Flow.** A button opens `/auth/callback/:provider` with `{ socialStart: true }`; the page calls
-  `initiateSocialSignInUser`, keeps the returned `state` and replaces its history entry with the
-  provider's authorization URL. The provider redirects back to the same page, which checks the
-  `state` against the one this tab started with and calls `completeSocialSignInUser`.
+- **Flow.** A button opens `/auth/callback/:provider` with `{ socialStart: true }`; the page
+  replaces its history entry with user-service's start URL. user-service stores the `state`, sets
+  the `HttpOnly` flow-binding cookie and redirects to the provider, which redirects back to the
+  same page. The page strips `code`, `state` and `error`, then sends the code to the callback with
+  `credentials: 'include'`, so the cookie (not the tab) binds the attempt to the browser.
+- **Link flow.** The settings linking popup is marked in its own `sessionStorage`
+  (`socialLinkFlowSource`, `src/modules/user/lib/social-link/`) before it leaves for the provider.
+  A marked callback replaces itself with user-service's callback URL instead of fetching it, and
+  user-service redirects the popup to `/auth/social-link`, the relay of ADR-005.
 - **Layers.** `useSocialCallback` (hook) → `SocialSignInProvider` (data provider, resolved through
-  `AuthProviderLoader`) → `GraphQLSocialSignInRepository`, with `SocialSignInTransformer` mapping
-  `extensions.error_code` to a `SocialSignInErrorKind`. Like a password sign-in, the provider
-  first signs out any earlier session the store still holds, then writes
-  `{ ...CLEARED_AUTH_STATE, token, twoFactorStatus: 'disabled' }` and emits `signedIn()`.
+  `AuthProviderLoader`) → `RestSocialSignInRepository`, with `SocialSignInTransformer` mapping the
+  snake_case body to a completion and the problem+json `error_code` to a `SocialSignInErrorKind`
+  (`social_identity_unlinked` has its own copy). Like a password sign-in, the provider first signs
+  out any earlier session the store still holds, then writes
+  `{ ...CLEARED_AUTH_STATE, token, refreshToken, twoFactorStatus: 'disabled' }` and emits
+  `signedIn()`.
 - **Paint path.** The buttons only add a `sessionStorage` write and an in-app navigation. The
   page and its hooks load with the `social-callback` chunk; the data provider, repository and
   schemas come with the DI container chunk `AuthProviderLoader` loads.
-- **Single use.** Each mutation runs once per start or per `state`, even under StrictMode, and is
+- **Single use.** The callback request runs once per `code`, even under StrictMode, and is
   never retried; "Try again" starts a new round trip and replaces the failed attempt's entry. The
   start marker is spent when the page reads it, so Back to a failed start never starts again.
 - **Leaving.** The relay counts the pages that share a request and aborts it once none is left. A

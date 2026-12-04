@@ -12,6 +12,7 @@ import SectionFields from '@/modules/user/features/settings/components/profile-f
 import type { ProfileSave } from '@/modules/user/features/settings/types/hooks/use-profile-save';
 import type { ProfileFormValues } from '@/modules/user/features/settings/types/user-profile';
 import ProfileChangeDetector from '@/modules/user/features/settings/utils/profile-change-detector';
+import TwoFactorCodeNormalizer from '@/modules/user/lib/two-factor-code-normalizer';
 import passwordValidator from '@/modules/user/lib/validations/password';
 import { buildEmail, buildFullName, buildPassword, buildUserEntity } from '@tests/builders';
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
@@ -29,11 +30,15 @@ jest.mock('@/providers/di', () => ({
 
 const NAME = 'Ваше ПІБ';
 const EMAIL = 'E-mail';
-const NAME_PASSWORD = 'Пароль для зміни імені';
-const EMAIL_PASSWORD = 'Пароль для зміни пошти';
+const CODE = 'Код із застосунку';
 const CURRENT = 'Поточний пароль';
 const NEW = 'Новий пароль';
-const HINT = 'Щоб зберегти зміну, введіть поточний пароль.';
+const EMAIL_HINT =
+  'Ми надішлемо посилання для підтвердження на нову адресу. ' +
+  'Поточна адреса діятиме, доки ви не підтвердите нову.';
+const CODE_HINT = 'Введіть 6-значний код із застосунку автентифікації або код відновлення.';
+const FIRST_NOTE =
+  'Ви входите через соціальну мережу. Встановіть пароль, щоб також входити за e-mail.';
 
 const user = buildUserEntity({
   fullName: buildFullName(),
@@ -44,8 +49,8 @@ const user = buildUserEntity({
 const values: ProfileFormValues = {
   fullName: user.fullName,
   email: user.email,
-  fullNamePassword: '',
-  emailPassword: '',
+  emailTwoFactorCode: '',
+  passwordTwoFactorCode: '',
   currentPassword: '',
   newPassword: '',
 };
@@ -53,27 +58,30 @@ const values: ProfileFormValues = {
 const rules = {
   fullName: {},
   email: {},
-  fullNamePassword: {},
-  emailPassword: {},
+  emailTwoFactorCode: {},
+  passwordTwoFactorCode: {},
   currentPassword: {},
   newPassword: {},
   evaluate: (value: string): ReturnType<typeof passwordValidator.evaluate> =>
     passwordValidator.evaluate(value),
 };
 
+const stateOf = (codeRequested = false): ProfileSave['state'] => ({
+  fieldErrors: { items: [] },
+  noChanges: false,
+  noChangesMarked: false,
+  settled: 0,
+  saved: 0,
+  lastSettleSaved: false,
+  cleared: 0,
+  attempts: 0,
+  codeRequested,
+});
+
 const saveOf = (overrides: Partial<ProfileSave> = {}): ProfileSave => ({
-  state: {
-    fieldErrors: { items: [] },
-    noChanges: false,
-    noChangesMarked: false,
-    settled: 0,
-    saved: 0,
-    lastSettleSaved: false,
-    cleared: 0,
-    attempts: 0,
-  },
+  state: stateOf(),
   isSubmitting: false,
-  changes: new ProfileChangeDetector(),
+  changes: new ProfileChangeDetector(new TwoFactorCodeNormalizer()),
   buttonRef: { current: null },
   save: jest.fn(),
   clear: jest.fn(),
@@ -81,7 +89,7 @@ const saveOf = (overrides: Partial<ProfileSave> = {}): ProfileSave => ({
   ...overrides,
 });
 
-const contextOf = (entity = user): ProfileSectionFieldsProps['context'] => ({
+const contextOf = (entity = user, twoFactorOn = false): ProfileSectionFieldsProps['context'] => ({
   user: entity,
   adoption: {
     adopt: jest.fn(),
@@ -91,6 +99,8 @@ const contextOf = (entity = user): ProfileSectionFieldsProps['context'] => ({
   },
   saveRef: { current: null },
   headingRef: { current: null },
+  twoFactorOn,
+  signOut: jest.fn(),
 });
 
 function Frame({ children }: { children: ReactNode }): JSX.Element {
@@ -114,14 +124,15 @@ interface Options {
   readonly save?: ProfileSave;
   readonly entity?: typeof user;
   readonly onChange?: jest.Mock;
+  readonly twoFactorOn?: boolean;
 }
 
 const fieldsOf = (
   section: ProfileSectionFieldsProps['section'],
-  { save = saveOf(), entity = user, onChange = jest.fn() }: Options = {}
+  { save = saveOf(), entity = user, onChange = jest.fn(), twoFactorOn = false }: Options = {}
 ): JSX.Element => (
   <SectionFields
-    context={contextOf(entity)}
+    context={contextOf(entity, twoFactorOn)}
     section={section}
     rules={rules}
     save={save}
@@ -140,6 +151,7 @@ const loadFreshSectionFields = (): Promise<typeof SectionFields> =>
 
 const ENTERED = buildPassword();
 const WRONG_PASSWORD = 'Неправильний поточний пароль';
+const social = { ...user, hasPassword: false };
 
 const ERROR_FIELDS = [
   ['fullName', 'fullName'],
@@ -151,7 +163,7 @@ const field = (label: string): HTMLInputElement => screen.getByLabelText(label) 
 
 describe('SectionFields', () => {
   describe('the name section', () => {
-    it('shows only the name at rest, described by the hidden password hint', () => {
+    it('shows only the name, with no description, and reports a change', async () => {
       const onChange = jest.fn();
       render(fieldsOf('fullName', { onChange }), { wrapper: Frame });
 
@@ -159,63 +171,102 @@ describe('SectionFields', () => {
       expect(field(NAME)).toHaveAttribute('type', 'text');
       expect(field(NAME)).toHaveAttribute('autocomplete', 'name');
       expect(field(NAME)).toHaveAttribute('placeholder', 'Михайло Светський');
-      expect(field(NAME)).toHaveAccessibleDescription(HINT);
-      expect(field(NAME)).toHaveAttribute('aria-describedby', 'full-name-save-hint');
-      expect(screen.queryByLabelText(NAME_PASSWORD)).not.toBeInTheDocument();
+      expect(field(NAME)).not.toHaveAttribute('aria-describedby');
       expect(screen.queryByLabelText(EMAIL)).not.toBeInTheDocument();
       expect(onChange).toHaveBeenLastCalledWith(false);
-    });
-
-    it('reveals its own password once the name differs and hides it when restored', async () => {
-      const onChange = jest.fn();
-      render(fieldsOf('fullName', { onChange }), { wrapper: Frame });
 
       await userEvent.type(field(NAME), 'x');
 
       expect(onChange).toHaveBeenLastCalledWith(true);
-      expect(field(NAME_PASSWORD)).toHaveAttribute('type', 'password');
-      expect(field(NAME_PASSWORD)).toHaveAttribute('autocomplete', 'current-password');
-      expect(field(NAME_PASSWORD)).toHaveAttribute('placeholder', 'Введіть пароль');
-      expect(field(NAME_PASSWORD)).toHaveAttribute('id', 'fullNamePassword');
-
-      await userEvent.type(field(NAME), '{Backspace}');
-
-      expect(screen.queryByLabelText(NAME_PASSWORD)).not.toBeInTheDocument();
-      expect(onChange).toHaveBeenLastCalledWith(false);
+      expect(screen.getAllByRole('textbox')).toHaveLength(1);
     });
 
-    it('makes its fields read-only while busy', async () => {
-      const view = render(fieldsOf('fullName'), { wrapper: Frame });
-      await userEvent.type(field(NAME), 'x');
-      expect(field(NAME)).not.toHaveAttribute('readonly');
-      expect(field(NAME_PASSWORD)).not.toHaveAttribute('readonly');
+    it('asks for no code to rename, even with 2FA on', async () => {
+      render(fieldsOf('fullName', { twoFactorOn: true }), { wrapper: Frame });
 
-      view.rerender(fieldsOf('fullName', { save: saveOf({ isSubmitting: true }) }));
+      await userEvent.type(field(NAME), 'x');
+
+      expect(screen.queryByLabelText(CODE)).not.toBeInTheDocument();
+    });
+
+    it('makes the name read-only while busy', () => {
+      render(fieldsOf('fullName', { save: saveOf({ isSubmitting: true }) }), { wrapper: Frame });
 
       expect(field(NAME)).toHaveAttribute('readonly');
-      expect(field(NAME_PASSWORD)).toHaveAttribute('readonly');
     });
   });
 
   describe('the e-mail section', () => {
-    it('shows only the e-mail at rest, described by the hidden password hint', () => {
+    it('shows only the e-mail at rest, described by the hidden change hint', () => {
       render(fieldsOf('email'), { wrapper: Frame });
 
       expect(field(EMAIL)).toHaveValue(user.email);
       expect(field(EMAIL)).toHaveAttribute('type', 'email');
       expect(field(EMAIL)).toHaveAttribute('autocomplete', 'email');
       expect(field(EMAIL)).toHaveAttribute('placeholder', 'vilnaCRM@gmail.com');
-      expect(field(EMAIL)).toHaveAttribute('aria-describedby', 'email-save-hint');
-      expect(field(EMAIL)).toHaveAccessibleDescription(HINT);
-      expect(screen.queryByLabelText(EMAIL_PASSWORD)).not.toBeInTheDocument();
+      expect(field(EMAIL)).toHaveAttribute('aria-describedby', 'email-change-hint');
+      expect(field(EMAIL)).toHaveAccessibleDescription(EMAIL_HINT);
+      expect(screen.getByText(EMAIL_HINT)).toHaveStyle({ position: 'absolute', width: '1px' });
       expect(screen.queryByText('E-mail не підтверджено')).not.toBeInTheDocument();
+      expect(screen.queryByText(/Очікує підтвердження/)).not.toBeInTheDocument();
     });
 
     it('adds the status row to the description of an unconfirmed address', () => {
       render(fieldsOf('email', { entity: { ...user, confirmed: false } }), { wrapper: Frame });
 
-      expect(field(EMAIL)).toHaveAttribute('aria-describedby', 'email-save-hint email-status');
+      expect(field(EMAIL)).toHaveAttribute('aria-describedby', 'email-change-hint email-status');
       expect(screen.getByText('E-mail не підтверджено')).toHaveAttribute('id', 'email-status');
+    });
+
+    it('shows the pending address and adds it to the description', () => {
+      const pendingEmail = buildEmail();
+      render(fieldsOf('email', { entity: { ...user, confirmed: false, pendingEmail } }), {
+        wrapper: Frame,
+      });
+
+      const pending = screen.getByText(
+        `Очікує підтвердження: ${pendingEmail}. Поточна адреса діє, ` +
+          'доки ви не відкриєте посилання, яке ми надіслали на нову.'
+      );
+      expect(pending).toHaveAttribute('id', 'email-pending');
+      expect(pending.tagName).toBe('P');
+      expect(pending).toHaveStyle({ overflowWrap: 'anywhere', flexBasis: '100%' });
+      expect(field(EMAIL)).toHaveAttribute(
+        'aria-describedby',
+        'email-change-hint email-status email-pending'
+      );
+    });
+
+    it('shows only the pending address for a confirmed address with a change on its way', () => {
+      const pendingEmail = buildEmail();
+      render(fieldsOf('email', { entity: { ...user, confirmed: true, pendingEmail } }), {
+        wrapper: Frame,
+      });
+
+      const pending = screen.getByText((text) =>
+        text.startsWith(`Очікує підтвердження: ${pendingEmail}.`)
+      );
+      expect(pending).toHaveAttribute('id', 'email-pending');
+      expect(screen.queryByText('E-mail не підтверджено')).not.toBeInTheDocument();
+      expect(field(EMAIL)).toHaveAttribute('aria-describedby', 'email-change-hint email-pending');
+    });
+
+    it('renders no notes row at all for a confirmed address with nothing pending', () => {
+      const view = render(
+        fieldsOf('email', { entity: { ...user, confirmed: true, pendingEmail: buildEmail() } }),
+        { wrapper: Frame }
+      );
+      const [, notesClass] =
+        /<div class="([^"]+)"><p[^>]*id="email-pending"/.exec(document.body.innerHTML) ?? [];
+      view.unmount();
+
+      render(fieldsOf('email', { entity: { ...user, confirmed: true, pendingEmail: null } }), {
+        wrapper: Frame,
+      });
+
+      expect(notesClass).toEqual(expect.any(String));
+      expect(document.body.innerHTML).not.toContain(`class="${String(notesClass)}"`);
+      expect(field(EMAIL)).toHaveAttribute('aria-describedby', 'email-change-hint');
     });
 
     it('resends through the status row', async () => {
@@ -243,36 +294,60 @@ describe('SectionFields', () => {
       );
     });
 
-    it('reveals its own password once the e-mail differs', async () => {
+    it('asks for no code or password for a change while 2FA is off', async () => {
       const onChange = jest.fn();
       render(fieldsOf('email', { onChange }), { wrapper: Frame });
 
       await userEvent.type(field(EMAIL), '.ua');
 
       expect(onChange).toHaveBeenLastCalledWith(true);
-      expect(field(EMAIL_PASSWORD)).toHaveAttribute('type', 'password');
-      expect(field(EMAIL_PASSWORD)).toHaveAttribute('autocomplete', 'current-password');
-      expect(field(EMAIL_PASSWORD)).toHaveAttribute('placeholder', 'Введіть пароль');
-      expect(field(EMAIL_PASSWORD)).toHaveAttribute('id', 'emailPassword');
+      expect(screen.queryByLabelText(CODE)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(CURRENT)).not.toBeInTheDocument();
     });
 
-    it('makes its fields read-only while busy', async () => {
-      const view = render(fieldsOf('email'), { wrapper: Frame });
+    it('reveals the code field for a 2FA change and hides it when restored', async () => {
+      render(fieldsOf('email', { twoFactorOn: true }), { wrapper: Frame });
+      expect(screen.queryByLabelText(CODE)).not.toBeInTheDocument();
+
+      await userEvent.type(field(EMAIL), '.ua');
+
+      expect(field(CODE)).toHaveAttribute('id', 'emailTwoFactorCode');
+      expect(field(CODE)).toHaveAttribute('type', 'text');
+      expect(field(CODE)).toHaveAttribute('autocomplete', 'one-time-code');
+      expect(field(CODE)).toHaveAttribute('aria-describedby', 'emailTwoFactorCode-hint');
+      expect(field(CODE)).toHaveAccessibleDescription(CODE_HINT);
+      expect(screen.getByText(CODE_HINT)).toHaveAttribute('id', 'emailTwoFactorCode-hint');
+
+      await userEvent.type(field(EMAIL), '{Backspace}{Backspace}{Backspace}');
+
+      expect(screen.queryByLabelText(CODE)).not.toBeInTheDocument();
+    });
+
+    it('reveals the code field once the server asked for a code', async () => {
+      render(fieldsOf('email', { save: saveOf({ state: stateOf(true) }) }), { wrapper: Frame });
+
+      await userEvent.type(field(EMAIL), '.ua');
+
+      expect(field(CODE)).toBeInTheDocument();
+    });
+
+    it('makes the e-mail and the code read-only while busy', async () => {
+      const view = render(fieldsOf('email', { twoFactorOn: true }), { wrapper: Frame });
       await userEvent.type(field(EMAIL), '.ua');
       expect(field(EMAIL)).not.toHaveAttribute('readonly');
-      expect(field(EMAIL_PASSWORD)).not.toHaveAttribute('readonly');
+      expect(field(CODE)).not.toHaveAttribute('readonly');
 
-      view.rerender(fieldsOf('email', { save: saveOf({ isSubmitting: true }) }));
+      view.rerender(fieldsOf('email', { twoFactorOn: true, save: saveOf({ isSubmitting: true }) }));
 
       expect(field(EMAIL)).toHaveAttribute('readonly');
-      expect(field(EMAIL_PASSWORD)).toHaveAttribute('readonly');
+      expect(field(CODE)).toHaveAttribute('readonly');
     });
   });
 
   describe('the password section', () => {
     it('renders the current and new password pair and never reports a change', async () => {
       const onChange = jest.fn();
-      render(fieldsOf('password', { onChange }), { wrapper: Frame });
+      render(fieldsOf('password', { onChange, twoFactorOn: true }), { wrapper: Frame });
 
       expect(screen.getByRole('heading', { level: 2, name: 'Пароль' })).toBeInTheDocument();
       expect(field(CURRENT)).toHaveValue('');
@@ -280,6 +355,7 @@ describe('SectionFields', () => {
       await userEvent.type(field(NEW), buildPassword());
 
       expect(onChange).not.toHaveBeenCalled();
+      expect(screen.queryByLabelText(CODE)).not.toBeInTheDocument();
     });
 
     it('passes the busy flag down to both fields', () => {
@@ -315,61 +391,74 @@ describe('SectionFields', () => {
 
       expect(field(CURRENT)).toHaveAttribute('type', 'text');
     });
+
+    it('asks for a first password only, without a code while 2FA is off', () => {
+      render(fieldsOf('password', { entity: social }), { wrapper: Frame });
+
+      expect(screen.queryByLabelText(CURRENT)).not.toBeInTheDocument();
+      expect(screen.getByText(FIRST_NOTE)).toBeInTheDocument();
+      expect(field(NEW)).toHaveValue('');
+      expect(screen.queryByLabelText(CODE)).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['2FA is on', true, false],
+      ['the server asked for a code', false, true],
+    ] as const)('adds the code field to a first password when %s', (_, twoFactorOn, asked) => {
+      render(
+        fieldsOf('password', {
+          entity: social,
+          twoFactorOn,
+          save: saveOf({ state: stateOf(asked), isSubmitting: true }),
+        }),
+        { wrapper: Frame }
+      );
+
+      expect(field(CODE)).toHaveAttribute('id', 'passwordTwoFactorCode');
+      expect(field(CODE)).toHaveAttribute('aria-describedby', 'passwordTwoFactorCode-hint');
+      expect(field(CODE)).toHaveAttribute('readonly');
+    });
+
+    it('swaps to the current-password pair once the password is set', () => {
+      const view = render(fieldsOf('password', { entity: social }), { wrapper: Frame });
+
+      view.rerender(fieldsOf('password', { entity: { ...social, hasPassword: true } }));
+
+      expect(field(CURRENT)).toHaveValue('');
+      expect(screen.queryByText(FIRST_NOTE)).not.toBeInTheDocument();
+    });
   });
 
-  describe('the hint ids, with the module loaded inside the test', () => {
-    const hintOf = (): HTMLElement => screen.getByText(HINT);
-
-    it('points the name field at the hint element carrying exactly its id', async () => {
+  describe('the e-mail description ids, with the module loaded inside the test', () => {
+    const renderFresh = async (entity = user): Promise<void> => {
       const Fresh = await loadFreshSectionFields();
       render(
         <Fresh
-          context={contextOf()}
-          section="fullName"
+          context={contextOf(entity)}
+          section="email"
           rules={rules}
           save={saveOf()}
           onChange={jest.fn()}
         />,
         { wrapper: Frame }
       );
-
-      expect(hintOf()).toHaveAttribute('id', 'full-name-save-hint');
-      expect(field(NAME)).toHaveAttribute('aria-describedby', 'full-name-save-hint');
-      expect(field(NAME)).toHaveAccessibleDescription(HINT);
-    });
+    };
 
     it('points a confirmed e-mail field at the hint element carrying exactly its id', async () => {
-      const Fresh = await loadFreshSectionFields();
-      render(
-        <Fresh
-          context={contextOf()}
-          section="email"
-          rules={rules}
-          save={saveOf()}
-          onChange={jest.fn()}
-        />,
-        { wrapper: Frame }
-      );
+      await renderFresh();
 
-      expect(hintOf()).toHaveAttribute('id', 'email-save-hint');
-      expect(field(EMAIL)).toHaveAttribute('aria-describedby', 'email-save-hint');
+      expect(screen.getByText(EMAIL_HINT)).toHaveAttribute('id', 'email-change-hint');
+      expect(field(EMAIL)).toHaveAttribute('aria-describedby', 'email-change-hint');
     });
 
-    it('lists the hint and then the status row for an unconfirmed e-mail', async () => {
-      const Fresh = await loadFreshSectionFields();
-      render(
-        <Fresh
-          context={contextOf({ ...user, confirmed: false })}
-          section="email"
-          rules={rules}
-          save={saveOf()}
-          onChange={jest.fn()}
-        />,
-        { wrapper: Frame }
-      );
+    it('lists the hint, the status row and the pending row in that order', async () => {
+      await renderFresh({ ...user, confirmed: false, pendingEmail: buildEmail() });
 
-      expect(hintOf()).toHaveAttribute('id', 'email-save-hint');
-      expect(field(EMAIL)).toHaveAttribute('aria-describedby', 'email-save-hint email-status');
+      expect(screen.getByText(/Очікує підтвердження/)).toHaveAttribute('id', 'email-pending');
+      expect(field(EMAIL)).toHaveAttribute(
+        'aria-describedby',
+        'email-change-hint email-status email-pending'
+      );
     });
   });
 
@@ -383,12 +472,24 @@ describe('SectionFields', () => {
       }
     );
 
-    it.each([
-      ['fullName', NAME, 'x'],
-      ['email', EMAIL, '.ua'],
-    ] as const)('has no violation in the revealed %s section', async (section, label, edit) => {
-      const { container } = render(fieldsOf(section), { wrapper: Frame });
-      await userEvent.type(field(label), edit);
+    it('has no violation with the code field and a pending address', async () => {
+      const { container } = render(
+        fieldsOf('email', {
+          twoFactorOn: true,
+          entity: { ...user, confirmed: false, pendingEmail: buildEmail() },
+        }),
+        { wrapper: Frame }
+      );
+      await userEvent.type(field(EMAIL), '.ua');
+
+      expect(field(CODE)).toBeInTheDocument();
+      await expectNoA11yViolations(container);
+    });
+
+    it('has no violation in the first-password section with the code field', async () => {
+      const { container } = render(fieldsOf('password', { entity: social, twoFactorOn: true }), {
+        wrapper: Frame,
+      });
 
       await expectNoA11yViolations(container);
     });
@@ -422,5 +523,19 @@ describe('SectionFields', () => {
         await expectNoA11yViolations(container);
       }
     );
+
+    it('has no violation with a code field error', async () => {
+      const { container } = render(
+        <>
+          <ServerError name="emailTwoFactorCode" message="Невірний код. Спробуйте ще раз." />
+          {fieldsOf('email', { twoFactorOn: true })}
+        </>,
+        { wrapper: Frame }
+      );
+      await userEvent.type(field(EMAIL), '.ua');
+
+      expect(field(CODE)).toHaveAttribute('aria-invalid', 'true');
+      await expectNoA11yViolations(container);
+    });
   });
 });

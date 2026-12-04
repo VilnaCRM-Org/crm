@@ -12,6 +12,7 @@ import type { TwoFactorSettingsProps } from '../types/two-factor/settings-view';
 
 import useRecoveryCodesRegenerate from './use-recovery-codes-regenerate';
 import useTwoFactorDisable from './use-two-factor-disable';
+import useTwoFactorSeed from './use-two-factor-seed';
 import useTwoFactorSetup from './use-two-factor-setup';
 import useTwoFactorTransition from './use-two-factor-transition';
 
@@ -39,11 +40,14 @@ function propsOf(
   };
 }
 
-export default function useTwoFactorSettings(): TwoFactorSettingsProps {
+export default function useTwoFactorSettings(
+  twoFactorEnabled: boolean | null
+): TwoFactorSettingsProps {
   const provider = useService<TwoFactorSettingsProvider>(AUTH_TOKENS.TwoFactorSettingsProvider);
   const { twoFactorStatus, setTwoFactorStatus, signOut } =
     useOutletContext<ProtectedOutletContext>();
   const [normalizer] = useState(() => new TwoFactorCodeNormalizer());
+  useTwoFactorSeed(twoFactorEnabled, setTwoFactorStatus);
   const store = useTwoFactorTransition(twoFactorStatus);
   const { read, apply } = store;
   const deps = { provider, normalizer, read, apply, recordStatus: setTwoFactorStatus };

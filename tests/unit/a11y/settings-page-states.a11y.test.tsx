@@ -68,7 +68,6 @@ const openAndEdit = async (): Promise<void> => {
   render(page());
   await screen.findByRole('heading', { level: 2, name: 'Особисті дані' });
   await userEvent.type(screen.getByLabelText('E-mail'), '.ua');
-  await userEvent.type(screen.getByLabelText('Пароль для зміни пошти'), 'abc');
 };
 
 describe('settings page states accessibility', () => {
@@ -102,13 +101,30 @@ describe('settings page states accessibility', () => {
   it('has no axe violations with field errors showing', async () => {
     mockUpdate.mockResolvedValue({
       kind: 'invalid',
-      errors: { items: [{ field: 'currentPassword', reason: 'password_wrong' }] },
+      errors: { items: [{ field: 'twoFactorCode', reason: 'code_required' }] },
     });
     await openAndEdit();
 
     await userEvent.click(screen.getByRole('button', { name: SAVE_EMAIL }));
-    await screen.findByText('Неправильний поточний пароль');
+    await screen.findByText('Введіть код із застосунку автентифікації');
 
+    expect(screen.getByLabelText('Код із застосунку')).toHaveAttribute('aria-invalid', 'true');
+    await expectNoA11yViolations(document.body);
+  });
+
+  it('has no axe violations with the re-authentication notice and its action', async () => {
+    mockUpdate.mockResolvedValue({ kind: 'failed', reason: 'reauth_required' });
+    await openAndEdit();
+
+    await userEvent.click(screen.getByRole('button', { name: SAVE_EMAIL }));
+    await announced(
+      'alert',
+      'З міркувань безпеки ця зміна потребує входу протягом останніх 5 хвилин. ' +
+        'Увійдіть ще раз, а потім збережіть зміну.'
+    );
+    await waitForSettledSave();
+
+    expect(screen.getAllByRole('button', { name: 'Увійти знову' }).length).toBeGreaterThan(0);
     await expectNoA11yViolations(document.body);
   });
 

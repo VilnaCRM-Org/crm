@@ -8,7 +8,10 @@ import { noop } from './story-callbacks';
 
 export const storySession: ProtectedSessionContext = {
   signOut: noop,
-  session: { token: () => 'story-session-token', end: noop },
+  session: {
+    token: () => 'story-session-token',
+    rejected: () => Promise.resolve('transient'),
+  },
   twoFactorStatus: 'unknown',
   setTwoFactorStatus: noop,
 };
@@ -16,7 +19,7 @@ export const storySession: ProtectedSessionContext = {
 function currentUserAnswer(fullName: string): Response {
   const node = { ...STORY_USER, initials: fullName };
 
-  return new Response(JSON.stringify({ data: { users: { edges: [{ node }] } } }), {
+  return new Response(JSON.stringify({ data: { meUser: node } }), {
     headers: { 'content-type': 'application/json' },
   });
 }

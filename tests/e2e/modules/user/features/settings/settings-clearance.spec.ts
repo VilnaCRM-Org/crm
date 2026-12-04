@@ -16,7 +16,7 @@ import {
   editName,
   everySectionReplies,
   expectErrorOutcome,
-  namePasswordField,
+  nameField,
   newPasswordField,
   noticeCardOf,
   openLoadedSettings,
@@ -51,7 +51,7 @@ const SIZES: readonly ViewportSize[] = [
 ];
 
 const MAX_TAB_STOPS = 300;
-const MIN_TAB_STOPS = 10;
+const MIN_TAB_STOPS = 9;
 const CARET_TOLERANCE_PX = 2;
 const NEW_PASSWORD_RULES_ID = 'new-password-rules';
 
@@ -66,8 +66,8 @@ const ONE_OUTCOME: OutcomeSet = {
   name: 'one outcome',
   replies: () => ({ UpdateUser: [replyWithStatus(503)] }),
   show: async (page, edits) => {
-    await editName(page, edits.fullName, edits.password);
-    await namePasswordField(page).press('Enter');
+    await editName(page, edits.fullName);
+    await nameField(page).press('Enter');
     await expectErrorOutcome(page, text.transient);
     await expect(saveNameButton(page)).toBeFocused();
   },

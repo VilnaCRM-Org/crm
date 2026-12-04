@@ -1,12 +1,17 @@
 import { injectable } from 'tsyringe';
 
-import type { CompleteTwoFactorUserMutation, SignInUserMutation } from '@/api/generated/graphql';
+import type {
+  CompleteTwoFactorUserMutation,
+  RefreshTokenUserMutation,
+  SignInUserMutation,
+} from '@/api/generated/graphql';
 import type { SignInDto } from '@/modules/user/types/user/sign-in-dto';
 import type {
   UserServiceFailure,
   UserServiceFailureReason,
 } from '@/modules/user/types/user-service/user-service-failure';
 import type { AuthError } from '@auth/types/auth-error';
+import type { SessionRefreshResult } from '@auth/types/session/session-refresh';
 import type {
   ChallengeFailedOutcome,
   ChallengeFailureReason,
@@ -15,6 +20,7 @@ import type {
 import type { SignInResult } from '@auth/types/two-factor/sign-in';
 import {
   CompleteTwoFactorUserResultSchema,
+  RefreshTokenUserResultSchema,
   SignInUserResultSchema,
 } from '@auth/utils/response-schemas';
 
@@ -60,18 +66,10 @@ const TRANSIENT_SERVER: AuthError = { ...TRANSIENT_NETWORK, kind: 'server' };
 const FAILURES = new Map<UserServiceFailureReason, AuthError>([
   ['violation', INVALID_CREDENTIALS],
   ['unauthenticated', INVALID_CREDENTIALS],
-  ['refused', INVALID_CREDENTIALS],
   ['locked', LOCKED],
   ['rate_limited', RATE_LIMITED],
   ['network', TRANSIENT_NETWORK],
   ['aborted', ABORTED_ERROR],
-]);
-
-const STATUS_FAILURES = new Map<number | null, AuthError>([
-  [401, INVALID_CREDENTIALS],
-  [422, INVALID_CREDENTIALS],
-  [423, LOCKED],
-  [429, RATE_LIMITED],
 ]);
 
 const CHALLENGE_FAILURES = new Map<UserServiceFailureReason, ChallengeFailureReason>([
@@ -79,11 +77,17 @@ const CHALLENGE_FAILURES = new Map<UserServiceFailureReason, ChallengeFailureRea
   ['violation', 'invalid_code'],
   ['expired_session', 'expired_session'],
   ['unauthenticated', 'expired_session'],
-  ['refused', 'expired_session'],
   ['locked', 'locked'],
   ['rate_limited', 'rate_limited'],
   ['network', 'network'],
   ['aborted', 'network'],
+]);
+
+const TRANSIENT_REFRESH_REASONS: ReadonlySet<UserServiceFailureReason> = new Set([
+  'network',
+  'server',
+  'rate_limited',
+  'aborted',
 ]);
 
 const SERVER_CHALLENGE_FAILURE: ChallengeFailedOutcome = { kind: 'failed', reason: 'server' };
@@ -103,15 +107,21 @@ export default class GraphQLSignInTransformer {
       };
     }
     if (data?.twoFactorEnabled === false && data.accessToken) {
-      return { ok: true, value: { kind: 'session', email, token: data.accessToken } };
+      return {
+        ok: true,
+        value: {
+          kind: 'session',
+          email,
+          token: data.accessToken,
+          refreshToken: data.refreshToken || null,
+        },
+      };
     }
     return { ok: false, error: TRANSIENT_SERVER };
   }
 
   public toSignInFailure(failure: UserServiceFailure): SignInResult {
-    const error =
-      STATUS_FAILURES.get(failure.status) ?? FAILURES.get(failure.reason) ?? TRANSIENT_SERVER;
-    return { ok: false, error };
+    return { ok: false, error: FAILURES.get(failure.reason) ?? TRANSIENT_SERVER };
   }
 
   public toChallengeResult(
@@ -123,15 +133,23 @@ export default class GraphQLSignInTransformer {
     return {
       kind: 'completed',
       token: data.accessToken,
+      refreshToken: data.refreshToken || null,
       recoveryCodesRemaining: data.recoveryCodesRemaining ?? null,
     };
   }
 
   public toChallengeFailure(failure: UserServiceFailure): ChallengeFailedOutcome {
-    const reason =
-      failure.status === 401 && failure.reason !== 'invalid_code'
-        ? 'expired_session'
-        : CHALLENGE_FAILURES.get(failure.reason);
+    const reason = CHALLENGE_FAILURES.get(failure.reason);
     return reason === undefined ? SERVER_CHALLENGE_FAILURE : { kind: 'failed', reason };
+  }
+
+  public toRefreshResult(payload: RefreshTokenUserMutation | null): SessionRefreshResult {
+    const user = RefreshTokenUserResultSchema.safeParse(payload).data?.refreshTokenUser?.user;
+    if (user === undefined) return { kind: 'refused' };
+    return { kind: 'refreshed', token: user.accessToken, refreshToken: user.refreshToken };
+  }
+
+  public toRefreshFailure(failure: UserServiceFailure): SessionRefreshResult {
+    return { kind: TRANSIENT_REFRESH_REASONS.has(failure.reason) ? 'transient' : 'refused' };
   }
 }

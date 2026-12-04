@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://vilnacrm.org/schemas/security-headers.schema.json",
   "title": "Browser security header baseline",
-  "description": "Single source of truth for every HTTP security header the production server emits (issue #113). `make security-headers-generate` renders serve.json from it, the container entrypoint extends the CSP connect-src from it at start-up, `make lint-security-headers` fails when serve.json drifts from it, and `make check-security-headers` asserts the running production image emits it.",
+  "description": "Single source of truth for every HTTP security header the production server emits (issue #113). `make security-headers-generate` renders serve.json from it, the container entrypoint extends the CSP connect-src and img-src from it at start-up, `make lint-security-headers` fails when serve.json drifts from it, and `make check-security-headers` asserts the running production image emits it.",
   "type": "object",
   "additionalProperties": false,
   "required": ["document", "response", "contentSecurityPolicy", "cacheControl"],
@@ -19,7 +19,7 @@
     "contentSecurityPolicy": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["directives", "connectSrcFromEnv"],
+      "required": ["directives", "connectSrcFromEnv", "imgSrcFromEnv"],
       "properties": {
         "directives": {
           "description": "CSP directive name to its ordered source list. Serialized in this order.",
@@ -35,21 +35,11 @@
         },
         "connectSrcFromEnv": {
           "description": "Environment variables whose URL origins are appended to connect-src: `build` at generation time from the dotenv files, `runtime` at container start from the process environment.",
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["build", "runtime"],
-          "properties": {
-            "build": {
-              "type": "array",
-              "uniqueItems": true,
-              "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" }
-            },
-            "runtime": {
-              "type": "array",
-              "uniqueItems": true,
-              "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" }
-            }
-          }
+          "$ref": "#/definitions/sourcesFromEnv"
+        },
+        "imgSrcFromEnv": {
+          "description": "Environment variables whose URL origins are appended to img-src (profile photos served by the API or a CDN): `build` at generation time from the dotenv files, `runtime` at container start from the process environment.",
+          "$ref": "#/definitions/sourcesFromEnv"
         }
       }
     },
@@ -69,6 +59,23 @@
     }
   },
   "definitions": {
+    "sourcesFromEnv": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["build", "runtime"],
+      "properties": {
+        "build": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" }
+        },
+        "runtime": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" }
+        }
+      }
+    },
     "headerRule": {
       "type": "object",
       "additionalProperties": false,

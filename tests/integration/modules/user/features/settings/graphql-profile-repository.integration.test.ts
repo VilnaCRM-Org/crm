@@ -13,6 +13,7 @@ import {
   buildPassword,
   buildToken,
   buildUserIri,
+  buildUserEntityFromNode,
   buildUserNode,
   buildFullName,
 } from '@tests/builders';
@@ -67,14 +68,14 @@ describe('GraphQLProfileRepository and GraphQLProfileTransformer integration', (
   it('reads once with the Bearer token and writes nothing to the cache', async () => {
     const node = buildUserNode();
     const answered = answerProfileOperation('CurrentUser', {
-      respond: () => HttpResponse.json({ data: { users: { edges: [{ node }] } } }),
+      respond: () => HttpResponse.json({ data: { meUser: node } }),
     });
 
     const outcome = transformer.toReadOutcome(await repository.read(freshSignal()));
 
     expect(outcome).toEqual({
       kind: 'ok',
-      user: { id: node.id, fullName: node.initials, email: node.email, confirmed: node.confirmed },
+      user: buildUserEntityFromNode(node),
     });
     expect(answered).toHaveLength(1);
     expect(answered[0]?.authorization).toBe(`Bearer ${token}`);
@@ -88,7 +89,7 @@ describe('GraphQLProfileRepository and GraphQLProfileTransformer integration', (
     });
     const input = updateInput();
 
-    const outcome = transformer.toUpdateOutcome(await repository.update(input, freshSignal()));
+    const outcome = transformer.toSavedOutcome(await repository.update(input, freshSignal()));
 
     expect(outcome.kind).toBe('ok');
     expect(answered).toHaveLength(1);
@@ -156,12 +157,17 @@ describe('GraphQLProfileRepository and GraphQLProfileTransformer integration', (
     expect(transformer.failed(errors.normalize(caught)).reason).toBe('transient');
   });
 
-  it('classifies "Old password is invalid" on UpdateUser as invalid_password', async () => {
+  it('classifies INVALID_PASSWORD on UpdateUser as invalid_password', async () => {
     answerProfileOperation('UpdateUser', {
       respond: () =>
         HttpResponse.json({
           data: { updateUser: null },
-          errors: [{ message: 'Old password is invalid' }],
+          errors: [
+            {
+              message: 'Old password is invalid',
+              extensions: { code: 'INVALID_PASSWORD', status: 400 },
+            },
+          ],
         }),
     });
 
@@ -179,7 +185,7 @@ describe('GraphQLProfileRepository and GraphQLProfileTransformer integration', (
     const node = buildUserNode();
     const answered = answerProfileOperation('CurrentUser', {
       delayMs: 40,
-      respond: () => HttpResponse.json({ data: { users: { edges: [{ node }] } } }),
+      respond: () => HttpResponse.json({ data: { meUser: node } }),
     });
     const first = new AbortController();
 

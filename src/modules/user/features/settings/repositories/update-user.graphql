@@ -5,6 +5,10 @@ mutation UpdateUser($input: updateUserInput!) {
       email
       initials
       confirmed
+      twoFactorEnabled
+      hasPassword
+      pendingEmail
+      avatarUrl
     }
   }
 }

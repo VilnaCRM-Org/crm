@@ -3,7 +3,9 @@ import { test, expect } from '@tests/e2e/utils/fixtures';
 
 import {
   holdReply,
-  replyWithGraphQLError,
+  replyWithCodedError,
+  replyWithViolations,
+  TAKEN_EMAIL_VIOLATION,
   replyWithResent,
   replyWithSaved,
   replyWithStatus,
@@ -16,18 +18,21 @@ import {
 import {
   editName,
   emailField,
+  nameField,
   expectErrorOutcome,
   expectFocusKeptOnAppearance,
   expectNoPersonalDataInUrls,
   expectOnlyAllowedOrigins,
   expectSuccessOutcome,
   expectUnread,
-  namePasswordField,
+  currentPasswordField,
+  editPassword,
   noticeClose,
   openLoadedSettings,
   outcomeIn,
   saveEditedEmail,
   saveEditedName,
+  saveButton,
   saveNameButton,
   text,
   watchFocusOnAppearance,
@@ -55,25 +60,26 @@ test.describe('Settings save failures (issues #330, #391)', () => {
     page,
   }) => {
     stub = await stubProfile(page, {
-      UpdateUser: [replyWithGraphQLError('Old password is invalid')],
+      UpdateUser: [replyWithCodedError('Old password is invalid', 400, 'INVALID_PASSWORD')],
     });
     await openLoadedSettings(page);
 
-    await saveEditedName(page, NEW_NAME, password);
+    await editPassword(page, password, buildPassword());
+    await saveButton(page).click();
 
     await expect(page.getByText(text.passwordWrong, { exact: true })).toBeVisible();
-    await expect(namePasswordField(page)).toHaveAttribute('aria-invalid', 'true');
-    await expect(namePasswordField(page)).toBeFocused();
+    await expect(currentPasswordField(page)).toHaveAttribute('aria-invalid', 'true');
+    await expect(currentPasswordField(page)).toBeFocused();
     expect(stub.count('UpdateUser')).toBe(1);
   });
 
   test('shows the taken-e-mail error on the e-mail field for a 422', async ({ page }) => {
     stub = await stubProfile(page, {
-      UpdateUser: [replyWithGraphQLError('email: This email address is already registered', 422)],
+      UpdateUser: [replyWithViolations(TAKEN_EMAIL_VIOLATION)],
     });
     await openLoadedSettings(page);
 
-    await saveEditedEmail(page, buildEmail(), password);
+    await saveEditedEmail(page, buildEmail());
 
     await expect(page.getByText(text.emailTaken, { exact: true })).toBeVisible();
     await expect(emailField(page)).toHaveAttribute('aria-invalid', 'true');
@@ -85,7 +91,7 @@ test.describe('Settings save failures (issues #330, #391)', () => {
     stub = await stubProfile(page, { UpdateUser: [replyWithStatus(429)] });
     await openLoadedSettings(page);
 
-    await saveEditedName(page, NEW_NAME, password);
+    await saveEditedName(page, NEW_NAME);
 
     await expectErrorOutcome(page, text.rateLimited);
     await expectUnread(page, 2);
@@ -101,7 +107,7 @@ test.describe('Settings save failures (issues #330, #391)', () => {
     });
     await openLoadedSettings(page);
 
-    await saveEditedName(page, NEW_NAME, password);
+    await saveEditedName(page, NEW_NAME);
     await expectErrorOutcome(page, text.transient);
     await expectUnread(page, 2);
     expect(stub.count('UpdateUser')).toBe(1);
@@ -119,14 +125,14 @@ test.describe('Settings save failures (issues #330, #391)', () => {
     stub = await stubProfile(page, {
       UpdateUser: [
         replyWithStatus(503),
-        replyWithSaved({ email: newEmail, confirmed: false }),
-        replyWithSaved({ initials: NEW_NAME, email: newEmail, confirmed: false }),
+        replyWithSaved({ pendingEmail: newEmail }),
+        replyWithSaved({ initials: NEW_NAME, pendingEmail: newEmail }),
       ],
     });
     await openLoadedSettings(page);
-    await saveEditedName(page, NEW_NAME, password);
+    await saveEditedName(page, NEW_NAME);
     await expectErrorOutcome(page, text.transient);
-    await saveEditedEmail(page, newEmail, password);
+    await saveEditedEmail(page, newEmail);
     await expectSuccessOutcome(page, text.emailSent);
 
     await page.getByRole('button', { name: text.tryAgain, exact: true }).click();
@@ -143,7 +149,7 @@ test.describe('Settings save failures (issues #330, #391)', () => {
     const gate = holdReply(replyWithStatus(503));
     stub = await stubProfile(page, { UpdateUser: [gate.reply] });
     await openLoadedSettings(page);
-    await editName(page, NEW_NAME, password);
+    await editName(page, NEW_NAME);
     await saveNameButton(page).click();
     await expect(saveNameButton(page)).toBeDisabled();
     await page.evaluate(() => {
@@ -166,13 +172,13 @@ test.describe('Settings save failures (issues #330, #391)', () => {
     stub = await stubProfile(page);
     await openLoadedSettings(page);
     await page.evaluate(() => document.fonts.ready);
-    await editName(page, NEW_NAME, password);
+    await editName(page, NEW_NAME);
 
     await context.setOffline(true);
     await expect(saveNameButton(page)).toBeDisabled();
-    await namePasswordField(page).press('Enter');
+    await nameField(page).press('Enter');
 
-    await expect(namePasswordField(page)).toBeFocused();
+    await expect(nameField(page)).toBeFocused();
     await expect(saveNameButton(page)).toBeDisabled();
     await expect(page.getByRole('status').filter({ hasText: text.saved })).toHaveCount(0);
     expect(stub.count('UpdateUser')).toBe(0);
@@ -183,7 +189,7 @@ test.describe('Settings save failures (issues #330, #391)', () => {
   }) => {
     stub = await stubProfile(page, { UpdateUser: [replyWithUnparsedUpdate] });
     await openLoadedSettings(page);
-    await editName(page, NEW_NAME, password);
+    await editName(page, NEW_NAME);
     await watchFocusOnAppearance(page, text.saveFailed);
 
     await saveNameButton(page).click();
@@ -199,11 +205,11 @@ test.describe('Settings save failures (issues #330, #391)', () => {
   test('J9: shows the resend failure in the bell card', async ({ page }) => {
     const newEmail = buildEmail();
     stub = await stubProfile(page, {
-      UpdateUser: [replyWithSaved({ email: newEmail, confirmed: false })],
+      UpdateUser: [replyWithSaved({ confirmed: false, pendingEmail: newEmail })],
       ResendEmailToUser: [replyWithStatus(503), replyWithResent()],
     });
     await openLoadedSettings(page);
-    await saveEditedEmail(page, newEmail, password);
+    await saveEditedEmail(page, newEmail);
     await expectSuccessOutcome(page, text.emailSent);
 
     await page.getByRole('button', { name: text.resend, exact: true }).click();
@@ -230,12 +236,12 @@ test.describe('Notice focus return (issue #330)', () => {
 
   test('returns focus to the e-mail field when the last notice row closes', async ({ page }) => {
     stub = await stubProfile(page, {
-      UpdateUser: [replyWithStatus(503), replyWithSaved({ email: buildEmail() })],
+      UpdateUser: [replyWithStatus(503), replyWithSaved({ pendingEmail: buildEmail() })],
     });
     await openLoadedSettings(page);
-    await saveEditedName(page, NEW_NAME, password);
+    await saveEditedName(page, NEW_NAME);
     await expectErrorOutcome(page, text.transient);
-    await saveEditedEmail(page, buildEmail(), password);
+    await saveEditedEmail(page, buildEmail());
     await expectSuccessOutcome(page, text.emailSent);
     const close = noticeClose(page);
 

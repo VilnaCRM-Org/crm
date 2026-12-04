@@ -6,7 +6,14 @@ import AUTH_TOKENS from '@/modules/user/config/tokens';
 import UserServiceErrorTransformer from '@/modules/user/transformers';
 import type { UserServiceFailure } from '@/modules/user/types/user-service/user-service-failure';
 import type { GraphQLPasswordRecoveryRepository } from '@auth/repositories';
-import { buildPassword, buildResetToken } from '@tests/builders';
+import {
+  buildCodedError,
+  buildPassword,
+  buildResetToken,
+  buildValidationError,
+  buildViolation,
+  type UserServiceErrorData,
+} from '@tests/builders';
 
 import { answerRecoveryOperation } from '../../../../mocks/password-recovery-operations';
 import server from '../../../../mocks/server';
@@ -18,6 +25,9 @@ const errors = (): UserServiceErrorTransformer =>
 
 const graphQLErrorBody = (message: string, extensions?: Record<string, unknown>): Response =>
   HttpResponse.json({ data: null, errors: [{ message, extensions }] });
+
+const errorBody = (error: UserServiceErrorData): Response =>
+  HttpResponse.json({ data: null, errors: [error] });
 
 const normalized = async (response: () => Response): Promise<UserServiceFailure> => {
   answerRecoveryOperation('confirm', response);
@@ -54,45 +64,54 @@ describe('the two-factor rows of the container-resolved UserServiceErrorTransfor
       failureOf('locked', 423),
     ],
     [
-      'the wrong-code text',
-      (): Response => graphQLErrorBody('Invalid two-factor code.', { status: 401 }),
+      'a CLIENT_ERROR 423',
+      (): Response => errorBody(buildCodedError('CLIENT_ERROR', 423)),
+      failureOf('locked', 423),
+    ],
+    [
+      'TWO_FACTOR_CODE_INVALID',
+      (): Response => errorBody(buildCodedError('TWO_FACTOR_CODE_INVALID', 401)),
       failureOf('invalid_code', 401),
     ],
     [
-      'the expired-session text',
-      (): Response => graphQLErrorBody('Invalid or expired two-factor session.', { status: 401 }),
+      'TWO_FACTOR_SESSION_EXPIRED',
+      (): Response => errorBody(buildCodedError('TWO_FACTOR_SESSION_EXPIRED', 401)),
       failureOf('expired_session', 401),
     ],
     [
-      'the setup-not-initiated text',
-      (): Response => graphQLErrorBody('Two-factor setup not initiated.', { status: 401 }),
+      'TWO_FACTOR_SETUP_NOT_INITIATED',
+      (): Response => errorBody(buildCodedError('TWO_FACTOR_SETUP_NOT_INITIATED', 401)),
       failureOf('setup_not_initiated', 401),
     ],
     [
-      'the already-enabled text',
-      (): Response =>
-        graphQLErrorBody('Two-factor authentication is already enabled.', { status: 409 }),
+      'TWO_FACTOR_ALREADY_ENABLED',
+      (): Response => errorBody(buildCodedError('TWO_FACTOR_ALREADY_ENABLED', 409)),
       failureOf('already_enabled', 409),
     ],
     [
-      'the not-enabled text without a status',
-      (): Response => graphQLErrorBody('Two-factor authentication is not enabled.'),
-      failureOf('not_enabled', null),
+      'TWO_FACTOR_NOT_ENABLED',
+      (): Response => errorBody(buildCodedError('TWO_FACTOR_NOT_ENABLED', 403)),
+      failureOf('not_enabled', 403),
     ],
     [
-      'the re-authentication text',
-      (): Response => graphQLErrorBody('Re-authentication required.', { status: 403 }),
+      'REAUTHENTICATION_REQUIRED',
+      (): Response => errorBody(buildCodedError('REAUTHENTICATION_REQUIRED', 403)),
       failureOf('reauth_required', 403),
     ],
     [
+      'FORBIDDEN "Two-factor code required."',
+      (): Response => errorBody(buildCodedError('FORBIDDEN', 403, 'Two-factor code required.')),
+      failureOf('two_factor_required', 403),
+    ],
+    [
       'a twoFactorCode violation',
-      (): Response => graphQLErrorBody('twoFactorCode: This value is not valid.', { status: 422 }),
+      (): Response => errorBody(buildValidationError([buildViolation('twoFactorCode')])),
       failureOf('violation', 422, [{ path: 'twoFactorCode', reason: 'other' }]),
     ],
     [
-      'a near-miss of the wrong-code text',
-      (): Response => graphQLErrorBody('Invalid two-factor code. Retry'),
-      failureOf('refused', null),
+      'the wrong-code text without its code',
+      (): Response => graphQLErrorBody('Invalid two-factor code.', { status: 401 }),
+      failureOf('unauthenticated', 401),
     ],
   ])('normalises %s', async (_name, response, expected) => {
     await expect(normalized(response)).resolves.toEqual(expected);

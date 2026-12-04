@@ -1,41 +1,25 @@
-import { injectable } from 'tsyringe';
-
 import type {
   FieldViolation,
   FieldViolationSet,
 } from '@/modules/user/types/user-service/user-service-failure';
 
-const TAKEN_MESSAGES: ReadonlySet<string> = new Set([
-  'This email address is already registered',
-  'Ця email-адреса вже зареєстрована',
-]);
+const TAKEN_CODE = 'EMAIL_ALREADY_REGISTERED';
 
-const VIOLATION_PROPERTIES: readonly string[] = [
-  'email',
-  'token',
-  'newPassword',
-  'initials',
-  'password',
-  'twoFactorCode',
-];
-
-@injectable()
 export default class FieldViolationParser {
-  public parse(message: string): FieldViolationSet | null {
-    const lines = message.split(/\r?\n/).filter((line) => line.trim() !== '');
+  public parse(extensions: unknown): FieldViolationSet {
+    const { violations } = Object(extensions) as { violations?: unknown };
+    const entries: readonly unknown[] = Array.isArray(violations) ? violations : [];
     const items: FieldViolation[] = [];
-    for (const line of lines) {
-      const violation = this.violationOf(line);
+    for (const entry of entries) {
+      const violation = this.violationOf(entry);
       if (violation) items.push(violation);
     }
-    if (items.length === 0) return null;
-    return { items, complete: items.length === lines.length };
+    return { items, complete: items.length === entries.length };
   }
 
-  private violationOf(message: string): FieldViolation | null {
-    const path = VIOLATION_PROPERTIES.find((property) => message.startsWith(`${property}:`));
-    if (path === undefined) return null;
-    const text = message.slice(path.length + 1).trim();
-    return { path, reason: TAKEN_MESSAGES.has(text) ? 'taken' : 'other' };
+  private violationOf(entry: unknown): FieldViolation | null {
+    const { path, code } = Object(entry) as { path?: unknown; code?: unknown };
+    if (typeof path !== 'string') return null;
+    return { path, reason: code === TAKEN_CODE ? 'taken' : 'other' };
   }
 }

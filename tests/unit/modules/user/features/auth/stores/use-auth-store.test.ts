@@ -18,6 +18,7 @@ const DEMO_EMAIL = 'demo@vilnacrm.com';
 const CLEARED: AuthState = {
   email: '',
   token: null,
+  refreshToken: null,
   user: null,
   loginLoading: false,
   loginError: null,

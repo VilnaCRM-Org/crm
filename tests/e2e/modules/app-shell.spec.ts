@@ -57,9 +57,22 @@ const PUBLIC_PATHS: readonly string[] = [
   '/definitely-not-a-route',
   ROUTE_PATHS.passwordRecovery,
   `${ROUTE_PATHS.passwordReset}?token=LighthouseAuditResetToken0000001`,
+  `${ROUTE_PATHS.confirmEmail}?token=LighthouseAuditEmailToken0000001`,
+  `${ROUTE_PATHS.emailChangeConfirm}?token=LighthouseAuditEmailToken0000001`,
+  `${ROUTE_PATHS.emailChangeCancel}?token=LighthouseAuditEmailToken0000001`,
 ];
 
 const SHELL_CHUNK = /ui-app-shell|user-menu|current-user|protected-layout/;
+
+const TOKEN_REFUSAL = JSON.stringify({
+  data: null,
+  errors: [
+    {
+      message: 'Token not found',
+      extensions: { code: 'CONFIRMATION_TOKEN_NOT_FOUND', status: 404 },
+    },
+  ],
+});
 
 const LABEL_COLOUR = 'rgb(64, 65, 66)';
 const MENU_COLOUR = 'rgb(26, 28, 30)';
@@ -545,6 +558,9 @@ test.describe('App shell on desktop (issue #362)', () => {
       page.on('request', (request: Request) => {
         if (SHELL_CHUNK.test(new URL(request.url()).pathname)) chunks.push(request.url());
       });
+      await page.route('**/graphql', (route) =>
+        route.fulfill({ status: 200, contentType: 'application/json', body: TOKEN_REFUSAL })
+      );
 
       await page.goto(path, { waitUntil: 'load' });
       await expect(page.getByRole('main')).toBeVisible();

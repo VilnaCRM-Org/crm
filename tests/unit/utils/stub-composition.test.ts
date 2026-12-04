@@ -31,6 +31,10 @@ const page = {
   route: jest.fn(async (_glob: string, handler: RouteHandler) => {
     handlers.push(handler);
   }),
+  unroute: jest.fn(async (_glob: string, handler: RouteHandler) => {
+    const index = handlers.indexOf(handler);
+    if (index >= 0) handlers.splice(index, 1);
+  }),
 };
 
 type StubPage = Parameters<typeof stubSignIn>[0];
@@ -74,7 +78,7 @@ describe.each([
 
     expect(route.fulfill).toHaveBeenCalledTimes(1);
     expect(JSON.parse((route.fulfill.mock.calls[0] as [{ body: string }])[0].body)).toHaveProperty(
-      'data.users'
+      'data.meUser'
     );
   });
 

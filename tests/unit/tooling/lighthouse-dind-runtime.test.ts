@@ -78,10 +78,13 @@ describe('Lighthouse DIND runtime contract', () => {
           '/definitely-not-a-route',
           '/password-recovery',
           '/password-reset?token=LighthouseAuditResetToken0000001',
+          '/confirm-email?token=LighthouseAuditEmailToken0000001',
+          '/email-change/confirm?token=LighthouseAuditEmailToken0000001',
+          '/email-change/cancel?token=LighthouseAuditEmailToken0000001',
         ].map(route => 'http://localhost:3001' + route);
         if (desktop.ci.collect.url.join(',') !== expected.join(',')) process.exit(11);
         if (mobile.ci.collect.url.join(',') !== desktop.ci.collect.url.join(',')) process.exit(12);
-        if (constants.pages.length !== 8) process.exit(13);
+        if (constants.pages.length !== 11) process.exit(13);
       `;
       execFileSync(process.execPath, ['-e', script], {
         env: {

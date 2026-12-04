@@ -21,6 +21,11 @@ const nextFrame = (): Promise<void> =>
     window.requestAnimationFrame(() => resolve());
   });
 
+const settledFrame = async (): Promise<void> => {
+  await nextFrame();
+  await nextFrame();
+};
+
 const bell = (rect: Partial<DOMRect>): RefObject<HTMLElement | null> => {
   const element = document.createElement('button');
   element.getBoundingClientRect = (): DOMRect => ({ ...rect }) as DOMRect;
@@ -48,7 +53,7 @@ describe('useBellAnchor', () => {
       ({ left: 250, width: 24, bottom: 40 }) as DOMRect;
 
     window.dispatchEvent(new Event('resize'));
-    await nextFrame();
+    await settledFrame();
 
     expect(root.style.getPropertyValue('--bell-centre-x')).toBe('262px');
     expect(root.style.getPropertyValue('--bell-bottom')).toBe('40px');
@@ -111,7 +116,7 @@ describe('useBellAnchor', () => {
     expect(root.style.getPropertyValue('--bell-centre-x')).toBe('');
     expect(root.style.getPropertyValue('--bell-bottom')).toBe('');
     window.dispatchEvent(new Event('resize'));
-    await nextFrame();
+    await settledFrame();
     expect(root.style.getPropertyValue('--bell-centre-x')).toBe('');
   });
 

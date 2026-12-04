@@ -1,9 +1,10 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { buildEmail, buildFullName, buildPassword } from '@tests/builders';
+import { buildEmail, buildFullName } from '@tests/builders';
 import {
   PROFILE_NODE,
-  replyWithGraphQLError,
+  replyWithViolations,
+  TAKEN_EMAIL_VIOLATION,
   replyWithProfile,
   replyWithSaved,
   replyWithStatus,
@@ -15,7 +16,6 @@ import {
   expectErrorOutcome,
   expectSuccessOutcome,
   nameField,
-  namePasswordField,
   saveEditedEmail,
   saveEditedName,
   saveNameButton,
@@ -35,7 +35,6 @@ import expectNoAxeViolations from '@tests/utils/a11y/expect-no-axe-violations';
 import { expectNextTabStop } from '@tests/utils/a11y/keyboard';
 
 const NEW_NAME = buildFullName();
-const password = buildPassword();
 const loadFailed: string = t('settings.profile.load_failed');
 const tryAgain: string = t('auth.error.tryAgain');
 const personalHeading: string = t('settings.profile.sections.personal');
@@ -105,10 +104,10 @@ test.describe('WCAG 2.1 AA scans of the settings states (issue #330)', () => {
 
   test('field errors have no axe violations', async ({ page }) => {
     await stubProfile(page, {
-      UpdateUser: [replyWithGraphQLError('email: This email address is already registered', 422)],
+      UpdateUser: [replyWithViolations(TAKEN_EMAIL_VIOLATION)],
     });
     await page.goto('/settings', { waitUntil: 'domcontentloaded' });
-    await saveEditedEmail(page, buildEmail(), password);
+    await saveEditedEmail(page, buildEmail());
     await expect(page.getByText(text.emailTaken, { exact: true })).toBeVisible();
 
     await expectNoAxeViolations(page);
@@ -117,8 +116,7 @@ test.describe('WCAG 2.1 AA scans of the settings states (issue #330)', () => {
   test('a revealed name form has no axe violations', async ({ page }) => {
     await stubProfile(page);
     await page.goto('/settings', { waitUntil: 'domcontentloaded' });
-    await editName(page, NEW_NAME, password);
-    await expect(namePasswordField(page)).toBeVisible();
+    await editName(page, NEW_NAME);
     await expect(saveNameButton(page)).toBeVisible();
 
     await expectNoAxeViolations(page);
@@ -242,7 +240,7 @@ test.describe('WCAG 2.1 AA scans of the settings outcomes (issue #391)', () => {
   }) => {
     await stubProfile(page, { UpdateUser: [replyWithSaved({ initials: NEW_NAME })] });
     await openLoaded(page);
-    await saveEditedName(page, NEW_NAME, password);
+    await saveEditedName(page, NEW_NAME);
     await expectSuccessOutcome(page, text.saved);
     await settleAnimations(page);
 
@@ -255,7 +253,7 @@ test.describe('WCAG 2.1 AA scans of the settings outcomes (issue #391)', () => {
   }) => {
     await stubProfile(page, { UpdateUser: [replyWithStatus(503)] });
     await openLoaded(page);
-    await saveEditedName(page, NEW_NAME, password);
+    await saveEditedName(page, NEW_NAME);
     await expectErrorOutcome(page, text.transient);
     await expect(page.getByRole('button', { name: tryAgain, exact: true })).toBeVisible();
     await settleAnimations(page);
@@ -267,7 +265,7 @@ test.describe('WCAG 2.1 AA scans of the settings outcomes (issue #391)', () => {
   test('the open history panel has no axe violations', async ({ page }) => {
     await stubProfile(page, { UpdateUser: [replyWithSaved({ initials: NEW_NAME })] });
     await openLoaded(page);
-    await saveEditedName(page, NEW_NAME, password);
+    await saveEditedName(page, NEW_NAME);
     await expectSuccessOutcome(page, text.saved);
 
     const panel = await openHistory(page);

@@ -4,6 +4,7 @@ import type { AuthState } from '@auth/types/auth-store';
 const base: AuthState = {
   email: 'a@b.c',
   token: 't',
+  refreshToken: 'r',
   user: { email: 'a@b.c' },
   loginLoading: true,
   loginError: { kind: 'unknown', displayMessage: 'x', retryable: true },

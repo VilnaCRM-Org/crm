@@ -75,7 +75,7 @@ describe('UserProfileSettings Ready story', () => {
 
     const provider = providerSeenByTheForm();
     const { signal } = new AbortController();
-    const change = { id: STORY_USER.id, currentPassword: 'Demo1234', fullName: 'Марія Коваль' };
+    const change = { kind: 'update', id: STORY_USER.id, fullName: 'Марія Коваль' } as const;
 
     await expect(provider.update(change, signal)).resolves.toEqual({
       kind: 'ok',
@@ -87,16 +87,29 @@ describe('UserProfileSettings Ready story', () => {
     });
   });
 
-  it('marks a changed e-mail unconfirmed in the echoed user', async () => {
+  it('keeps the address and echoes a changed e-mail as pending', async () => {
     render(<Decorated decorate={elementAt(decorators, 0)} />);
 
     const provider = providerSeenByTheForm();
     const { signal } = new AbortController();
-    const change = { id: STORY_USER.id, currentPassword: 'Demo1234', email: 'maria@example.com' };
+    const change = { kind: 'update', id: STORY_USER.id, email: 'maria@example.com' } as const;
 
-    await expect(provider.update(change, signal)).resolves.toEqual({
+    await expect(provider.update(change, signal)).resolves.toStrictEqual({
       kind: 'ok',
-      user: { ...STORY_USER, email: 'maria@example.com', confirmed: false },
+      user: { ...STORY_USER, pendingEmail: 'maria@example.com' },
+    });
+  });
+
+  it('echoes a first password as set', async () => {
+    render(<Decorated decorate={elementAt(decorators, 0)} />);
+
+    const provider = providerSeenByTheForm();
+    const { signal } = new AbortController();
+    const change = { kind: 'set_password', id: STORY_USER.id, newPassword: 'Demo12345' } as const;
+
+    await expect(provider.update(change, signal)).resolves.toStrictEqual({
+      kind: 'ok',
+      user: { ...STORY_USER, hasPassword: true },
     });
   });
 

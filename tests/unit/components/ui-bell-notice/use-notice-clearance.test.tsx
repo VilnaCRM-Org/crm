@@ -23,7 +23,18 @@ const nextFrame = (): Promise<void> =>
     window.requestAnimationFrame(() => resolve());
   });
 
+const settledFrame = async (): Promise<void> => {
+  await nextFrame();
+  await nextFrame();
+};
+
 const overhang = (): string => root.style.getPropertyValue('--app-top-overhang');
+
+const reveal = (): string => root.style.getPropertyValue('--app-top-reveal');
+
+const scrolledTo = (top: number): void => {
+  Object.defineProperty(window, 'scrollY', { configurable: true, value: top });
+};
 
 describe('useNoticeClearance', () => {
   let scrollBy: jest.Mock;
@@ -35,7 +46,9 @@ describe('useNoticeClearance', () => {
 
   afterEach(() => {
     root.style.removeProperty('--app-top-overhang');
+    root.style.removeProperty('--app-top-reveal');
     Reflect.deleteProperty(window, 'scrollBy');
+    scrolledTo(0);
     removeResizeObserver();
     document.body.replaceChildren();
   });
@@ -72,6 +85,15 @@ describe('useNoticeClearance', () => {
     expect(overhang()).toBe('');
   });
 
+  it('removes the room it made above the page when the card unmounts', () => {
+    const { unmount } = renderHook(() => useNoticeClearance(card(125), rows()));
+    root.style.setProperty('--app-top-reveal', '40px');
+
+    unmount();
+
+    expect(reveal()).toBe('');
+  });
+
   it('removes the overhang when the card is gone', () => {
     root.style.setProperty('--app-top-overhang', '61px');
 
@@ -93,7 +115,7 @@ describe('useNoticeClearance', () => {
 
     element.getBoundingClientRect = (): DOMRect => ({ bottom: 150 }) as DOMRect;
     window.dispatchEvent(new Event('resize'));
-    await nextFrame();
+    await settledFrame();
     expect(overhang()).toBe('86px');
   });
 
@@ -126,7 +148,7 @@ describe('useNoticeClearance', () => {
     unmount();
 
     window.dispatchEvent(new Event('resize'));
-    await nextFrame();
+    await settledFrame();
 
     expect(overhang()).toBe('');
   });
@@ -178,7 +200,7 @@ describe('useNoticeClearance', () => {
 
       hold();
       expect(scrollBy).not.toHaveBeenCalled();
-      await nextFrame();
+      await settledFrame();
 
       expect(scrollBy).toHaveBeenCalledTimes(1);
       expect(scrollBy).toHaveBeenCalledWith({ top: -52 });
@@ -190,7 +212,7 @@ describe('useNoticeClearance', () => {
       unmount();
 
       hold();
-      await nextFrame();
+      await settledFrame();
 
       expect(scrollBy).not.toHaveBeenCalled();
     });
@@ -207,6 +229,46 @@ describe('useNoticeClearance', () => {
 
       expect(scrollBy).toHaveBeenCalledTimes(1);
       expect(scrollBy).toHaveBeenCalledWith({ top });
+    });
+
+    it('makes the room above the page that scrolling back cannot reach', () => {
+      scrolledTo(20);
+      hold();
+
+      measure();
+
+      expect(reveal()).toBe('32px');
+      expect(scrollBy).toHaveBeenCalledWith({ top: -52 });
+    });
+
+    it('adds to the room it already made', () => {
+      root.style.setProperty('--app-top-reveal', '10px');
+      hold();
+
+      measure();
+
+      expect(reveal()).toBe('62px');
+    });
+
+    it.each([
+      ['the page is scrolled exactly far enough', 52],
+      ['the page is scrolled further than needed', 80],
+    ])('makes no room when %s', (_name, top) => {
+      scrolledTo(top);
+      hold();
+
+      measure();
+
+      expect(reveal()).toBe('');
+      expect(scrollBy).toHaveBeenCalledWith({ top: -52 });
+    });
+
+    it('makes no room for a control the card leaves alone', () => {
+      hold({ rect: { bottom: 126 } });
+
+      measure();
+
+      expect(reveal()).toBe('');
     });
 
     it('is scrolled back in the footer too', () => {

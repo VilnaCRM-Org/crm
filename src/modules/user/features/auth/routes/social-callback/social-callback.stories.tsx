@@ -27,10 +27,11 @@ const meta = {
     docs: {
       description: {
         component:
-          'The /auth/callback/:provider page. Opened from a provider button it asks ' +
-          'initiateSocialSignInUser for the authorization URL and leaves for it; opened by the ' +
-          'provider redirect it checks the state and calls completeSocialSignInUser once, then ' +
-          'lands on the saved destination or shows SocialSignInErrorView with a way to recover.',
+          'The /auth/callback/:provider page. Opened from a provider button it leaves for ' +
+          "user-service's start URL; opened by the provider redirect it calls the user-service " +
+          'callback once with credentials, then lands on the saved destination or shows ' +
+          'SocialSignInErrorView with a way to recover. In the settings linking popup it hands ' +
+          'the redirect on to the user-service callback instead.',
       },
       story: { inline: false },
     },

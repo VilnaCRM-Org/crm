@@ -20,6 +20,7 @@ import type { SocialLinkProviderDeps } from '@/modules/user/features/settings/ty
 import RegistrationResponseMapper from '@/modules/user/store/registration-response-mapper';
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
 import UserServiceErrorTransformer from '@/modules/user/transformers';
+import type { RejectableSession } from '@/routes/types/protected-outlet-context';
 import HTTP_TOKENS from '@/services/https-client/tokens';
 import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
 import GraphQLUrl from '@/utils/get-graphql-url';
@@ -32,6 +33,7 @@ import PasswordRecoveryTransformer from '@auth/transformers/password-recovery-tr
 import SocialSignInTransformer from '@auth/transformers/social-sign-in-transformer';
 import type { AuthStoreActionsDeps } from '@auth/types/auth-store-actions-deps';
 import type { SessionLinkDeps } from '@auth/types/session-link-deps';
+import { buildToken } from '@tests/builders';
 
 const GRAPHQL_CLIENT_TOKENS = [AUTH_TOKENS.GraphQLUrl, AUTH_TOKENS.ApolloClient];
 const ERROR_FACTORY_TOKENS = [AUTH_TOKENS.ApiStatusErrorFactory, AUTH_TOKENS.ApiErrorFactory];
@@ -53,6 +55,7 @@ const PASSWORD_RECOVERY_TOKENS = [
   AUTH_TOKENS.PasswordRecoveryProvider,
 ];
 const SETTINGS_TOKENS = [
+  AUTH_TOKENS.ProfileFailureTransformer,
   AUTH_TOKENS.GraphQLProfileTransformer,
   AUTH_TOKENS.GraphQLProfileRepository,
   AUTH_TOKENS.ProfileProvider,
@@ -77,6 +80,12 @@ const SOCIAL_LINK_TOKENS = [
   AUTH_TOKENS.SocialLinkProviderDeps,
   AUTH_TOKENS.SocialLinkProvider,
 ];
+const AVATAR_TOKENS = [
+  AUTH_TOKENS.RestAvatarRepository,
+  AUTH_TOKENS.AvatarTransformer,
+  AUTH_TOKENS.AvatarProviderDeps,
+  AUTH_TOKENS.AvatarProvider,
+];
 const AUTH_STATE_TOKENS = [
   AUTH_TOKENS.AuthStore,
   AUTH_TOKENS.SandboxDemoSessionProvider,
@@ -84,6 +93,12 @@ const AUTH_STATE_TOKENS = [
   AUTH_TOKENS.SessionLinkDeps,
 ];
 const SESSION_LINK_TOKENS = [AUTH_TOKENS.SessionLinkFactory];
+const SESSION_TOKENS = [
+  AUTH_TOKENS.RestSignOutRepository,
+  AUTH_TOKENS.SessionTokenProviderDeps,
+  AUTH_TOKENS.SessionTokenProvider,
+  AUTH_TOKENS.SessionRenewal,
+];
 const SOCIAL_SIGN_IN_TOKENS = [
   AUTH_TOKENS.SocialSignInRepository,
   AUTH_TOKENS.SocialSignInTransformer,
@@ -104,8 +119,10 @@ const EVERY_TOKEN = [
   ...SIGN_IN_TOKENS,
   ...TWO_FACTOR_SETTINGS_TOKENS,
   ...SOCIAL_LINK_TOKENS,
+  ...AVATAR_TOKENS,
   ...AUTH_STATE_TOKENS,
   ...SESSION_LINK_TOKENS,
+  ...SESSION_TOKENS,
 ];
 
 function registeredContainer(): DependencyContainer {
@@ -174,6 +191,9 @@ describe('user module composition root', () => {
       'AuthStore',
       'AuthStoreActionsDeps',
       'AuthUiErrorMapper',
+      'AvatarProvider',
+      'AvatarProviderDeps',
+      'AvatarTransformer',
       'FieldViolationParser',
       'GraphQLProfileRepository',
       'GraphQLProfileTransformer',
@@ -188,13 +208,19 @@ describe('user module composition root', () => {
       'PasswordRecoveryProvider',
       'PasswordRecoveryRepository',
       'PasswordRecoveryTransformer',
+      'ProfileFailureTransformer',
       'ProfileProvider',
       'RegistrationAPI',
       'RegistrationResponseMapper',
+      'RestAvatarRepository',
+      'RestSignOutRepository',
       'RestSocialLinkRepository',
       'SandboxDemoSessionProvider',
       'SessionLinkDeps',
       'SessionLinkFactory',
+      'SessionRenewal',
+      'SessionTokenProvider',
+      'SessionTokenProviderDeps',
       'SocialLinkProvider',
       'SocialLinkProviderDeps',
       'SocialLinkStartTransformer',
@@ -270,6 +296,10 @@ describe('user module composition root', () => {
     expectAllRegistered(registeredContainer(), TWO_FACTOR_SETTINGS_TOKENS);
   });
 
+  it('binds the avatar repository, transformer and provider', () => {
+    expectAllRegistered(registeredContainer(), AVATAR_TOKENS);
+  });
+
   it('binds the social link repositories, transformers and provider as singletons', () => {
     const child = registeredContainer();
 
@@ -301,11 +331,23 @@ describe('user module composition root', () => {
       rest: child.resolve(AUTH_TOKENS.RestSocialLinkRepository),
       transformer: child.resolve(AUTH_TOKENS.GraphQLSocialLinkTransformer),
       starts: child.resolve(AUTH_TOKENS.SocialLinkStartTransformer),
-      session: child.resolve(AUTH_TOKENS.SessionLinkFactory),
+      session: child.resolve(AUTH_TOKENS.SessionTokenProvider),
       unseenFailures,
     });
     expect(deps.unseenFailures).toBe(unseenFailures);
-    expect(deps.session).toBeInstanceOf(SessionLinkFactory);
+  });
+
+  it('renews a rejected token through the session token provider only when asked', async () => {
+    const child = registeredContainer();
+    const token = buildToken();
+    const rejected = jest.fn().mockResolvedValue('refreshed');
+    child.register(AUTH_TOKENS.SessionTokenProvider, { useValue: { rejected } });
+
+    const renewal = child.resolve<RejectableSession>(AUTH_TOKENS.SessionRenewal);
+    expect(rejected).not.toHaveBeenCalled();
+
+    await expect(renewal.rejected(token)).resolves.toBe('refreshed');
+    expect(rejected).toHaveBeenCalledWith(token);
   });
 
   it('binds the session link factory as a singleton over the session link bundle', () => {

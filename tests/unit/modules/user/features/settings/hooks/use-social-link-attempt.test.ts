@@ -15,6 +15,7 @@ interface FakePopup {
   opener: unknown;
   closed: boolean;
   readonly location: { readonly replace: jest.Mock };
+  readonly sessionStorage: { readonly setItem: jest.Mock };
   readonly close: jest.Mock;
 }
 
@@ -28,6 +29,7 @@ const buildPopup = (): FakePopup => ({
   opener: null,
   closed: false,
   location: { replace: jest.fn() },
+  sessionStorage: { setItem: jest.fn() },
   close: jest.fn(),
 });
 
@@ -79,6 +81,17 @@ describe('useSocialLinkAttempt', () => {
       test.start.mock.invocationCallOrder[0] ?? 0
     );
     expect(popup.location.replace).not.toHaveBeenCalled();
+    expect(popup.sessionStorage.setItem).not.toHaveBeenCalled();
+  });
+
+  it('still sends the popup on when its storage refuses the link mark', async () => {
+    popup.sessionStorage.setItem.mockImplementation(() => {
+      throw new DOMException('denied', 'SecurityError');
+    });
+    const test = buildSocialLinkDeps();
+    await begin(test);
+
+    expect(popup.location.replace.mock.calls).toEqual([[authorizationUrl]]);
   });
 
   it('sends the popup to the provider while listening, without staying busy', async () => {
@@ -86,6 +99,10 @@ describe('useSocialLinkAttempt', () => {
     await begin(test);
 
     expect(popup.location.replace.mock.calls).toEqual([[authorizationUrl]]);
+    expect(popup.sessionStorage.setItem.mock.calls).toEqual([['crm.socialLink.flow', 'link']]);
+    expect(popup.sessionStorage.setItem.mock.invocationCallOrder[0]).toBeLessThan(
+      popup.location.replace.mock.invocationCallOrder[0] ?? 0
+    );
     expect(popup.close).not.toHaveBeenCalled();
     expect(FakeBroadcastChannel.opened[0]?.closed).toBe(false);
     expect(test.hold).toHaveBeenCalledTimes(1);

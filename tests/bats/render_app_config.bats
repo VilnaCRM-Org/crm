@@ -58,6 +58,10 @@ connect_src() {
   sed -n 's|.*connect-src \([^;"]*\).*|\1|p' "$1" | head -n 1
 }
 
+img_src() {
+  sed -n 's|.*img-src \([^;"]*\).*|\1|p' "$1" | head -n 1
+}
+
 # Copy the committed shell into the sandbox and echo the copy's path.
 copy_artifact() {
   local target="$BATS_TEST_TMPDIR/$1.html"
@@ -416,6 +420,44 @@ strip_config_block() {
   [ "$status" -ne 0 ]
   [[ "$stderr" == *"APP_CONFIG_API_BASE_URL must be an absolute http or https URL"* ]]
   diff "$PROJECT_ROOT/serve.json" "$SERVE_CONFIG"
+}
+
+@test "docker-entrypoint.sh extends the CSP img-src with the API and avatar origins (issue #113)" {
+  local artifact
+  artifact="$(copy_artifact entrypoint-img-src)"
+
+  run --separate-stderr env \
+    APP_CONFIG_HTML="$artifact" \
+    APP_CONFIG_RENDERER="$RENDERER" \
+    SERVE_CONFIG_BASELINE="$SERVE_CONFIG_BASELINE" \
+    SERVE_CONFIG="$SERVE_CONFIG" \
+    SECURITY_HEADERS_RENDERER="$HEADERS_RENDERER" \
+    APP_CONFIG_API_BASE_URL="$PRODUCTION_API_BASE_URL" \
+    APP_CONFIG_AVATAR_ORIGIN='https://cdn.vilnacrm.example/avatars' \
+    sh "$ENTRYPOINT" echo started
+
+  [ "$status" -eq 0 ]
+  assert_output_contains 'img-src extended with https://api.vilnacrm.example https://cdn.vilnacrm.example'
+  [ "$(img_src "$SERVE_CONFIG")" = "$(img_src "$PROJECT_ROOT/serve.json") https://api.vilnacrm.example https://cdn.vilnacrm.example" ]
+  diff "$PROJECT_ROOT/serve.json" "$SERVE_CONFIG_BASELINE"
+}
+
+@test "docker-entrypoint.sh fails before exec when the avatar origin is not an http(s) URL" {
+  local artifact
+  artifact="$(copy_artifact entrypoint-bad-avatar-origin)"
+
+  run --separate-stderr env \
+    APP_CONFIG_HTML="$artifact" \
+    APP_CONFIG_RENDERER="$RENDERER" \
+    SERVE_CONFIG_BASELINE="$SERVE_CONFIG_BASELINE" \
+    SERVE_CONFIG="$SERVE_CONFIG" \
+    SECURITY_HEADERS_RENDERER="$HEADERS_RENDERER" \
+    APP_CONFIG_AVATAR_ORIGIN='cdn.vilnacrm.example' \
+    sh "$ENTRYPOINT" echo started
+
+  [ "$status" -ne 0 ]
+  [[ "$stderr" == *"APP_CONFIG_AVATAR_ORIGIN must be an absolute http or https URL"* ]]
+  [[ "$output" != *"started"* ]]
 }
 
 @test "docker-entrypoint.sh fails when the serve config baseline is missing" {

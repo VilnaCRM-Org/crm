@@ -100,6 +100,15 @@ path prefix only when the API is served under one. Without it the build-time
 `REACT_APP_MOCKOON_URL` applies, and a production build with neither refuses to resolve. The
 container entrypoint adds its origin to the CSP `connect-src`.
 
+The same `apiBaseUrl` also bases the profile-photo upload, `POST /api/users/{id}/avatar`
+(multipart, PR #416 story S8), and its origin is added to the CSP `img-src` as well, because
+user-service answers `avatarUrl` on that origin.
+
+`APP_CONFIG_AVATAR_ORIGIN` is not an `app-config` key and nothing in the browser reads it. When
+profile photos are served from another origin (a CDN or an object store), the container entrypoint
+adds that origin to `img-src` and refuses to start on a value that is not an absolute `http(s)` URL.
+It is empty by default.
+
 `notificationEventsUrl` is read by the notifications shell slot (`useBroadcastEvents`) and is off
 by default: while it is absent no stream is opened. While it names notification-service, each
 protected page keeps one server-sent-events stream open: the GraphQL subscription `events` on

@@ -88,6 +88,15 @@ export const A11Y_EXCEPTIONS: readonly A11yException[] = [
   },
   {
     ruleId: 'color-contrast',
+    selector: '#auth-form-card > a.MuiButton-contained[href="/settings"]',
+    reason:
+      'E-mail link result action to settings: white on the Figma primary #1EAEFF is 2.45:1; ' +
+      'maintainer decision 2026-12-03 (PR #416 plan D2): build these frameless pages from the ' +
+      'recovery result card and its tokens; contrast gaps accepted 2026-11-24.',
+    trackingUrl: PALETTE_CONTRAST_ISSUE,
+  },
+  {
+    ruleId: 'color-contrast',
     selector: '#social-sign-in-actions > .MuiButton-contained',
     reason:
       'Social sign-in callback primary action: white on the Figma primary #1EAEFF is 2.45:1; ' +

@@ -11,17 +11,15 @@ import type { FieldErrorReason } from '../../types/user-profile/outcome';
 import type { ProfileSection } from '../../types/user-profile/profile-section';
 
 const SECTION_ERROR_FIELDS: Record<ProfileSection, readonly SectionErrorField[]> = {
-  fullName: [
-    { error: 'fullName', field: 'fullName' },
-    { error: 'currentPassword', field: 'fullNamePassword' },
-  ],
+  fullName: [{ error: 'fullName', field: 'fullName' }],
   email: [
     { error: 'email', field: 'email' },
-    { error: 'currentPassword', field: 'emailPassword' },
+    { error: 'twoFactorCode', field: 'emailTwoFactorCode' },
   ],
   password: [
     { error: 'currentPassword', field: 'currentPassword' },
     { error: 'newPassword', field: 'newPassword' },
+    { error: 'twoFactorCode', field: 'passwordTwoFactorCode' },
   ],
 };
 
@@ -30,8 +28,9 @@ const ERROR_MESSAGES = new Map<FieldErrorReason, string>([
   ['email_taken', 'sign_up.errors.email_used'],
   ['email_invalid', 'sign_up.form.email_input.invalid_message'],
   ['password_wrong', 'settings.errors.password_wrong'],
-  ['password_not_accepted', 'settings.errors.password_not_accepted'],
   ['new_password_rejected', 'settings.errors.new_password_rejected'],
+  ['code_required', 'settings.errors.code_required'],
+  ['code_invalid', 'settings.two_factor.errors.invalid_code'],
 ]);
 
 export default function ServerFieldErrors({

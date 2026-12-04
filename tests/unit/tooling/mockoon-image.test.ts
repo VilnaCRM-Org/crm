@@ -27,9 +27,11 @@ describe('Mockoon image and entrypoint (specs/social-sign-in, S1.1)', () => {
     );
   });
 
-  it('copies only the merge script and the entrypoint, from files that exist', () => {
+  it('copies only the merge scripts, the mock photo and the entrypoint, all existing', () => {
     expect(copies).toEqual([
       { source: 'scripts/mockoon-social-oauth.js', target: '/app/mockoon-social-oauth.js' },
+      { source: 'scripts/mockoon-avatar.js', target: '/app/mockoon-avatar.js' },
+      { source: 'docker/mockoon/avatar.webp', target: '/app/mock-avatar.webp' },
       { source: 'scripts/docker/mockoon-entrypoint.sh', target: '/app/mockoon-entrypoint.sh' },
     ]);
     copies.forEach(({ source }) =>
@@ -49,19 +51,34 @@ describe('Mockoon image and entrypoint (specs/social-sign-in, S1.1)', () => {
     );
   });
 
-  it('fails closed and merges the consent page before Mockoon starts listening', () => {
+  it('fails closed and merges both overlays before Mockoon starts listening', () => {
     expect(entrypoint.startsWith('#!/usr/bin/env sh\n')).toBe(true);
     expect(commandLines).toEqual([
       'set -eu',
-      'node /app/mockoon-social-oauth.js /app/base.json /tmp/mockoon-env.json',
+      'node /app/mockoon-social-oauth.js /app/base.json /tmp/mockoon-oauth.json',
+      'node /app/mockoon-avatar.js /tmp/mockoon-oauth.json /tmp/mockoon-env.json',
       'exec mockoon-cli start --data /tmp/mockoon-env.json --port 8080',
     ]);
   });
 
   it('runs the merge on the paths the image provides', () => {
-    const [, script, input] = commandLines[1]?.split(' ') ?? [];
+    const [, script, input, between] = commandLines[1]?.split(' ') ?? [];
+    const [, avatarScript, avatarInput] = commandLines[2]?.split(' ') ?? [];
 
     expect(copies.map(({ target }) => target)).toContain(script);
+    expect(copies.map(({ target }) => target)).toContain(avatarScript);
     expect(dockerfile).toContain(`--output ${input}`);
+    expect(avatarInput).toBe(between);
+  });
+
+  it('ships the photo the avatar overlay serves, as a real WebP', () => {
+    const { AVATAR_FILE } = jest.requireActual<{ AVATAR_FILE: string }>(
+      '../../../scripts/mockoon-avatar'
+    );
+    const photo = fs.readFileSync(path.join(projectRoot, 'docker/mockoon/avatar.webp'));
+
+    expect(copies.map(({ target }) => target)).toContain(AVATAR_FILE);
+    expect(photo.subarray(0, 4).toString('latin1')).toBe('RIFF');
+    expect(photo.subarray(8, 12).toString('latin1')).toBe('WEBP');
   });
 });

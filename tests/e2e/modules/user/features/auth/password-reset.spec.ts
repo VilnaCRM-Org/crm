@@ -57,7 +57,19 @@ const json =
 
 const confirmed: Answer = json({ data: { confirmPasswordResetUser: { clientMutationId: 'e2e' } } });
 
-const refused = (message: string): Answer => json({ data: null, errors: [{ message }] });
+const refused = (message: string, code: string, status: number): Answer =>
+  json({ data: null, errors: [{ message, extensions: { code, status } }] });
+
+const violated = (path: string, message: string): Answer =>
+  json({
+    data: null,
+    errors: [
+      {
+        message: `${path}: ${message}`,
+        extensions: { code: 'VALIDATION_FAILED', status: 422, violations: [{ path, message }] },
+      },
+    ],
+  });
 
 async function answerConfirms(page: Page, answer: Answer): Promise<ConfirmBody[]> {
   const bodies: ConfirmBody[] = [];
@@ -152,6 +164,7 @@ test.describe('Create new password (issue #315)', () => {
     expect(bodies[0]?.variables?.input?.token).toBe(token);
     expect(bodies[0]?.variables?.input?.newPassword).toBe(NEW_PASSWORD);
 
+    await page.evaluate(() => document.fonts.ready);
     await page.reload();
     await expect(page.getByRole('heading', { level: 1, name: signInHeading })).toBeVisible();
     await expect(page.getByLabel(emailLabel)).toBeVisible();
@@ -180,12 +193,23 @@ test.describe('Create new password (issue #315)', () => {
   });
 
   for (const [name, answer] of [
-    ['a message-only error', refused('Token has expired.')],
-    ['another message-only error', refused('Token is not found.')],
     [
-      'a token violation',
-      json({ data: null, errors: [{ message: 'token: Invalid.', extensions: { status: 422 } }] }),
+      'PASSWORD_RESET_TOKEN_EXPIRED',
+      refused('Token has expired.', 'PASSWORD_RESET_TOKEN_EXPIRED', 400),
     ],
+    [
+      'PASSWORD_RESET_TOKEN_NOT_FOUND',
+      refused('Token is not found.', 'PASSWORD_RESET_TOKEN_NOT_FOUND', 404),
+    ],
+    [
+      'PASSWORD_RESET_TOKEN_ALREADY_USED',
+      refused('Token was already used.', 'PASSWORD_RESET_TOKEN_ALREADY_USED', 400),
+    ],
+    [
+      'PASSWORD_RESET_TOKEN_MISMATCH',
+      refused('Token belongs to another user.', 'PASSWORD_RESET_TOKEN_MISMATCH', 400),
+    ],
+    ['a token violation', violated('token', 'Invalid.')],
   ] as const) {
     test(`shows the invalid-link state for ${name}`, async ({ page }) => {
       await answerConfirms(page, answer);
@@ -201,11 +225,15 @@ test.describe('Create new password (issue #315)', () => {
     });
   }
 
-  test('renders the same invalid-link state for two different message-only refusals', async ({
-    page,
-  }) => {
-    const expired = await invalidLinkAfter(page, refused('Token has expired.'));
-    const notFound = await invalidLinkAfter(page, refused('Token is not found.'));
+  test('renders the same invalid-link state for two different token refusals', async ({ page }) => {
+    const expired = await invalidLinkAfter(
+      page,
+      refused('Token has expired.', 'PASSWORD_RESET_TOKEN_EXPIRED', 400)
+    );
+    const notFound = await invalidLinkAfter(
+      page,
+      refused('Token is not found.', 'PASSWORD_RESET_TOKEN_NOT_FOUND', 404)
+    );
 
     expect(notFound.text).toContain(invalidTitle);
     expect(notFound.html).toBe(expired.html);
@@ -228,6 +256,7 @@ test.describe('Create new password (issue #315)', () => {
 
   test('shows the invalid-link state after a reload strips the token', async ({ page }) => {
     await openWithToken(page);
+    await page.evaluate(() => document.fonts.ready);
 
     await page.reload();
 
@@ -235,13 +264,7 @@ test.describe('Create new password (issue #315)', () => {
   });
 
   test('puts a newPassword violation on the field and keeps both values', async ({ page }) => {
-    await answerConfirms(
-      page,
-      json({
-        data: null,
-        errors: [{ message: 'newPassword: Too weak.', extensions: { status: 422 } }],
-      })
-    );
+    await answerConfirms(page, violated('newPassword', 'Too weak.'));
     await openWithToken(page);
 
     await submitPasswords(page);

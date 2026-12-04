@@ -7,6 +7,7 @@ This index lists the Architecture Decision Records for this repository.
 - [ADR-003: Move the toolchain to Bun 1.4, installing with Bun](./003-rust-javascript-toolchain.md)
 - [ADR-004: Read notification-service through GraphQL only](./004-notification-service-graphql-only.md)
 - [ADR-005: Link social accounts over GraphQL, with a REST link start and a public relay route](./005-social-account-linking-transport.md)
+- [ADR-006: Sign in with social providers over user-service's REST flow](./006-social-sign-in-over-rest.md)
 
 ## Writing a new ADR
 

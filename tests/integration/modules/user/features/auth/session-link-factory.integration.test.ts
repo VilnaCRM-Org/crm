@@ -5,18 +5,21 @@ import { createStore } from 'zustand/vanilla';
 import '../../../../setup';
 import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
+import type { SessionRejection } from '@/routes/types/protected-outlet-context';
 import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
 import SessionLinkFactory from '@auth/repositories/session-link-factory';
 import { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import type { AuthState } from '@auth/types/auth-store';
-import { buildEmail, buildToken } from '@tests/builders';
+import { buildToken } from '@tests/builders';
 
 import server, { userServiceGraphql } from '../../../../mocks/server';
 
 const authStore = createStore<AuthState>()(() => ({ ...CLEARED_AUTH_STATE }));
 const observability = { clearUser: jest.fn(), captureError: jest.fn() };
 const sandboxDemoSession = { signOut: jest.fn() };
+const session = { rejected: jest.fn<Promise<SessionRejection>, [string | null]>() };
 const scope = container.createChildContainer();
+scope.register(AUTH_TOKENS.SessionRenewal, { useValue: session });
 scope.register(AUTH_TOKENS.AuthStore, { useValue: authStore });
 scope.register(OBSERVABILITY_TOKENS.ObservabilityService, { useValue: observability });
 scope.register(AUTH_TOKENS.SandboxDemoSessionProvider, { useValue: sandboxDemoSession });
@@ -62,6 +65,7 @@ describe('SessionLinkFactory over the container Apollo client', () => {
   beforeEach(() => {
     authStore.setState({ ...CLEARED_AUTH_STATE, token: buildToken() });
     jest.clearAllMocks();
+    session.rejected.mockResolvedValue('refused');
   });
 
   it('resolves one singleton factory', () => {
@@ -116,8 +120,6 @@ describe('SessionLinkFactory over the container Apollo client', () => {
     'ConfirmPasswordReset',
     'SignInUser',
     'CompleteTwoFactorUser',
-    'InitiateSocialSignIn',
-    'CompleteSocialSignIn',
   ])('sends %s anonymously and never ends the session on its 401', async (name) => {
     const token = buildToken();
     const authorization: Array<string | null> = [];
@@ -133,28 +135,35 @@ describe('SessionLinkFactory over the container Apollo client', () => {
 
     expect(authorization).toEqual([null]);
     expect(authStore.getState().token).toBe(token);
-    expect(clearUser).not.toHaveBeenCalled();
+    expect(session.rejected).not.toHaveBeenCalled();
   });
 
-  it('ends the session on a transport 401 and still rejects the caller', async () => {
-    answerQuery(() => problem(401));
-    authStore.setState({ email: buildEmail() });
-    setState.mockClear();
+  it('hands a transport 401 to the session and rejects the caller when it is refused', async () => {
+    const token = authStore.getState().token;
+    const authorization = answerQuery(() => problem(401));
 
     const error = await sendProfile();
 
     expect(error).toBeInstanceOf(Error);
-    expect(clearUser).toHaveBeenCalledTimes(1);
-    expect(signOut).toHaveBeenCalledTimes(1);
-    expect(setState).toHaveBeenCalledTimes(1);
-    expect(setState).toHaveBeenLastCalledWith(CLEARED_AUTH_STATE);
-    expect(authStore.getState()).toEqual(CLEARED_AUTH_STATE);
-    expect(clearUser.mock.invocationCallOrder[0]).toBeLessThan(
-      signOut.mock.invocationCallOrder[0] as number
-    );
-    expect(signOut.mock.invocationCallOrder[0]).toBeLessThan(
-      setState.mock.invocationCallOrder[0] as number
-    );
+    expect(session.rejected).toHaveBeenCalledTimes(1);
+    expect(session.rejected).toHaveBeenCalledWith(token);
+    expect(authorization).toHaveLength(1);
+    expect(setState).not.toHaveBeenCalled();
+  });
+
+  it('sends the query again with the refreshed token after a transport 401', async () => {
+    const first = authStore.getState().token;
+    const refreshed = buildToken();
+    const authorization = answerQuery(() => (authorization.length === 1 ? problem(401) : ok()));
+    session.rejected.mockImplementation(() => {
+      authStore.setState({ token: refreshed });
+      return Promise.resolve('refreshed');
+    });
+
+    await expect(sendProfile()).resolves.toMatchObject({ data: { field: 'value' } });
+
+    expect(authorization).toEqual([`Bearer ${first}`, `Bearer ${refreshed}`]);
+    expect(clearUser).not.toHaveBeenCalled();
   });
 
   it("leaves a newer session alone when a 401 answers an earlier token's request", async () => {
@@ -167,7 +176,7 @@ describe('SessionLinkFactory over the container Apollo client', () => {
     await sendProfile();
 
     expect(authStore.getState().token).toBe(later);
-    expect(clearUser).not.toHaveBeenCalled();
+    expect(session.rejected).not.toHaveBeenCalled();
     expect(signOut).not.toHaveBeenCalled();
   });
 

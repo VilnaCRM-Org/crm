@@ -144,7 +144,11 @@ describe('RegistrationAPI Integration', () => {
             errors: [
               {
                 message: `email: ${message}`,
-                extensions: { status: 422, violations: [{ path: 'email', message }] },
+                extensions: {
+                  code: 'VALIDATION_FAILED',
+                  status: 422,
+                  violations: [{ path: 'email', message, code: 'EMAIL_ALREADY_REGISTERED' }],
+                },
               },
             ],
           })

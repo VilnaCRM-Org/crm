@@ -55,6 +55,10 @@
         "APP_CONFIG_GRAPHQL_URL",
         "APP_CONFIG_NOTIFICATION_EVENTS_URL"
       ]
+    },
+    "imgSrcFromEnv": {
+      "build": ["REACT_APP_MOCKOON_URL"],
+      "runtime": ["APP_CONFIG_API_BASE_URL", "APP_CONFIG_AVATAR_ORIGIN"]
     }
   },
   "cacheControl": [

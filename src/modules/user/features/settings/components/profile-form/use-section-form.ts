@@ -29,12 +29,14 @@ export default function useSectionForm(
   const [changed, setChanged] = useState(false);
   useCollapseFocus(section, changed);
   const revealed = section === 'password' || changed;
+  const model = useProfileFormModel(context, section);
+  const setsPassword = section === 'password' && model.save.changes.setsFirstPassword(context.user);
 
   return {
-    model: useProfileFormModel(context, section),
+    model,
     revealed,
     onChange: setChanged,
-    submitLabel: t(SAVE_LABELS[section]),
+    submitLabel: t(setsPassword ? 'settings.profile.set_password' : SAVE_LABELS[section]),
     submittingLabel: t('settings.profile.saving'),
     submitSx: revealed ? styles.saveButton : styles.saveButtonHidden,
     offlineNotice: OFFLINE_NOTICES[section][revealed ? 'revealed' : 'clean'],

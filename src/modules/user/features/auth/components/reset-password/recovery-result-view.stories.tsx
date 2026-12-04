@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 import AuthCard from '@auth/components/auth-card';
 import RecoveryResultView from '@auth/components/reset-password/recovery-result-view';
 import { withMemoryRouter } from '@stories/router-decorators';
+import { noop } from '@stories/story-callbacks';
 
 const meta: Meta<typeof RecoveryResultView> = {
   title: 'Auth/PasswordRecovery/RecoveryResultView',
@@ -28,7 +29,7 @@ const meta: Meta<typeof RecoveryResultView> = {
       description: {
         component:
           'A recovery result inside the card: a focused h1, the body in a polite status region ' +
-          'and one primary in-card link.',
+          'and one primary in-card action — a link, or a button when the action retries in place.',
       },
       story: { inline: false },
     },
@@ -40,3 +41,11 @@ export default meta;
 type Story = StoryObj<typeof RecoveryResultView>;
 
 export const Sent: Story = {};
+
+export const Retry: Story = {
+  args: {
+    title: 'Щось пішло не так',
+    body: "Не вдалося надіслати запит. Перевірте з'єднання та спробуйте ще раз.",
+    action: { label: 'Спробувати ще раз', onClick: noop },
+  },
+};

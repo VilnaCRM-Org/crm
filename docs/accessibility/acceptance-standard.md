@@ -28,8 +28,10 @@ assert tab order, `:focus-visible`, a visible focus change and Space/Enter activ
 lanes ride the `accessibility testing` check. Lighthouse keeps its 0.95 desktop / 0.90 mobile
 accessibility scores on `/`, `/sign-in`, `/sign-up`, `/forbidden`, `/server-error`, the catch-all
 404 (`/definitely-not-a-route`), `/password-recovery` and `/password-reset` (with a fixed, non-empty
-dummy value in its `token` query parameter, so the form renders rather than the invalid-link state)
-as a second signal, not the primary gate.
+dummy value in its `token` query parameter, so the form renders rather than the invalid-link state),
+and the three e-mail link pages `/confirm-email`, `/email-change/confirm` and
+`/email-change/cancel` (each with a fixed dummy `token`, so they audit the invalid-link result a
+cold entry from a stale e-mail shows) as a second signal, not the primary gate.
 
 The **rule set** is one constant, [`WCAG_AA_TAGS`][config] = `wcag2a`, `wcag2aa`, `wcag21a`,
 `wcag21aa`; both axe layers import it and no test re-declares it. `best-practice` rules are
@@ -100,7 +102,7 @@ scoped entry in [`A11Y_EXCEPTIONS`][config]:
 
 ### Current exceptions
 
-Thirteen `color-contrast` entries, all rooted in Figma palette tokens (`#1EAEFF` primary,
+Fourteen `color-contrast` entries, all rooted in Figma palette tokens (`#1EAEFF` primary,
 `grey[50]` `#969B9D`) and the `UILink` theme dropping the palette, tracked together in
 [issue #276](https://github.com/VilnaCRM-Org/crm/issues/276). Two of them belong to the error
 pages (issue #309): the primary actions (`#error-page-actions > .MuiButton-contained`, white on
@@ -144,6 +146,18 @@ The thirteenth covers the primary action of the social sign-in callback page
 "Повернутися до входу" when it is the only action, white on `#1EAEFF` at 2.45:1, the same
 design-owned debt as the submit button; the secondary text-variant link below it uses the
 accessible `#0074B5` (5.04:1) and needs no entry.
+The fourteenth covers the settings link of the e-mail link result card on `/confirm-email`,
+`/email-change/confirm` and `/email-change/cancel`
+(`#auth-form-card > a.MuiButton-contained[href="/settings"]`, PR #416): it renders through the
+same `RecoveryResultView` as the recovery in-card links, white on `#1EAEFF` at 2.45:1, and carries
+the same design-owned debt. It is a maintainer decision for these pages, not an oversight: the
+three pages have no Figma frame, and on 2026-12-03 the maintainer decided (decision D2 of
+`specs/user-service-v292-wiring/planning-artifacts/plan-user-service-v292-wiring-2026-12-03.md`)
+to build them from the existing recovery result card and its tokens. Screenshots of the unfinished
+pages went to the maintainer the same day; that was a check of work in progress, not a sign-off on
+a final design. The decision rests on the rulings of 2026-11-23 (every colour follows Figma) and
+2026-11-24 (the contrast gaps that follow are accepted), so the action keeps the
+Figma primary until #276 changes the token.
 
 A known gap axe cannot see, tracked under the same issue: auth input placeholders render the
 `grey[50]` `#969B9D` token at full opacity (about 2.8:1 on white, under the 4.5:1 of SC 1.4.3),
@@ -194,6 +208,14 @@ that a tile is linked. The tile's accessible name ends with ", підключе�
 is named "Відключити {provider}", so assistive technology does not rely on them, and the bin's
 focus ring is the shared 2 px `#1A1C1E` outline. No axe rule tests non-text contrast, so no
 exception entry exists; the gap is tracked in #276 and is resolved when it closes.
+
+The avatar edit badge in the settings profile header (`AvatarMenuButton`, PR #416) keeps the
+Figma primary on the owner's decisions of 2026-11-23 (every colour follows Figma) and 2026-11-24
+(the contrast gaps that follow are accepted): a white pencil glyph on a `#1EAEFF` disc, 2.45:1,
+under the 3:1 of SC 1.4.11, and the button's only visible identifier. Its accessible name is the
+localized `settings.avatar.change` `aria-label`, and its focus ring is the shared outline. No axe
+rule tests non-text contrast, so no exception entry exists; the gap is tracked in #276 and is
+resolved when it closes.
 
 The sign-in two-factor challenge submits on its sixth digit with no advance notice, which departs
 from WCAG 3.2.2 On Input: entering a value changes context, and a person who has not been told so

@@ -4,6 +4,7 @@ import ApiErrorCodes from '@/modules/user/lib/api-errors/api-error-codes';
 import type {
   CurrentUserErrorParse,
   CurrentUserFailureCause,
+  CurrentUserNameParse,
   CurrentUserParse,
   CurrentUserResponse,
 } from '../types/current-user/current-user-read';
@@ -41,12 +42,24 @@ export default class CurrentUserResponseParser {
   private fromBody(body: unknown, status: number): CurrentUserParse {
     const errors = this.field(body, 'errors');
     if (Array.isArray(errors) && errors.length > 0) return this.graphQLFailure(errors, status);
-    const user = this.field(this.firstEdge(this.field(body, 'data')), 'node');
+    const user = this.field(this.field(body, 'data'), 'meUser');
     const fullName = this.field(user, 'initials');
 
     return typeof fullName === 'string'
-      ? { kind: 'ok', fullName }
+      ? this.identityOf(user, fullName)
       : this.unavailable(status, NOT_A_USER);
+  }
+
+  private identityOf(user: unknown, fullName: string): CurrentUserNameParse {
+    const id = this.field(user, 'id');
+    const avatarUrl = this.field(user, 'avatarUrl');
+
+    return {
+      kind: 'ok',
+      fullName,
+      id: typeof id === 'string' ? id : '',
+      avatarUrl: typeof avatarUrl === 'string' ? avatarUrl : null,
+    };
   }
 
   private graphQLFailure(errors: unknown[], status: number): CurrentUserErrorParse {
@@ -72,12 +85,6 @@ export default class CurrentUserResponseParser {
 
   private error(message: string, status: number): ApiError {
     return new ApiError({ message, code: ApiErrorCodes.UNKNOWN, status });
-  }
-
-  private firstEdge(data: unknown): unknown {
-    const edges = this.field(this.field(data, 'users'), 'edges');
-
-    return Array.isArray(edges) ? edges[0] : undefined;
   }
 
   private field(value: unknown, key: string): unknown {

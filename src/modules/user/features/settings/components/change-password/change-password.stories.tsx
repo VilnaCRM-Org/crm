@@ -13,6 +13,7 @@ const meta: Meta<typeof ChangePassword> = {
     rules: { currentPassword: {}, newPassword: {} },
     evaluate: (value: string) => passwordValidator.evaluate(value),
     busy: false,
+    firstPassword: false,
   },
   decorators: [withFormProvider({ currentPassword: '', newPassword: '' })],
   parameters: {
@@ -21,7 +22,8 @@ const meta: Meta<typeof ChangePassword> = {
         component:
           'The password section of the profile form: the current password, the optional new ' +
           'password with its hint, and the four policy rules marked met or unmet by icon plus ' +
-          'text. It needs a form context and receives its rules as props.',
+          'text. For an account without a password (`firstPassword`) a note replaces the ' +
+          'current password. It needs a form context and receives its rules as props.',
       },
       story: { inline: false },
     },
@@ -42,3 +44,5 @@ export const Saving: Story = {
   args: { busy: true },
   decorators: [withFormProvider({ currentPassword: 'Current1', newPassword: 'Next12345' })],
 };
+
+export const FirstPassword: Story = { args: { firstPassword: true } };

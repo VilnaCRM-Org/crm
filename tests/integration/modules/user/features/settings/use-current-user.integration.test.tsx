@@ -5,19 +5,29 @@ import { MemoryRouter, Outlet, Route, Routes, useNavigate } from 'react-router';
 
 import '../../../../setup';
 import useCurrentUser from '@/modules/user/features/settings/hooks/use-current-user';
+import useCurrentUserOverrideStore from '@/modules/user/features/settings/stores';
+import type { UserNode } from '@/modules/user/features/settings/types/user-profile';
 import currentUserSource from '@/modules/user/features/settings/utils/current-user-source';
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
 import type { ProtectedSessionContext } from '@/routes/types/protected-outlet-context';
 import authSessionProvider from '@auth/stores/auth-session-provider';
+import sessionRenewalLoader from '@auth/stores/session-renewal-loader';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
-import { buildFullName, buildToken, buildUserNode } from '@tests/builders';
+import {
+  buildAvatarUrl,
+  buildFullName,
+  buildToken,
+  buildUserIri,
+  buildUserNode,
+} from '@tests/builders';
+import { resetClientStores } from '@tests/utils/reset-client-stores';
 
 import { answerProfileOperation } from '../../../../mocks/profile-operations';
 import server from '../../../../mocks/server';
 
 const context: ProtectedSessionContext = {
   signOut: () => undefined,
-  session: authSessionProvider,
+  session: sessionRenewalLoader,
   twoFactorStatus: 'unknown',
   setTwoFactorStatus: () => undefined,
 };
@@ -58,16 +68,24 @@ function useCurrentUserWithNavigation(): ReturnType<typeof useCurrentUser> & {
   return { ...useCurrentUser(), go: (path: string): void => void navigate(path) };
 }
 
-const answerWith = (fullName: string): ReturnType<typeof answerProfileOperation> =>
+const answerNode = (node: UserNode): ReturnType<typeof answerProfileOperation> =>
   answerProfileOperation('CurrentUser', {
-    respond: () =>
-      HttpResponse.json({
-        data: { users: { edges: [{ node: buildUserNode({ initials: fullName }) }] } },
-      }),
+    respond: () => HttpResponse.json({ data: { meUser: node } }),
   });
+
+const answerWith = (fullName: string): ReturnType<typeof answerProfileOperation> =>
+  answerNode(buildUserNode({ initials: fullName }));
+
+const annaKoval = (node: UserNode): object => ({
+  displayName: 'Anna Koval',
+  monogram: 'AK',
+  id: node.id,
+  avatarUrl: null,
+});
 
 describe('useCurrentUser over the container-free read (integration)', () => {
   beforeEach(() => {
+    resetClientStores();
     useAuthStore.setState({ ...CLEARED_AUTH_STATE, token: buildToken() });
   });
 
@@ -81,31 +99,33 @@ describe('useCurrentUser over the container-free read (integration)', () => {
   });
 
   it('starts name-less and pending, then shows the monogram and display name', async () => {
-    const answered = answerWith('Anna Koval');
+    const node = buildUserNode({ initials: 'Anna Koval' });
+    const answered = answerNode(node);
 
     const hook = mountCurrentUser();
 
     expect(hook.current.status).toBe('pending');
     expect(hook.current.identity).toBeNull();
     await waitFor(() => expect(hook.current.status).toBe('ready'));
-    expect(hook.current.identity).toEqual({ displayName: 'Anna Koval', monogram: 'AK' });
+    expect(hook.current.identity).toEqual(annaKoval(node));
     expect(answered[0]?.authorization).toBe(`Bearer ${useAuthStore.getState().token}`);
   });
 
   it('turns a three-word full name into first name, last name and their initials', async () => {
-    answerWith('Koval Anna Petrivna');
+    const node = buildUserNode({ initials: 'Koval Anna Petrivna' });
+    answerNode(node);
 
     const hook = mountCurrentUser();
 
     await waitFor(() => expect(hook.current.status).toBe('ready'));
-    expect(hook.current.identity).toEqual({ displayName: 'Anna Koval', monogram: 'AK' });
+    expect(hook.current.identity).toEqual(annaKoval(node));
   });
 
   it('drops the answer of a read that a pathname change replaced', async () => {
     const delayed = answerProfileOperation('CurrentUser', {
       respond: () =>
         HttpResponse.json({
-          data: { users: { edges: [{ node: buildUserNode({ initials: 'Old Name' }) }] } },
+          data: { meUser: buildUserNode({ initials: 'Old Name' }) },
         }),
       delayMs: 150,
     });
@@ -147,7 +167,8 @@ describe('useCurrentUser over the container-free read (integration)', () => {
 
   it('keeps the last good identity when a later read fails for another reason', async () => {
     const read = jest.spyOn(currentUserSource, 'read');
-    answerWith('Anna Koval');
+    const node = buildUserNode({ initials: 'Anna Koval' });
+    answerNode(node);
     const hook = mountCurrentUser();
     await waitFor(() => expect(hook.current.status).toBe('ready'));
 
@@ -165,7 +186,43 @@ describe('useCurrentUser over the container-free read (integration)', () => {
 
     expect(failed).toHaveLength(1);
     expect(hook.current.status).toBe('ready');
-    expect(hook.current.identity).toEqual({ displayName: 'Anna Koval', monogram: 'AK' });
+    expect(hook.current.identity).toEqual(annaKoval(node));
+  });
+
+  it('shows the name and photo a change adopted for the signed-in user, and no other', async () => {
+    const node = buildUserNode({ initials: 'Anna Koval' });
+    answerNode(node);
+    const hook = mountCurrentUser();
+    await waitFor(() => expect(hook.current.status).toBe('ready'));
+    const avatarUrl = buildAvatarUrl();
+    const publish = useCurrentUserOverrideStore.getState().publish;
+
+    act(() => publish({ userId: buildUserIri(), fullName: 'Olena Petrenko', avatarUrl }));
+    expect(hook.current.identity).toEqual(annaKoval(node));
+
+    act(() => publish({ userId: node.id, fullName: 'Olena Petrenko', avatarUrl }));
+    expect(hook.current.identity).toEqual({
+      displayName: 'Olena Petrenko',
+      monogram: 'OP',
+      id: node.id,
+      avatarUrl,
+    });
+  });
+
+  it('lets the next read after a saved change replace it', async () => {
+    const node = buildUserNode({ initials: 'Anna Koval' });
+    answerNode(node);
+    const hook = mountCurrentUser();
+    await waitFor(() => expect(hook.current.status).toBe('ready'));
+    act(() =>
+      useCurrentUserOverrideStore
+        .getState()
+        .publish({ userId: node.id, fullName: 'Olena Petrenko', avatarUrl: buildAvatarUrl() })
+    );
+
+    act(() => hook.current.go('/settings'));
+
+    await waitFor(() => expect(hook.current.identity).toEqual(annaKoval(node)));
   });
 
   it('clears the previous identity when a later read ends the session', async () => {

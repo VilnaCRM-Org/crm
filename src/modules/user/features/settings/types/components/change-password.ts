@@ -9,4 +9,9 @@ export interface CurrentPasswordProps {
 
 export interface ChangePasswordProps extends CurrentPasswordProps {
   readonly evaluate: PasswordRuleEvaluator;
+  readonly firstPassword: boolean;
+}
+
+export interface NewPasswordHintProps {
+  readonly firstPassword: boolean;
 }

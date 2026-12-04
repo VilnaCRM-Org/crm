@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box';
 import { type JSX, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useOutletContext } from 'react-router';
 
 import UINotificationOutlet from '@/components/ui-notification-outlet';
 import UIShellContent from '@/components/ui-shell-content';
@@ -8,6 +9,7 @@ import UITypography from '@/components/ui-typography';
 import usePageTitle from '@/hooks/use-page-title';
 import i18n from '@/i18n';
 import lazyCatalogLoader from '@/lib/locale-catalog/lazy-catalog-loader';
+import type { ProtectedOutletContext } from '@/routes/types/protected-outlet-context';
 
 import SettingsGrid from '../../components/settings-grid';
 import SocialNetworks from '../../components/social-networks';
@@ -16,7 +18,7 @@ import UserProfileSettings from '../../components/user-profile-settings';
 import useProfileLoad from '../../hooks/use-profile-load';
 import en from '../../i18n/en.json';
 import uk from '../../i18n/uk.json';
-import type { SettingsHeadingProps } from '../../types/routes/user-profile';
+import type { ProfileColumnProps, SettingsHeadingProps } from '../../types/routes/user-profile';
 
 import styles from './styles';
 
@@ -35,6 +37,27 @@ function SettingsHeading({ headingRef }: SettingsHeadingProps): JSX.Element {
   );
 }
 
+function ProfileColumn({ load, saveRef, headingRef }: ProfileColumnProps): JSX.Element {
+  const { twoFactorStatus, signOut } = useOutletContext<ProtectedOutletContext>();
+
+  return (
+    <Box sx={styles.profileColumn}>
+      <UserProfileSettings
+        status={load.status}
+        user={load.user}
+        refocus={load.refocus}
+        retry={load.retry}
+        adoption={load.adoption}
+        saveRef={saveRef}
+        headingRef={headingRef}
+        twoFactorOn={twoFactorStatus === 'enabled'}
+        signOut={signOut}
+      />
+      <SocialNetworks returnFocusRef={saveRef} />
+    </Box>
+  );
+}
+
 export default function UserProfile(): JSX.Element {
   usePageTitle('settings.title');
   const load = useProfileLoad();
@@ -46,19 +69,8 @@ export default function UserProfile(): JSX.Element {
       <Box sx={styles.content}>
         <SettingsHeading headingRef={headingRef} />
         <SettingsGrid>
-          <Box sx={styles.profileColumn}>
-            <UserProfileSettings
-              status={load.status}
-              user={load.user}
-              refocus={load.refocus}
-              retry={load.retry}
-              adoption={load.adoption}
-              saveRef={saveRef}
-              headingRef={headingRef}
-            />
-            <SocialNetworks returnFocusRef={saveRef} />
-          </Box>
-          <TwoFactorSettings />
+          <ProfileColumn load={load} saveRef={saveRef} headingRef={headingRef} />
+          <TwoFactorSettings twoFactorEnabled={load.user?.twoFactorEnabled ?? null} />
         </SettingsGrid>
       </Box>
       <UINotificationOutlet returnFocusRef={saveRef} fallbackFocusRef={headingRef} />

@@ -1,11 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
 import UserOptions from '@auth/components/form-section/components/user-options';
+import { withFormProvider } from '@stories/form-decorators';
 
 const meta: Meta<typeof UserOptions> = {
   title: 'Auth/Fields/UserOptions',
   component: UserOptions,
   tags: ['autodocs'],
+  decorators: [withFormProvider({ rememberMe: false })],
   parameters: {
     docs: {
       description: {

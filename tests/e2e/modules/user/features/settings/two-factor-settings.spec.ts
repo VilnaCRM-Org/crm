@@ -14,7 +14,7 @@ import {
   stubSetup,
 } from '@tests/e2e/utils/two-factor-settings-responses';
 
-import { holdReply, signInToSettings, stubProfile } from './utils/profile-stub';
+import { holdReply, replyWithProfile, signInToSettings, stubProfile } from './utils/profile-stub';
 import {
   codeCellsOf,
   codeListOf,
@@ -28,6 +28,7 @@ import {
   doneOf,
   errorBannerOf,
   expectEveryStateInsideCard,
+  openDisableOf,
   KEY_IN_GROUPS,
   openSetup,
   qrOf,
@@ -349,6 +350,9 @@ test.describe('Two-factor settings section (issue #331)', () => {
     test('comes back to the on view with no code after leaving the codes view', async ({
       page,
     }) => {
+      await stubProfile(page, {
+        CurrentUser: [replyWithProfile(), replyWithProfile({ twoFactorEnabled: true })],
+      });
       await stubSetup(page);
       await stubConfirm(page);
       await page.goto(SETTINGS_URL);
@@ -504,5 +508,25 @@ test.describe('Two-factor settings section (issue #331)', () => {
         expect(fit.overflow).toBeLessThanOrEqual(0);
       });
     }
+  });
+});
+
+test.describe('Two-factor status read from meUser (user-service v2.9.2)', () => {
+  test.beforeEach(async ({ page }) => {
+    await signInToSettings(page);
+  });
+
+  test('shows the on view for a seeded session whose account has two-factor on', async ({
+    page,
+  }) => {
+    const setup = await stubSetup(page);
+    await stubProfile(page, { CurrentUser: [replyWithProfile({ twoFactorEnabled: true })] });
+
+    await page.goto(SETTINGS_URL);
+
+    await expect(statusHeadingOf(page, twoFactorText.statusOn)).toBeVisible();
+    await expect(openDisableOf(page)).toBeVisible();
+    await expect(startOf(page)).toHaveCount(0);
+    expect(setup.count()).toBe(0);
   });
 });

@@ -9,7 +9,7 @@ import { ReactComponent as UnlinkIcon } from '../../assets/trash-04.svg';
 import type { SocialTileControlProps } from '../../types/components/social-networks';
 
 import TileLabel from './social-tile-label';
-import styles from './styles';
+import styles from './tile-styles';
 import variantStyles from './variant-styles';
 
 export default function LabelledLinkedTile({

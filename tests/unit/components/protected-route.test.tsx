@@ -9,6 +9,7 @@ import observabilityCore from '@/services/observability/observability-core';
 import ProtectedRoute from '@auth/components/protected-route';
 import { useAuthStore, authActions } from '@auth/stores';
 import authSessionProvider from '@auth/stores/auth-session-provider';
+import sessionRenewalLoader from '@auth/stores/session-renewal-loader';
 import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 
@@ -128,16 +129,20 @@ describe('ProtectedRoute', () => {
     const token = buildToken();
     renderWithRouter(token);
 
-    expect(lastContext?.session).toBe(authSessionProvider);
+    expect(lastContext?.session).toBe(sessionRenewalLoader);
     expect(lastContext?.session.token()).toBe(token);
   });
 
-  it('explains an ended session when the outlet session ends the current token', () => {
+  it('explains an ended session when the refresh behind a rejected token is refused', async () => {
     const token = buildToken();
     renderWithRouter(token);
+    jest.spyOn(sessionRenewalLoader, 'rejected').mockImplementation(() => {
+      authSessionProvider.signOut();
+      return Promise.resolve('refused');
+    });
 
-    act(() => {
-      lastContext?.session.end(token);
+    await act(async () => {
+      await expect(lastContext?.session.rejected(token)).resolves.toBe('refused');
     });
 
     expect(screen.getByText('sign in page from:/')).toBeInTheDocument();

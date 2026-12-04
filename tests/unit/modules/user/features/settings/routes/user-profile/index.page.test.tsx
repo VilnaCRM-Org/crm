@@ -7,6 +7,7 @@ import { MemoryRouter } from 'react-router';
 
 import useConnectivityStore from '@/lib/connectivity/use-connectivity-store';
 import UserProfile from '@/modules/user/features/settings/routes/user-profile';
+import type { TwoFactorStatus } from '@/routes/types/protected-outlet-context';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import {
   buildEmail,
@@ -29,8 +30,7 @@ jest.mock('@/modules/user/features/settings/hooks/use-social-links', () =>
 
 const NAME = 'Ваше ПІБ';
 const EMAIL = 'E-mail';
-const NAME_PASSWORD = 'Пароль для зміни імені';
-const EMAIL_PASSWORD = 'Пароль для зміни пошти';
+const CODE = 'Код із застосунку';
 const CURRENT = 'Поточний пароль';
 const NEW = 'Новий пароль';
 const SAVE_NAME = 'Зберегти ім’я';
@@ -42,12 +42,14 @@ const PASSWORD_CHANGED = 'Ви успішно змінили пароль';
 const GENERIC = 'Не вдалося зберегти зміни. Спробуйте пізніше.';
 const TRANSIENT = 'Не вдалося зберегти зміни. Перевірте з’єднання та спробуйте ще раз.';
 const RETRY = 'Спробувати ще раз';
+const UNCONFIRMED = /^Сервер не відповів, тому ми не знаємо, чи зміни збережено\./;
 
 const NEW_EMAIL = buildEmail();
 const NEW_NAME = buildFullName();
 const NEW_PASSWORD = buildPassword();
 const ENTERED_PASSWORD = buildPassword();
 const KEPT_PASSWORD = buildPassword();
+const TOTP = '123456';
 const TAKEN_EMAIL = buildEmail();
 
 const loaded = buildUserNode({
@@ -57,22 +59,44 @@ const loaded = buildUserNode({
   confirmed: true,
 });
 
+const TAKEN_CODE = 'EMAIL_ALREADY_REGISTERED';
+
+const validationError = (violations: readonly Record<string, string>[]): object => ({
+  message: violations.map(({ path, message }) => `${path}: ${message}`).join('\n'),
+  extensions: { code: 'VALIDATION_FAILED', status: 422, violations },
+});
+
+const invalidPassword = (message: string): object => ({
+  message,
+  extensions: { code: 'INVALID_PASSWORD', status: 400 },
+});
+
 const graphQLError = (error: object): Response =>
   HttpResponse.json({ data: null, errors: [error] });
 
 const saved = (overrides = {}): Response =>
   HttpResponse.json({ data: { updateUser: { user: { ...loaded, ...overrides } } } });
 
-const mount = async (): Promise<void> => {
+interface MountOptions {
+  readonly signOut?: () => void;
+  readonly twoFactorStatus?: TwoFactorStatus;
+  readonly node?: typeof loaded;
+}
+
+const mount = async ({
+  signOut = jest.fn(),
+  twoFactorStatus = 'disabled',
+  node = loaded,
+}: MountOptions = {}): Promise<void> => {
   answerProfileOperation('CurrentUser', {
-    respond: () => HttpResponse.json({ data: { users: { edges: [{ node: loaded }] } } }),
+    respond: () => HttpResponse.json({ data: { meUser: node } }),
   });
   render(
     <I18nextProvider i18n={createSettingsLocaleI18n('uk', ['en'])}>
       <OutcomeNoticeHeader />
       <main>
         <MemoryRouter>
-          <SessionOutlet>
+          <SessionOutlet signOut={signOut} twoFactorStatus={twoFactorStatus}>
             <UserProfile />
           </SessionOutlet>
         </MemoryRouter>
@@ -102,28 +126,27 @@ const editEmail = async (email = NEW_EMAIL): Promise<void> => {
 
 const submitWith = async (
   answer: () => Response,
-  password = NAME_PASSWORD,
   save = SAVE_NAME
 ): Promise<ReturnType<typeof answerProfileOperation>> => {
   const answered = answerProfileOperation('UpdateUser', { respond: answer });
-  await typeInto(password, ENTERED_PASSWORD);
   await userEvent.click(saveButton(save));
   return answered;
 };
 
 const submitEmailWith = (
   answer: () => Response
-): Promise<ReturnType<typeof answerProfileOperation>> =>
-  submitWith(answer, EMAIL_PASSWORD, SAVE_EMAIL);
+): Promise<ReturnType<typeof answerProfileOperation>> => submitWith(answer, SAVE_EMAIL);
 
 const submitPasswordWith = async (
   answer: () => Response
 ): Promise<ReturnType<typeof answerProfileOperation>> => {
   await typeInto(NEW, NEW_PASSWORD);
-  return submitWith(answer, CURRENT, SAVE_PASSWORD);
+  await typeInto(CURRENT, ENTERED_PASSWORD);
+  return submitWith(answer, SAVE_PASSWORD);
 };
 
-const NOTICE_TEXT = /Зміни збережено|Ми надіслали|Ви успішно|Не вдалося зберегти|Забагато/;
+const NOTICE_TEXT =
+  /Зміни збережено|Ми надіслали|Ви успішно|Не вдалося зберегти|Забагато|Сервер не відповів/;
 
 const noticeTexts = (): string[] =>
   screen
@@ -155,8 +178,9 @@ describe('settings page save outcomes (page)', () => {
   it('saves a name: one notice row announced once, focus on the input, payload shown', async () => {
     await mount();
     await editName();
-    answerProfileOperation('UpdateUser', { respond: () => saved({ initials: NEW_NAME }) });
-    await typeInto(NAME_PASSWORD, ENTERED_PASSWORD);
+    const answered = answerProfileOperation('UpdateUser', {
+      respond: () => saved({ initials: NEW_NAME }),
+    });
 
     await userEvent.click(saveButton());
 
@@ -169,19 +193,84 @@ describe('settings page save outcomes (page)', () => {
     await waitFor(() => expect(field(NAME)).toHaveFocus());
     expect(screen.getByText(NEW_NAME)).toBeVisible();
     expect(field(NAME)).toHaveValue(NEW_NAME);
-    expect(screen.queryByLabelText(NAME_PASSWORD)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: SAVE_NAME })).not.toBeInTheDocument();
+    expect(answered[0]?.variables['input']).toStrictEqual({
+      id: loaded.id,
+      initials: NEW_NAME,
+      clientMutationId: expect.any(String),
+    });
   });
 
-  it('saves an e-mail and shows the confirmation-link notice', async () => {
+  it('saves an e-mail with no password and shows the pending address', async () => {
     await mount();
     await editEmail();
 
-    await submitEmailWith(() => saved({ email: NEW_EMAIL, confirmed: false }));
+    const answered = await submitEmailWith(() => saved({ pendingEmail: NEW_EMAIL }));
 
     expect(await screen.findByText(EMAIL_SENT)).toBeVisible();
-    expect(field(EMAIL)).toHaveValue(NEW_EMAIL);
+    expect(field(EMAIL)).toHaveValue(loaded.email);
+    expect(screen.getByText(new RegExp(`Очікує підтвердження: ${NEW_EMAIL}`))).toHaveAttribute(
+      'id',
+      'email-pending'
+    );
     await waitFor(() => expect(field(EMAIL)).toHaveFocus());
+    expect(answered[0]?.variables['input']).toStrictEqual({
+      id: loaded.id,
+      email: NEW_EMAIL,
+      clientMutationId: expect.any(String),
+    });
+  });
+
+  it('shows the pending address of a change made before the page loaded', async () => {
+    await mount({ node: { ...loaded, pendingEmail: NEW_EMAIL } });
+
+    expect(screen.getByText(new RegExp(`Очікує підтвердження: ${NEW_EMAIL}`))).toBeVisible();
+    expect(field(EMAIL)).toHaveValue(loaded.email);
+  });
+
+  it('sends the app code with an e-mail change when 2FA is on', async () => {
+    await mount({ twoFactorStatus: 'enabled' });
+    await editEmail();
+    await typeInto(CODE, TOTP);
+
+    const answered = await submitEmailWith(() => saved({ pendingEmail: NEW_EMAIL }));
+
+    expect(await screen.findByText(EMAIL_SENT)).toBeVisible();
+    expect(answered[0]?.variables['input']).toStrictEqual({
+      id: loaded.id,
+      email: NEW_EMAIL,
+      twoFactorCode: TOTP,
+      clientMutationId: expect.any(String),
+    });
+  });
+
+  it.each([
+    [
+      'FORBIDDEN "Two-factor code required."',
+      { message: 'Two-factor code required.', extensions: { code: 'FORBIDDEN', status: 403 } },
+      'Введіть код із застосунку автентифікації',
+    ],
+    [
+      'TWO_FACTOR_CODE_INVALID',
+      {
+        message: 'Invalid two-factor code.',
+        extensions: { code: 'TWO_FACTOR_CODE_INVALID', status: 401 },
+      },
+      'Невірний код. Спробуйте ще раз.',
+    ],
+  ])('shows %s on the code field and keeps the session', async (_name, error, message) => {
+    await mount();
+    await editEmail();
+    const { token } = useAuthStore.getState();
+
+    await submitEmailWith(() => graphQLError(error));
+
+    expect(await screen.findByText(message)).toBeVisible();
+    await waitFor(() => expect(field(CODE)).toHaveFocus());
+    expect(field(CODE)).toHaveAttribute('aria-invalid', 'true');
+    expect(field(EMAIL)).toHaveValue(NEW_EMAIL);
+    expect(useAuthStore.getState().token).toBe(token);
+    expect(screen.queryByText(GENERIC)).not.toBeInTheDocument();
   });
 
   it('saves a password, empties the form and keeps focus on its Save', async () => {
@@ -205,7 +294,6 @@ describe('settings page save outcomes (page)', () => {
       }),
       respond: () => saved({ initials: NEW_NAME }),
     });
-    await typeInto(NAME_PASSWORD, ENTERED_PASSWORD);
 
     await userEvent.click(saveButton());
     fireEvent.click(saveButton());
@@ -228,7 +316,7 @@ describe('settings page save outcomes (page)', () => {
     expect(field(EMAIL)).toHaveValue(NEW_EMAIL);
     expect(field(NEW)).toHaveValue(NEW_PASSWORD);
     expect(field(CURRENT)).toHaveValue(KEPT_PASSWORD);
-    await submitEmailWith(() => saved({ initials: NEW_NAME, email: NEW_EMAIL }));
+    await submitEmailWith(() => saved({ initials: NEW_NAME, pendingEmail: NEW_EMAIL }));
     await waitFor(() => expect(noticeTexts()).toHaveLength(2));
     await userEvent.click(saveButton(SAVE_PASSWORD));
 
@@ -243,11 +331,18 @@ describe('settings page save outcomes (page)', () => {
 
   it.each([
     [
-      'a 422 with the uniqueness message',
-      { message: 'email: This email address is already registered', extensions: { status: 422 } },
+      'a violation coded EMAIL_ALREADY_REGISTERED',
+      validationError([
+        { path: 'email', message: 'Ця email-адреса вже зареєстрована', code: TAKEN_CODE },
+      ]),
     ],
-    ['the message alone', { message: 'email: This email address is already registered' }],
-    ['the Ukrainian message', { message: 'email: Ця email-адреса вже зареєстрована' }],
+    [
+      'a top-level EMAIL_ALREADY_REGISTERED 409',
+      {
+        message: 'Ця email-адреса вже зареєстрована',
+        extensions: { code: TAKEN_CODE, status: 409 },
+      },
+    ],
   ])('shows the e-mail taken error on the e-mail field for %s', async (_name, error) => {
     await mount();
     await editEmail(TAKEN_EMAIL);
@@ -264,7 +359,7 @@ describe('settings page save outcomes (page)', () => {
     await editName();
 
     await submitWith(() =>
-      graphQLError({ message: 'initials: Bad name', extensions: { status: 422 } })
+      graphQLError(validationError([{ path: 'initials', message: 'Bad name' }]))
     );
 
     expect(
@@ -277,7 +372,7 @@ describe('settings page save outcomes (page)', () => {
     await mount();
 
     await submitPasswordWith(() =>
-      graphQLError({ message: 'newPassword: Too weak', extensions: { status: 422 } })
+      graphQLError(validationError([{ path: 'newPassword', message: 'Too weak' }]))
     );
 
     expect(
@@ -291,10 +386,12 @@ describe('settings page save outcomes (page)', () => {
     await editName();
 
     await submitWith(() =>
-      graphQLError({
-        message: 'initials: Bad name\nclientMutationId: Bad',
-        extensions: { status: 422 },
-      })
+      graphQLError(
+        validationError([
+          { path: 'initials', message: 'Bad name' },
+          { path: 'clientMutationId', message: 'Bad' },
+        ])
+      )
     );
 
     expect(await screen.findByText(GENERIC)).toBeVisible();
@@ -302,23 +399,12 @@ describe('settings page save outcomes (page)', () => {
   });
 
   it.each([
-    ['its English text', 'Old password is invalid'],
-    ['its Ukrainian text', 'Старий пароль невірний'],
-  ])('shows the wrong-password error on the name password for %s', async (_name, message) => {
-    await mount();
-    await editName();
-
-    await submitWith(() => graphQLError({ message }));
-
-    expect(await screen.findByText('Неправильний поточний пароль')).toBeVisible();
-    await waitFor(() => expect(field(NAME_PASSWORD)).toHaveFocus());
-    expect(field(NAME)).toHaveValue(NEW_NAME);
-  });
-
-  it('shows the wrong-password error on the current password of the password form', async () => {
+    ['an English message', 'Old password is invalid'],
+    ['a Ukrainian message', 'Старий пароль невірний'],
+  ])('shows the wrong-password error on the current password for %s', async (_name, message) => {
     await mount();
 
-    await submitPasswordWith(() => graphQLError({ message: 'Old password is invalid' }));
+    await submitPasswordWith(() => graphQLError(invalidPassword(message)));
 
     expect(await screen.findByText('Неправильний поточний пароль')).toBeVisible();
     await waitFor(() => expect(field(CURRENT)).toHaveFocus());
@@ -334,6 +420,35 @@ describe('settings page save outcomes (page)', () => {
     );
 
     expect(await screen.findByText(GENERIC)).toBeVisible();
+  });
+
+  it('shows the re-authentication notice with a sign-in action and keeps the entry', async () => {
+    const signOut = jest.fn();
+    await mount({ signOut });
+    await editEmail(TAKEN_EMAIL);
+    const { token } = useAuthStore.getState();
+
+    await submitEmailWith(() =>
+      graphQLError({
+        message: 'Re-authentication required.',
+        extensions: { code: 'REAUTHENTICATION_REQUIRED', status: 403 },
+      })
+    );
+
+    expect(
+      await screen.findByText(
+        'З міркувань безпеки ця зміна потребує входу протягом останніх 5 хвилин. ' +
+          'Увійдіть ще раз, а потім збережіть зміну.'
+      )
+    ).toBeVisible();
+    expect(screen.queryByText(GENERIC)).not.toBeInTheDocument();
+    expect(field(EMAIL)).toHaveValue(TAKEN_EMAIL);
+    expect(useAuthStore.getState().token).toBe(token);
+    expect(signOut).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Увійти знову' }));
+
+    expect(signOut).toHaveBeenCalledTimes(1);
   });
 
   it('shows the generic notice for "Access Denied." and keeps the session', async () => {
@@ -362,20 +477,16 @@ describe('settings page save outcomes (page)', () => {
     expect(screen.queryByRole('button', { name: RETRY })).not.toBeInTheDocument();
   });
 
-  it.each([
-    ['a 503', (): Response => new HttpResponse(null, { status: 503 })],
-    ['no answer', (): Response => HttpResponse.error()],
-  ])('offers a retry for %s that submits once more and ends on the input', async (_n, fail) => {
+  it('offers a retry for a 503 that submits once more and ends on the input', async () => {
     await mount();
     await editName();
     let sent = 0;
     const answered = answerProfileOperation('UpdateUser', {
       respond: () => {
         sent += 1;
-        return sent === 1 ? fail() : saved({ initials: NEW_NAME });
+        return sent === 1 ? new HttpResponse(null, { status: 503 }) : saved({ initials: NEW_NAME });
       },
     });
-    await typeInto(NAME_PASSWORD, ENTERED_PASSWORD);
     await userEvent.click(saveButton());
     expect(await screen.findByText(TRANSIENT)).toBeVisible();
 
@@ -387,17 +498,40 @@ describe('settings page save outcomes (page)', () => {
     await waitFor(() => expect(field(NAME)).toHaveFocus());
   });
 
+  it('calls an unanswered save unconfirmed, with no retry, when the re-read lacks it', async () => {
+    await mount();
+    await editName();
+
+    const answered = await submitWith(() => HttpResponse.error());
+
+    await waitFor(() => expect(noticeTexts()).toEqual([expect.stringMatching(UNCONFIRMED)]));
+    expect(answered).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: RETRY })).not.toBeInTheDocument();
+    expect(field(NAME)).toHaveValue(NEW_NAME);
+  });
+
+  it('reports a save with no answer saved when the re-read shows it', async () => {
+    await mount();
+    await editName();
+    answerProfileOperation('CurrentUser', {
+      respond: () => HttpResponse.json({ data: { meUser: { ...loaded, initials: NEW_NAME } } }),
+    });
+
+    await submitWith(() => HttpResponse.error());
+
+    await waitFor(() => expect(noticeTexts()).toEqual([expect.stringContaining(SAVED)]));
+  });
+
   const failNameThenSaveEmail = async (): Promise<ReturnType<typeof answerProfileOperation>> => {
     await editName();
     await editEmail();
     const replies = [
       (): Response => new HttpResponse(null, { status: 503 }),
-      (): Response => saved({ email: NEW_EMAIL, confirmed: false }),
-      (): Response => saved({ initials: NEW_NAME, email: NEW_EMAIL, confirmed: false }),
+      (): Response => saved({ pendingEmail: NEW_EMAIL }),
+      (): Response => saved({ initials: NEW_NAME, pendingEmail: NEW_EMAIL }),
     ];
     const answered = await submitWith(() => (replies.shift() ?? saved)());
     await waitFor(() => expect(noticeTexts()).toEqual([expect.stringContaining(TRANSIENT)]));
-    await typeInto(EMAIL_PASSWORD, ENTERED_PASSWORD);
     await userEvent.click(saveButton(SAVE_EMAIL));
     await waitFor(() => expect(noticeTexts()).toHaveLength(2));
     expect(noticeTexts()[1]).toContain(EMAIL_SENT);
@@ -467,7 +601,11 @@ describe('settings page save outcomes (page)', () => {
     await mount();
     await editEmail(TAKEN_EMAIL);
     await submitEmailWith(() =>
-      graphQLError({ message: 'email: This email address is already registered' })
+      graphQLError(
+        validationError([
+          { path: 'email', message: 'This email address is already registered', code: TAKEN_CODE },
+        ])
+      )
     );
     await screen.findByText('Електронна адреса вже використовується');
 
@@ -503,5 +641,91 @@ describe('settings page save outcomes (page)', () => {
 
     expect(noticeTexts()).toHaveLength(0);
     expect(field(NAME)).toHaveFocus();
+  });
+
+  describe('a first password', () => {
+    const social = { ...loaded, hasPassword: false };
+    const SET_PASSWORD = 'Встановити пароль';
+
+    it('sets it through setPasswordUser and then offers the change-password section', async () => {
+      await mount({ node: social });
+      expect(screen.queryByLabelText(CURRENT)).not.toBeInTheDocument();
+      const answered = answerProfileOperation('SetPasswordUser', {
+        respond: () =>
+          HttpResponse.json({
+            data: { setPasswordUser: { user: { ...social, hasPassword: true } } },
+          }),
+      });
+      await typeInto(NEW, NEW_PASSWORD);
+
+      await userEvent.click(saveButton(SET_PASSWORD));
+
+      expect(await screen.findByText('Ви встановили пароль')).toBeVisible();
+      expect(await screen.findByLabelText(CURRENT)).toHaveValue('');
+      expect(saveButton(SAVE_PASSWORD)).toBeInTheDocument();
+      expect(answered[0]?.variables['input']).toStrictEqual({
+        id: loaded.id,
+        newPassword: NEW_PASSWORD,
+        clientMutationId: expect.any(String),
+      });
+    });
+
+    it('switches to the change-password section when the account already has one', async () => {
+      await mount({ node: social });
+      answerProfileOperation('SetPasswordUser', {
+        respond: () =>
+          graphQLError({
+            message: 'Password is already set',
+            extensions: { code: 'PASSWORD_ALREADY_SET', status: 409 },
+          }),
+      });
+      await typeInto(NEW, NEW_PASSWORD);
+
+      await userEvent.click(saveButton(SET_PASSWORD));
+
+      expect(
+        await screen.findByText(
+          'Ваш обліковий запис уже має пароль. Введіть поточний, щоб змінити його.'
+        )
+      ).toBeVisible();
+      expect(await screen.findByLabelText(CURRENT)).toBeInTheDocument();
+    });
+
+    it('asks for the app code the server requires and sends it on the next save', async () => {
+      const REQUIRED = 'Введіть код із застосунку автентифікації';
+      await mount({ node: social, twoFactorStatus: 'unknown' });
+      const answered = answerProfileOperation('SetPasswordUser', {
+        respond: () =>
+          answered.length === 1
+            ? graphQLError({
+                message: 'Two-factor code required.',
+                extensions: { code: 'FORBIDDEN', status: 403 },
+              })
+            : HttpResponse.json({
+                data: { setPasswordUser: { user: { ...social, hasPassword: true } } },
+              }),
+      });
+      expect(screen.queryByLabelText(CODE)).not.toBeInTheDocument();
+      await typeInto(NEW, NEW_PASSWORD);
+
+      await userEvent.click(saveButton(SET_PASSWORD));
+
+      expect(await screen.findByText(REQUIRED)).toBeVisible();
+      await waitFor(() => expect(field(CODE)).toHaveFocus());
+      expect(field(CODE)).toHaveAttribute('aria-invalid', 'true');
+      expect(field(CODE)).toHaveAccessibleDescription(expect.stringContaining(REQUIRED));
+      await typeInto(CODE, TOTP);
+      await userEvent.click(saveButton(SET_PASSWORD));
+
+      expect(await screen.findByText('Ви встановили пароль')).toBeVisible();
+      expect(screen.queryByText(REQUIRED)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(CODE)).not.toBeInTheDocument();
+      expect(answered[1]?.variables['input']).toStrictEqual({
+        id: loaded.id,
+        newPassword: NEW_PASSWORD,
+        twoFactorCode: TOTP,
+        clientMutationId: expect.any(String),
+      });
+    });
   });
 });

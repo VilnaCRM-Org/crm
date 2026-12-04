@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { type NavigateOptions, useLocation, useNavigate, useParams } from 'react-router';
 
+import socialLinkFlowSource from '@/modules/user/lib/social-link/social-link-flow-source';
 import type { RedirectNavigationState } from '@/routes/types/navigation-state';
 import useAuthProviderLoader from '@auth/hooks/use-auth-provider-loader';
 import useSocialCallbackRelay from '@auth/hooks/use-social-callback-relay';
@@ -29,14 +30,28 @@ function useInitialCallback(): SocialCallbackInitial {
   const [initial] = useState(() => {
     const query = socialCallbackViewMapper.readQuery();
     const starting = (location.state as RedirectNavigationState | null)?.socialStart === true;
-    return { query, view: socialCallbackViewMapper.initialView(provider, query, starting) };
+    const linking = socialLinkFlowSource.isLinkFlow();
+    return {
+      query,
+      view: socialCallbackViewMapper.initialView(provider, { query, starting, linking }),
+    };
   });
-  // Every render: both are idempotent and return at once when there is nothing left to drop.
+  // Every render: all three are idempotent and return at once when there is nothing left to drop.
   useLayoutEffect(() => {
     socialCallbackViewMapper.stripQuery();
     socialSignInNavigator.consumeStart();
+    socialLinkFlowSource.clear();
   });
   return initial;
+}
+
+function completeRelay(
+  { view, query }: SocialCallbackInitial,
+  key: string,
+  settle: Dispatch<SetStateAction<SocialCallbackView>>
+): SocialRelay | null {
+  if (view.status !== 'relaying' || !query.code || !query.state) return null;
+  return { kind: 'complete', key, view, params: { code: query.code, state: query.state }, settle };
 }
 
 function relayFor(
@@ -46,8 +61,8 @@ function relayFor(
 ): SocialRelay | null {
   const { view, query } = initial;
   if (view.status === 'starting') return { kind: 'start', key, view, settle };
-  if (view.status !== 'relaying' || !query.code || !query.state) return null;
-  return { kind: 'complete', key, view, params: { code: query.code, state: query.state }, settle };
+  if (view.status === 'linking') return { kind: 'link', key, view, query, settle };
+  return completeRelay(initial, key, settle);
 }
 
 // Built once per mount: the page is keyed by its history entry, so nothing here can change.

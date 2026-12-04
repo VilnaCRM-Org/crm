@@ -41,6 +41,8 @@ const base: Props = {
   },
   saveRef: { current: null },
   headingRef: { current: null },
+  twoFactorOn: false,
+  signOut: jest.fn(),
 };
 
 describe('profile load states accessibility', () => {
@@ -58,6 +60,8 @@ describe('profile load states accessibility', () => {
         adoption={state.adoption}
         saveRef={state.saveRef}
         headingRef={state.headingRef}
+        twoFactorOn={false}
+        signOut={jest.fn()}
       />,
       { wrapper }
     );

@@ -21,7 +21,7 @@ export interface ChangePasswordRules {
 export interface ProfileFormRules extends ChangePasswordRules {
   readonly fullName: ProfileFieldRules;
   readonly email: ProfileFieldRules;
-  readonly fullNamePassword: ProfileFieldRules;
-  readonly emailPassword: ProfileFieldRules;
+  readonly emailTwoFactorCode: ProfileFieldRules;
+  readonly passwordTwoFactorCode: ProfileFieldRules;
   readonly evaluate: PasswordRuleEvaluator;
 }

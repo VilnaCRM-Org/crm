@@ -1,6 +1,7 @@
-import type { Dispatch } from 'react';
+import type { Dispatch, RefObject } from 'react';
 
 import type { NotificationDraftSet } from '@/lib/notifications/types/notification-draft';
+import type { UserEntity } from '@/modules/user/types/user/user-entity';
 
 import type { ProfileUpdateOutcome } from '../user-profile/outcome';
 import type { ProfileChange } from '../user-profile/profile-change';
@@ -15,6 +16,7 @@ export interface SaveSettleOptions {
 
 export interface SaveSettleContext extends SaveSettleOptions {
   readonly raise: (drafts: NotificationDraftSet) => void;
+  readonly latest: RefObject<UserEntity>;
 }
 
 export type SaveSettle = (outcome: ProfileUpdateOutcome, change: ProfileChange) => void;

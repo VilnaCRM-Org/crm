@@ -70,6 +70,12 @@ describe('app layout styles', () => {
     expect(styles.overhangProperty).toBe('--app-top-overhang');
   });
 
+  it('names the reveal property the bell notice sets to make room above the page', async () => {
+    const styles = await loadStyles();
+
+    expect(styles.revealProperty).toBe('--app-top-reveal');
+  });
+
   it('places the navigation slot and shows its placeholder only from the breakpoint', async () => {
     const styles = await loadStyles();
 
@@ -117,6 +123,7 @@ describe('app layout styles', () => {
       gridColumn: 1,
       gridRow: 2,
       minWidth: 0,
+      paddingTop: 'var(--app-top-reveal, 0px)',
       display: 'flex',
       flexDirection: 'column',
       '&:focus:not(:focus-visible)': { outline: 'none' },

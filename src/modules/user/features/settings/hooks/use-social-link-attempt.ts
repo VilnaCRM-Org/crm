@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 import socialLinkChannelAdapter from '@/modules/user/lib/social-link/social-link-channel-adapter';
+import socialLinkFlowSource from '@/modules/user/lib/social-link/social-link-flow-source';
 import socialLinkWindowNavigator from '@/modules/user/lib/social-link/social-link-window-navigator';
 
 import type {
@@ -21,6 +22,7 @@ function leave(
   { controller, popup }: SocialLinkFlight
 ): SocialLinkStartOutcome {
   if (controller.signal.aborted || popup.closed) return { kind: 'failed', reason: 'cancelled' };
+  socialLinkFlowSource.mark(popup);
   socialLinkWindowNavigator.leave(popup, start.authorizationUrl);
   return start;
 }

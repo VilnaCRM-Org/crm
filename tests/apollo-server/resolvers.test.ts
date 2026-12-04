@@ -27,6 +27,10 @@ describe('resolvers Mutation createUser', () => {
           confirmed: true,
           email: input.email,
           initials: input.initials,
+          twoFactorEnabled: false,
+          hasPassword: true,
+          pendingEmail: null,
+          avatarUrl: null,
         },
         clientMutationId: input.clientMutationId,
       });
@@ -51,10 +55,11 @@ describe('resolvers Mutation createUser', () => {
       const promise = resolvers.Mutation.createUser(undefined, { input });
       await expect(promise).rejects.toThrow(GraphQLError);
       await expect(promise).rejects.toMatchObject({
-        message: 'Invalid email format',
+        message: 'email: This value is not a valid email address.',
         extensions: {
-          code: 'BAD_REQUEST',
-          http: { status: 400 },
+          code: 'VALIDATION_FAILED',
+          status: 422,
+          violations: [{ path: 'email', message: 'This value is not a valid email address.' }],
         },
       });
     });
@@ -98,10 +103,11 @@ describe('resolvers Mutation createUser', () => {
       const promise = resolvers.Mutation.createUser(undefined, { input });
       await expect(promise).rejects.toThrow(GraphQLError);
       await expect(promise).rejects.toMatchObject({
-        message: 'Invalid initials',
+        message: 'initials: This value is too short.',
         extensions: {
-          code: 'BAD_REQUEST',
-          http: { status: 400 },
+          code: 'VALIDATION_FAILED',
+          status: 422,
+          violations: [{ path: 'initials', message: 'This value is too short.' }],
         },
       });
     });
@@ -144,8 +150,15 @@ describe('resolvers Mutation createUser', () => {
       await expect(promise).rejects.toMatchObject({
         message: 'email: This email address is already registered',
         extensions: {
+          code: 'VALIDATION_FAILED',
           status: 422,
-          violations: [{ path: 'email', message: 'This email address is already registered' }],
+          violations: [
+            {
+              path: 'email',
+              message: 'This email address is already registered',
+              code: 'EMAIL_ALREADY_REGISTERED',
+            },
+          ],
         },
       });
     });
@@ -179,7 +192,7 @@ describe('resolvers Mutation createUser', () => {
       const input: CreateUserInput = buildCreateUserInput({ email: 'invalid-email' });
 
       await expect(resolvers.Mutation.createUser(undefined, { input })).rejects.toMatchObject({
-        message: 'Invalid email format',
+        message: 'email: This value is not a valid email address.',
       });
     });
 
@@ -187,7 +200,7 @@ describe('resolvers Mutation createUser', () => {
       const input: CreateUserInput = buildCreateUserInput({ initials: 'A' });
 
       await expect(resolvers.Mutation.createUser(undefined, { input })).rejects.toMatchObject({
-        message: 'Invalid initials',
+        message: 'initials: This value is too short.',
       });
     });
   });
@@ -230,7 +243,7 @@ describe('resolvers Mutation createUser', () => {
       const promise = resolvers.Mutation.createUser(undefined, { input });
       await expect(promise).rejects.toThrow(GraphQLError);
       await expect(promise).rejects.toMatchObject({
-        message: 'Invalid email format',
+        message: 'email: This value is not a valid email address.',
       });
     });
 

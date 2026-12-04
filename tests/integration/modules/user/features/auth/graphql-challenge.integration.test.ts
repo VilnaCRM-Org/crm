@@ -58,16 +58,22 @@ describe('GraphQL challenge completion through the container (integration)', () 
     useAuthStore.setState(CLEARED_AUTH_STATE);
   });
 
-  it('completes with the token and the remaining-code count, caches nothing', async () => {
+  it('completes with both tokens and the remaining-code count, caches nothing', async () => {
     const token = buildToken();
+    const refreshToken = buildToken();
     const answered = answerChallenge(() =>
-      payload({ twoFactorEnabled: true, accessToken: token, recoveryCodesRemaining: 2 })
+      payload({
+        twoFactorEnabled: true,
+        accessToken: token,
+        refreshToken,
+        recoveryCodesRemaining: 2,
+      })
     );
     const input = challenge();
 
     const result = await provider.completeChallenge(input, new AbortController().signal);
 
-    expect(result).toEqual({ kind: 'completed', token, recoveryCodesRemaining: 2 });
+    expect(result).toEqual({ kind: 'completed', token, refreshToken, recoveryCodesRemaining: 2 });
     expect(answered).toHaveLength(1);
     expect(answered[0]?.variables['input']).toEqual({
       pendingSessionId: input.pendingSessionId,
@@ -86,6 +92,7 @@ describe('GraphQL challenge completion through the container (integration)', () 
     await expect(provider.completeChallenge(challenge())).resolves.toEqual({
       kind: 'completed',
       token,
+      refreshToken: null,
       recoveryCodesRemaining: null,
     });
   });
@@ -103,25 +110,41 @@ describe('GraphQL challenge completion through the container (integration)', () 
 
   it.each<[string, () => Response, ChallengeFailureReason]>([
     [
-      'an invalid-code message',
-      (): Response => graphQLError('Invalid two-factor code.', { status: 401 }),
+      'TWO_FACTOR_CODE_INVALID',
+      (): Response =>
+        graphQLError('Invalid two-factor code.', { code: 'TWO_FACTOR_CODE_INVALID', status: 401 }),
       'invalid_code',
     ],
     [
       'a code violation',
-      (): Response => graphQLError('twoFactorCode: This value is not valid.', { status: 422 }),
+      (): Response =>
+        graphQLError('twoFactorCode: This value is not valid.', {
+          code: 'VALIDATION_FAILED',
+          status: 422,
+          violations: [{ path: 'twoFactorCode', message: 'This value is not valid.' }],
+        }),
       'invalid_code',
     ],
     [
-      'an expired-session message',
-      (): Response => graphQLError('Invalid or expired two-factor session.', { status: 401 }),
+      'TWO_FACTOR_SESSION_EXPIRED',
+      (): Response =>
+        graphQLError('Invalid or expired two-factor session.', {
+          code: 'TWO_FACTOR_SESSION_EXPIRED',
+          status: 401,
+        }),
       'expired_session',
     ],
     ['a transport 401', (): Response => new HttpResponse(null, { status: 401 }), 'expired_session'],
     [
-      'a refusal without a status',
-      (): Response => graphQLError('Something was refused.'),
+      'a GraphQL UNAUTHORIZED 401',
+      (): Response =>
+        graphQLError('Authentication required.', { code: 'UNAUTHORIZED', status: 401 }),
       'expired_session',
+    ],
+    [
+      'an uncoded refusal without a status',
+      (): Response => graphQLError('Something was refused.'),
+      'server',
     ],
     ['a transport 423', (): Response => new HttpResponse(null, { status: 423 }), 'locked'],
     ['a transport 429', (): Response => new HttpResponse(null, { status: 429 }), 'rate_limited'],
@@ -206,7 +229,12 @@ describe('GraphQL challenge completion through the container (integration)', () 
     const setUser = jest.spyOn(observabilityCore, 'setUser').mockImplementation();
     const token = buildToken();
 
-    signals.challengeSettled({ kind: 'completed', token, recoveryCodesRemaining: null });
+    signals.challengeSettled({
+      kind: 'completed',
+      token,
+      refreshToken: buildToken(),
+      recoveryCodesRemaining: null,
+    });
 
     expect(setUser).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(setUser.mock.calls)).not.toContain(token);

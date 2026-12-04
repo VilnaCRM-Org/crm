@@ -1,16 +1,12 @@
 import sandboxDemoSessionProvider from '@/config/env/sandbox-demo-session-provider';
-import type { ProtectedSession } from '@/routes/types/protected-outlet-context';
 import observabilityCore from '@/services/observability/observability-core';
+import type { EarlierSession } from '@auth/types/earlier-session';
 
 import useAuthStore, { CLEARED_AUTH_STATE } from './use-auth-store';
 
-class AuthSessionProvider implements ProtectedSession {
+class AuthSessionProvider implements EarlierSession {
   public token(): string | null {
     return useAuthStore.getState().token;
-  }
-
-  public end(token: string): void {
-    if (token === this.token()) this.signOut();
   }
 
   public signOut(): void {

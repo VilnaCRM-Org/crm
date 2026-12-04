@@ -1,6 +1,5 @@
-import { ApolloLink } from '@apollo/client';
-import type { Operation } from '@apollo/client';
-import type { NetworkError } from '@apollo/client/errors';
+import { ApolloLink, Observable } from '@apollo/client';
+import type { DefaultContext, FetchResult, NextLink, Operation } from '@apollo/client';
 import { setContext } from '@apollo/client/link/context';
 import { onError } from '@apollo/client/link/error';
 import { inject, injectable } from 'tsyringe';
@@ -17,14 +16,13 @@ export default class SessionLinkFactory {
     'ConfirmPasswordReset',
     'SignInUser',
     'CompleteTwoFactorUser',
-    'InitiateSocialSignIn',
-    'CompleteSocialSignIn',
+    'RefreshTokenUser',
   ]);
 
   constructor(@inject(AUTH_TOKENS.SessionLinkDeps) private readonly deps: SessionLinkDeps) {}
 
   public build(): ApolloLink {
-    return ApolloLink.from([this.tokenLink(), this.endSessionLink()]);
+    return ApolloLink.from([this.tokenLink(), this.renewalLink()]);
   }
 
   public currentToken(): string | null {
@@ -42,29 +40,38 @@ export default class SessionLinkFactory {
   }
 
   private tokenLink(): ApolloLink {
-    return setContext((operation, previousContext: { headers?: Record<string, string> }) => {
+    return setContext((operation, previousContext: DefaultContext) => {
       const { token } = this.deps.authStore.getState();
-      if (token === null || this.isAnonymous(operation.operationName)) return {};
-      return {
-        sessionToken: token,
-        headers: { ...previousContext.headers, Authorization: `Bearer ${token}` },
-      };
+      if (token === null || this.anonymousOperations.has(operation.operationName)) return {};
+      return this.authorized(token, previousContext);
     });
   }
 
-  private endSessionLink(): ApolloLink {
-    return onError(({ operation, networkError }) => {
-      if (!this.isUnauthorized(networkError) || !this.carriesCurrentToken(operation)) return;
-      this.endSession();
+  private renewalLink(): ApolloLink {
+    return onError(({ operation, networkError, forward }) => {
+      const { reason } = this.deps.errors.normalize({ networkError });
+      if (reason !== 'unauthenticated' || !this.carriesCurrentToken(operation)) return undefined;
+      return this.renewed(operation, forward, networkError);
     });
   }
 
-  private isAnonymous(operationName: string | undefined): boolean {
-    return this.anonymousOperations.has(operationName);
+  private renewed(
+    operation: Operation,
+    forward: NextLink,
+    networkError: unknown
+  ): Observable<FetchResult> {
+    return new Observable<FetchResult>((observer) => {
+      void this.deps.session.rejected(this.currentToken()).then((kind) => {
+        const token = this.currentToken();
+        if (kind !== 'refreshed' || token === null) return observer.error(networkError);
+        operation.setContext((context: DefaultContext) => this.authorized(token, context));
+        return forward(operation).subscribe(observer);
+      });
+    });
   }
 
-  private isUnauthorized(networkError: NetworkError | undefined): boolean {
-    return this.deps.errors.normalize({ networkError }).reason === 'unauthenticated';
+  private authorized(token: string, { headers }: DefaultContext): DefaultContext {
+    return { sessionToken: token, headers: { ...headers, Authorization: `Bearer ${token}` } };
   }
 
   private carriesCurrentToken(operation: Operation): boolean {

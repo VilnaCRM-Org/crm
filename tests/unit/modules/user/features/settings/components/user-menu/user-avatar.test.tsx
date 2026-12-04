@@ -2,6 +2,8 @@ import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
 
 import UserAvatar from '@/modules/user/features/settings/components/user-menu/user-avatar';
+import { buildAvatarUrl } from '@tests/builders';
+import { hiddenPhotoPattern, queryPhoto } from '@tests/unit/utils/avatar-photo';
 
 describe('UserAvatar', () => {
   it.each([
@@ -35,4 +37,20 @@ describe('UserAvatar', () => {
       expect(screen.queryByText(/\S/u)).not.toBeInTheDocument();
     }
   );
+
+  it.each(['chip', 'avatar'] as const)('shows the %s photo inside the hidden disc', (size) => {
+    const avatarUrl = buildAvatarUrl();
+    const { container } = render(<UserAvatar monogram="ЄМ" size={size} avatarUrl={avatarUrl} />);
+
+    expect(container.innerHTML).toMatch(hiddenPhotoPattern(avatarUrl));
+    expect(screen.queryAllByRole('presentation')).toHaveLength(0);
+    expect(screen.queryByText('ЄМ')).not.toBeInTheDocument();
+  });
+
+  it('falls back to the monogram for a null photo URL', () => {
+    render(<UserAvatar monogram="ЄМ" size="chip" avatarUrl={null} />);
+
+    expect(queryPhoto()).not.toBeInTheDocument();
+    expect(screen.getByText('ЄМ')).toBeInTheDocument();
+  });
 });

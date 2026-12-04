@@ -50,7 +50,7 @@ const PENDING_SESSION_VIOLATION = 'pendingSessionId: This value should not be bl
 
 const violationExtensions = (violation: string): Record<string, unknown> => {
   const [path = '', message = ''] = violation.split(': ');
-  return { code: 'BAD_USER_INPUT', status: 422, violations: [{ path, message }] };
+  return { code: 'VALIDATION_FAILED', status: 422, violations: [{ path, message }] };
 };
 
 const execute = async (
@@ -193,8 +193,8 @@ describe('2FA operations on the stateless mock', () => {
           user: {
             success: true,
             twoFactorEnabled: false,
-            accessToken: 'mock-access-token',
-            refreshToken: 'mock-refresh-token',
+            accessToken: expect.stringMatching(/^mock-access-[0-9a-f-]{36}$/u),
+            refreshToken: expect.stringMatching(/^mock-refresh-[0-9a-f-]{36}$/u),
             pendingSessionId: null,
           },
           clientMutationId,
@@ -294,8 +294,8 @@ describe('2FA operations on the stateless mock', () => {
           completeTwoFactorUser: {
             user: {
               twoFactorEnabled: true,
-              accessToken: 'mock-access-token',
-              refreshToken: 'mock-refresh-token',
+              accessToken: expect.stringMatching(/^mock-access-[0-9a-f-]{36}$/u),
+              refreshToken: expect.stringMatching(/^mock-refresh-[0-9a-f-]{36}$/u),
               recoveryCodesRemaining: null,
             },
             clientMutationId,
@@ -438,7 +438,7 @@ describe('2FA operations on the stateless mock', () => {
   });
 
   describe('error shaping by the shared formatError', () => {
-    it('keeps a violation message thrown with BAD_USER_INPUT', async () => {
+    it('keeps a violation message thrown with VALIDATION_FAILED', async () => {
       const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
 
       const result = await execute(server, CONFIRM, { twoFactorCode: 'nope' });

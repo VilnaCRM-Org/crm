@@ -11,6 +11,7 @@ import useBlurHold from '../../hooks/use-blur-hold';
 import type {
   ChangePasswordProps,
   CurrentPasswordProps,
+  NewPasswordHintProps,
 } from '../../types/components/change-password';
 import type { ProfileFormValues } from '../../types/user-profile/profile-form-values';
 import styles from '../profile-form/styles';
@@ -37,7 +38,20 @@ function CurrentPassword({ rules, busy }: CurrentPasswordProps): JSX.Element {
   );
 }
 
-function NewPassword({ rules, evaluate, busy }: ChangePasswordProps): JSX.Element {
+function NewPasswordHint({ firstPassword }: NewPasswordHintProps): JSX.Element {
+  const { t } = useTranslation();
+  const key = firstPassword
+    ? 'settings.profile.first_password_hint'
+    : 'settings.profile.new_password_hint';
+
+  return (
+    <UITypography id={NEW_PASSWORD_HINT_ID} sx={passwordStyles.hint}>
+      {t(key)}
+    </UITypography>
+  );
+}
+
+function NewPassword({ rules, evaluate, busy, firstPassword }: ChangePasswordProps): JSX.Element {
   const { t } = useTranslation();
   const newPassword = useWatch<ProfileFormValues, 'newPassword'>({ name: 'newPassword' });
   const empty = newPassword === '';
@@ -60,9 +74,7 @@ function NewPassword({ rules, evaluate, busy }: ChangePasswordProps): JSX.Elemen
         readOnly={busy}
         sx={styles.field}
       />
-      <UITypography id={NEW_PASSWORD_HINT_ID} sx={passwordStyles.hint}>
-        {t('settings.profile.new_password_hint')}
-      </UITypography>
+      <NewPasswordHint firstPassword={firstPassword} />
       <UIPasswordPolicyRules id={NEW_PASSWORD_RULES_ID} name="newPassword" evaluate={evaluate} />
     </Box>
   );
@@ -72,6 +84,7 @@ export default function ChangePassword({
   rules,
   evaluate,
   busy,
+  firstPassword,
 }: ChangePasswordProps): JSX.Element {
   const { t } = useTranslation();
 
@@ -80,8 +93,14 @@ export default function ChangePassword({
       <UITypography component="h2" sx={styles.sectionTitle}>
         {t('settings.profile.sections.password')}
       </UITypography>
-      <CurrentPassword rules={rules} busy={busy} />
-      <NewPassword rules={rules} evaluate={evaluate} busy={busy} />
+      {firstPassword ? (
+        <UITypography sx={passwordStyles.firstPasswordNote}>
+          {t('settings.profile.first_password_note')}
+        </UITypography>
+      ) : (
+        <CurrentPassword rules={rules} busy={busy} />
+      )}
+      <NewPassword rules={rules} evaluate={evaluate} busy={busy} firstPassword={firstPassword} />
     </>
   );
 }

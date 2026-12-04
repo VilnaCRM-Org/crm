@@ -3,17 +3,21 @@ import type { DependencyContainer } from 'tsyringe';
 import type { ModuleRegistrar } from '@/config/types/module-registrar';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import ProfileProvider, {
+  AvatarProvider,
   SocialLinkProvider,
   TwoFactorSettingsProvider,
 } from '@/modules/user/features/settings/data-providers';
 import GraphQLProfileRepository, {
   GraphQLSocialLinkRepository,
   GraphQLTwoFactorSettingsRepository,
+  RestAvatarRepository,
   RestSocialLinkRepository,
 } from '@/modules/user/features/settings/repositories';
 import GraphQLProfileTransformer, {
+  AvatarTransformer,
   GraphQLSocialLinkTransformer,
   GraphQLTwoFactorSettingsTransformer,
+  ProfileFailureTransformer,
   SocialLinkStartTransformer,
 } from '@/modules/user/features/settings/transformers';
 import type {
@@ -24,10 +28,13 @@ import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
 import type UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
 import UserServiceApiUrl from '@/utils/user-service-api-url';
 
+import type { AvatarProviderDeps } from './types/avatar/provider-deps';
+
 class UserSettingsRegistrar implements ModuleRegistrar {
   public register(container: DependencyContainer): void {
     this.registerSocialLink(container);
     container.registerSingleton(AUTH_TOKENS.GraphQLProfileRepository, GraphQLProfileRepository);
+    container.registerSingleton(AUTH_TOKENS.ProfileFailureTransformer, ProfileFailureTransformer);
     container.registerSingleton(AUTH_TOKENS.GraphQLProfileTransformer, GraphQLProfileTransformer);
     container.registerSingleton(AUTH_TOKENS.ProfileProvider, ProfileProvider);
     container.registerSingleton(
@@ -39,6 +46,24 @@ class UserSettingsRegistrar implements ModuleRegistrar {
       GraphQLTwoFactorSettingsTransformer
     );
     container.registerSingleton(AUTH_TOKENS.TwoFactorSettingsProvider, TwoFactorSettingsProvider);
+    this.registerAvatar(container);
+  }
+
+  private registerAvatar(container: DependencyContainer): void {
+    container.registerSingleton(AUTH_TOKENS.RestAvatarRepository, RestAvatarRepository);
+    container.registerSingleton(AUTH_TOKENS.AvatarTransformer, AvatarTransformer);
+    container.register<AvatarProviderDeps>(AUTH_TOKENS.AvatarProviderDeps, {
+      useFactory: (c) => ({
+        rest: c.resolve<RestAvatarRepository>(AUTH_TOKENS.RestAvatarRepository),
+        profile: c.resolve<GraphQLProfileRepository>(AUTH_TOKENS.GraphQLProfileRepository),
+        transformer: c.resolve<AvatarTransformer>(AUTH_TOKENS.AvatarTransformer),
+        session: c.resolve<SocialLinkSessionEnder>(AUTH_TOKENS.SessionTokenProvider),
+        unseenFailures: c.resolve<UnseenFailureReporter>(
+          OBSERVABILITY_TOKENS.UnseenFailureReporter
+        ),
+      }),
+    });
+    container.registerSingleton(AUTH_TOKENS.AvatarProvider, AvatarProvider);
   }
 
   private registerSocialLink(container: DependencyContainer): void {
@@ -67,7 +92,7 @@ class UserSettingsRegistrar implements ModuleRegistrar {
         AUTH_TOKENS.GraphQLSocialLinkTransformer
       ),
       starts: c.resolve<SocialLinkStartTransformer>(AUTH_TOKENS.SocialLinkStartTransformer),
-      session: c.resolve<SocialLinkSessionEnder>(AUTH_TOKENS.SessionLinkFactory),
+      session: c.resolve<SocialLinkSessionEnder>(AUTH_TOKENS.SessionTokenProvider),
       unseenFailures: c.resolve<UnseenFailureReporter>(OBSERVABILITY_TOKENS.UnseenFailureReporter),
     };
   }

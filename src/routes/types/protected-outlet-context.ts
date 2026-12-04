@@ -11,10 +11,14 @@ export interface ProtectedOutletContext {
 
 export type SignOutContext = Pick<ProtectedOutletContext, 'signOut'>;
 
+export type SessionRejection = 'refreshed' | 'refused' | 'transient';
+
 export interface ProtectedSession {
   token(): string | null;
-  end(token: string): void;
+  rejected(token: string | null): Promise<SessionRejection>;
 }
+
+export type RejectableSession = Pick<ProtectedSession, 'rejected'>;
 
 export interface ProtectedSessionContext extends ProtectedOutletContext {
   readonly session: ProtectedSession;

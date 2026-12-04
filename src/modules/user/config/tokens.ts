@@ -22,6 +22,7 @@ const AUTH_TOKENS = Object.freeze({
   FieldViolationParser: Symbol('FieldViolationParser'),
   GraphQLProfileRepository: Symbol('GraphQLProfileRepository'),
   GraphQLProfileTransformer: Symbol('GraphQLProfileTransformer'),
+  ProfileFailureTransformer: Symbol('ProfileFailureTransformer'),
   ProfileProvider: Symbol('ProfileProvider'),
   PasswordRecoveryProvider: Symbol('PasswordRecoveryProvider'),
   UserDisplayNameMapper: Symbol('UserDisplayNameMapper'),
@@ -43,6 +44,14 @@ const AUTH_TOKENS = Object.freeze({
   SocialSignInProvider: Symbol('SocialSignInProvider'),
   SocialSignInDeps: Symbol('SocialSignInDeps'),
   AuthSession: Symbol('AuthSession'),
+  SessionRenewal: Symbol('SessionRenewal'),
+  SessionTokenProvider: Symbol('SessionTokenProvider'),
+  SessionTokenProviderDeps: Symbol('SessionTokenProviderDeps'),
+  RestSignOutRepository: Symbol('RestSignOutRepository'),
+  RestAvatarRepository: Symbol('RestAvatarRepository'),
+  AvatarTransformer: Symbol('AvatarTransformer'),
+  AvatarProviderDeps: Symbol('AvatarProviderDeps'),
+  AvatarProvider: Symbol('AvatarProvider'),
 } as const);
 
 export default AUTH_TOKENS;

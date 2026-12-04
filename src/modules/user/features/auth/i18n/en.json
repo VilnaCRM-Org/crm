@@ -30,6 +30,7 @@
         "provider_mismatch": "The sign-in response came from a different provider than the one you chose. Go back and start again.",
         "unsupported_provider": "Signing in with {{provider}} is not available. Sign in with your email and password or another service.",
         "duplicate_email": "Your {{provider}} email matches more than one VilnaCRM account, so it cannot be linked automatically. Sign in with your email and password instead.",
+        "identity_unlinked": "This VilnaCRM account no longer signs in with {{provider}}: it was unlinked in the account settings. Sign in with your email and password or another linked provider, then link {{provider}} again in Settings.",
         "expired": "Your sign-in attempt expired or was already used. Please try again.",
         "email_unavailable": "{{provider}} did not share your email address, which VilnaCRM needs. Allow {{provider}} to share it and try again, or sign in with your email and password.",
         "email_unverified": "Your {{provider}} email address is not verified. Verify it with {{provider}}, then try again.",

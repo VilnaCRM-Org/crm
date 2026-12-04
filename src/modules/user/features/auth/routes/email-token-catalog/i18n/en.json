@@ -1,0 +1,65 @@
+{
+  "email_token": {
+    "page_title": {
+      "confirm_email": "E-mail confirmation",
+      "confirm_email_change": "E-mail change",
+      "cancel_email_change": "E-mail change"
+    },
+    "actions": {
+      "sign_in": "Go to sign-in",
+      "home": "Go to the app",
+      "settings": "Go to settings",
+      "retry": "Try again"
+    },
+    "rate_limited": {
+      "title": "Too many requests",
+      "body": "Too many requests. Wait a little and open the link from the e-mail again."
+    },
+    "transient": {
+      "title": "Something went wrong",
+      "body": "The request could not be sent. Check your connection and try again."
+    },
+    "confirm_email": {
+      "pending": "Confirming your e-mail…",
+      "redeemed": {
+        "title": "E-mail confirmed",
+        "body": "Your e-mail address is confirmed."
+      },
+      "invalid_link": {
+        "title": "This link is no longer valid",
+        "body": "The confirmation link is invalid or has already been used. Sign in and send a new one from your settings.",
+        "body_signed_in": "The confirmation link is invalid or has already been used. Send a new one from your settings."
+      }
+    },
+    "confirm_email_change": {
+      "pending": "Confirming your new e-mail…",
+      "redeemed": {
+        "title": "E-mail changed",
+        "body": "Your e-mail address has been changed and you have been signed out on every device. Sign in with your new address."
+      },
+      "invalid_link": {
+        "title": "This link is no longer valid",
+        "body": "The link is invalid or has already been used. Start the e-mail change again in your settings."
+      },
+      "expired_link": {
+        "title": "This link has expired",
+        "body": "The e-mail change link has expired. Start the change again in your settings."
+      },
+      "email_taken": {
+        "title": "This address is already taken",
+        "body": "Another account already uses this e-mail address, so the change was cancelled. Choose a different address in your settings."
+      }
+    },
+    "cancel_email_change": {
+      "pending": "Cancelling the e-mail change…",
+      "redeemed": {
+        "title": "E-mail change cancelled",
+        "body": "The change was cancelled. Your e-mail address stays the same."
+      },
+      "invalid_link": {
+        "title": "This link is no longer valid",
+        "body": "The link is invalid, or the change has already been confirmed or cancelled."
+      }
+    }
+  }
+}

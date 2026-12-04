@@ -107,6 +107,9 @@ describe('route registry', () => {
       ROUTE_PATHS.passwordReset,
       ROUTE_PATHS.socialCallback,
       ROUTE_PATHS.socialLinkReturn,
+      ROUTE_PATHS.confirmEmail,
+      ROUTE_PATHS.emailChangeConfirm,
+      ROUTE_PATHS.emailChangeCancel,
     ]);
     expect(auth?.routes.every((route) => route.guard === 'public')).toBe(true);
     expect(auth?.routes.map((route) => route.meta?.titleKey)).toEqual([
@@ -117,6 +120,9 @@ describe('route registry', () => {
       'password_reset.title',
       'auth.social.callback_title',
       'auth.social.link_title',
+      'email_token.page_title.confirm_email',
+      'email_token.page_title.confirm_email_change',
+      'email_token.page_title.cancel_email_change',
     ]);
   });
 });

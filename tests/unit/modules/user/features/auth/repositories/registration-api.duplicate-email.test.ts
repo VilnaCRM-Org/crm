@@ -14,8 +14,12 @@ type ApolloClientLike = import('@apollo/client').ApolloClient<
   import('@apollo/client').NormalizedCacheObject
 >;
 
-const rejectionFor = (message: string): Promise<unknown> => {
-  const graphQLErrors = [{ message, extensions: { status: 422 } }];
+const TAKEN = 'EMAIL_ALREADY_REGISTERED';
+
+const rejectionFor = (extensions: Record<string, unknown>): Promise<unknown> => {
+  const graphQLErrors = [
+    { message: 'email: This email address is already registered', extensions },
+  ];
   const mutate = jest.fn().mockRejectedValue(new ApolloError({ graphQLErrors }));
   const api = new RegistrationAPI(
     { mutate } as unknown as ApolloClientLike,
@@ -25,12 +29,18 @@ const rejectionFor = (message: string): Promise<unknown> => {
   return api.register(buildUser()).catch((caught: unknown) => caught);
 };
 
+const validation = (...violations: Record<string, unknown>[]): Record<string, unknown> => ({
+  code: 'VALIDATION_FAILED',
+  status: 422,
+  violations,
+});
+
 describe('RegistrationAPI — an address user-service already has', () => {
   it.each([
-    ['en', 'email: This email address is already registered'],
-    ['uk', 'email: Ця email-адреса вже зареєстрована'],
-  ])('reports a conflict on the e-mail for the %s violation', async (_locale, message) => {
-    const rejection = await rejectionFor(message);
+    ['the violation code', validation({ path: 'email', message: 'Taken', code: TAKEN })],
+    ['the top-level code', { code: TAKEN, status: 409 }],
+  ])('reports a conflict on the e-mail for %s', async (_case, extensions) => {
+    const rejection = await rejectionFor(extensions);
 
     assertInstanceOf(rejection, ConflictError);
     expect(rejection.message).toBe('Registration conflict. The e-mail address is registered.');
@@ -39,7 +49,10 @@ describe('RegistrationAPI — an address user-service already has', () => {
 
   it('reports a conflict on the e-mail when it is one of several violations', async () => {
     const rejection = await rejectionFor(
-      'password: This value is too weak.\nemail: This email address is already registered'
+      validation(
+        { path: 'password', message: 'This value is too weak.' },
+        { path: 'email', message: 'Taken', code: TAKEN }
+      )
     );
 
     assertInstanceOf(rejection, ConflictError);
@@ -47,11 +60,11 @@ describe('RegistrationAPI — an address user-service already has', () => {
   });
 
   it.each([
-    ['another e-mail violation', 'email: This value is not a valid email address.'],
-    ['another property', 'initials: This email address is already registered'],
-    ['no violation', 'This email address is already registered'],
-  ])('keeps %s out of the conflict path', async (_case, message) => {
-    const rejection = await rejectionFor(message);
+    ['another e-mail violation', validation({ path: 'email', message: 'Not valid.' })],
+    ['another property', validation({ path: 'initials', message: 'Taken', code: TAKEN })],
+    ['the uniqueness message without a code', { status: 422 }],
+  ])('keeps %s out of the conflict path', async (_case, extensions) => {
+    const rejection = await rejectionFor(extensions);
 
     expect(rejection).toBeInstanceOf(ApiError);
     expect((rejection as ApiError).code).toBe(ApiErrorCodes.UNKNOWN);

@@ -33,6 +33,15 @@ const sentMail = (fetchSpy: jest.SpyInstance): SentMail => {
 
 const tokenFrom = (mail: SentMail): string => /Токен: ([0-9a-f]+)/.exec(mail.HTML)?.[1] ?? '';
 
+const TOKEN_REJECTIONS = new Map<string, { code: string; status: number }>([
+  ['Password reset token not found', { code: 'PASSWORD_RESET_TOKEN_NOT_FOUND', status: 404 }],
+  [
+    'Password reset token has already been used',
+    { code: 'PASSWORD_RESET_TOKEN_ALREADY_USED', status: 400 },
+  ],
+  ['Password reset token has expired', { code: 'PASSWORD_RESET_TOKEN_EXPIRED', status: 400 }],
+]);
+
 const expectTokenRejection = (run: () => void, message: string): void => {
   let caught: unknown;
   try {
@@ -41,8 +50,8 @@ const expectTokenRejection = (run: () => void, message: string): void => {
     caught = error;
   }
   expect(caught).toBeInstanceOf(GraphQLError);
-  expect((caught as GraphQLError).message).toBe(`token: ${message}`);
-  expect((caught as GraphQLError).extensions).toEqual({ code: 'BAD_USER_INPUT', status: 422 });
+  expect((caught as GraphQLError).message).toBe(message);
+  expect((caught as GraphQLError).extensions).toEqual(TOKEN_REJECTIONS.get(message));
 };
 
 describe('resetMailConfig', () => {
@@ -211,7 +220,7 @@ describe('password reset resolvers in mail mode', () => {
       confirmPasswordResetUser(undefined, { input: { token, newPassword: buildPassword() } });
 
     await expect(confirm()).resolves.toEqual({ user: null, clientMutationId: null });
-    await expect(confirm()).rejects.toThrow('token: Password reset token has already been used');
+    await expect(confirm()).rejects.toThrow('Password reset token has already been used');
   });
 
   it('mails a user who signed up in this session', async () => {
@@ -255,7 +264,7 @@ describe('password reset resolvers in mail mode', () => {
       confirmPasswordResetUser(undefined, {
         input: { token: tokenFrom(sentMail(fetchSpy)), newPassword: buildPassword() },
       })
-    ).rejects.toThrow('token: Password reset token not found');
+    ).rejects.toThrow('Password reset token not found');
   });
 
   it('revokes the token when Mailpit refuses the e-mail', async () => {
@@ -272,7 +281,7 @@ describe('password reset resolvers in mail mode', () => {
       confirmPasswordResetUser(undefined, {
         input: { token: tokenFrom(sentMail(fetchSpy)), newPassword: buildPassword() },
       })
-    ).rejects.toThrow('token: Password reset token not found');
+    ).rejects.toThrow('Password reset token not found');
   });
 
   it('rejects a confirm with a token it never mailed', async () => {
@@ -280,6 +289,6 @@ describe('password reset resolvers in mail mode', () => {
       confirmPasswordResetUser(undefined, {
         input: { token: buildResetToken(), newPassword: buildPassword() },
       })
-    ).rejects.toThrow('token: Password reset token not found');
+    ).rejects.toThrow('Password reset token not found');
   });
 });
