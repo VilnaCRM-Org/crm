@@ -1,5 +1,7 @@
 import { renderHook } from '@testing-library/react';
+import * as React from 'react';
 import type { JSX, ReactNode } from 'react';
+import * as ReactI18next from 'react-i18next';
 import { I18nextProvider } from 'react-i18next';
 
 import type { NotificationDraft } from '@/lib/notifications/types/notification-draft';
@@ -15,6 +17,7 @@ import {
   buildUserEntity,
 } from '@tests/builders';
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
+import loadIsolated from '@tests/unit/utils/isolated-module';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 
 type SaveSettleOptions = Parameters<typeof useSaveSettle>[0];
@@ -235,4 +238,43 @@ describe('useSaveSettle', () => {
     expect(raiseCount()).toBe(0);
     expect(dispatch).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['unconfirmed', { kind: 'failed', reason: 'unconfirmed' }, NAME_CHANGE, 'save_unconfirmed'],
+    ['reauth', { kind: 'failed', reason: 'reauth_required' }, NAME_CHANGE, 'reauth_required'],
+    [
+      'already-set',
+      { kind: 'failed', reason: 'password_already_set' },
+      buildFirstPasswordChange(),
+      'password_already_set',
+    ],
+    [
+      'password-set',
+      { kind: 'ok', user: buildUserEntity() },
+      buildFirstPasswordChange(),
+      'password_set',
+    ],
+  ] as const)(
+    'raises the %s toast from a hook loaded inside the test',
+    async (_label, outcome, change, key) => {
+      const [{ default: useIsolatedSettle }, { default: isolatedOutlet }] = await loadIsolated(
+        () => {
+          jest.doMock('react', () => React);
+          jest.doMock('react-i18next', () => ReactI18next);
+          return Promise.all([
+            import('@/modules/user/features/settings/hooks/use-save-settle'),
+            import('@/lib/notifications/use-notification-outlet-store'),
+          ]);
+        }
+      );
+      const { options } = partsOf();
+      const { result } = renderHook(() => useIsolatedSettle(options), { wrapper });
+
+      result.current(outcome, change);
+
+      expect(isolatedOutlet.getState().raised.items.map(({ messageKey }) => messageKey)).toEqual([
+        `settings.toasts.${key}`,
+      ]);
+    }
+  );
 });

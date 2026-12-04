@@ -356,4 +356,11 @@ describe('settings response schemas', () => {
 
     expect(schema.safeParse(payload).success).toBe(false);
   });
+
+  it('keeps the set-password payload with its user node', async () => {
+    const { SetPasswordResultSchema } = await loadSchemas();
+    const payload = { setPasswordUser: { user: buildUserNode() } };
+
+    expect(SetPasswordResultSchema.parse(payload)).toEqual(payload);
+  });
 });

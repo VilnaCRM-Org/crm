@@ -251,6 +251,24 @@ describe('SectionFields', () => {
       expect(field(EMAIL)).toHaveAttribute('aria-describedby', 'email-change-hint email-pending');
     });
 
+    it('renders no notes row at all for a confirmed address with nothing pending', () => {
+      const view = render(
+        fieldsOf('email', { entity: { ...user, confirmed: true, pendingEmail: buildEmail() } }),
+        { wrapper: Frame }
+      );
+      const [, notesClass] =
+        /<div class="([^"]+)"><p[^>]*id="email-pending"/.exec(document.body.innerHTML) ?? [];
+      view.unmount();
+
+      render(fieldsOf('email', { entity: { ...user, confirmed: true, pendingEmail: null } }), {
+        wrapper: Frame,
+      });
+
+      expect(notesClass).toEqual(expect.any(String));
+      expect(document.body.innerHTML).not.toContain(`class="${String(notesClass)}"`);
+      expect(field(EMAIL)).toHaveAttribute('aria-describedby', 'email-change-hint');
+    });
+
     it('resends through the status row', async () => {
       mockResend.mockResolvedValue({ kind: 'sent', confirmed: false });
       render(fieldsOf('email', { entity: { ...user, confirmed: false } }), { wrapper: Frame });

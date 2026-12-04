@@ -130,6 +130,7 @@ describe('SocialSignInTransformer', () => {
     ['state_expired', 'expired'],
     ['provider_email_unavailable', 'email_unavailable'],
     ['unverified_provider_email', 'email_unverified'],
+    ['provider_unavailable', 'unavailable'],
     ['something_new', 'generic'],
   ])('maps the problem error_code %s to %s', (code, kind) => {
     expect(transformer.fromFailure(coded(code), live())).toEqual({ kind: 'failed', error: kind });

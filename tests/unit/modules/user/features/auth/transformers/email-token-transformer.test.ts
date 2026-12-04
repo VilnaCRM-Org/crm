@@ -6,6 +6,7 @@ import type {
   UserServiceFailureReason,
 } from '@/modules/user/types/user-service/user-service-failure';
 import EmailTokenTransformer from '@auth/transformers/email-token-transformer';
+import loadIsolated from '@tests/unit/utils/isolated-module';
 
 const failure = (
   reason: UserServiceFailureReason,
@@ -55,5 +56,23 @@ describe('EmailTokenTransformer', () => {
     expect(
       transformer.fromFailure(failure('violation', [{ path: 'email', reason: 'other' }]))
     ).toEqual({ kind: 'failed', reason: 'transient' });
+  });
+
+  it('maps every failure code from a transformer loaded inside the test', async () => {
+    const { default: Isolated } = await loadIsolated(
+      () => import('@auth/transformers/email-token-transformer')
+    );
+    const isolated = new Isolated();
+
+    expect(
+      (
+        [
+          'email_change_token_not_found',
+          'confirmation_token_not_found',
+          'email_change_token_expired',
+          'rate_limited',
+        ] as const
+      ).map((reason) => isolated.fromFailure(failure(reason)).reason)
+    ).toEqual(['invalid_link', 'invalid_link', 'expired_link', 'rate_limited']);
   });
 });

@@ -194,4 +194,24 @@ describe('auth response schemas', () => {
       ).toBe(false);
     });
   });
+
+  describe('RefreshTokenUserResultSchema', () => {
+    it('keeps a rotated pair of full-length tokens', async () => {
+      const { RefreshTokenUserResultSchema } = await import('@auth/utils/response-schemas');
+      const payload = {
+        refreshTokenUser: { user: { accessToken: buildToken(), refreshToken: buildToken() } },
+      };
+
+      expect(RefreshTokenUserResultSchema.parse(payload)).toEqual(payload);
+    });
+
+    it.each(['accessToken', 'refreshToken'])('rejects an empty %s', async (key) => {
+      const { RefreshTokenUserResultSchema } = await import('@auth/utils/response-schemas');
+      const user = { accessToken: buildToken(), refreshToken: buildToken(), [key]: '' };
+
+      expect(RefreshTokenUserResultSchema.safeParse({ refreshTokenUser: { user } }).success).toBe(
+        false
+      );
+    });
+  });
 });

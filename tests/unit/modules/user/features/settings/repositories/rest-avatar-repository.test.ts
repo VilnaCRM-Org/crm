@@ -6,6 +6,7 @@ import * as schemas from '@/modules/user/features/settings/utils/response-schema
 import type { HttpsClient } from '@/services/types/https-client/https-client';
 import type UserServiceApiUrl from '@/utils/user-service-api-url';
 import { buildAvatarFile, buildAvatarUrl, buildToken, buildUserId } from '@tests/builders';
+import loadIsolated from '@tests/unit/utils/isolated-module';
 
 const { signal } = new AbortController();
 
@@ -71,5 +72,25 @@ describe('RestAvatarRepository', () => {
     );
 
     expect(post.mock.calls[0]?.[2]).toHaveProperty('headers', { items: [] });
+  });
+
+  it('names the multipart part "avatar" from a repository loaded inside the test', async () => {
+    const { default: Isolated } = await loadIsolated(
+      () => import('@/modules/user/features/settings/repositories/rest-avatar-repository')
+    );
+    const post = jest.fn().mockResolvedValue(undefined);
+    const repository = new Isolated(
+      { post } as unknown as HttpsClient,
+      { resolve: (path: string): string => path } as unknown as UserServiceApiUrl,
+      { getState: (): { token: null } => ({ token: null }) }
+    );
+
+    await repository.upload(
+      { kind: 'upload', userId: buildUserId(), file: buildAvatarFile() },
+      signal
+    );
+
+    const [, body] = post.mock.calls[0] as [string, FormData];
+    expect([...body.keys()]).toEqual(['avatar']);
   });
 });

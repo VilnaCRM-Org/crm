@@ -534,7 +534,12 @@ describe('useProfileSave', () => {
 
     await answer({
       kind: 'invalid',
-      errors: { items: [{ field: 'twoFactorCode', reason: 'code_required' }] },
+      errors: {
+        items: [
+          { field: 'email', reason: 'email_taken' },
+          { field: 'twoFactorCode', reason: 'code_required' },
+        ],
+      },
     });
     expect(result.current.state.codeRequested).toBe(true);
 

@@ -16,9 +16,13 @@ export interface EmailTokenRow {
 
 export type EmailTokenRedeem = (token: string) => Promise<EmailTokenOutcome>;
 
+export interface EmailTokenAttemptKey {
+  readonly trigger: 'load' | 'retry';
+}
+
 export interface EmailTokenAttempt {
   readonly token: string | null;
-  readonly attempt: number;
+  readonly attempt: EmailTokenAttemptKey;
   readonly redeem: EmailTokenRedeem;
 }
 

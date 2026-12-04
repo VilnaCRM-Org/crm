@@ -76,6 +76,15 @@ describe('ProfileHeader with its avatar control', () => {
     expect(screen.getByRole('menuitem', { name: 'Видалити фото' })).toBeInTheDocument();
   });
 
+  it('offers only an upload when the user has no photo', () => {
+    render(<Harness user={buildUserEntity({ avatarUrl: null })} />, { wrapper });
+    fireEvent.click(screen.getByRole('button', { name: 'Змінити фото профілю' }));
+
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Завантажити фото',
+    ]);
+  });
+
   it('uploads a picked file and returns toast focus to the avatar button', async () => {
     const user = buildUserEntity();
     const avatarUrl = buildAvatarUrl();

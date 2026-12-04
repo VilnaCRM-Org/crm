@@ -565,6 +565,16 @@ describe('ProfileSectionForm', () => {
       expect(hiddenButton(label)).toBeInTheDocument();
     });
 
+    it.each([
+      ['fullName', SAVE_NAME],
+      ['email', SAVE_EMAIL],
+    ] as const)('keeps the %s Save label for a user with no password', async (section, label) => {
+      await renderFresh(section, contextOf({ ...user, hasPassword: false }));
+
+      expect(hiddenButton(label)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Встановити пароль' })).not.toBeInTheDocument();
+    });
+
     it('labels the Save of a first password', async () => {
       await renderFresh('password', contextOf({ ...user, hasPassword: false }));
 
@@ -583,6 +593,7 @@ describe('ProfileSectionForm', () => {
       ['email_taken', 'email', 'email', EMAIL, 'Електронна адреса вже використовується'],
       ['email_invalid', 'email', 'email', EMAIL, 'Будь ласка, введіть коректну електронну адресу'],
       ['code_invalid', 'twoFactorCode', 'email', CODE, WRONG_CODE],
+      ['code_required', 'twoFactorCode', 'email', CODE, 'Введіть код із застосунку автентифікації'],
       ['password_wrong', 'currentPassword', 'password', CURRENT, 'Неправильний поточний пароль'],
       [
         'new_password_rejected',

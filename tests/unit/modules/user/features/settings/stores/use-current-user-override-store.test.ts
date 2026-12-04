@@ -1,5 +1,6 @@
 import useCurrentUserOverrideStore from '@/modules/user/features/settings/stores';
 import { buildAvatarUrl, buildFullName, buildUserIri } from '@tests/builders';
+import loadIsolated from '@tests/unit/utils/isolated-module';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 
 describe('useCurrentUserOverrideStore', () => {
@@ -33,5 +34,18 @@ describe('useCurrentUserOverrideStore', () => {
     resetClientStores();
 
     expect(useCurrentUserOverrideStore.getState()).toMatchObject({ override: null, revision: 0 });
+  });
+
+  it('publishes from a store created inside the test', async () => {
+    const store = await loadIsolated(
+      async () =>
+        (await import('@/modules/user/features/settings/stores/use-current-user-override-store'))
+          .default
+    );
+    const override = { userId: buildUserIri(), fullName: buildFullName(), avatarUrl: null };
+
+    store.getState().publish(override);
+
+    expect(store.getState()).toMatchObject({ override, revision: 1 });
   });
 });

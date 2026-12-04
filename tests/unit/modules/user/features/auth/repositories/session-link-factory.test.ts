@@ -106,6 +106,7 @@ describe('SessionLinkFactory', () => {
     'ConfirmPasswordReset',
     'SignInUser',
     'CompleteTwoFactorUser',
+    'RefreshTokenUser',
   ])('sends %s without an Authorization header', async (name) => {
     const { link, headers } = harness({ token: buildToken() });
 

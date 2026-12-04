@@ -5,7 +5,7 @@ const validator = new AvatarFileValidator();
 
 describe('AvatarFileValidator', () => {
   it('accepts exactly JPEG, PNG and WebP in the file picker', () => {
-    expect(validator.accept).toBe('image/jpeg,image/png,image/webp');
+    expect(new AvatarFileValidator().accept).toBe('image/jpeg,image/png,image/webp');
   });
 
   it.each(['image/jpeg', 'image/png', 'image/webp'])('lets a small %s through', (type) => {
