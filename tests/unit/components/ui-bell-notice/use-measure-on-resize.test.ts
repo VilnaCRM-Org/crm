@@ -23,7 +23,9 @@ describe('useMeasureOnResize', () => {
     expect(measure).toHaveBeenCalledTimes(1);
     window.dispatchEvent(new Event('resize'));
     expect(measure).toHaveBeenCalledTimes(1);
-    await settledFrame();
+    await nextFrame();
+    expect(measure).toHaveBeenCalledTimes(1);
+    await nextFrame();
     expect(measure).toHaveBeenCalledTimes(2);
   });
 
