@@ -164,6 +164,7 @@ test.describe('Create new password (issue #315)', () => {
     expect(bodies[0]?.variables?.input?.token).toBe(token);
     expect(bodies[0]?.variables?.input?.newPassword).toBe(NEW_PASSWORD);
 
+    await page.evaluate(() => document.fonts.ready);
     await page.reload();
     await expect(page.getByRole('heading', { level: 1, name: signInHeading })).toBeVisible();
     await expect(page.getByLabel(emailLabel)).toBeVisible();
@@ -255,6 +256,7 @@ test.describe('Create new password (issue #315)', () => {
 
   test('shows the invalid-link state after a reload strips the token', async ({ page }) => {
     await openWithToken(page);
+    await page.evaluate(() => document.fonts.ready);
 
     await page.reload();
 
