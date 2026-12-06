@@ -117,8 +117,10 @@ pod reports as an init failure (CrashLoop with the message in the log, no traffi
    `REACT_APP_GRAPHQL_URL`), so the `http://localhost:8080` and `:4000` origins never enter the CSP
    (CRM-FR-8); `REACT_APP_SENTRY_DSN` stays because the same bundle calls it (empty today).
    `production` also rejects, before the CSP is rendered, every loopback origin in the runtime-config
-   values (`APP_CONFIG_*` URLs such as `APP_CONFIG_GRAPHQL_URL`): the host `localhost`, any address in
-   `127.0.0.0/8` (so `127.0.0.2` is rejected too) and `::1` (also in its IPv4-mapped form), with the
+   values (`APP_CONFIG_*` URLs such as `APP_CONFIG_GRAPHQL_URL`): the host `localhost` and any
+   `*.localhost` host (browsers resolve those to loopback, so `api.localhost` is rejected), any
+   address in `127.0.0.0/8` (so `127.0.0.2` is rejected too), `::1`, and IPv4-mapped IPv6 loopback
+   `::ffff:127.0.0.0/104` (for example `[::ffff:127.0.0.1]`), with the
    error `render-runtime: <VARIABLE> is invalid`. Dropping the two build entries alone would leave
    a loopback value that reaches `connect-src` and `img-src` through the runtime lists.
    `harness` keeps loopback origins, because Playwright and Lighthouse reach Mockoon and Apollo on localhost.
@@ -299,10 +301,25 @@ digests as build args, or a script generates the stage list from the committed m
 `config/retained-assets.json`; never `index.html` or other unhashed files), so every image serves its own assets plus those of the
 retained releases. Retention is measured from the end of service of a release (the moment it stopped
 being the promoted one), not from its build date: keep a release's chunks for at least 7 days
-(assumption) after that moment and never fewer than the two previous releases. The first cluster
+(assumption) after that moment and never fewer than the two previous releases, and never more than
+five previous releases (the cap). The first cluster
 image is seeded from the S3 `static/` objects of the releases still inside that window, copied in
-by the same Dockerfile stage from a directory staged by a maintainer script. Disk cost stays small
-(a few MB gzip per release, inside the 1.25 times 57 MB image budget). The cutover test requests a
+by the same Dockerfile stage from a directory staged by a maintainer script. The size is bounded in
+uncompressed bytes, the unit of CRM-NFR-4 (`docker image inspect` reports uncompressed layers).
+No release build exists in this checkout, so the per-release figure is an assumption to be replaced
+by the first measured `build/static/`: at most 3 MB uncompressed per release (the measured initial
+entrypoint is 388 kB raw and the largest chunk 318 kB raw in `config/performance-budget.json`; the
+rest is route chunks, fonts and styles). With the cap of five previous releases the retained assets
+add at most 15 MB, more than the 14.25 MB headroom of the 1.25 times 57 MB (71.25 MB) budget over
+the 57 MB baseline (today's `serve` image as recorded in the contributor guide; S18.1 re-measures it). The new base drops `serve` and
+its `node_modules` but adds the static-web-server binary; the research measures neither, so the
+estimate does not show that five releases fit. The retained-assets ceiling is therefore the smaller
+of 15 MB and 71.25 MB minus the measured size of the image without retained assets, and the size
+gate decides, not the estimate. Retention is max(two previous releases, releases inside 7 days of end of
+service), capped at five. When the cap cuts a release that is still inside the 7 days, the oldest is
+dropped and the build log names it. The image-size gate (`make test-image`) fails the build above
+71.25 MB, and the retained-assets stage fails the build when `static/` of the retained releases
+exceeds that ceiling (uncompressed), so the image never grows silently past the budget. The cutover test requests a
 lazy chunk that only an older release's `index.html` references and expects 200 with a JavaScript
 type.
 

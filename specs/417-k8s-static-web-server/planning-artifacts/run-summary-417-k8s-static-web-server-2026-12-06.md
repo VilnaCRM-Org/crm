@@ -326,6 +326,19 @@ the shell's `flags` object, not against the `FeatureFlag` type, and `public/inde
 `"userServiceK8sExposure": false` from S18.3 on, so the legacy render step and the compose start
 work.
 
+## Review round 7 (automated review, PR #418)
+
+Each finding was checked against the text and the repository. No release build exists in this
+checkout, so the per-release size in finding 4816885089 is an assumption, labelled as such.
+Totals are unchanged: 9 stories, 56 tasks (E18 is 44 tasks), 30 FR, 13 NFR, 25 days, 7 decisions.
+
+| Comment id | Finding                                                                      | Disposition                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ---------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4816885077 | Production check matches only `localhost`, not `*.localhost`                 | fixed: architecture section 4 item 2, T18.2.1, S18.2 acceptance (`api.localhost` case), PRD CRM-FR-8, brief goal G-3 and its metric                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 4816885093 | `::1` is not IPv4-mapped; mapped 127/8 (`::ffff:127.0.0.0/104`) not covered  | fixed: wording corrected to `::1` plus `::ffff:127.0.0.0/104` in the same five places; S18.2 acceptance adds `127.0.0.2`, `[::ffff:127.0.0.1]`, `api.localhost`, `localhost` and `[::1]` cases                                                                                                                                                                                                                                                                                                                                                                                                  |
+| 4816885089 | CRM-AD-7 mixes gzip with the uncompressed 57 MB budget; retention open-ended | fixed: CRM-AD-7 states uncompressed bytes, an assumed 3 MB per release (to be replaced by the first measured `build/static/`), retention = max(two previous releases, releases inside 7 days of end of service) capped at five previous releases, retained-assets ceiling the smaller of 15 MB and 71.25 MB minus the measured base (15 MB exceeds the 14.25 MB headroom over the 57 MB baseline, and the base size after dropping `serve` is unmeasured); T18.1.2 fails the build above it, T18.1.7 fails above 71.25 MB, retained releases included; PRD CRM-NFR-4 says 71.25 MB uncompressed |
+| 4816885095 | Readiness M-5 still says 55 tasks                                            | fixed: M-5 says 56 tasks after T18.4.10 of round 6 (55 before it)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+
 ## Files
 
 All paths are under `specs/417-k8s-static-web-server/planning-artifacts/`; sha256 below is of the
@@ -334,11 +347,11 @@ file as committed, except this file, which cannot hold its own hash.
 | File                                                   | Lines | sha256                                                             |
 | ------------------------------------------------------ | ----- | ------------------------------------------------------------------ |
 | `research-417-k8s-static-web-server-2026-12-06.md`     | 144   | `58dd7b6933b6319b6eb13800a6d30f4ba1766485037effb2d0aaa85d4296d21b` |
-| `brief-417-k8s-static-web-server-2026-12-06.md`        | 97    | `0aaaaa1879a738d6025bc1d512d51ca853473fe3048b4b5bb573b07196459397` |
-| `prd-417-k8s-static-web-server-2026-12-06.md`          | 91    | `53cff0b7a20fd084f67881cf94f4c392d897bc96479041580fe573559c91d011` |
-| `architecture-417-k8s-static-web-server-2026-12-06.md` | 338   | `8593b0d10eacea93f865444a5b612d64156ef024548dce4710e3bc7d3cd1afc9` |
-| `epics-417-k8s-static-web-server-2026-12-06.md`        | 287   | `a4fef8ab7835db888b14005631620ff15341218576b03de6f78b1444be72b3fa` |
-| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 170   | `d77490e7997b232bcf8d0e2dd583cd43b602e3c04d625eb2bd1c80e5a8bd9edb` |
+| `brief-417-k8s-static-web-server-2026-12-06.md`        | 97    | `94979f831f652e7a52a97dcf8f6d678325230751965cb188de5b55aa6a13458d` |
+| `prd-417-k8s-static-web-server-2026-12-06.md`          | 91    | `7e5b96dd753a0ea2ae7902600732a1651c70609249f9ab3aad60636d3bd5d9b8` |
+| `architecture-417-k8s-static-web-server-2026-12-06.md` | 355   | `697bbf64c5be041f4f8140fd30124593a4694ed71cb09287b13cc5273ee557bf` |
+| `epics-417-k8s-static-web-server-2026-12-06.md`        | 289   | `61ece00b30aca8884bb1a2d1630e5390555e6a5bf80ce6059c08991dc797aa66` |
+| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 170   | `0e4da77be57b793556516a34ef45b2737e3575129f9faf2774cd629c06c07ba9` |
 
 ## Hand-offs
 
