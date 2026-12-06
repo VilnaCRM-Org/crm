@@ -28,14 +28,14 @@ base `origin/main` `cb7b54f`.
 
 ## Stages run
 
-| Stage               | Artifact                 | Result                                                                                                                                                                                              |
-| ------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 research          | `research-417-...md`     | complete: R§1 current state, R§2 corrections to the org plan, R§3 server facts to confirm, R§4 legacy inventory, R§5 risks                                                                          |
-| 2 brief             | `brief-417-...md`        | complete: 10 goals, 5 recorded assumptions                                                                                                                                                          |
-| 3 PRD               | `prd-417-...md`          | complete: 30 CRM-FR, 13 CRM-NFR, 5 open questions answered by assumption                                                                                                                            |
-| 4 architecture      | `architecture-417-...md` | complete: 6 decisions CRM-AD-1 to CRM-AD-6, 8 risks                                                                                                                                                 |
-| 5 epics and stories | `epics-417-...md`        | complete: 9 stories, 55 tasks (T18.5.5 added in review), 25 engineer-days                                                                                                                           |
-| 6 readiness         | `readiness-417-...md`    | READY WITH CONDITIONS: author self-review, then an independent review (readiness section 6) by a separate Opus reviewer launched by the orchestrator; that reviewer also applied the fixes it lists |
+| Stage               | Artifact                 | Result                                                                                                                                                                                                  |
+| ------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 research          | `research-417-...md`     | complete: R§1 current state, R§2 corrections to the org plan, R§3 server facts to confirm, R§4 legacy inventory, R§5 risks                                                                              |
+| 2 brief             | `brief-417-...md`        | complete: 10 goals, 5 recorded assumptions                                                                                                                                                              |
+| 3 PRD               | `prd-417-...md`          | complete: 30 CRM-FR, 13 CRM-NFR, 5 open questions answered by assumption                                                                                                                                |
+| 4 architecture      | `architecture-417-...md` | complete: 6 decisions CRM-AD-1 to CRM-AD-6, 8 risks                                                                                                                                                     |
+| 5 epics and stories | `epics-417-...md`        | complete: 9 stories, 55 tasks (T18.5.5 added in review), 25 engineer-days                                                                                                                               |
+| 6 readiness         | `readiness-417-...md`    | READY WITH CONDITIONS: author self-review, then an independent review (readiness section 6) by a separate reviewer subagent launched by the orchestrator; that reviewer also applied the fixes it lists |
 
 ## Findings that need an org-side erratum
 
@@ -210,7 +210,7 @@ are unchanged (9 stories, 55 tasks, 30 FR, 13 NFR, 25 days).
   `readOnlyRootFilesystem` split.
 - PRD section 3 lists S30.6, S9.6 and S3.12.
 - Provenance: readiness verdict reads READY WITH CONDITIONS everywhere; the independent review ran as a
-  separate Opus reviewer launched by the orchestrator, which also applied its own fixes; the
+  separate reviewer subagent launched by the orchestrator, which also applied its own fixes; the
   checklist total is 55; this file's stage 6 row and hand-offs agree; the make-target check counts 31
   existing targets.
 - `specs/README.md` lists the artifact types `research`, `brief`, `readiness` and `run-summary`.
@@ -240,7 +240,7 @@ file as committed, except this file, which cannot hold its own hash.
 
 ## Hand-offs
 
-- Orchestrator: the independent Opus readiness review is done (readiness section 6). The pull
+- Orchestrator: the independent readiness review is done (readiness section 6). The pull
   request (#418) says "Refs #417", never "Closes #417".
 - Epic issue checklist: see the final report of this run.
 - Maintainer (protected configuration, never edited by an agent): `.claude/react-sdlc.yml`,
