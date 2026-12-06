@@ -25,6 +25,7 @@ specs/
 | `enterprise-app-shell`        | Implemented |
 | `309-error-pages`             | In progress |
 | `social-sign-in`              | In progress |
+| `417-k8s-static-web-server`   | Planned     |
 
 ## Conventions
 
