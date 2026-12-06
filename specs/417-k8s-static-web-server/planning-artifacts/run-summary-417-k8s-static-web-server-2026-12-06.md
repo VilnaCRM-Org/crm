@@ -258,6 +258,13 @@ read during first render keeps its default and that future UI-level flags go thr
 The independent reviewer re-checked head `4f637ce` and confirmed both late notes and the latch
 scope: C-4 is met at `4f637ce`. The readiness C-4 status now names each checked commit.
 
+## Review round 5 (cubic, PR #418)
+
+- CRM-AD-4 now says `isEnabled` evaluates on the first read of a flag in a document and returns that
+  latched value afterwards, matching the latch rule.
+- T18.3.4 and CRM-AD-4 say `waitForFlag` evaluates at once when the provider is already ready;
+  T18.3.7 adds a test for that path.
+
 ## Files
 
 All paths are under `specs/417-k8s-static-web-server/planning-artifacts/`; sha256 below is of the
@@ -268,8 +275,8 @@ file as committed, except this file, which cannot hold its own hash.
 | `research-417-k8s-static-web-server-2026-12-06.md`     | 144   | `58dd7b6933b6319b6eb13800a6d30f4ba1766485037effb2d0aaa85d4296d21b` |
 | `brief-417-k8s-static-web-server-2026-12-06.md`        | 97    | `5b3b48400fc7e66a188ef2716760d742e04857f37f4477152e73c6a126baaead` |
 | `prd-417-k8s-static-web-server-2026-12-06.md`          | 91    | `019ba7e0e376dfe85a12619eb081c63b791e436fd1000918f41d1f3515a547fc` |
-| `architecture-417-k8s-static-web-server-2026-12-06.md` | 287   | `be536b387858fa852bb97fbc81a70385b79c084d92f347e2c8b6db4f9545c494` |
-| `epics-417-k8s-static-web-server-2026-12-06.md`        | 270   | `268061eec01269b0ee1a8b7e87c4f274fb359b9f2c5cba480b3f887355a1cdd1` |
+| `architecture-417-k8s-static-web-server-2026-12-06.md` | 288   | `984680f787fa3a3bb1cfbedad5e85fb0954eae85349d9ead622da31491ab3213` |
+| `epics-417-k8s-static-web-server-2026-12-06.md`        | 270   | `09136192b9943d7bcf21bf3bbfb11ef49d72c73c74bf202fc51f8bcab93aecfa` |
 | `readiness-417-k8s-static-web-server-2026-12-06.md`    | 168   | `8f07a477bce8137673ea01672939d79abe558ba7466b18ae7bb0f2689d57eafc` |
 
 ## Hand-offs
