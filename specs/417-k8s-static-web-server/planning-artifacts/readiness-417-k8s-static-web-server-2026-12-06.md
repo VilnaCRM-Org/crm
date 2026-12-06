@@ -164,5 +164,7 @@ start as their org dependencies land (each story header lists them). Conditions:
   from the stories; at `83c0a68` it confirmed M-6 (T18.3.3, T18.3.5, T18.3.7, T18.3.8 and an S18.3
   acceptance case) and five follow-ups (one asset-check rule, both error shapes, a real image-size
   check for CRM-NFR-4, the run-summary framing, the ENTRYPOINT wording); at `4f637ce` it confirmed its
-  two later notes and the latch scope (UI reads only; `waitForFlag` outside the latch). Only this
-  status paragraph changed after the last check.
+  two later notes and the latch scope (UI reads only; `waitForFlag` outside the latch); at `b5a1e27` it
+  confirmed the round 5 changes (the CRM-AD-4 `isEnabled` latch wording, `waitForFlag` evaluating at
+  once when the provider is already ready, the T18.3.7 ready-path test, unchanged totals, the
+  Files-table hashes and no model names). Only this status paragraph changed after the last check.

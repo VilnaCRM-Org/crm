@@ -265,6 +265,14 @@ scope: C-4 is met at `4f637ce`. The readiness C-4 status now names each checked 
 - T18.3.4 and CRM-AD-4 say `waitForFlag` evaluates at once when the provider is already ready;
   T18.3.7 adds a test for that path.
 
+## C-4 check after round 5
+
+The same independent reviewer checked `git diff 4f637ce b5a1e27` and returned "C-4: MET at
+`b5a1e27`": the `isEnabled` latch wording and the `waitForFlag` ready path agree across the PRD,
+architecture, epics and readiness; the ready-path test sits inside T18.3.7, so the totals stay 9
+stories, 55 tasks, 30 FR, 13 NFR and 25 days; every Files-table hash matched; no model names. The
+readiness C-4 status now also names `b5a1e27`.
+
 ## Files
 
 All paths are under `specs/417-k8s-static-web-server/planning-artifacts/`; sha256 below is of the
@@ -277,7 +285,7 @@ file as committed, except this file, which cannot hold its own hash.
 | `prd-417-k8s-static-web-server-2026-12-06.md`          | 91    | `019ba7e0e376dfe85a12619eb081c63b791e436fd1000918f41d1f3515a547fc` |
 | `architecture-417-k8s-static-web-server-2026-12-06.md` | 288   | `984680f787fa3a3bb1cfbedad5e85fb0954eae85349d9ead622da31491ab3213` |
 | `epics-417-k8s-static-web-server-2026-12-06.md`        | 270   | `09136192b9943d7bcf21bf3bbfb11ef49d72c73c74bf202fc51f8bcab93aecfa` |
-| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 168   | `8f07a477bce8137673ea01672939d79abe558ba7466b18ae7bb0f2689d57eafc` |
+| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 170   | `b371450f84ff4a991addd9ccacc2019e0d968bd8fbc48b30e2bb6d9285bcb13a` |
 
 ## Hand-offs
 
