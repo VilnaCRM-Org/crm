@@ -233,12 +233,18 @@ are unchanged (9 stories, 55 tasks, 30 FR, 13 NFR, 25 days).
   `docs/feature-flags.md`, and CRM-FR-14 states the latch. Story, task, FR, NFR and day counts are
   unchanged.
 - Non-blocking items fixed: one asset-failure rule (not 200, or Content-Type `text/html`) in
-  CRM-FR-25, architecture section 7 and the S18.5 acceptance; architecture states both error shapes
+  CRM-FR-25, architecture section 8 and the S18.5 acceptance; architecture states both error shapes
   (`is required`, `is invalid`); CRM-NFR-4 now uses the `docker image inspect` size recorded by the
   S18.1 container test (T18.1.7) instead of a `make publish-image` report; the task framing says the
   bundle was pushed as VilnaCRM-Org/crm#418 (draft); T18.1.2 and architecture section 2 both use the
   ENTRYPOINT (init) plus CMD (server) pattern.
 - C-4 is not marked met here; the orchestrator does that after the re-check.
+
+## C-4 result
+
+The independent re-check of commit `83c0a68` confirmed M-6 and the follow-ups: C-4 is met. Its two
+minor notes were applied: the asset rule is in architecture section 8, and T18.3.8 says that a flag
+read during first render keeps its default and that future UI-level flags go through `waitForFlag`.
 
 ## Files
 
@@ -251,8 +257,8 @@ file as committed, except this file, which cannot hold its own hash.
 | `brief-417-k8s-static-web-server-2026-12-06.md`        | 97    | `5b3b48400fc7e66a188ef2716760d742e04857f37f4477152e73c6a126baaead` |
 | `prd-417-k8s-static-web-server-2026-12-06.md`          | 91    | `52e3837bc05049a072c9382fcd6f680039169151ea823af268f273f83ac7b8ca` |
 | `architecture-417-k8s-static-web-server-2026-12-06.md` | 287   | `9b170cd30f14249c5584ece7c4b50ce25f02fb4cf8bacbf61a0d5316d10ecdf9` |
-| `epics-417-k8s-static-web-server-2026-12-06.md`        | 267   | `edc516e8fd8db02f1d9c84691dc9365a61d0135071499fff801f15706539bf34` |
-| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 162   | `0131167d618084417ffe3c1e8fda4e4a5c151b7171aeb4fd3aca3b311b7312b8` |
+| `epics-417-k8s-static-web-server-2026-12-06.md`        | 267   | `eeeaa631c022aaf12dd986a0bbc8121c45c3a26f288fba9322b89162dba852aa` |
+| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 165   | `e350375f1c88b3281c704cec34a46937b66d9389e470a88e8ef5ead7f654148c` |
 
 ## Hand-offs
 

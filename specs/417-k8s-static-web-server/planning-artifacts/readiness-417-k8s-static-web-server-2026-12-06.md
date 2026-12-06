@@ -159,4 +159,7 @@ start as their org dependencies land (each story header lists them). Conditions:
 - **C-3:** the org errata 1 to 6 in the run summary are filed against the org epics file.
 - **C-4:** before the pull request is marked ready, a reviewer that wrote neither the bundle nor the
   section 6.2 fixes confirms each fix. The automated review rounds on the pull request are input to
-  that check, not a replacement for it.
+  that check, not a replacement for it. **Status: met on 2026-12-06.** An independent reviewer that
+  wrote neither the bundle nor any fix confirmed 15 of the 16 section 6.2 fixes, found M-6 missing
+  from the stories, and after the fix in the epics (T18.3.3, T18.3.5, T18.3.7, T18.3.8 and an S18.3
+  acceptance case) confirmed M-6 and the five smaller follow-ups.
