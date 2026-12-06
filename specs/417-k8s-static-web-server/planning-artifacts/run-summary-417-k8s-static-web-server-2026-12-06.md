@@ -23,7 +23,7 @@ The product owner approved the Kubernetes-native migration strategy v1.0 on 2026
 one BMAD epic bundle per repository. This bundle covers crm: epic E18 (issue #417), the crm slice of
 E28 (web flag provider spike, S28.3) and the crm slices of E20 (S20.2, S20.3). Org sources are in
 `specs/issue-307-k8s-native-platform/` in VilnaCRM-Org/bootstrap-infrastructure#311. Planning only:
-no production code, no push, no pull request. Branch `claude/vilnacrm-sdlc-orchestrator-xcu1qj`,
+no production code. The bundle was later pushed and opened as VilnaCRM-Org/crm#418 (draft). Branch `claude/vilnacrm-sdlc-orchestrator-xcu1qj`,
 base `origin/main` `cb7b54f`.
 
 ## Stages run
@@ -224,6 +224,22 @@ are unchanged (9 stories, 55 tasks, 30 FR, 13 NFR, 25 days).
   so a reviewer that wrote neither the bundle nor the fixes confirms them before the pull request is
   marked ready. Model names were removed from the reviewer lines.
 
+## Review round 3 (independent C-4 check)
+
+- The C-4 checker confirmed 15 of 16 section 6.2 fixes. M-6 (the per-document flag latch) was not
+  carried into the epics and is now fixed: T18.3.3 holds the latch, T18.3.5 limits "unchanged" to
+  the hook signature and DI token, the S18.3 acceptance has a re-read case, T18.3.7 lists the latch
+  test, T18.3.8 rewrites the "constant for the lifetime of the document" paragraph of
+  `docs/feature-flags.md`, and CRM-FR-14 states the latch. Story, task, FR, NFR and day counts are
+  unchanged.
+- Non-blocking items fixed: one asset-failure rule (not 200, or Content-Type `text/html`) in
+  CRM-FR-25, architecture section 7 and the S18.5 acceptance; architecture states both error shapes
+  (`is required`, `is invalid`); CRM-NFR-4 now uses the `docker image inspect` size recorded by the
+  S18.1 container test (T18.1.7) instead of a `make publish-image` report; the task framing says the
+  bundle was pushed as VilnaCRM-Org/crm#418 (draft); T18.1.2 and architecture section 2 both use the
+  ENTRYPOINT (init) plus CMD (server) pattern.
+- C-4 is not marked met here; the orchestrator does that after the re-check.
+
 ## Files
 
 All paths are under `specs/417-k8s-static-web-server/planning-artifacts/`; sha256 below is of the
@@ -233,9 +249,9 @@ file as committed, except this file, which cannot hold its own hash.
 | ------------------------------------------------------ | ----- | ------------------------------------------------------------------ |
 | `research-417-k8s-static-web-server-2026-12-06.md`     | 144   | `58dd7b6933b6319b6eb13800a6d30f4ba1766485037effb2d0aaa85d4296d21b` |
 | `brief-417-k8s-static-web-server-2026-12-06.md`        | 97    | `5b3b48400fc7e66a188ef2716760d742e04857f37f4477152e73c6a126baaead` |
-| `prd-417-k8s-static-web-server-2026-12-06.md`          | 91    | `45d0370d1fc825e38dc9edf59db8e2188d67a192848d45cbf6f11f0aabb28888` |
-| `architecture-417-k8s-static-web-server-2026-12-06.md` | 286   | `4322a413c741055250432249f1ffb4e16d1856397367c0dc3b185f15a28f8676` |
-| `epics-417-k8s-static-web-server-2026-12-06.md`        | 264   | `dbb6f84b6fdb32a42e5c1f64e0a8eda2fcb50969c020233f8aa336c541ddd4e8` |
+| `prd-417-k8s-static-web-server-2026-12-06.md`          | 91    | `52e3837bc05049a072c9382fcd6f680039169151ea823af268f273f83ac7b8ca` |
+| `architecture-417-k8s-static-web-server-2026-12-06.md` | 287   | `9b170cd30f14249c5584ece7c4b50ce25f02fb4cf8bacbf61a0d5316d10ecdf9` |
+| `epics-417-k8s-static-web-server-2026-12-06.md`        | 267   | `edc516e8fd8db02f1d9c84691dc9365a61d0135071499fff801f15706539bf34` |
 | `readiness-417-k8s-static-web-server-2026-12-06.md`    | 162   | `0131167d618084417ffe3c1e8fda4e4a5c151b7171aeb4fd3aca3b311b7312b8` |
 
 ## Hand-offs

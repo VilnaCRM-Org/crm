@@ -45,13 +45,13 @@ Target
 Stages of the new `Dockerfile` (names kept where they exist, so the compose targets and the
 `dockerfile performance` job keep their anchors):
 
-| Stage           | Base                                                   | Change                                                                                                                                                                      |
-| --------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `base`, `build` | Node 24 Alpine, digest-pinned                          | `FROM --platform=$BUILDPLATFORM`: the bundle is architecture-independent bytes, built once.                                                                                 |
-| `sws-tools`     | upstream static-web-server Alpine image, digest-pinned | Supplies the `static-web-server` binary, replaces `serve-tools` (`npm install -g serve`).                                                                                   |
-| `serve-base`    | Alpine 3.24, digest-pinned                             | Adds the binary, keeps the Node binary and the renderer scripts; drops `serve` and its `node_modules`. User `node` uid 1000 stays.                                          |
-| `production`    | `serve-base`                                           | Copies `dist-production`; the default command runs the init renderer and then `exec`s the server (compose); the chart sets the init and main container commands separately. |
-| `test-harness`  | `serve-base`                                           | Unchanged purpose: compiles the preloaded-auth seed for Playwright and Lighthouse only.                                                                                     |
+| Stage           | Base                                                   | Change                                                                                                                                                                                   |
+| --------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `base`, `build` | Node 24 Alpine, digest-pinned                          | `FROM --platform=$BUILDPLATFORM`: the bundle is architecture-independent bytes, built once.                                                                                              |
+| `sws-tools`     | upstream static-web-server Alpine image, digest-pinned | Supplies the `static-web-server` binary, replaces `serve-tools` (`npm install -g serve`).                                                                                                |
+| `serve-base`    | Alpine 3.24, digest-pinned                             | Adds the binary, keeps the Node binary and the renderer scripts; drops `serve` and its `node_modules`. User `node` uid 1000 stays.                                                       |
+| `production`    | `serve-base`                                           | Copies `dist-production`; the ENTRYPOINT runs the init renderer and then `exec`s the CMD, which is the server (compose); the chart sets the init and main container commands separately. |
+| `test-harness`  | `serve-base`                                           | Unchanged purpose: compiles the preloaded-auth seed for Playwright and Lighthouse only.                                                                                                  |
 
 **CRM-AD-1: Alpine static-web-server image plus the Node binary, one digest, two commands.**
 The upstream scratch image has no shell and no Node. The renderer is Node (`render-app-config.js`
@@ -96,7 +96,8 @@ Today `scripts/docker-entrypoint.sh` renders at start. Target: a `render-runtime
 | `APP_CONFIG_FLAG_<NAME>`             | optional            | existing, feeds the in-memory provider only when no endpoint is set |
 | `APP_CONFIG_REQUIRE`                 | switch              | new; `true` in the chart, unset in compose. Selects cluster mode.   |
 
-Cluster mode errors have one shape: `render-runtime: APP_CONFIG_X is required`, exit 1, which the
+Cluster mode errors have two shapes, both exit 1: `render-runtime: APP_CONFIG_X is required` for a missing
+setting and `render-runtime: APP_CONFIG_X is invalid` for a malformed one (for example a non-HTTP(S) URL), which the
 pod reports as an init failure (CrashLoop with the message in the log, no traffic).
 
 ## 4. Headers, CSP and the server configuration (S18.1, S18.2)
@@ -157,7 +158,7 @@ architecture skill. The sketch fixes the responsibilities, not the file names.
 evaluation synchronously and returns the code default until the provider is ready. A caller that
 must act on a flag, the user-service client, calls `waitForFlag(name, maxMs)`, which resolves on
 the provider's ready event or on the timeout (assumption: 1500 ms), whichever is first, and resolves
-`false` on error. A `useFeatureFlag` read latches its first value for the document, so the
+`false` on error. The provider factory (T18.3.3) latches per document: the first value read for a flag is kept for that document even if the provider becomes ready later, so the
 UI never flips mid-session and the "constant for the lifetime of the document" rule of
 `docs/feature-flags.md` still holds for UI reads; only `waitForFlag` observes the ready event, and
 T18.3.8 rewrites that paragraph to say so. Rejected: `setProviderAndWait` before render (puts a
@@ -247,8 +248,8 @@ pin the old steps and are edited in the same change as the workflow, never relax
    reachable on `app-k8s.<domain>` (values-prod adds the second `HTTPRoute` host).
 3. `scripts/ci/check-asset-parity.mjs <cloudfront-origin> <cluster-origin>` fetches both
    `index.html`, extracts every `src`, `href` and preload reference under `/static/`, requests each
-   from the cluster, and exits 1 listing the missing ones; a 200 answer with an HTML body (the SPA
-   shell) counts as missing. Network access only to the two origins named on the command line.
+   from the cluster, and exits 1 listing the missing ones; an asset fails if its response is not 200 or its Content-Type is `text/html` (the SPA
+   shell is a special case). Network access only to the two origins named on the command line.
    Fixture tests cover complete, missing asset, shell-instead-of-asset, other-HTML-instead-of-asset and redirect cases.
 4. k6 probes (`tests/load/cutover.js`, new) run against both hosts for the window.
 5. A human runs the Pulumi change (S3.11 rehearsed it on the test zone). crm provides the evidence
