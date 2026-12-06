@@ -246,6 +246,13 @@ The independent re-check of commit `83c0a68` confirmed M-6 and the follow-ups: C
 minor notes were applied: the asset rule is in architecture section 8, and T18.3.8 says that a flag
 read during first render keeps its default and that future UI-level flags go through `waitForFlag`.
 
+## Review round 4 (cubic, PR #418)
+
+- Latch scope: CRM-FR-14, CRM-AD-4, T18.3.3, T18.3.4 and T18.3.7 now say the per-document latch
+  covers synchronous UI reads only; `waitForFlag` makes a fresh evaluation outside the latch, and a
+  new S18.3 acceptance case and test show the user-service transport still goes through after an
+  initial default UI read.
+
 ## Files
 
 All paths are under `specs/417-k8s-static-web-server/planning-artifacts/`; sha256 below is of the
@@ -255,9 +262,9 @@ file as committed, except this file, which cannot hold its own hash.
 | ------------------------------------------------------ | ----- | ------------------------------------------------------------------ |
 | `research-417-k8s-static-web-server-2026-12-06.md`     | 144   | `58dd7b6933b6319b6eb13800a6d30f4ba1766485037effb2d0aaa85d4296d21b` |
 | `brief-417-k8s-static-web-server-2026-12-06.md`        | 97    | `5b3b48400fc7e66a188ef2716760d742e04857f37f4477152e73c6a126baaead` |
-| `prd-417-k8s-static-web-server-2026-12-06.md`          | 91    | `52e3837bc05049a072c9382fcd6f680039169151ea823af268f273f83ac7b8ca` |
-| `architecture-417-k8s-static-web-server-2026-12-06.md` | 287   | `9b170cd30f14249c5584ece7c4b50ce25f02fb4cf8bacbf61a0d5316d10ecdf9` |
-| `epics-417-k8s-static-web-server-2026-12-06.md`        | 267   | `eeeaa631c022aaf12dd986a0bbc8121c45c3a26f288fba9322b89162dba852aa` |
+| `prd-417-k8s-static-web-server-2026-12-06.md`          | 91    | `019ba7e0e376dfe85a12619eb081c63b791e436fd1000918f41d1f3515a547fc` |
+| `architecture-417-k8s-static-web-server-2026-12-06.md` | 287   | `be536b387858fa852bb97fbc81a70385b79c084d92f347e2c8b6db4f9545c494` |
+| `epics-417-k8s-static-web-server-2026-12-06.md`        | 270   | `268061eec01269b0ee1a8b7e87c4f274fb359b9f2c5cba480b3f887355a1cdd1` |
 | `readiness-417-k8s-static-web-server-2026-12-06.md`    | 165   | `e350375f1c88b3281c704cec34a46937b66d9389e470a88e8ef5ead7f654148c` |
 
 ## Hand-offs

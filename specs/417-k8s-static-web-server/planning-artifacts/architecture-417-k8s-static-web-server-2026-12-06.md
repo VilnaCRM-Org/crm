@@ -158,9 +158,9 @@ architecture skill. The sketch fixes the responsibilities, not the file names.
 evaluation synchronously and returns the code default until the provider is ready. A caller that
 must act on a flag, the user-service client, calls `waitForFlag(name, maxMs)`, which resolves on
 the provider's ready event or on the timeout (assumption: 1500 ms), whichever is first, and resolves
-`false` on error. The provider factory (T18.3.3) latches per document: the first value read for a flag is kept for that document even if the provider becomes ready later, so the
+`false` on error. The provider factory (T18.3.3) latches synchronous UI reads per document: the first value `useFeatureFlag` or `isEnabled` reads for a flag is kept for that document even if the provider becomes ready later, so the
 UI never flips mid-session and the "constant for the lifetime of the document" rule of
-`docs/feature-flags.md` still holds for UI reads; only `waitForFlag` observes the ready event, and
+`docs/feature-flags.md` still holds for UI reads; `waitForFlag` is outside the latch and makes a fresh evaluation after the ready event or the timeout, so the transport gate still sees a relay that enables the flag after an initial default UI read, and
 T18.3.8 rewrites that paragraph to say so. Rejected: `setProviderAndWait` before render (puts a
 network call on the first paint path and the Lighthouse mobile floor has no headroom, R§5).
 
