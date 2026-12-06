@@ -72,15 +72,15 @@ legacy delivery code, and flags decided through OpenFeature.
 
 ## 6. Success metrics
 
-| Metric                                                                                    | Target                                | Check                                    |
-| ----------------------------------------------------------------------------------------- | ------------------------------------- | ---------------------------------------- |
-| Image starts with `readOnlyRootFilesystem` and serves `/`, a deep link and a hashed asset | 100 per cent of probes                | container test (S18.1)                   |
-| Header and cache parity with the committed policy                                         | 0 differences                         | `make check-security-headers` (extended) |
-| `localhost` in the production CSP                                                         | 0 occurrences                         | S18.2 header lint                        |
-| Legacy delivery references (`sandbox-crm`, `aws-cf-cd`, `CONTINUOUS_DEPLOYMENT`)          | 0 outside `specs/` and `CHANGELOG.md` | grep gate (S18.2)                        |
-| SPA start with the relay unreachable                                                      | loads, flags off, no uncaught error   | Jest and Playwright (S18.3)              |
-| Lighthouse mobile performance score                                                       | not below 0.84 (current floor)        | `make lighthouse-mobile`                 |
-| Failed k6 requests during the switch                                                      | 0                                     | S18.6 probes                             |
+| Metric                                                                                                                                            | Target                                                       | Check                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------- |
+| Image runs with a read-only root under `--read-only` and the prod chart sets `readOnlyRootFilesystem`; serves `/`, a deep link and a hashed asset | 100 per cent of probes                                       | container test (S18.1) and chart test (S18.4) |
+| Header and cache parity with the committed policy                                                                                                 | 0 differences                                                | `make check-security-headers` (extended)      |
+| Loopback origins (`localhost`, `127.0.0.1`, `[::1]`) in the production CSP                                                                        | 0 occurrences                                                | S18.2 header lint                             |
+| Legacy delivery references (`sandbox-crm`, `aws-cf-cd`, `CONTINUOUS_DEPLOYMENT`)                                                                  | 0 outside `specs/`, `CHANGELOG.md` and the test's own source | grep gate (S18.2)                             |
+| SPA start with the relay unreachable                                                                                                              | loads, flags off, no uncaught error                          | Jest and Playwright (S18.3)                   |
+| Lighthouse mobile performance score                                                                                                               | not below 0.84 (current floor)                               | `make lighthouse-mobile`                      |
+| Failed k6 requests during the switch                                                                                                              | 0                                                            | S18.6 probes                                  |
 
 ## 7. Scope by org story
 

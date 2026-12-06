@@ -19,12 +19,11 @@ inputDocuments:
 
 ## Verdict
 
-**CONDITIONAL PASS.** The bundle is complete and internally consistent. One condition remains and
-is not met by this run: the brief asks for review by an independent Opus subagent that did not write
-the bundle. The worker that wrote it had no tool to start a subagent in this session, so the review
-below is a **self-review by the author**, labelled as such, and the orchestrator is asked to run
-the independent review (checklist in section 5) before the pull request is marked ready. Findings
-the independent reviewer raises as blocking must be fixed in this folder, not in code.
+**READY WITH CONDITIONS.** The bundle is complete and internally consistent. The author had no tool
+to start a subagent, so sections 2 to 4 are a **self-review by the author**. The independent review
+in section 6 was then run by a separate Opus reviewer (Claude Opus 5.5) launched by the orchestrator.
+That reviewer also applied its fixes in this folder, so the fixed findings in section 6.2 are its own
+edits. Its verdict and the conditions C-1 to C-3 in section 6.3 govern the plan.
 
 ## 1. Document discovery
 
@@ -82,13 +81,14 @@ retired by the first task of the first story.
    statement in `docs/feature-flags.md`, or that the story updates that statement.
 4. Confirm the org correspondence: S18.1 to S18.6, S28.3, S20.2, S20.3 and the FR ids.
 5. Confirm no task needs a path the repository forbids an agent to edit without a maintainer.
-6. Confirm the readiness verdict and the totals (9 stories, 54 tasks, 30 FR, 13 NFR, 25 days).
+6. Confirm the readiness verdict and the totals (9 stories, 55 tasks, 30 FR, 13 NFR, 25 days).
 
 Reviewer verdict: recorded in section 6.
 
 ## 6. Independent readiness review
 
-- **Reviewer:** independent readiness agent (Claude Opus 5.5), not the author of the bundle.
+- **Reviewer:** independent readiness agent (Claude Opus 5.5), launched by the orchestrator, not the
+  author of the bundle. It also applied the fixes marked "fixed" below in this folder.
 - **Date:** 2026-12-06.
 - **Inputs:** the six artifacts above; crm at `cb7b54f` (`Dockerfile`, `serve.json`,
   `config/security-headers.json`, `scripts/docker-entrypoint.sh`,

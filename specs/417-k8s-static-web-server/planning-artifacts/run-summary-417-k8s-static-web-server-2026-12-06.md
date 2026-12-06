@@ -28,14 +28,14 @@ base `origin/main` `cb7b54f`.
 
 ## Stages run
 
-| Stage               | Artifact                 | Result                                                                                                                                                                                                                                  |
-| ------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 research          | `research-417-...md`     | complete: R§1 current state, R§2 corrections to the org plan, R§3 server facts to confirm, R§4 legacy inventory, R§5 risks                                                                                                              |
-| 2 brief             | `brief-417-...md`        | complete: 10 goals, 5 recorded assumptions                                                                                                                                                                                              |
-| 3 PRD               | `prd-417-...md`          | complete: 30 CRM-FR, 13 CRM-NFR, 5 open questions answered by assumption                                                                                                                                                                |
-| 4 architecture      | `architecture-417-...md` | complete: 6 decisions CRM-AD-1 to CRM-AD-6, 8 risks                                                                                                                                                                                     |
-| 5 epics and stories | `epics-417-...md`        | complete: 9 stories, 55 tasks (T18.5.5 added in review), 25 engineer-days                                                                                                                                                               |
-| 6 readiness         | `readiness-417-...md`    | CONDITIONAL PASS: author self-review done; the independent Opus review could not be started from this worker (no subagent tool) and is handed to the orchestrator; independent review done: READY WITH CONDITIONS (readiness section 6) |
+| Stage               | Artifact                 | Result                                                                                                                                                                                              |
+| ------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 research          | `research-417-...md`     | complete: R§1 current state, R§2 corrections to the org plan, R§3 server facts to confirm, R§4 legacy inventory, R§5 risks                                                                          |
+| 2 brief             | `brief-417-...md`        | complete: 10 goals, 5 recorded assumptions                                                                                                                                                          |
+| 3 PRD               | `prd-417-...md`          | complete: 30 CRM-FR, 13 CRM-NFR, 5 open questions answered by assumption                                                                                                                            |
+| 4 architecture      | `architecture-417-...md` | complete: 6 decisions CRM-AD-1 to CRM-AD-6, 8 risks                                                                                                                                                 |
+| 5 epics and stories | `epics-417-...md`        | complete: 9 stories, 55 tasks (T18.5.5 added in review), 25 engineer-days                                                                                                                           |
+| 6 readiness         | `readiness-417-...md`    | READY WITH CONDITIONS: author self-review, then an independent review (readiness section 6) by a separate Opus reviewer launched by the orchestrator; that reviewer also applied the fixes it lists |
 
 ## Findings that need an org-side erratum
 
@@ -181,9 +181,39 @@ visual work or CI repair that this planning change does not perform.
 | `prettier --write` (3.8.1 local) then `prettier --check` with the repository's pinned 3.9.10 on `specs/README.md` and the bundle                                                              | pass: all files use Prettier code style                                       |
 | `markdownlint` 0.50.1 (the repository's pinned CLI) with `.markdownlint.yaml` on `specs/README.md` and the bundle, explicit paths (the repo's own `lint-md` ignores `**/planning-artifacts/`) | pass: no findings                                                             |
 | `bun scripts/docs/lint-docs.ts references`, `links`, `coverage`, `adr` (the four parts of `make lint-docs`, run directly because `make` needs Docker)                                         | pass: all four                                                                |
-| Check that each existing make target named in the bundle exists in the Makefile                                                                                                               | pass for 26 targets; the four new targets are marked new                      |
+| Check that each existing make target named in the bundle exists in the Makefile                                                                                                               | pass for 31 targets; the four new targets are marked new                      |
 | Relative links between the bundle files                                                                                                                                                       | pass                                                                          |
 | `make lint`, tests, mutation, Lighthouse                                                                                                                                                      | not run: no code changed and `node_modules` and Docker are not installed here |
+
+## Review round (cubic, PR #418)
+
+The cubic bot raised 24 findings. Each was checked against the repository. All 24 were valid in
+whole or in part and were fixed in the bundle; none was rejected. Task, story, FR, NFR and day totals
+are unchanged (9 stories, 55 tasks, 30 FR, 13 NFR, 25 days).
+
+- Signer binding (CRM-FR-28, T20.2.1, T20.2.3, S20.2 acceptance): cosign must require the ui-toolkit
+  release workflow identity and the OIDC issuer `https://token.actions.githubusercontent.com`; a
+  wrong-signer fixture was added.
+- Runtime settings: CRM-FR-3 and the S18.1 acceptance cover missing and invalid values of all four
+  URL settings; CRM-FR-9 also checks `img-src`; research R1 separates the HTML-shell settings from the
+  CSP-only avatar origin and states that the notification stream has no fallback.
+- Gate wording: CRM-NFR-8 allows `.js`; research R2 item 5 names the `.js` exceptions; research
+  sources and the `serve` CMD quote (with `--no-request-logging`) were completed.
+- Task text: T18.1.4 names the real rename source and the root `serve.json`; T18.2.3 and the
+  grep acceptance exclude the test's own source; T18.3.5 uses a camelCase flag key mapped to the
+  relay key; the S18.3 intro no longer claims a missing task; T18.5.1 and the S18.5 acceptance add a
+  non-shell `text/html` fixture (also in CRM-FR-25 and architecture).
+- CRM-AD-5 and T18.3.6 now name the real transport boundaries (Apollo client in
+  `src/modules/user/config/di.ts`, `UserServiceGraphQLClient`, the REST `HttpsClient` repositories)
+  and add a caller-listing test; the two files named before hold no Apollo link or `HttpsClient`.
+- Brief metrics: loopback origins (`localhost`, `127.0.0.1`, `[::1]`); image read-only root and chart
+  `readOnlyRootFilesystem` split.
+- PRD section 3 lists S30.6, S9.6 and S3.12.
+- Provenance: readiness verdict reads READY WITH CONDITIONS everywhere; the independent review ran as a
+  separate Opus reviewer launched by the orchestrator, which also applied its own fixes; the
+  checklist total is 55; this file's stage 6 row and hand-offs agree; the make-target check counts 31
+  existing targets.
+- `specs/README.md` lists the artifact types `research`, `brief`, `readiness` and `run-summary`.
 
 ## Files
 
@@ -192,18 +222,17 @@ file as committed, except this file, which cannot hold its own hash.
 
 | File                                                   | Lines | sha256                                                             |
 | ------------------------------------------------------ | ----- | ------------------------------------------------------------------ |
-| `research-417-k8s-static-web-server-2026-12-06.md`     | 141   | `bbf6d832315bbac75d0f365dc00da4d2104c336b02e6d1b3543f8959ced7c57d` |
-| `brief-417-k8s-static-web-server-2026-12-06.md`        | 97    | `b128561703ca7af1a7f9769c36d941818d32897d6ae4f46c4cfba1b89977b743` |
-| `prd-417-k8s-static-web-server-2026-12-06.md`          | 90    | `9030c3ff9efb3e80c6b05d69829fca33641086ca1e25e0fcbce9c5d9c2110922` |
-| `architecture-417-k8s-static-web-server-2026-12-06.md` | 282   | `14a0ab93c78059b16dbd15e096dce3e9f943c656955c14d239c1b2d36b92c5d3` |
-| `epics-417-k8s-static-web-server-2026-12-06.md`        | 257   | `57b6fcacb23b8427af7ad3f6027d846a6051ea5fef8962d4653aa3ea4c1f0733` |
-| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 159   | `a444fa7c511fc32bf0797e34d3bed4f57a6c40159e23701e75e0c8b39ffce569` |
+| `research-417-k8s-static-web-server-2026-12-06.md`     | 144   | `58dd7b6933b6319b6eb13800a6d30f4ba1766485037effb2d0aaa85d4296d21b` |
+| `brief-417-k8s-static-web-server-2026-12-06.md`        | 97    | `7aa82aa99e31db2f0fcb4a719bb0ebd5826db50c4cb40d9574da938a47ad7afe` |
+| `prd-417-k8s-static-web-server-2026-12-06.md`          | 91    | `1dd218dbeeb30503e8eb3dddf36973c5c631d6b151928f4eb0ef31d20139ce27` |
+| `architecture-417-k8s-static-web-server-2026-12-06.md` | 286   | `4322a413c741055250432249f1ffb4e16d1856397367c0dc3b185f15a28f8676` |
+| `epics-417-k8s-static-web-server-2026-12-06.md`        | 264   | `dbd053225bf1031bfd3d4f1b10003d939fb5df7e61c549e65220526792c9c13f` |
+| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 159   | `44c043885f5fc2cf036f70352292a1cb75ecf7f020b7f09088211dc0d56e389b` |
 
 ## Hand-offs
 
-- Orchestrator: run the independent Opus readiness review (checklist in the readiness report,
-  section 5), append its verdict, push, and open the pull request. The pull request says
-  "Refs #417", never "Closes #417".
+- Orchestrator: the independent Opus readiness review is done (readiness section 6). The pull
+  request (#418) says "Refs #417", never "Closes #417".
 - Epic issue checklist: see the final report of this run.
 - Maintainer (protected configuration, never edited by an agent): `.claude/react-sdlc.yml`,
   `CLAUDE.md` sandbox section, `AGENTS.md` demo-login note, `SECURITY.md`, the Prettier and

@@ -117,7 +117,7 @@ pod reports as an init failure (CrashLoop with the message in the log, no traffi
    (CRM-FR-8); `REACT_APP_SENTRY_DSN` stays because the same bundle calls it (empty today).
    `harness` keeps them, because Playwright and Lighthouse reach Mockoon and Apollo on localhost.
    The `Dockerfile` selects the profile per target.
-3. `serve.json` (copied into the image as `/app/config/serve.json`) is retired;
+3. The root `serve.json` (copied into the image as `/app/config/serve.json`) is retired;
    `scripts/generate-serve-config.js` becomes `scripts/generate-server-config.js`, and
    `make lint-security-headers` and `make security-headers-generate` keep their names and now
    check the rendered baseline file (`config/sws.baseline.toml`, new, committed).
@@ -163,10 +163,14 @@ UI never flips mid-session and the "constant for the lifetime of the document" r
 T18.3.8 rewrites that paragraph to say so. Rejected: `setProviderAndWait` before render (puts a
 network call on the first paint path and the Lighthouse mobile floor has no headroom, R§5).
 
-**CRM-AD-5: the exposure flag gates the API client, not the UI tree.** The decision point is the
-user-service repository layer (the Apollo link and `HttpsClient` in
-`src/modules/user/lib/graphql/user-service-graphql-client.ts` and `src/utils/user-service-api-url.ts`),
-so a single gate covers every call. Off returns the existing typed unavailable error, which the
+**CRM-AD-5: the exposure flag gates the user-service transports, not the UI tree.** One gate is
+applied at each shared transport boundary: the Apollo client assembled in `registerGraphqlClient`
+(`src/modules/user/config/di.ts`, link chain of `SessionLinkFactory` and `ApolloLinkFactory`),
+`UserServiceGraphQLClient.send` (`src/modules/user/lib/graphql/user-service-graphql-client.ts`,
+which calls `fetch` directly), and the `HttpsClient` REST repositories (`rest-sign-out`,
+`rest-avatar`, `rest-social-link`, `rest-social-sign-in`). `src/utils/user-service-api-url.ts` only
+builds URLs and is not a gate. A test lists every caller of `UserServiceApiUrl` and
+`UserServiceGraphQLClient` and fails when one has no gate, so the set stays complete. Off returns the existing typed unavailable error, which the
 screens already render. The flag is temporary: after 100 per cent a clean-up change removes the
 gate and the flag name (OQ-5, `docs/feature-flags.md` lifecycle).
 
@@ -245,7 +249,7 @@ pin the old steps and are edited in the same change as the workflow, never relax
    `index.html`, extracts every `src`, `href` and preload reference under `/static/`, requests each
    from the cluster, and exits 1 listing the missing ones; a 200 answer with an HTML body (the SPA
    shell) counts as missing. Network access only to the two origins named on the command line.
-   Fixture tests cover complete, missing asset, shell-instead-of-asset and redirect cases.
+   Fixture tests cover complete, missing asset, shell-instead-of-asset, other-HTML-instead-of-asset and redirect cases.
 4. k6 probes (`tests/load/cutover.js`, new) run against both hosts for the window.
 5. A human runs the Pulumi change (S3.11 rehearsed it on the test zone). crm provides the evidence
    pack: asset check output, k6 report, Rollout status and the rollback command.
