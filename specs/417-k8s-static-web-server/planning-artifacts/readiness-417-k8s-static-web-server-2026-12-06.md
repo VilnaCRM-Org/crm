@@ -159,7 +159,10 @@ start as their org dependencies land (each story header lists them). Conditions:
 - **C-3:** the org errata 1 to 6 in the run summary are filed against the org epics file.
 - **C-4:** before the pull request is marked ready, a reviewer that wrote neither the bundle nor the
   section 6.2 fixes confirms each fix. The automated review rounds on the pull request are input to
-  that check, not a replacement for it. **Status: met on 2026-12-06.** An independent reviewer that
-  wrote neither the bundle nor any fix confirmed 15 of the 16 section 6.2 fixes, found M-6 missing
-  from the stories, and after the fix in the epics (T18.3.3, T18.3.5, T18.3.7, T18.3.8 and an S18.3
-  acceptance case) confirmed M-6 and the five smaller follow-ups.
+  that check, not a replacement for it. **Status: met on 2026-12-06.** An independent reviewer that wrote neither the bundle nor any fix
+  checked three times: at `38d3909` it confirmed 15 of the 16 section 6.2 fixes and found M-6 missing
+  from the stories; at `83c0a68` it confirmed M-6 (T18.3.3, T18.3.5, T18.3.7, T18.3.8 and an S18.3
+  acceptance case) and five follow-ups (one asset-check rule, both error shapes, a real image-size
+  check for CRM-NFR-4, the run-summary framing, the ENTRYPOINT wording); at `4f637ce` it confirmed its
+  two later notes and the latch scope (UI reads only; `waitForFlag` outside the latch). Only this
+  status paragraph changed after the last check.

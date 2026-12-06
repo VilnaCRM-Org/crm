@@ -253,6 +253,11 @@ read during first render keeps its default and that future UI-level flags go thr
   new S18.3 acceptance case and test show the user-service transport still goes through after an
   initial default UI read.
 
+## C-4 final check
+
+The independent reviewer re-checked head `4f637ce` and confirmed both late notes and the latch
+scope: C-4 is met at `4f637ce`. The readiness C-4 status now names each checked commit.
+
 ## Files
 
 All paths are under `specs/417-k8s-static-web-server/planning-artifacts/`; sha256 below is of the
@@ -265,7 +270,7 @@ file as committed, except this file, which cannot hold its own hash.
 | `prd-417-k8s-static-web-server-2026-12-06.md`          | 91    | `019ba7e0e376dfe85a12619eb081c63b791e436fd1000918f41d1f3515a547fc` |
 | `architecture-417-k8s-static-web-server-2026-12-06.md` | 287   | `be536b387858fa852bb97fbc81a70385b79c084d92f347e2c8b6db4f9545c494` |
 | `epics-417-k8s-static-web-server-2026-12-06.md`        | 270   | `268061eec01269b0ee1a8b7e87c4f274fb359b9f2c5cba480b3f887355a1cdd1` |
-| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 165   | `e350375f1c88b3281c704cec34a46937b66d9389e470a88e8ef5ead7f654148c` |
+| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 168   | `8f07a477bce8137673ea01672939d79abe558ba7466b18ae7bb0f2689d57eafc` |
 
 ## Hand-offs
 
