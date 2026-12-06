@@ -39,7 +39,7 @@ other with relative links that resolve. Names follow the repository convention
 | Every CRM-FR (30) has a story and an acceptance criterion                            | Pass. Table in the epics file, "FR coverage".                                                                                                                                      |
 | Every CRM-FR refines an org FR or a strategy section                                 | Pass (PRD column "Refines").                                                                                                                                                       |
 | Every CRM-NFR (13) has a named gate                                                  | Pass (PRD column "Check").                                                                                                                                                         |
-| Every org story of E18 (S18.1 to S18.6), S28.3, S20.2, S20.3 is expanded             | Pass: 9 stories, 55 tasks (54 by the author; T18.5.5 added by the independent review).                                                                                             |
+| Every org story of E18 (S18.1 to S18.6), S28.3, S20.2, S20.3 is expanded             | Pass: 9 stories, 56 tasks (54 by the author; T18.5.5 added by the independent review; T18.4.10 added in review round 6).                                                           |
 | Org FRs claimed for crm are covered: FR-22, FR-25, FR-52, FR-60, FR-62, FR-74, FR-75 | Pass. FR-53 (ladder mechanics) is owned by E9 and user-service; crm consumes it.                                                                                                   |
 | Every task names files or targets that exist or are marked new                       | Pass. Every existing make target named was checked against the Makefile (see run summary). New targets are marked: `test-image`, `lint-chart`, `test-chart`, `check-asset-parity`. |
 | Dependencies on other epics are explicit                                             | Pass (PRD section 3, each story header).                                                                                                                                           |
@@ -81,7 +81,7 @@ retired by the first task of the first story.
    statement in `docs/feature-flags.md`, or that the story updates that statement.
 4. Confirm the org correspondence: S18.1 to S18.6, S28.3, S20.2, S20.3 and the FR ids.
 5. Confirm no task needs a path the repository forbids an agent to edit without a maintainer.
-6. Confirm the readiness verdict and the totals (9 stories, 55 tasks, 30 FR, 13 NFR, 25 days).
+6. Confirm the readiness verdict and the totals (9 stories, 56 tasks, 30 FR, 13 NFR, 25 days).
 
 Reviewer verdict: recorded in section 6.
 
@@ -100,7 +100,7 @@ Reviewer verdict: recorded in section 6.
   `prd.md` and `epics.md` (E18, E20, E28).
 - **Commands:** every `make <target>` named in the bundle checked against the `Makefile` (all exist
   except the four marked new); `bun scripts/docs/lint-docs.ts references|links|coverage|adr` (pass);
-  Prettier 3.9.10 and markdownlint-cli 0.50.1 (the repository pins) on the bundle (pass).
+  Prettier 3.9.10 (pass); markdownlint-cli 0.50.1 is not applied by `make lint-md` because `.markdownlintignore` excludes `**/planning-artifacts/`, and a run with an empty ignore file reports only MD013 line-length findings (declined, run summary round 6).
 
 ### 6.1 Checklist answers
 
@@ -118,7 +118,7 @@ Reviewer verdict: recorded in section 6.
    Python) are justified and accepted.
 5. Protected paths are routed to the code owner; `AGENTS.md` was missing from the steering-file
    hand-off (M-4, fixed). Human-only steps: T18.2.7, T18.4.9, T18.5.5 (added), T18.6.2, T18.6.3.
-6. Totals after review: 9 stories, 55 tasks, 30 CRM-FR, 13 CRM-NFR, 25 days.
+6. Totals after review: 9 stories, 56 tasks, 30 CRM-FR, 13 CRM-NFR, 25 days.
 
 ### 6.2 Findings
 

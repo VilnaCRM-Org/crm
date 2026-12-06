@@ -26,18 +26,18 @@ legacy delivery code, and flags decided through OpenFeature.
 
 ## 2. Goals
 
-| Id   | Goal                                                                                                                                  | Org anchor     |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| G-1  | One image digest, read-only root, serves the SPA on static-web-server in test and prod                                                | FR-60, NFR-14  |
-| G-2  | The security-header and cache policy stays the single source of truth and reaches the new server                                      | FR-60          |
-| G-3  | The production CSP carries no loopback origin (`localhost`, `127.0.0.1`, `[::1]`), and no floor in `security-headers.json` is relaxed | FR-60          |
-| G-4  | crm carries no AWS delivery code: sandbox workflows, CloudFront CD header, sandbox-host login branch                                  | FR-60, D3      |
-| G-5  | Flags come from OpenFeature with an OFREP web provider; defaults are off; the SPA loads with no relay                                 | FR-52, FR-60   |
-| G-6  | The caller-side exposure ladder (QA, 1, 5, 25, 50, 100 per cent) gates calls to the user-service route                                | FR-75          |
-| G-7  | A thin chart on the shared library chart, an `HTTPRoute` for `app.<domain>`, a Tilt fragment                                          | FR-22, NFR-28  |
-| G-8  | Images are published multi-arch, signed and promoted by the org workflows, not by crm's own release job                               | NFR-11, NFR-25 |
-| G-9  | A parallel host, an asset check and a DNS switch with a 14-day soak move the live site with no failed request                         | FR-74          |
-| G-10 | crm verifies the ui-toolkit release signature and receives automated bump pull requests                                               | FR-62          |
+| Id   | Goal                                                                                                                                    | Org anchor     |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| G-1  | One image digest, read-only root, serves the SPA on static-web-server in test and prod                                                  | FR-60, NFR-14  |
+| G-2  | The security-header and cache policy stays the single source of truth and reaches the new server                                        | FR-60          |
+| G-3  | The production CSP carries no loopback origin (`localhost`, `127.0.0.0/8`, `[::1]`), and no floor in `security-headers.json` is relaxed | FR-60          |
+| G-4  | crm carries no AWS delivery code: sandbox workflows, CloudFront CD header, sandbox-host login branch                                    | FR-60, D3      |
+| G-5  | Flags come from OpenFeature with an OFREP web provider; defaults are off; the SPA loads with no relay                                   | FR-52, FR-60   |
+| G-6  | The caller-side exposure ladder (QA, 1, 5, 25, 50, 100 per cent) gates calls to the user-service route                                  | FR-75          |
+| G-7  | A thin chart on the shared library chart, an `HTTPRoute` for `app.<domain>`, a Tilt fragment                                            | FR-22, NFR-28  |
+| G-8  | Images are published multi-arch, signed and promoted by the org workflows, not by crm's own release job                                 | NFR-11, NFR-25 |
+| G-9  | A parallel host, an asset check and a DNS switch with a 14-day soak move the live site with no failed request                           | FR-74          |
+| G-10 | crm verifies the ui-toolkit release signature and receives automated bump pull requests                                                 | FR-62          |
 
 ## 3. Non-goals
 
@@ -76,7 +76,7 @@ legacy delivery code, and flags decided through OpenFeature.
 | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------- |
 | Image runs with a read-only root under `--read-only` and the prod chart sets `readOnlyRootFilesystem`; serves `/`, a deep link and a hashed asset | 100 per cent of probes                                       | container test (S18.1) and chart test (S18.4) |
 | Header and cache parity with the committed policy                                                                                                 | 0 differences                                                | `make check-security-headers` (extended)      |
-| Loopback origins (`localhost`, `127.0.0.1`, `[::1]`) in the production CSP                                                                        | 0 occurrences                                                | S18.2 header lint                             |
+| Loopback origins (`localhost`, `127.0.0.0/8`, `[::1]`) in the production CSP                                                                      | 0 occurrences                                                | S18.2 header lint                             |
 | Legacy delivery references (`sandbox-crm`, `aws-cf-cd`, `CONTINUOUS_DEPLOYMENT`)                                                                  | 0 outside `specs/`, `CHANGELOG.md` and the test's own source | grep gate (S18.2)                             |
 | SPA start with the relay unreachable                                                                                                              | loads, flags off, no uncaught error                          | Jest and Playwright (S18.3)                   |
 | Lighthouse mobile performance score                                                                                                               | not below 0.84 (current floor)                               | `make lighthouse-mobile`                      |

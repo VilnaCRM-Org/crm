@@ -116,7 +116,12 @@ pod reports as an init failure (CrashLoop with the message in the log, no traffi
    `connectSrcFromEnv.build` and `imgSrcFromEnv.build` (`REACT_APP_MOCKOON_URL`,
    `REACT_APP_GRAPHQL_URL`), so the `http://localhost:8080` and `:4000` origins never enter the CSP
    (CRM-FR-8); `REACT_APP_SENTRY_DSN` stays because the same bundle calls it (empty today).
-   `harness` keeps them, because Playwright and Lighthouse reach Mockoon and Apollo on localhost.
+   `production` also rejects, before the CSP is rendered, every loopback origin in the runtime-config
+   values (`APP_CONFIG_*` URLs such as `APP_CONFIG_GRAPHQL_URL`): the host `localhost`, any address in
+   `127.0.0.0/8` (so `127.0.0.2` is rejected too) and `::1` (also in its IPv4-mapped form), with the
+   error `render-runtime: <VARIABLE> is invalid`. Dropping the two build entries alone would leave
+   a loopback value that reaches `connect-src` and `img-src` through the runtime lists.
+   `harness` keeps loopback origins, because Playwright and Lighthouse reach Mockoon and Apollo on localhost.
    The `Dockerfile` selects the profile per target.
 3. The root `serve.json` (copied into the image as `/app/config/serve.json`) is retired;
    `scripts/generate-serve-config.js` becomes `scripts/generate-server-config.js`, and
@@ -170,10 +175,33 @@ applied at each shared transport boundary: the Apollo client assembled in `regis
 (`src/modules/user/config/di.ts`, link chain of `SessionLinkFactory` and `ApolloLinkFactory`),
 `UserServiceGraphQLClient.send` (`src/modules/user/lib/graphql/user-service-graphql-client.ts`,
 which calls `fetch` directly), and the `HttpsClient` REST repositories (`rest-sign-out`,
-`rest-avatar`, `rest-social-link`, `rest-social-sign-in`). `src/utils/user-service-api-url.ts` only
+`rest-avatar`, `rest-social-link`, `rest-social-sign-in`) together with the social start and link-forwarding paths that
+build a user-service URL and navigate the browser to it (`BrowserNavigator.replace`,
+`SocialLinkWindowNavigator`), which bypass the transports. `src/utils/user-service-api-url.ts` only
 builds URLs and is not a gate. A test lists every caller of `UserServiceApiUrl` and
 `UserServiceGraphQLClient` and fails when one has no gate, so the set stays complete. Off returns the existing typed unavailable error, which the
-screens already render. The flag is temporary: after 100 per cent a clean-up change removes the
+screens already render.
+
+**Legacy delivery before the cutover.** The S3 and CodePipeline bundle has no container renderer and
+no flags endpoint, and the flag's code default is off, so without a rule the gate would cut the
+existing sign-in and every other user-service call in the legacy site. Chosen rule (the simplest
+that stays consistent): the legacy build runs `node scripts/render-app-config.js <build>/index.html`
+with `APP_CONFIG_FLAG_USER_SERVICE_K8S_EXPOSURE=true` after the bundle build. A build-time variable
+alone does nothing: the in-memory provider (selected whenever no `flagsEndpoint` is set) reads only
+the rendered `#app-runtime-config` block, `public/index.html` ships `{ "flags": {} }` today, and only the
+renderer fills the block (the container does it at start through `docker-entrypoint.sh`). The
+renderer accepts only flag keys that the shell already declares (`assertKnownFlag`), so S18.3 adds
+`"userServiceK8sExposure": false` to the `flags` object of `public/index.html`, which also lets the
+compose `prod` service start with the variable set; the step therefore ships in the same release
+as S18.3. A test asserts that the built `index.html` contains `"userServiceK8sExposure":true`. The
+legacy site then keeps working unchanged; the cluster runs in
+cluster mode with a required `flagsEndpoint`, selects the relay provider and keeps the route gated by
+the relay value. The gate itself has no "legacy" branch. Rejected: treating "no flags endpoint" as
+on, because a cluster misconfiguration would then open the route silently (cluster mode already
+fails closed on a missing endpoint, but the gate must not depend on it). The legacy build step is
+a task item of S18.3 (T18.3.5) and a hand-off to the pipeline owner, released with S18.3.
+
+The flag is temporary: after 100 per cent a clean-up change removes the
 gate and the flag name (OQ-5, `docs/feature-flags.md` lifecycle).
 
 **Context.** `targetingKey` is a random id kept in `sessionStorage` (so "1 per cent of caller
@@ -192,8 +220,11 @@ with the relay down, and the CORS result for an origin not on the list. The prov
 lazily if it costs more than 5 kB gzip.
 
 **Local and test runs.** Compose and Playwright set no endpoint, so the in-memory provider is fed
-from `APP_CONFIG_FLAG_*` exactly as today; both providers share the same flag-name union and test
-matrix.
+from `APP_CONFIG_FLAG_*`; the exposure flag is on by default in these workflows (`.env.example` and
+the `prod` service of `docker-compose.test.yml` default it to `true`), so existing user-service
+journeys such as the `ConfirmPasswordReset` Playwright route keep passing. Separate flag-off tests
+(a Playwright project and unit cases) set the variable to `false` and assert the unavailable state;
+both providers share the same flag-name union and test matrix.
 
 ## 6. Chart, routes and local run (S18.4)
 
@@ -250,12 +281,30 @@ pin the old steps and are edited in the same change as the workflow, never relax
 3. `scripts/ci/check-asset-parity.mjs <cloudfront-origin> <cluster-origin>` fetches both
    `index.html`, extracts every `src`, `href` and preload reference under `/static/`, requests each
    from the cluster, and exits 1 listing the missing ones; an asset fails if its response is not 200 or its Content-Type is `text/html` (the SPA
-   shell is a special case). Network access only to the two origins named on the command line.
+   shell is a special case). A page that is already open keeps requesting chunks of its own release
+   after the switch, so the image also retains static assets of older releases (CRM-AD-7 below). Network access only to the two origins named on the command line.
    Fixture tests cover complete, missing asset, shell-instead-of-asset, other-HTML-instead-of-asset and redirect cases.
-4. k6 probes (`tests/load/cutover.js`, new) run against both hosts for the window.
+4. k6 probes (`tests/load/cutover.js`, new) run against both hosts for the window, and include a lazy
+   route chunk of an older release requested as an already-open document would (see CRM-AD-7).
 5. A human runs the Pulumi change (S3.11 rehearsed it on the test zone). crm provides the evidence
    pack: asset check output, k6 report, Rollout status and the rollback command.
 6. After the 14-day soak, crm edits its contributor docs to drop the legacy references.
+
+**CRM-AD-7: the image retains hashed assets of previous releases.** Hashed `static/` chunks are
+immutable and their names change per release, so a document opened before a release that later
+requests a lazy chunk would get a 404 once its release is gone.
+The image build copies the `static/` files of the previous releases into the new image (`COPY --from`
+the previously promoted image digests; a Dockerfile cannot read JSON, so the build passes those
+digests as build args, or a script generates the stage list from the committed manifest
+`config/retained-assets.json`; never `index.html` or other unhashed files), so every image serves its own assets plus those of the
+retained releases. Retention is measured from the end of service of a release (the moment it stopped
+being the promoted one), not from its build date: keep a release's chunks for at least 7 days
+(assumption) after that moment and never fewer than the two previous releases. The first cluster
+image is seeded from the S3 `static/` objects of the releases still inside that window, copied in
+by the same Dockerfile stage from a directory staged by a maintainer script. Disk cost stays small
+(a few MB gzip per release, inside the 1.25 times 57 MB image budget). The cutover test requests a
+lazy chunk that only an older release's `index.html` references and expects 200 with a JavaScript
+type.
 
 ## 9. Architecture decision summary
 
@@ -267,6 +316,7 @@ pin the old steps and are edited in the same change as the workflow, never relax
 | CRM-AD-4 | Non-blocking flag init with a bounded gate and default off      | proposed |
 | CRM-AD-5 | Gate in the user-service client layer; flag removed at 100 %    | proposed |
 | CRM-AD-6 | SSE test in crm, timeout owned by edge and gateway              | proposed |
+| CRM-AD-7 | Image retains hashed assets of previous releases                | proposed |
 
 `config/docs-policy.json` marks `.dependency-cruiser.js`, `rsbuild.config.ts`, `src/config/**` and
 the dependency map as architecture-significant, so the implementation pull request adds

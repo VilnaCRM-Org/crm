@@ -33,8 +33,8 @@ base `origin/main` `cb7b54f`.
 | 1 research          | `research-417-...md`     | complete: R§1 current state, R§2 corrections to the org plan, R§3 server facts to confirm, R§4 legacy inventory, R§5 risks                                                                              |
 | 2 brief             | `brief-417-...md`        | complete: 10 goals, 5 recorded assumptions                                                                                                                                                              |
 | 3 PRD               | `prd-417-...md`          | complete: 30 CRM-FR, 13 CRM-NFR, 5 open questions answered by assumption                                                                                                                                |
-| 4 architecture      | `architecture-417-...md` | complete: 6 decisions CRM-AD-1 to CRM-AD-6, 8 risks                                                                                                                                                     |
-| 5 epics and stories | `epics-417-...md`        | complete: 9 stories, 55 tasks (T18.5.5 added in review), 25 engineer-days                                                                                                                               |
+| 4 architecture      | `architecture-417-...md` | complete: 7 decisions CRM-AD-1 to CRM-AD-7 (CRM-AD-7 added in review round 6), 8 risks                                                                                                                  |
+| 5 epics and stories | `epics-417-...md`        | complete: 9 stories, 56 tasks (T18.5.5 added in review, T18.4.10 in round 6), 25 engineer-days                                                                                                          |
 | 6 readiness         | `readiness-417-...md`    | READY WITH CONDITIONS: author self-review, then an independent review (readiness section 6) by a separate reviewer subagent launched by the orchestrator; that reviewer also applied the fixes it lists |
 
 ## Findings that need an org-side erratum
@@ -175,15 +175,15 @@ visual work or CI repair that this planning change does not perform.
 
 ## Commands run and results
 
-| Command                                                                                                                                                                                       | Result                                                                        |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `git checkout -b claude/vilnacrm-sdlc-orchestrator-xcu1qj` from `main` at `cb7b54f`                                                                                                           | branch created                                                                |
-| `prettier --write` (3.8.1 local) then `prettier --check` with the repository's pinned 3.9.10 on `specs/README.md` and the bundle                                                              | pass: all files use Prettier code style                                       |
-| `markdownlint` 0.50.1 (the repository's pinned CLI) with `.markdownlint.yaml` on `specs/README.md` and the bundle, explicit paths (the repo's own `lint-md` ignores `**/planning-artifacts/`) | pass: no findings                                                             |
-| `bun scripts/docs/lint-docs.ts references`, `links`, `coverage`, `adr` (the four parts of `make lint-docs`, run directly because `make` needs Docker)                                         | pass: all four                                                                |
-| Check that each existing make target named in the bundle exists in the Makefile                                                                                                               | pass for 31 targets; the four new targets are marked new                      |
-| Relative links between the bundle files                                                                                                                                                       | pass                                                                          |
-| `make lint`, tests, mutation, Lighthouse                                                                                                                                                      | not run: no code changed and `node_modules` and Docker are not installed here |
+| Command                                                                                                                                                                                                                                                                      | Result                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `git checkout -b claude/vilnacrm-sdlc-orchestrator-xcu1qj` from `main` at `cb7b54f`                                                                                                                                                                                          | branch created                                                                                                      |
+| `prettier --write` (3.8.1 local) then `prettier --check` with the repository's pinned 3.9.10 on `specs/README.md` and the bundle                                                                                                                                             | pass: all files use Prettier code style                                                                             |
+| `markdownlint` 0.50.1 (the repository's pinned CLI) with `.markdownlint.yaml`, run with an empty ignore file because the repo's `.markdownlintignore` excludes `**/planning-artifacts/`, so `make lint-md` never checks this bundle (earlier rounds wrongly recorded a pass) | 403 findings, all MD013 line length (table rows and a few prose lines); no other rule. Declined, see review round 6 |
+| `bun scripts/docs/lint-docs.ts references`, `links`, `coverage`, `adr` (the four parts of `make lint-docs`, run directly because `make` needs Docker)                                                                                                                        | pass: all four                                                                                                      |
+| Check that each existing make target named in the bundle exists in the Makefile                                                                                                                                                                                              | pass for 31 targets; the four new targets are marked new                                                            |
+| Relative links between the bundle files                                                                                                                                                                                                                                      | pass                                                                                                                |
+| `make lint`, tests, mutation, Lighthouse                                                                                                                                                                                                                                     | not run: no code changed and `node_modules` and Docker are not installed here                                       |
 
 ## Review round (cubic, PR #418)
 
@@ -211,7 +211,7 @@ are unchanged (9 stories, 55 tasks, 30 FR, 13 NFR, 25 days).
 - PRD section 3 lists S30.6, S9.6 and S3.12.
 - Provenance: readiness verdict reads READY WITH CONDITIONS everywhere; the independent review ran as a
   separate reviewer subagent launched by the orchestrator, which also applied its own fixes; the
-  checklist total is 55; this file's stage 6 row and hand-offs agree; the make-target check counts 31
+  checklist total is 56; this file's stage 6 row and hand-offs agree; the make-target check counts 31
   existing targets.
 - `specs/README.md` lists the artifact types `research`, `brief`, `readiness` and `run-summary`.
 
@@ -273,6 +273,59 @@ architecture, epics and readiness; the ready-path test sits inside T18.3.7, so t
 stories, 55 tasks, 30 FR, 13 NFR and 25 days; every Files-table hash matched; no model names. The
 readiness C-4 status now also names `b5a1e27`.
 
+## Review round 6 (automated review, PR #418)
+
+Each finding was checked against the text and against the crm code. Confirmed in code: the social
+sign-in and link paths navigate with `location.replace` (`browser-navigator.ts`,
+`social-link-window-navigator.ts`); the compose `prod` service declares only four `APP_CONFIG_*`
+variables and no flag; the `ConfirmPasswordReset` route is mocked in
+`tests/e2e/modules/user/features/auth/password-reset.spec.ts`; `make test-unit-client` runs in the dev
+container; `autorelease.yml` still logs in to GHCR, runs `make publish-image` and attests the image;
+the ui-toolkit release `v0.8.0` has only the tarball and its `.sha256` (no signature bundle);
+`.markdownlintignore` lists `**/planning-artifacts/`. Totals: 9 stories, 56 tasks (T18.4.10
+added; E18 is 44 tasks),
+30 FR, 13 NFR, 25 days; the decisions grow from 6 to 7 (CRM-AD-7) and the PRD text of CRM-FR-8,
+CRM-FR-16 and CRM-FR-25 is widened without a new requirement id.
+
+| Comment id          | Finding                                                                                | Disposition                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4816832739          | Production loopback origins in runtime-config values (architecture section 4)          | fixed: architecture section 4 item 2 (production rejects `localhost`, `127.0.0.0/8`, `::1` before the CSP render; harness keeps them), T18.2.1, S18.2 acceptance with `127.0.0.2`, PRD CRM-FR-8                                                                                                                                                                                                                                                 |
+| 4816832747          | Legacy S3 bundle has no flags endpoint, so the gate would cut user-service calls       | fixed: CRM-AD-5 "Legacy delivery before the cutover": the legacy S3 build runs `node scripts/render-app-config.js <build>/index.html` with the flag env set (a build variable alone does nothing, the in-memory provider reads only the rendered block), released with S18.3; cluster stays gated by the relay. T18.3.5, T18.3.7 (built `index.html` contains `"userServiceK8sExposure":true`), S18.3 acceptance, PRD CRM-FR-16, hand-off below |
+| 4816832756          | Compose and Playwright default must have the flag on                                   | fixed: architecture "Local and test runs" (on by default, separate flag-off tests), T18.3.5, T18.3.7                                                                                                                                                                                                                                                                                                                                            |
+| 4816832762          | Chunks of already-open documents after the DNS switch                                  | fixed: new CRM-AD-7 (retained hashed assets; the build passes the retained digests as build args, or generates the stage list from `config/retained-assets.json`; retention from end of service, two previous releases minimum, first image seeded from S3), architecture section 8 steps 3 and 4, T18.1.2, T18.5.1, T18.5.3, S18.5 acceptance, PRD CRM-FR-25                                                                                   |
+| 4816832766          | Brief line 29 over 100 characters                                                      | declined: `.markdownlintignore` excludes `**/planning-artifacts/`; a table row is not reflowed                                                                                                                                                                                                                                                                                                                                                  |
+| 4816832770          | T18.1.1 row over 100 characters                                                        | declined: same reason (the table row keeps its form)                                                                                                                                                                                                                                                                                                                                                                                            |
+| 4816832775          | Capability check is a dev-container unit test, binary absent there                     | fixed: T18.1.1 moves the check to the `make test-image` flow (`scripts/ci/check-sws-capabilities.sh`, bats), R§3 checks kept                                                                                                                                                                                                                                                                                                                    |
+| 4816832779          | `APP_CONFIG_FLAGS_ENDPOINT` validation sits in S18.1 but the variable arrives in S18.3 | fixed: the S18.1 acceptance case now lists three variables (the flags endpoint is no longer named there); the flags endpoint case lives in S18.3 acceptance and T18.3.1                                                                                                                                                                                                                                                                         |
+| 4816832781          | Header lint must reject every loopback origin, such as `127.0.0.2`                     | fixed: S18.2 acceptance (CSP check and renderer case), PRD CRM-FR-8                                                                                                                                                                                                                                                                                                                                                                             |
+| 4816832783          | Flag declarations missing in T18.3.5                                                   | fixed: T18.3.5 names `app-config-schema.ts`, `.env.example` and the `prod` service of `docker-compose.test.yml`, drift checks kept                                                                                                                                                                                                                                                                                                              |
+| 4816832785          | Social sign-in start and link forwarding bypass the transports                         | fixed: CRM-AD-5, T18.3.6 (files added), T18.3.7 flag-off tests, S18.3 acceptance, PRD CRM-FR-16                                                                                                                                                                                                                                                                                                                                                 |
+| 4816832787          | T18.4.6 removes the old image publisher before the org digest exists                   | fixed: T18.4.6 only adds `publish.yml` beside the old steps; the new later task T18.4.10 removes the old steps, `make publish-image` and `push-release-image.sh` once `publish.yml` has published a live image digest                                                                                                                                                                                                                           |
+| 4816832790 (first)  | Signature check must be a required PR check, not only scheduled                        | fixed: T20.2.2 (PR check on toolkit pin changes validates the signer; scheduled re-verification kept; making it required is a branch-protection setting, so a maintainer hand-off; the Files cell names both jobs)                                                                                                                                                                                                                              |
+| 4816832790 (second) | First pin under verification must be a signed release, not `v0.8.0`                    | fixed: T20.2.2 (first pin is the first signed release of S20.1; coordinated with S20.1)                                                                                                                                                                                                                                                                                                                                                         |
+| 4816832793          | PRD line 23 over 100 characters                                                        | declined: `.markdownlintignore` excludes `**/planning-artifacts/`; tables are not reflowed                                                                                                                                                                                                                                                                                                                                                      |
+| 4816832796          | Markdownlint result recorded without checking the bundle                               | fixed: the "Commands run" row now says the bundle is excluded by `.markdownlintignore`; a run with an empty ignore file reports 403 MD013 line-length findings and nothing else (the 34 MD060 table-alignment findings of this round were fixed by `prettier --write` 3.9.10); the MD013 findings are declined as above; the ignore file is not edited                                                                                          |
+
+Two items carry a hand-off (see Hand-offs): the legacy build render step and the S3 seed of the retained
+assets. The comment 4816832790 carries two findings, so the table has one row for each.
+
+### Round 6 follow-up (independent check)
+
+The independent reviewer returned changes that are now applied: the S18.1 flags-endpoint wording
+(the earlier claim was not yet true in the text); the legacy flag now goes through
+`scripts/render-app-config.js` run on the built `index.html` (its single argument is the HTML file),
+with a test on `"userServiceK8sExposure":true`; the publisher removal is the new task T18.4.10
+(56 tasks, E18 44); the readiness markdownlint line is qualified; the brief goal G-3 and its metric
+say `127.0.0.0/8`; CRM-AD-7 no longer implies that a Dockerfile reads JSON; T20.2.2 has a maintainer
+hand-off for the required check.
+
+A later blocking item: the renderer (`assertKnownFlag`) checks flag names against the keys already in
+the shell's `flags` object, not against the `FeatureFlag` type, and `public/index.html` ships
+`{ "flags": {} }`. T18.3.5 now declares the flag in four places (the shell, the schema,
+`.env.example`, the compose `prod` service) and CRM-AD-5 says the shell declares
+`"userServiceK8sExposure": false` from S18.3 on, so the legacy render step and the compose start
+work.
+
 ## Files
 
 All paths are under `specs/417-k8s-static-web-server/planning-artifacts/`; sha256 below is of the
@@ -281,17 +334,23 @@ file as committed, except this file, which cannot hold its own hash.
 | File                                                   | Lines | sha256                                                             |
 | ------------------------------------------------------ | ----- | ------------------------------------------------------------------ |
 | `research-417-k8s-static-web-server-2026-12-06.md`     | 144   | `58dd7b6933b6319b6eb13800a6d30f4ba1766485037effb2d0aaa85d4296d21b` |
-| `brief-417-k8s-static-web-server-2026-12-06.md`        | 97    | `5b3b48400fc7e66a188ef2716760d742e04857f37f4477152e73c6a126baaead` |
-| `prd-417-k8s-static-web-server-2026-12-06.md`          | 91    | `019ba7e0e376dfe85a12619eb081c63b791e436fd1000918f41d1f3515a547fc` |
-| `architecture-417-k8s-static-web-server-2026-12-06.md` | 288   | `984680f787fa3a3bb1cfbedad5e85fb0954eae85349d9ead622da31491ab3213` |
-| `epics-417-k8s-static-web-server-2026-12-06.md`        | 270   | `09136192b9943d7bcf21bf3bbfb11ef49d72c73c74bf202fc51f8bcab93aecfa` |
-| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 170   | `b371450f84ff4a991addd9ccacc2019e0d968bd8fbc48b30e2bb6d9285bcb13a` |
+| `brief-417-k8s-static-web-server-2026-12-06.md`        | 97    | `0aaaaa1879a738d6025bc1d512d51ca853473fe3048b4b5bb573b07196459397` |
+| `prd-417-k8s-static-web-server-2026-12-06.md`          | 91    | `53cff0b7a20fd084f67881cf94f4c392d897bc96479041580fe573559c91d011` |
+| `architecture-417-k8s-static-web-server-2026-12-06.md` | 338   | `8593b0d10eacea93f865444a5b612d64156ef024548dce4710e3bc7d3cd1afc9` |
+| `epics-417-k8s-static-web-server-2026-12-06.md`        | 287   | `a4fef8ab7835db888b14005631620ff15341218576b03de6f78b1444be72b3fa` |
+| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 170   | `d77490e7997b232bcf8d0e2dd583cd43b602e3c04d625eb2bd1c80e5a8bd9edb` |
 
 ## Hand-offs
 
 - Orchestrator: the independent readiness review is done (readiness section 6). The pull
   request (#418) says "Refs #417", never "Closes #417".
 - Epic issue checklist: see the final report of this run.
+- Pipeline owner (legacy S3 and CodePipeline build, released with S18.3): after the bundle build run
+  `node scripts/render-app-config.js <build>/index.html` with
+  `APP_CONFIG_FLAG_USER_SERVICE_K8S_EXPOSURE=true` (CRM-AD-5), and stage the
+  `static/` files of the S3 releases inside the retention window for the first image (CRM-AD-7).
+- Maintainer (branch protection): add the ui-toolkit signature verification job to the required
+  checks (T20.2.2).
 - Maintainer (protected configuration, never edited by an agent): `.claude/react-sdlc.yml`,
   `CLAUDE.md` sandbox section, `AGENTS.md` demo-login note, `SECURITY.md`, the Prettier and
   yamlfmt ignore rule for `deploy/chart/templates/**`, repository variables `AWS_REGION` and
