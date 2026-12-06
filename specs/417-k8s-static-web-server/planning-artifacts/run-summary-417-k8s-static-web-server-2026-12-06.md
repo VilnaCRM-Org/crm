@@ -215,6 +215,15 @@ are unchanged (9 stories, 55 tasks, 30 FR, 13 NFR, 25 days).
   existing targets.
 - `specs/README.md` lists the artifact types `research`, `brief`, `readiness` and `run-summary`.
 
+## Review round 2 (cubic, PR #418)
+
+- Epics T20.2.1 and PRD CRM-FR-28 name the exact signer identity, taken from the ui-toolkit plan:
+  `https://github.com/VilnaCRM-Org/ui-toolkit/.github/workflows/autorelease.yml@refs/heads/main`.
+- Brief G-3 says "no loopback origin", matching its metric and CRM-FR-8.
+- Readiness adds condition C-4: the section 6.2 fixes were written by the reviewer that judged them,
+  so a reviewer that wrote neither the bundle nor the fixes confirms them before the pull request is
+  marked ready. Model names were removed from the reviewer lines.
+
 ## Files
 
 All paths are under `specs/417-k8s-static-web-server/planning-artifacts/`; sha256 below is of the
@@ -223,11 +232,11 @@ file as committed, except this file, which cannot hold its own hash.
 | File                                                   | Lines | sha256                                                             |
 | ------------------------------------------------------ | ----- | ------------------------------------------------------------------ |
 | `research-417-k8s-static-web-server-2026-12-06.md`     | 144   | `58dd7b6933b6319b6eb13800a6d30f4ba1766485037effb2d0aaa85d4296d21b` |
-| `brief-417-k8s-static-web-server-2026-12-06.md`        | 97    | `7aa82aa99e31db2f0fcb4a719bb0ebd5826db50c4cb40d9574da938a47ad7afe` |
-| `prd-417-k8s-static-web-server-2026-12-06.md`          | 91    | `1dd218dbeeb30503e8eb3dddf36973c5c631d6b151928f4eb0ef31d20139ce27` |
+| `brief-417-k8s-static-web-server-2026-12-06.md`        | 97    | `5b3b48400fc7e66a188ef2716760d742e04857f37f4477152e73c6a126baaead` |
+| `prd-417-k8s-static-web-server-2026-12-06.md`          | 91    | `45d0370d1fc825e38dc9edf59db8e2188d67a192848d45cbf6f11f0aabb28888` |
 | `architecture-417-k8s-static-web-server-2026-12-06.md` | 286   | `4322a413c741055250432249f1ffb4e16d1856397367c0dc3b185f15a28f8676` |
-| `epics-417-k8s-static-web-server-2026-12-06.md`        | 264   | `dbd053225bf1031bfd3d4f1b10003d939fb5df7e61c549e65220526792c9c13f` |
-| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 159   | `44c043885f5fc2cf036f70352292a1cb75ecf7f020b7f09088211dc0d56e389b` |
+| `epics-417-k8s-static-web-server-2026-12-06.md`        | 264   | `dbb6f84b6fdb32a42e5c1f64e0a8eda2fcb50969c020233f8aa336c541ddd4e8` |
+| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 162   | `0131167d618084417ffe3c1e8fda4e4a5c151b7171aeb4fd3aca3b311b7312b8` |
 
 ## Hand-offs
 

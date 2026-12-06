@@ -21,9 +21,9 @@ inputDocuments:
 
 **READY WITH CONDITIONS.** The bundle is complete and internally consistent. The author had no tool
 to start a subagent, so sections 2 to 4 are a **self-review by the author**. The independent review
-in section 6 was then run by a separate Opus reviewer (Claude Opus 5.5) launched by the orchestrator.
+in section 6 was then run by a separate reviewer subagent launched by the orchestrator.
 That reviewer also applied its fixes in this folder, so the fixed findings in section 6.2 are its own
-edits. Its verdict and the conditions C-1 to C-3 in section 6.3 govern the plan.
+edits. Its verdict and the conditions C-1 to C-4 in section 6.3 govern the plan. Because that reviewer wrote the section 6.2 fixes, condition C-4 asks for a check of those fixes by a reviewer that wrote neither the bundle nor the fixes.
 
 ## 1. Document discovery
 
@@ -87,7 +87,7 @@ Reviewer verdict: recorded in section 6.
 
 ## 6. Independent readiness review
 
-- **Reviewer:** independent readiness agent (Claude Opus 5.5), launched by the orchestrator, not the
+- **Reviewer:** independent readiness agent, launched by the orchestrator, not the
   author of the bundle. It also applied the fixes marked "fixed" below in this folder.
 - **Date:** 2026-12-06.
 - **Inputs:** the six artifacts above; crm at `cb7b54f` (`Dockerfile`, `serve.json`,
@@ -157,3 +157,6 @@ start as their org dependencies land (each story header lists them). Conditions:
 - **C-2:** the maintainer hand-offs of T18.2.5 (`AGENTS.md`, `CLAUDE.md`, `SECURITY.md`,
   `.claude/react-sdlc.yml`) land before S18.2 closes, so the T18.2.3 allowlist reaches zero.
 - **C-3:** the org errata 1 to 6 in the run summary are filed against the org epics file.
+- **C-4:** before the pull request is marked ready, a reviewer that wrote neither the bundle nor the
+  section 6.2 fixes confirms each fix. The automated review rounds on the pull request are input to
+  that check, not a replacement for it.
