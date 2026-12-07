@@ -26,16 +26,21 @@ E28 (web flag provider spike, S28.3) and the crm slices of E20 (S20.2, S20.3). O
 no production code. The bundle was later pushed and opened as VilnaCRM-Org/crm#418 (draft). Branch `claude/vilnacrm-sdlc-orchestrator-xcu1qj`,
 base `origin/main` `cb7b54f`.
 
+On 2026-12-07 the product owner required that crm on Kubernetes give the same or better capabilities
+than today's crm-infrastructure, and the org plan was amended (decisions P-D1 to P-D10, ADR-27 to
+ADR-36, epic E36, stories S18.7 to S18.12). This bundle was extended to match; review round 8 below
+records it. File names and front-matter dates are unchanged.
+
 ## Stages run
 
-| Stage               | Artifact                 | Result                                                                                                                                                                                                  |
-| ------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 research          | `research-417-...md`     | complete: R§1 current state, R§2 corrections to the org plan, R§3 server facts to confirm, R§4 legacy inventory, R§5 risks                                                                              |
-| 2 brief             | `brief-417-...md`        | complete: 10 goals, 5 recorded assumptions                                                                                                                                                              |
-| 3 PRD               | `prd-417-...md`          | complete: 30 CRM-FR, 13 CRM-NFR, 5 open questions answered by assumption                                                                                                                                |
-| 4 architecture      | `architecture-417-...md` | complete: 7 decisions CRM-AD-1 to CRM-AD-7 (CRM-AD-7 added in review round 6), 8 risks                                                                                                                  |
-| 5 epics and stories | `epics-417-...md`        | complete: 9 stories, 56 tasks (T18.5.5 added in review, T18.4.10 in round 6), 25 engineer-days                                                                                                          |
-| 6 readiness         | `readiness-417-...md`    | READY WITH CONDITIONS: author self-review, then an independent review (readiness section 6) by a separate reviewer subagent launched by the orchestrator; that reviewer also applied the fixes it lists |
+| Stage               | Artifact                 | Result                                                                                                                                                                                                                                                                                           |
+| ------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1 research          | `research-417-...md`     | complete: R§1 current state, R§2 corrections to the org plan, R§3 server facts to confirm, R§4 legacy inventory, R§5 risks, R§6 today's crm-infrastructure capabilities and the same-or-better requirement                                                                                       |
+| 2 brief             | `brief-417-...md`        | complete: 17 goals, 9 recorded assumptions                                                                                                                                                                                                                                                       |
+| 3 PRD               | `prd-417-...md`          | complete: 47 CRM-FR, 21 CRM-NFR, 10 open questions answered by assumption                                                                                                                                                                                                                        |
+| 4 architecture      | `architecture-417-...md` | complete: 11 decisions CRM-AD-1 to CRM-AD-11 (CRM-AD-7 added in review round 6, CRM-AD-8 to CRM-AD-11 on 2026-12-07), 16 risks                                                                                                                                                                   |
+| 5 epics and stories | `epics-417-...md`        | complete: 15 stories, 93 tasks (T18.5.5 added in review, T18.4.10 in round 6, T18.2.8, T18.4.11, T18.6.5 and S18.7 to S18.12 on 2026-12-07), 38 engineer-days                                                                                                                                    |
+| 6 readiness         | `readiness-417-...md`    | READY WITH CONDITIONS: author self-review, then an independent review (readiness section 6) by a separate reviewer subagent launched by the orchestrator; that reviewer also applied the fixes it lists; re-checked on 2026-12-07 (readiness section 7), same verdict with conditions C-5 to C-7 |
 
 ## Findings that need an org-side erratum
 
@@ -48,6 +53,18 @@ base `origin/main` `cb7b54f`.
    after S18.2.
 6. E28 S28.3 (owning repository crm) also holds a Rust provider slice; crm has no Rust code, so E0
    must name the repository that runs it (independent readiness review, M-7).
+7. E36 S36.1 and decision P-D6 say the publish workflow runs `make ci` or the declared target. crm
+   declares `ci-publish-gate` (`ci-setup`, `ci-lint`, `check-auth-seed-gate`, `ci-test`); org S18.9
+   confirms it (readiness N-1, closed).
+8. E36 S36.2 and S6.1: the org publish workflow builds one image per call; the verify suites need a
+   second, test-only image that crm builds (readiness N-2).
+9. E36 S36.20 T36.20.3 asks for a demo-login seam on the preview host without defining it; crm
+   assumes a runtime setting accepted only in preview mode (readiness N-3).
+10. E18 S18.7: "every old pipeline test on the deployed origin" needs a `@deployed` subset of the e2e
+    and visual specs, and the verify Job also runs the full suites against the production image with a
+    Mockoon sidecar, because the old pipeline tested a local container (research R§6.2, readiness N-5).
+11. E18 S18.11: a static-web-server metrics endpoint is not verified for the pinned version; the
+    fallback is the edge per-host metrics of S36.10 (readiness N-6).
 
 ## Skill triage
 
@@ -175,15 +192,20 @@ visual work or CI repair that this planning change does not perform.
 
 ## Commands run and results
 
-| Command                                                                                                                                                                                                                                                                      | Result                                                                                                              |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `git checkout -b claude/vilnacrm-sdlc-orchestrator-xcu1qj` from `main` at `cb7b54f`                                                                                                                                                                                          | branch created                                                                                                      |
-| `prettier --write` (3.8.1 local) then `prettier --check` with the repository's pinned 3.9.10 on `specs/README.md` and the bundle                                                                                                                                             | pass: all files use Prettier code style                                                                             |
-| `markdownlint` 0.50.1 (the repository's pinned CLI) with `.markdownlint.yaml`, run with an empty ignore file because the repo's `.markdownlintignore` excludes `**/planning-artifacts/`, so `make lint-md` never checks this bundle (earlier rounds wrongly recorded a pass) | 403 findings, all MD013 line length (table rows and a few prose lines); no other rule. Declined, see review round 6 |
-| `bun scripts/docs/lint-docs.ts references`, `links`, `coverage`, `adr` (the four parts of `make lint-docs`, run directly because `make` needs Docker)                                                                                                                        | pass: all four                                                                                                      |
-| Check that each existing make target named in the bundle exists in the Makefile                                                                                                                                                                                              | pass for 31 targets; the four new targets are marked new                                                            |
-| Relative links between the bundle files                                                                                                                                                                                                                                      | pass                                                                                                                |
-| `make lint`, tests, mutation, Lighthouse                                                                                                                                                                                                                                     | not run: no code changed and `node_modules` and Docker are not installed here                                       |
+| Command                                                                                                                                                                                                                                                                      | Result                                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `git checkout -b claude/vilnacrm-sdlc-orchestrator-xcu1qj` from `main` at `cb7b54f`                                                                                                                                                                                          | branch created                                                                                                                                                                                      |
+| `prettier --write` (3.8.1 local) then `prettier --check` with the repository's pinned 3.9.10 on `specs/README.md` and the bundle                                                                                                                                             | pass: all files use Prettier code style                                                                                                                                                             |
+| `markdownlint` 0.50.1 (the repository's pinned CLI) with `.markdownlint.yaml`, run with an empty ignore file because the repo's `.markdownlintignore` excludes `**/planning-artifacts/`, so `make lint-md` never checks this bundle (earlier rounds wrongly recorded a pass) | 403 findings, all MD013 line length (table rows and a few prose lines); no other rule. Declined, see review round 6                                                                                 |
+| `bun scripts/docs/lint-docs.ts references`, `links`, `coverage`, `adr` (the four parts of `make lint-docs`, run directly because `make` needs Docker)                                                                                                                        | pass: all four                                                                                                                                                                                      |
+| Check that each existing make target named in the bundle exists in the Makefile                                                                                                                                                                                              | pass for 31 targets; the four new targets are marked new                                                                                                                                            |
+| Relative links between the bundle files                                                                                                                                                                                                                                      | pass                                                                                                                                                                                                |
+| `make lint`, tests, mutation, Lighthouse                                                                                                                                                                                                                                     | not run: no code changed and `node_modules` and Docker are not installed here                                                                                                                       |
+| `npx prettier@3 --check specs/417-k8s-static-web-server` from the repository root after the 2026-12-07 amendment                                                                                                                                                             | pass: all matched files use Prettier code style                                                                                                                                                     |
+| `make lint-md`                                                                                                                                                                                                                                                               | not run: the target executes in the dev container and needs Docker, which is unavailable here; the bundle is excluded by `.markdownlintignore` in any case                                          |
+| `markdownlint-cli` 0.50.1 with `.markdownlint.yaml` and an empty ignore file on the seven bundle files after the amendment                                                                                                                                                   | 637 findings, all MD013 line length (declined as before); the one MD060 finding was fixed by `prettier --write`                                                                                     |
+| `bun scripts/docs/lint-docs.ts references`, `links`, `coverage`, `adr` after the amendment                                                                                                                                                                                   | pass: all four                                                                                                                                                                                      |
+| Existing make targets named in the bundle after the amendment                                                                                                                                                                                                                | pass for 33 targets; the eight new ones (`test-image`, `lint-chart`, `test-chart`, `check-asset-parity`, `ci-publish-gate`, `build-verify`, `test-deployed`, `check-deployed-shell`) are marked new |
 
 ## Review round (cubic, PR #418)
 
@@ -339,6 +361,76 @@ Totals are unchanged: 9 stories, 56 tasks (E18 is 44 tasks), 30 FR, 13 NFR, 25 d
 | 4816885089 | CRM-AD-7 mixes gzip with the uncompressed 57 MB budget; retention open-ended | fixed: CRM-AD-7 states uncompressed bytes, an assumed 3 MB per release (to be replaced by the first measured `build/static/`), retention = max(two previous releases, releases inside 7 days of end of service) capped at five previous releases, retained-assets ceiling the smaller of 15 MB and 71.25 MB minus the measured base (15 MB exceeds the 14.25 MB headroom over the 57 MB baseline, and the base size after dropping `serve` is unmeasured); T18.1.2 fails the build above it, T18.1.7 fails above 71.25 MB, retained releases included; PRD CRM-NFR-4 says 71.25 MB uncompressed |
 | 4816885095 | Readiness M-5 still says 55 tasks                                            | fixed: M-5 says 56 tasks after T18.4.10 of round 6 (55 before it)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
+## Review round 8: capability parity (2026-12-07)
+
+The org plan was amended for capability parity. Each change below was checked against the org text
+(`epics.md` E18 and E36, `architecture.md` ADR-27 to ADR-36, `parity-matrix.md` rows `CRM-P-1` to
+`CRM-P-57`), against the parity audit of crm and against the crm code. Skill triage is unchanged: the
+change is still planning only, and every verdict above stands.
+
+- **Research:** R§6 summarises today's crm-infrastructure (57 capabilities, with evidence), the finding
+  that the old pipeline tested a local container and not the deployed site, and the requirement; R§1, R§4
+  and R§5 follow decision D3 (b).
+- **Brief and PRD:** goals G-11 to G-17; assumptions D-6 to D-9; CRM-FR-31 to CRM-FR-47 (publish gate,
+  verify suites, content check, release manifest, prod smoke and probes, nightly, previews, CloudFront
+  origin switch, edge integration, header baseline, `www.app`, compression and metrics, alert rules, logs
+  and Slack data, dashboards, delivery evidence, runbook); CRM-NFR-14 to CRM-NFR-21; open questions OQ-6 to
+  OQ-10. CRM-FR-11, CRM-FR-25, CRM-FR-26 and CRM-NFR-12 were reworded (previews replace sandboxes; origin
+  switch; the old distribution is the rollback).
+- **Architecture:** section 8 rewritten for the CloudFront origin switch; new sections 9 to 11;
+  CRM-AD-8 (verify image, base URL, summary file), CRM-AD-9 (previews), CRM-AD-10 (CloudFront origin
+  switch), CRM-AD-11 (delivery signals); CRM-AD-6 and CRM-AD-7 reconciled with ADR-27, ADR-33 and ADR-36;
+  risks K-9 to K-16; the summary and risk sections moved to 12 and 13.
+- **Epics:** S18.7 to S18.12 added as in the org plan; S18.2, S18.4, S18.5 and S18.6 amended; tasks
+  T18.2.8, T18.4.11 and T18.6.5 added; totals and FR coverage updated.
+- **Readiness:** section 7 re-runs the check; verdict READY WITH CONDITIONS, new conditions C-5 to C-7.
+
+| Count                  | Before (2026-12-06) | After (2026-12-07) |
+| ---------------------- | ------------------- | ------------------ |
+| Stories                | 9                   | 15                 |
+| Tasks                  | 56                  | 93                 |
+| Engineer-days          | 25                  | 38                 |
+| CRM-FR                 | 30                  | 47                 |
+| CRM-NFR                | 13                  | 21                 |
+| Architecture decisions | 7                   | 11                 |
+| Risks                  | 8                   | 16                 |
+| Goals                  | 10                  | 17                 |
+| Open questions         | 5                   | 10                 |
+
+`Given` acceptance criteria per file (lines that start with `- Given`; the bundle writes them in plain
+text, as before). Only the epics file holds criteria in that form; the PRD carries its acceptance in a
+table column.
+
+| File                                                   | `Given` lines before | `Given` lines after |
+| ------------------------------------------------------ | -------------------- | ------------------- |
+| `research-417-k8s-static-web-server-2026-12-06.md`     | 0                    | 0                   |
+| `brief-417-k8s-static-web-server-2026-12-06.md`        | 0                    | 0                   |
+| `prd-417-k8s-static-web-server-2026-12-06.md`          | 0                    | 0                   |
+| `architecture-417-k8s-static-web-server-2026-12-06.md` | 0                    | 0                   |
+| `epics-417-k8s-static-web-server-2026-12-06.md`        | 27                   | 88                  |
+| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 0                    | 0                   |
+
+Not reconciled with the org plan (also readiness section 7.2): N-10 (org S36.4 needs the smoke-rollback
+criterion), N-2 (a second, test-only image needs a publish path), N-3 (the preview
+demo sign-in setting), N-6 (static-web-server metrics) and N-9 (preview host name, certificate issuer, pull
+request image trigger and CORS for preview origins).
+
+### Fix round 1 (2026-12-07, after the independent review)
+
+The review blocked the crm replan; all ten findings were fixed in the bundle.
+
+- Full Mockoon lane added beside the `@deployed` subset (T18.7.9, CRM-FR-32, OQ-9, N-5); subset counted
+  and ratcheted.
+- `ci-publish-gate` defined as `ci-setup`, `ci-lint`, `check-auth-seed-gate`, `ci-test`; bats task T18.9.4;
+  N-1 closed.
+- Failed prod smoke aborts and rolls back through a canary analysis step (T18.8.2, CRM-FR-35); N-10 for org
+  S36.4.
+- Nightly moved from S18.7 to T18.12.5 to remove the cycle with S36.5 (N-11).
+- Shell-check rules, TLS certificate assertion, per-Service canary series, preview criterion wording,
+  `CRM-P-4` row, shared `quality_target` result and the S36.2 blocker (N-12, N-2).
+- Counts now: 15 stories, 93 tasks (E18 81), 38 days; the `- Given` count of the epics file is updated in
+  the table above.
+
 ## Files
 
 All paths are under `specs/417-k8s-static-web-server/planning-artifacts/`; sha256 below is of the
@@ -346,12 +438,12 @@ file as committed, except this file, which cannot hold its own hash.
 
 | File                                                   | Lines | sha256                                                             |
 | ------------------------------------------------------ | ----- | ------------------------------------------------------------------ |
-| `research-417-k8s-static-web-server-2026-12-06.md`     | 144   | `58dd7b6933b6319b6eb13800a6d30f4ba1766485037effb2d0aaa85d4296d21b` |
-| `brief-417-k8s-static-web-server-2026-12-06.md`        | 97    | `94979f831f652e7a52a97dcf8f6d678325230751965cb188de5b55aa6a13458d` |
-| `prd-417-k8s-static-web-server-2026-12-06.md`          | 91    | `7e5b96dd753a0ea2ae7902600732a1651c70609249f9ab3aad60636d3bd5d9b8` |
-| `architecture-417-k8s-static-web-server-2026-12-06.md` | 355   | `697bbf64c5be041f4f8140fd30124593a4694ed71cb09287b13cc5273ee557bf` |
-| `epics-417-k8s-static-web-server-2026-12-06.md`        | 289   | `61ece00b30aca8884bb1a2d1630e5390555e6a5bf80ce6059c08991dc797aa66` |
-| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 170   | `0e4da77be57b793556516a34ef45b2737e3575129f9faf2774cd629c06c07ba9` |
+| `research-417-k8s-static-web-server-2026-12-06.md`     | 256   | `150c01d18e85fc63e19b82f57ce1a85f1f796656f1c64056067c7bdf759b7a8e` |
+| `brief-417-k8s-static-web-server-2026-12-06.md`        | 146   | `588fa37ed181a760a3feb43b6c8bbc1e42771f3441f7e45176665f5b026e6eb4` |
+| `prd-417-k8s-static-web-server-2026-12-06.md`          | 125   | `9cfd1716f8fb045b9e0a99a579df8de10c19d807fc135f4d18945eb4779acb39` |
+| `architecture-417-k8s-static-web-server-2026-12-06.md` | 578   | `a60ff09a4956c9a9929a3e87ed541648755a8f1ebcf13b974a66513bd3bb37a5` |
+| `epics-417-k8s-static-web-server-2026-12-06.md`        | 533   | `6fdc68ee49e3217581c8eb56e899564c81c3b4d867d3808558e5bbe9b1b0290b` |
+| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 237   | `d4bca3e24504476636da5a555560a648332a752d0e8587d1e6c93885775f23fc` |
 
 ## Hand-offs
 
@@ -368,3 +460,10 @@ file as committed, except this file, which cannot hold its own hash.
   `CLAUDE.md` sandbox section, `AGENTS.md` demo-login note, `SECURITY.md`, the Prettier and
   yamlfmt ignore rule for `deploy/chart/templates/**`, repository variables `AWS_REGION` and
   `PROD_AWS_ACCOUNT_ID`.
+- Orchestrator: the 2026-12-07 amendment needs an independent review before the pull request is marked
+  ready again (readiness condition C-5); the org confirmations of C-6 and C-7 go to the org plan owner.
+- Maintainer (code owner): S18.7 to S18.12 touch protected paths (`Dockerfile`, `Verify.Dockerfile`,
+  `scripts/`, `config/security-headers.json`, `Makefile`, `.github/workflows/publish.yml` and
+  `nightly-deployed.yml`, `docker-compose*.yml`); one protected area per pull request.
+- Pipeline owner: keep the CloudFront access logs queryable until T18.10.2 has run (`www.app` check),
+  and keep the old distribution unchanged until the end of the soak.
