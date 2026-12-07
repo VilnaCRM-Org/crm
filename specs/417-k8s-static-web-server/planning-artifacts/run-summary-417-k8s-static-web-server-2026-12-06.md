@@ -438,12 +438,12 @@ file as committed, except this file, which cannot hold its own hash.
 
 | File                                                   | Lines | sha256                                                             |
 | ------------------------------------------------------ | ----- | ------------------------------------------------------------------ |
-| `research-417-k8s-static-web-server-2026-12-06.md`     | 256   | `150c01d18e85fc63e19b82f57ce1a85f1f796656f1c64056067c7bdf759b7a8e` |
-| `brief-417-k8s-static-web-server-2026-12-06.md`        | 146   | `588fa37ed181a760a3feb43b6c8bbc1e42771f3441f7e45176665f5b026e6eb4` |
-| `prd-417-k8s-static-web-server-2026-12-06.md`          | 125   | `9cfd1716f8fb045b9e0a99a579df8de10c19d807fc135f4d18945eb4779acb39` |
-| `architecture-417-k8s-static-web-server-2026-12-06.md` | 578   | `a60ff09a4956c9a9929a3e87ed541648755a8f1ebcf13b974a66513bd3bb37a5` |
-| `epics-417-k8s-static-web-server-2026-12-06.md`        | 533   | `6fdc68ee49e3217581c8eb56e899564c81c3b4d867d3808558e5bbe9b1b0290b` |
-| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 237   | `d4bca3e24504476636da5a555560a648332a752d0e8587d1e6c93885775f23fc` |
+| `research-417-k8s-static-web-server-2026-12-06.md`     | 257   | `10fdf0eb657b2f165198a525d466d57ac955796260bcafbe045023afa593c57b` |
+| `brief-417-k8s-static-web-server-2026-12-06.md`        | 146   | `005f6369699d2405d469b35bf22a2401d25cf1f49b8574348a93a6ded76fa4bb` |
+| `prd-417-k8s-static-web-server-2026-12-06.md`          | 125   | `b05a30898a5a49cc23df55ee6c4cd5711f88860a582a8b93799a757ce86d42d1` |
+| `architecture-417-k8s-static-web-server-2026-12-06.md` | 578   | `03edafafb4e4487876c6c97795ced2f787bdca19b800f43d7930e04f29d76931` |
+| `epics-417-k8s-static-web-server-2026-12-06.md`        | 533   | `d32fe1f37f75d79db2def06947cbb2e44b2e9cb779e085008300312859f67791` |
+| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 237   | `24c9dd552e4d7849d8812fe11756322900583fea3d44cf3d89a68d9491e22418` |
 
 ## Hand-offs
 

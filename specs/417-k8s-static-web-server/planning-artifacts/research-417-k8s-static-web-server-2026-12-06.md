@@ -24,7 +24,7 @@ inputDocuments:
   - .github/workflows/sandbox-deleting.yml
   - src/config/runtime/feature-flag-service.ts
   - docs/ui-toolkit.md
-  - specs/issue-307-k8s-native-platform/ parity-matrix.md and epics.md E36 as amended on 2026-12-07 (see Sources)
+  - specs/issue-307-k8s-native-platform/parity-matrix.md (amended 2026-12-07; epics.md E36, see Sources)
   - crm-infrastructure terraform, buildspecs and scripts (see R6)
 ---
 
@@ -208,8 +208,9 @@ This finding changes what "the same tests" means.
   classic protection rule with 11 checks whose names are unreadable, so the pull-request checks are
   only partly binding (`crm/docs/governance/branch-protection.md:13-19`).
 
-The same-or-better requirement is therefore met by running every old suite on the deployed origin,
-which is stronger than today, and by keeping the one real deployed content check.
+The same-or-better requirement is therefore met by running every old suite: the full e2e and visual
+suites against the production image with a Mockoon sidecar, as today, plus the `@deployed` subset,
+Lighthouse, memlab, k6 and the content check on the deployed origin, which is stronger than today.
 
 ### R6.3 Capability summary
 

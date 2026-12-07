@@ -518,9 +518,9 @@ required checks.
 | E20 crm   | 2       | 7     | 4    |
 | Total     | 15      | 93    | 38   |
 
-E18 is S18.1 to S18.6 (47 tasks, 19 days) and S18.7 to S18.12 (32 tasks, 13 days). The days equal the
+E18 is S18.1 to S18.6 (47 tasks, 19 days) and S18.7 to S18.12 (34 tasks, 13 days). The days equal the
 amended org plan (E18 32 days). The tasks are the 56 of the first bundle, the 3 added to S18.2, S18.4
-and S18.6 (T18.2.8, T18.4.11, T18.6.5) and the 32 of S18.7 to S18.12.
+and S18.6 (T18.2.8, T18.4.11, T18.6.5) and the 34 of S18.7 to S18.12.
 
 ## FR coverage
 

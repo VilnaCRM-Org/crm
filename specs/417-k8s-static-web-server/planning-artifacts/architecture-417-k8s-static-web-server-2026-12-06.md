@@ -486,7 +486,7 @@ supplies what the generator installs:
 - `deploy/chart/values-preview.yaml`: one replica, a plain Rollout with no canary, small requests set
   from the measured memory of S36.20, the host `pr-<n>.preview.<domain>` (assumption, fixed by
   S36.20), the `APP_CONFIG_*` values of test, `verify` off, the shell check as the post-sync healthcheck
-  (it replaces the sandbox healthcheck of `aws/buildspecs/sandbox-crm/healthcheck.yml`: 200, content
+  (it replaces the sandbox healthcheck of `aws/buildspecs/sandbox-crm/healthcheck.yml` in the crm-infrastructure repository: 200, content
   type, `<div id="root">`) and a failure comment on the pull request.
 - The image of the pull request. `publish.yml` gains a `pull_request` job that calls the org
   workflow in preview mode for pull requests of the repository itself (never forks), producing a

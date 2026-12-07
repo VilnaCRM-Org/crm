@@ -34,25 +34,25 @@ R§6). Every one of these has to exist again, or be better, before the prod swit
 
 ## 2. Goals
 
-| Id   | Goal                                                                                                                                                                               | Org anchor          |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| G-1  | One image digest, read-only root, serves the SPA on static-web-server in test and prod                                                                                             | FR-60, NFR-14       |
-| G-2  | The security-header and cache policy stays the single source of truth and reaches the new server                                                                                   | FR-60               |
-| G-3  | The production CSP carries no loopback origin (`localhost`, `*.localhost`, `127.0.0.0/8`, `[::1]`, `[::ffff:127.0.0.0/104]`), and no floor in `security-headers.json` is relaxed   | FR-60               |
-| G-4  | crm carries no AWS delivery code: sandbox workflows, CloudFront CD header, sandbox-host login branch; pull-request previews in the test cluster replace the sandboxes              | FR-60, FR-86        |
-| G-5  | Flags come from OpenFeature with an OFREP web provider; defaults are off; the SPA loads with no relay                                                                              | FR-52, FR-60        |
-| G-6  | The caller-side exposure ladder (QA, 1, 5, 25, 50, 100 per cent) gates calls to the user-service route                                                                             | FR-75               |
-| G-7  | A thin chart on the shared library chart, an `HTTPRoute` for `app.<domain>`, a Tilt fragment                                                                                       | FR-22, NFR-28       |
-| G-8  | Images are published multi-arch, signed and promoted by the org workflows, not by crm's own release job                                                                            | NFR-11, NFR-25      |
-| G-9  | A parallel host, an asset check and one origin switch (a DNS switch where CloudFront is off) with a 14-day soak move the live site with no failed request                          | FR-74, FR-83        |
-| G-10 | crm verifies the ui-toolkit release signature and receives automated bump pull requests                                                                                            | FR-62               |
-| G-11 | Publish is binding: the declared quality target (unit, lint, TypeScript, integration) passes on the exact commit before any image is built                                         | FR-81               |
-| G-12 | Every old pipeline test (Playwright e2e and visual, Lighthouse desktop and mobile, memlab, all four k6 suites, the content check) runs on the deployed test origin and blocks prod | FR-81, FR-91        |
-| G-13 | Prod has a read-only post-sync smoke and one content probe per minute; the full suites also run every night against test                                                           | FR-81               |
-| G-14 | Reviewers get a clickable preview per pull request (at most 3, 72 hours)                                                                                                           | FR-86               |
-| G-15 | The edge protects the crm host as AWS WAF does today (rules, rate limit, country block, redirect, TLS floor), and the header baseline loses nothing the CDN sends today            | FR-82, FR-91        |
-| G-16 | Delivery signals match today's alarms, Slack notices, dashboards and 365-day access logs; brotli is served and the user-visible change is measured                                 | FR-84, FR-85, FR-91 |
-| G-17 | A release and rollback runbook with a delivery diagram exists, and crm has a recorded availability target                                                                          | FR-89, FR-90, FR-91 |
+| Id   | Goal                                                                                                                                                                                                                                                 | Org anchor          |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| G-1  | One image digest, read-only root, serves the SPA on static-web-server in test and prod                                                                                                                                                               | FR-60, NFR-14       |
+| G-2  | The security-header and cache policy stays the single source of truth and reaches the new server                                                                                                                                                     | FR-60               |
+| G-3  | The production CSP carries no loopback origin (`localhost`, `*.localhost`, `127.0.0.0/8`, `[::1]`, `[::ffff:127.0.0.0/104]`), and no floor in `security-headers.json` is relaxed                                                                     | FR-60               |
+| G-4  | crm carries no AWS delivery code: sandbox workflows, CloudFront CD header, sandbox-host login branch; pull-request previews in the test cluster replace the sandboxes                                                                                | FR-60, FR-86        |
+| G-5  | Flags come from OpenFeature with an OFREP web provider; defaults are off; the SPA loads with no relay                                                                                                                                                | FR-52, FR-60        |
+| G-6  | The caller-side exposure ladder (QA, 1, 5, 25, 50, 100 per cent) gates calls to the user-service route                                                                                                                                               | FR-75               |
+| G-7  | A thin chart on the shared library chart, an `HTTPRoute` for `app.<domain>`, a Tilt fragment                                                                                                                                                         | FR-22, NFR-28       |
+| G-8  | Images are published multi-arch, signed and promoted by the org workflows, not by crm's own release job                                                                                                                                              | NFR-11, NFR-25      |
+| G-9  | A parallel host, an asset check and one origin switch (a DNS switch where CloudFront is off) with a 14-day soak move the live site with no failed request                                                                                            | FR-74, FR-83        |
+| G-10 | crm verifies the ui-toolkit release signature and receives automated bump pull requests                                                                                                                                                              | FR-62               |
+| G-11 | Publish is binding: the declared quality target (unit, lint, TypeScript, integration) passes on the exact commit before any image is built                                                                                                           | FR-81               |
+| G-12 | Every old pipeline test still runs and blocks prod: the full e2e and visual suites against the published production image with a Mockoon sidecar, the `@deployed` subset (and Lighthouse, memlab, k6, the content check) on the deployed test origin | FR-81, FR-91        |
+| G-13 | Prod has a read-only post-sync smoke and one content probe per minute; the full suites also run every night against test                                                                                                                             | FR-81               |
+| G-14 | Reviewers get a clickable preview per pull request (at most 3, 72 hours)                                                                                                                                                                             | FR-86               |
+| G-15 | The edge protects the crm host as AWS WAF does today (rules, rate limit, country block, redirect, TLS floor), and the header baseline loses nothing the CDN sends today                                                                              | FR-82, FR-91        |
+| G-16 | Delivery signals match today's alarms, Slack notices, dashboards and 365-day access logs; brotli is served and the user-visible change is measured                                                                                                   | FR-84, FR-85, FR-91 |
+| G-17 | A release and rollback runbook with a delivery diagram exists, and crm has a recorded availability target                                                                                                                                            | FR-89, FR-90, FR-91 |
 
 ## 3. Non-goals
 
@@ -76,7 +76,7 @@ R§6). Every one of these has to exist again, or be better, before the prod swit
 - **QA**: a cohort flag that exposes the new backend route to them first.
 - **Product owner**: the AWS static-site stack and its cost leave the budget after the soak, and no
   capability of today's pipeline is lost (same or better).
-- **Reviewers**: a clickable preview of every pull request that carries the `preview` label.
+- **Reviewers**: a clickable preview of every opened pull request from a branch of the repository (not forks), with at most 3 open at once; a pull request beyond the cap waits, and its comment says the queue is full until a slot frees (closed pull request or 72 hours).
 - **SRE**: the old alarms, notices and logs have successors, and a release that serves a wrong shell or
   missing chunks stops before users see it.
 
