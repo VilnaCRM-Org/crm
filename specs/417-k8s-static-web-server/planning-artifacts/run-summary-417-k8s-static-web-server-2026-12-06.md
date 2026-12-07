@@ -618,6 +618,21 @@ The review raised one finding, then a follow-up on its memlab claim. Both were c
 | Tasks, stories, days, FR, NFR, decisions, risks | unchanged       | unchanged      |
 | `- Given` lines in the epics file               | 110             | 110            |
 
+## Review round 16 (automated review, PR #418)
+
+The review raised three findings. Two were valid and were fixed; one was not changed.
+
+| Comment id | Finding                                                                                                                     | Disposition                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4827212658 | The harness build has no preloaded-auth token, because the `Dockerfile` default is `REACT_APP_LHCI_PRELOADED_AUTH_TOKEN=""` | fixed: the harness stage of `Verify.Dockerfile` is built with `ENABLE_PRELOADED_AUTH_TOKEN_SEED=true` and `REACT_APP_LHCI_PRELOADED_AUTH_TOKEN` set to the fixed non-secret test value of `LHCI_PRELOADED_AUTH_TOKEN` (`Makefile:53`); the full lane passes the same value to Lighthouse and the seeded specs; it is a test constant for the harness only and the auth-seed gate keeps it out of the production bundle (architecture full lane, epics T18.7.1, T18.7.10 and an S18.7 `Given`) |
+| 4827212672 | T18.7.10 states `REACT_APP_PROD_CONTAINER_API_URL=http://localhost:3001` twice                                              | fixed: stated once, with the suites that read it (Playwright e2e and visual, and memlab)                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 4827212686 | The bundle frontmatter has no `revised` or iteration field                                                                  | not changed: the frontmatter of every artifact carries only `date:`, and this run summary records each review round                                                                                                                                                                                                                                                                                                                                                                           |
+
+| Count                                           | Before round 16 | After round 16 |
+| ----------------------------------------------- | --------------- | -------------- |
+| Tasks, stories, days, FR, NFR, decisions, risks | unchanged       | unchanged      |
+| `- Given` lines in the epics file               | 110             | 111            |
+
 ## Files
 
 All paths are under `specs/417-k8s-static-web-server/planning-artifacts/`; sha256 below is of the
@@ -628,8 +643,8 @@ file as committed, except this file, which cannot hold its own hash.
 | `research-417-k8s-static-web-server-2026-12-06.md`     | 257   | `cf366f3ce56b5df665964e28cd46dd2167c27a072fd4f5d087ff2b56b5906f4f` |
 | `brief-417-k8s-static-web-server-2026-12-06.md`        | 147   | `f1b096dfd8eab0e117a48f7f5ca454d016a8e3ea374e7bc165f07152af8a9488` |
 | `prd-417-k8s-static-web-server-2026-12-06.md`          | 125   | `4000e1330d8774be8ab46bb8cd00733c06a1f1dc62da5c695d9cfd605dba68cb` |
-| `architecture-417-k8s-static-web-server-2026-12-06.md` | 760   | `da96e670a0d92b233f9918499873b4f8a26e63e798778a9edafa05d2a0adbf41` |
-| `epics-417-k8s-static-web-server-2026-12-06.md`        | 609   | `14934f423e582fda61348a170c22ef08786d2ba79e4d146343439e585dc1257b` |
+| `architecture-417-k8s-static-web-server-2026-12-06.md` | 760   | `c21ee2ac24b31e4f0f97f00348f589f2477010c471d658dd52aef657811a45b4` |
+| `epics-417-k8s-static-web-server-2026-12-06.md`        | 610   | `1b09b63e60abff721ea44d9676336e0655ec50c9fb6313366f5cab27bec60cde` |
 | `readiness-417-k8s-static-web-server-2026-12-06.md`    | 243   | `e670b39ad4e62d7b42ef9080e9cbf24c520b6768cfa622093d82d3f688156a0c` |
 
 ## Hand-offs
