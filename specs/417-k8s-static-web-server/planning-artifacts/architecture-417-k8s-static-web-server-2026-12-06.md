@@ -88,7 +88,7 @@ and readiness all request `/ping` on port 3001 (the library defaults `/ping` and
 are overridden by values). The Docker `HEALTHCHECK` keeps its curl probe, aimed at `/ping`.
 
 **Delivery files in the image.** Besides `dist`, the production image carries
-`scripts/ci/check-deployed-shell.mjs` (the read-only prod smoke, CRM-AD-8), `release-manifest.json`
+`scripts/ci/check-deployed-shell.mjs` (the read-only prod smoke, CRM-AD-8) with its shared module `scripts/ci/lib/asset-references.mjs`, both copied by the `Dockerfile` into `/app/scripts/ci/` and `/app/scripts/ci/lib/`, `release-manifest.json`
 (written at build, completed by init) and `.br` and `.gz` copies of the compressible files, except `index.html`, which init renders at start and which is therefore never precompressed but compressed at response time by the dynamic `compression` setting of `config/sws.baseline.toml`
 (CRM-AD-11). They count in the size gate of CRM-NFR-4.
 
@@ -418,9 +418,14 @@ built before B, cannot hold them. So every publish of a new release N rebuilds, 
 release X, a rollback image (Dockerfile target `rollback`) from a clean runtime base: `FROM` the runtime
 base stage (the same static-web-server base and configuration layer as a normal release, with no release
 files), then `COPY --from` X's digest only X's own files (the files its `release-assets.json` lists, with
-its shell template, init files and manifest) and `COPY --from` N's digest N's own files and the set in
-N's `release-retained.json` except X, which is already copied from X's digest and so is never copied
-twice, with the index rewritten; the rewritten index already drops X, because X is the current release
+its shell template, init files and manifest) and, explicitly, X's own `release-assets.json`, which is
+not among the hashed files it lists and which the next publish reads from the served digest; then
+`COPY --from` N's digest N's own files and the set in N's `release-retained.json` except X, excluding
+every path that X's own list already provides, so each path is in exactly one layer and is never counted
+twice against the 71.25 MB gate; and, from N's digest, the smoke checker
+`scripts/ci/check-deployed-shell.mjs` with its shared module `scripts/ci/lib/asset-references.mjs`,
+because the prod smoke Job runs the checker from the deployed image and the clean base does not carry it;
+the index is rewritten; the rewritten index already drops X, because X is the current release
 in that image. X's digest is never the `FROM` of the
 build: it already holds X's retained set in its layers, and bytes removed in a later layer still count in
 the uncompressed image size, so a rollback image started from it could fail the size gate and would grow
@@ -597,11 +602,11 @@ sha256 check. A bats test (T18.7.1) fails when a pin in a redeclared stage diffe
 The alternative, BuildKit named build contexts (`--build-context`), would remove the duplication but
 needs the org publish workflow to pass them; it is raised with the Dockerfile-path input as an
 item of S36.2 and is not assumed.
-Inside the Job pod the runner starts the harness server on `localhost:3001` with the `harness`
+Inside the Job pod the runner starts Mockoon and Apollo, waits until both answer, starts the harness server on `localhost:3001` with the `harness`
 profile, no `APP_CONFIG_REQUIRE` and no `APP_CONFIG_*` URL, so the committed defaults point at
 Mockoon on `localhost:8080` and Apollo on `localhost:4000`, as the compose `prod` service does. It
-then calls Playwright directly (`playwright test tests/e2e`, then `playwright test tests/visual`)
-with `REACT_APP_PROD_CONTAINER_API_URL=http://localhost:3001`. It does not call `make test-e2e` or
+waits until the harness answers on `localhost:3001` and only then calls Playwright directly (`playwright test tests/e2e`, then `playwright test tests/visual`)
+with `REACT_APP_PROD_CONTAINER_API_URL=http://localhost:3001`, all inside the one Job deadline. It does not call `make test-e2e` or
 `make test-visual`: both depend on `start-prod` and run Playwright through Docker Compose, which a Job
 pod does not have. The cluster key `APP_CONFIG_API_BASE_URL` and `VERIFY_API_URL` feed the deployed
 subset only, so this lane cannot reach the test API, and the `production` profile, which rejects
@@ -632,8 +637,7 @@ and 124, and one run in test uses a throwaway values override that points one su
 failure, never a committed values file.
 
 _The production layer._ The smoke Job in prod runs `node /app/scripts/ci/check-deployed-shell.mjs`
-from the production image itself (Node is already there for the init renderer, and the script has no
-dependency), so prod pulls no second image. The same command runs as a canary analysis step (an `AnalysisTemplate` with the Job provider), so a failed smoke during the prod canary aborts and rolls back the Rollout (P-D6(3)); the post-sync hook alone could not do that. The script issues only GET and HEAD, and a unit test
+from the production image itself (Node is already there for the init renderer, and the script imports only its shared module `scripts/ci/lib/asset-references.mjs`, which the image carries too), so prod pulls no second image. The same command runs as a canary analysis step (an `AnalysisTemplate` with the Job provider), so a failed smoke during the prod canary aborts and rolls back the Rollout (P-D6(3)); the post-sync hook alone could not do that. The script issues only GET and HEAD, and a unit test
 lists its methods. Its `--base-url` is the address of one backend Service of the chart, the canary
 Service in the canary analysis step and the stable Service in the post-sync run, so the shell, the
 manifest, the routes and the assets of one run come from one revision; the weighted public host
