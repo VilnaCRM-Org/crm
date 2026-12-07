@@ -34,25 +34,25 @@ R§6). Every one of these has to exist again, or be better, before the prod swit
 
 ## 2. Goals
 
-| Id   | Goal                                                                                                                                                                                                                                                 | Org anchor          |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| G-1  | One image digest, read-only root, serves the SPA on static-web-server in test and prod                                                                                                                                                               | FR-60, NFR-14       |
-| G-2  | The security-header and cache policy stays the single source of truth and reaches the new server                                                                                                                                                     | FR-60               |
-| G-3  | The production CSP carries no loopback origin (`localhost`, `*.localhost`, `127.0.0.0/8`, `[::1]`, `[::ffff:127.0.0.0/104]`), and no floor in `security-headers.json` is relaxed                                                                     | FR-60               |
-| G-4  | crm carries no AWS delivery code: sandbox workflows, CloudFront CD header, sandbox-host login branch; pull-request previews in the test cluster replace the sandboxes                                                                                | FR-60, FR-86        |
-| G-5  | Flags come from OpenFeature with an OFREP web provider; defaults are off; the SPA loads with no relay                                                                                                                                                | FR-52, FR-60        |
-| G-6  | The caller-side exposure ladder (QA, 1, 5, 25, 50, 100 per cent) gates calls to the user-service route                                                                                                                                               | FR-75               |
-| G-7  | A thin chart on the shared library chart, an `HTTPRoute` for `app.<domain>`, a Tilt fragment                                                                                                                                                         | FR-22, NFR-28       |
-| G-8  | Images are published multi-arch, signed and promoted by the org workflows, not by crm's own release job                                                                                                                                              | NFR-11, NFR-25      |
-| G-9  | A parallel host, an asset check and one origin switch (a DNS switch where CloudFront is off) with a 14-day soak move the live site with no failed request                                                                                            | FR-74, FR-83        |
-| G-10 | crm verifies the ui-toolkit release signature and receives automated bump pull requests                                                                                                                                                              | FR-62               |
-| G-11 | Publish is binding: the declared quality target (unit, lint, TypeScript, integration) passes on the exact commit before any image is built                                                                                                           | FR-81               |
-| G-12 | Every old pipeline test still runs and blocks prod: the full e2e and visual suites against the published production image with a Mockoon sidecar, the `@deployed` subset (and Lighthouse, memlab, k6, the content check) on the deployed test origin | FR-81, FR-91        |
-| G-13 | Prod has a read-only post-sync smoke and one content probe per minute; the full suites also run every night against test                                                                                                                             | FR-81               |
-| G-14 | Reviewers get a clickable preview per pull request (at most 3, 72 hours)                                                                                                                                                                             | FR-86               |
-| G-15 | The edge protects the crm host as AWS WAF does today (rules, rate limit, country block, redirect, TLS floor), and the header baseline loses nothing the CDN sends today                                                                              | FR-82, FR-91        |
-| G-16 | Delivery signals match today's alarms, Slack notices, dashboards and 365-day access logs; brotli is served and the user-visible change is measured                                                                                                   | FR-84, FR-85, FR-91 |
-| G-17 | A release and rollback runbook with a delivery diagram exists, and crm has a recorded availability target                                                                                                                                            | FR-89, FR-90, FR-91 |
+| Id   | Goal                                                                                                                                                                                                                                                      | Org anchor          |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| G-1  | One image digest, read-only root, serves the SPA on static-web-server in test and prod                                                                                                                                                                    | FR-60, NFR-14       |
+| G-2  | The security-header and cache policy stays the single source of truth and reaches the new server                                                                                                                                                          | FR-60               |
+| G-3  | The production CSP carries no loopback origin (`localhost`, `*.localhost`, `127.0.0.0/8`, `[::1]`, `[::ffff:127.0.0.0/104]`), and no floor in `security-headers.json` is relaxed                                                                          | FR-60               |
+| G-4  | crm carries no AWS delivery code: sandbox workflows, CloudFront CD header, sandbox-host login branch; pull-request previews in the test cluster replace the sandboxes                                                                                     | FR-60, FR-86        |
+| G-5  | Flags come from OpenFeature with an OFREP web provider; defaults are off; the SPA loads with no relay                                                                                                                                                     | FR-52, FR-60        |
+| G-6  | The caller-side exposure ladder (QA, 1, 5, 25, 50, 100 per cent) gates calls to the user-service route                                                                                                                                                    | FR-75               |
+| G-7  | A thin chart on the shared library chart, an `HTTPRoute` for `app.<domain>`, a Tilt fragment                                                                                                                                                              | FR-22, NFR-28       |
+| G-8  | Images are published multi-arch, signed and promoted by the org workflows, not by crm's own release job                                                                                                                                                   | NFR-11, NFR-25      |
+| G-9  | A parallel host, an asset check and one origin switch (a DNS switch where CloudFront is off) with a 14-day soak move the live site with no failed request                                                                                                 | FR-74, FR-83        |
+| G-10 | crm verifies the ui-toolkit release signature and receives automated bump pull requests                                                                                                                                                                   | FR-62               |
+| G-11 | Publish is binding: the declared quality target (unit, lint, TypeScript, integration) passes on the exact commit before any image is built                                                                                                                | FR-81               |
+| G-12 | Every old pipeline test still runs and blocks prod: the full e2e and visual suites against the `test-harness` build with the Mockoon and Apollo mocks, the `@deployed` subset (and Lighthouse, memlab, k6, the content check) on the deployed test origin | FR-81, FR-91        |
+| G-13 | Prod has a read-only post-sync smoke and one content probe per minute; the full suites also run every night against test                                                                                                                                  | FR-81               |
+| G-14 | Reviewers get a clickable preview per pull request (at most 3, 72 hours)                                                                                                                                                                                  | FR-86               |
+| G-15 | The edge protects the crm host as AWS WAF does today (rules, rate limit, country block, redirect, TLS floor), and the header baseline loses nothing the CDN sends today                                                                                   | FR-82, FR-91        |
+| G-16 | Delivery signals match today's alarms, Slack notices, dashboards and 365-day access logs; brotli is served and the user-visible change is measured                                                                                                        | FR-84, FR-85, FR-91 |
+| G-17 | A release and rollback runbook with a delivery diagram exists, and crm has a recorded availability target                                                                                                                                                 | FR-89, FR-90, FR-91 |
 
 ## 3. Non-goals
 
@@ -94,12 +94,13 @@ R§6). Every one of these has to exist again, or be better, before the prod swit
   signing and release-record writing move to the org workflows.
 - **Assumption D-6:** the suites run in cluster from one test-only `verify` image that crm builds, with
   one base URL variable and one summary file (ADR CRM-AD-8). The org publish workflow publishes it
-  beside the production image; the way it does so is an open item of S36.2 (PRD OQ-10).
+  beside the production image, as a second call for `Verify.Dockerfile`; the way it does so is an
+  open item of S36.2 (PRD OQ-10).
 - **Assumption D-7:** the declared quality target is a new `ci-publish-gate` = `ci-setup`,
   `ci-lint` (18 lint targets, including TypeScript), `check-auth-seed-gate` and `ci-test` (unit and
   integration); that is `make ci` without `ci-mutation`, `ci-prod-setup` and `ci-test-prod`. Mutation
   keeps parity because it was deferred in AWS (crm#285). The org plan confirms the target (S18.9). A bats
-  test keeps the gate inside the `ci` recipe.
+  test keeps the gate inside the `ci` recipe. Both land in S18.4, so the first publish is gated.
 - **Assumption D-8:** the preview host gets demo sign-in through a runtime setting that only
   `values-preview.yaml` turns on, not through a hostname check (PRD OQ-6).
 - **Assumption D-9:** the SPA pod keeps `--no-request-logging`; request counters and access logs come
@@ -119,7 +120,7 @@ R§6). Every one of these has to exist again, or be better, before the prod swit
 | Failed k6 requests during the switch                                                                                                              | 0                                                                    | S18.6 probes                                  |
 | Seeded failure in each of the content check, e2e, visual, Lighthouse, memlab and k6 on the deployed test origin                                   | each one makes `deploy/verify` failure and stops `deploy/prod`       | S18.7, S18.8 seeded run in test               |
 | Lighthouse floors on the deployed origin                                                                                                          | unchanged (desktop 0.95, mobile median 0.84)                         | S18.7 verify run                              |
-| Red unit, lint, TypeScript or integration result on a merged commit                                                                               | no image is built                                                    | S18.9 workflow run                            |
+| Red unit, lint, TypeScript or integration result on a merged commit                                                                               | no image is built                                                    | S18.4 and S18.9 workflow run                  |
 | Pull-request preview                                                                                                                              | URL in a comment, at most 3 open, deleted on close or after 72 hours | S36.20 test with the crm values (S18.4)       |
 | Brotli and time to first byte                                                                                                                     | brotli served; two distant regions measured against the old stack    | S18.11 header test and k6 measurement         |
 | Old alarms with a successor (5xx, latency, flood, traffic drop)                                                                                   | every one fires in a seeded test for the crm host                    | S18.11, S36.11 rule tests                     |
@@ -131,12 +132,12 @@ R§6). Every one of these has to exist again, or be better, before the prod swit
 | S18.1     | crm   | image, init renderer, config renderer, probes, container test                                                        |
 | S18.2     | crm   | CSP profile, CD header removal, sandbox removal, header lint                                                         |
 | S18.3     | crm   | OpenFeature seam, relay setting, caller-side gate, tests                                                             |
-| S18.4     | crm   | `deploy/chart`, HTTPRoute values, Tilt fragment, publish wiring, stream e2e                                          |
+| S18.4     | crm   | `deploy/chart`, HTTPRoute values, Tilt fragment, publish wiring with the `ci-publish-gate` target, stream e2e        |
 | S18.5     | crm   | parallel-host values, asset check script, k6 probes                                                                  |
 | S18.6     | crm   | human-run origin switch: crm supplies the evidence pack, the gate check and the retirement edits                     |
 | S18.7     | crm   | `verify` image, `make test-deployed`, deployed Playwright project, chart `verify` block, full Mockoon lane           |
 | S18.8     | crm   | `check-deployed-shell.mjs`, release manifest, prod smoke values, probe markers                                       |
-| S18.9     | crm   | `ci-publish-gate` target and its declaration for the org publish workflow                                            |
+| S18.9     | crm   | push trigger, failure tests and removal of the old image publisher (the target and its declaration are in S18.4)     |
 | S18.10    | crm   | header baseline additions, `www.app` decision, deployed header test                                                  |
 | S18.11    | crm   | brotli, delivery metrics, crm alert fixtures, dashboard values, TTFB record                                          |
 | S18.12    | crm   | release and rollback runbook, delivery diagram, nightly workflow (after S36.5)                                       |

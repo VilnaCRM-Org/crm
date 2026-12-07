@@ -129,8 +129,8 @@ pod reports as an init failure (CrashLoop with the message in the log, no traffi
    Compression is precompressed brotli and gzip (CRM-AD-11); the gzip byte budgets in
    `config/performance-budget.json` (measured with `serve` gzip) keep their meaning.
 2. `profile` is `production` or `harness`. `production` drops the loopback entries of
-   `connectSrcFromEnv.build` and `imgSrcFromEnv.build` (`REACT_APP_MOCKOON_URL`,
-   `REACT_APP_GRAPHQL_URL`), so the `http://localhost:8080` and `:4000` origins never enter the CSP
+   `connectSrcFromEnv.build` (`REACT_APP_MOCKOON_URL`, `REACT_APP_GRAPHQL_URL`) and of
+   `imgSrcFromEnv.build` (`REACT_APP_MOCKOON_URL` only), so the `http://localhost:8080` and `:4000` origins never enter the CSP
    (CRM-FR-8); `REACT_APP_SENTRY_DSN` stays because the same bundle calls it (empty today).
    `production` also rejects, before the CSP is rendered, every loopback origin in the runtime-config
    values (`APP_CONFIG_*` URLs such as `APP_CONFIG_GRAPHQL_URL`): the host `localhost` and any
@@ -265,7 +265,7 @@ deploy/
 
 New make targets (added with help text, listed in the story): `lint-chart` (helm lint and
 kubeconform over the four values files), `test-chart` (helm-unittest), `test-image` (the
-read-only container test), `ci-publish-gate` (S18.9), `build-verify` and `test-deployed` (S18.7) and
+read-only container test), `ci-publish-gate` (S18.4), `build-verify` and `test-deployed` (S18.7) and
 `check-deployed-shell` (S18.8). They run in a pinned container like `lint-shell` and `lint-actionlint`.
 Chart templates are named `*.yaml`; the repository's Prettier and yamlfmt configuration needs one
 ignore rule for `deploy/chart/templates/**`, which is protected configuration and goes to a
@@ -280,15 +280,15 @@ or the test cluster and holds the subscription across two heartbeats (CRM-FR-20)
 
 ## 7. Release train (S18.4, E6, E8)
 
-| Step today (autorelease.yml)                    | Target                                                                                                                                                                                                                                                                 |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| verify main tip, version check, changelog, push | unchanged                                                                                                                                                                                                                                                              |
-| `make release-tarball`, `gh release create`     | unchanged (D-5)                                                                                                                                                                                                                                                        |
-| login GHCR, `make publish-image`                | removed after the org workflow is live                                                                                                                                                                                                                                 |
-| `attest-build-provenance` image and tarball     | image: org workflow; tarball: unchanged                                                                                                                                                                                                                                |
-| cosign keyless image, `sign-blob` tarball       | image: org workflow (keyless and key); tarball: unchanged                                                                                                                                                                                                              |
-| none                                            | `publish.yml`: on push to `main`, `paths-ignore: deploy/chart/release.yaml`, calls `service-publish.yml` with `quality_target: ci-publish-gate`, once for the production image and once for the verify image; a `pull_request` job calls it in preview mode (CRM-AD-9) |
-| none                                            | `ci.yml` calls `service-ci.yml`; `promote.yml` calls `service-promote.yml`                                                                                                                                                                                             |
+| Step today (autorelease.yml)                    | Target                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| verify main tip, version check, changelog, push | unchanged                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `make release-tarball`, `gh release create`     | unchanged (D-5)                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| login GHCR, `make publish-image`                | removed after the org workflow is live                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `attest-build-provenance` image and tarball     | image: org workflow; tarball: unchanged                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| cosign keyless image, `sign-blob` tarball       | image: org workflow (keyless and key); tarball: unchanged                                                                                                                                                                                                                                                                                                                                                                                                |
+| none                                            | `publish.yml`: calls `service-publish.yml` for the production image with `quality_target: ci-publish-gate` (S18.4; started with `workflow_dispatch` until S18.9 adds the trigger on push to `main` with `paths-ignore: deploy/chart/release.yaml`) and for the rollback image of the release (CRM-AD-7); a second call publishes the verify image with `dockerfile: Verify.Dockerfile` (S18.7); a `pull_request` job calls it in preview mode (CRM-AD-9) |
+| none                                            | `ci.yml` calls `service-ci.yml`; `promote.yml` calls `service-promote.yml`                                                                                                                                                                                                                                                                                                                                                                               |
 
 `.github/workflows/**` is CODEOWNERS-protected, so these edits ride a maintainer-reviewed pull
 request. During the overlap both paths push the image; the digest recorded by the org workflow is
@@ -302,14 +302,19 @@ pin the old steps and are edited in the same change as the workflow, never relax
 2. The prod Rollout is promoted through `deploy/prod`, canary and analysis as for any service, after
    `deploy/verify` and `deploy/test-e2e` are green in test (section 9), and is reachable on
    `app-k8s.<domain>` (values-prod adds the second `HTTPRoute` host).
-3. `scripts/ci/check-asset-parity.mjs <old-origin> <new-origin>` fetches both
-   `index.html`, extracts every `src`, `href` and preload reference under `/static/`, requests each
-   from the new origin, and exits 1 listing the missing ones; an asset fails if its response is not 200 or its Content-Type is `text/html` (the SPA
+3. `scripts/ci/check-asset-parity.mjs <old-origin> <new-origin>` reads the complete asset list of the
+   release behind each origin and requests every file of it from the new origin, and exits 1 listing
+   the missing ones. The list is the `release-assets.json` of the release (every hashed file of
+   `static/`, lazy route chunks included, written by the build from the file listing and not from the
+   HTML), or, for an S3 release that has none, the listing of its staged `static/` directory
+   (hand-off). A lazy chunk is named in no `index.html`, so the references of the two `index.html`
+   files under `/static/` are checked as well but are not the whole check. Every retained release
+   (CRM-AD-7) is checked the same way; an asset fails if its response is not 200 or its Content-Type is `text/html` (the SPA
    shell is a special case). It runs against the cluster origin and, where `cloudfront.enabled` is on,
    against the new distribution under its own `cloudfront.net` name before the alias moves, and the
    deployed-shell check (CRM-FR-33) runs against the same two. A page that is already open keeps requesting chunks of its own release
    after the switch, so the image also retains static assets of older releases (CRM-AD-7 below). Network access only to the two origins named on the command line.
-   Fixture tests cover complete, missing asset, shell-instead-of-asset, other-HTML-instead-of-asset and redirect cases.
+   Fixture tests cover complete, missing asset, a lazy chunk that is in the asset list and in no `index.html`, shell-instead-of-asset, other-HTML-instead-of-asset and redirect cases.
 4. k6 probes (`tests/load/cutover.js`, new) run against the public host and the cluster origin host for
    the window, and include a lazy route chunk of an older release requested as an already-open
    document would (see CRM-AD-7).
@@ -323,41 +328,97 @@ pin the old steps and are edited in the same change as the workflow, never relax
    records. crm provides the evidence pack: asset check and shell check output, k6 report, the last
    `deploy/verify` record, Rollout status and the rollback command.
 7. The rollback is the same change in reverse. After day 14 and the Terraform destroy (S11.3) the
-   rollback is the `deploy/prod` tag reset only.
+   rollback is the reset of `deploy/prod` only, and it deploys the rollback image of CRM-AD-7, not the
+   bare image of the earlier release: a document opened on release B must still load B's own lazy
+   chunks after `deploy/prod` goes back to release A, and image A, built before B, does not hold them.
 8. After the 14-day soak, crm edits its contributor docs to drop the legacy references.
 
-**CRM-AD-7: the image retains hashed assets of previous releases.** Hashed `static/` chunks are
+**CRM-AD-7: the image retains hashed assets of previous releases, and a rollback keeps those of the release it leaves.** Hashed `static/` chunks are
 immutable and their names change per release, so a document opened before a release that later
 requests a lazy chunk would get a 404 once its release is gone.
-The image build copies the `static/` files of the previous releases into the new image (`COPY --from`
-the previously promoted image digests; a Dockerfile cannot read JSON, so the build passes those
-digests as build args, or a script generates the stage list from the committed manifest
-`config/retained-assets.json`; never `index.html` or other unhashed files), so every image serves its own assets plus those of the
-retained releases. Retention is measured from the end of service of a release (the moment it stopped
-being the promoted one), not from its build date: keep a release's chunks for at least 7 days
-(assumption) after that moment and never fewer than the two previous releases, and never more than
-five previous releases (the cap). The first cluster
-image is seeded from the S3 `static/` objects of the releases still inside that window, copied in
-by the same Dockerfile stage from a directory staged by a maintainer script. The size is bounded in
-uncompressed bytes, the unit of CRM-NFR-4 (`docker image inspect` reports uncompressed layers).
-No release build exists in this checkout, so the per-release figure is an assumption to be replaced
-by the first measured `build/static/`: at most 3 MB uncompressed per release (the measured initial
-entrypoint is 388 kB raw and the largest chunk 318 kB raw in `config/performance-budget.json`; the
-rest is route chunks, fonts and styles). With the cap of five previous releases the retained assets
-add at most 15 MB, more than the 14.25 MB headroom of the 1.25 times 57 MB (71.25 MB) budget over
-the 57 MB baseline (today's `serve` image as recorded in the contributor guide; S18.1 re-measures it). The new base drops `serve` and
-its `node_modules` but adds the static-web-server binary; the research measures neither, so the
-estimate does not show that five releases fit. The retained-assets ceiling is therefore the smaller
-of 15 MB and 71.25 MB minus the measured size of the image without retained assets, and the size
-gate decides, not the estimate. Retention is max(two previous releases, releases inside 7 days of end of
-service), capped at five. When the cap cuts a release that is still inside the 7 days, the oldest is
-dropped and the build log names it. The image-size gate (`make test-image`) fails the build above
-71.25 MB, and the retained-assets stage fails the build when `static/` of the retained releases
-exceeds that ceiling (uncompressed), so the image never grows silently past the budget. The cutover test requests a
-lazy chunk that only an older release's `index.html` references and expects 200 with a JavaScript
-type. The retention of chunks (at most five previous releases) is not the retention of image digests in the registry; the
-GHCR retention of previous digests is a separate figure that S36.44 records (CRM-FR-46), and a rollback
-by tag reset needs those digests to exist.
+
+_What is copied._ Every image carries `release-assets.json`, the list of its own hashed files (path
+and size). The build stage writes it from the file listing of `build/static/`, lazy route chunks
+included, before the retained-assets stage runs, so a file inherited from an older release is never
+in it. The retained-assets stage copies from each selected image only the files that image's list
+names (`COPY --from` the previously promoted image digests; a Dockerfile cannot read JSON, so the
+build passes those digests as build args, or a script generates the stage list from the committed
+manifest `config/retained-assets.json`; never `index.html` or other unhashed files). Copying a whole
+`static/` directory would carry old files forward again: a release would outlive the cap and the
+size gate would fail for files nobody asked to keep. With the lists a file exists once, in the image
+that built it, and every image serves its own assets plus those of the retained releases.
+
+_Which releases, and which limit wins._ Retention is measured from the end of service of a release
+(the moment it stopped being the promoted one), not from its build date. The limits apply in this
+order. (1) The two previous releases are always kept. (2) A further release is kept for 7 days
+(assumption) after its end of service. (3) Never more than five previous releases (the cap): when
+six releases end service inside 7 days the cap wins, the oldest is dropped and the build log names
+it. (4) The byte ceiling below fails the build; it never drops a release silently. The guarantee for
+an open document is therefore bounded: it keeps loading its lazy chunks for as long as its release is
+one of the retained ones, and a document of a release dropped by the cap is outside it. The first
+cluster image is seeded from the S3 `static/` objects of the releases still inside that window,
+copied in by the same Dockerfile stage from a directory staged by a maintainer script, which also
+writes the `release-assets.json` of each S3 release from its listing.
+
+_Size._ The size is bounded in uncompressed bytes, the unit of CRM-NFR-4 (`docker image inspect`
+reports uncompressed layers). No release build exists in this checkout, so the per-release figure is
+an assumption to be replaced by the first measured `build/static/`: at most 3 MB uncompressed per
+release (the measured initial entrypoint is 388 kB raw and the largest chunk 318 kB raw in
+`config/performance-budget.json`; the rest is route chunks, fonts and styles). With the cap of five
+previous releases the retained assets add at most 15 MB, more than the 14.25 MB headroom of the 1.25
+times 57 MB (71.25 MB) budget over the 57 MB baseline (today's `serve` image as recorded in the
+contributor guide; S18.1 re-measures it). The new base drops `serve` and its `node_modules` but adds
+the static-web-server binary; the research measures neither, so the estimate does not show that five
+releases fit. The retained-assets ceiling is therefore the smaller of 15 MB and 71.25 MB minus the
+measured size of the image without retained assets, and the size gate decides, not the estimate. The
+image-size gate (`make test-image`) fails the build above 71.25 MB, and the retained-assets stage
+fails the build when the own files of the retained releases exceed that ceiling (uncompressed), so
+the image never grows silently past the budget. The cutover test requests a lazy chunk that only a
+retained older release names (in its asset list or its `index.html`) and expects 200 with a
+JavaScript type. The retention of chunks (at most five previous releases) is not the retention of
+image digests in the registry; the GHCR retention of previous digests is a separate figure that
+S36.44 records (CRM-FR-46), and a rollback needs those digests to exist.
+
+_Rollback direction._ The retention above looks back; a rollback looks forward. After `deploy/prod`
+goes back from release B to release A, a document opened on B asks for B's own chunks, and image A,
+built before B, cannot hold them. So every publish of B also builds a rollback image: the image of
+the previous promoted release A plus the files of B's `release-assets.json` (Dockerfile target
+`rollback`: `FROM` A's digest, `COPY --from` B's digest), signed and admitted like the other digests
+and recorded in `release.yaml` beside B's digest. A rollback, including the reset after day 14, deploys
+that image and not the bare image of A; the org rollback workflow must read that field (readiness
+N-14). The size gate runs on it too; when A plus B's files exceed 71.25 MB the rollback is a revert
+release instead: a publish from A's commit with B among the retained releases. An abort during a
+canary goes back to the stable ReplicaSet, which is image A, so a document that the canary served
+can lose a B-only lazy chunk after the abort. That exposure is bounded by the canary weight and step
+time and is recorded as K-17.
+
+_Canary direction._ During a canary the stable and the canary pods serve different releases. The
+shell of a document may come from either, and its later chunk request can reach the other. The canary
+image holds the assets of the stable release (it retains them), so every `/static/` request goes to
+the canary Service. The crm chart renders a second `HTTPRoute` that lists the same hostnames as the first (`app`,
+`app-k8s` while the parallel host exists, and the edge origin host), with the match
+`PathPrefix /static/`, its own route name and the canary Service as its only backend (the Rollouts
+plugin edits the weights of the first route only); the shell, the manifest and the API keep the
+weighted split. Outside a canary both Services select the same pods, so the rule changes nothing.
+This is the behaviour CRM-NFR-7 requires. The mechanism is a choice for the chart and the routing
+story: if the library chart or the plugin cannot express it, the route is a template in
+`deploy/chart/templates/crm.yaml`, and the open item goes to org S7.8 (the `HTTPRoute` of the
+library chart) and S7.2 (its Rollout and canary steps) (readiness N-15).
+
+_Exposure and capacity of the `/static/` route._ The route has a cost. From the first canary step
+every `/static/` request, those of documents that the stable pods served included, is answered by
+canary pods, whatever the weight of the first route. So the canary must be able to carry all asset
+traffic from its first step: the canary steps set `setCanaryScale` (Argo Rollouts) to the full
+replica count of the stable set, so the canary runs as many pods as the stable set while it lasts,
+and a render test pins it; the namespace quota must admit the doubled pod count (the check is
+recorded in the pull request). In prod the canary takes the crm pods from 2 to 4, so the memory
+budget of CRM-NFR-6 (about 0.12 GB for two replicas) is exceeded for the length of the canary; this
+is accepted and recorded beside the quota check. A fault of the canary on `/static/` now hurts documents of both
+releases, so the canary analysis carries a metric on the 5xx of `/static/` on the canary Service
+series with `failureLimit: 0`: the first such 5xx aborts the canary. The route's own name lets the
+per-route series separate `/static/` from the shell (T18.11.2). The exposure is risk K-17 and a
+section of the runbook (T18.12.1). The verify Job is not affected: it is bound to the canary
+revision by the canary-only host and the canary Service (CRM-AD-8).
 
 **CRM-AD-10: the prod cutover is a CloudFront origin switch, and crm's origin must be CDN-correct.**
 Decision P-D1 and ADR-27 put CloudFront in front of crm in VilnaCRM prod, as a Pulumi value
@@ -368,12 +429,16 @@ distribution; it owns what the distribution relies on: the pod sends `Cache-Cont
 distribution needs no crm-specific rule; the distribution adds no response header, so
 `config/security-headers.json` stays the single source (CRM-FR-40); and CloudFront fronts only the
 `app` and `www.app` hosts, never `api` or `flags`, so the notification stream (CRM-AD-6) crosses no CDN
-timeout. The stale-if-error window may serve a cached shell while the origin is down; that shell
-names hashed chunks, which the edge cache and the retained assets of CRM-AD-7 still hold, so a stale
-shell still loads. Where `cloudfront.enabled` is off the cutover is a DNS change that replaces the alias with the
+timeout. The stale-if-error window may serve a cached shell while the origin is down, and the edge cache may
+hold the chunks that shell names, but only those it fetched earlier: a chunk the edge never fetched or
+has evicted must come from the origin, and the retained assets of CRM-AD-7 sit in the origin image,
+so they answer nothing during an origin outage. The cover is best effort, not a promise that a stale
+shell loads. It belongs to the accepted single-node trade-off (P-D7, parity row PM-167); the crm row
+of the availability record (S36.44, CRM-FR-46) states it, and the owner's signature is stored in
+S0.13 with the other exceptions. Where `cloudfront.enabled` is off the cutover is a DNS change that replaces the alias with the
 edge records (the on-prem path), and the same checks run. Consequences: the verify and smoke checks are written against a base URL
-variable, so they run unchanged through CloudFront, directly against the edge origin host, or in
-test where there is no CloudFront; the prod probes watch both the public host and the origin host so
+variable, so they run unchanged through CloudFront, directly against the edge origin host, against one
+backend Service, or in test where there is no CloudFront; the prod probes watch both the public host and the origin host so
 a CDN-masked origin fault is still seen; and the alias belongs to one distribution at a time, so the
 only rollback inside the soak is the reverse move of S36.12. Rejected: importing the old distribution
 (the old stack stays frozen and unchanged, ADR-27); AWS WAF on the distribution (not used, ADR-27); a
@@ -383,10 +448,10 @@ CDN response-headers policy (a second source of the headers).
 
 ```text
 push to main -> publish.yml -> org service-publish.yml
-     1. make ci-publish-gate on the exact commit      (S18.9, S36.1; red: no image, deploy/ci red)
+     1. make ci-publish-gate on the exact commit      (S18.4, S18.9, S36.1; red: no image, deploy/ci red)
      2. build and sign the production image and the verify image
 Argo CD syncs the release to test
-     3. verify Job (verify image)                      (S18.7; reports and summary.json)
+     3. verify Job (verify image)                      (S18.7; bound to the canary revision; reports and summary.json)
      4. Rollouts Job analysis -> deploy/verify         (S36.2; red: abort, deploy/prod does not move)
      5. deploy/prod moves only when deploy/verify and deploy/test-e2e are success (S8.4, S36.3)
 prod sync
@@ -400,36 +465,85 @@ every night
 
 _The image._ The suites run in cluster from a new image, `Verify.Dockerfile` (beside
 `Playwright.Dockerfile` and `MemoryLeak.Dockerfile`), on the digest-pinned Playwright base image
-that `Playwright.Dockerfile` already uses. It adds the pinned k6 binary built by the builder stage of
-`tests/load/dockerfile`, the locked test dependencies (Playwright, Lighthouse CI, memlab), the test
+that `Playwright.Dockerfile` already uses. It adds the pinned k6 binary (the builder stage of
+`tests/load/dockerfile`, redeclared in the file, see "The full lane in the Job"), the locked test dependencies (Playwright, Lighthouse CI, memlab), the test
 trees (`tests/e2e`, `tests/visual`, `tests/memory-leak`, `tests/load`), `lighthouse/`,
 `config/performance-budget.json`, `config/gate-thresholds.manifest.json` and the scripts under
 `scripts/ci/`. One Chromium (the Playwright-managed build, passed to Lighthouse and memlab as
 `CHROME_PATH`) serves all three browser suites. It is large and test-only: it is never in a prod
 values file, and it is outside the 71.25 MB budget of CRM-NFR-4, which covers the production image.
-The org publish workflow builds one image per call, so `publish.yml` calls it a second time for the
-`verify` target; the digest goes into `release.yaml` and is signed and admitted like the production
-digest (open item of S36.2, PRD OQ-10; S36.2 blocks S18.7 for this image, and the `quality_target` result must be shared between the two publish calls so the gate runs once). Rejected: one image per suite (six digests to sign and pin),
+The org publish workflow builds one image per call, so `publish.yml` calls it a second time for
+this file (T18.7.1; the quality target has been declared since S18.4): the call names
+`dockerfile: Verify.Dockerfile`, because the verify image is a separate file and not a `target` of the
+production `Dockerfile`. The org plan does not yet say that the workflow takes a Dockerfile path, so
+that input is an item of S36.2 (PRD OQ-10), and S36.2 blocks S18.7 for this image. The digest goes
+into `release.yaml` and is signed and admitted like the production digest, and the `quality_target`
+result must be shared between the two publish calls so the gate runs once. Rejected: one image per suite (six digests to sign and pin),
 running the suites from a GitHub runner (it cannot see the test cluster and is not the Job analysis
 that S36.2 requires), and putting the browsers in the production image (it must stay small and
 shell-light, CRM-NFR-3).
 
-_The base URL._ The chart sets `VERIFY_BASE_URL` from the route host of the same release
-(`https://<host>`, so the edge, its headers and the rule set are exercised) and
-`VERIFY_API_URL` from `APP_CONFIG_API_BASE_URL`. The entrypoint maps them to the variables the suites
+_The base URL._ The chart sets `VERIFY_BASE_URL` to a canary-only host of the same release
+(`https://app-canary.vilnacrmtest.com`, one fixed single-label name in the zone, so the edge, its headers and the rule set are still exercised) and
+`VERIFY_API_URL` from `APP_CONFIG_API_BASE_URL`. The canary-only host is a third `HTTPRoute`,
+rendered in `values-test.yaml` only, whose only backend is the canary Service (like the `/static/`
+route of CRM-AD-7). The route host of the release is not used: in the test canary it is split
+between the stable and the canary revision, so a run through it could gate the stable release and
+let the canary through. Outside a canary both Services select the same pods, so the nightly run
+(T18.12.5) and a rerun see the one running release. No wildcard is assumed: `canary.app.<zone>` would
+sit two labels below the zone and no wildcard or preview pattern covers it, and HTTP-01 cannot issue
+a wildcard (the preview issuer is still open, section 10). The name has its own DNS record in the
+test zone (org S3.7, static A records) and its own HTTP-01 certificate for that single name (org S3.2),
+requested as hand-offs in T18.7.7. Until both exist the fallback is the canary Service address for
+every suite, and the edge assertions move to the header and rule checks of S18.10. The entrypoint maps them to the variables the suites
 already read: `REACT_APP_PROD_CONTAINER_API_URL` (Playwright), `LHCI_TARGET_URL` (Lighthouse), the
 memlab URL variables, `LOAD_TARGET_URL` (homepage, error pages, password recovery) and
 `LOAD_TARGET_URL_SIGNUP` (sign-up, the API host). Nothing else changes in the suites, which is why
-the floors stay where they are. The Job holds no secret; its network policy allows egress only to the
-two hosts.
+the floors stay where they are. The content check compares the shell with the manifest (CRM-FR-33), so it needs one revision and
+no edge: the chart also sets `VERIFY_SERVICE_URL`, the address of the canary Service of the same
+Rollout, and the runner passes it to the content check as its base URL. Every suite of the Job (the
+browser suites, k6, the content check) is therefore bound to the canary revision: the content check
+by the Service address, the others by the canary-only host that ends at the same Service. A render
+test fails when any of the base URLs is the weighted route host. The Job holds no secret; its
+network policy allows egress only to the canary-only host, the canary Service and the API host.
 
 _The deployed subset and the full lane._ The specs that need no Mockoon carry the tag `@deployed`, and a
-Playwright project `deployed` in `playwright.config.ts` selects them with `VERIFY_BASE_URL` as its base.
+Playwright project `deployed` in `playwright.config.ts` selects them with `VERIFY_BASE_URL` (the canary-only host) as its base.
 The subset is counted in `tests/e2e/deployed-subset.tsv`, created by T18.7.2, which holds the no-Mockoon subset of the 85 spec files today (61 e2e, 24 visual, mobile included), and
 may only grow. It does not replace today's binding lane: `batch_pw_load.sh:44-86` runs the full e2e and
-visual suites after merge against the production container with Mockoon, so the verify Job also runs
-every spec against the published production image with a Mockoon sidecar (T18.7.9), after the subset. A
-failure in either step makes `deploy/verify` failure. The k6 sign-up suite runs
+visual suites after merge against the compose `prod` service, which builds the `test-harness` target
+(the production-mode bundle plus the preloaded-auth seed, `harness` profile) beside Mockoon and
+Apollo. So the verify Job also runs every spec that way (T18.7.10), after the subset. A failure in
+either step makes `deploy/verify` failure. The deployable production image cannot serve this lane:
+its bundle excludes the seed (the auth-seed gate), so `tests/e2e/modules/home.spec.ts` and every
+other spec that calls `seedPreloadedAuthToken` would be redirected to sign-in.
+
+_The full lane in the Job._ `Verify.Dockerfile` also holds the `test-harness` build output, the
+static-web-server binary and the two mock servers, so the one verify digest holds everything and no
+further image is published. A Dockerfile cannot `COPY --from` a stage of another Dockerfile (and
+`Mockoon.Dockerfile` has no named stage), so the file is self-contained: it redeclares inside itself
+the stages it needs, with the same digests and arguments as their sources: `base` and
+`build-test-harness` of `Dockerfile`, the pinned static-web-server release of `sws-tools`, the
+`builder` of `Apollo.Dockerfile` and the k6 `builder` of `tests/load/dockerfile`. Mockoon runs on
+Alpine and the Playwright base is Ubuntu, so its CLI is not copied: the verify image installs
+`@mockoon/cli` at the version of `Mockoon.Dockerfile` and imports the same OpenAPI spec after its
+sha256 check. A bats test (T18.7.1) fails when a pin in a redeclared stage differs from its source.
+The alternative, BuildKit named build contexts (`--build-context`), would remove the duplication but
+needs the org publish workflow to pass them; it is raised with the Dockerfile-path input as an
+item of S36.2 and is not assumed.
+Inside the Job pod the runner starts the harness server on `localhost:3001` with the `harness`
+profile, no `APP_CONFIG_REQUIRE` and no `APP_CONFIG_*` URL, so the committed defaults point at
+Mockoon on `localhost:8080` and Apollo on `localhost:4000`, as the compose `prod` service does. It
+then calls Playwright directly (`playwright test tests/e2e`, then `playwright test tests/visual`)
+with `REACT_APP_PROD_CONTAINER_API_URL=http://localhost:3001`. It does not call `make test-e2e` or
+`make test-visual`: both depend on `start-prod` and run Playwright through Docker Compose, which a Job
+pod does not have. The cluster key `APP_CONFIG_API_BASE_URL` and `VERIFY_API_URL` feed the deployed
+subset only, so this lane cannot reach the test API, and the `production` profile, which rejects
+loopback values, applies to the deployed image only. The harness build carries the seed, so the
+protected home route opens there. The deployed subset runs no spec that needs a login (a test fails
+when a `@deployed` spec imports `seed-preloaded-auth-token`), and no run logs in on the deployed
+origin, because the Job holds no secret (CRM-NFR-11, CRM-NFR-17) and the seed stays out of
+production. Protected routes are therefore exercised in the harness lane only. The k6 sign-up suite runs
 only its smoke profile, so the deployed run creates a handful of test users and never meets the
 gateway rate limit scenario.
 
@@ -439,8 +553,11 @@ Lighthouse mobile, memlab and the four k6 suites. Every suite writes its report 
 (an `emptyDir`), and the runner writes `/reports/summary.json`: the source commit, the base URL and,
 per suite, `name`, `status` (`passed`, `failed`, `skipped` or `timeout`), seconds and report path.
 The runner exits non-zero unless every suite is `passed`, so a skipped or missing suite is a
-failure (fail closed), and the Job has `activeDeadlineSeconds` (assumption: 1800, set from the first
-measured run) so a late run is a failure too. The Job exit code is what the Rollouts Job analysis
+failure (fail closed). The Job has `restartPolicy: Never`, `backoffLimit: 0` and one
+`activeDeadlineSeconds` (assumption: 3600, set from the first measured run) that covers the whole
+runner, the full lane included; the runner's own total deadline is 120 seconds lower, so that it
+writes `summary.json` with `timeout` before the pod is stopped. A missed deadline is a failure, never
+a retry or a pass (org S36.2). The Job exit code is what the Rollouts Job analysis
 reads (S36.2); the org step reads `summary.json` from the Job and writes `deploy/verify` with the
 report links, and the same file gives the Slack message its author, run link and report link
 (S36.17). The Job never writes a GitHub status itself, because it holds no token (CRM-NFR-11, CRM-NFR-17).
@@ -451,12 +568,17 @@ failure, never a committed values file.
 _The production layer._ The smoke Job in prod runs `node /app/scripts/ci/check-deployed-shell.mjs`
 from the production image itself (Node is already there for the init renderer, and the script has no
 dependency), so prod pulls no second image. The same command runs as a canary analysis step (an `AnalysisTemplate` with the Job provider), so a failed smoke during the prod canary aborts and rolls back the Rollout (P-D6(3)); the post-sync hook alone could not do that. The script issues only GET and HEAD, and a unit test
-lists its methods. The probes of S36.4 reuse the same markers through the `probes:` values of the
+lists its methods. Its `--base-url` is the address of one backend Service of the chart, the canary
+Service in the canary analysis step and the stable Service in the post-sync run, so the shell, the
+manifest, the routes and the assets of one run come from one revision; the weighted public host
+would split them, and the hash rule would then fail a healthy canary. A chart render test pins the
+base URL to a Service address, and a split fixture shows that a bound run passes and a mixed run
+fails (CRM-FR-33, CRM-FR-35). The probes of S36.4 reuse the same markers through the `probes:` values of the
 chart: `/` must contain `<div id="root">`, and the first entry asset named in `/release-manifest.json`
 must answer 200 with a type that is not HTML. A failure aborts the canary (S36.6, S36.4).
 
 _The release manifest._ The build writes `release-manifest.json` into `dist` (source commit from a
-build argument, hash of the built shell, entry assets). The init step adds `index_sha256`, the hash of
+build argument, hash of the built shell, entry assets; `release-assets.json` of CRM-AD-7 is written beside it). The init step adds `index_sha256`, the hash of
 the shell it rendered, so the check compares the served shell with what this pod rendered, not with
 the unrendered build (the runtime-config block differs per environment). The manifest is served with
 the `no-cache` class and holds no environment value.
@@ -465,7 +587,7 @@ _The publish gate._ `make ci-publish-gate` is new and only composes existing pha
 `ci-lint` (the 18 `CI_LINT_TARGETS`, which include the TypeScript check), `check-auth-seed-gate` and
 `ci-test` (unit and integration). It is `make ci` minus `ci-mutation`, `ci-prod-setup` and
 `ci-test-prod`; mutation keeps parity because it was deferred in AWS (crm#285). A bats test fails when a
-gate step is missing from the `ci` recipe (T18.9.4). The org plan confirms the target (S18.9). The declaration is a value of `publish.yml`
+gate step is missing from the `ci` recipe (T18.4.13). The org plan confirms the target (S18.9). The declaration is a value of `publish.yml`
 (`quality_target: ci-publish-gate`) and the org workflow fails closed when it is absent (S36.1).
 `make ci` stays the full local flow. It is not the publish precondition, because its mutation phase
 (96 shards) and its prod-side phase would duplicate pull-request runs and the verify Job; the
@@ -536,19 +658,19 @@ pod (duplicate, and the edge line is archived); a crm-owned Slack webhook (platf
 
 ## 12. Architecture decision summary
 
-| Id        | Decision                                                                  | Status   |
-| --------- | ------------------------------------------------------------------------- | -------- |
-| CRM-AD-1  | One Alpine image: static-web-server plus the Node renderer                | proposed |
-| CRM-AD-2  | Init renders a copy of `dist` into an emptyDir, server reads it           | proposed |
-| CRM-AD-3  | Keep `security-headers.json`; add a TOML renderer and a profile           | proposed |
-| CRM-AD-4  | Non-blocking flag init with a bounded gate and default off                | proposed |
-| CRM-AD-5  | Gate in the user-service client layer; flag removed at 100 %              | proposed |
-| CRM-AD-6  | SSE test in crm, timeout owned by edge and gateway                        | proposed |
-| CRM-AD-7  | Image retains hashed assets of previous releases                          | proposed |
-| CRM-AD-8  | One test-only verify image, one base URL variable, one summary            | proposed |
-| CRM-AD-9  | A preview is the crm chart with `values-preview.yaml`                     | proposed |
-| CRM-AD-10 | The prod cutover is a CloudFront origin switch; the origin is CDN-correct | proposed |
-| CRM-AD-11 | Edge or pod counters feed analysis and alerts; the pod stays quiet        | proposed |
+| Id        | Decision                                                                                          | Status   |
+| --------- | ------------------------------------------------------------------------------------------------- | -------- |
+| CRM-AD-1  | One Alpine image: static-web-server plus the Node renderer                                        | proposed |
+| CRM-AD-2  | Init renders a copy of `dist` into an emptyDir, server reads it                                   | proposed |
+| CRM-AD-3  | Keep `security-headers.json`; add a TOML renderer and a profile                                   | proposed |
+| CRM-AD-4  | Non-blocking flag init with a bounded gate and default off                                        | proposed |
+| CRM-AD-5  | Gate in the user-service client layer; flag removed at 100 %                                      | proposed |
+| CRM-AD-6  | SSE test in crm, timeout owned by edge and gateway                                                | proposed |
+| CRM-AD-7  | Image retains hashed assets of previous releases; a rollback keeps those of the release it leaves | proposed |
+| CRM-AD-8  | One test-only verify image, one base URL variable, one summary                                    | proposed |
+| CRM-AD-9  | A preview is the crm chart with `values-preview.yaml`                                             | proposed |
+| CRM-AD-10 | The prod cutover is a CloudFront origin switch; the origin is CDN-correct                         | proposed |
+| CRM-AD-11 | Edge or pod counters feed analysis and alerts; the pod stays quiet                                | proposed |
 
 `config/docs-policy.json` marks `.dependency-cruiser.js`, `rsbuild.config.ts`, `src/config/**` and
 the dependency map as architecture-significant, so the implementation pull request adds
@@ -558,21 +680,22 @@ bundle does not write the ADR; S18.1 does.
 
 ## 13. Risks
 
-| Id   | Risk                                                                                                     | Mitigation                                                                                                                                              |
-| ---- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| K-1  | static-web-server lacks an option the plan assumes (R§3)                                                 | S18.1 starts with a container test per capability; deviations recorded                                                                                  |
-| K-2  | Protected files wait on the code owner                                                                   | One protected area per pull request; list each in the pull request body                                                                                 |
-| K-3  | The web provider uses a route the edge denies                                                            | S28.3 checks it; fall back to the generic OFREP provider                                                                                                |
-| K-4  | A flag default off breaks sign-in while the relay is down                                                | Visible unavailable state; the ladder starts with QA only; alert in E9                                                                                  |
-| K-5  | Hashed assets differ between CloudFront and cluster after a late release                                 | The asset check runs on the day; a release freeze during the window                                                                                     |
-| K-6  | 100 per cent mutation score on new flag code                                                             | Small pure functions, injected provider; no `Stryker disable` without proof                                                                             |
-| K-7  | Removing the sandbox branch changes `check-auth-seed-gate.mjs` markers                                   | Update gate and its fixtures together (T18.2.6)                                                                                                         |
-| K-8  | The org workflow is not ready when crm is                                                                | Keep `make publish-image`; the chart story is blocked, not forked                                                                                       |
-| K-9  | The org publish workflow publishes one image; the verify image is a second one                           | Open item of S36.2 (PRD OQ-10); until it lands S18.7 runs locally with `make test-deployed` and the status stays red                                    |
-| K-10 | Suites that were stable on a local container flake or score lower on the real origin and the cluster CPU | Same floors, median of the same runs, fixed CPU requests for the Job, `check-flakes` budget; a floor is never lowered and a quarantine is never allowed |
-| K-11 | The k6 sign-up smoke creates users in the test API and can meet its rate limit                           | Smoke profile only, fixed test-user prefix, cleanup left to the user-service test data policy                                                           |
-| K-12 | static-web-server exposes no counters, so the analysis finds no series                                   | Edge per-host metrics of S36.10 are the planned source; T18.11.2 records which one is used                                                              |
-| K-13 | Previews exhaust node memory, lack a trusted certificate or fail CORS                                    | Cap of 3 and quota (S36.20); issuer decided there; preview origin on the test CORS list (S3.10)                                                         |
-| K-14 | The WAF rule set blocks a crm request (a false positive)                                                 | The deployed e2e subset runs in blocking mode in test; 7 days of detection mode first (S36.7); no per-route exception in crm                            |
-| K-15 | The demo sign-in seam weakens the auth-seed gate                                                         | The init step rejects it outside preview mode; the gate asserts the seam is inert when unset (T18.2.8)                                                  |
-| K-16 | Precompressed copies push the image over the size budget                                                 | `make test-image` counts them; the retained-assets ceiling shrinks first (CRM-AD-7)                                                                     |
+| Id   | Risk                                                                                                                                                                                                                                                         | Mitigation                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| K-1  | static-web-server lacks an option the plan assumes (R§3)                                                                                                                                                                                                     | S18.1 starts with a container test per capability; deviations recorded                                                                                                                                                                                                                                                                                                                                              |
+| K-2  | Protected files wait on the code owner                                                                                                                                                                                                                       | One protected area per pull request; list each in the pull request body                                                                                                                                                                                                                                                                                                                                             |
+| K-3  | The web provider uses a route the edge denies                                                                                                                                                                                                                | S28.3 checks it; fall back to the generic OFREP provider                                                                                                                                                                                                                                                                                                                                                            |
+| K-4  | A flag default off breaks sign-in while the relay is down                                                                                                                                                                                                    | Visible unavailable state; the ladder starts with QA only; alert in E9                                                                                                                                                                                                                                                                                                                                              |
+| K-5  | Hashed assets differ between CloudFront and cluster after a late release                                                                                                                                                                                     | The asset check runs on the day; a release freeze during the window                                                                                                                                                                                                                                                                                                                                                 |
+| K-6  | 100 per cent mutation score on new flag code                                                                                                                                                                                                                 | Small pure functions, injected provider; no `Stryker disable` without proof                                                                                                                                                                                                                                                                                                                                         |
+| K-7  | Removing the sandbox branch changes `check-auth-seed-gate.mjs` markers                                                                                                                                                                                       | Update gate and its fixtures together (T18.2.6)                                                                                                                                                                                                                                                                                                                                                                     |
+| K-8  | The org workflow is not ready when crm is                                                                                                                                                                                                                    | Keep `make publish-image`; the chart story is blocked, not forked                                                                                                                                                                                                                                                                                                                                                   |
+| K-9  | The org publish workflow publishes one image; the verify image is a second one                                                                                                                                                                               | Open item of S36.2 (PRD OQ-10); until it lands S18.7 runs locally with `make test-deployed` and the status stays red                                                                                                                                                                                                                                                                                                |
+| K-10 | Suites that were stable on a local container flake or score lower on the real origin and the cluster CPU                                                                                                                                                     | Same floors, median of the same runs, fixed CPU requests for the Job, `check-flakes` budget; a floor is never lowered and a quarantine is never allowed                                                                                                                                                                                                                                                             |
+| K-11 | The k6 sign-up smoke creates users in the test API and can meet its rate limit                                                                                                                                                                               | Smoke profile only, fixed test-user prefix, cleanup left to the user-service test data policy                                                                                                                                                                                                                                                                                                                       |
+| K-12 | static-web-server exposes no counters, so the analysis finds no series                                                                                                                                                                                       | Edge per-host metrics of S36.10 are the planned source; T18.11.2 records which one is used                                                                                                                                                                                                                                                                                                                          |
+| K-13 | Previews exhaust node memory, lack a trusted certificate or fail CORS                                                                                                                                                                                        | Cap of 3 and quota (S36.20); issuer decided there; preview origin on the test CORS list (S3.10)                                                                                                                                                                                                                                                                                                                     |
+| K-14 | The WAF rule set blocks a crm request (a false positive)                                                                                                                                                                                                     | The deployed e2e subset runs in blocking mode in test; 7 days of detection mode first (S36.7); no per-route exception in crm                                                                                                                                                                                                                                                                                        |
+| K-15 | The demo sign-in seam weakens the auth-seed gate                                                                                                                                                                                                             | The init step rejects it outside preview mode; the gate asserts the seam is inert when unset (T18.2.8)                                                                                                                                                                                                                                                                                                              |
+| K-16 | Precompressed copies push the image over the size budget                                                                                                                                                                                                     | `make test-image` counts them; the retained-assets ceiling shrinks first (CRM-AD-7)                                                                                                                                                                                                                                                                                                                                 |
+| K-17 | A document opened on a canary release that is aborted, or on a release that a rollback leaves, asks for a lazy chunk that no running pod holds; and from the first canary step every `/static/` request, stable documents included, is served by canary pods | The rollback image covers a rollback (CRM-AD-7); an abort leaves an exposure bounded by canary weight and step time, written in the runbook (T18.12.1); the canary runs at the full replica count of the stable set (`setCanaryScale`, T18.4.2) and the analysis aborts on the first 5xx of `/static/` on the canary Service (`failureLimit: 0`, T18.11.2); continuity test and rollback drill (T18.11.5, T18.12.4) |

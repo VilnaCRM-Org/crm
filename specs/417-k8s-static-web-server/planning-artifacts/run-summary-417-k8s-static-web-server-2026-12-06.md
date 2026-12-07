@@ -23,8 +23,7 @@ The product owner approved the Kubernetes-native migration strategy v1.0 on 2026
 one BMAD epic bundle per repository. This bundle covers crm: epic E18 (issue #417), the crm slice of
 E28 (web flag provider spike, S28.3) and the crm slices of E20 (S20.2, S20.3). Org sources are in
 `specs/issue-307-k8s-native-platform/` in VilnaCRM-Org/bootstrap-infrastructure#311. Planning only:
-no production code. The bundle was later pushed and opened as VilnaCRM-Org/crm#418 (draft). Branch `claude/vilnacrm-sdlc-orchestrator-xcu1qj`,
-base `origin/main` `cb7b54f`.
+no production code. The bundle was later pushed and opened as VilnaCRM-Org/crm#418 (draft).
 
 On 2026-12-07 the product owner required that crm on Kubernetes give the same or better capabilities
 than today's crm-infrastructure, and the org plan was amended (decisions P-D1 to P-D10, ADR-27 to
@@ -33,14 +32,14 @@ records it. File names and front-matter dates are unchanged.
 
 ## Stages run
 
-| Stage               | Artifact                 | Result                                                                                                                                                                                                                                                                                           |
-| ------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1 research          | `research-417-...md`     | complete: R§1 current state, R§2 corrections to the org plan, R§3 server facts to confirm, R§4 legacy inventory, R§5 risks, R§6 today's crm-infrastructure capabilities and the same-or-better requirement                                                                                       |
-| 2 brief             | `brief-417-...md`        | complete: 17 goals, 9 recorded assumptions                                                                                                                                                                                                                                                       |
-| 3 PRD               | `prd-417-...md`          | complete: 47 CRM-FR, 21 CRM-NFR, 10 open questions answered by assumption                                                                                                                                                                                                                        |
-| 4 architecture      | `architecture-417-...md` | complete: 11 decisions CRM-AD-1 to CRM-AD-11 (CRM-AD-7 added in review round 6, CRM-AD-8 to CRM-AD-11 on 2026-12-07), 16 risks                                                                                                                                                                   |
-| 5 epics and stories | `epics-417-...md`        | complete: 15 stories, 93 tasks (T18.5.5 added in review, T18.4.10 in round 6, T18.2.8, T18.4.11, T18.6.5 and S18.7 to S18.12 on 2026-12-07), 38 engineer-days                                                                                                                                    |
-| 6 readiness         | `readiness-417-...md`    | READY WITH CONDITIONS: author self-review, then an independent review (readiness section 6) by a separate reviewer subagent launched by the orchestrator; that reviewer also applied the fixes it lists; re-checked on 2026-12-07 (readiness section 7), same verdict with conditions C-5 to C-7 |
+| Stage               | Artifact                 | Result                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 research          | `research-417-...md`     | complete: R§1 current state, R§2 corrections to the org plan, R§3 server facts to confirm, R§4 legacy inventory, R§5 risks, R§6 today's crm-infrastructure capabilities and the same-or-better requirement                                                                                                                                                                                                        |
+| 2 brief             | `brief-417-...md`        | complete: 17 goals, 9 recorded assumptions                                                                                                                                                                                                                                                                                                                                                                        |
+| 3 PRD               | `prd-417-...md`          | complete: 47 CRM-FR, 21 CRM-NFR, 10 open questions answered by assumption                                                                                                                                                                                                                                                                                                                                         |
+| 4 architecture      | `architecture-417-...md` | complete: 11 decisions CRM-AD-1 to CRM-AD-11 (CRM-AD-7 added in review round 6, CRM-AD-8 to CRM-AD-11 on 2026-12-07; K-17 in review round 9), 17 risks                                                                                                                                                                                                                                                            |
+| 5 epics and stories | `epics-417-...md`        | complete: 15 stories, 93 tasks (T18.5.5 added in review, T18.4.10 in round 6 (moved to S18.9 as T18.9.5 in round 9), T18.9.1 and T18.9.4 (moved to S18.4 as T18.4.12 and T18.4.13 in round 10), T18.2.8, T18.4.11, T18.6.5 and S18.7 to S18.12 on 2026-12-07), 38 engineer-days                                                                                                                                   |
+| 6 readiness         | `readiness-417-...md`    | READY WITH CONDITIONS: author self-review, then an independent review (readiness section 6) by a separate reviewer who did not write the bundle; that reviewer also applied the fixes it lists, so condition C-4 asks for a check by a reviewer who wrote neither the bundle nor the fixes; re-checked on 2026-12-07 (readiness section 7), same verdict with conditions C-5 to C-7 (C-8 added in review round 9) |
 
 ## Findings that need an org-side erratum
 
@@ -57,14 +56,24 @@ records it. File names and front-matter dates are unchanged.
    declares `ci-publish-gate` (`ci-setup`, `ci-lint`, `check-auth-seed-gate`, `ci-test`); org S18.9
    confirms it (readiness N-1, closed).
 8. E36 S36.2 and S6.1: the org publish workflow builds one image per call; the verify suites need a
-   second, test-only image that crm builds (readiness N-2).
+   second, test-only image that crm builds from its own `Verify.Dockerfile`, so the org workflow needs a
+   Dockerfile-path input or named build contexts (readiness N-2).
 9. E36 S36.20 T36.20.3 asks for a demo-login seam on the preview host without defining it; crm
    assumes a runtime setting accepted only in preview mode (readiness N-3).
 10. E18 S18.7: "every old pipeline test on the deployed origin" needs a `@deployed` subset of the e2e
-    and visual specs, and the verify Job also runs the full suites against the production image with a
-    Mockoon sidecar, because the old pipeline tested a local container (research R§6.2, readiness N-5).
+    and visual specs, and the verify Job also runs the full suites against the `test-harness` build with the
+    Mockoon and Apollo mocks, because the old pipeline tested a local container (research R§6.2, readiness N-5).
 11. E18 S18.11: a static-web-server metrics endpoint is not verified for the pinned version; the
     fallback is the edge per-host metrics of S36.10 (readiness N-6).
+12. E18 S18.5 and S18.7 use the shared asset module and the content check of S18.8, and S18.2's sandbox
+    removal follows T18.4.11 of S18.4. The org text lists none of these edges. Adding them keeps the org
+    graph acyclic: S18.8 depends on S18.4 and S36.4 only, and S18.4 depends on neither S18.2 nor S18.5.
+    S18.4 also waits for S36.1 (the quality target; org S36.1 depends on S6.1 and S8.3 only) and holds
+    the `ci-publish-gate` target, so it can publish without S18.9.
+13. E36 service rollback and S36.20 routing: the rollback of a frontend deploys a rollback image (image of
+    the earlier release plus the own files of the release left), and a canary routes `/static/` to the
+    canary Service, with the canary at full replica count; the library chart's `HTTPRoute` and Rollout
+    (org S7.8 and S7.2) and the rollback workflow must support both (readiness N-14, N-15).
 
 ## Skill triage
 
@@ -206,10 +215,20 @@ visual work or CI repair that this planning change does not perform.
 | `markdownlint-cli` 0.50.1 with `.markdownlint.yaml` and an empty ignore file on the seven bundle files after the amendment                                                                                                                                                   | 637 findings, all MD013 line length (declined as before); the one MD060 finding was fixed by `prettier --write`                                                                                     |
 | `bun scripts/docs/lint-docs.ts references`, `links`, `coverage`, `adr` after the amendment                                                                                                                                                                                   | pass: all four                                                                                                                                                                                      |
 | Existing make targets named in the bundle after the amendment                                                                                                                                                                                                                | pass for 33 targets; the eight new ones (`test-image`, `lint-chart`, `test-chart`, `check-asset-parity`, `ci-publish-gate`, `build-verify`, `test-deployed`, `check-deployed-shell`) are marked new |
+| `npx prettier@3.9.10 --write` then `--check` on the seven bundle files from the repository root after review round 9                                                                                                                                                         | pass: all matched files use Prettier code style                                                                                                                                                     |
+| `markdownlint-cli` 0.45.0 with `.markdownlint.yaml` and no ignore file, run from a neutral directory on the seven bundle files after review round 9                                                                                                                          | 694 findings, all MD013 line length (declined as before); no other rule                                                                                                                             |
+| `bun scripts/docs/lint-docs.ts references`, `links`, `coverage`, `adr` after review round 9                                                                                                                                                                                  | pass: all four                                                                                                                                                                                      |
+| `make lint-md`, `make lint-docs` after review round 9                                                                                                                                                                                                                        | not run: both execute through Docker, which is unavailable here; the four parts of `lint-docs` were run directly, and the bundle is excluded from `make lint-md` by `.markdownlintignore`           |
+| `npx prettier@3.9.10 --config /home/user/crm/.prettierrc --write` then `--check` on the seven bundle files after review round 10, run from the scratchpad directory                                                                                                          | pass: all matched files use Prettier code style                                                                                                                                                     |
+| `markdownlint-cli` 0.45.0 with `.markdownlint.yaml` and no ignore file on the seven bundle files after review round 10                                                                                                                                                       | 743 findings, all MD013 line length (declined as before); no other rule                                                                                                                             |
+| `bun scripts/docs/lint-docs.ts references`, `links`, `coverage`, `adr` after review round 10                                                                                                                                                                                 | pass: all four                                                                                                                                                                                      |
+| Story graph check: `Depends on` lines of the org `epics.md` plus the crm edges of the epics file (S18.4 now also after S36.1)                                                                                                                                                | acyclic; no crm story depends on or reaches S0.12 or S0.13                                                                                                                                          |
+| Task and count check on the epics file                                                                                                                                                                                                                                       | 93 task rows with unique ids (E18 81; S18.4 12, S18.9 3; S18.1 to S18.6 48, S18.7 to S18.12 33); 104 `- Given` lines                                                                                |
+| Grep over the folder for role, model, vendor and review-tool names, manual-publish wording and the old route-host wording                                                                                                                                                    | no match in prose; the branch name appears only in the command row above                                                                                                                            |
 
-## Review round (cubic, PR #418)
+## Review round (automated review, PR #418)
 
-The cubic bot raised 24 findings. Each was checked against the repository. All 24 were valid in
+The automated review raised 24 findings. Each was checked against the repository. All 24 were valid in
 whole or in part and were fixed in the bundle; none was rejected. Task, story, FR, NFR and day totals
 are unchanged (9 stories, 55 tasks, 30 FR, 13 NFR, 25 days).
 
@@ -232,12 +251,12 @@ are unchanged (9 stories, 55 tasks, 30 FR, 13 NFR, 25 days).
   `readOnlyRootFilesystem` split.
 - PRD section 3 lists S30.6, S9.6 and S3.12.
 - Provenance: readiness verdict reads READY WITH CONDITIONS everywhere; the independent review ran as a
-  separate reviewer subagent launched by the orchestrator, which also applied its own fixes; the
+  separate reviewer who did not write the bundle, and who also applied its own fixes; the
   checklist total is 56; this file's stage 6 row and hand-offs agree; the make-target check counts 31
   existing targets.
 - `specs/README.md` lists the artifact types `research`, `brief`, `readiness` and `run-summary`.
 
-## Review round 2 (cubic, PR #418)
+## Review round 2 (automated review, PR #418)
 
 - Epics T20.2.1 and PRD CRM-FR-28 name the exact signer identity, taken from the ui-toolkit plan:
   `https://github.com/VilnaCRM-Org/ui-toolkit/.github/workflows/autorelease.yml@refs/heads/main`.
@@ -260,7 +279,7 @@ are unchanged (9 stories, 55 tasks, 30 FR, 13 NFR, 25 days).
   S18.1 container test (T18.1.7) instead of a `make publish-image` report; the task framing says the
   bundle was pushed as VilnaCRM-Org/crm#418 (draft); T18.1.2 and architecture section 2 both use the
   ENTRYPOINT (init) plus CMD (server) pattern.
-- C-4 is not marked met here; the orchestrator does that after the re-check.
+- C-4 is not marked met here; the author of the bundle does that after the re-check.
 
 ## C-4 result
 
@@ -268,7 +287,7 @@ The independent re-check of commit `83c0a68` confirmed M-6 and the follow-ups: C
 minor notes were applied: the asset rule is in architecture section 8, and T18.3.8 says that a flag
 read during first render keeps its default and that future UI-level flags go through `waitForFlag`.
 
-## Review round 4 (cubic, PR #418)
+## Review round 4 (automated review, PR #418)
 
 - Latch scope: CRM-FR-14, CRM-AD-4, T18.3.3, T18.3.4 and T18.3.7 now say the per-document latch
   covers synchronous UI reads only; `waitForFlag` makes a fresh evaluation outside the latch, and a
@@ -280,7 +299,7 @@ read during first render keeps its default and that future UI-level flags go thr
 The independent reviewer re-checked head `4f637ce` and confirmed both late notes and the latch
 scope: C-4 is met at `4f637ce`. The readiness C-4 status now names each checked commit.
 
-## Review round 5 (cubic, PR #418)
+## Review round 5 (automated review, PR #418)
 
 - CRM-AD-4 now says `isEnabled` evaluates on the first read of a flag in a document and returns that
   latched value afterwards, matching the latch rule.
@@ -393,7 +412,7 @@ change is still planning only, and every verdict above stands.
 | CRM-FR                 | 30                  | 47                 |
 | CRM-NFR                | 13                  | 21                 |
 | Architecture decisions | 7                   | 11                 |
-| Risks                  | 8                   | 16                 |
+| Risks                  | 8                   | 17                 |
 | Goals                  | 10                  | 17                 |
 | Open questions         | 5                   | 10                 |
 
@@ -407,7 +426,7 @@ table column.
 | `brief-417-k8s-static-web-server-2026-12-06.md`        | 0                    | 0                   |
 | `prd-417-k8s-static-web-server-2026-12-06.md`          | 0                    | 0                   |
 | `architecture-417-k8s-static-web-server-2026-12-06.md` | 0                    | 0                   |
-| `epics-417-k8s-static-web-server-2026-12-06.md`        | 27                   | 88                  |
+| `epics-417-k8s-static-web-server-2026-12-06.md`        | 27                   | 99                  |
 | `readiness-417-k8s-static-web-server-2026-12-06.md`    | 0                    | 0                   |
 
 Not reconciled with the org plan (also readiness section 7.2): N-10 (org S36.4 needs the smoke-rollback
@@ -419,9 +438,9 @@ request image trigger and CORS for preview origins).
 
 The review blocked the crm replan; all ten findings were fixed in the bundle.
 
-- Full Mockoon lane added beside the `@deployed` subset (T18.7.9, CRM-FR-32, OQ-9, N-5); subset counted
+- Full Mockoon lane added beside the `@deployed` subset (T18.7.9, now T18.7.10, CRM-FR-32, OQ-9, N-5); subset counted
   and ratcheted.
-- `ci-publish-gate` defined as `ci-setup`, `ci-lint`, `check-auth-seed-gate`, `ci-test`; bats task T18.9.4;
+- `ci-publish-gate` defined as `ci-setup`, `ci-lint`, `check-auth-seed-gate`, `ci-test`; bats task T18.9.4 (now T18.4.13);
   N-1 closed.
 - Failed prod smoke aborts and rolls back through a canary analysis step (T18.8.2, CRM-FR-35); N-10 for org
   S36.4.
@@ -429,7 +448,96 @@ The review blocked the crm replan; all ten findings were fixed in the bundle.
 - Shell-check rules, TLS certificate assertion, per-Service canary series, preview criterion wording,
   `CRM-P-4` row, shared `quality_target` result and the S36.2 blocker (N-12, N-2).
 - Counts now: 15 stories, 93 tasks (E18 81), 38 days; the `- Given` count of the epics file is updated in
-  the table above.
+  the table above (88 here, 99 after review round 9).
+
+## Review round 9 (automated review, PR #418)
+
+The review raised 16 findings. Each was checked against the bundle, the crm code (`docker-compose.test.yml`,
+`Dockerfile`, `Makefile`, `config/security-headers.json`, `serve.json`, `tests/e2e/modules/home.spec.ts`) and
+the org plan (`epics.md` S18.1 to S18.12, S36.2, S36.4, S36.12, S36.20, S0.12, S0.13; `parity-matrix.md`
+"Accepted exceptions"). All 16 were valid and were fixed at the root in every file that states the same
+fact; none was rejected. The org decisions cited agree with the org text: P-D7 and ADR-33 (one k3s node;
+only P-D7 rows are accepted exceptions), S0.13 (owner sign-off, depends on S0.12, which depends on the
+crm stories, so no crm story depends on S0.12 or S0.13).
+
+| Comment id | Finding                                                                        | Disposition                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ---------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4821049459 | Rollback after day 14 loses the B-only chunks of an open B document            | fixed: CRM-AD-7 "Rollback direction" (a rollback image per release: image A plus the own files of B; a revert release when the size gate fails; the abort exposure is bounded and recorded as K-17), architecture section 8 item 7, CRM-NFR-7, T18.1.2, T18.1.7, T18.4.6, T18.12.1, T18.12.4 and the S18.12 acceptance (an open B document across the reset); org confirmation N-14, condition C-8                                                                                                                                                                                                    |
+| 4821049469 | Copying a whole `static/` carries old assets forward                           | fixed: each image carries `release-assets.json` (its own hashed files); the retained stage copies only the listed files of each selected image (CRM-AD-7 "What is copied", T18.1.2, T18.1.7 fixtures, S18.1 acceptance, CRM-FR-25)                                                                                                                                                                                                                                                                                                                                                                    |
+| 4821049480 | stale-if-error text promises that a stale shell loads                          | fixed: CRM-AD-10 calls it best effort (a chunk the edge never fetched needs the origin, and the retained assets sit in the origin image); it is the accepted single-node trade-off P-D7, parity row PM-167, stated in the crm row of S36.44; the owner signature is stored by S0.13 and no crm story depends on it                                                                                                                                                                                                                                                                                    |
+| 4821049496 | Full lane: profile, API URL and sidecar address not defined                    | fixed: the lane runs the `test-harness` build with the `harness` profile on `localhost:3001`, no `APP_CONFIG_*` URL, so the API is Mockoon on `localhost:8080` and GraphQL is Apollo on `localhost:4000`; `APP_CONFIG_API_BASE_URL` and `VERIFY_API_URL` feed the deployed subset only (architecture section 9 "The full lane in the Job", T18.7.10, T18.7.1, CRM-FR-32, OQ-9, brief G-12, research R§1 and R§6.2)                                                                                                                                                                                    |
+| 4821049503 | Full lane has no authentication on the production image                        | fixed at the cause: the bundle said "production image" wrongly. Today's compose `prod` service builds the `test-harness` target, the only build with the preloaded-auth seed (`docker-compose.test.yml`, `Dockerfile`). The Job runs that build; the seed stays out of production (auth-seed gate); a `@deployed` spec may not import the seed (unit test); no run logs in on the deployed origin (no secret in the Job). Same files, plus readiness N-5 and section 7.1                                                                                                                              |
+| 4821049511 | Seven-day retention conflicts with the five-release cap; S18.5 has no boundary | fixed: limits apply in order (two releases always, 7 days, cap of five wins, the byte ceiling fails the build); the guarantee is bounded to retained releases (CRM-AD-7 "Which releases, and which limit wins", T18.1.2, CRM-FR-25, S18.5 acceptance, which lists a release dropped by the cap as not covered)                                                                                                                                                                                                                                                                                        |
+| 4821049520 | Sandbox creation removed before previews exist                                 | fixed: T18.2.4 to T18.2.7 (workflows, guide, host branch, variables) wait for T18.4.11 (S18.2 intro, slicing order, T18.2.3 allowlist, CRM-FR-11); S18.2 closes with T18.2.7                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 4821049527 | Publish story dependency cycle (S18.4 against S18.9 and S18.7)                 | fixed in two steps. Round 9: the publish call of the verify image moved to T18.7.1, the `push` trigger to T18.9.2 and T18.4.10 to S18.9 as T18.9.5 (it needs a live digest). Round 10 (the review found it half fixed, because the org workflow fails closed without a quality target): the target and its bats test moved into S18.4 as T18.4.12 and T18.4.13, so T18.4.6 declares `quality_target: ci-publish-gate` and publishes through the gated workflow without S18.9 or S18.7 (acceptance bullets moved with them; architecture section 7; CRM-FR-23 and CRM-FR-31 story columns; erratum 12) |
+| 4821049537 | `make test-e2e` and `make test-visual` need `start-prod` and Docker Compose    | fixed: the runner calls `playwright test tests/e2e` and `playwright test tests/visual` directly with `REACT_APP_PROD_CONTAINER_API_URL=http://localhost:3001`; the make targets stay as they are (T18.7.10, architecture section 9)                                                                                                                                                                                                                                                                                                                                                                   |
+| 4821049548 | S18.5, S18.7 and S18.8 use each other's asset helper and check                 | fixed: T18.8.1 creates the shared module `scripts/ci/lib/asset-references.mjs`; S18.8 comes first; S18.5 and S18.7 depend on S18.8 (intro lines, slicing order, T18.5.1, readiness 7.1); S18.8 depends on neither, so the story graph is acyclic; erratum 12                                                                                                                                                                                                                                                                                                                                          |
+| 4821049555 | CRM-FR-11 acceptance omits the preview demo-login exception                    | fixed: the provider is inert on a non-development host unless the setting of CRM-FR-37 is on (`APP_CONFIG_DEMO_LOGIN` with `APP_CONFIG_PREVIEW`)                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 4821049561 | Asset check misses lazy chunks that no `index.html` names                      | fixed: the check reads the complete asset list of every release (`release-assets.json`, or the staged listing for an S3 release) and also the `index.html` references (CRM-FR-25, architecture section 8 item 3, T18.5.1, T18.8.1, S18.5 acceptance)                                                                                                                                                                                                                                                                                                                                                  |
+| 4821049571 | Shell and manifest can come from different revisions in a canary split         | fixed: every run binds to one Service address (canary Service in the canary step, stable Service after sync; `VERIFY_SERVICE_URL` for the verify Job); split fixture, render test and S18.8 acceptance (CRM-FR-33, T18.8.2, T18.8.4, architecture section 9); round 10 binds the browser and k6 suites of the verify Job to the canary revision too (canary-only host, T18.7.7)                                                                                                                                                                                                                       |
+| 4821049578 | Canary smoke can mix two releases and roll back a healthy canary               | fixed: the canary analysis step uses the canary Service, never the route host (CRM-FR-35, T18.8.2, S18.8 acceptance with a render test); probes compare no hash; during a canary their asset request goes to the canary Service through the second route (T18.8.3, CRM-NFR-7; reworded in round 10)                                                                                                                                                                                                                                                                                                   |
+| 4821049584 | A canary document can request a chunk from a stable pod                        | fixed: CRM-NFR-7 and CRM-AD-7 "Canary direction": `/static/` goes to the canary Service through a second `HTTPRoute`, so every asset request reaches the newer image, which holds the stable release's assets; T18.4.2, S18.4 acceptance, continuity test in T18.11.5; the other option (no canary traffic until stable serves the assets) is impossible, an older image cannot hold newer files; N-15 (round 10: the second route lists the same hostnames as the first, the canary runs at full replica count and aborts on the first 5xx of `/static/`, and N-15 names org S7.8 and S7.2)          |
+| 4821049592 | CSP origin inventory mixes `connect-src` and `img-src`                         | fixed: research R1 CSP row (both origins in `connect-src`, only `:8080` in `img-src` from `imgSrcFromEnv.build`) and architecture section 4 item 2, checked against `serve.json` and `config/security-headers.json`                                                                                                                                                                                                                                                                                                                                                                                   |
+
+| Count                                     | Before round 9           | After round 9            |
+| ----------------------------------------- | ------------------------ | ------------------------ |
+| Stories                                   | 15                       | 15                       |
+| Tasks (E18 81 before and after)           | 93                       | 93                       |
+| Tasks in S18.1 to S18.6 / S18.7 to S18.12 | 47 / 34                  | 46 / 35                  |
+| Engineer-days                             | 38                       | 38                       |
+| CRM-FR / CRM-NFR                          | 47 / 21                  | 47 / 21                  |
+| Architecture decisions                    | 11                       | 11                       |
+| Risks                                     | 16                       | 17 (K-17)                |
+| Readiness findings / conditions           | N-1 to N-13 / C-5 to C-7 | N-1 to N-15 / C-5 to C-8 |
+| `- Given` lines in the epics file         | 88                       | 99                       |
+
+T18.4.10 moved to S18.9 as T18.9.5 (its id is not reused) and no task was added, so the totals hold. No
+story days changed. Also corrected in this round: the prose that named the agent role, and the review tool in the
+headings of review rounds 1, 2, 4 and 5, now read neutrally (the branch name is unchanged).
+
+## Review round 10 (independent review of round 9 fixes)
+
+A separate reviewer, who wrote neither the bundle nor the round 9 fixes, blocked the round 9 result with
+nine items; a re-review of the round 10 fixes then added items 10 to 12. Each was checked against the org plan (`epics.md` S7.2, S7.8, S36.1, S36.2; `architecture.md`
+ADR-32 and decision P-D6, which keep the canary-in-test model with a pre-promotion Job analysis, not
+blue-green) and against the crm repository (`Dockerfile`, `Mockoon.Dockerfile`, `Apollo.Dockerfile`,
+`tests/load/dockerfile`, `docker-compose.test.yml`, `Makefile`). All nine were valid and were fixed in every
+file that states the same fact; the uncommitted edits of round 9 were kept.
+
+| Item           | Finding                                                                                                                                                                                                                                                                                                 | Disposition                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 (4821049527) | The publish cycle was half fixed: S18.4 said it publishes with no quality target, but T18.4.6 says the org workflow fails closed without a quality target (org S36.1 agrees), so the preview acceptance of S18.4 could not pass before S18.9, which depends on S18.4                                    | fixed: T18.9.1 (the `ci-publish-gate` target) became T18.4.12 and T18.9.4 (its bats test) became T18.4.13, so both land inside S18.4; S18.4 also depends on S36.1; T18.4.6 declares `quality_target: ci-publish-gate` and starts with `workflow_dispatch` only; S18.9 keeps the `push` trigger (T18.9.2), the failure tests (T18.9.3) and T18.9.5 (moved from T18.4.10); the two acceptance bullets (declaration lists four steps, bats test fails) moved to S18.4; every manual-publish wording removed (epics S18.4 intro, T18.4.6 and slicing paragraph, architecture section 7 row, readiness 7.1, round 9 row 4821049527); ids T18.4.10, T18.9.1, T18.9.4 are not reused; CRM-FR-31 story column S18.4 and S18.9, FR coverage, brief and research rows; story graph re-checked                                                                                                                   |
+| 2              | The browser suites used `VERIFY_BASE_URL`, the weighted route host, which in the test canary can reach the stable release, so the analysis could gate the wrong revision                                                                                                                                | fixed: every suite of the verify Job is bound to the canary revision: `VERIFY_BASE_URL` is a canary-only host (a third `HTTPRoute`, test values only, canary Service as its only backend, so the edge and its rule set are still exercised), `VERIFY_SERVICE_URL` stays the canary Service for the content check; a render test fails on the route host; acceptance bullet for a 50 per cent canary; nightly and reruns see one release because outside a canary both Services select the same pods; the canary-only host is the single-label name `app-canary.vilnacrmtest.com` with its own record (org S3.7) and HTTP-01 certificate (org S3.2), no wildcard (see item 10), and the fallback is stated (architecture section 9 "The base URL", T18.7.2, T18.7.7, PRD CRM-FR-32). T18.11.5 and CRM-NFR-7 still hold under canary-in-test: the continuity test now also reads the series per Service |
+| 3              | The verify Job lacked fail-closed fields                                                                                                                                                                                                                                                                | fixed: T18.7.7 and its acceptance set `restartPolicy: Never`, `backoffLimit: 0` and `activeDeadlineSeconds`; a missed deadline counts as failure (org S36.2). Decision: one deadline covers the whole runner, the full lane (T18.7.10) included (assumption 3600 seconds, was 1800; CRM-NFR-16 60 minutes), and the runner's own total deadline is 120 seconds lower so that `summary.json` records `timeout` first; the lane was not split. A seeded deadline failure joins T18.7.8                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| 4              | The second `HTTPRoute` (`/static/` to the canary) has an exposure that was not stated                                                                                                                                                                                                                   | fixed: from the first canary step every `/static/` request, stable documents included, is served by canary pods (CRM-AD-7 "Exposure and capacity", K-17, PRD CRM-NFR-7, runbook T18.12.1); capacity rule: `setCanaryScale` to the full replica count of the stable set, pinned by a render test (T18.4.2, S18.4 acceptance); abort rule: a metric on the 5xx of `/static/` on the canary Service series with `failureLimit: 0` (T18.11.2, S18.11 acceptance), and the route has its own name so the series separates it; the second route lists the same hostnames as the first (`app`, `app-k8s`, the edge origin host), with an acceptance bullet. K-17 was extended, so the risk count stays 17                                                                                                                                                                                                    |
+| 5              | N-15 named the wrong org story                                                                                                                                                                                                                                                                          | fixed: the `HTTPRoute` and the Rollout of the library chart are org S7.8 and S7.2, not S7.4 (architecture CRM-AD-7, readiness N-15 and condition C-8, erratum 13, hand-offs)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 6              | `Verify.Dockerfile` cannot `COPY --from` a stage of another Dockerfile; `Mockoon.Dockerfile` has no named stage; `build-test-harness` lives in `Dockerfile`                                                                                                                                             | fixed: `Verify.Dockerfile` is self-contained and redeclares the stages it needs (`base` and `build-test-harness` of `Dockerfile`, the `sws-tools` release, the `builder` of `Apollo.Dockerfile`, the k6 `builder` of `tests/load/dockerfile`); Mockoon is Alpine and the Playwright base is Ubuntu, so the CLI is installed in the verify image at the pinned version, not copied; a bats test compares the pins of the redeclared stages with their sources (T18.7.1). The publish call names `dockerfile: Verify.Dockerfile`, not a target of the production `Dockerfile` (architecture section 9, PRD OQ-10, K-9, N-2, condition C-6, erratum 8); a Dockerfile-path input, or BuildKit named build contexts, is raised as an item of org S36.2                                                                                                                                                     |
+| 7              | Stale probe text said the entry-asset request is served by either revision during a canary                                                                                                                                                                                                              | fixed: T18.8.3 and CRM-FR-35 now say every `/static/` request, the probe's entry asset included, reaches the canary Service through the second route, while `/` and the manifest keep the weighted split                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 8              | Wording in the run summary                                                                                                                                                                                                                                                                              | fixed: the stages row now says a separate reviewer who did not write the bundle, and that condition C-4 asks for a check by a reviewer who wrote neither the bundle nor the fixes (the reviewer of readiness section 6 also applied its own fixes, so the two statements are kept apart); the branch name is only in the command row of "Commands run"; the final grep over the folder finds no role, model, vendor or review-tool names in prose                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 9              | Id reuse: T18.12.5 "was T18.7.9", but T18.7.9 was now the full lane                                                                                                                                                                                                                                     | fixed: the full lane is T18.7.10 (architecture section 9, T18.7.1, T18.7.2, PRD OQ-9, readiness N-5 and 7.1, round 9 and fix round 1 rows); T18.7.9 stays unused, as the retired nightly task                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| 10             | Blocking, introduced by item 2: `canary.<test host>` became `canary.app.vilnacrmtest.com`, two labels below the zone, which neither `*.vilnacrmtest.com` nor the preview pattern covers; the preview issuer is undecided and HTTP-01 cannot issue a wildcard; no task created the record or certificate | fixed: one fixed single-label name, `app-canary.vilnacrmtest.com`, with its own DNS record (org S3.7, static A records) and an HTTP-01 certificate for that single name (org S3.2), both asked as hand-offs in T18.7.7 and in the run-summary hand-offs; no wildcard assumed; the fallback to the canary Service address is kept until both exist (architecture section 9 "The base URL", T18.7.2, T18.7.7)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 11             | During a prod canary `setCanaryScale` doubles the crm pods from 2 to 4                                                                                                                                                                                                                                  | fixed: CRM-AD-7 "Exposure and capacity" and PRD CRM-NFR-6 say the memory budget (about 0.12 GB for two replicas) is exceeded for the length of the canary; accepted and recorded beside the quota check                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 12             | The Rollout could time out while the verify Job is within its own deadline                                                                                                                                                                                                                              | fixed: T18.7.7 requires the `progressDeadlineSeconds` and the abort setting of the Rollout to exceed the Job's `activeDeadlineSeconds`, pinned by a render test; an item of org S36.2 if the library chart owns the setting                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+
+| Count                                     | Before round 10          | After round 10           |
+| ----------------------------------------- | ------------------------ | ------------------------ |
+| Stories                                   | 15                       | 15                       |
+| Tasks (E18 81 before and after)           | 93                       | 93                       |
+| Tasks in S18.1 to S18.6 / S18.7 to S18.12 | 46 / 35                  | 48 / 33                  |
+| Tasks in S18.4 / S18.9                    | 10 / 5                   | 12 / 3                   |
+| Engineer-days                             | 38                       | 38                       |
+| CRM-FR / CRM-NFR                          | 47 / 21                  | 47 / 21                  |
+| Architecture decisions                    | 11                       | 11                       |
+| Risks                                     | 17                       | 17 (K-17 extended)       |
+| Readiness findings / conditions           | N-1 to N-15 / C-5 to C-8 | N-1 to N-15 / C-5 to C-8 |
+| `- Given` lines in the epics file         | 99                       | 104                      |
+
+T18.9.1 and T18.9.4 moved to S18.4 as T18.4.12 and T18.4.13 and the full lane became T18.7.10, so no task
+was added or removed and the totals hold; no story days changed (the two moved tasks are small and S18.9
+keeps its two days for the trigger, the failure tests and the publisher removal). The five new `- Given`
+lines: second route hostnames and canary scale (S18.4), Job fields and canary binding (S18.7), and the
+`/static/` abort (S18.11). The story graph (org dependencies plus the crm edges, S18.4 now also after
+S36.1) is acyclic and no crm story depends on S0.12 or S0.13.
 
 ## Files
 
@@ -438,32 +546,42 @@ file as committed, except this file, which cannot hold its own hash.
 
 | File                                                   | Lines | sha256                                                             |
 | ------------------------------------------------------ | ----- | ------------------------------------------------------------------ |
-| `research-417-k8s-static-web-server-2026-12-06.md`     | 257   | `10fdf0eb657b2f165198a525d466d57ac955796260bcafbe045023afa593c57b` |
-| `brief-417-k8s-static-web-server-2026-12-06.md`        | 146   | `005f6369699d2405d469b35bf22a2401d25cf1f49b8574348a93a6ded76fa4bb` |
-| `prd-417-k8s-static-web-server-2026-12-06.md`          | 125   | `3119439cab0dd7508fb4050847e9e181aacf760e2a3426d7edbec4c957a46206` |
-| `architecture-417-k8s-static-web-server-2026-12-06.md` | 578   | `03edafafb4e4487876c6c97795ced2f787bdca19b800f43d7930e04f29d76931` |
-| `epics-417-k8s-static-web-server-2026-12-06.md`        | 533   | `ab340c1cc0ee744690569cd52382bcec08907c04e2005922e0e5f9ef9f28b6a8` |
-| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 237   | `24c9dd552e4d7849d8812fe11756322900583fea3d44cf3d89a68d9491e22418` |
+| `research-417-k8s-static-web-server-2026-12-06.md`     | 258   | `16c53ddde9f068a3122b2b714ddc01d9fb61e1cce03ac3c7be8f9bee2fee80dc` |
+| `brief-417-k8s-static-web-server-2026-12-06.md`        | 147   | `3ef365a94da46ca3e7fdd04bd10b7b10c82efedf737b301bfad80afbcab8a1f1` |
+| `prd-417-k8s-static-web-server-2026-12-06.md`          | 125   | `508f910bb7abca18c6e103289e55eba773fba285e6e7e7ecc87f0cbf40702c3c` |
+| `architecture-417-k8s-static-web-server-2026-12-06.md` | 701   | `2a9654d2150dc373e47d55a9ba700e53124d8b56c2fad4299eadf2105367e5bd` |
+| `epics-417-k8s-static-web-server-2026-12-06.md`        | 595   | `58a344a6a03054116c25856afbd396ed7e8bd223724f2c29419762bc5d6ed9f6` |
+| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 243   | `d2febb7271fb0fd454df4c08667ac9096a9af8cee2e11841a2d904c3e21dcf1a` |
 
 ## Hand-offs
 
-- Orchestrator: the independent readiness review is done (readiness section 6). The pull
+- Author: the independent readiness review is done (readiness section 6). The pull
   request (#418) says "Refs #417", never "Closes #417".
 - Epic issue checklist: see the final report of this run.
 - Pipeline owner (legacy S3 and CodePipeline build, released with S18.3): after the bundle build run
   `node scripts/render-app-config.js <build>/index.html` with
   `APP_CONFIG_FLAG_USER_SERVICE_K8S_EXPOSURE=true` (CRM-AD-5), and stage the
-  `static/` files of the S3 releases inside the retention window for the first image (CRM-AD-7).
+  `static/` files of the S3 releases inside the retention window for the first image, with the
+  `release-assets.json` of each (CRM-AD-7).
 - Maintainer (branch protection): add the ui-toolkit signature verification job to the required
   checks (T20.2.2).
 - Maintainer (protected configuration, never edited by an agent): `.claude/react-sdlc.yml`,
   `CLAUDE.md` sandbox section, `AGENTS.md` demo-login note, `SECURITY.md`, the Prettier and
   yamlfmt ignore rule for `deploy/chart/templates/**`, repository variables `AWS_REGION` and
   `PROD_AWS_ACCOUNT_ID`.
-- Orchestrator: the 2026-12-07 amendment needs an independent review before the pull request is marked
+- Author: the 2026-12-07 amendment needs an independent review before the pull request is marked
   ready again (readiness condition C-5); the org confirmations of C-6 and C-7 go to the org plan owner.
 - Maintainer (code owner): S18.7 to S18.12 touch protected paths (`Dockerfile`, `Verify.Dockerfile`,
   `scripts/`, `config/security-headers.json`, `Makefile`, `.github/workflows/publish.yml` and
   `nightly-deployed.yml`, `docker-compose*.yml`); one protected area per pull request.
 - Pipeline owner: keep the CloudFront access logs queryable until T18.10.2 has run (`www.app` check),
   and keep the old distribution unchanged until the end of the soak.
+- Org plan owner: confirm that the rollback workflow deploys the rollback image and that the library chart
+  (org S7.8 `HTTPRoute`, S7.2 Rollout steps) or the crm template renders the `/static/` route to the
+  canary Service with the canary at full replica count (readiness N-14, N-15, condition C-8).
+- Org plan owner (S36.2): the publish workflow takes a Dockerfile path for the second, verify call (or
+  BuildKit named build contexts) (readiness N-2, condition C-6).
+- Org plan owner (S3.7 and S3.2): create the DNS record `app-canary.vilnacrmtest.com` in the test zone
+  (S3.7) and issue an HTTP-01 certificate for that single name (S3.2); no wildcard is assumed, because
+  the name would otherwise sit under `app.` and HTTP-01 cannot issue a wildcard. Until both exist the
+  verify Job uses the canary Service address (architecture section 9, T18.7.7).
