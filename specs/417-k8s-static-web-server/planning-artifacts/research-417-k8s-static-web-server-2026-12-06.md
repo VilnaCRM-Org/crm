@@ -152,7 +152,7 @@ container test in S18.1 so a wrong assumption fails the build and not the cluste
   memlab run against a local production container with Mockoon (R§6.2). On a deployed origin the SPA
   talks to the real test API, so the deployed run uses a tagged `@deployed` subset (S18.7) and the
   verify Job also runs the full e2e and visual suites against the `test-harness` build, a separate build of the same commit (same rsbuild configuration and lockfile; only the folded seed constant differs, which the auth-seed gate polices), with the Mockoon and Apollo mocks on localhost, as
-  `batch_pw_load.sh:44-86` does today, so no spec loses its binding run. By image: the published digest runs the `@deployed` subset, Lighthouse, memlab, k6 and the content check; the harness build runs the full e2e and visual suites.
+  `batch_pw_load.sh:44-86` does today, so no spec loses its binding run. By image: the published digest runs the `@deployed` subset, k6 and the content check; the harness build runs the full e2e and visual suites, Lighthouse and memlab, which need the preloaded-auth seed (`LHCI_PRELOADED_AUTH_TOKEN`; the production bundle folds it away; the memlab scenario `home.js` fails on the redirect to `/sign-in`, and the application memlab tests is the compose `prod` service, the `test-harness` build).
 - **k6 sign-up writes to the test API.** The sign-up scenario posts to the API host (`LOAD_TARGET_URL_SIGNUP`),
   so on a deployed origin it creates test users and meets the gateway rate limit. Only its smoke
   profile is planned for the deployed run.
@@ -209,8 +209,8 @@ This finding changes what "the same tests" means.
   only partly binding (`crm/docs/governance/branch-protection.md:13-19`).
 
 The same-or-better requirement is therefore met by running every old suite: the full e2e and visual
-suites against the `test-harness` build (a separate build of the same commit) with the Mockoon and Apollo mocks, as today, plus the `@deployed` subset,
-Lighthouse, memlab, k6 and the content check on the deployed origin, which is stronger than today.
+suites against the `test-harness` build (a separate build of the same commit) with the Mockoon and Apollo mocks, as today, plus Lighthouse and memlab on the same build and the `@deployed` subset,
+k6 and the content check on the deployed origin, which is stronger than today.
 
 ### R6.3 Capability summary
 

@@ -605,6 +605,19 @@ The review raised ten findings. All were checked against the repository (`sbom.y
 | Tasks, stories, days, FR, NFR, decisions, risks | unchanged       | unchanged      |
 | `- Given` lines in the epics file               | 105             | 110            |
 
+## Review round 15 (automated review, PR #418)
+
+The review raised one finding, then a follow-up on its memlab claim. Both were checked against the repository and were valid.
+
+| Comment id | Finding                                                                                                                 | Disposition                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4825490347 | Lighthouse cannot run on the published digest: it reads the preloaded-auth seed, which the production bundle folds away | fixed: Lighthouse reads `REACT_APP_LHCI_PRELOADED_AUTH_TOKEN` (`LHCI_PRELOADED_AUTH_TOKEN` in the `Makefile`) and the compose file of the CI tests builds `target: test-harness` for it; a second review found that memlab needs the harness too: `target: final` in its compose file is only its runner image, the application it tests is the compose `prod` service (the `test-harness` build), `tests/memory-leak/tests/home.js` fails on the redirect to `/sign-in` that the production bundle makes, and `tests/unit/memory-leak/scenario-inventory.test.ts` pins the scenario set. The suites by image are now: published digest runs the `@deployed` subset, k6 and the content check; the harness build (a separate build of the same commit) runs the full e2e and visual suites, Lighthouse desktop and mobile and memlab, with `LHCI_TARGET_URL` and `REACT_APP_PROD_CONTAINER_API_URL` on `localhost:3001`; Lighthouse and memlab measure the harness served by the same static-web-server configuration, and the header and deployed-shell checks cover the deployed path (architecture full lane and URL mapping, research, PRD CRM-FR-32 and CRM-NFR-15, brief G-12, readiness, epics T18.7.1, T18.7.2, T18.7.10 and the S18.7 `Given`). The round 14 row for 4825026261 is a past record and is left as written |
+
+| Count                                           | Before round 15 | After round 15 |
+| ----------------------------------------------- | --------------- | -------------- |
+| Tasks, stories, days, FR, NFR, decisions, risks | unchanged       | unchanged      |
+| `- Given` lines in the epics file               | 110             | 110            |
+
 ## Files
 
 All paths are under `specs/417-k8s-static-web-server/planning-artifacts/`; sha256 below is of the
@@ -612,12 +625,12 @@ file as committed, except this file, which cannot hold its own hash.
 
 | File                                                   | Lines | sha256                                                             |
 | ------------------------------------------------------ | ----- | ------------------------------------------------------------------ |
-| `research-417-k8s-static-web-server-2026-12-06.md`     | 257   | `e985d14b4352faf5b986768830c88892a0927a40fc63e7e4200baf14c32f46e1` |
-| `brief-417-k8s-static-web-server-2026-12-06.md`        | 147   | `5a523875f1a2f951c8b5f58fdf363dd371d85d93cd853fe7512cc79974a6d972` |
-| `prd-417-k8s-static-web-server-2026-12-06.md`          | 125   | `a9f7b702c5e894e95cba05d00f1f10b07cda7e8233fca48fc83fc3070e720de1` |
-| `architecture-417-k8s-static-web-server-2026-12-06.md` | 760   | `09da01d308afd515272aae7943f2f3d4b33b6b259fa46cdbe5abc2c508327bc9` |
-| `epics-417-k8s-static-web-server-2026-12-06.md`        | 609   | `bf8d034fb232daf286698b231255f75476640ba41c06ba60d7e130a02e6a3813` |
-| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 243   | `54cfd791651f69ba8992ce090b9709d839aeb9afed3b93f75aa8750372aa8891` |
+| `research-417-k8s-static-web-server-2026-12-06.md`     | 257   | `cf366f3ce56b5df665964e28cd46dd2167c27a072fd4f5d087ff2b56b5906f4f` |
+| `brief-417-k8s-static-web-server-2026-12-06.md`        | 147   | `f1b096dfd8eab0e117a48f7f5ca454d016a8e3ea374e7bc165f07152af8a9488` |
+| `prd-417-k8s-static-web-server-2026-12-06.md`          | 125   | `4000e1330d8774be8ab46bb8cd00733c06a1f1dc62da5c695d9cfd605dba68cb` |
+| `architecture-417-k8s-static-web-server-2026-12-06.md` | 760   | `da96e670a0d92b233f9918499873b4f8a26e63e798778a9edafa05d2a0adbf41` |
+| `epics-417-k8s-static-web-server-2026-12-06.md`        | 609   | `14934f423e582fda61348a170c22ef08786d2ba79e4d146343439e585dc1257b` |
+| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 243   | `e670b39ad4e62d7b42ef9080e9cbf24c520b6768cfa622093d82d3f688156a0c` |
 
 ## Hand-offs
 
