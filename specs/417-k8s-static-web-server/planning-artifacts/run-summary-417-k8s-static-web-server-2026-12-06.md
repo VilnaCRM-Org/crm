@@ -412,7 +412,7 @@ change is still planning only, and every verdict above stands.
 | CRM-FR                 | 30                  | 47                 |
 | CRM-NFR                | 13                  | 21                 |
 | Architecture decisions | 7                   | 11                 |
-| Risks                  | 8                   | 17                 |
+| Risks                  | 8                   | 16                 |
 | Goals                  | 10                  | 17                 |
 | Open questions         | 5                   | 10                 |
 
@@ -426,7 +426,7 @@ table column.
 | `brief-417-k8s-static-web-server-2026-12-06.md`        | 0                    | 0                   |
 | `prd-417-k8s-static-web-server-2026-12-06.md`          | 0                    | 0                   |
 | `architecture-417-k8s-static-web-server-2026-12-06.md` | 0                    | 0                   |
-| `epics-417-k8s-static-web-server-2026-12-06.md`        | 27                   | 99                  |
+| `epics-417-k8s-static-web-server-2026-12-06.md`        | 27                   | 88                  |
 | `readiness-417-k8s-static-web-server-2026-12-06.md`    | 0                    | 0                   |
 
 Not reconciled with the org plan (also readiness section 7.2): N-10 (org S36.4 needs the smoke-rollback
@@ -539,6 +539,22 @@ lines: second route hostnames and canary scale (S18.4), Job fields and canary bi
 `/static/` abort (S18.11). The story graph (org dependencies plus the crm edges, S18.4 now also after
 S36.1) is acyclic and no crm story depends on S0.12 or S0.13.
 
+## Review round 11 (automated review, PR #418)
+
+The review raised two findings at 1bf9679. Both were valid and were fixed.
+
+| Comment id             | Finding                                                                                                                                                                            | Disposition                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4821298902             | The retained-release parity check cannot enumerate the retained releases: each image exposes only its own `release-assets.json`, so a missing older lazy chunk could go undetected | fixed: the retained-assets stage also writes `release-retained.json` (one entry per retained release: id, end of service and that release's own file list, copied from its `release-assets.json`); it is served with the `no-cache` class and the baseline headers and holds only file names and sizes of assets that are served anyway; `check-asset-parity.mjs` iterates every entry; the build fails when a release named in `config/retained-assets.json` and not dropped by the cap has no entry (CRM-AD-7 "The index of retained releases", architecture section 8 item 3, CRM-FR-25, T18.1.2, T18.1.8, T18.5.1, T18.8.1, S18.1 and S18.5 acceptance; fixture: a retained release whose listed lazy chunk is missing fails and is named) |
+| 4821298908             | The historical parity-amendment tables carried round 9 counts: `Given` lines 99 where the snapshot was 88                                                                          | fixed: 88 restored; the same overwrite was found and restored in the risks row of the amendment table (16 at that snapshot, 17 after round 9); the other snapshot tables were compared with the previous commit and are unchanged                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 4821298902 (follow-up) | The `rollback` image inherits A's stale `release-retained.json`, which does not list B                                                                                             | fixed: the `rollback` target rewrites the index to A's entries plus one for B (id, end of service set to the rollback time, B's file list from `release-assets.json`); the cap applies (a sixth release drops the oldest and the build log names it); the missing-entry build guard applies; rule in CRM-AD-7 "Rollback direction" and CRM-FR-25; T18.1.7 fixture: the rollback image of B over A lists B and a missing B-only chunk fails the check                                                                                                                                                                                                                                                                                           |
+| 4821298902 (follow-up) | `release-assets.json` has no cache class although the checker reads it, also through the new distribution                                                                          | fixed: `release-assets.json` is `no-cache`, like `release-retained.json` and the manifest (CRM-AD-7, T18.1.8, architecture manifest paragraph)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+
+| Count                                           | Before round 11 | After round 11 |
+| ----------------------------------------------- | --------------- | -------------- |
+| Tasks, stories, days, FR, NFR, decisions, risks | unchanged       | unchanged      |
+| `- Given` lines in the epics file               | 104             | 105            |
+
 ## Files
 
 All paths are under `specs/417-k8s-static-web-server/planning-artifacts/`; sha256 below is of the
@@ -548,9 +564,9 @@ file as committed, except this file, which cannot hold its own hash.
 | ------------------------------------------------------ | ----- | ------------------------------------------------------------------ |
 | `research-417-k8s-static-web-server-2026-12-06.md`     | 258   | `16c53ddde9f068a3122b2b714ddc01d9fb61e1cce03ac3c7be8f9bee2fee80dc` |
 | `brief-417-k8s-static-web-server-2026-12-06.md`        | 147   | `3ef365a94da46ca3e7fdd04bd10b7b10c82efedf737b301bfad80afbcab8a1f1` |
-| `prd-417-k8s-static-web-server-2026-12-06.md`          | 125   | `508f910bb7abca18c6e103289e55eba773fba285e6e7e7ecc87f0cbf40702c3c` |
-| `architecture-417-k8s-static-web-server-2026-12-06.md` | 701   | `2a9654d2150dc373e47d55a9ba700e53124d8b56c2fad4299eadf2105367e5bd` |
-| `epics-417-k8s-static-web-server-2026-12-06.md`        | 595   | `58a344a6a03054116c25856afbd396ed7e8bd223724f2c29419762bc5d6ed9f6` |
+| `prd-417-k8s-static-web-server-2026-12-06.md`          | 125   | `8451fe54812e4dcc19ddb8e6d4887ed3de73c53af88b9f8521501f69d185fdba` |
+| `architecture-417-k8s-static-web-server-2026-12-06.md` | 718   | `ff4a65cfe29151aebf6230c76ee8d4953f0e13a00f60bf675cb348e18685cfb9` |
+| `epics-417-k8s-static-web-server-2026-12-06.md`        | 598   | `50df988566e66a942917eae37497e49bf4d9dfc13456bff6b1c406e37ab5a931` |
 | `readiness-417-k8s-static-web-server-2026-12-06.md`    | 243   | `d2febb7271fb0fd454df4c08667ac9096a9af8cee2e11841a2d904c3e21dcf1a` |
 
 ## Hand-offs

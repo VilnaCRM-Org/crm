@@ -309,7 +309,7 @@ pin the old steps and are edited in the same change as the workflow, never relax
    HTML), or, for an S3 release that has none, the listing of its staged `static/` directory
    (hand-off). A lazy chunk is named in no `index.html`, so the references of the two `index.html`
    files under `/static/` are checked as well but are not the whole check. Every retained release
-   (CRM-AD-7) is checked the same way; an asset fails if its response is not 200 or its Content-Type is `text/html` (the SPA
+   (CRM-AD-7), enumerated from the served `release-retained.json`, is checked the same way; an asset fails if its response is not 200 or its Content-Type is `text/html` (the SPA
    shell is a special case). It runs against the cluster origin and, where `cloudfront.enabled` is on,
    against the new distribution under its own `cloudfront.net` name before the alias moves, and the
    deployed-shell check (CRM-FR-33) runs against the same two. A page that is already open keeps requesting chunks of its own release
@@ -347,6 +347,18 @@ manifest `config/retained-assets.json`; never `index.html` or other unhashed fil
 `static/` directory would carry old files forward again: a release would outlive the cap and the
 size gate would fail for files nobody asked to keep. With the lists a file exists once, in the image
 that built it, and every image serves its own assets plus those of the retained releases.
+
+_The index of retained releases._ An image exposes only its own `release-assets.json`, so the
+check could not enumerate the files of the releases it retains. The retained-assets stage therefore
+also writes `release-retained.json` into `dist`: one entry per retained release (release id, end of
+service, and that release's own file list, copied from the `release-assets.json` of its image).
+The file is served, with the `no-cache` class of the shell, the manifest and `release-assets.json` and the normal baseline
+headers (the CSP applies as to any response): it holds only file names and sizes of assets that are
+served anyway, so it discloses nothing and, being `no-cache`, is never held by a cache past a release.
+`check-asset-parity.mjs` iterates every entry and requests every listed file, so a retained release
+whose lazy chunk is missing fails and is named. A release dropped by the cap leaves the index, which
+is the bounded guarantee stated above. The build fails when a release that
+`config/retained-assets.json` names, and the cap did not drop, has no entry.
 
 _Which releases, and which limit wins._ Retention is measured from the end of service of a release
 (the moment it stopped being the promoted one), not from its build date. The limits apply in this
@@ -387,7 +399,12 @@ the previous promoted release A plus the files of B's `release-assets.json` (Doc
 and recorded in `release.yaml` beside B's digest. A rollback, including the reset after day 14, deploys
 that image and not the bare image of A; the org rollback workflow must read that field (readiness
 N-14). The size gate runs on it too; when A plus B's files exceed 71.25 MB the rollback is a revert
-release instead: a publish from A's commit with B among the retained releases. An abort during a
+release instead: a publish from A's commit with B among the retained releases. Image A carries A's
+`release-retained.json`, which does not list B, so the `rollback` target rewrites it: A's entries plus
+one entry for B (its id, end of service set to the rollback time, B's file list from B's
+`release-assets.json`). The cap applies: when adding B makes six releases the oldest is dropped and the
+build log names it, and the build fails when a release that `config/retained-assets.json` names, and the
+cap did not drop, has no entry, or when B itself has no entry. A fixture proves it (T18.1.7). An abort during a
 canary goes back to the stable ReplicaSet, which is image A, so a document that the canary served
 can lose a B-only lazy chunk after the abort. That exposure is bounded by the canary weight and step
 time and is recorded as K-17.
@@ -580,8 +597,8 @@ must answer 200 with a type that is not HTML. A failure aborts the canary (S36.6
 _The release manifest._ The build writes `release-manifest.json` into `dist` (source commit from a
 build argument, hash of the built shell, entry assets; `release-assets.json` of CRM-AD-7 is written beside it). The init step adds `index_sha256`, the hash of
 the shell it rendered, so the check compares the served shell with what this pod rendered, not with
-the unrendered build (the runtime-config block differs per environment). The manifest is served with
-the `no-cache` class and holds no environment value.
+the unrendered build (the runtime-config block differs per environment). The manifest and `release-assets.json` (which the checker reads, through the new
+distribution as well) are served with the `no-cache` class; the manifest holds no environment value.
 
 _The publish gate._ `make ci-publish-gate` is new and only composes existing phases: `ci-setup`,
 `ci-lint` (the 18 `CI_LINT_TARGETS`, which include the TypeScript check), `check-auth-seed-gate` and
