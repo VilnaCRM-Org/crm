@@ -89,7 +89,7 @@ are overridden by values). The Docker `HEALTHCHECK` keeps its curl probe, aimed 
 
 **Delivery files in the image.** Besides `dist`, the production image carries
 `scripts/ci/check-deployed-shell.mjs` (the read-only prod smoke, CRM-AD-8), `release-manifest.json`
-(written at build, completed by init) and `.br` and `.gz` copies of the compressible files
+(written at build, completed by init) and `.br` and `.gz` copies of the compressible files, except `index.html`, which init renders at start and which is therefore never precompressed
 (CRM-AD-11). They count in the size gate of CRM-NFR-4.
 
 **Multi-arch.** Base images are pinned by index digest (S24.1 verifies arm64). The `rca` stage
@@ -328,7 +328,7 @@ pin the old steps and are edited in the same change as the workflow, never relax
    records. crm provides the evidence pack: asset check and shell check output, k6 report, the last
    `deploy/verify` record, Rollout status and the rollback command.
 7. The rollback is the same change in reverse. After day 14 and the Terraform destroy (S11.3) the
-   rollback is a new rollback commit on `deploy/prod` only, naming the rollback image of A in the newest rollback map of `release.yaml` (A's digest plus the files of the newest image), and it deploys that image (CRM-AD-7), not the
+   rollback is a new rollback commit on `deploy/prod` only, naming the rollback image of A in the newest rollback map of `release.yaml` (a clean base plus A's own files and the files of the newest image), and it deploys that image (CRM-AD-7), not the
    bare image of the earlier release: a document opened on release B must still load B's own lazy
    chunks after `deploy/prod` goes back to release A, and image A, built before B, does not hold them.
 8. After the 14-day soak, crm edits its contributor docs to drop the legacy references.
@@ -415,10 +415,15 @@ S36.44 records (CRM-FR-46), and a rollback needs those digests to exist.
 _Rollback direction._ The retention above looks back; a rollback looks forward. After `deploy/prod`
 goes back from release B to release A, a document opened on B asks for B's own chunks, and image A,
 built before B, cannot hold them. So every publish of a new release N rebuilds, for every kept previous
-release X, a rollback image (Dockerfile target `rollback`): `FROM` X's digest, plus exactly the files of
-the new image, that is N's own files and the set in N's `release-retained.json` (`COPY --from` N's
-digest), with the index rewritten. Nothing accumulates across rebuilds, because each is built from X and
-the new image only, and the size stays about the size of the main image. The rebuilt digests are
+release X, a rollback image (Dockerfile target `rollback`) from a clean runtime base: `FROM` the runtime
+base stage (the same static-web-server base and configuration layer as a normal release, with no release
+files), then `COPY --from` X's digest only X's own files (the files its `release-assets.json` lists, with
+its shell template, init files and manifest) and `COPY --from` N's digest exactly N's own files and the
+set in N's `release-retained.json`, with the index rewritten. X's digest is never the `FROM` of the
+build: it already holds X's retained set in its layers, and bytes removed in a later layer still count in
+the uncompressed image size, so a rollback image started from it could fail the size gate and would grow
+when the base is itself a rollback image. Nothing accumulates across rebuilds, because each image is the
+clean base plus X's own files plus N's set, and the size stays about the size of the main image. The rebuilt digests are
 recorded in the `release.yaml` of N as a map from release id to rollback digest; they are signed and
 admitted like any other image, and the registry retention of S36.44 keeps them while a record references
 them. Every rebuilt image passes the same 71.25 MB size gate; if any rebuild fails the gate or the build,
@@ -426,8 +431,8 @@ the publish fails, and nothing is skipped silently. The rollback workflow reads 
 in the `release.yaml` at the `deploy/prod` tip, which a rollback commit copies unchanged while it sets the
 served digest to the rollback image, so the newest record survives consecutive rollbacks. After promoting
 A, B and C, rolling C back to B and then B back to A, each deployed image comes from C's record and holds
-the files of A, B and C. A rollback, including the rollback commit after day 14, deploys the digest of
-the target release in that map and not the bare image of the target; the org rollback workflow must
+the files of A, B and C. A rollback, including the rollback commit after day 14, deploys the rollback-image
+digest mapped to the target release in that map and not the bare image of the target; the org rollback workflow must
 read that map (readiness N-14). The base of the rollback image of C is the release that serves when C is promoted, and `release.yaml`
 records the exact digest of that base (A's digest, or the rollback image while one serves). `service-promote.yml` refuses the promotion when the recorded base digest is not the digest
 `deploy/prod` currently serves, which covers B's canary aborting and being reverted after C was published;
@@ -564,7 +569,7 @@ Rollout, and the runner passes it to the content check as its base URL. Every su
 browser suites, k6, the content check) is therefore bound to the canary revision: the content check
 by the Service address, the others by the canary-only host that ends at the same Service. A render
 test fails when any of the base URLs is the weighted route host. The Job holds no secret; its
-network policy allows egress only to the canary-only host, the canary Service and the API host. The sign-up suite imports `k6-utils` from `https://jslib.k6.io` through `tests/load/utils/test-data.js`, and k6 fetches a remote module when the script runs, so the verify image bundles every k6 suite with `k6 archive` at build time: the Job runs the archives and needs no egress to `jslib.k6.io`.
+network policy allows egress only to the canary-only host, the canary Service, the API host and the cluster DNS resolver (`kube-dns` in `kube-system`, label `k8s-app: kube-dns`, port 53 over UDP and TCP), without which none of the hostnames resolves. The sign-up suite imports `k6-utils` from `https://jslib.k6.io` through `tests/load/utils/test-data.js`, and k6 fetches a remote module when the script runs, so the verify image bundles every k6 suite with `k6 archive` at build time: the Job runs the archives and needs no egress to `jslib.k6.io`.
 
 _The deployed subset and the full lane._ The specs that need no Mockoon carry the tag `@deployed`, and a
 Playwright project `deployed` in `playwright.config.ts` selects them with `VERIFY_BASE_URL` (the canary-only host) as its base.
@@ -666,7 +671,7 @@ supplies what the generator installs:
 
 - `deploy/chart/values-preview.yaml`: one replica, a plain Rollout with no canary, small requests set
   from the measured memory of S36.20, the host `pr-<n>.preview.<domain>` (assumption, fixed by
-  S36.20), the `APP_CONFIG_*` values of test, `verify` off, the shell check as the post-sync healthcheck
+  S36.20), the `APP_CONFIG_*` values of test, `verify` off, the shell check as the post-sync healthcheck added by T18.8.4
   (it replaces the sandbox healthcheck of `aws/buildspecs/sandbox-crm/healthcheck.yml` in the crm-infrastructure repository: 200, content
   type, `<div id="root">`) and a failure comment on the pull request.
 - The image of the pull request. `publish.yml` gains a `pull_request` job that calls the org
