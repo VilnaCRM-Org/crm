@@ -369,7 +369,7 @@ reads the source; what it means depends on how the org `service-promote.yml` and
 write `deploy/prod`, so the rule needs these write rules. Every promotion and every rollback adds a new
 commit to `deploy/prod`: no fast-forward to a `main` commit, no force reset, and the history is never
 rewritten. A promotion whose canary aborts is reverted on `deploy/prod` by a new commit, and the derivation
-ignores a promotion that a revert undid: that release never served, so it takes no retention slot and is
+ignores a promotion that a revert undid: that release never became the promoted release (its canary pods may have served traffic, K-17), so it takes no retention slot and is
 never the base of a rollback image. The commit time comes before the Rollout completes, by at most the
 canary length, so end of service errs early by at most that; this is accepted. Release identity: each
 release counts once, keyed by its release id. A rollback commit makes A the current release again, served
@@ -413,7 +413,7 @@ the previous promoted release A plus the files of B's `release-assets.json` (Doc
 and recorded in `release.yaml` beside B's digest. A rollback, including the rollback commit after day 14, deploys
 that image and not the bare image of A; the org rollback workflow must read that field (readiness
 N-14). The base of the rollback image of C is the release that serves when C is promoted, and `release.yaml`
-records that base. `service-promote.yml` refuses the promotion when the recorded base is not the release
+records the exact digest of that base (A's digest, or the rollback image while one serves). `service-promote.yml` refuses the promotion when the recorded base digest is not the digest
 `deploy/prod` currently serves, which covers B's canary aborting and being reverted after C was published;
 the recovery is to publish C again, which rebuilds its rollback image `FROM` the served digest (the rollback image while one serves) (readiness
 N-14, C-8). The size gate runs on it too; when A plus B's files exceed 71.25 MB the rollback is a revert

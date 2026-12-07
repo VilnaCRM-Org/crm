@@ -569,6 +569,20 @@ The review raised two findings. Both were valid and were fixed.
 | Tasks, stories, days, FR, NFR, decisions, risks | unchanged       | unchanged      |
 | `- Given` lines in the epics file               | 105             | 105            |
 
+## Review round 13 (automated review, PR #418)
+
+The review raised two findings. Both were valid and were fixed.
+
+| Comment id | Finding                                                                                                                                                                                                          | Disposition                                                                                                                                                                                                                                                                                       |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4822804799 | The promotion guard compares only the release id of the rollback base, but release A can be served from a rollback image with another digest, so a later rollback could lose the files of the release being left | fixed: `release.yaml` records the exact digest of the base (A's digest, or the rollback image while one serves), and `service-promote.yml` refuses the promotion when that digest is not the digest `deploy/prod` serves (CRM-AD-7 "Rollback direction", readiness N-14 and C-8, T18.1.2 fixture) |
+| 4822804807 | "Never served" is wrong for an aborted canary, whose pods did serve traffic (K-17)                                                                                                                               | fixed: CRM-AD-7 now says that release never became the promoted release, which is the property the retention rule uses                                                                                                                                                                            |
+
+| Count                                           | Before round 13 | After round 13 |
+| ----------------------------------------------- | --------------- | -------------- |
+| Tasks, stories, days, FR, NFR, decisions, risks | unchanged       | unchanged      |
+| `- Given` lines in the epics file               | 105             | 105            |
+
 ## Files
 
 All paths are under `specs/417-k8s-static-web-server/planning-artifacts/`; sha256 below is of the
@@ -579,9 +593,9 @@ file as committed, except this file, which cannot hold its own hash.
 | `research-417-k8s-static-web-server-2026-12-06.md`     | 258   | `16c53ddde9f068a3122b2b714ddc01d9fb61e1cce03ac3c7be8f9bee2fee80dc` |
 | `brief-417-k8s-static-web-server-2026-12-06.md`        | 147   | `3ef365a94da46ca3e7fdd04bd10b7b10c82efedf737b301bfad80afbcab8a1f1` |
 | `prd-417-k8s-static-web-server-2026-12-06.md`          | 125   | `1b507c3a7e1f22de013b3a86ea094e2a9009cd6003281f538221eb811ec08d0c` |
-| `architecture-417-k8s-static-web-server-2026-12-06.md` | 741   | `72b6c207593d0daa9214b9793d54b1653bc8efa0a339144495a31b424888f035` |
-| `epics-417-k8s-static-web-server-2026-12-06.md`        | 598   | `9d15a756c644d71fc365cb5eaadb98033d64038c25effbeb5cd739544c18d9f5` |
-| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 243   | `db4d5971246093e6f32504f1857cad40fcab8ab65bd3bea734c683aa1388a765` |
+| `architecture-417-k8s-static-web-server-2026-12-06.md` | 741   | `e39a4ff3136567502f1d703ad4d6ec59f9139cf268e6f38639ca05211b777016` |
+| `epics-417-k8s-static-web-server-2026-12-06.md`        | 598   | `dc214260a32a50db4f7023c384286a0731d30aded9c5740bb76be01b3d89f4b1` |
+| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 243   | `d593c98bfd2660702a824d87b08601aa7e16c4890ba40ede277ec2abe20dce5e` |
 
 ## Hand-offs
 
