@@ -328,7 +328,7 @@ pin the old steps and are edited in the same change as the workflow, never relax
    records. crm provides the evidence pack: asset check and shell check output, k6 report, the last
    `deploy/verify` record, Rollout status and the rollback command.
 7. The rollback is the same change in reverse. After day 14 and the Terraform destroy (S11.3) the
-   rollback is the reset of `deploy/prod` only, and it deploys the rollback image of CRM-AD-7, not the
+   rollback is a new rollback commit on `deploy/prod` only, naming the rollback image recorded beside B's digest in `release.yaml` (image A plus B's files), and it deploys that image (CRM-AD-7), not the
    bare image of the earlier release: a document opened on release B must still load B's own lazy
    chunks after `deploy/prod` goes back to release A, and image A, built before B, does not hold them.
 8. After the 14-day soak, crm edits its contributor docs to drop the legacy references.
@@ -354,14 +354,28 @@ also writes `release-retained.json` into `dist`: one entry per retained release 
 service, and that release's own file list, copied from the `release-assets.json` of its image).
 The file is served, with the `no-cache` class of the shell, the manifest and `release-assets.json` and the normal baseline
 headers (the CSP applies as to any response): it holds only file names and sizes of assets that are
-served anyway, so it discloses nothing and, being `no-cache`, is never held by a cache past a release.
+served anyway, so it discloses nothing. `no-cache` lets a cache store it but requires revalidation with
+the origin before every reuse, so no cache serves a copy from an earlier release without revalidating.
 `check-asset-parity.mjs` iterates every entry and requests every listed file, so a retained release
 whose lazy chunk is missing fails and is named. A release dropped by the cap leaves the index, which
 is the bounded guarantee stated above. The build fails when a release that
 `config/retained-assets.json` names, and the cap did not drop, has no entry.
 
 _Which releases, and which limit wins._ Retention is measured from the end of service of a release
-(the moment it stopped being the promoted one), not from its build date. The limits apply in this
+(the moment it stopped being the promoted one), not from its build date. That moment is the commit time of
+the `deploy/prod` commit that replaced the release as the promoted digest, a rollback commit included; the
+publish workflow reads it from the `deploy/prod` history when it writes `config/retained-assets.json`. crm
+reads the source; what it means depends on how the org `service-promote.yml` and `service-rollback.yml`
+write `deploy/prod`, so the rule needs these write rules. Every promotion and every rollback adds a new
+commit to `deploy/prod`: no fast-forward to a `main` commit, no force reset, and the history is never
+rewritten. A promotion whose canary aborts is reverted on `deploy/prod` by a new commit, and the derivation
+ignores a promotion that a revert undid: that release never served, so it takes no retention slot and is
+never the base of a rollback image. The commit time comes before the Rollout completes, by at most the
+canary length, so end of service errs early by at most that; this is accepted. Release identity: each
+release counts once, keyed by its release id. A rollback commit makes A the current release again, served
+from the rollback image; A is not a new release and not a previous one while it serves, and the digest of
+the rollback image is never a release of its own. The end of service of a release is the commit time of the
+commit that most recently replaced it. The limits apply in this
 order. (1) The two previous releases are always kept. (2) A further release is kept for 7 days
 (assumption) after its end of service. (3) Never more than five previous releases (the cap): when
 six releases end service inside 7 days the cap wins, the oldest is dropped and the build log names
@@ -396,13 +410,22 @@ goes back from release B to release A, a document opened on B asks for B's own c
 built before B, cannot hold them. So every publish of B also builds a rollback image: the image of
 the previous promoted release A plus the files of B's `release-assets.json` (Dockerfile target
 `rollback`: `FROM` A's digest, `COPY --from` B's digest), signed and admitted like the other digests
-and recorded in `release.yaml` beside B's digest. A rollback, including the reset after day 14, deploys
+and recorded in `release.yaml` beside B's digest. A rollback, including the rollback commit after day 14, deploys
 that image and not the bare image of A; the org rollback workflow must read that field (readiness
-N-14). The size gate runs on it too; when A plus B's files exceed 71.25 MB the rollback is a revert
+N-14). The base of the rollback image of C is the release that serves when C is promoted, and `release.yaml`
+records that base. `service-promote.yml` refuses the promotion when the recorded base is not the release
+`deploy/prod` currently serves, which covers B's canary aborting and being reverted after C was published;
+the recovery is to publish C again, which rebuilds its rollback image `FROM` the served digest (the rollback image while one serves) (readiness
+N-14, C-8). The size gate runs on it too; when A plus B's files exceed 71.25 MB the rollback is a revert
 release instead: a publish from A's commit with B among the retained releases. Image A carries A's
 `release-retained.json`, which does not list B, so the `rollback` target rewrites it: A's entries plus
-one entry for B (its id, end of service set to the rollback time, B's file list from B's
-`release-assets.json`). The cap applies: when adding B makes six releases the oldest is dropped and the
+one entry for B (its id, a provisional end of service equal to the build time of the `rollback` image, recorded
+as provisional in the entry, and B's file list from B's `release-assets.json`). The real time does not exist
+yet, because the image is built at the publish of B. The provisional value is safe: B is the newest previous
+release in that index, so rule (1) "the two previous releases are always kept" keeps it whatever its timestamp;
+the 7-day window only decides releases beyond the newest two, and the cap counts releases and ignores
+timestamps. The next publish rebuilds the index from `config/retained-assets.json` with the real end of
+service of B, read from the `deploy/prod` history under the write rules stated in "Which releases, and which limit wins". The cap applies: when adding B makes six releases the oldest is dropped and the
 build log names it, and the build fails when a release that `config/retained-assets.json` names, and the
 cap did not drop, has no entry, or when B itself has no entry. A fixture proves it (T18.1.7). An abort during a
 canary goes back to the stable ReplicaSet, which is image A, so a document that the canary served
