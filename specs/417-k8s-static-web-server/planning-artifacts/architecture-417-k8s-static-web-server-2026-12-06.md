@@ -89,7 +89,7 @@ are overridden by values). The Docker `HEALTHCHECK` keeps its curl probe, aimed 
 
 **Delivery files in the image.** Besides `dist`, the production image carries
 `scripts/ci/check-deployed-shell.mjs` (the read-only prod smoke, CRM-AD-8), `release-manifest.json`
-(written at build, completed by init) and `.br` and `.gz` copies of the compressible files, except `index.html`, which init renders at start and which is therefore never precompressed
+(written at build, completed by init) and `.br` and `.gz` copies of the compressible files, except `index.html`, which init renders at start and which is therefore never precompressed but compressed at response time by the dynamic `compression` setting of `config/sws.baseline.toml`
 (CRM-AD-11). They count in the size gate of CRM-NFR-4.
 
 **Multi-arch.** Base images are pinned by index digest (S24.1 verifies arm64). The `rca` stage
@@ -126,7 +126,7 @@ pod reports as an init failure (CrashLoop with the message in the log, no traffi
    and the `/index.html` cache class must reach every response that serves the shell (`/`,
    `/index.html` and each fallback path such as `/sign-in`), which a request-path glob of
    `/index.html` alone does not give; the existing gate already probes `/` and `/sign-in`.
-   Compression is precompressed brotli and gzip (CRM-AD-11); the gzip byte budgets in
+   Compression is precompressed brotli and gzip (CRM-AD-11), except the rendered shell, which the dynamic `compression` setting compresses at response time; the gzip byte budgets in
    `config/performance-budget.json` (measured with `serve` gzip) keep their meaning.
 2. `profile` is `production` or `harness`. `production` drops the loopback entries of
    `connectSrcFromEnv.build` (`REACT_APP_MOCKOON_URL`, `REACT_APP_GRAPHQL_URL`) and of
@@ -418,12 +418,14 @@ built before B, cannot hold them. So every publish of a new release N rebuilds, 
 release X, a rollback image (Dockerfile target `rollback`) from a clean runtime base: `FROM` the runtime
 base stage (the same static-web-server base and configuration layer as a normal release, with no release
 files), then `COPY --from` X's digest only X's own files (the files its `release-assets.json` lists, with
-its shell template, init files and manifest) and `COPY --from` N's digest exactly N's own files and the
-set in N's `release-retained.json`, with the index rewritten. X's digest is never the `FROM` of the
+its shell template, init files and manifest) and `COPY --from` N's digest N's own files and the set in
+N's `release-retained.json` except X, which is already copied from X's digest and so is never copied
+twice, with the index rewritten; the rewritten index already drops X, because X is the current release
+in that image. X's digest is never the `FROM` of the
 build: it already holds X's retained set in its layers, and bytes removed in a later layer still count in
 the uncompressed image size, so a rollback image started from it could fail the size gate and would grow
 when the base is itself a rollback image. Nothing accumulates across rebuilds, because each image is the
-clean base plus X's own files plus N's set, and the size stays about the size of the main image. The rebuilt digests are
+clean base plus X's own files plus N's own files and N's set except X, so each file is present once and the size stays about the size of the main image (the same set of files). The rebuilt digests are
 recorded in the `release.yaml` of N as a map from release id to rollback digest; they are signed and
 admitted like any other image, and the registry retention of S36.44 keeps them while a record references
 them. Every rebuilt image passes the same 71.25 MB size gate; if any rebuild fails the gate or the build,
@@ -709,7 +711,7 @@ alert rules of CRM-FR-43 are `PrometheusRule` objects in the crm chart for the c
 holds the platform rules); a rule unit test per alert uses seeded series. The edge access line (S36.10)
 carries host, path without query, status, bytes, duration, a hashed client address and a request
 id, and S36.15 archives it 365 days. Compression: `compression-static` serves `.br` and `.gz` files
-written at image build, so brotli and gzip are served without runtime cost; the gzip byte
+written at image build (the rendered `index.html` excepted, compressed at response time by the dynamic `compression` setting), so brotli and gzip are served without runtime cost; the gzip byte
 budgets stay as measured (they bound the larger of the two encodings), the precompressed copies count
 in the image size of CRM-NFR-4, and Lighthouse reads the same bytes the browser gets. The chart
 enables the library dashboard (S36.19) with the crm panels of CRM-FR-45. Slack receives the alerts

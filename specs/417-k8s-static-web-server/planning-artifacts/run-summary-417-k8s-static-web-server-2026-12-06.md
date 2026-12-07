@@ -657,6 +657,8 @@ The review raised twelve findings. All were checked against the bundle and the r
 | Tasks, stories, days, FR, NFR, decisions, risks | unchanged       | unchanged      |
 | `- Given` lines in the epics file               | 111             | 117            |
 
+A follow-up review of this round was fixed in a second commit: the sandbox removal now waits for the T18.8.4 preview healthcheck in T18.2.4 and the S18.2 header too; the rollback image copies X once (N's set except X); the soak upload gate is a crm-side job in `promote.yml`, not an org obligation; the rendered shell is compressed at response time by the dynamic `compression` setting.
+
 ## Files
 
 All paths are under `specs/417-k8s-static-web-server/planning-artifacts/`; sha256 below is of the
@@ -666,10 +668,10 @@ file as committed, except this file, which cannot hold its own hash.
 | ------------------------------------------------------ | ----- | ------------------------------------------------------------------ |
 | `research-417-k8s-static-web-server-2026-12-06.md`     | 257   | `cf366f3ce56b5df665964e28cd46dd2167c27a072fd4f5d087ff2b56b5906f4f` |
 | `brief-417-k8s-static-web-server-2026-12-06.md`        | 147   | `f1b096dfd8eab0e117a48f7f5ca454d016a8e3ea374e7bc165f07152af8a9488` |
-| `prd-417-k8s-static-web-server-2026-12-06.md`          | 125   | `9f3225bced5cbec2e172e9487ae7ea00c2337caddedba9c19fdcf3cfb2a319c7` |
-| `architecture-417-k8s-static-web-server-2026-12-06.md` | 765   | `6e579d3c067776dea6118521dafc5b89c88ef3be6acb68072b3391e7751befa8` |
-| `epics-417-k8s-static-web-server-2026-12-06.md`        | 616   | `4062299b1d45008b02431b671044f4cc618d92bc327a87c3abc70cb9e0b71c04` |
-| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 243   | `f1a15421be42847d5ca83f344e96f3de3839bcece723c45953bcf44e01ca903d` |
+| `prd-417-k8s-static-web-server-2026-12-06.md`          | 125   | `c41cc9b07871a6149cac36a6f1733c12addf7ad602b615d3fe60b33f939a813e` |
+| `architecture-417-k8s-static-web-server-2026-12-06.md` | 767   | `ba045d1c4f4c758abe2db0603dc68bde9415982021adc28b8eae59230df48d2f` |
+| `epics-417-k8s-static-web-server-2026-12-06.md`        | 616   | `e0006e002fb32c2429f4eaff63bfc45671735b8c536040fb6f942b381b29b70f` |
+| `readiness-417-k8s-static-web-server-2026-12-06.md`    | 243   | `76b57cad310ed91e262b8d20536f547d9b60d62f265e2eee7393743bb3fd2cba` |
 
 ## Hand-offs
 
