@@ -60,7 +60,7 @@ Stages of the new `Dockerfile` (names kept where they exist, so the compose targ
 | `sws-tools`     | upstream static-web-server Alpine image, digest-pinned | Supplies the `static-web-server` binary, replaces `serve-tools` (`npm install -g serve`).                                                                                                |
 | `serve-base`    | Alpine 3.24, digest-pinned                             | Adds the binary, keeps the Node binary and the renderer scripts; drops `serve` and its `node_modules`. User `node` uid 1000 stays.                                                       |
 | `production`    | `serve-base`                                           | Copies `dist-production`; the ENTRYPOINT runs the init renderer and then `exec`s the CMD, which is the server (compose); the chart sets the init and main container commands separately. |
-| `test-harness`  | `serve-base`                                           | Unchanged purpose: compiles the preloaded-auth seed for Playwright and Lighthouse only.                                                                                                  |
+| `test-harness`  | `serve-base`                                           | Unchanged purpose (a separate build of the same commit): compiles the preloaded-auth seed for Playwright and Lighthouse only.                                                            |
 
 **CRM-AD-1: Alpine static-web-server image plus the Node binary, one digest, two commands.**
 The upstream scratch image has no shell and no Node. The renderer is Node (`render-app-config.js`
@@ -328,7 +328,7 @@ pin the old steps and are edited in the same change as the workflow, never relax
    records. crm provides the evidence pack: asset check and shell check output, k6 report, the last
    `deploy/verify` record, Rollout status and the rollback command.
 7. The rollback is the same change in reverse. After day 14 and the Terraform destroy (S11.3) the
-   rollback is a new rollback commit on `deploy/prod` only, naming the rollback image recorded beside B's digest in `release.yaml` (image A plus B's files), and it deploys that image (CRM-AD-7), not the
+   rollback is a new rollback commit on `deploy/prod` only, naming the rollback image of A in the newest rollback map of `release.yaml` (A's digest plus the files of the newest image), and it deploys that image (CRM-AD-7), not the
    bare image of the earlier release: a document opened on release B must still load B's own lazy
    chunks after `deploy/prod` goes back to release A, and image A, built before B, does not hold them.
 8. After the 14-day soak, crm edits its contributor docs to drop the legacy references.
@@ -375,7 +375,14 @@ canary length, so end of service errs early by at most that; this is accepted. R
 release counts once, keyed by its release id. A rollback commit makes A the current release again, served
 from the rollback image; A is not a new release and not a previous one while it serves, and the digest of
 the rollback image is never a release of its own. The end of service of a release is the commit time of the
-commit that most recently replaced it. The limits apply in this
+commit that most recently replaced it. The served release is retained too: while A serves, A has no end of
+service, yet during the canary of B every `/static/` request reaches the canary Service, so the image of B
+must hold A's lazy chunks. The build of B therefore reads the currently served digest from `deploy/prod`
+and adds that release's files, from its `release-assets.json`, to the retained set with a provisional end of
+service equal to the build time of B's image, recorded as provisional in the entry. It is safe for the
+reason given under "Rollback direction": the served release is the newest previous release, so rule (1) keeps
+it whatever its timestamp. The next publish replaces the value with the commit time of the `deploy/prod`
+commit that replaced it. Releases that have already ended service keep the handling above. The limits apply in this
 order. (1) The two previous releases are always kept. (2) A further release is kept for 7 days
 (assumption) after its end of service. (3) Never more than five previous releases (the cap): when
 six releases end service inside 7 days the cap wins, the oldest is dropped and the build log names
@@ -407,22 +414,34 @@ S36.44 records (CRM-FR-46), and a rollback needs those digests to exist.
 
 _Rollback direction._ The retention above looks back; a rollback looks forward. After `deploy/prod`
 goes back from release B to release A, a document opened on B asks for B's own chunks, and image A,
-built before B, cannot hold them. So every publish of B also builds a rollback image: the image of
-the previous promoted release A plus the files of B's `release-assets.json` (Dockerfile target
-`rollback`: `FROM` A's digest, `COPY --from` B's digest), signed and admitted like the other digests
-and recorded in `release.yaml` beside B's digest. A rollback, including the rollback commit after day 14, deploys
-that image and not the bare image of A; the org rollback workflow must read that field (readiness
-N-14). The base of the rollback image of C is the release that serves when C is promoted, and `release.yaml`
+built before B, cannot hold them. So every publish of a new release N rebuilds, for every kept previous
+release X, a rollback image (Dockerfile target `rollback`): `FROM` X's digest, plus exactly the files of
+the new image, that is N's own files and the set in N's `release-retained.json` (`COPY --from` N's
+digest), with the index rewritten. Nothing accumulates across rebuilds, because each is built from X and
+the new image only, and the size stays about the size of the main image. The rebuilt digests are
+recorded in the `release.yaml` of N as a map from release id to rollback digest; they are signed and
+admitted like any other image, and the registry retention of S36.44 keeps them while a record references
+them. Every rebuilt image passes the same 71.25 MB size gate; if any rebuild fails the gate or the build,
+the publish fails, and nothing is skipped silently. The rollback workflow reads the newest record: the map
+in the `release.yaml` at the `deploy/prod` tip, which a rollback commit copies unchanged while it sets the
+served digest to the rollback image, so the newest record survives consecutive rollbacks. After promoting
+A, B and C, rolling C back to B and then B back to A, each deployed image comes from C's record and holds
+the files of A, B and C. A rollback, including the rollback commit after day 14, deploys the digest of
+the target release in that map and not the bare image of the target; the org rollback workflow must
+read that map (readiness N-14). The base of the rollback image of C is the release that serves when C is promoted, and `release.yaml`
 records the exact digest of that base (A's digest, or the rollback image while one serves). `service-promote.yml` refuses the promotion when the recorded base digest is not the digest
 `deploy/prod` currently serves, which covers B's canary aborting and being reverted after C was published;
-the recovery is to publish C again, which rebuilds its rollback image `FROM` the served digest (the rollback image while one serves) (readiness
-N-14, C-8). The size gate runs on it too; when A plus B's files exceed 71.25 MB the rollback is a revert
+the recovery is to publish C again, which rebuilds its rollback images from the served release (readiness
+N-14, C-8). The size gate runs on every rebuilt image; when the files of A plus those of the new image exceed 71.25 MB the rollback is a revert
 release instead: a publish from A's commit with B among the retained releases. Image A carries A's
-`release-retained.json`, which does not list B, so the `rollback` target rewrites it: A's entries plus
-one entry for B (its id, a provisional end of service equal to the build time of the `rollback` image, recorded
-as provisional in the entry, and B's file list from B's `release-assets.json`). The real time does not exist
-yet, because the image is built at the publish of B. The provisional value is safe: B is the newest previous
-release in that index, so rule (1) "the two previous releases are always kept" keeps it whatever its timestamp;
+`release-retained.json`, which does not list B, so the `rollback` target rewrites it. Rule: the index of
+the rollback image for X built at the publish of N holds every entry of N's `release-retained.json`
+except X, because X is the current release in that image, plus one entry for N (its id, a provisional
+end of service equal to the build time of the `rollback` image, recorded as provisional in the entry, and
+N's file list from N's `release-assets.json`). The real time does not exist yet, because the image is
+built at the publish of N. The provisional value is safe: N is the newest previous release; when the
+served release that N retained is not X (a rollback image for an older release), it is the second
+newest; rule (1) "the two previous releases are always kept" keeps both whatever their timestamps;
 the 7-day window only decides releases beyond the newest two, and the cap counts releases and ignores
 timestamps. The next publish rebuilds the index from `config/retained-assets.json` with the real end of
 service of B, read from the `deploy/prod` history under the write rules stated in "Which releases, and which limit wins". The cap applies: when adding B makes six releases the oldest is dropped and the
@@ -545,20 +564,20 @@ Rollout, and the runner passes it to the content check as its base URL. Every su
 browser suites, k6, the content check) is therefore bound to the canary revision: the content check
 by the Service address, the others by the canary-only host that ends at the same Service. A render
 test fails when any of the base URLs is the weighted route host. The Job holds no secret; its
-network policy allows egress only to the canary-only host, the canary Service and the API host.
+network policy allows egress only to the canary-only host, the canary Service and the API host. The sign-up suite imports `k6-utils` from `https://jslib.k6.io` through `tests/load/utils/test-data.js`, and k6 fetches a remote module when the script runs, so the verify image bundles every k6 suite with `k6 archive` at build time: the Job runs the archives and needs no egress to `jslib.k6.io`.
 
 _The deployed subset and the full lane._ The specs that need no Mockoon carry the tag `@deployed`, and a
 Playwright project `deployed` in `playwright.config.ts` selects them with `VERIFY_BASE_URL` (the canary-only host) as its base.
 The subset is counted in `tests/e2e/deployed-subset.tsv`, created by T18.7.2, which holds the no-Mockoon subset of the 85 spec files today (61 e2e, 24 visual, mobile included), and
 may only grow. It does not replace today's binding lane: `batch_pw_load.sh:44-86` runs the full e2e and
 visual suites after merge against the compose `prod` service, which builds the `test-harness` target
-(the production-mode bundle plus the preloaded-auth seed, `harness` profile) beside Mockoon and
+(a separate build of the same commit with the preloaded-auth seed folded in, `harness` profile) beside Mockoon and
 Apollo. So the verify Job also runs every spec that way (T18.7.10), after the subset. A failure in
-either step makes `deploy/verify` failure. The deployable production image cannot serve this lane:
+either step makes `deploy/verify` failure. The deployable production image cannot serve this lane as it ships:
 its bundle excludes the seed (the auth-seed gate), so `tests/e2e/modules/home.spec.ts` and every
 other spec that calls `seedPreloadedAuthToken` would be redirected to sign-in.
 
-_The full lane in the Job._ `Verify.Dockerfile` also holds the `test-harness` build output, the
+_The full lane in the Job._ The harness the full lane runs against is a separate build from the same commit: the seed is a build-time constant (`ENABLE_PRELOADED_AUTH_TOKEN_SEED`, folded by `rsbuild.config.ts` and tree-shaken to `return null` in production), so the shipped image cannot be turned into a harness by a layer. The justification is that the commit, the rsbuild configuration and the lockfile are the same, and the only difference is the folded seed constant, which the existing auth-seed gate polices. Suites by image: the published production digest, reached through the canary-only host, runs the `@deployed` subset, Lighthouse, memlab, k6 and the content check; the harness build runs the full e2e and visual suites with the mocks on localhost. The parity goal is automated tests in CD. `Verify.Dockerfile` also holds the harness build output, the
 static-web-server binary and the two mock servers, so the one verify digest holds everything and no
 further image is published. A Dockerfile cannot `COPY --from` a stage of another Dockerfile (and
 `Mockoon.Dockerfile` has no named stage), so the file is self-contained: it redeclares inside itself

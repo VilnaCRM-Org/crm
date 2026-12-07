@@ -100,7 +100,7 @@ R§6). Every one of these has to exist again, or be better, before the prod swit
   `ci-lint` (18 lint targets, including TypeScript), `check-auth-seed-gate` and `ci-test` (unit and
   integration); that is `make ci` without `ci-mutation`, `ci-prod-setup` and `ci-test-prod`. Mutation
   keeps parity because it was deferred in AWS (crm#285). The org plan confirms the target (S18.9). A bats
-  test keeps the gate inside the `ci` recipe. Both land in S18.4, so the first publish is gated.
+  test keeps the gate inside the `ci` recipe. Both land in S18.4, so the first publish is gated. Until S18.9 retires the old image publisher in `autorelease.yml`, S18.4 also makes that publisher wait for the integration tests, so no image leaves either path without them.
 - **Assumption D-8:** the preview host gets demo sign-in through a runtime setting that only
   `values-preview.yaml` turns on, not through a hostname check (PRD OQ-6).
 - **Assumption D-9:** the SPA pod keeps `--no-request-logging`; request counters and access logs come
