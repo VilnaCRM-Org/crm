@@ -1,7 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
 import ROUTE_PATHS from '@/routes/route-paths';
-import { stubProfile } from '@tests/e2e/modules/user/features/settings/utils/profile-stub';
 import {
   bellOf,
   burgerOf,
@@ -18,6 +17,7 @@ import {
 } from '@tests/e2e/utils/app-shell';
 import { test, expect } from '@tests/e2e/utils/fixtures';
 import { t } from '@tests/e2e/utils/initialize-localization';
+import { stubProfile } from '@tests/e2e/utils/profile-stub';
 import { expectArrowKeyWalk, expectTabOrder, type TabStop } from '@tests/utils/a11y/keyboard';
 import { seedPreloadedAuthToken } from '@tests/utils/seed-preloaded-auth-token';
 

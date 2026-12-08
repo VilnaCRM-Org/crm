@@ -11,7 +11,7 @@ import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations'
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 
 const storiesModule: LayoutStoriesModule = jest.requireActual(
-  '@/modules/user/features/notifications/components/notifications-shell-slot.stories'
+  '@/modules/notifications/features/notifications/components/notifications-shell-slot.stories'
 );
 
 const composed = composeLayoutStories(storiesModule);

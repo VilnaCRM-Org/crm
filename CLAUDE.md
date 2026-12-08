@@ -1598,7 +1598,7 @@ complement.
 ### Architecture gate integrity (issue #181)
 
 `.dependency-cruiser.js` encodes the barrel/public-API contract, DI composition-root isolation,
-layer bans, type-file purity, and folder/naming conventions in 52 rules of hand-written path
+layer bans, type-file purity, and folder/naming conventions in 51 rules of hand-written path
 regexes. Nothing in CI distinguished "no violations because the code is clean" from "no violations
 because a regex went dead" — a typo'd anchor makes a rule match nothing and the gate passes
 **vacuously** for every future PR.
@@ -2299,14 +2299,11 @@ The project uses tsyringe for DI with **per-module / per-infra composition roots
      `src/utils/error/{di,tokens}.ts` (`ERROR_UTILS_TOKENS`),
      `src/config/runtime/{di,tokens}.ts` (`RUNTIME_TOKENS`).
    - Module: `src/modules/user/config/{di,tokens}.ts` (`AUTH_TOKENS`).
-   - Feature root: `src/modules/user/features/notifications/{di,tokens}.ts`
-     (`NOTIFICATION_TOKENS`, `NotificationsRegistrar`, issue #391), applied by the aggregator after
-     the user module registrar. It sits at the feature root so the feature can move to its own
-     module unchanged, and it is not in `.dependency-cruiser.js` `DI_COMPOSITION_ROOTS`, so
-     `no-di-config-import-outside-composition-root` does not guard it; the boundary rules do
-     (`no-module-internal-imports`, `no-cross-feature-imports` and `no-feature-internal-imports`
-     stop an importer, and `notifications-feature-self-contained` stops the feature importing the
-     rest of the user module).
+   - Module: `src/modules/notifications/config/{di,tokens}.ts` (`NOTIFICATION_TOKENS`,
+     `NotificationsRegistrar`, issues #391, #419), applied by the aggregator after the user module
+     registrar. It is the module composition root, so `.dependency-cruiser.js`
+     `DI_COMPOSITION_ROOTS` matches it and `no-di-config-import-outside-composition-root` guards it;
+     `no-cross-module-imports` keeps the module and the user module apart in both directions.
 2. Each root is a `ModuleRegistrar` (`src/config/types/module-registrar.ts`) singleton.
    `src/config/dependency-injection-config.ts` is a **thin aggregator** holding **zero**
    `container.register*` calls — it collects the registrars and invokes each against the
@@ -2919,22 +2916,21 @@ and `clear`, bound to the container-free Zustand outlet store (`useNotificationO
 `useNotificationFocusReturn` and `useNotificationAnnouncement`. The page mounts
 `UINotificationOutlet` (`src/components/ui-notification-outlet/`), which publishes its
 `returnFocusRef` and `fallbackFocusRef` (the settings `<h1 tabindex="-1">`), clears the store on
-unmount, and holds the two always-mounted `UILiveStatus` regions, a polite one for success texts
-and an assertive one (`politeness="assertive"`) for error texts, both with the alternating mark so
-an identical repeat is spoken again. No outcome has a timer, and at most three are shown. The
-outlet draws nothing: the shell's notifications slot (`src/modules/user/features/notifications/`,
+unmount, and holds the two always-mounted `UILiveStatus` regions, a polite one for success texts and
+an assertive one (`politeness="assertive"`) for error texts, both with the alternating mark so an
+identical repeat is spoken again. No outcome has a timer, and at most three are shown. The outlet
+draws nothing: the shell's notifications slot (`src/modules/notifications/features/notifications/`,
 chunk `notifications-shell`) records each outcome, shows the enabled bell, its unread badge and the
 history panel, and draws the outcomes as `UIBellNotice` (chunk `notifications-notice`), the merged
 card under the bell at desktop and the caret card below it. Its edge is the neutral `border.strong`
 for every kind, at 3:1 or more on the page; only the status icon keeps its colour. Opening the bell
 hides the card. Closing a row moves focus to the next close button, then the previous one, then the
 published `returnFocusRef` while it is connected and enabled, then `fallbackFocusRef`, then the
-bell. The card sets `--app-top-overhang`, so a focused control is never hidden under it, and
-scrolls a control that already has focus into view when it measures itself over it; when the page
-is too short to scroll that far, it first adds the missing height to the top of `<main>` through
-`--app-top-reveal`, which it removes again on unmount. The bell won a
-comparison of three variants (owner decision 2026-11-23; see the user module README's notifications
-decision).
+bell. The card sets `--app-top-overhang`, so a focused control is never hidden under it, and scrolls
+a control that already has focus into view when it measures itself over it; when the page is too
+short to scroll that far, it first adds the missing height to the top of `<main>` through
+`--app-top-reveal`, which it removes again on unmount. The bell won a comparison of three variants
+(owner decision 2026-11-23; see the user module README's notifications decision).
 
 ### GraphQL Setup
 
@@ -2993,10 +2989,10 @@ verified in CI.
   (`recovery_codes_notice.*`), owned by
   `src/modules/user/features/auth/components/recovery-codes-notice/` and registered when the lazy
   `RecoveryCodesNotice` chunk evaluates; and the notification-centre copy
-  (`notification_center.*`, issue #391), owned by `src/modules/user/features/notifications/` and
-  registered when `BellNotifications` (in the `notifications-shell` chunk every protected page
-  loads) evaluates. The two #331 catalogs were 3,749 B of the minified merged catalog
-  (about 0.9 KB gzip) on every page. The recovery keys were
+  (`notification_center.*`, issue #391), owned by
+  `src/modules/notifications/features/notifications/` and registered when `BellNotifications`
+  (in the `notifications-shell` chunk every protected page loads) evaluates. The two #331 catalogs
+  were 3,749 B of the minified merged catalog (about 0.9 KB gzip) on every page. The recovery keys were
   3,742 B of the minified merged catalog; moving them took `index.js` from 51,394 B to about 47.9 kB
   raw, about 3.5 KB less and still about 0.95 KB above the #333 base (46,946 B), so the move alone
   does not restore the `/sign-in` headroom (that base already scored a median of about 0.8375

@@ -101,7 +101,7 @@ A module may put one piece of its UI into the app shell without the shell import
 `userMenu` and `notifications`. Each is a loader of a component that takes the shell `layout`
 (`ShellSlotLayout`: `mobile`, `tablet` or `desktop`), `signOut`, an `onChunkFailure` callback and an
 `onAvatar` callback (`ShellSlotProps`). The settings contract declares `userMenu`
-(`webpackChunkName: "user-menu"`) and the notifications contract (`user.notifications`) declares
+(`webpackChunkName: "user-menu"`) and the notifications contract (`notifications.notifications`) declares
 `notifications` (`webpackChunkName: "notifications-shell"`), which enables the bell on every
 protected page; without a declaring contract the header keeps its disabled bell. `RouteComposer`
 finds, per key, the one module that declares it and passes both loaders to

@@ -636,6 +636,23 @@ covers the module) and `tests/unit/tooling/modules-layer-import.test.ts` (module
 `make check-e2e-route-coverage` (manifest unchanged), `gate ratchet` without the label, and
 `make check-adr-drift` in CI.
 
+**Code facts (2026-12-08+).**
+
+- The path `@/modules/notifications/features/notifications/…` is eight characters longer than
+  the old one, and Prettier never wraps a single-specifier import, so 39 import lines broke
+  `max-len` (100). No alias was added (it would need new `config/di-collaborator-policy.js` and
+  ESLint patterns). `config/di.ts` and the stories import their own module by a short relative
+  path; the tests shorten a local binding (`useEvents`, `useList`, `useLog`), import a barrel as
+  a namespace, or load the file through `jest.requireActual<T>('…')`, which
+  `scripts/ci/mutation-related-tests.mjs` counts as a dependency.
+- The settings e2e helpers moved as whole files, `git mv` to `tests/e2e/utils/profile-stub.ts`
+  and `tests/e2e/utils/settings-page.ts`; every importer (settings, a11y, mobile and visual specs)
+  imports them as `@tests/e2e/utils/…`.
+- `src/modules/user/package.json` is `{}`; `n/package.json` carries the name, the version and
+  `private` only.
+- The `.claude/skills/architecture/SKILL.md` catalog box is not renamed here: the implementation
+  run may not stage `.claude/skills/`, so the owner makes that one-word edit.
+
 ### Story 1.2: Move the notification-only shell hooks and components into the module
 
 As a shell developer,

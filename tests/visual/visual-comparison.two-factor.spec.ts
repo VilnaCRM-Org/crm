@@ -3,11 +3,6 @@ import { expect, test, type Page } from '@playwright/test';
 import ROUTE_PATHS from '@/routes/route-paths';
 import { buildRecoveryCode, buildTotpCode } from '@tests/builders';
 import {
-  PROFILE_MONOGRAM,
-  PROFILE_NODE,
-  stubProfile,
-} from '@tests/e2e/modules/user/features/settings/utils/profile-stub';
-import {
   disableHeadingOf,
   enableTwoFactor,
   openDisableOf,
@@ -22,6 +17,7 @@ import {
 } from '@tests/e2e/modules/user/features/settings/utils/two-factor-page';
 import { chipOf } from '@tests/e2e/utils/app-shell';
 import { t } from '@tests/e2e/utils/initialize-localization';
+import { PROFILE_MONOGRAM, PROFILE_NODE, stubProfile } from '@tests/e2e/utils/profile-stub';
 import {
   challengeText,
   codeCellsOf,

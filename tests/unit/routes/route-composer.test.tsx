@@ -149,7 +149,7 @@ describe('route composer', () => {
 
     expect(createLayout).toHaveBeenCalledWith({
       userMenu: shellOf('user.settings')?.userMenu,
-      notifications: shellOf('user.notifications')?.notifications,
+      notifications: shellOf('notifications.notifications')?.notifications,
       report: slotReporter,
     });
     expect(reporterFor).toHaveBeenCalledWith('app-shell:load');
@@ -173,7 +173,7 @@ describe('route composer', () => {
 
     expect(createLayout).toHaveBeenCalledWith({
       userMenu: undefined,
-      notifications: shellOf('user.notifications')?.notifications,
+      notifications: shellOf('notifications.notifications')?.notifications,
       report: expect.any(Function) as unknown,
     });
     expect(props.userMenu).toBeUndefined();
@@ -182,7 +182,7 @@ describe('route composer', () => {
   it('hands AppLayout both shell slots when a module declares shell.notifications', () => {
     const notificationsLoad = jest.fn();
     const modules: RouteModule[] = [
-      ...withoutModule('user.notifications'),
+      ...withoutModule('notifications.notifications'),
       {
         id: 'notifications-probe',
         routes: [{ path: '/probe', guard: 'protected', load: page }],
@@ -208,7 +208,9 @@ describe('route composer', () => {
   });
 
   it('gives AppLayout no notifications slot when no module declares one', () => {
-    const tree = routeComposer.compose({ items: withoutModule('user.notifications') }).items;
+    const tree = routeComposer.compose({
+      items: withoutModule('notifications.notifications'),
+    }).items;
     const { layout } = protectedBranchOf(tree);
     const { props } = layout.element as ReactElement<{ notifications: unknown }>;
     const [shell] = createLayout.mock.calls[0] ?? [];

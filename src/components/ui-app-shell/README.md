@@ -40,8 +40,9 @@ drawer. Its surfaces are user-agnostic `UI*` components in `src/components/`; no
   the enabled `#1A1C1E` glyph colour (`customColors.text.dark`) instead of the disabled `#D0D4D8`.
   Without the slot the header and the drawer would render the disabled bell described
   "Ще недоступно" and the disabled bell copy. The notifications route contract
-  (`user.notifications`, `src/modules/user/features/notifications/routes/index.ts`) declares the
-  slot as the `notifications-shell` chunk, so every protected page renders the enabled bell.
+  (`notifications.notifications`,
+  `src/modules/notifications/features/notifications/routes/index.ts`) declares the slot as the
+  `notifications-shell` chunk, so every protected page renders the enabled bell.
 - **Chunk failures are reported by the route layer.** After `ChunkRetryLoader`'s one re-import,
   `AppLayoutFrame` calls, once, the `onShellFailure` prop `AppLayout` forwards (the composer binds
   it to `routeMapper.chunkFailureReporter('app-shell:load')`) and keeps the placeholders; the slot

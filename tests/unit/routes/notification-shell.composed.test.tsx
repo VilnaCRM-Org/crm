@@ -8,27 +8,29 @@ import { createMemoryRouter, Link, RouterProvider } from 'react-router';
 import UINotificationOutlet from '@/components/ui-notification-outlet';
 import useNotifications from '@/hooks/use-notifications';
 import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
-import type { NotificationRepository } from '@/modules/user/features/notifications';
+import type { NotificationRepository } from '@/modules/notifications/features/notifications';
 import {
   InMemoryNotificationRepository,
   NOTIFICATION_SEED,
-} from '@/modules/user/features/notifications/repositories';
-import notificationsRoutes from '@/modules/user/features/notifications/routes';
+} from '@/modules/notifications/features/notifications/repositories';
+import notificationsRoutes from '@/modules/notifications/features/notifications/routes';
 import routeComposer from '@/routes/route-composer';
 import ROUTE_PATHS from '@/routes/route-paths';
 import type { RouteModule } from '@/routes/types/route-module';
 import observabilityCore from '@/services/observability/observability-core';
-import { useAuthStore } from '@auth/stores';
 import { buildEmail, buildToken } from '@tests/builders';
 import createBellLocaleI18n from '@tests/unit/utils/create-bell-locale-i18n';
 import stubViewportWidth from '@tests/unit/utils/stub-viewport-width';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import seedSessionToken from '@tests/utils/seed-session-token';
 
 const {
   NotificationRepositoryContext,
 }: {
   readonly NotificationRepositoryContext: Context<NotificationRepository>;
-} = jest.requireActual('@/modules/user/features/notifications/hooks/use-notification-repository');
+} = jest.requireActual(
+  '@/modules/notifications/features/notifications/hooks/use-notification-repository'
+);
 
 const MESSAGES = {
   saved: 'Зміни збережено',
@@ -41,6 +43,15 @@ const DRAFTS = {
   emailSent: 'settings.toasts.email_sent',
   passwordChanged: 'settings.toasts.password_changed',
 } as const;
+
+const shellChunks = (): Promise<unknown>[] => [
+  import('@/routes/protected-layout'),
+  import('@/components/ui-app-shell'),
+  import('@/components/ui-footer'),
+  import('@/modules/notifications/features/notifications/components/notifications-shell-slot'),
+  import('@/modules/notifications/features/notifications/components/bell-outcome-notice'),
+  import('@/modules/notifications/features/notifications/components/notification-history-panel'),
+];
 
 const email = buildEmail();
 
@@ -137,16 +148,7 @@ describe('the composed shell around a raised outcome', () => {
     await screen.findByRole('button', { name: 'Позначити всі прочитаними' });
   };
 
-  beforeAll(() =>
-    Promise.all([
-      import('@/routes/protected-layout'),
-      import('@/components/ui-app-shell'),
-      import('@/components/ui-footer'),
-      import('@/modules/user/features/notifications/components/notifications-shell-slot'),
-      import('@/modules/user/features/notifications/components/bell-outcome-notice'),
-      import('@/modules/user/features/notifications/components/notification-history-panel'),
-    ])
-  );
+  beforeAll(() => Promise.all(shellChunks()));
 
   beforeEach(() => {
     localStorage.clear();
@@ -155,7 +157,7 @@ describe('the composed shell around a raised outcome', () => {
     repository = new InMemoryNotificationRepository(NOTIFICATION_SEED);
     act(() => {
       resetClientStores();
-      useAuthStore.setState({ token: buildToken() });
+      seedSessionToken(buildToken());
     });
   });
 

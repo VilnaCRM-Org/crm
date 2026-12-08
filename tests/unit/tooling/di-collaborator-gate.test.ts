@@ -339,7 +339,10 @@ describe('DI collaborator gate — allowlisted barrels expose data only (issue #
   // surface stays data — a barrel that re-exported an injectable implementation would launder it
   // past the gate. This pins the invariant the honest-limitation section relies on.
   const barrelPaths = ['src/modules/user/index.ts', 'src/modules/user/features/auth/index.ts'];
-  const typesOnlyBarrelPaths = ['src/modules/user/features/notifications/index.ts'];
+  const typesOnlyBarrelPaths = [
+    'src/modules/notifications/index.ts',
+    'src/modules/notifications/features/notifications/index.ts',
+  ];
 
   // Collapse the barrel to one statement per line first: a multi-line
   // `export {\n  A,\n} from './x'` would otherwise be invisible to a line-oriented scan and

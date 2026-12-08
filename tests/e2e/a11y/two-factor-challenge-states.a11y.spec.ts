@@ -2,10 +2,10 @@ import type { Page } from '@playwright/test';
 
 import ROUTE_PATHS from '@/routes/route-paths';
 import { buildCredentials, buildRecoveryCode, buildTotpCode } from '@tests/builders';
-import { stubProfile } from '@tests/e2e/modules/user/features/settings/utils/profile-stub';
 import { expectNoSecrets } from '@tests/e2e/utils/expect-no-secrets';
 import { test, expect } from '@tests/e2e/utils/fixtures';
 import { t } from '@tests/e2e/utils/initialize-localization';
+import { stubProfile } from '@tests/e2e/utils/profile-stub';
 import {
   challengeText,
   codeCellsOf,

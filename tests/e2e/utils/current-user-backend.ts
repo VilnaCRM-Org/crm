@@ -1,9 +1,6 @@
 import type { BrowserContext, Route } from '@playwright/test';
 
-import {
-  replyWithNoSocialLinks,
-  replyWithProfile,
-} from '@tests/e2e/modules/user/features/settings/utils/profile-stub';
+import { replyWithNoSocialLinks, replyWithProfile } from '@tests/e2e/utils/profile-stub';
 
 const GRAPHQL_URL = '**/graphql';
 

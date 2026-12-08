@@ -1,7 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { stubProfile } from '@tests/e2e/modules/user/features/settings/utils/profile-stub';
-import { nameField, text } from '@tests/e2e/modules/user/features/settings/utils/settings-page';
 import {
   cancelUnlinkButton,
   type SocialLinkReplies,
@@ -9,6 +7,8 @@ import {
   unlinkButton,
 } from '@tests/e2e/modules/user/features/settings/utils/social-links-page';
 import { t } from '@tests/e2e/utils/initialize-localization';
+import { stubProfile } from '@tests/e2e/utils/profile-stub';
+import { nameField, text } from '@tests/e2e/utils/settings-page';
 import { seedPreloadedAuthToken } from '@tests/utils/seed-preloaded-auth-token';
 
 import { currentLanguage, notFoundScreens, PAGES, type ScreenSize } from './constants';

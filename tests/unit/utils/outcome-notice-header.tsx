@@ -1,6 +1,6 @@
 import { type JSX, useRef } from 'react';
 
-import Notice from '@/modules/user/features/notifications/components/bell-outcome-notice';
+import Notice from '@/modules/notifications/features/notifications/components/bell-outcome-notice';
 
 export default function OutcomeNoticeHeader(): JSX.Element {
   const bell = useRef<HTMLButtonElement>(null);

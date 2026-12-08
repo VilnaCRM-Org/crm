@@ -792,46 +792,10 @@ the profile card's width.
 
 **Rejected.** Rendering the challenge inside `/settings` (the user is not signed in yet).
 
-### Notifications: one port, the bell notice, a bell on every page (issue #391)
+### Notifications
 
-**Context.** The name, the e-mail and the password are saved separately and each can succeed, fail
-or be rejected on its own, and a confirmation that disappears can be missed. The team lead
-reported that the first version, a toast, "is not clearly seen", and the measurements agreed: its
-pale success surface `#E8F4EF` separated from the page `#FBFBFB` by 1.09:1 (the error surface by
-1.10:1), with no border, shadow or motion, and at 1440 × 900 it appeared about 555 px from the Save
-just pressed
-(`specs/notification-visibility-variants/planning-artifacts/prd-notification-visibility-variants-2026-11-11.md`,
-"Measured pair" table, from research §2.1). Three variants of the transient surface were built
-behind a temporary runtime setting and compared: an elevated toast stack (A), an inline status
-below the Save that sent the outcome (B) and a merged card under the header bell (C).
-
-**Decision.** The bell variant (C) won (owner decision 2026-11-23). Outcomes are raised through the
-notifications port, `useNotifications()` in `src/hooks/`, over the container-free outlet store in
-`src/lib/notifications/`, and a page never names a renderer. The outcome shows in the merged card
-under the header bell (`BellOutcomeNotice`, chunk `notifications-notice`), and opening the bell
-hides it. The card's edge is neutral for every kind: `border.strong` (`#80878A`), 3.65:1 on white
-and 3.53:1 on the page `#FBFBFB`, above the 3:1 floor modelled on WCAG 1.4.11 and pinned by
-`tests/unit/components/ui-bell-notice/styles.test.ts` and
-`tests/e2e/modules/user/features/notifications/bell-notice-edge.spec.ts`. Only the status icon
-keeps its colour (`success.text` `#2E7D32`, `error.main` `#DC3939`), and its shape differs per
-kind, so the status never rests on colour alone.
-
-The outlet's two always-mounted regions (polite for success texts, assertive for error texts)
-announce each outcome, no outcome has a timer, at most three are shown, and the notifications
-feature (`features/notifications/`) records every outcome and shows the enabled bell, its unread
-badge and the history panel with mark-all-read on every protected page (owner decision
-2026-11-12). A field error is still shown on its field, never as a notification.
-
-**Removal plan.** Carried out on 2026-11-23: one follow-up removed the two losing renderers, their
-stories, tests and baselines, the comparison sheet, and the temporary setting with its compose and
-`.env.example` entries and its docs rows. It kept the enabled bell, the badge, the count
-description, the history panel and mark-all-read, the repository's four operations of that day (a
-fifth, `claim`, follows PRD item 57), the seed, the notifications shell slot, the broadcast events,
-the feature, and the merged card with its chunk.
-
-**Rejected.** A timer (a confirmation could be lost before it is read); a toast per field error
-(the user would fix the wrong place); a toned edge on the card (the owner wants the notice
-neutral, and the icon already carries the status).
+The notifications decision (one port, the bell notice, a bell on every page, issue #391) moved
+with the feature to the [notifications module README](../notifications/README.md) (#419).
 
 ### The settings copy is a lazy catalog
 

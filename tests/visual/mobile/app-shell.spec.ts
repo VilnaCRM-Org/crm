@@ -2,11 +2,6 @@ import { expect, test, type Page } from '@playwright/test';
 
 import ROUTE_PATHS from '@/routes/route-paths';
 import {
-  PROFILE_MONOGRAM,
-  PROFILE_NODE,
-  stubProfile,
-} from '@tests/e2e/modules/user/features/settings/utils/profile-stub';
-import {
   burgerOf,
   chipOf,
   drawerOf,
@@ -15,6 +10,7 @@ import {
   userMenuOf,
 } from '@tests/e2e/utils/app-shell';
 import { t } from '@tests/e2e/utils/initialize-localization';
+import { PROFILE_MONOGRAM, PROFILE_NODE, stubProfile } from '@tests/e2e/utils/profile-stub';
 import { seedPreloadedAuthToken } from '@tests/utils/seed-preloaded-auth-token';
 import stabilizePage from '@tests/visual/stabilize-page';
 import waitForStableDom from '@tests/visual/wait-for-stable-dom';

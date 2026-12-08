@@ -4,7 +4,7 @@ import path from 'path';
 
 const repoRoot = path.resolve(__dirname, '..', '..', '..');
 const SETTINGS_ROOT = 'src/modules/user/features/settings';
-const NOTIFICATIONS_ROOT = 'src/modules/user/features/notifications';
+const NOTIFICATIONS_ROOT = 'src/modules/notifications/features/notifications';
 const SHARED_STATE_STUB_CALLS = [
   'withProfileProvider(',
   'withCurrentUserAnswer(',

@@ -6,12 +6,12 @@ import NotificationOutletActions from '@/lib/notifications/notification-outlet-a
 import type { NotificationDraftSet } from '@/lib/notifications/types/notification-draft';
 import type { NotificationClock } from '@/lib/notifications/types/notification-outlet-state';
 import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
-import type { NotificationRecordSet } from '@/modules/user/features/notifications';
-import { NotificationRepositoryContext } from '@/modules/user/features/notifications/hooks/use-notification-repository';
+import type { NotificationRecordSet } from '@/modules/notifications/features/notifications';
+import { NotificationRepositoryContext } from '@/modules/notifications/features/notifications/hooks/use-notification-repository';
 import {
   InMemoryNotificationRepository,
   NOTIFICATION_SEED,
-} from '@/modules/user/features/notifications/repositories/in-memory-notification-repository';
+} from '@/modules/notifications/features/notifications/repositories/in-memory-notification-repository';
 
 export const SEEDED_HISTORY: NotificationRecordSet = NOTIFICATION_SEED;
 

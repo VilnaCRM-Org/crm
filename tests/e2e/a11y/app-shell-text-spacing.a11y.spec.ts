@@ -2,11 +2,6 @@ import type { Locator, Page } from '@playwright/test';
 
 import ROUTE_PATHS from '@/routes/route-paths';
 import {
-  type ProfileReplies,
-  replyWithProfile,
-  stubProfile,
-} from '@tests/e2e/modules/user/features/settings/utils/profile-stub';
-import {
   burgerOf,
   chipOf,
   drawerOf,
@@ -18,6 +13,7 @@ import {
 } from '@tests/e2e/utils/app-shell';
 import { test, expect } from '@tests/e2e/utils/fixtures';
 import { t } from '@tests/e2e/utils/initialize-localization';
+import { type ProfileReplies, replyWithProfile, stubProfile } from '@tests/e2e/utils/profile-stub';
 import { seedPreloadedAuthToken } from '@tests/utils/seed-preloaded-auth-token';
 
 interface SpacingReport {

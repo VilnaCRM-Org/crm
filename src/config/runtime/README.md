@@ -125,7 +125,7 @@ itself, at a delay the user agent chooses. A service that accepts the stream and
 subscription with a GraphQL error result (a non-empty `errors` and no `data.events`) is a refusal,
 not a failure: the page closes the stream, never retries it, and reports it once as
 `app-shell:notifications-subscription` (a `BroadcastRefusalSignal`; see
-[Broadcast events](../../modules/user/features/notifications/README.md#broadcast-events)).
+[Broadcast events](../../modules/notifications/features/notifications/README.md#broadcast-events)).
 A service that serves `/api/graphql` but whose schema has no `events` subscription answers with
 such an error result (a document error); when its error has no token-shaped `extensions.code`
 (letters, digits, `_`, `.` and `-`, at most 64 characters), it is reported with the code

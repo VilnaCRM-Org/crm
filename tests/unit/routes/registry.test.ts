@@ -5,7 +5,7 @@ describe('route registry', () => {
   it('collects the module route contracts in composition order with unique ids', () => {
     const ids = registry.items.map((module) => module.id);
 
-    expect(ids).toEqual(['app.shell', 'user.auth', 'user.settings', 'user.notifications']);
+    expect(ids).toEqual(['app.shell', 'user.auth', 'user.settings', 'notifications.notifications']);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
@@ -87,7 +87,9 @@ describe('route registry', () => {
   });
 
   it('carries the notifications shell slot from the notifications contract', () => {
-    const notifications = registry.items.find((module) => module.id === 'user.notifications');
+    const notifications = registry.items.find(
+      (module) => module.id === 'notifications.notifications'
+    );
 
     expect(notifications?.routes).toEqual([]);
     expect(typeof notifications?.shell?.notifications).toBe('function');

@@ -2,6 +2,18 @@ import type { Locator, Page } from '@playwright/test';
 
 import { buildEmail, buildFullName, buildPassword } from '@tests/builders';
 import {
+  cancelUnlinkButton,
+  confirmUnlinkButton,
+  countOf,
+  linkButton,
+  START,
+  stubSocialLinks,
+  unlinkButton,
+} from '@tests/e2e/modules/user/features/settings/utils/social-links-page';
+import { bellOf, burgerOf, drawerOf, shellText } from '@tests/e2e/utils/app-shell';
+import { test, expect } from '@tests/e2e/utils/fixtures';
+import { t } from '@tests/e2e/utils/initialize-localization';
+import {
   PROFILE_NODE,
   replyWithProfile,
   replyWithResent,
@@ -10,7 +22,7 @@ import {
   signInToSettings,
   stubProfile,
   type StubbedProfile,
-} from '@tests/e2e/modules/user/features/settings/utils/profile-stub';
+} from '@tests/e2e/utils/profile-stub';
 import {
   clearButtonOf,
   currentPasswordField,
@@ -25,19 +37,7 @@ import {
   saveEmailButton,
   saveNameButton,
   text,
-} from '@tests/e2e/modules/user/features/settings/utils/settings-page';
-import {
-  cancelUnlinkButton,
-  confirmUnlinkButton,
-  countOf,
-  linkButton,
-  START,
-  stubSocialLinks,
-  unlinkButton,
-} from '@tests/e2e/modules/user/features/settings/utils/social-links-page';
-import { bellOf, burgerOf, drawerOf, shellText } from '@tests/e2e/utils/app-shell';
-import { test, expect } from '@tests/e2e/utils/fixtures';
-import { t } from '@tests/e2e/utils/initialize-localization';
+} from '@tests/e2e/utils/settings-page';
 
 import { showPasswordLabel } from './constants';
 import expectTouchTarget from './utils/touch-target';

@@ -874,7 +874,7 @@ describe('performance serving config', () => {
 });
 
 describe('the notification chunks of the bell (issue #391)', () => {
-  const COMPONENTS = 'src/modules/user/features/notifications/components';
+  const COMPONENTS = 'src/modules/notifications/features/notifications/components';
   const CHUNKS = [
     ['notifications-history', 'notification-history-panel', 'NotificationHistoryPanelModule'],
     ['notifications-notice', 'bell-outcome-notice', 'BellOutcomeNoticeModule'],
@@ -912,7 +912,7 @@ describe('the notification chunks of the bell (issue #391)', () => {
   });
 
   it('loads the notifications shell slot only through its named contract import()', () => {
-    const contract = readFile('src/modules/user/features/notifications/routes/index.ts');
+    const contract = readFile('src/modules/notifications/features/notifications/routes/index.ts');
     const importers = shippedSources().filter((source) =>
       staticImportsOf(readFile(source)).some((specifier) =>
         specifier.endsWith('/notifications-shell-slot')

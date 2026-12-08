@@ -1,4 +1,4 @@
-import notificationsRoutes from '@/modules/user/features/notifications/routes';
+import notificationsRoutes from '@/modules/notifications/features/notifications/routes';
 import settingsRoutes from '@/modules/user/features/settings/routes';
 import authRoutes from '@auth/routes';
 

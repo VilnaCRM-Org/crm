@@ -1,10 +1,14 @@
 import { render } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 
-import Panel from '@/modules/user/features/notifications/components/notification-history-panel';
-import { NOTIFICATION_SEED } from '@/modules/user/features/notifications/repositories';
+import type * as Notifications from '@/modules/notifications/features/notifications';
+import { NOTIFICATION_SEED } from '@/modules/notifications/features/notifications/repositories';
 import createI18n from '@tests/unit/utils/create-notification-center-locale-i18n';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
+
+const { default: Panel }: Notifications.NotificationHistoryPanelModule = jest.requireActual(
+  '@/modules/notifications/features/notifications/components/notification-history-panel'
+);
 
 const records = { items: NOTIFICATION_SEED.items };
 

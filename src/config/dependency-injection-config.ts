@@ -4,8 +4,8 @@ import { container } from 'tsyringe';
 
 import runtimeConfigRegistrar from '@/config/runtime/di';
 import type { ModuleRegistrar } from '@/config/types/module-registrar';
+import notificationsRegistrar from '@/modules/notifications/config/di';
 import userModuleRegistrar from '@/modules/user/config/di';
-import notificationsRegistrar from '@/modules/user/features/notifications/di';
 import errorRegistrar from '@/services/error/di';
 import errorReportingRegistrar from '@/services/error-reporting/di';
 import httpClientRegistrar from '@/services/https-client/di';

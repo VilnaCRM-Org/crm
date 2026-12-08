@@ -4,7 +4,6 @@ import { bellOf, sidebarSettingsOf } from '@tests/e2e/utils/app-shell';
 import fillInput from '@tests/e2e/utils/fill-input';
 import { test, expect } from '@tests/e2e/utils/fixtures';
 import { watchNotificationFootprint } from '@tests/e2e/utils/notification-footprint';
-
 import {
   PROFILE_NODE,
   holdReply,
@@ -15,7 +14,7 @@ import {
   stubProfile,
   watchContactedOrigins,
   type StubbedProfile,
-} from './utils/profile-stub';
+} from '@tests/e2e/utils/profile-stub';
 import {
   editEmail,
   editName,
@@ -44,7 +43,7 @@ import {
   text,
   currentPasswordField,
   nameField,
-} from './utils/settings-page';
+} from '@tests/e2e/utils/settings-page';
 
 const NEW_NAME = buildFullName();
 const password = buildPassword();

@@ -250,8 +250,8 @@ regenerates it. The ten catalogs listed under `lazyCatalogs` in `config/i18n-cat
 `coming_soon.*`, the user menu `user_menu.*`, the two-factor challenge `two_factor.*` in
 `auth/routes/two-factor-catalog` and the low-codes notice `recovery_codes_notice.*` in
 `auth/components/recovery-codes-notice`, and the notification centre `notification_center.*` in
-`modules/user/features/notifications`) are left out of it and registered by their owning chunk; a
-key in one of them resolves only in the files its `owners` list names.
+`modules/notifications/features/notifications`) are left out of it and registered by their owning
+chunk; a key in one of them resolves only in the files its `owners` list names.
 
 - **Add a string** — add the key to the owning feature's `i18n/en.json` **and** `i18n/uk.json`, run
   `make i18n-generate`, and commit the regenerated merged catalog together with the catalog edit (a
@@ -1061,11 +1061,9 @@ literal's method, and wiring that registers the wrong implementation behind the 
 
 Per-module / per-infra composition roots (issue #109): tokens and registrations are
 owned by each area, not centralized. `src/config/dependency-injection-config.ts` is a
-thin aggregator that only collects the registrars. One registrar sits at a feature root rather
-than under `config/`: `src/modules/user/features/notifications/{di,tokens}.ts`
-(`NOTIFICATION_TOKENS`, issue #391), so the feature can move to its own module unchanged. It is
-not in `.dependency-cruiser.js` `DI_COMPOSITION_ROOTS`, so the boundary rules guard it, not
-`no-di-config-import-outside-composition-root`.
+thin aggregator that only collects the registrars. The notifications module owns its own root,
+`src/modules/notifications/config/{di,tokens}.ts` (`NOTIFICATION_TOKENS`, issues #391, #419),
+which `DI_COMPOSITION_ROOTS` matches like every other module root.
 
 ```typescript
 // 1. Declare the token in the owning area's token module, e.g. src/services/my-area/tokens.ts

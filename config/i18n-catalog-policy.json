@@ -89,11 +89,11 @@
       ]
     },
     {
-      "catalog": "modules/user/features/notifications/i18n",
+      "catalog": "modules/notifications/features/notifications/i18n",
       "owners": [
-        "modules/user/features/notifications/repositories/in-memory-notification-repository.ts",
-        "modules/user/features/notifications/components",
-        "modules/user/features/notifications/utils/broadcast-event-parser.ts"
+        "modules/notifications/features/notifications/repositories/in-memory-notification-repository.ts",
+        "modules/notifications/features/notifications/components",
+        "modules/notifications/features/notifications/utils/broadcast-event-parser.ts"
       ]
     },
     {

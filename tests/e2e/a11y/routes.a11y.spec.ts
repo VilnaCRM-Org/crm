@@ -2,10 +2,10 @@ import type { Page } from '@playwright/test';
 
 import ROUTE_PATHS from '@/routes/route-paths';
 import { buildCredentials, buildResetToken } from '@tests/builders';
-import { stubProfile } from '@tests/e2e/modules/user/features/settings/utils/profile-stub';
 import { chipOf, openChipMenu, sidebarOf } from '@tests/e2e/utils/app-shell';
 import { test, expect } from '@tests/e2e/utils/fixtures';
 import { t } from '@tests/e2e/utils/initialize-localization';
+import { stubProfile } from '@tests/e2e/utils/profile-stub';
 import { signInToChallenge } from '@tests/e2e/utils/reach-challenge';
 import expectNoAxeViolations from '@tests/utils/a11y/expect-no-axe-violations';
 import expectNoPositiveTabindex from '@tests/utils/a11y/expect-no-positive-tabindex';
