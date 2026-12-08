@@ -16,9 +16,7 @@ describe('client security instrumentation (#159)', () => {
     expect(entry).toContain(
       "import { boundaryErrorReporter } from '@vilnacrm/crm-platform/error-reporting'"
     );
-    expect(entry).toContain(
-      "import observabilityCore from '@/services/observability/observability-core'"
-    );
+    expect(entry).toContain("import observabilityCore from '@vilnacrm/crm-platform/observability'");
   });
 
   it('binds a non-noop ErrorReporter in the production composition root', () => {
@@ -49,7 +47,7 @@ describe('client security instrumentation (#159)', () => {
     expect(readFile('src/platform/https-client/http-request-config-builder.ts')).toContain(
       'nextHeaders[this.sessionCorrelation.header] = this.sessionCorrelation.id();'
     );
-    expect(readFile('src/services/observability/apollo-link-factory.ts')).toContain(
+    expect(readFile('src/modules/user/lib/apollo/apollo-link-factory.ts')).toContain(
       '[this.deps.sessionCorrelation.header]: this.deps.sessionCorrelation.id(),'
     );
   });

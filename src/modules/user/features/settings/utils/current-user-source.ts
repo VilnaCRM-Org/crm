@@ -1,7 +1,7 @@
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
 import type { ProtectedSession } from '@/routes/types/protected-outlet-context';
-import correlationIdProvider from '@/services/observability/correlation-id-provider';
-import observabilityCore from '@/services/observability/observability-core';
+import observabilityCore from '@vilnacrm/crm-platform/observability';
+import correlationIdProvider from '@vilnacrm/crm-platform/observability/correlation-id-provider';
 
 import type { CurrentUserOverride } from '../types/current-user/current-user-override';
 import type {

@@ -2,10 +2,10 @@ import 'reflect-metadata';
 
 import boundaryErrorReporter from '@/platform/error-reporting/boundary-error-reporter';
 import ERROR_REPORTING_TOKENS from '@/platform/error-reporting/tokens';
+import observabilityCore from '@/platform/observability/observability-core';
 import securityEventCore from '@/platform/security-events/security-event-core';
 import SecurityEventSignal from '@/platform/security-events/security-event-signal';
 import type { ErrorReporter } from '@/platform/types/error-reporting';
-import observabilityCore from '@/services/observability/observability-core';
 
 import { buildToken } from '../../../unit/platform/utils/builders';
 import container from '../utils/platform-test-container';

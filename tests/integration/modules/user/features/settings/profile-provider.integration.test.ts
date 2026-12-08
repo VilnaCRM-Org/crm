@@ -6,9 +6,6 @@ import AUTH_TOKENS from '@/modules/user/config/tokens';
 import ProfileProvider from '@/modules/user/features/settings/data-providers/profile-provider';
 import type GraphQLProfileRepository from '@/modules/user/features/settings/repositories';
 import type GraphQLProfileTransformer from '@/modules/user/features/settings/transformers';
-import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
-import UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
-import type { ObservabilityService } from '@/services/types/observability/observability';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import {
   buildCodedError,
@@ -28,6 +25,9 @@ import {
 } from '@tests/builders';
 import DeadlineFetchAdapter from '@vilnacrm/crm-platform/https-client/deadline-fetch-adapter';
 import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
+import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';
+import UnseenFailureReporter from '@vilnacrm/crm-platform/observability/unseen-failure-reporter';
+import type { ObservabilityService } from '@vilnacrm/crm-platform/types/observability';
 
 import {
   answerProfileOperation,

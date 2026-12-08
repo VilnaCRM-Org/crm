@@ -1,6 +1,6 @@
 import { ERROR_CODES } from '@/platform/error/error-codes';
 import type { ErrorCode } from '@/platform/types/error/error-codes';
-import type { ObservabilityService } from '@/services/types/observability/observability';
+import type { ObservabilityService } from '@/platform/types/observability/observability';
 
 const createObservability = (): jest.Mocked<ObservabilityService> => ({
   init: jest.fn(),

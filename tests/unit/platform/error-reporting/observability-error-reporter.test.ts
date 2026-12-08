@@ -1,8 +1,8 @@
 import 'reflect-metadata';
 
 import ObservabilityErrorReporter from '@/platform/error-reporting/observability-error-reporter';
-import observabilityCore from '@/services/observability/observability-core';
-import type { ObservabilityService } from '@/services/types/observability/observability';
+import observabilityCore from '@/platform/observability/observability-core';
+import type { ObservabilityService } from '@/platform/types/observability/observability';
 
 const buildObservability = (): ObservabilityService =>
   ({

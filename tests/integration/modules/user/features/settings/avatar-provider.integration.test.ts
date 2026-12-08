@@ -4,7 +4,6 @@ import '../../../../setup';
 import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import { AvatarProvider } from '@/modules/user/features/settings/data-providers';
-import UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
 import UserServiceApiUrl from '@/utils/user-service-api-url';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import {
@@ -17,6 +16,7 @@ import {
 } from '@tests/builders';
 import { assertInstanceOf } from '@tests/utils/assert-result';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import UnseenFailureReporter from '@vilnacrm/crm-platform/observability/unseen-failure-reporter';
 
 import { answerProfileOperation } from '../../../../mocks/profile-operations';
 import server from '../../../../mocks/server';

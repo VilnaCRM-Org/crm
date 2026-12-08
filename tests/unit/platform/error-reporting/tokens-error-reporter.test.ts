@@ -1,7 +1,7 @@
 import ObservabilityErrorReporter from '@/platform/error-reporting/observability-error-reporter';
 import ERROR_REPORTING_TOKENS from '@/platform/error-reporting/tokens';
+import observabilityCore from '@/platform/observability/observability-core';
 import type { ErrorReporter } from '@/platform/types/error-reporting';
-import observabilityCore from '@/services/observability/observability-core';
 
 import container from '../../../integration/platform/utils/platform-test-container';
 

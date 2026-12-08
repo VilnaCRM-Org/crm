@@ -1576,6 +1576,36 @@ so that telemetry stays single and attributable while the platform carries no us
 
 **Gates:** standing set.
 
+**Code facts (2026-12-08+).**
+
+- The `ApolloLinkFactory` and `ApolloLinkFactoryDeps` tokens moved from `OBSERVABILITY_TOKENS`
+  to `AUTH_TOKENS`, so the platform names no module class; the moved `apollo-link-factory.ts`
+  injects `AUTH_TOKENS.ApolloLinkFactoryDeps`. Both bindings live in `u/lib/apollo/di.ts`
+  (`ApolloLinkRegistrar`), which `u/config/di.ts` calls from `registerGraphqlClient`: written
+  inline, they put `u/config/di.ts` over the rust-code-analysis Halstead volume limits (1,275
+  against 1,000 for the function, 8,740 against 8,000 for the file).
+- The two `piiScrubber.use()` calls live in `u/lib/user-text-scrubbers.ts`, which
+  `auth/routes/index.ts` imports for its side effect: with the calls in the route contract,
+  `no-feature-ui-to-services` (which now names `p/observability/`, the way it named
+  `src/services/`) rejects the edge from `features/*/routes/` to the platform scrubber.
+- The platform files Story 2.6 left importing their own `@vilnacrm/crm-platform/…` keys import
+  them relatively, except `security-events/security-event-config.ts`, which keeps
+  `@vilnacrm/crm-platform/env/raw-env` because that key is the config-data carve-out of the
+  DI-collaborator gate.
+- Four of the new key specifiers push single-specifier type imports past the 100-column limit,
+  which Prettier does not wrap, so those importers use a namespace type import
+  (`import type * as UnseenFailure …`, `UnseenFailure.default`; `import type * as Correlation …`).
+- `u/lib/apollo/**` and `u/lib/scrubbing/**` joined the DI-collaborator scope in
+  `config/di-collaborator-policy.js`, so the files that left the gated `src/services/` stay gated,
+  and `no-apollo-client-outside-data-layer` exempts
+  `^src/modules/[^/]+/lib/apollo/apollo-link-factory\.ts$`.
+- The AC5 row is the otpauth URI whose label carries a raw `@`: at `after-tokens` the e-mail
+  pattern takes it with its quotes (`scan [redacted] next` instead of `scan "[redacted]" next`),
+  so the stage field stays.
+- The two module scrubbers left the graph `src/index.tsx` shares with the protected layout, so
+  `performance-serving.test.ts` lists them no longer; they still load eagerly through the auth
+  route contract the registry imports.
+
 ### Story 2.8: Move the shared libraries and generic hooks into the platform
 
 As a shell or remote developer,

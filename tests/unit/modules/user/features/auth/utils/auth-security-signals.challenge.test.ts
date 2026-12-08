@@ -1,11 +1,11 @@
 import 'reflect-metadata';
 
-import type observabilityCoreInstance from '@/services/observability/observability-core';
-import type { ObservabilityService } from '@/services/types/observability/observability';
 import type { ChallengeFailureReason, ChallengeResult } from '@auth/types/two-factor/challenge';
 import AuthSecuritySignals from '@auth/utils/auth-security-signals';
 import { buildToken } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
+import type observabilityCoreInstance from '@vilnacrm/crm-platform/observability';
+import type { ObservabilityService } from '@vilnacrm/crm-platform/types/observability';
 import type { SecurityEventRecorder } from '@vilnacrm/crm-platform/types/security-events';
 
 const buildRecorder = (): SecurityEventRecorder => ({
@@ -69,7 +69,7 @@ describe('AuthSecuritySignals.challengeSettled', () => {
 
   it('makes the fifth invalid code inside the window an auth_failure_burst', async () => {
     const { signals, report } = await loadIsolated(async () => {
-      const core = (await import('@/services/observability/observability-core')).default;
+      const core = (await import('@vilnacrm/crm-platform/observability')).default;
       const recorder = (await import('@vilnacrm/crm-platform/security-events')).default;
       const Signals = (await import('@auth/utils/auth-security-signals')).default;
       return {

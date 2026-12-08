@@ -23,10 +23,10 @@ import type {
   SocialLinkProviderDeps,
   SocialLinkSessionEnder,
 } from '@/modules/user/features/settings/types/social-link';
-import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
-import type UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
 import UserServiceApiUrl from '@/utils/user-service-api-url';
 import type { ModuleRegistrar } from '@vilnacrm/crm-platform/di/types';
+import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';
+import type * as UnseenFailure from '@vilnacrm/crm-platform/observability/unseen-failure-reporter';
 
 import type { AvatarProviderDeps } from './types/avatar/provider-deps';
 
@@ -58,7 +58,7 @@ class UserSettingsRegistrar implements ModuleRegistrar {
         profile: c.resolve<GraphQLProfileRepository>(AUTH_TOKENS.GraphQLProfileRepository),
         transformer: c.resolve<AvatarTransformer>(AUTH_TOKENS.AvatarTransformer),
         session: c.resolve<SocialLinkSessionEnder>(AUTH_TOKENS.SessionTokenProvider),
-        unseenFailures: c.resolve<UnseenFailureReporter>(
+        unseenFailures: c.resolve<UnseenFailure.default>(
           OBSERVABILITY_TOKENS.UnseenFailureReporter
         ),
       }),
@@ -93,7 +93,7 @@ class UserSettingsRegistrar implements ModuleRegistrar {
       ),
       starts: c.resolve<SocialLinkStartTransformer>(AUTH_TOKENS.SocialLinkStartTransformer),
       session: c.resolve<SocialLinkSessionEnder>(AUTH_TOKENS.SessionTokenProvider),
-      unseenFailures: c.resolve<UnseenFailureReporter>(OBSERVABILITY_TOKENS.UnseenFailureReporter),
+      unseenFailures: c.resolve<UnseenFailure.default>(OBSERVABILITY_TOKENS.UnseenFailureReporter),
     };
   }
 }

@@ -7,10 +7,10 @@ import errorReportingRegistrar from '@/platform/error-reporting/di';
 import errorsRegistrar from '@/platform/errors/di';
 import httpClientRegistrar from '@/platform/https-client/di';
 import localeFormatterRegistrar from '@/platform/locale-formatter/di';
+import observabilityRegistrar from '@/platform/observability/di';
 import resilienceRegistrar from '@/platform/resilience/di';
 import runtimeConfigRegistrar from '@/platform/runtime-config/di';
 import securityEventRegistrar from '@/platform/security-events/di';
-import observabilityRegistrar from '@/services/observability/di';
 
 const PLATFORM_REGISTRARS = [
   runtimeConfigRegistrar,

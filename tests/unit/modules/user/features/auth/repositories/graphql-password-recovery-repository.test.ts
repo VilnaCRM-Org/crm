@@ -8,10 +8,10 @@ import {
   ConfirmPasswordResetDocument,
   RequestPasswordResetDocument,
 } from '@/api/generated/graphql';
-import UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
-import type { ObservabilityService } from '@/services/types/observability/observability';
 import { GraphQLPasswordRecoveryRepository } from '@auth/repositories';
 import { buildEmail, buildPassword, buildResetToken } from '@tests/builders';
+import UnseenFailureReporter from '@vilnacrm/crm-platform/observability/unseen-failure-reporter';
+import type { ObservabilityService } from '@vilnacrm/crm-platform/types/observability';
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 

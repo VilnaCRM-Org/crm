@@ -5,13 +5,13 @@ import { MemoryRouter, Route, Routes, useLocation, useOutletContext } from 'reac
 import ChunkRetryLoader from '@/lib/reliability/chunk-retry-loader';
 import type { RedirectNavigationState } from '@/routes/types/navigation-state';
 import type { ProtectedSessionContext } from '@/routes/types/protected-outlet-context';
-import observabilityCore from '@/services/observability/observability-core';
 import ProtectedRoute from '@auth/components/protected-route';
 import { useAuthStore, authActions } from '@auth/stores';
 import authSessionProvider from '@auth/stores/auth-session-provider';
 import sessionRenewalLoader from '@auth/stores/session-renewal-loader';
 import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import observabilityCore from '@vilnacrm/crm-platform/observability';
 
 function seedToken(token: string | null): void {
   act(() => {

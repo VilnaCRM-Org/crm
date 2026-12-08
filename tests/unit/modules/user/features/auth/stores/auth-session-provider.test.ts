@@ -1,9 +1,9 @@
 import sandboxDemoSessionProvider from '@/config/env/sandbox-demo-session-provider';
-import observabilityCore from '@/services/observability/observability-core';
 import authSessionProvider from '@auth/stores/auth-session-provider';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import observabilityCore from '@vilnacrm/crm-platform/observability';
 
 describe('authSessionProvider', () => {
   afterEach(() => {

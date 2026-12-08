@@ -12,7 +12,6 @@ import type { NotificationRepository } from '@/modules/notifications/features/no
 import routeComposer from '@/routes/route-composer';
 import ROUTE_PATHS from '@/routes/route-paths';
 import type { RouteModule } from '@/routes/types/route-module';
-import observabilityCore from '@/services/observability/observability-core';
 import { InMemoryNotificationRepository, NOTIFICATION_SEED } from '@notifications/repositories';
 import notificationsRoutes from '@notifications/routes';
 import { buildEmail, buildToken } from '@tests/builders';
@@ -20,6 +19,7 @@ import createBellLocaleI18n from '@tests/unit/utils/create-bell-locale-i18n';
 import stubViewportWidth from '@tests/unit/utils/stub-viewport-width';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import seedSessionToken from '@tests/utils/seed-session-token';
+import observabilityCore from '@vilnacrm/crm-platform/observability';
 
 const {
   NotificationRepositoryContext,

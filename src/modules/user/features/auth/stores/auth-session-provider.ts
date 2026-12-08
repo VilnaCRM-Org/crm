@@ -1,6 +1,6 @@
 import sandboxDemoSessionProvider from '@/config/env/sandbox-demo-session-provider';
-import observabilityCore from '@/services/observability/observability-core';
 import type { EarlierSession } from '@auth/types/earlier-session';
+import observabilityCore from '@vilnacrm/crm-platform/observability';
 
 import useAuthStore, { CLEARED_AUTH_STATE } from './use-auth-store';
 

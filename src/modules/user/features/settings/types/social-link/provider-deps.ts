@@ -1,4 +1,4 @@
-import type UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
+import type * as UnseenFailure from '@vilnacrm/crm-platform/observability/unseen-failure-reporter';
 
 import type { GraphQLSocialLinkRepository, RestSocialLinkRepository } from '../../repositories';
 import type { GraphQLSocialLinkTransformer, SocialLinkStartTransformer } from '../../transformers';
@@ -11,5 +11,5 @@ export interface SocialLinkProviderDeps {
   readonly transformer: GraphQLSocialLinkTransformer;
   readonly starts: SocialLinkStartTransformer;
   readonly session: SocialLinkSessionEnder;
-  readonly unseenFailures: UnseenFailureReporter;
+  readonly unseenFailures: UnseenFailure.default;
 }

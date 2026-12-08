@@ -1,11 +1,8 @@
 import { inject, injectable } from 'tsyringe';
 
-import OBSERVABILITY_TOKENS from '../../services/observability/tokens';
-import type {
-  CaptureContext,
-  ObservabilityService,
-} from '../../services/types/observability/observability';
+import OBSERVABILITY_TOKENS from '../observability/tokens';
 import type { ErrorReporter } from '../types/error-reporting';
+import type { CaptureContext, ObservabilityService } from '../types/observability/observability';
 
 @injectable()
 export default class ObservabilityErrorReporter implements ErrorReporter {

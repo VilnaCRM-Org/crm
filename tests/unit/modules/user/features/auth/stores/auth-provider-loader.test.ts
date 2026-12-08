@@ -1,6 +1,6 @@
-import type { ObservabilityCore } from '@/services/observability/observability-core';
 import type { AuthProviderLoader } from '@auth/stores';
 import loadIsolated from '@tests/unit/utils/isolated-module';
+import type { ObservabilityCore } from '@vilnacrm/crm-platform/observability';
 
 const resolveMock = jest.fn();
 const importCount = jest.fn();
@@ -23,7 +23,7 @@ interface Loaded {
 
 const load = (): Promise<Loaded> =>
   loadIsolated(async () => {
-    const observability = (await import('@/services/observability/observability-core')).default;
+    const observability = (await import('@vilnacrm/crm-platform/observability')).default;
     const { AuthProviderLoader: Loader } = await import('@auth/stores');
     return { loader: new Loader(), observability };
   });

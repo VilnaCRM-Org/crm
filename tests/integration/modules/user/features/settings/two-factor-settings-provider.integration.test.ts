@@ -10,7 +10,6 @@ import type {
   TwoFactorSettingsOutcome,
 } from '@/modules/user/features/settings/types/two-factor/outcome';
 import SecurityEventReporter from '@/platform/security-events/security-event-reporter';
-import observabilityCore from '@/services/observability/observability-core';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import {
   buildCodedError,
@@ -22,6 +21,7 @@ import {
 } from '@tests/builders';
 import DeadlineFetchAdapter from '@vilnacrm/crm-platform/https-client/deadline-fetch-adapter';
 import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
+import observabilityCore from '@vilnacrm/crm-platform/observability';
 import securityEventCore from '@vilnacrm/crm-platform/security-events';
 
 import server from '../../../../mocks/server';

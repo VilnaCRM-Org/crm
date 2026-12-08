@@ -10,8 +10,6 @@ import GraphQLProfileTransformer, {
 import type { ProfileChange } from '@/modules/user/features/settings/types/user-profile';
 import UserServiceErrorTransformer from '@/modules/user/transformers';
 import FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
-import UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
-import type { ObservabilityService } from '@/services/types/observability/observability';
 import {
   buildEmail,
   buildFirstPasswordChange,
@@ -22,6 +20,8 @@ import {
   buildUserEntityFromNode,
   buildUserNode,
 } from '@tests/builders';
+import UnseenFailureReporter from '@vilnacrm/crm-platform/observability/unseen-failure-reporter';
+import type { ObservabilityService } from '@vilnacrm/crm-platform/types/observability';
 
 interface FakeRepository {
   readonly read: jest.Mock;

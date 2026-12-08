@@ -1,12 +1,12 @@
 import 'reflect-metadata';
 
-import observabilityCore from '@/services/observability/observability-core';
-import type { ObservabilityService } from '@/services/types/observability/observability';
 import type { AuthError } from '@auth/types/auth-error';
 import AuthSecuritySignals from '@auth/utils/auth-security-signals';
 import { buildEmail, buildPassword, buildPendingSessionId, buildToken } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
+import observabilityCore from '@vilnacrm/crm-platform/observability';
 import securityEventCore from '@vilnacrm/crm-platform/security-events';
+import type { ObservabilityService } from '@vilnacrm/crm-platform/types/observability';
 import type { SecurityEventRecorder } from '@vilnacrm/crm-platform/types/security-events';
 
 const buildRecorder = (): SecurityEventRecorder => ({

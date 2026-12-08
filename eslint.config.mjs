@@ -274,21 +274,21 @@ const noRawIntlSelectors = [
     selector: 'CallExpression[callee.property.name=/^toLocale(String|DateString|TimeString)$/]',
     message:
       'No raw toLocale* formatting — use the LocaleFormatter service ' +
-      '(@/services/locale-formatter) or an i18next formatter such as ' +
+      '(@vilnacrm/crm-platform/locale) or an i18next formatter such as ' +
       '{{value, datetime}} (issue #155).',
   },
   {
     selector: 'CallExpression[callee.property.value=/^toLocale(String|DateString|TimeString)$/]',
     message:
       'No raw toLocale* formatting via computed access — use the LocaleFormatter service ' +
-      '(@/services/locale-formatter) or an i18next formatter such as ' +
+      '(@vilnacrm/crm-platform/locale) or an i18next formatter such as ' +
       '{{value, datetime}} (issue #155).',
   },
   {
     selector: "MemberExpression[object.name='Intl']",
     message:
       'No raw Intl.* usage — use the LocaleFormatter service ' +
-      '(@/services/locale-formatter) or an i18next formatter such as ' +
+      '(@vilnacrm/crm-platform/locale) or an i18next formatter such as ' +
       '{{value, currency}}, extending the service when it lacks a needed ' +
       'Intl capability (issue #155).',
   },

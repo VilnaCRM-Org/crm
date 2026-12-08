@@ -8,7 +8,7 @@ import ReloadOnceGuard from '@/lib/reliability/reload-once-guard';
 import ReloadingChunkLoader from '@/lib/reliability/reloading-chunk-loader';
 import muiThemeShellLoader from '@/providers/mui-theme/mui-theme-shell-loader';
 import ThemedChunkLoader from '@/providers/mui-theme/themed-chunk-loader';
-import observabilityCore from '@/services/observability/observability-core';
+import observabilityCore from '@vilnacrm/crm-platform/observability';
 
 import type { AppRouteObject, PageLoader, PageModule } from './types/app-route';
 import type {

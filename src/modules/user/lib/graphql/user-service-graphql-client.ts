@@ -3,10 +3,10 @@ import type {
   UserServiceGraphQLRequest,
   UserServiceGraphQLResponse,
 } from '@/modules/user/types/lib/user-service-graphql';
-import correlationIdProvider from '@/services/observability/correlation-id-provider';
-import sessionCorrelation from '@/services/observability/session-correlation';
 import rawEnv from '@vilnacrm/crm-platform/env/raw-env';
 import { ApiErrorCodes, ApiError } from '@vilnacrm/crm-platform/errors';
+import correlationIdProvider from '@vilnacrm/crm-platform/observability/correlation-id-provider';
+import sessionCorrelation from '@vilnacrm/crm-platform/observability/session-correlation';
 import appConfigSource from '@vilnacrm/crm-platform/runtime-config';
 
 export default class UserServiceGraphQLClient {

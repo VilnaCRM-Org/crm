@@ -13,6 +13,10 @@ export function buildEmail(): string {
   return faker.internet.email({ allowSpecialCharacters: false }).toLowerCase();
 }
 
+export function buildResetToken(): string {
+  return faker.string.alphanumeric(32);
+}
+
 export function buildPassword(): string {
   const upper = faker.string.alpha({ length: 1, casing: 'upper' });
   const lower = faker.string.alpha({ length: 1, casing: 'lower' });

@@ -2,7 +2,7 @@ import '../../setup';
 import { container } from 'tsyringe';
 
 import { ErrorHandler } from '@/platform/error/error-handler';
-import type { ObservabilityService } from '@/services/types/observability/observability';
+import type { ObservabilityService } from '@/platform/types/observability/observability';
 import {
   ApiError,
   AuthenticationError,

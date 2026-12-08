@@ -1,4 +1,4 @@
-import type UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
+import type * as UnseenFailure from '@vilnacrm/crm-platform/observability/unseen-failure-reporter';
 
 import type GraphQLProfileRepository from '../../repositories';
 import type { RestAvatarRepository } from '../../repositories';
@@ -10,5 +10,5 @@ export interface AvatarProviderDeps {
   readonly profile: GraphQLProfileRepository;
   readonly transformer: AvatarTransformer;
   readonly session: SocialLinkSessionEnder;
-  readonly unseenFailures: UnseenFailureReporter;
+  readonly unseenFailures: UnseenFailure.default;
 }

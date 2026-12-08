@@ -1,7 +1,7 @@
 import { ERROR_CODES } from '@/platform/error/error-codes';
 import { ErrorHandler } from '@/platform/error/error-handler';
 import type { UiError } from '@/platform/types/error/error-handler';
-import type { ObservabilityService } from '@/services/types/observability/observability';
+import type { ObservabilityService } from '@/platform/types/observability/observability';
 import { ParsedError } from '@vilnacrm/crm-platform/errors';
 
 const createObservability = (): jest.Mocked<ObservabilityService> => ({

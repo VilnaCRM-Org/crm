@@ -269,6 +269,24 @@ describe('platform staging package (Story 2.1)', () => {
     ['@vilnacrm/crm-platform/locale-formatter/di', 'locale-formatter/di.ts'],
     ['@vilnacrm/crm-platform/types/https-client', 'types/https-client/index.ts'],
     ['@vilnacrm/crm-platform/types/security-events', 'types/security-events/index.ts'],
+    ['@vilnacrm/crm-platform/observability', 'observability/observability-core.ts'],
+    ['@vilnacrm/crm-platform/observability/di', 'observability/di.ts'],
+    ['@vilnacrm/crm-platform/observability/tokens', 'observability/tokens.ts'],
+    [
+      '@vilnacrm/crm-platform/observability/correlation-id-provider',
+      'observability/correlation-id-provider.ts',
+    ],
+    [
+      '@vilnacrm/crm-platform/observability/session-correlation',
+      'observability/session-correlation.ts',
+    ],
+    [
+      '@vilnacrm/crm-platform/observability/unseen-failure-reporter',
+      'observability/unseen-failure-reporter.ts',
+    ],
+    ['@vilnacrm/crm-platform/observability/pii-scrubber', 'observability/pii-scrubber.ts'],
+    ['@vilnacrm/crm-platform/observability/types', 'observability/types/index.ts'],
+    ['@vilnacrm/crm-platform/types/observability', 'types/observability/index.ts'],
   ])('maps %s to its own staging target in every config (Story 2.4)', (specifier, target) => {
     const { paths } = JSON.parse(readText('tsconfig.paths.json')).compilerOptions as {
       readonly paths: Record<string, string[]>;
@@ -295,6 +313,8 @@ describe('platform staging package (Story 2.1)', () => {
       'security-events/security-event-core.ts',
     ],
     ['@vilnacrm/crm-platform/locale/tokens', 'locale-formatter/locale-formatter-core.ts'],
+    ['@vilnacrm/crm-platform/observability/tokens', 'observability/observability-core.ts'],
+    ['@vilnacrm/crm-platform/observability/sentry-client', 'observability/observability-core.ts'],
   ])('never resolves %s as a subpath of a shorter key', (specifier, shorterTarget) => {
     const mapper = jestConfig.moduleNameMapper as Record<string, string>;
     const aliases = reader.bundlerAliases(exportsMap);

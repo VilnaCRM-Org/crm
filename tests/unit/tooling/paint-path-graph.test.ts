@@ -108,7 +108,7 @@ describe('render-path import graph', () => {
     expect(graph.files.has(ENTRY)).toBe(true);
     expect(graph.files.has('src/components/error-boundary/ui-error-boundary.tsx')).toBe(true);
     expect(graph.files.has('src/platform/error-reporting/boundary-error-reporter.ts')).toBe(true);
-    expect(graph.files.has('src/services/observability/observability-core.ts')).toBe(true);
+    expect(graph.files.has('src/platform/observability/observability-core.ts')).toBe(true);
     expect(graph.files.has('src/platform/runtime-config/app-config-source.ts')).toBe(true);
     expect(graph.files.size).toBeGreaterThan(10);
   });

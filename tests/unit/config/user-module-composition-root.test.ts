@@ -20,7 +20,6 @@ import RegistrationResponseMapper from '@/modules/user/store/registration-respon
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
 import UserServiceErrorTransformer from '@/modules/user/transformers';
 import type { RejectableSession } from '@/routes/types/protected-outlet-context';
-import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
 import GraphQLUrl from '@/utils/get-graphql-url';
 import UserServiceApiUrl from '@/utils/user-service-api-url';
 import PasswordRecoveryProvider from '@auth/data-providers/password-recovery-provider';
@@ -33,6 +32,7 @@ import type { AuthStoreActionsDeps } from '@auth/types/auth-store-actions-deps';
 import type { SessionLinkDeps } from '@auth/types/session-link-deps';
 import { buildToken } from '@tests/builders';
 import HTTP_TOKENS from '@vilnacrm/crm-platform/https-client';
+import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';
 import runtimeConfigRegistrar from '@vilnacrm/crm-platform/runtime-config/di';
 
 const GRAPHQL_CLIENT_TOKENS = [AUTH_TOKENS.GraphQLUrl, AUTH_TOKENS.ApolloClient];
@@ -182,6 +182,8 @@ describe('user module composition root', () => {
       'ApiErrorFactory',
       'ApiStatusErrorFactory',
       'ApolloClient',
+      'ApolloLinkFactory',
+      'ApolloLinkFactoryDeps',
       'AuthErrorHandler',
       'AuthRepository',
       'AuthRepositoryDeps',

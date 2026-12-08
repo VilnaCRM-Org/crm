@@ -14,8 +14,8 @@ import {
 import UserServiceErrorTransformer from '@/modules/user/transformers';
 import FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
 import type { SessionRejection } from '@/routes/types/protected-outlet-context';
-import type UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
 import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
+import type * as UnseenFailure from '@vilnacrm/crm-platform/observability/unseen-failure-reporter';
 
 const { signal } = new AbortController();
 const authorizationUrl = 'https://provider.example/authorize';
@@ -41,7 +41,7 @@ const build = (): {
     transformer: new GraphQLSocialLinkTransformer(errors),
     starts: new SocialLinkStartTransformer(errors),
     session: { token: (): string => startToken, rejected },
-    unseenFailures: { report } as unknown as UnseenFailureReporter,
+    unseenFailures: { report } as unknown as UnseenFailure.default,
   });
   return { provider, repository, rest, report, rejected };
 };

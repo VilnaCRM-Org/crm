@@ -11,11 +11,11 @@ import HttpErrorResponseParser from '@/platform/https-client/http-error-response
 import HttpRequestConfigBuilder from '@/platform/https-client/http-request-config-builder';
 import HttpResponseProcessor from '@/platform/https-client/http-response-processor';
 import ResponseMessages from '@/platform/https-client/response-messages';
+import correlationIdProvider from '@/platform/observability/correlation-id-provider';
+import sessionCorrelation from '@/platform/observability/session-correlation';
 import type RequestRetryService from '@/platform/resilience/request-retry-service';
 import securityEventCore from '@/platform/security-events/security-event-core';
 import type { RetryOperation, RetryOptions } from '@/platform/types/resilience/request-retry';
-import correlationIdProvider from '@/services/observability/correlation-id-provider';
-import sessionCorrelation from '@/services/observability/session-correlation';
 
 jest.mock('uuid', () => ({ v4: (): string => 'test-request-id' }));
 

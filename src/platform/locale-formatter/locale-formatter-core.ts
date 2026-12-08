@@ -1,5 +1,4 @@
-import rawEnv from '@vilnacrm/crm-platform/env/raw-env';
-
+import rawEnv from '../env/raw-env';
 import type { LanguageSource, LocaleFormatter } from '../types/locale-formatter/locale-formatter';
 
 import { IntlFormatterCache } from './intl-formatter-cache';

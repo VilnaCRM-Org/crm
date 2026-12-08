@@ -28,7 +28,7 @@ const PROBES = {
   routes: 'src/routes/__probe__.tsx', // route shell (#116 route-object shape)
   routerSite: 'src/routes/routes.tsx', // the ONLY sanctioned createBrowserRouter site (#116)
   localeFormatter: 'src/platform/locale-formatter/__probe__.ts', // the sanctioned Intl boundary (#155)
-  restrictedAdapter: 'src/services/observability/apollo-link-factory.ts', // injectable adapter over Apollo (#130)
+  restrictedAdapter: 'src/modules/user/lib/apollo/apollo-link-factory.ts', // injectable adapter over Apollo (#130)
   authComponent: 'src/modules/user/features/auth/components/__probe__.tsx', // #128 carve-out: falls to the all-src block
   nonReactLogic: 'src/lib/__probe__.ts', // non-React .ts outside the #130 DI logic globs
   routeComposer: 'src/routes/route-composer.tsx', // route shell carve-out (#116)

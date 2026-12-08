@@ -1,5 +1,5 @@
 import ChunkRetryLoader from '@/lib/reliability/chunk-retry-loader';
-import observabilityCore from '@/services/observability/observability-core';
+import observabilityCore from '@vilnacrm/crm-platform/observability';
 
 // Retry once, never reload: a reload here would discard the registration result the
 // notification exists to show (issue #147).

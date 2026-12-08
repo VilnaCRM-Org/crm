@@ -73,8 +73,8 @@ const createTransport = (
     const { default: Processor } = await import('@/platform/https-client/http-response-processor');
     const { default: Parser } = await import('@/platform/https-client/http-error-response-parser');
     const { default: correlationIds } =
-      await import('@/services/observability/correlation-id-provider');
-    const { default: session } = await import('@/services/observability/session-correlation');
+      await import('@/platform/observability/correlation-id-provider');
+    const { default: session } = await import('@/platform/observability/session-correlation');
     const { default: securityEvents } =
       await import('@/platform/security-events/security-event-core');
     const client = new Client({

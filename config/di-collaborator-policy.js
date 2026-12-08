@@ -41,6 +41,9 @@ const LOGIC_SOURCE_GLOBS = [
   'src/platform/error-reporting/**/*.ts',
   'src/platform/security-events/**/*.ts',
   'src/platform/locale-formatter/**/*.ts',
+  'src/platform/observability/**/*.ts',
+  'src/modules/*/lib/apollo/**/*.ts',
+  'src/modules/*/lib/scrubbing/**/*.ts',
   'src/modules/*/store/**/*.ts',
   'src/modules/*/transformers/**/*.ts',
   'src/modules/*/features/*/data-providers/**/*.ts',
@@ -54,7 +57,8 @@ const LOGIC_SOURCE_PATHS = [
   '^src/services/',
   '^src/utils/',
   '^src/platform/(?:errors|https-client|resilience|error|error-reporting|security-events|' +
-    'locale-formatter)/',
+    'locale-formatter|observability)/',
+  '^src/modules/[^/]+/lib/(?:apollo|scrubbing)/',
   '^src/modules/[^/]+/(?:store|transformers)/',
   '^src/modules/[^/]+/features/[^/]+/(?:data-providers|repositories|stores|transformers|utils)/',
 ];
@@ -128,35 +132,34 @@ const EXEMPT_PATTERNS = [
  */
 const EXEMPT_RENDER_PATH_FILES = [
   {
-    path: 'src/services/observability/observability-core.ts',
+    path: 'src/platform/observability/observability-core.ts',
     reason: 'Container-free observability core; composes the sentry/web-vitals/correlation leaves.',
   },
   {
-    path: 'src/services/observability/correlation-id-provider.ts',
+    path: 'src/platform/observability/correlation-id-provider.ts',
     reason: 'Container-free correlation-id leaf consumed by the paint path.',
   },
   {
-    path: 'src/services/observability/sentry-client.ts',
+    path: 'src/platform/observability/sentry-client.ts',
     reason: 'Container-free Sentry boundary; DSN-gated dynamic import of @sentry/react.',
   },
   {
-    path: 'src/services/observability/sentry-config.ts',
+    path: 'src/platform/observability/sentry-config.ts',
     reason: 'Container-free Sentry configuration leaf.',
   },
   {
-    path: 'src/services/observability/pii-scrubber.ts',
+    path: 'src/platform/observability/pii-scrubber.ts',
     reason: 'Container-free PII scrubbing leaf used by the Sentry beforeSend hook.',
   },
   {
-    path: 'src/services/observability/pii-text-scrubber.ts',
+    path: 'src/platform/observability/pii-text-scrubber.ts',
     reason:
       'Container-free free-text half of that scrubber; value-imports and delegates to its ' +
-      'TwoFactorTextScrubber sibling for the two-factor patterns, its TokenTextScrubber ' +
-      'sibling for the token and secret patterns and its SocialCallbackTextScrubber sibling ' +
-      'for the OAuth callback code and state.',
+      'TokenTextScrubber sibling for the token and secret patterns and runs the text ' +
+      'scrubbers a module registers through PiiScrubber.use() at their stage.',
   },
   {
-    path: 'src/services/observability/web-vitals-reporter.ts',
+    path: 'src/platform/observability/web-vitals-reporter.ts',
     reason: 'Container-free web-vitals leaf; dynamic import of web-vitals.',
   },
   {
@@ -382,8 +385,8 @@ const ALLOWED_TARGETS = [
     reason: 'Type-only files carry no runtime payload (issue #88).',
     path: ['/types[.]ts$', '/types/', '[.]d[.]ts$'],
     specifier: `(?:^|/)types${ALLOWED_DEEP_PATH}`,
-    sample: 'src/services/types/observability/observability.ts',
-    sampleSpecifier: '@/services/types/observability/observability',
+    sample: 'src/platform/types/observability/observability.ts',
+    sampleSpecifier: '../types/observability/observability',
   },
 ];
 
@@ -408,7 +411,7 @@ const ALLOWED_LIBRARY_SPECIFIER = `^(?:${ALLOWED_LIBRARIES.join('|')})(?:/.*)?$`
 /** Files that ARE the sanctioned adapter over a behavioral library. */
 const RESTRICTED_LIBRARY_ADAPTERS = [
   {
-    path: 'src/services/observability/apollo-link-factory.ts',
+    path: 'src/modules/user/lib/apollo/apollo-link-factory.ts',
     reason: 'The injectable adapter that builds the Apollo link chain — it must touch Apollo.',
   },
   {

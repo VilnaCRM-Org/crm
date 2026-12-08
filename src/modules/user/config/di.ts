@@ -6,15 +6,14 @@ import sandboxDemoSessionProvider, {
   type SandboxDemoSessionProvider,
 } from '@/config/env/sandbox-demo-session-provider';
 import userSettingsRegistrar from '@/modules/user/features/settings/di';
+import type ApolloLinkFactory from '@/modules/user/lib/apollo/apollo-link-factory';
+import apolloLinkRegistrar from '@/modules/user/lib/apollo/di';
 import AuthUiErrorMapper from '@/modules/user/store/auth-ui-error-mapper';
 import RegistrationResponseMapper from '@/modules/user/store/registration-response-mapper';
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
 import UserServiceErrorTransformer from '@/modules/user/transformers';
 import FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
 import type { RejectableSession } from '@/routes/types/protected-outlet-context';
-import type ApolloLinkFactory from '@/services/observability/apollo-link-factory';
-import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
-import type { ObservabilityService } from '@/services/types/observability/observability';
 import GraphQLUrl from '@/utils/get-graphql-url';
 import GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';
 import PasswordRecoveryProvider from '@auth/data-providers/password-recovery-provider';
@@ -43,6 +42,8 @@ import AuthSecuritySignals from '@auth/utils/auth-security-signals';
 import type { ModuleRegistrar } from '@vilnacrm/crm-platform/di/types';
 import type AbortErrorDetector from '@vilnacrm/crm-platform/errors/abort-error-detector';
 import ERROR_UTILS_TOKENS from '@vilnacrm/crm-platform/errors/tokens';
+import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';
+import type { ObservabilityService } from '@vilnacrm/crm-platform/types/observability';
 
 import AUTH_TOKENS from './tokens';
 
@@ -94,13 +95,12 @@ class UserModuleRegistrar implements ModuleRegistrar {
   }
 
   private registerGraphqlClient(container: DependencyContainer): void {
+    apolloLinkRegistrar.register(container);
     container.registerSingleton(AUTH_TOKENS.GraphQLUrl, GraphQLUrl);
     container.register<ApolloClient<NormalizedCacheObject>>(AUTH_TOKENS.ApolloClient, {
       useFactory: instanceCachingFactory((c) => {
         const uri = c.resolve<GraphQLUrl>(AUTH_TOKENS.GraphQLUrl).resolve();
-        const link = c
-          .resolve<ApolloLinkFactory>(OBSERVABILITY_TOKENS.ApolloLinkFactory)
-          .build(uri);
+        const link = c.resolve<ApolloLinkFactory>(AUTH_TOKENS.ApolloLinkFactory).build(uri);
         const session = c.resolve<SessionLinkFactory>(AUTH_TOKENS.SessionLinkFactory).build();
         return new ApolloClient<NormalizedCacheObject>({
           link: session.concat(link),

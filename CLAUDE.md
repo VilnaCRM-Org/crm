@@ -2293,7 +2293,7 @@ The project uses tsyringe for DI with **per-module / per-infra composition roots
    symbols. Registration ownership is decentralized — there is no global token literal, and the
    one global file (`dependency-injection-config.ts`) is a registration-free aggregator (see 2):
    - Infra: `src/platform/https-client/{di,tokens}.ts` (`HTTP_TOKENS`),
-     `src/services/observability/{di,tokens}.ts` (`OBSERVABILITY_TOKENS`),
+     `src/platform/observability/{di,tokens}.ts` (`OBSERVABILITY_TOKENS`),
      `src/platform/error/{di,tokens}.ts` (`ERROR_TOKENS`),
      `src/platform/error-reporting/{di,tokens}.ts` (`ERROR_REPORTING_TOKENS`),
      `src/platform/errors/{di,tokens}.ts` (`ERROR_UTILS_TOKENS`, issue #419),
@@ -2683,8 +2683,10 @@ fails the build when a policy entry goes stale, when the two layers disagree, wh
 starts hiding an `@injectable()` class, or when an allowlisted barrel starts re-exporting one.
 
 **Scope and carve-outs.** Gated: `src/services/**`, `src/utils/**`, the moved platform areas
-(`src/platform/{errors,https-client,resilience,error,error-reporting,security-events}/**` and
-`src/platform/locale-formatter/**`), `src/modules/*/store/**`, `src/modules/*/transformers/**`, and
+(`src/platform/{errors,https-client,resilience,error,error-reporting,security-events}/**`,
+`src/platform/locale-formatter/**` and `src/platform/observability/**`), the user module's Apollo
+link factory and text scrubbers (`src/modules/*/lib/{apollo,scrubbing}/**`),
+`src/modules/*/store/**`, `src/modules/*/transformers/**`, and
 `src/modules/*/features/*/{data-providers,repositories,stores,transformers,utils}/**`.
 
 Three different things are outside the gate, and the distinction matters when you add a file:
@@ -3489,7 +3491,8 @@ override replaces.
    in `AGENTS.md` for the full convention and review guideline.
 
 9. **Observability (issue #115)**: A single DI-managed boundary in
-   `src/services/observability/` is the **only** sanctioned path for error capture,
+   `src/platform/observability/` (`@vilnacrm/crm-platform/observability`, issue #419) is the
+   **only** sanctioned path for error capture,
    web-vitals reporting, and identity tagging. It has two layers so the auth paint path stays
    tsyringe- and SDK-free: (a) container-free module singletons (`observabilityCore`,
    `correlationIdProvider`, `sentryClient`, `webVitalsReporter`, `sentryConfig`, `piiScrubber`)
@@ -3502,7 +3505,10 @@ override replaces.
    `REACT_APP_SENTRY_DSN` is a verified no-op. Every REST request (config builder) and Apollo
    operation (`ApolloLinkFactory`) carries a generated `X-Request-Id` that observability attaches
    to captured errors. `piiScrubber` strips passwords, tokens, cookies, auth headers, and emails
-   in Sentry `beforeSend`; identity is a random opaque session id only — no PII. All capture paths
+   in Sentry `beforeSend`, plus the text scrubbers a module registers through `piiScrubber.use()`
+   at a `before-patterns` or `after-tokens` stage (the user module registers its two-factor and
+   social-callback scrubbers when its auth route contract evaluates, and owns the Apollo link
+   factory under `AUTH_TOKENS`); identity is a random opaque session id only — no PII. All capture paths
    are wrapped so telemetry failure never breaks a user flow. Do not scatter direct
    `@sentry/react` calls across feature modules; consume telemetry through this boundary.
 

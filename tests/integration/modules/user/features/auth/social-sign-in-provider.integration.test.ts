@@ -7,13 +7,13 @@ import type RequestDeadlineFactory from '@/lib/reliability/request-deadline-fact
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import securityEventConfig from '@/platform/security-events/security-event-config';
 import SecurityEventSignal from '@/platform/security-events/security-event-signal';
-import observabilityCore from '@/services/observability/observability-core';
 import UserServiceApiUrl from '@/utils/user-service-api-url';
 import SocialSignInProvider from '@auth/data-providers/social-sign-in-provider';
 import { AuthProviderLoader, useAuthStore } from '@auth/stores';
 import { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import { buildAppConfigReader, buildToken, buildUserId } from '@tests/builders';
 import HTTP_TOKENS from '@vilnacrm/crm-platform/https-client';
+import observabilityCore from '@vilnacrm/crm-platform/observability';
 
 import server from '../../../../mocks/server';
 

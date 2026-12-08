@@ -257,7 +257,7 @@ describe('DI collaborator gate — scope covers every injectable class (issue #1
   // explicit `.tsx` exclusion or a component placed in a gated directory would be flagged by
   // BOTH this rule and the #128 component rule — the double-flag the policy promises not to do.
   it('excludes .tsx on the dependency-cruiser layer too, not just by convention', () => {
-    const hypothetical = 'src/services/observability/hypothetical-widget.tsx';
+    const hypothetical = 'src/platform/observability/hypothetical-widget.tsx';
 
     expect(matchesAny(policy.LOGIC_SOURCE_PATHS, hypothetical)).toBe(true);
     expect(inScope(hypothetical)).toBe(false);
@@ -327,6 +327,8 @@ describe('DI collaborator gate — the ESLint specifier policy behaves (issue #1
     '../repositories/login-api',
     '@vilnacrm/crm-platform/https-client/http-error-guard',
     '@/services/observability/observability-core',
+    '@vilnacrm/crm-platform/observability',
+    '@vilnacrm/crm-platform/observability/pii-scrubber',
     '@auth/utils/auth-request-errors',
     '@auth/stores/use-auth-store',
     '@auth/repositories',
@@ -402,6 +404,8 @@ describe('DI collaborator gate — the ESLint specifier policy behaves (issue #1
     '@/modules/user/features/auth',
     '@auth',
     '@/services/types/observability/observability',
+    '@vilnacrm/crm-platform/types/observability',
+    '@vilnacrm/crm-platform/observability/tokens',
     'tsyringe',
     'reflect-metadata',
     'uuid',

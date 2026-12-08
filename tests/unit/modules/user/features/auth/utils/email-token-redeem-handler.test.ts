@@ -6,8 +6,6 @@ import {
   ConfirmUserDocument,
 } from '@/api/generated/graphql';
 import type UserServiceGraphQLClient from '@/modules/user/lib/graphql/user-service-graphql-client';
-import observabilityCore from '@/services/observability/observability-core';
-import sessionCorrelation from '@/services/observability/session-correlation';
 import authSessionProvider from '@auth/stores/auth-session-provider';
 import type EmailTokenTransformer from '@auth/transformers/email-token-transformer';
 import type { EmailTokenAction } from '@auth/types/email-token/email-token-action';
@@ -16,6 +14,8 @@ import emailTokenRedeemHandler, {
 } from '@auth/utils/email-token-redeem-handler';
 import { buildCodedError, buildEmailToken } from '@tests/builders';
 import { ApiError } from '@vilnacrm/crm-platform/errors';
+import observabilityCore from '@vilnacrm/crm-platform/observability';
+import sessionCorrelation from '@vilnacrm/crm-platform/observability/session-correlation';
 
 const DOCUMENTS: ReadonlyArray<[EmailTokenAction, string, DocumentNode]> = [
   ['confirm_email', 'ConfirmUser', ConfirmUserDocument],

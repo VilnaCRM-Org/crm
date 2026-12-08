@@ -1,8 +1,8 @@
-import type { ObservabilityCore } from '@/services/observability/observability-core';
 import type useAuthStoreHook from '@auth/stores/use-auth-store';
 import type { AuthActions } from '@auth/types/auth-store';
 import { buildUser } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
+import type { ObservabilityCore } from '@vilnacrm/crm-platform/observability';
 
 const resolveMock = jest.fn();
 
@@ -29,7 +29,7 @@ interface Loaded {
 
 const loadBarrel = (): Promise<Loaded> =>
   loadIsolated(async () => {
-    const observability = (await import('@/services/observability/observability-core')).default;
+    const observability = (await import('@vilnacrm/crm-platform/observability')).default;
     const barrel = (await import('@auth/stores')) as unknown as Omit<Loaded, 'observability'>;
     return { ...barrel, observability };
   });

@@ -6,11 +6,11 @@ import '../../../../setup';
 import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import type { SessionRejection } from '@/routes/types/protected-outlet-context';
-import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
 import SessionLinkFactory from '@auth/repositories/session-link-factory';
 import { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import type { AuthState } from '@auth/types/auth-store';
 import { buildToken } from '@tests/builders';
+import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';
 
 import server, { userServiceGraphql } from '../../../../mocks/server';
 

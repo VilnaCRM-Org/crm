@@ -54,8 +54,7 @@ describe('loadRegistrationNotification', () => {
   });
 
   it('prefetches the notification without reporting anything when it loads', async () => {
-    const { default: observabilityCore } =
-      await import('@/services/observability/observability-core');
+    const { default: observabilityCore } = await import('@vilnacrm/crm-platform/observability');
     const capture = jest.spyOn(observabilityCore, 'captureError').mockImplementation(() => {});
     const { default: loader, RegistrationNotificationPrefetcher } =
       await import('@auth/utils/load-registration-notification');
@@ -72,8 +71,7 @@ describe('loadRegistrationNotification', () => {
     jest.doMock('@auth/components/form-section/auth-forms/registration-notification', () => {
       throw failure;
     });
-    const { default: observabilityCore } =
-      await import('@/services/observability/observability-core');
+    const { default: observabilityCore } = await import('@vilnacrm/crm-platform/observability');
     const capture = jest.spyOn(observabilityCore, 'captureError').mockImplementation(() => {});
     const { RegistrationNotificationPrefetcher } =
       await import('@auth/utils/load-registration-notification');

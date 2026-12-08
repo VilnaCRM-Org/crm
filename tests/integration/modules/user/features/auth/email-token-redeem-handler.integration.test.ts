@@ -1,7 +1,6 @@
 import { HttpResponse } from 'msw';
 
 import '../../../../setup';
-import observabilityCore from '@/services/observability/observability-core';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import type { EmailTokenAction } from '@auth/types/email-token/email-token-action';
 import type { EmailTokenOutcome } from '@auth/types/email-token/outcome';
@@ -15,6 +14,7 @@ import {
   buildViolation,
   TAKEN_EMAIL_CODE,
 } from '@tests/builders';
+import observabilityCore from '@vilnacrm/crm-platform/observability';
 
 import { answerEmailTokenOperation } from '../../../../mocks/email-token-operations';
 import server from '../../../../mocks/server';

@@ -1,3 +1,4 @@
+import '@/modules/user/lib/user-text-scrubbers';
 import ROUTE_PATHS from '@/routes/route-paths';
 import type { RouteModule } from '@/routes/types/route-module';
 

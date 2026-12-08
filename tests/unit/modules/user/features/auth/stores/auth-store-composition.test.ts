@@ -1,8 +1,8 @@
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import observabilityCore from '@/services/observability/observability-core';
 import { AuthProviderLoader, useAuthStore, authActions } from '@auth/stores';
 import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import observabilityCore from '@vilnacrm/crm-platform/observability';
 
 describe('auth stores composition root', () => {
   let clearSpy: jest.SpyInstance;
@@ -70,7 +70,7 @@ describe('auth stores composition root', () => {
         jest.doMock('@/modules/user/config/tokens', () => {
           throw failure;
         });
-        const { default: core } = await import('@/services/observability/observability-core');
+        const { default: core } = await import('@vilnacrm/crm-platform/observability');
         const capture = jest.spyOn(core, 'captureError').mockImplementation(() => undefined);
         jest.spyOn(core, 'clearUser').mockImplementation(() => undefined);
         const stores = await import('@auth/stores');
@@ -99,7 +99,7 @@ describe('auth stores composition root', () => {
           if (attempts === 1) throw chunkFailure;
           return jest.requireActual('@/modules/user/config/tokens');
         });
-        const { default: core } = await import('@/services/observability/observability-core');
+        const { default: core } = await import('@vilnacrm/crm-platform/observability');
         const capture = jest.spyOn(core, 'captureError').mockImplementation(() => undefined);
         jest.spyOn(core, 'clearUser').mockImplementation(() => undefined);
         const stores = await import('@auth/stores');

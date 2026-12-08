@@ -1,9 +1,9 @@
 import boundaryErrorReporter, {
   BoundaryErrorReporter,
 } from '@/platform/error-reporting/boundary-error-reporter';
+import observabilityCore from '@/platform/observability/observability-core';
 import securityEventCore from '@/platform/security-events/security-event-core';
 import type { ErrorReporter } from '@/platform/types/error-reporting';
-import observabilityCore from '@/services/observability/observability-core';
 
 import { buildToken } from '../utils/builders';
 

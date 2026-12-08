@@ -23,7 +23,7 @@ const DI_COMPOSITION_ROOTS = [
 const DI_MODULE_COMPOSITION_ROOT = '^src/modules/[^/]+/config/di[.]ts$';
 const PLATFORM_SERVICES =
   '^src/platform/(?:https-client|resilience|error|error-reporting|security-events|' +
-  'locale-formatter)/';
+  'locale-formatter|observability)/';
 
 // Issue #130: the scope, carve-outs, and contract/data allowlist shared with the ESLint gate
 // (`noUninjectedCollaboratorSelectors` in eslint.config.mjs). Keeping both layers on one source
@@ -378,7 +378,7 @@ module.exports = {
       comment:
         'Server state is owned by repositories (ADR-002, issue #110): the only value imports of ' +
         '@apollo/client are the module composition root that builds the client, the ' +
-        'observability link factory that wraps it, and the repositories layer that uses it. ' +
+        'module Apollo link factory that wraps it, and the repositories layer that uses it. ' +
         'React code reaches ' +
         'server data through a repository resolved via useService — never useQuery/useMutation ' +
         'in a component or hook. `import type` stays allowed.',
@@ -388,7 +388,7 @@ module.exports = {
         pathNot: [
           '^src/modules/[^/]+/features/[^/]+/repositories/',
           '^src/modules/[^/]+/config/di\\.ts$',
-          '^src/services/observability/apollo-link-factory\\.ts$',
+          '^src/modules/[^/]+/lib/apollo/apollo-link-factory\\.ts$',
           '\\.(test|spec|stories)\\.tsx?$',
           '\\.d\\.ts$',
         ],

@@ -1,11 +1,10 @@
 import { inject, injectable } from 'tsyringe';
 
-import type { ParsedError } from '@vilnacrm/crm-platform/errors';
-
-import OBSERVABILITY_TOKENS from '../../services/observability/tokens';
-import type { ObservabilityService } from '../../services/types/observability/observability';
+import type { ParsedError } from '../errors';
+import OBSERVABILITY_TOKENS from '../observability/tokens';
 import type { ErrorCode } from '../types/error/error-codes';
 import type { ErrorLogger, UiError } from '../types/error/error-handler';
+import type { ObservabilityService } from '../types/observability/observability';
 
 import { ERROR_CODES } from './error-codes';
 

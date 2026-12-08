@@ -1,8 +1,8 @@
 import { inject, injectable } from 'tsyringe';
 
-import type { CorrelationIdProvider } from '../../services/observability/correlation-id-provider';
-import type { SessionCorrelation } from '../../services/observability/session-correlation';
-import OBSERVABILITY_TOKENS from '../../services/observability/tokens';
+import type { CorrelationIdProvider } from '../observability/correlation-id-provider';
+import type { SessionCorrelation } from '../observability/session-correlation';
+import OBSERVABILITY_TOKENS from '../observability/tokens';
 import type { RequestHeaders, RequestMethod } from '../types/https-client/https-client';
 
 @injectable()

@@ -22,7 +22,7 @@ const SAMPLES = [
   'src/routes/route-composer.tsx', // route shell carve-out — TB-1 route block (#332)
   'src/platform/locale-formatter/locale-formatter-core.ts', // sanctioned Intl boundary (#155, #332)
   'src/platform/env/raw-env.ts', // process.env boundary (#112, #332)
-  'src/services/observability/apollo-link-factory.ts', // restricted-library adapter (#130, #332)
+  'src/modules/user/lib/apollo/apollo-link-factory.ts', // restricted-library adapter (#130, #332)
 ];
 
 const eslint = new ESLint({ cwd: process.cwd() });

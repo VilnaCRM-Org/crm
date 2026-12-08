@@ -1,9 +1,8 @@
 import type { DependencyContainer } from 'tsyringe';
 
-import type { ModuleRegistrar } from '@vilnacrm/crm-platform/di/types';
-import { env } from '@vilnacrm/crm-platform/env';
-
 import RequestDeadlineFactory from '../../lib/reliability/request-deadline-factory';
+import type { ModuleRegistrar } from '../di/types';
+import { env } from '../env';
 import type RequestRetryService from '../resilience/request-retry-service';
 import RESILIENCE_TOKENS from '../resilience/tokens';
 import type { HttpsClientDeps } from '../types/https-client/https-client-deps';

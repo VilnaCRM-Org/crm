@@ -8,11 +8,11 @@ import { HttpError } from '@/platform/https-client/http-error';
 import HttpErrorResponseParser from '@/platform/https-client/http-error-response-parser';
 import HttpRequestConfigBuilder from '@/platform/https-client/http-request-config-builder';
 import HttpResponseProcessor from '@/platform/https-client/http-response-processor';
+import correlationIdProvider from '@/platform/observability/correlation-id-provider';
+import sessionCorrelation from '@/platform/observability/session-correlation';
 import type RequestRetryService from '@/platform/resilience/request-retry-service';
 import securityEventCore from '@/platform/security-events/security-event-core';
 import type { RetryOperation, RetryOptions } from '@/platform/types/resilience/request-retry';
-import correlationIdProvider from '@/services/observability/correlation-id-provider';
-import sessionCorrelation from '@/services/observability/session-correlation';
 import { assertInstanceOf } from '@tests/utils/assert-result';
 
 // Transport and parsing run one attempt per request here; the retry chain is exercised in

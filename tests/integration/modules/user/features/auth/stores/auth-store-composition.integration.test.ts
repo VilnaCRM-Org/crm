@@ -41,7 +41,7 @@ describe('auth stores composition root integration', () => {
         jest.doMock('@/modules/user/config/tokens', () => {
           throw failure;
         });
-        const { default: core } = await import('@/services/observability/observability-core');
+        const { default: core } = await import('@vilnacrm/crm-platform/observability');
         const capture = jest.spyOn(core, 'captureError').mockImplementation(() => undefined);
         const stores = await import('@auth/stores');
         stores.useAuthStore.setState({ token: buildToken(), refreshToken: buildToken() });

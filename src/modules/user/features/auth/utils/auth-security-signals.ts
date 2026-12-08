@@ -1,13 +1,13 @@
 import { inject, injectable } from 'tsyringe';
 import { v4 as uuidv4 } from 'uuid';
 
-import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
-import type { ObservabilityService } from '@/services/types/observability/observability';
 import type { AuthError } from '@auth/types/auth-error';
 import type { RegisterResult } from '@auth/types/auth-repository';
 import type { ChallengeResult } from '@auth/types/two-factor/challenge';
 import type { SignInResult } from '@auth/types/two-factor/sign-in';
+import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';
 import SECURITY_EVENT_TOKENS from '@vilnacrm/crm-platform/security-events/tokens';
+import type { ObservabilityService } from '@vilnacrm/crm-platform/types/observability';
 import type {
   AuthFailureReason,
   SecurityEventRecorder,

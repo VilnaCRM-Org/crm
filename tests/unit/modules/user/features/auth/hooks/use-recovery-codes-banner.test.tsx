@@ -5,11 +5,11 @@ import type { JSX, ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter, useNavigate } from 'react-router';
 
-import observabilityCore from '@/services/observability/observability-core';
 import useRecoveryCodesBanner from '@auth/hooks/use-recovery-codes-banner';
 import useAuthStore from '@auth/stores/use-auth-store';
 import testI18n from '@tests/i18n/test-i18n';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import observabilityCore from '@vilnacrm/crm-platform/observability';
 
 let navigate: ReturnType<typeof useNavigate> | undefined;
 

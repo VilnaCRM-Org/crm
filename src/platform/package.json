@@ -34,6 +34,15 @@
     "./locale": "./locale-formatter/locale-formatter-core.ts",
     "./locale-formatter/di": "./locale-formatter/di.ts",
     "./types/https-client": "./types/https-client/index.ts",
-    "./types/security-events": "./types/security-events/index.ts"
+    "./types/security-events": "./types/security-events/index.ts",
+    "./observability": "./observability/observability-core.ts",
+    "./observability/di": "./observability/di.ts",
+    "./observability/tokens": "./observability/tokens.ts",
+    "./observability/correlation-id-provider": "./observability/correlation-id-provider.ts",
+    "./observability/session-correlation": "./observability/session-correlation.ts",
+    "./observability/unseen-failure-reporter": "./observability/unseen-failure-reporter.ts",
+    "./observability/pii-scrubber": "./observability/pii-scrubber.ts",
+    "./observability/types": "./observability/types/index.ts",
+    "./types/observability": "./types/observability/index.ts"
   }
 }

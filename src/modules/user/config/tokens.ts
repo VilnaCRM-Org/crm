@@ -1,6 +1,8 @@
 const AUTH_TOKENS = Object.freeze({
   RegistrationAPI: Symbol('RegistrationAPI'),
   ApolloClient: Symbol('ApolloClient'),
+  ApolloLinkFactory: Symbol('ApolloLinkFactory'),
+  ApolloLinkFactoryDeps: Symbol('ApolloLinkFactoryDeps'),
   SessionLinkFactory: Symbol('SessionLinkFactory'),
   SessionLinkDeps: Symbol('SessionLinkDeps'),
   GraphQLUrl: Symbol('GraphQLUrl'),

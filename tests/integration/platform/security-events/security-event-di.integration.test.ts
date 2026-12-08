@@ -34,7 +34,7 @@ describe('security-event DI surface (integration)', () => {
   });
 
   it('resolves an ErrorReporter that reaches the observability boundary', async () => {
-    const observabilityCore = (await import('@/services/observability/observability-core')).default;
+    const observabilityCore = (await import('@/platform/observability/observability-core')).default;
     const captureError = jest.spyOn(observabilityCore, 'captureError').mockImplementation();
     const error = new Error('boundary crash');
 
@@ -49,7 +49,7 @@ describe('security-event DI surface (integration)', () => {
   // (issue #130), so the fallback is what the observability root registers by value — the same
   // instance the render path already holds, not a second copy.
   it('falls back to the container-free core the observability root registers', async () => {
-    const observabilityCore = (await import('@/services/observability/observability-core')).default;
+    const observabilityCore = (await import('@/platform/observability/observability-core')).default;
     const captureError = jest.spyOn(observabilityCore, 'captureError').mockImplementation();
     const error = new Error('standalone crash');
 
@@ -59,7 +59,7 @@ describe('security-event DI surface (integration)', () => {
   });
 
   it('reports nothing when constructed outside the container with no core', async () => {
-    const observabilityCore = (await import('@/services/observability/observability-core')).default;
+    const observabilityCore = (await import('@/platform/observability/observability-core')).default;
     const captureError = jest.spyOn(observabilityCore, 'captureError').mockImplementation();
 
     new ObservabilityErrorReporter().report(new Error('standalone crash'));

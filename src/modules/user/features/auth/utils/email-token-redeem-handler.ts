@@ -5,14 +5,14 @@ import UserServiceErrorTransformer from '@/modules/user/transformers';
 import FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
 import type { UserServiceGraphQLResponse } from '@/modules/user/types/lib/user-service-graphql';
 import type { UserServiceFailure } from '@/modules/user/types/user-service/user-service-failure';
-import correlationIdProvider from '@/services/observability/correlation-id-provider';
-import observabilityCore from '@/services/observability/observability-core';
 import authSessionProvider from '@auth/stores/auth-session-provider';
 import EmailTokenTransformer from '@auth/transformers/email-token-transformer';
 import type { EmailTokenAction } from '@auth/types/email-token/email-token-action';
 import type { EmailTokenMutation } from '@auth/types/email-token/email-token-mutation';
 import type { EmailTokenOutcome } from '@auth/types/email-token/outcome';
 import { ApiError } from '@vilnacrm/crm-platform/errors';
+import observabilityCore from '@vilnacrm/crm-platform/observability';
+import correlationIdProvider from '@vilnacrm/crm-platform/observability/correlation-id-provider';
 
 const MUTATIONS: Readonly<Record<EmailTokenAction, EmailTokenMutation>> = {
   confirm_email: {

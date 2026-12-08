@@ -2,10 +2,10 @@ import type { DependencyContainer, InjectionToken } from 'tsyringe';
 
 import ChunkRetryLoader from '@/lib/reliability/chunk-retry-loader';
 import type { SignUpDto } from '@/modules/user/types/user/sign-up-dto';
-import observabilityCore from '@/services/observability/observability-core';
 import type SessionTokenProvider from '@auth/data-providers/session-token-provider';
 import type { AuthError } from '@auth/types/auth-error';
 import type { AuthActions, AuthStateWriter } from '@auth/types/auth-store';
+import observabilityCore from '@vilnacrm/crm-platform/observability';
 
 import authSessionProvider from './auth-session-provider';
 import type AuthStoreActions from './auth-store-actions';

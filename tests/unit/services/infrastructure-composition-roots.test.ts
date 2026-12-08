@@ -3,6 +3,9 @@ import { ApolloLink, Observable, execute, gql } from '@apollo/client';
 import { container, type DependencyContainer } from 'tsyringe';
 
 import RequestDeadlineFactory from '@/lib/reliability/request-deadline-factory';
+import userModuleRegistrar from '@/modules/user/config/di';
+import AUTH_TOKENS from '@/modules/user/config/tokens';
+import ApolloLinkFactory from '@/modules/user/lib/apollo/apollo-link-factory';
 import ObservabilityErrorReporter from '@/platform/error-reporting/observability-error-reporter';
 import ERROR_REPORTING_TOKENS from '@/platform/error-reporting/tokens';
 import FetchHttpsClient from '@/platform/https-client/fetch-https-client';
@@ -12,11 +15,7 @@ import HttpResponseProcessor from '@/platform/https-client/http-response-process
 import HttpClientFactory from '@/platform/https-client/https-client-factory';
 import LocaleFormatterService from '@/platform/locale-formatter/locale-formatter-service';
 import LOCALE_FORMATTER_TOKENS from '@/platform/locale-formatter/tokens';
-import ApolloLinkFactory from '@/services/observability/apollo-link-factory';
-import observabilityRegistrar from '@/services/observability/di';
-import ObservabilityService from '@/services/observability/observability-service';
-import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
-import UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
+import ObservabilityService from '@/platform/observability/observability-service';
 import errorRegistrar from '@vilnacrm/crm-platform/error/di';
 import ERROR_TOKENS from '@vilnacrm/crm-platform/error/tokens';
 import { ErrorHandler } from '@vilnacrm/crm-platform/error-handling';
@@ -31,6 +30,9 @@ import httpClientRegistrar from '@vilnacrm/crm-platform/https-client/di';
 import HttpErrorGuard from '@vilnacrm/crm-platform/https-client/http-error-guard';
 import localeFormatterCore from '@vilnacrm/crm-platform/locale';
 import localeFormatterRegistrar from '@vilnacrm/crm-platform/locale-formatter/di';
+import observabilityRegistrar from '@vilnacrm/crm-platform/observability/di';
+import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';
+import UnseenFailureReporter from '@vilnacrm/crm-platform/observability/unseen-failure-reporter';
 import resilienceRegistrar from '@vilnacrm/crm-platform/resilience/di';
 import securityEventRegistrar from '@vilnacrm/crm-platform/security-events/di';
 
@@ -118,18 +120,22 @@ describe('error reporting composition root', () => {
 describe('observability composition root', () => {
   const tokens = [
     OBSERVABILITY_TOKENS.ObservabilityService,
-    OBSERVABILITY_TOKENS.ApolloLinkFactoryDeps,
-    OBSERVABILITY_TOKENS.ApolloLinkFactory,
     OBSERVABILITY_TOKENS.UnseenFailureReporter,
+    AUTH_TOKENS.ApolloLinkFactoryDeps,
+    AUTH_TOKENS.ApolloLinkFactory,
   ];
 
-  it('binds the observability service and the apollo link factory', () => {
+  it('binds the observability service and leaves the apollo link factory to the module', () => {
     const child = unboundContainer(tokens);
 
     observabilityRegistrar.register(child);
 
     expect(child.isRegistered(OBSERVABILITY_TOKENS.ObservabilityService)).toBe(true);
-    expect(child.isRegistered(OBSERVABILITY_TOKENS.ApolloLinkFactory)).toBe(true);
+    expect(child.isRegistered(AUTH_TOKENS.ApolloLinkFactory)).toBe(false);
+
+    userModuleRegistrar.register(child);
+
+    expect(child.isRegistered(AUTH_TOKENS.ApolloLinkFactory)).toBe(true);
   });
 
   it('resolves one unseen-failure reporter over the observability singleton', () => {
@@ -160,9 +166,10 @@ describe('observability composition root', () => {
 
     observabilityRegistrar.register(child);
     httpClientRegistrar.register(child);
+    userModuleRegistrar.register(child);
 
     const service = child.resolve<ObservabilityService>(OBSERVABILITY_TOKENS.ObservabilityService);
-    const linkFactory = child.resolve<ApolloLinkFactory>(OBSERVABILITY_TOKENS.ApolloLinkFactory);
+    const linkFactory = child.resolve<ApolloLinkFactory>(AUTH_TOKENS.ApolloLinkFactory);
     expect(service).toBeInstanceOf(ObservabilityService);
     expect(linkFactory).toBeInstanceOf(ApolloLinkFactory);
     expect(child.resolve(OBSERVABILITY_TOKENS.ObservabilityService)).toBe(service);

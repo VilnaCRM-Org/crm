@@ -1,8 +1,8 @@
+import observabilityCore from '@/platform/observability/observability-core';
 import authFailureMonitor from '@/platform/security-events/auth-failure-monitor';
 import { SecurityEventCore } from '@/platform/security-events/security-event-core';
 import SecurityEventSignal from '@/platform/security-events/security-event-signal';
 import type { AuthFailureWindow } from '@/platform/types/security-events/security-event';
-import observabilityCore from '@/services/observability/observability-core';
 
 const quiet: AuthFailureWindow = {
   failureCount: 2,

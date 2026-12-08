@@ -4,7 +4,6 @@ import { HttpResponse } from 'msw';
 import '../../../../setup';
 import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import observabilityCore from '@/services/observability/observability-core';
 import PasswordRecoveryProvider from '@auth/data-providers/password-recovery-provider';
 import { AuthProviderLoader } from '@auth/stores';
 import type {
@@ -19,6 +18,7 @@ import {
   buildValidationError,
   buildViolation,
 } from '@tests/builders';
+import observabilityCore from '@vilnacrm/crm-platform/observability';
 
 import { answerRecoveryOperation } from '../../../../mocks/password-recovery-operations';
 import server from '../../../../mocks/server';
@@ -234,7 +234,7 @@ describe('AuthProviderLoader load failure', () => {
       if (attempts === 1) throw failure;
       return jest.requireActual('@/config/dependency-injection-config');
     });
-    const observability = (await import('@/services/observability/observability-core')).default;
+    const observability = (await import('@vilnacrm/crm-platform/observability')).default;
     const capture = jest.spyOn(observability, 'captureError').mockImplementation(() => undefined);
     const { AuthProviderLoader: Loader } = await import('@auth/stores');
     const loader = new Loader();
@@ -248,7 +248,7 @@ describe('AuthProviderLoader load failure', () => {
   });
 
   it('captures an unregistered token under provider-resolve, not provider-load', async () => {
-    const observability = (await import('@/services/observability/observability-core')).default;
+    const observability = (await import('@vilnacrm/crm-platform/observability')).default;
     const capture = jest.spyOn(observability, 'captureError').mockImplementation(() => undefined);
     const { AuthProviderLoader: Loader } = await import('@auth/stores');
     const loader = new Loader();
@@ -262,7 +262,7 @@ describe('AuthProviderLoader load failure', () => {
   });
 
   it('reports a sign-in chunk load failure once under sign-in-load', async () => {
-    const observability = (await import('@/services/observability/observability-core')).default;
+    const observability = (await import('@vilnacrm/crm-platform/observability')).default;
     const capture = jest.spyOn(observability, 'captureError').mockImplementation(() => undefined);
     const { AuthProviderLoader: Loader } = await import('@auth/stores');
     const failure = new Error('sign-in processor chunk failed');

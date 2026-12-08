@@ -1,9 +1,9 @@
 import currentUserSource from '@/modules/user/features/settings/utils/current-user-source';
 import type { ProtectedSession, SessionRejection } from '@/routes/types/protected-outlet-context';
-import correlationIdProvider from '@/services/observability/correlation-id-provider';
-import observabilityCore from '@/services/observability/observability-core';
 import { buildAvatarUrl, buildToken, buildUserIri, buildUserNode } from '@tests/builders';
 import { ApiError } from '@vilnacrm/crm-platform/errors';
+import observabilityCore from '@vilnacrm/crm-platform/observability';
+import correlationIdProvider from '@vilnacrm/crm-platform/observability/correlation-id-provider';
 
 interface SessionStub extends ProtectedSession {
   readonly rejected: jest.Mock<Promise<SessionRejection>, [string | null]>;
