@@ -45,6 +45,9 @@ describe('route registry', () => {
       ROUTE_PATHS.orders,
       ROUTE_PATHS.contacts,
       ROUTE_PATHS.analytics,
+      ROUTE_PATHS.settingsIntegrations,
+      ROUTE_PATHS.settingsWebhooks,
+      ROUTE_PATHS.settingsBilling,
       ROUTE_PATHS.forbidden,
       ROUTE_PATHS.serverError,
       ROUTE_PATHS.notFound,
@@ -58,18 +61,13 @@ describe('route registry', () => {
 
     expect(
       registry.items.find((module) => module.id === 'user.settings')?.routes.map(({ path }) => path)
-    ).toEqual([
-      ROUTE_PATHS.settings,
-      ROUTE_PATHS.settingsIntegrations,
-      ROUTE_PATHS.settingsWebhooks,
-      ROUTE_PATHS.settingsBilling,
-    ]);
+    ).toEqual([ROUTE_PATHS.settings]);
     expect(settings?.guard).toBe('protected');
     expect(settings?.meta?.titleKey).toBe('settings.title');
   });
 
-  it('declares the eight coming-soon routes as protected routes', () => {
-    const routes = registry.items.flatMap((module) => module.routes);
+  it('declares the eight coming-soon routes as protected shell routes', () => {
+    const routes = registry.items.find((module) => module.id === 'app.shell')?.routes ?? [];
     const comingSoon = [
       ROUTE_PATHS.boards,
       ROUTE_PATHS.products,

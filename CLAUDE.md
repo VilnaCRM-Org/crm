@@ -2879,11 +2879,13 @@ wiring — it contains no route-array literal and no feature/module page imports
   reload), so a public page never downloads them.
 - **Module contract** — `src/modules/<m>/features/<f>/routes/index.ts` exports a `RouteModule` whose
   routes lazy-`load` the feature's pages (per-route code splitting preserved). The auth feature:
-  `@auth/routes`. The app shell's own routes (home, the five protected coming-soon sections
-  `/boards`, `/products`, `/orders`, `/contacts` and `/analytics`, and 404, 403 and 5xx) live in
-  `src/routes/app-routes.ts`; the settings contract adds the three coming-soon sub-pages
-  (`/settings/integrations`, `/settings/webhooks`, `/settings/billing`), and all eight load the
-  shared `ComingSoonPage` from `@/components/coming-soon` in one `coming-soon` chunk.
+  `@auth/routes`. The app shell's own routes (home, the eight protected coming-soon sections
+  `/boards`, `/products`, `/orders`, `/contacts`, `/analytics`, `/settings/integrations`,
+  `/settings/webhooks` and `/settings/billing`, and 404, 403 and 5xx) live in
+  `src/routes/app-routes.ts` (the eight coming-soon routes through `src/routes/coming-soon-routes.ts`),
+  so the user module imports no `@/components/coming-soon` (#419); all
+  eight load the shared `ComingSoonPage` from `@/components/coming-soon` in one `coming-soon`
+  chunk.
 - **Registry** — `src/routes/registry.ts` collects the contracts (one-line
   append per new module).
 - **Composer** — `src/routes/route-composer.tsx` (+ `route-mapper.tsx`,

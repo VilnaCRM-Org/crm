@@ -987,6 +987,15 @@ the remote.
 
 **Gates:** standing set.
 
+**Code facts (2026-12-08+).** Eight inline `load` arrows plus home and the three error pages put
+twelve functions in `src/routes/app-routes.ts`, over the metrics gate's ten per file, and a shared
+top-level loader arrow is a free function the #100 gate bans in `src/**/*.ts`. The eight coming-soon
+routes therefore live in a new `src/routes/coming-soon-routes.ts` (an `AppRouteSet`, a new named
+collection type in `src/routes/types/app-route.ts`), which `app-routes.ts` spreads into the
+`app.shell` contract. `performance-serving.test.ts` counts the eight `coming-soon` loaders there,
+none in `app-routes.ts` (whose `webpackChunkName` count falls from 9 to 4) and none in the settings
+contract; `tests/unit/routes/coming-soon-routes.test.ts` is the new file's direct test.
+
 ### Story 2.3: Replace bare `@mui/material` imports with deep imports
 
 As a shell or remote developer,

@@ -38,3 +38,7 @@ interface PathRoute extends RouteCommon {
 // nested children inherit their parent's protection context (enforced by the
 // RouteValidator), so declaring a guard on a child is a contract error.
 export type AppRouteObject = IndexRoute | PathRoute;
+
+export interface AppRouteSet {
+  readonly items: readonly AppRouteObject[];
+}

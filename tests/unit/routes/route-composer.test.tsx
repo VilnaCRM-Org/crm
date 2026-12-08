@@ -271,11 +271,22 @@ describe('route composer', () => {
       ROUTE_PATHS.orders,
       ROUTE_PATHS.contacts,
       ROUTE_PATHS.analytics,
-      ROUTE_PATHS.settings,
       ROUTE_PATHS.settingsIntegrations,
       ROUTE_PATHS.settingsWebhooks,
       ROUTE_PATHS.settingsBilling,
+      ROUTE_PATHS.settings,
     ]);
+  });
+
+  it('keeps /settings/billing behind the guard that redirects a signed-out visitor', () => {
+    const tree = routeComposer.compose(registry).items;
+    const { guard, layout } = protectedBranchOf(tree);
+
+    expect(isGuard(guard)).toBe(true);
+    expect(layout.children?.map((route) => route.path)).toContain(ROUTE_PATHS.settingsBilling);
+    expect(publicLevelOf(tree).map((route) => route.path)).not.toContain(
+      ROUTE_PATHS.settingsBilling
+    );
   });
 
   it('attaches a RouteError errorElement to every route object in the tree (issue #116)', () => {

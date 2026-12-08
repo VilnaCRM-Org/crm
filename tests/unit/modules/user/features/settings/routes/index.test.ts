@@ -15,13 +15,6 @@ jest.mock('@/modules/user/features/settings/components/user-menu/user-menu-slot'
   },
 }));
 
-jest.mock('@/components/coming-soon', () => ({
-  __esModule: true,
-  default: function MockComingSoon(): null {
-    return null;
-  },
-}));
-
 interface LoadedContract {
   readonly settingsRoutes: RouteModule;
   readonly settingsPath: string;
@@ -34,43 +27,12 @@ const loadContract = (): Promise<LoadedContract> =>
   }));
 
 describe('settings route contract', () => {
-  it('registers user.settings with /settings and three coming-soon routes', async () => {
+  it('registers user.settings with /settings as its only route', async () => {
     const { settingsRoutes } = await loadContract();
 
     expect(settingsRoutes.id).toBe('user.settings');
-    expect(settingsRoutes.routes.map(({ path }) => path)).toEqual([
-      '/settings',
-      '/settings/integrations',
-      '/settings/webhooks',
-      '/settings/billing',
-    ]);
+    expect(settingsRoutes.routes.map(({ path }) => path)).toEqual(['/settings']);
   });
-
-  it.each(['/settings/integrations', '/settings/webhooks', '/settings/billing'])(
-    'declares %s as an always-registered protected route',
-    async (path) => {
-      const { settingsRoutes } = await loadContract();
-      const route = settingsRoutes.routes.find((candidate) => candidate.path === path);
-
-      expect(route).toEqual({
-        path,
-        guard: 'protected',
-        load: expect.any(Function),
-      });
-    }
-  );
-
-  it.each(['/settings/integrations', '/settings/webhooks', '/settings/billing'])(
-    'lazy-loads the shared coming-soon page for %s',
-    async (path) => {
-      const { settingsRoutes } = await loadContract();
-      const route = settingsRoutes.routes.find((candidate) => candidate.path === path);
-
-      const loaded = await route?.load();
-
-      expect(loaded?.default.name).toBe('MockComingSoon');
-    }
-  );
 
   it('declares /settings as an always-registered protected route', async () => {
     const { settingsRoutes, settingsPath } = await loadContract();

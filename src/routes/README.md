@@ -70,15 +70,15 @@ failure reaches the route `errorElement` and its **Reload the page** button.
 | `orders`               | `/orders`                  | `app-routes.ts`            | protected |
 | `contacts`             | `/contacts`                | `app-routes.ts`            | protected |
 | `analytics`            | `/analytics`               | `app-routes.ts`            | protected |
-| `settingsIntegrations` | `/settings/integrations`   | settings routes            | protected |
-| `settingsWebhooks`     | `/settings/webhooks`       | settings routes            | protected |
-| `settingsBilling`      | `/settings/billing`        | settings routes            | protected |
+| `settingsIntegrations` | `/settings/integrations`   | `app-routes.ts`            | protected |
+| `settingsWebhooks`     | `/settings/webhooks`       | `app-routes.ts`            | protected |
+| `settingsBilling`      | `/settings/billing`        | `app-routes.ts`            | protected |
 | `notFound`             | `*`                        | `app-routes.ts`            | public    |
 
 `/settings` (issue #330) and the three `/settings/…` coming-soon routes are registered in every
-environment, with no feature flag. Their contract is
-`src/modules/user/features/settings/routes/index.ts`; `/settings` renders the lazy `settings`
-chunk.
+environment, with no feature flag. `/settings` is declared by
+`src/modules/user/features/settings/routes/index.ts` and renders the lazy `settings` chunk; the
+three coming-soon routes are shell-owned in `app-routes.ts` (#419).
 
 ## Coming-soon routes (issue #362)
 
@@ -88,8 +88,10 @@ all `import(/* webpackChunkName: "coming-soon" */ '@/components/coming-soon')`, 
 one shared chunk. `ComingSoonPage` finds its section from the pathname in the typed
 `comingSoonSections` list, so no contract passes the section down. The five product routes are
 shell-owned in `app-routes.ts` until their modules exist; each then moves to that module's
-contract with the same path and the same key. The three settings routes sit in the settings
-contract beside `/settings`.
+contract with the same path and the same key. All eight live in `coming-soon-routes.ts`, which
+`app-routes.ts` spreads into the `app.shell` contract. The three settings routes are shell-owned too
+(#419), so the user module, which becomes a federated remote, imports no `@/components/coming-soon`
+and those pages never wait on the remote.
 
 `/password-recovery` and `/password-reset` (issue #315) render the `ResetPassword` and
 `CreateNewPassword` pages; signed-in users are not redirected away from either.

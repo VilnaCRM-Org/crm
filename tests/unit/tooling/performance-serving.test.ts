@@ -248,6 +248,7 @@ describe('performance serving config', () => {
   it('keeps route-level code splitting via the module-owned route contracts', () => {
     const mapperSource = readFile('src/routes/route-mapper.tsx');
     const appRoutesSource = readFile('src/routes/app-routes.ts');
+    const comingSoonRoutesSource = readFile('src/routes/coming-soon-routes.ts');
     const authRoutesSource = readFile('src/modules/user/features/auth/routes/index.ts');
     const settingsRoutesSource = readFile('src/modules/user/features/settings/routes/index.ts');
     const routesSource = readFile('src/routes/routes.tsx');
@@ -284,8 +285,12 @@ describe('performance serving config', () => {
     );
     const comingSoonLoader =
       /import\(\s*\/\* webpackChunkName: "coming-soon" \*\/\s*'@\/components\/coming-soon'\)/g;
-    expect(appRoutesSource.match(comingSoonLoader)).toHaveLength(5);
-    expect(settingsRoutesSource.match(comingSoonLoader)).toHaveLength(3);
+    expect(comingSoonRoutesSource.match(comingSoonLoader)).toHaveLength(8);
+    expect(appRoutesSource.match(comingSoonLoader)).toBeNull();
+    expect(staticImportsOf(appRoutesSource)).toContain('./coming-soon-routes');
+    expect(staticImportsOf(comingSoonRoutesSource)).not.toContain('@/components/coming-soon');
+    expect(settingsRoutesSource.match(comingSoonLoader)).toBeNull();
+    expect(settingsRoutesSource).not.toContain('@/components/coming-soon');
     expect(staticImportsOf(appRoutesSource)).not.toContain('@/components/coming-soon');
     expect(staticImportsOf(settingsRoutesSource)).not.toContain('@/components/coming-soon');
     expect(staticImportsOf(settingsRoutesSource)).not.toContain('./user-profile');
@@ -497,7 +502,7 @@ describe('performance serving config', () => {
     );
 
     expect(errorRouteChunks).toHaveLength(3);
-    expect(appRoutesSource.match(/webpackChunkName: "/g)).toHaveLength(9);
+    expect(appRoutesSource.match(/webpackChunkName: "/g)).toHaveLength(4);
     expect(errorPageLoaderSource).toContain('webpackChunkName: "error-page"');
 
     const renderAt = entrySource.lastIndexOf('root.render(');
