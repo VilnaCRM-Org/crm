@@ -22,6 +22,12 @@ const UNION = 'src/platform/runtime-config/types/feature-flag.ts';
 const RENDERER = 'scripts/render-app-config.js';
 const DOCS = 'docs/feature-flags.md';
 const ENTRY = 'src/index.tsx';
+const ROUTE_CONTRACTS = [
+  'src/routes/app-routes.ts',
+  'src/modules/user/features/auth/routes/index.ts',
+  'src/modules/user/features/settings/routes/index.ts',
+];
+
 const READ_FILES = [
   SHELL,
   ROUTE_COVERAGE,
@@ -32,6 +38,7 @@ const READ_FILES = [
   DOCS,
   ENTRY,
   '.env.example',
+  ...ROUTE_CONTRACTS,
 ];
 
 const missingOrEmpty = (relativePaths: readonly string[]): string[] =>
@@ -108,12 +115,6 @@ const urlSettings = (): Array<{ envVar: string; key: string }> => {
     ([, envVar, key]) => (envVar === undefined || key === undefined ? [] : [{ envVar, key }])
   );
 };
-
-const ROUTE_CONTRACTS = [
-  'src/routes/app-routes.ts',
-  'src/modules/user/features/auth/routes/index.ts',
-  'src/modules/user/features/settings/routes/index.ts',
-];
 
 const isRouteRegistered = (routePathKey: string): boolean =>
   ROUTE_CONTRACTS.map(readFile).some((source) =>
