@@ -135,7 +135,7 @@ R§6). Every one of these has to exist again, or be better, before the prod swit
 | S18.4     | crm   | `deploy/chart`, HTTPRoute values, Tilt fragment, publish wiring with the `ci-publish-gate` target, stream e2e        |
 | S18.5     | crm   | parallel-host values, asset check script, k6 probes                                                                  |
 | S18.6     | crm   | human-run origin switch: crm supplies the evidence pack, the gate check and the retirement edits                     |
-| S18.7     | crm   | `verify` image, `make test-deployed`, deployed Playwright project, chart `verify` block, full Mockoon lane           |
+| S18.7     | crm   | `verify` image, `make test-deployed`, deployed Playwright projects, chart `verify` block, full Mockoon lane          |
 | S18.8     | crm   | `check-deployed-shell.mjs`, release manifest, prod smoke values, probe markers                                       |
 | S18.9     | crm   | push trigger, failure tests and removal of the old image publisher (the target and its declaration are in S18.4)     |
 | S18.10    | crm   | header baseline additions, `www.app` decision, deployed header test                                                  |
