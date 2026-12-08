@@ -172,6 +172,12 @@ export const FIXTURES = {
       'src/utils/thing/index.ts': reexport('../../config/dependency-injection-config'),
       'src/config/dependency-injection-config.ts': leaf('container'),
     },
+    variants: {
+      'platform-registrar': {
+        'src/utils/thing/index.ts': reexport('../../platform/errors/di'),
+        'src/platform/errors/di.ts': leaf('errors-registrar'),
+      },
+    },
   },
   'components-no-direct-injectable-import': {
     files: {

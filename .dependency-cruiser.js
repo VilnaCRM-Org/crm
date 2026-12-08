@@ -16,9 +16,8 @@ const disallowedFolderSegment = (folders) =>
 
 const DI_COMPOSITION_ROOTS = [
   '^src/config/dependency-injection-config[.]ts$',
-  '^src/platform/runtime-config/di[.]ts$',
+  '^src/platform/[^/]+/di[.]ts$',
   '^src/services/[^/]+/di[.]ts$',
-  '^src/utils/[^/]+/di[.]ts$',
   '^src/modules/[^/]+/config/di[.]ts$',
 ];
 const DI_MODULE_COMPOSITION_ROOT = '^src/modules/[^/]+/config/di[.]ts$';

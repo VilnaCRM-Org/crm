@@ -46,11 +46,12 @@ describe('dependency-cruiser rule-rot guard', () => {
     expect(report.variantFired[name]).toEqual(report.variantExpected[name]);
   });
 
-  it('pins every components-no-direct-injectable-import path alternative #330 added', () => {
+  it('pins every path alternative the variants add (#330, #419)', () => {
     expect(variantNames).toEqual([
       'components-no-direct-injectable-import/feature-data-providers',
       'components-no-direct-injectable-import/feature-transformers',
       'components-no-direct-injectable-import/module-transformers',
+      'no-di-config-import-outside-composition-root/platform-registrar',
     ]);
   });
 
