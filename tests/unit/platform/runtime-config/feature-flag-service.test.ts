@@ -1,14 +1,15 @@
-import { buildFeatureFlagConfig } from '@tests/builders';
 import { clearConfigBlock, writeConfigBlock } from '@tests/utils/config-block';
 
-type FeatureFlagModule = typeof import('@/config/runtime/feature-flag-service');
+import { buildFeatureFlagConfig } from '../utils/builders';
+
+type FeatureFlagModule = typeof import('@/platform/runtime-config/feature-flag-service');
 
 const PROBE_FLAG = 'probeFlag';
 
 function loadFeatureFlagService(): Promise<FeatureFlagModule> {
   jest.resetModules();
 
-  return import('@/config/runtime/feature-flag-service');
+  return import('@/platform/runtime-config/feature-flag-service');
 }
 
 describe('featureFlagService', () => {

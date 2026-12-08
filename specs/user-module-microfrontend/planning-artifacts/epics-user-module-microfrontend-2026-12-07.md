@@ -1139,23 +1139,24 @@ type tests and `is-api-error.test.ts` moved to `tests/unit/platform/errors/`, an
 `tests/integration/utils/error/*` and `api-errors.integration.test.ts` to
 `tests/integration/platform/errors/`. AC 1 splits under the RP-29 rule that a test under
 `tests/**/platform/` imports no module class and no shell file: the platform half,
-`tests/integration/platform/errors/error-class-identity.integration.test.ts`, resolves
-`ErrorParser` from the platform test container and parses an `AuthenticationError` as an
-`ApiError`; the crm half,
+`tests/integration/platform/errors/error-class-identity.integration.test.ts`, resolves `ErrorParser`
+from the platform test container and parses an `AuthenticationError` as an `ApiError`; the crm half,
 `tests/integration/modules/user/features/auth/platform-error-boundary.integration.test.ts`, builds
-the error with the module's `ApiStatusErrorFactory` and maps it through the shell's
-`ErrorHandler` to today's `UiError`. AC 3's `@platform/errors` is the key
-`@vilnacrm/crm-platform/errors`. The DI-collaborator carve-out admits the five class and code-map
-files and the barrel (not `error-parser`, `abort-error-detector`, `di` or `tokens`), its ESLint
-specifier admits the key and relative imports of those five files, `PROJECT_SPECIFIER` gains
-`@vilnacrm/crm-platform/` so the third-party allowlist does not read the key as a library, and
-the gated scope gains `src/platform/errors/**`. Because the barrel also re-exports `ErrorParser`,
+the error with the module's `ApiStatusErrorFactory` and maps it through the shell's `ErrorHandler`
+to today's `UiError`. AC 3's `@platform/errors` is the key `@vilnacrm/crm-platform/errors`. The
+DI-collaborator carve-out admits the five class and code-map files and the barrel (not
+`error-parser`, `abort-error-detector`, `di` or `tokens`), its ESLint specifier admits the key and
+relative imports of those five files, `PROJECT_SPECIFIER` gains `@vilnacrm/crm-platform/` so the
+third-party allowlist does not read the key as a library, and the gated scope gains
+`src/platform/errors/**`. Because the barrel also re-exports `ErrorParser`,
 `di-collaborator-gate.test.ts` fails a logic file that value-imports `ErrorParser` through it; the
 module barrel now exports types only and joins that test's types-only list. AC 6 lints its probes
 through `scripts/ci/restricted-import-probe.mjs`, which now takes a rule list and a settings
 override. The census counts module imports by resolved specifier (101 shell paths), and the AC 7
 scan lives in `module-boundary-census.test.ts`. `p/errors/is-api-error.ts` is loaded by no
-integration test, as before the move.
+integration test, as before the move. Story 2.5 later made the barrel export `ErrorParser` as a type
+only, because its value export carried `tsyringe` onto the e-mail link pages (see Story 2.5's Code
+facts).
 
 **Gates:** standing set.
 
@@ -1289,6 +1290,24 @@ it moves runtime config, env and the sandbox demo session provider.
 
 **Gates:** standing set, plus `make check-env-sync` and the CI
 `security testing / preloaded-auth seed gate` job.
+
+**Code facts (2026-12-08).** `preloaded-auth-token.ts` imports nothing from env, so it needed no
+`@vilnacrm/crm-platform/env` import. `tests/unit/config/runtime/app-config-defaults.test.ts` reads
+crm's `public/index.html` and the key-less `AppConfigSchema`, so it stays in crm as
+`tests/unit/tooling/runtime-config-defaults.test.ts`; `env-example-schema-sync.test.ts` reads crm's
+`.env.example` and stays at its path, taking `EnvSchema` from the `./env` key. The env, runtime and
+zod unit tests moved to `tests/unit/platform/{env,runtime-config,config}/`. The `./runtime-config/types`
+barrel also re-exports `FeatureFlagName`. The `typed-env` carve-out in
+`config/di-collaborator-policy.js` follows the files to `^src/platform/env/` and admits only the
+`./env` and `./env/raw-env` keys, and `.dependency-cruiser.js` lists
+`src/platform/runtime-config/di.ts` as a composition root. Teaching the eager-graph walker of
+`performance-serving.test.ts` the platform keys showed that, since Story 2.4, the three e-mail link
+pages reached `tsyringe` through `ErrorParser` in the `./errors` barrel; the barrel now exports
+`ErrorParser` as a type only, crm tests get the parser through `./errors/di` and its token, and
+`tests/unit/platform/errors/index.test.ts` pins the barrel's five value exports. The census drops
+four module imports that now go through keys. `make verify-scaffold` needs the dev container, which
+mounts the main checkout, so it is deferred to CI; the template uses the same `./di/types` import
+the five `di.ts` files type-check with.
 
 ### Story 2.6: Move the infrastructure services into the platform
 

@@ -235,6 +235,18 @@ describe('platform staging package (Story 2.1)', () => {
     ['@vilnacrm/crm-platform/errors/tokens', 'errors/tokens.ts'],
     ['@vilnacrm/crm-platform/errors/abort-error-detector', 'errors/abort-error-detector.ts'],
     ['@vilnacrm/crm-platform/errors/di', 'errors/di.ts'],
+    ['@vilnacrm/crm-platform/runtime-config', 'runtime-config/app-config-source.ts'],
+    ['@vilnacrm/crm-platform/runtime-config/di', 'runtime-config/di.ts'],
+    ['@vilnacrm/crm-platform/runtime-config/tokens', 'runtime-config/tokens.ts'],
+    [
+      '@vilnacrm/crm-platform/runtime-config/feature-flag-service',
+      'runtime-config/feature-flag-service.ts',
+    ],
+    ['@vilnacrm/crm-platform/runtime-config/types', 'runtime-config/types/index.ts'],
+    ['@vilnacrm/crm-platform/env', 'env/index.ts'],
+    ['@vilnacrm/crm-platform/env/raw-env', 'env/raw-env.ts'],
+    ['@vilnacrm/crm-platform/config/zod', 'config/zod.ts'],
+    ['@vilnacrm/crm-platform/di/types', 'di/types/index.ts'],
   ])('maps %s to its own staging target in every config (Story 2.4)', (specifier, target) => {
     const { paths } = JSON.parse(readText('tsconfig.paths.json')).compilerOptions as {
       readonly paths: Record<string, string[]>;
@@ -246,6 +258,22 @@ describe('platform staging package (Story 2.1)', () => {
     expect(resolveBundler(reader.bundlerAliases(exportsMap), specifier)).toBe(
       join(root, 'src/platform', target)
     );
+  });
+
+  it.each([
+    ['@vilnacrm/crm-platform/runtime-config/types', 'runtime-config/app-config-source.ts'],
+    ['@vilnacrm/crm-platform/di/types', null],
+    ['@vilnacrm/crm-platform/runtime-config/app-config', 'runtime-config/app-config-source.ts'],
+    ['@vilnacrm/crm-platform/di', null],
+  ])('never resolves %s as a subpath of a shorter key', (specifier, shorterTarget) => {
+    const mapper = jestConfig.moduleNameMapper as Record<string, string>;
+    const aliases = reader.bundlerAliases(exportsMap);
+    const own = exportsMap[`./${specifier.slice('@vilnacrm/crm-platform/'.length)}`];
+    const expected = own === undefined ? undefined : `src/platform/${own.slice(2)}`;
+
+    expect(resolveJest(mapper, specifier)).toBe(expected && `<rootDir>/${expected}`);
+    expect(resolveBundler(aliases, specifier)).toBe(expected && join(root, expected));
+    expect(expected).not.toBe(shorterTarget && `src/platform/${shorterTarget}`);
   });
 
   it('never resolves an errors subpath through the ./errors entry', () => {

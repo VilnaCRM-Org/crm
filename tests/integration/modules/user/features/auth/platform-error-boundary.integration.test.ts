@@ -1,8 +1,13 @@
 import '../../../../setup';
+import { container } from 'tsyringe';
+
 import { ErrorHandler } from '@/services/error/error-handler';
 import type { ObservabilityService } from '@/services/types/observability/observability';
 import ApiStatusErrorFactory from '@auth/repositories/api-status-error-factory';
-import { ApiError, AuthenticationError, ErrorParser } from '@vilnacrm/crm-platform/errors';
+import { ApiError, AuthenticationError } from '@vilnacrm/crm-platform/errors';
+import type { ErrorParser } from '@vilnacrm/crm-platform/errors';
+import errorsRegistrar from '@vilnacrm/crm-platform/errors/di';
+import ERROR_UTILS_TOKENS from '@vilnacrm/crm-platform/errors/tokens';
 
 const observability: jest.Mocked<ObservabilityService> = {
   init: jest.fn(),
@@ -17,7 +22,11 @@ describe('a module AuthenticationError crosses into the shell parser (integratio
     { status: 401, message: 'Unauthorized' },
     'Login'
   );
-  const parsed = new ErrorParser().parseHttpError(moduleError);
+  const errors = container.createChildContainer();
+  errorsRegistrar.register(errors);
+  const parsed = errors
+    .resolve<ErrorParser>(ERROR_UTILS_TOKENS.ErrorParser)
+    .parseHttpError(moduleError);
 
   it('stays an ApiError of the platform class', () => {
     expect(moduleError).toBeInstanceOf(AuthenticationError);

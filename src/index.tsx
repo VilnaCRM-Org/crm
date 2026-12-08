@@ -8,7 +8,6 @@ import errorPageLoader from '@/components/error-boundary/error-page-loader';
 import UIErrorBoundary from '@/components/error-boundary/ui-error-boundary';
 import ERROR_PAGE_FONT_FACES from '@/components/error-page/config/error-page-fonts';
 import type { ErrorPageModule } from '@/components/types/error-page';
-import appConfigSource from '@/config/runtime/app-config-source';
 import BrowserConnectivityAdapter from '@/lib/connectivity/browser-connectivity-adapter';
 import useConnectivityStore from '@/lib/connectivity/use-connectivity-store';
 import FontFaceLoader from '@/lib/reliability/font-face-loader';
@@ -19,6 +18,7 @@ import AppProviders from '@/providers/app-providers';
 import muiThemeShellLoader from '@/providers/mui-theme/mui-theme-shell-loader';
 import boundaryErrorReporter from '@/services/error-reporting/boundary-error-reporter';
 import observabilityCore from '@/services/observability/observability-core';
+import appConfigSource from '@vilnacrm/crm-platform/runtime-config';
 
 import App from './app';
 import i18n from './i18n';

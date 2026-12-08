@@ -2,19 +2,20 @@ import '../setup';
 
 import type { DependencyContainer } from 'tsyringe';
 
-import type { AppConfig } from '@/config/runtime/app-config';
-import { APP_CONFIG_ELEMENT_ID } from '@/config/runtime/app-config-source';
-import type { FeatureFlagService } from '@/config/runtime/feature-flag-service';
-import type { AppConfigValues } from '@/config/runtime/types/app-config';
 import type GraphQLUrl from '@/utils/get-graphql-url';
 import { buildAppConfigValues, buildFeatureFlagConfig, buildHttpUrl } from '@tests/builders';
+import { APP_CONFIG_ELEMENT_ID } from '@vilnacrm/crm-platform/runtime-config';
+import type featureFlags from '@vilnacrm/crm-platform/runtime-config/feature-flag-service';
+import type { AppConfigReader, AppConfigValues } from '@vilnacrm/crm-platform/runtime-config/types';
 
 const PROBE_FLAG = 'probeFlag';
+
+type FeatureFlagService = typeof featureFlags;
 
 type RuntimeGraph = {
   container: DependencyContainer;
   tokens: { appConfig: symbol; featureFlagService: symbol; graphQlUrl: symbol };
-  singletons: { appConfig: AppConfig; featureFlagService: FeatureFlagService };
+  singletons: { appConfig: AppConfigReader; featureFlagService: FeatureFlagService };
 };
 
 describe('runtime configuration Integration', () => {
@@ -30,10 +31,17 @@ describe('runtime configuration Integration', () => {
 
   const loadRuntimeGraph = async (): Promise<RuntimeGraph> => {
     const { default: container } = await import('@/config/dependency-injection-config');
-    const { default: RUNTIME_TOKENS } = await import('@/config/runtime/tokens');
+    const tokensModule = await import('@vilnacrm/crm-platform/runtime-config/tokens');
+    const RUNTIME_TOKENS = tokensModule.default;
     const { default: AUTH_TOKENS } = await import('@/modules/user/config/tokens');
-    const { default: appConfig } = await import('@/config/runtime/app-config');
-    const { default: featureFlagService } = await import('@/config/runtime/feature-flag-service');
+    const { default: runtimeConfigRegistrar } =
+      await import('@vilnacrm/crm-platform/runtime-config/di');
+    const registrarOnly = container.createChildContainer();
+    runtimeConfigRegistrar.register(registrarOnly);
+    const appConfig = registrarOnly.resolve<AppConfigReader>(RUNTIME_TOKENS.AppConfig);
+    const featureFlagService = registrarOnly.resolve<FeatureFlagService>(
+      RUNTIME_TOKENS.FeatureFlagService
+    );
 
     return {
       container,
@@ -64,9 +72,9 @@ describe('runtime configuration Integration', () => {
   it('registers the runtime configuration singletons in the real container', async () => {
     const { container, tokens, singletons } = await loadRuntimeGraph();
 
-    expect(container.resolve<AppConfig>(tokens.appConfig)).toBe(singletons.appConfig);
-    expect(container.resolve<AppConfig>(tokens.appConfig)).toBe(
-      container.resolve<AppConfig>(tokens.appConfig)
+    expect(container.resolve<AppConfigReader>(tokens.appConfig)).toBe(singletons.appConfig);
+    expect(container.resolve<AppConfigReader>(tokens.appConfig)).toBe(
+      container.resolve<AppConfigReader>(tokens.appConfig)
     );
     expect(container.resolve<FeatureFlagService>(tokens.featureFlagService)).toBe(
       singletons.featureFlagService
@@ -78,8 +86,8 @@ describe('runtime configuration Integration', () => {
 
   it('exposes empty configuration and no flags when no block is rendered', async () => {
     const { container, tokens } = await loadRuntimeGraph();
-    const { default: appConfigSource } = await import('@/config/runtime/app-config-source');
-    const appConfig = container.resolve<AppConfig>(tokens.appConfig);
+    const { default: appConfigSource } = await import('@vilnacrm/crm-platform/runtime-config');
+    const appConfig = container.resolve<AppConfigReader>(tokens.appConfig);
     const flags = container.resolve<FeatureFlagService>(tokens.featureFlagService);
 
     const parse = jest.fn<AppConfigValues, [unknown]>(() => ({}));
@@ -114,8 +122,8 @@ describe('runtime configuration Integration', () => {
     );
 
     const { container, tokens } = await loadRuntimeGraph();
-    const { default: appConfigSource } = await import('@/config/runtime/app-config-source');
-    const appConfig = container.resolve<AppConfig>(tokens.appConfig);
+    const { default: appConfigSource } = await import('@vilnacrm/crm-platform/runtime-config');
+    const appConfig = container.resolve<AppConfigReader>(tokens.appConfig);
 
     expect(appConfig.get()).toEqual({ apiBaseUrl, graphqlUrl, flags: {} });
     expect(appConfig.apiBaseUrl()).toBe(apiBaseUrl);
@@ -134,7 +142,7 @@ describe('runtime configuration Integration', () => {
     async (apiBaseUrl) => {
       renderRuntimeConfig(JSON.stringify({ apiBaseUrl }));
 
-      const { default: appConfigSource } = await import('@/config/runtime/app-config-source');
+      const { default: appConfigSource } = await import('@vilnacrm/crm-platform/runtime-config');
 
       expect(appConfigSource.url('apiBaseUrl')).toBeUndefined();
       // The same value is a hard failure once the validated layer loads.
@@ -149,7 +157,7 @@ describe('runtime configuration Integration', () => {
 
     const { container, tokens } = await loadRuntimeGraph();
 
-    expect(container.resolve<AppConfig>(tokens.appConfig).get()).toEqual({ flags: {} });
+    expect(container.resolve<AppConfigReader>(tokens.appConfig).get()).toEqual({ flags: {} });
   });
 
   it('names each declared flag through the container-resolved service', async () => {
@@ -209,14 +217,14 @@ describe('runtime configuration Integration', () => {
 
   it('load() rejects a malformed block', async () => {
     renderRuntimeConfig('{ "flags": ');
-    const { default: appConfigSource } = await import('@/config/runtime/app-config-source');
+    const { default: appConfigSource } = await import('@vilnacrm/crm-platform/runtime-config');
 
     expect(() => appConfigSource.load()).toThrow(/does not contain valid JSON/);
   });
 
   it('load() accepts a well-formed block', async () => {
     renderRuntimeConfig(JSON.stringify(buildAppConfigValues()));
-    const { default: appConfigSource } = await import('@/config/runtime/app-config-source');
+    const { default: appConfigSource } = await import('@vilnacrm/crm-platform/runtime-config');
 
     expect(() => appConfigSource.load()).not.toThrow();
   });

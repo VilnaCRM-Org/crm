@@ -1,9 +1,9 @@
-import rawEnv from '@/config/env/raw-env';
-import appConfigSource from '@/config/runtime/app-config-source';
 import UserServiceGraphQLClient from '@/modules/user/lib/graphql/user-service-graphql-client';
 import sessionCorrelation from '@/services/observability/session-correlation';
 import { buildToken } from '@tests/builders';
+import rawEnv from '@vilnacrm/crm-platform/env/raw-env';
 import { ApiErrorCodes, ApiError } from '@vilnacrm/crm-platform/errors';
+import appConfigSource from '@vilnacrm/crm-platform/runtime-config';
 
 const BODY = '{"query":"{ __typename }"}';
 

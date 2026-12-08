@@ -1,9 +1,10 @@
-import { APP_CONFIG_ELEMENT_ID } from '@/config/runtime/app-config-source';
-import type { AppConfigValues } from '@/config/runtime/types/app-config';
-import { buildAppConfigValues, buildHttpUrl } from '@tests/builders';
 import { clearConfigBlock, writeConfigBlock } from '@tests/utils/config-block';
+import { APP_CONFIG_ELEMENT_ID } from '@vilnacrm/crm-platform/runtime-config';
+import type { AppConfigValues } from '@vilnacrm/crm-platform/runtime-config/types';
 
-type AppConfigSourceModule = typeof import('@/config/runtime/app-config-source');
+import { buildAppConfigValues, buildHttpUrl } from '../utils/builders';
+
+type AppConfigSourceModule = typeof import('@vilnacrm/crm-platform/runtime-config');
 type AppConfigSourceSingleton = AppConfigSourceModule['default'];
 
 // The element id and both failure messages are a fixed contract shared with the HTML shell
@@ -16,7 +17,7 @@ const NOT_AN_OBJECT_MESSAGE =
 
 async function loadSource(): Promise<AppConfigSourceSingleton> {
   jest.resetModules();
-  const runtimeModule = await import('@/config/runtime/app-config-source');
+  const runtimeModule = await import('@vilnacrm/crm-platform/runtime-config');
 
   return runtimeModule.default;
 }

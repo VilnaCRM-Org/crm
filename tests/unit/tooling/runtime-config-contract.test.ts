@@ -3,8 +3,8 @@
 import fs from 'fs';
 import path from 'path';
 
-import AppConfigSchema from '@/config/runtime/app-config-schema';
-import featureFlagService from '@/config/runtime/feature-flag-service';
+import AppConfigSchema from '@/platform/runtime-config/app-config-schema';
+import featureFlagService from '@vilnacrm/crm-platform/runtime-config/feature-flag-service';
 
 import { FLAG_ENV_PREFIX, renderAppConfig, toCamelCase } from '../../../scripts/render-app-config';
 
@@ -17,11 +17,28 @@ const SHELL = 'public/index.html';
 const ROUTE_COVERAGE = 'tests/e2e/route-coverage.tsv';
 const USER_OPTIONS =
   'src/modules/user/features/auth/components/form-section/components/user-options/index.tsx';
-const SCHEMA = 'src/config/runtime/app-config-schema.ts';
-const UNION = 'src/config/runtime/types/feature-flag.ts';
+const SCHEMA = 'src/platform/runtime-config/app-config-schema.ts';
+const UNION = 'src/platform/runtime-config/types/feature-flag.ts';
 const RENDERER = 'scripts/render-app-config.js';
 const DOCS = 'docs/feature-flags.md';
 const ENTRY = 'src/index.tsx';
+const READ_FILES = [
+  SHELL,
+  ROUTE_COVERAGE,
+  USER_OPTIONS,
+  SCHEMA,
+  UNION,
+  RENDERER,
+  DOCS,
+  ENTRY,
+  '.env.example',
+];
+
+const missingOrEmpty = (relativePaths: readonly string[]): string[] =>
+  relativePaths.filter((relativePath) => {
+    const absolute = path.join(projectRoot, relativePath);
+    return !fs.existsSync(absolute) || fs.readFileSync(absolute, 'utf8').trim() === '';
+  });
 
 // Both the id AND the JSON type are part of the contract: a block that loses `application/json`
 // would become an executable script, so matching the id alone would let that regression pass.
@@ -114,6 +131,16 @@ const routeCoverageRows = (routePathKey: string): string[][] =>
 // FEATURE_FLAG_DEFAULTS. Adding a flag to three of them ships a flag that silently cannot be
 // turned on (or one the container entrypoint rejects at start-up). This suite is the tie.
 describe('runtime configuration contract', () => {
+  it('reads only files that exist and are non-empty', () => {
+    expect(missingOrEmpty(READ_FILES)).toEqual([]);
+  });
+
+  it('names a file it reads that is missing', () => {
+    const moved = 'src/config/runtime/app-config-schema.ts';
+
+    expect(missingOrEmpty([...READ_FILES, moved])).toEqual([moved]);
+  });
+
   it('declares the same flags in the HTML shell, the zod schema and the flag service', () => {
     const registered = registeredFlagNames();
 

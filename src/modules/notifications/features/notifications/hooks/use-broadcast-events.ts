@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
-import appConfigSource from '@/config/runtime/app-config-source';
 import type { ShellChunkFailureHandler } from '@/routes/types/shell-slot';
+import appConfigSource from '@vilnacrm/crm-platform/runtime-config';
 
 import type { BroadcastRefusalReceiver } from '../types/broadcast-subscription';
 import BroadcastEventClient from '../utils/broadcast-event-client';

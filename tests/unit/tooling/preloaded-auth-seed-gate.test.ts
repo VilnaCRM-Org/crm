@@ -13,6 +13,22 @@ const SEAM_TYPES = 'src/config/env/types/preloaded-auth-token.ts';
 const WINDOW_KEY = '__PRELOADED_AUTH_TOKEN__';
 const ENV_TOKEN_VAR = 'REACT_APP_LHCI_PRELOADED_AUTH_TOKEN';
 const OPT_IN_FLAG = 'ENABLE_PRELOADED_AUTH_TOKEN_SEED';
+const READ_FILES = [
+  SEAM,
+  SEAM_TYPES,
+  '.env.example',
+  'rsbuild.config.ts',
+  'Dockerfile',
+  'docker-compose.test.yml',
+  '.github/workflows/security-testing.yml',
+  'Makefile',
+];
+
+const missingOrEmpty = (relativePaths: readonly string[]): string[] =>
+  relativePaths.filter((relativePath) => {
+    const absolute = path.join(projectRoot, relativePath);
+    return !fs.existsSync(absolute) || fs.readFileSync(absolute, 'utf8').trim() === '';
+  });
 
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx']);
 
@@ -29,6 +45,16 @@ const sourceFilesMentioning = (identifier: string): string[] =>
   walkSource('src').filter((file) => readFile(file).includes(identifier));
 
 describe('preloaded-auth-token seed gate (issue #158)', () => {
+  it('reads only files that exist and are non-empty', () => {
+    expect(missingOrEmpty(READ_FILES)).toEqual([]);
+  });
+
+  it('names a file it reads that is missing', () => {
+    const moved = 'src/platform/env/preloaded-auth-token.ts';
+
+    expect(missingOrEmpty([...READ_FILES, moved])).toEqual([moved]);
+  });
+
   it('confines both seed reads and the guard to a single foldable function', () => {
     const seam = readFile(SEAM);
     const guardIndex = seam.indexOf(`process.env.NODE_ENV === 'production'`);

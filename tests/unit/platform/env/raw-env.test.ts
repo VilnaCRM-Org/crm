@@ -1,4 +1,4 @@
-import rawEnv from '@/config/env/raw-env';
+import rawEnv from '@vilnacrm/crm-platform/env/raw-env';
 
 describe('rawEnv', () => {
   const ORIGINAL_ENV = { ...process.env };

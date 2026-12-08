@@ -1,6 +1,6 @@
 import type { DependencyContainer } from 'tsyringe';
 
-import type { ModuleRegistrar } from '@/config/types/module-registrar';
+import type { ModuleRegistrar } from '@vilnacrm/crm-platform/di/types';
 
 import ExponentialBackoffStrategy from './exponential-backoff-strategy';
 import RequestRetryService from './request-retry-service';

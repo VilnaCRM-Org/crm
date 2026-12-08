@@ -1,12 +1,13 @@
-import { buildAppConfigValues, buildHttpUrl } from '@tests/builders';
 import { clearConfigBlock, writeConfigBlock } from '@tests/utils/config-block';
 
-type AppConfigModule = typeof import('@/config/runtime/app-config');
+import { buildAppConfigValues, buildHttpUrl } from '../utils/builders';
+
+type AppConfigModule = typeof import('@/platform/runtime-config/app-config');
 
 function loadAppConfig(): Promise<AppConfigModule> {
   jest.resetModules();
 
-  return import('@/config/runtime/app-config');
+  return import('@/platform/runtime-config/app-config');
 }
 
 describe('appConfig', () => {

@@ -1,4 +1,6 @@
 import '../setup';
+import { container } from 'tsyringe';
+
 import { ErrorHandler } from '@/services/error/error-handler';
 import type { ObservabilityService } from '@/services/types/observability/observability';
 import {
@@ -7,8 +9,10 @@ import {
   ConflictError,
   ValidationError,
   ApiErrorCodes,
-  ErrorParser,
 } from '@vilnacrm/crm-platform/errors';
+import type { ErrorParser } from '@vilnacrm/crm-platform/errors';
+import errorsRegistrar from '@vilnacrm/crm-platform/errors/di';
+import ERROR_UTILS_TOKENS from '@vilnacrm/crm-platform/errors/tokens';
 
 const createObservability = (): jest.Mocked<ObservabilityService> => ({
   init: jest.fn(),
@@ -20,7 +24,9 @@ const createObservability = (): jest.Mocked<ObservabilityService> => ({
 
 const observability = createObservability();
 const errorHandler = new ErrorHandler(observability);
-const errorParser = new ErrorParser();
+const errorsContainer = container.createChildContainer();
+errorsRegistrar.register(errorsContainer);
+const errorParser = errorsContainer.resolve<ErrorParser>(ERROR_UTILS_TOKENS.ErrorParser);
 
 describe('ApiError classes', () => {
   describe('ApiError', () => {

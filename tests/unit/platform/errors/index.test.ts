@@ -1,5 +1,6 @@
-import { ErrorParser, ParsedError } from '@/platform/errors';
-import ErrorParserClass from '@/platform/errors/error-parser';
+import * as barrel from '@/platform/errors';
+import type { ParsedError } from '@/platform/errors';
+import ErrorParser from '@/platform/errors/error-parser';
 
 import MockResponse from './mock-response';
 
@@ -7,13 +8,14 @@ global.Response = MockResponse as unknown as typeof Response;
 
 describe('error module exports', () => {
   describe('ErrorParser export', () => {
-    it('should export ErrorParser class', () => {
-      expect(ErrorParser).toBeDefined();
-      expect(typeof ErrorParser).toBe('function');
-    });
-
-    it('should be the same as the default export from ErrorParser module', () => {
-      expect(ErrorParser).toBe(ErrorParserClass);
+    it('exports the error classes and codes as values, and ErrorParser as a type only', () => {
+      expect(Object.keys(barrel).sort()).toEqual([
+        'ApiError',
+        'ApiErrorCodes',
+        'AuthenticationError',
+        'ConflictError',
+        'ValidationError',
+      ]);
     });
 
     it('should have a parseHttpError instance method', () => {

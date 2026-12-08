@@ -2,8 +2,6 @@ import 'reflect-metadata';
 
 import { container } from 'tsyringe';
 
-import runtimeConfigRegistrar from '@/config/runtime/di';
-import type { ModuleRegistrar } from '@/config/types/module-registrar';
 import notificationsRegistrar from '@/modules/notifications/config/di';
 import userModuleRegistrar from '@/modules/user/config/di';
 import errorRegistrar from '@/services/error/di';
@@ -13,7 +11,9 @@ import localeFormatterRegistrar from '@/services/locale-formatter/di';
 import observabilityRegistrar from '@/services/observability/di';
 import resilienceRegistrar from '@/services/resilience/di';
 import securityEventRegistrar from '@/services/security-events/di';
+import type { ModuleRegistrar } from '@vilnacrm/crm-platform/di/types';
 import errorUtilsRegistrar from '@vilnacrm/crm-platform/errors/di';
+import runtimeConfigRegistrar from '@vilnacrm/crm-platform/runtime-config/di';
 
 const registrars: ModuleRegistrar[] = [
   runtimeConfigRegistrar,

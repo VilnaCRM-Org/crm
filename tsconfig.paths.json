@@ -14,7 +14,22 @@
       "@vilnacrm/crm-platform/errors/abort-error-detector": [
         "./src/platform/errors/abort-error-detector.ts"
       ],
-      "@vilnacrm/crm-platform/errors/di": ["./src/platform/errors/di.ts"]
+      "@vilnacrm/crm-platform/errors/di": ["./src/platform/errors/di.ts"],
+      "@vilnacrm/crm-platform/runtime-config": [
+        "./src/platform/runtime-config/app-config-source.ts"
+      ],
+      "@vilnacrm/crm-platform/runtime-config/di": ["./src/platform/runtime-config/di.ts"],
+      "@vilnacrm/crm-platform/runtime-config/tokens": ["./src/platform/runtime-config/tokens.ts"],
+      "@vilnacrm/crm-platform/runtime-config/feature-flag-service": [
+        "./src/platform/runtime-config/feature-flag-service.ts"
+      ],
+      "@vilnacrm/crm-platform/runtime-config/types": [
+        "./src/platform/runtime-config/types/index.ts"
+      ],
+      "@vilnacrm/crm-platform/env": ["./src/platform/env/index.ts"],
+      "@vilnacrm/crm-platform/env/raw-env": ["./src/platform/env/raw-env.ts"],
+      "@vilnacrm/crm-platform/config/zod": ["./src/platform/config/zod.ts"],
+      "@vilnacrm/crm-platform/di/types": ["./src/platform/di/types/index.ts"]
     }
   }
 }

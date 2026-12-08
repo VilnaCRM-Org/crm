@@ -76,8 +76,8 @@ from this one; the dependency-cruiser rule `no-cross-module-imports` fails the b
 import in either direction. The feature reaches only shared code outside the module: the port
 (`src/lib/notifications`, the hooks in `src/hooks/`), shared components (`ui-app-header`,
 `ui-notification-outlet`), `src/lib/reliability`, `src/lib/locale-catalog`, `@/i18n`, the runtime
-setting reader (`src/config/runtime/app-config-source`) and the route and registrar types. The
-public barrel (`index.ts`) exports types only.
+setting reader (`src/platform/runtime-config/app-config-source`) and the route and registrar types.
+The public barrel (`index.ts`) exports types only.
 
 ## The token and the hook seam
 

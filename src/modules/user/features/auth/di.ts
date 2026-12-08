@@ -1,7 +1,6 @@
 import type { DependencyContainer } from 'tsyringe';
 import type { StoreApi } from 'zustand';
 
-import type { ModuleRegistrar } from '@/config/types/module-registrar';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import type { RejectableSession, SessionRejection } from '@/routes/types/protected-outlet-context';
 import GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';
@@ -20,6 +19,7 @@ import type { EarlierSession } from '@auth/types/earlier-session';
 import type { SessionTokenProviderDeps } from '@auth/types/session/session-token-provider-deps';
 import type { SocialSignInDeps } from '@auth/types/social-sign-in/social-sign-in-deps';
 import type AuthSecuritySignals from '@auth/utils/auth-security-signals';
+import type { ModuleRegistrar } from '@vilnacrm/crm-platform/di/types';
 
 // The social sign-in and session bindings (specs/social-sign-in,
 // specs/user-service-v292-wiring).

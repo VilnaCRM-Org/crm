@@ -915,18 +915,19 @@ cast, an allowlist entry or a narrower glob.
 
 ### Runtime Configuration and Feature Flags (issue #145)
 
-`@/config/env` is build-time (`REACT_APP_*` inlined by RSBuild — changing one needs a rebuild).
-`@/config/runtime` is runtime: an inline JSON block in `public/index.html` that the production
-container entrypoint rewrites from `APP_CONFIG_*` variables at start-up, so the same tested
-artifact is promoted across environments. Runtime values win over build-time defaults.
+`@vilnacrm/crm-platform/env` is build-time (`REACT_APP_*` inlined by RSBuild — changing one needs a
+rebuild). `@vilnacrm/crm-platform/runtime-config` is runtime: an inline JSON block in
+`public/index.html` that the production container entrypoint rewrites from `APP_CONFIG_*` variables
+at start-up, so the same tested artifact is promoted across environments. Runtime values win over
+build-time defaults.
 
-It is split in two layers for the same reason `@/config/env` is — `zod` must not reach the auth
-paint path (measured: `zod` adds 62 kB raw to the eager entrypoint, `zod/mini` 45 kB, against a
-470 kB budget and a mobile Lighthouse floor of 0.84):
+It is split in two layers for the same reason `@vilnacrm/crm-platform/env` is — `zod` must not reach
+the auth paint path (measured: `zod` adds 62 kB raw to the eager entrypoint, `zod/mini` 45 kB,
+against a 470 kB budget and a mobile Lighthouse floor of 0.84):
 
 ```typescript
 // Paint path / any zod-free code — dependency-free, synchronous, memoized
-import appConfigSource from '@/config/runtime/app-config-source';
+import appConfigSource from '@vilnacrm/crm-platform/runtime-config';
 
 // Container-resolved code — zod-validated, frozen, fails fast
 @injectable()
@@ -949,7 +950,7 @@ name that matches no declared flag, and a declared flag whose value is not exact
 entry points (issue #362), and the page's two-factor section (issue #331) ship without a flag.
 
 Adding a flag means declaring it in four places — the `FeatureFlag` union
-(`src/config/runtime/types/feature-flag.ts`), `FEATURE_FLAG_DEFAULTS`
+(`src/platform/runtime-config/types/feature-flag.ts`), `FEATURE_FLAG_DEFAULTS`
 (`feature-flag-service.ts`), `app-config-schema.ts`, and the committed block in
 `public/index.html` — plus `APP_CONFIG_FLAG_<UPPER_SNAKE_NAME>` in the tracked `.env.example`
 (and your local `.env`) and the `prod` service in `docker-compose.test.yml`.
@@ -1011,7 +1012,7 @@ register it in that area's `di.ts` (issue #109), and `@inject(TOKENS.X)` it. If 
 only an annotation, make it `import type` (issue #88).
 
 Allowed value imports: `import type` (always), the base class you `extend`, `tsyringe` /
-`reflect-metadata`, token modules, config data (`@/config/env`,
+`reflect-metadata`, token modules, config data (`@vilnacrm/crm-platform/env`,
 `@/routes/route-paths`), domain/transport error classes, constant maps (`response-messages`,
 `error-codes`), runtime data contracts (`response-schemas`, `*-mutation` / `*-query`), the
 module/feature public barrels (`@/modules/<m>`, `@auth`), and pure leaf libraries (`uuid`).
@@ -1084,7 +1085,7 @@ export class MyService {
 
 // 3. Register it in that area's composition root, src/services/my-area/di.ts
 import type { DependencyContainer } from 'tsyringe';
-import type { ModuleRegistrar } from '@/config/types/module-registrar';
+import type { ModuleRegistrar } from '@vilnacrm/crm-platform/di/types';
 import MyService from './my-service';
 import MY_AREA_TOKENS from './tokens';
 

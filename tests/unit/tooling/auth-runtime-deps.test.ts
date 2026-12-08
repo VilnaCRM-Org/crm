@@ -15,7 +15,7 @@ describe('auth client runtime dependencies', () => {
     const registrationMapper = readFile('src/modules/user/store/registration-response-mapper.ts');
 
     expect(apiResponses).not.toContain('z.object');
-    expect(responseSchemas).toContain("from '@/config/zod'");
+    expect(responseSchemas).toContain("from '@vilnacrm/crm-platform/config/zod'");
     expect(responseSchemas).toContain('z.object');
     expect(registrationMapper).toContain('RegistrationResponseSchema.safeParse(apiResponse)');
   });

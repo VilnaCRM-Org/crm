@@ -1,12 +1,12 @@
-# Runtime configuration (`@/config/runtime`)
+# Runtime configuration (`@vilnacrm/crm-platform/runtime-config`)
 
 Deployment-time configuration that an administrator can change **without a rebuild**, plus the
 typed feature-flag service that reads it (issue #145).
 
-`@/config/env` (issue #112) is the **build-time** layer: `REACT_APP_*` values are inlined into the
-JS bundle by RSBuild, so changing one requires a new build. This module is the **runtime** layer:
-its values live in the HTML shell, which the production container rewrites at start-up. Build-time
-values remain as defaults; runtime values win.
+`@vilnacrm/crm-platform/env` (issue #112) is the **build-time** layer: `REACT_APP_*` values are
+inlined into the JS bundle by RSBuild, so changing one requires a new build. This module is the
+**runtime** layer: its values live in the HTML shell, which the production container rewrites at
+start-up. Build-time values remain as defaults; runtime values win.
 
 ## Where the configuration lives
 
@@ -37,7 +37,7 @@ router construction in `src/routes/routes.tsx` working unchanged.
 
 ## Why two layers
 
-Same reasoning as `@/config/env`, and measured on this codebase before choosing:
+Same reasoning as `@vilnacrm/crm-platform/env`, and measured on this codebase before choosing:
 
 | File                   | Deps  | Reads          | Use it from                            |
 | ---------------------- | ----- | -------------- | -------------------------------------- |
@@ -52,10 +52,10 @@ against a hard 470 kB `raw.maxInitialEntrypointBytes` budget. Both fit the byte 
 extra parse and evaluation work lands on the critical path that the 0.84 mobile floor cannot
 absorb. So the split mirrors `raw-env.ts` / `env.ts` exactly.
 
-- **`appConfigSource`** (`@/config/runtime/app-config-source`) — dependency-free singleton and the
+- **`appConfigSource`** (`@vilnacrm/crm-platform/runtime-config`) — dependency-free singleton and the
   only place that touches the DOM block. It memoizes on the block's text, so repeated reads are
   free and a test that rewrites the block is picked up. Import it **directly** on the paint path.
-- **`appConfig`** (`@/config/runtime/app-config`) — validates the same raw block, received
+- **`appConfig`** (`@/platform/runtime-config/app-config`) — validates the same raw block, received
   through `appConfigSource.validated`, against the zod schema **once** at module load, freezes it,
   and **fails fast** with an aggregated (`z.prettifyError`) message. It is registered as
   `RUNTIME_TOKENS.AppConfig` and injected into `GraphQLUrl`, which lives behind the dynamic-import
@@ -79,7 +79,7 @@ Fail-fast happens at the earliest point that can act on it, not only in the brow
    the shell's `ErrorFallback` instead of silently degrading to defaults.
 3. **Container-resolved code** — `appConfig` validates the same raw block, received through
    `appConfigSource.validated`, against the zod schema when the DI graph loads, and
-   `tests/unit/config/runtime/app-config-defaults.test.ts` validates the **committed** block in
+   `tests/unit/tooling/runtime-config-defaults.test.ts` validates the **committed** block in
    `public/index.html` against the schema, so the shipped default cannot drift from the contract.
 
 ## Settings
@@ -162,11 +162,12 @@ restructuring of the i18n boot path rather than a config change. Tracked separat
 
 ## Feature flags
 
-`featureFlagService` (`@/config/runtime/feature-flag-service`) is a container-free class exported
-as a module singleton and registered as `RUNTIME_TOKENS.FeatureFlagService`, mirroring the
-observability render-path leaves (issue #115). Registering the instance as a value is what lets
-container-resolved classes inject it instead of value-importing it (issue #130), while the auth
-paint path can still read a flag without loading tsyringe.
+`featureFlagService` (`@vilnacrm/crm-platform/runtime-config/feature-flag-service`) is a
+container-free class exported as a module singleton and registered as
+`RUNTIME_TOKENS.FeatureFlagService`, mirroring the observability render-path leaves (issue #115).
+Registering the instance as a value is what lets container-resolved classes inject it instead of
+value-importing it (issue #130), while the auth paint path can still read a flag without loading
+tsyringe.
 
 React components read a flag through `useFeatureFlag(name)` (`@/hooks/use-feature-flag`).
 The flag name is a `FeatureFlag` union member, so a typo is a compile error. Flag lifecycle —

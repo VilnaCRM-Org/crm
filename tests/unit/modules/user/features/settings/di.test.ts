@@ -1,7 +1,6 @@
 import 'reflect-metadata';
 import { container } from 'tsyringe';
 
-import RUNTIME_TOKENS from '@/config/runtime/tokens';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import ProfileProvider, {
   AvatarProvider,
@@ -25,6 +24,7 @@ import GraphQLProfileTransformer, {
 import HTTP_TOKENS from '@/services/https-client/tokens';
 import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
 import UserServiceApiUrl from '@/utils/user-service-api-url';
+import RUNTIME_TOKENS from '@vilnacrm/crm-platform/runtime-config/tokens';
 
 describe('user settings registrar', () => {
   it('registers the profile, two-factor settings and social link layers as singletons', () => {

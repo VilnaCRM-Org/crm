@@ -1,8 +1,8 @@
-import loadIsolated from '../utils/isolated-module';
+import loadIsolated from '@tests/unit/utils/isolated-module';
 
-type ZodModule = typeof import('@/config/zod');
+type ZodModule = typeof import('@/platform/config/zod');
 
-const loadZod = (): Promise<ZodModule> => loadIsolated(() => import('@/config/zod'));
+const loadZod = (): Promise<ZodModule> => loadIsolated(() => import('@/platform/config/zod'));
 
 describe('@/config/zod (issue #113)', () => {
   it('runs zod in jitless mode so no schema compiles through Function', async () => {

@@ -2297,14 +2297,14 @@ The project uses tsyringe for DI with **per-module / per-infra composition roots
      `src/services/error/{di,tokens}.ts` (`ERROR_TOKENS`),
      `src/services/error-reporting/{di,tokens}.ts` (`ERROR_REPORTING_TOKENS`),
      `src/platform/errors/{di,tokens}.ts` (`ERROR_UTILS_TOKENS`, issue #419),
-     `src/config/runtime/{di,tokens}.ts` (`RUNTIME_TOKENS`).
+     `src/platform/runtime-config/{di,tokens}.ts` (`RUNTIME_TOKENS`).
    - Module: `src/modules/user/config/{di,tokens}.ts` (`AUTH_TOKENS`).
    - Module: `src/modules/notifications/config/{di,tokens}.ts` (`NOTIFICATION_TOKENS`,
      `NotificationsRegistrar`, issues #391, #419), applied by the aggregator after the user module
      registrar. It is the module composition root, so `.dependency-cruiser.js`
      `DI_COMPOSITION_ROOTS` matches it and `no-di-config-import-outside-composition-root` guards it;
      `no-cross-module-imports` keeps the module and the user module apart in both directions.
-2. Each root is a `ModuleRegistrar` (`src/config/types/module-registrar.ts`) singleton.
+2. Each root is a `ModuleRegistrar` (`src/platform/di/types/module-registrar.ts`) singleton.
    `src/config/dependency-injection-config.ts` is a **thin aggregator** holding **zero**
    `container.register*` calls — it collects the registrars and invokes each against the
    container. Adding a module = one import + one array entry there, plus that module's own
@@ -2639,7 +2639,7 @@ exactly the allowed carve-outs.
 | `extends` base class | `BaseAPI` — inheritance cannot be injected                           |
 | DI mechanism         | `tsyringe`, `reflect-metadata`                                       |
 | DI tokens            | `**/tokens.ts`                                                       |
-| Config data          | `@/config/env`, `@/routes/route-paths`                               |
+| Config data          | `@vilnacrm/crm-platform/env`, `@/routes/route-paths`                 |
 | Error classes        | `@vilnacrm/crm-platform/errors`, `http-error` (thrown, `instanceof`) |
 | Constant maps        | `response-messages`, `error-codes`                                   |
 | Data contracts       | `**/response-schemas.ts` (zod), `*-mutation.ts` / `*-query.ts`       |
@@ -2778,11 +2778,11 @@ These aliases are configured in:
 
 ### Runtime configuration and feature flags (issue #145)
 
-Everything under `@/config/env` is **build-time** configuration: RSBuild inlines `REACT_APP_*` into
-the bundle, so changing one needs a rebuild. `@/config/runtime` is the **runtime** layer — an
-administrator changes a value and restarts the container, and the _same_ built artifact is promoted
-across environments ("build once, deploy many"). Build-time values remain the defaults; runtime
-values win.
+Everything under `@vilnacrm/crm-platform/env` is **build-time** configuration: RSBuild inlines
+`REACT_APP_*` into the bundle, so changing one needs a rebuild.
+`@vilnacrm/crm-platform/runtime-config` is the **runtime** layer — an administrator changes a value
+and restarts the container, and the _same_ built artifact is promoted across environments ("build
+once, deploy many"). Build-time values remain the defaults; runtime values win.
 
 **Where it lives.** An inline JSON block in the HTML shell (`public/index.html`), carried by a
 `script` element with `id="app-runtime-config"` and `type="application/json"` — a data block, not
@@ -2795,9 +2795,9 @@ headroom. A config request is not preload-scanner-discoverable — it can only s
 The inline block is read synchronously at zero request cost, which also keeps the module-eval
 router construction in `src/routes/routes.tsx` working unchanged.
 
-**Two layers, mirroring `@/config/env`** (measured, not assumed: importing `zod` from the boot path
-grows the eager entrypoint from 373 kB to 436 kB raw, or 418 kB with `zod/mini`, against the
-470 kB `raw.maxInitialEntrypointBytes` budget):
+**Two layers, mirroring `@vilnacrm/crm-platform/env`** (measured, not assumed: importing `zod` from
+the boot path grows the eager entrypoint from 373 kB to 436 kB raw, or 418 kB with `zod/mini`,
+against the 470 kB `raw.maxInitialEntrypointBytes` budget):
 
 | File                              | Deps  | Use it from                                      |
 | --------------------------------- | ----- | ------------------------------------------------ |
@@ -2850,9 +2850,9 @@ it.
 
 **Flag lifecycle** (introduce default-off → roll out per environment → remove) is documented in
 [`docs/feature-flags.md`](docs/feature-flags.md); the module contract is
-[`src/config/runtime/README.md`](src/config/runtime/README.md). A new flag must be declared in four
-places — the `FeatureFlag` union, `FEATURE_FLAG_DEFAULTS`, `app-config-schema.ts`, and the
-committed block in `public/index.html` — and
+[`src/platform/runtime-config/README.md`](src/platform/runtime-config/README.md). A new flag must be
+declared in four places — the `FeatureFlag` union, `FEATURE_FLAG_DEFAULTS`, `app-config-schema.ts`,
+and the committed block in `public/index.html` — and
 `tests/unit/tooling/runtime-config-contract.test.ts` fails the build when those drift apart.
 
 **No suppression:** satisfy the gate by declaring the flag everywhere it belongs, never by

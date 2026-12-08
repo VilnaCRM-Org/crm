@@ -1,10 +1,10 @@
-import type { AppConfigValues } from '@/config/runtime/types/app-config';
 import loadIsolated from '@tests/unit/utils/isolated-module';
+import type { AppConfigValues } from '@vilnacrm/crm-platform/runtime-config/types';
 
-type AppConfigSource = (typeof import('@/config/runtime/app-config-source'))['default'];
+type AppConfigSource = (typeof import('@vilnacrm/crm-platform/runtime-config'))['default'];
 
 const loadAppConfigSource = (): Promise<AppConfigSource> =>
-  loadIsolated(async () => (await import('@/config/runtime/app-config-source')).default);
+  loadIsolated(async () => (await import('@vilnacrm/crm-platform/runtime-config')).default);
 
 const stubConfigElement = (textContent: string | null): void => {
   jest.spyOn(document, 'getElementById').mockReturnValue({ textContent } as unknown as HTMLElement);

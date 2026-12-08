@@ -5,7 +5,6 @@ import type { StoreApi } from 'zustand';
 import sandboxDemoSessionProvider, {
   type SandboxDemoSessionProvider,
 } from '@/config/env/sandbox-demo-session-provider';
-import type { ModuleRegistrar } from '@/config/types/module-registrar';
 import userSettingsRegistrar from '@/modules/user/features/settings/di';
 import AuthUiErrorMapper from '@/modules/user/store/auth-ui-error-mapper';
 import RegistrationResponseMapper from '@/modules/user/store/registration-response-mapper';
@@ -41,6 +40,7 @@ import type { SessionLinkDeps } from '@auth/types/session-link-deps';
 import AuthErrorHandler from '@auth/utils/auth-error-handler';
 import AuthRequestErrors from '@auth/utils/auth-request-errors';
 import AuthSecuritySignals from '@auth/utils/auth-security-signals';
+import type { ModuleRegistrar } from '@vilnacrm/crm-platform/di/types';
 import type AbortErrorDetector from '@vilnacrm/crm-platform/errors/abort-error-detector';
 import ERROR_UTILS_TOKENS from '@vilnacrm/crm-platform/errors/tokens';
 

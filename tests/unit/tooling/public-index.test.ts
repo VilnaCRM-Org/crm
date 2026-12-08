@@ -15,7 +15,7 @@ const readRuntimeConfigJson = (indexHtml: string): string => {
   if (json === undefined) {
     throw new Error(
       'public/index.html is missing the <script id="app-runtime-config"> block that ' +
-        'src/config/runtime/app-config-source.ts reads synchronously at boot (issue #145).'
+        'src/platform/runtime-config/app-config-source.ts reads synchronously at boot (issue #145).'
     );
   }
 

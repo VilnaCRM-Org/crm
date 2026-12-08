@@ -369,7 +369,7 @@ describe('mutation shard slicing', () => {
       expect.arrayContaining([
         'src/modules/user/index.ts',
         'src/routes/route-paths.ts',
-        'src/config/env/index.ts',
+        'src/platform/env/index.ts',
       ])
     );
   });

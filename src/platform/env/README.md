@@ -1,17 +1,21 @@
-# Environment configuration (`@/config/env`)
+# Environment configuration (`@vilnacrm/crm-platform/env`)
 
 Single, typed, validated source of truth for the environment-derived configuration that
 `src/` consumes. Replaces the scattered, contradictory raw `process.env` reads that used to
 live in `url-builder`, `get-graphql-url`, and the auth store (issue #112).
 
+The folder sits in the `@vilnacrm/crm-platform` staging package (#419). Two files this README
+describes stay in crm at `src/config/env/`: the preloaded-auth-token seed seam and the sandbox demo
+session provider, each with its type file. The seed is shell source by design, and the provider
+stays until #419 Story 2.15 splits it.
+
 This is the **build-time** layer: `REACT_APP_*` values are inlined into the bundle, so changing one
 requires a rebuild. Configuration an administrator can change **without** a rebuild lives in the
-sibling **runtime** layer, `@/config/runtime` (issue #145), which reuses the two-layer split below
-for the same paint-path reason. Where both define a setting (`graphqlUrl`), the runtime value wins
-and the build-time value is the default. `APP_CONFIG_API_BASE_URL` bases user-service's REST paths
-(the social link start and the profile-photo upload) and widens the CSP `connect-src` and
-`img-src`. See
-[`../runtime/README.md`](../runtime/README.md).
+sibling **runtime** layer, `@vilnacrm/crm-platform/runtime-config` (issue #145), which reuses the
+two-layer split below for the same paint-path reason. Where both define a setting (`graphqlUrl`),
+the runtime value wins and the build-time value is the default. `APP_CONFIG_API_BASE_URL` bases
+user-service's REST paths (the social link start and the profile-photo upload) and widens the CSP
+`connect-src` and `img-src`. See [`../runtime-config/README.md`](../runtime-config/README.md).
 
 ## Why a two-layer module
 
@@ -32,16 +36,16 @@ The module is therefore split in two:
 | `types/env.ts`            | none (type) | —              | the hand-authored `Env` interface    |
 | `preloaded-auth-token.ts` | none        | lazy, per call | the auth store's initial seed (only) |
 
-- **`raw-env`** (`@/config/env/raw-env`) — a dependency-free singleton and, with the seed seam
-  below, one of the two sanctioned places that touch `process.env`. Accessors are lazy (read on
-  each call) so the
-  build-inlined literals stay static and tests can mutate `process.env` per case. Import it
-  **directly** (not via the barrel) on the paint path so the barrel's `zod` edge is not pulled in.
-- **`env`** (`@/config/env`) — parses `raw-env`'s snapshot through the zod schema **once** at
-  module load, freezes it, and **fails fast** with an aggregated (`z.prettifyError`) message
-  naming every offending variable. It is consumed by `get-graphql-url` (which lives behind the
-  dynamic-import Apollo/DI composition root, where `zod` already resides), so validation runs when
-  that functional-core chunk loads — never on the auth paint path.
+- **`raw-env`** (`@vilnacrm/crm-platform/env/raw-env`) — a dependency-free singleton and, with the
+  seed seam below, one of the two sanctioned places that touch `process.env`. Accessors are lazy
+  (read on each call) so the build-inlined literals stay static and tests can mutate `process.env`
+  per case. Import it **directly** (not via the barrel) on the paint path so the barrel's `zod` edge
+  is not pulled in.
+- **`env`** (`@vilnacrm/crm-platform/env`) — parses `raw-env`'s snapshot through the zod schema
+  **once** at module load, freezes it, and **fails fast** with an aggregated (`z.prettifyError`)
+  message naming every offending variable. It is consumed by `get-graphql-url` (which lives behind
+  the dynamic-import Apollo/DI composition root, where `zod` already resides), so validation runs
+  when that functional-core chunk loads — never on the auth paint path.
 - **`preloaded-auth-token`** — the test-only seed seam, see below. It reads `process.env` directly
   and is deliberately **not** part of `raw-env`/`env`: routing it through either would inline the
   token into every production bundle, because both are reachable from every chunk.
@@ -65,9 +69,10 @@ _present but malformed_ value fails.
 
 ## Enforcement
 
-`eslint.config.mjs` bans raw `process.env` reads in non-React application code
-(`src/**/*.ts`, the same scope as the no-free-functions gate #100) via `no-restricted-syntax`.
-`src/config/env/**` is the single exemption. Intentionally **out of this `.ts` scope**:
+`eslint.config.mjs` bans raw `process.env` reads in non-React application code (`src/**/*.ts`, the
+same scope as the no-free-functions gate #100) via `no-restricted-syntax`. `src/platform/env/**` and
+`src/config/env/**` (the two seam files) are the only exemptions. Intentionally **out of this `.ts`
+scope**:
 
 - React components (`.tsx`) reading `NODE_ENV` — e.g. the error boundaries and
   `auth-error-boundary/index.tsx`. `.tsx` is exempt from the non-React `.ts` boundary the ban
@@ -76,10 +81,10 @@ _present but malformed_ value fails.
   (CommonJS, `require`d by the e2e/memory-leak node tooling without a TS loader, so it cannot import
   the `.ts` config). Their `uk`/`en` default-vs-throw policies are left as-is here.
 
-**Paint-path caveat:** the barrel `@/config/env` re-exports `env`/`EnvSchema`, which pull `zod`.
-Paint-reachable code must import `@/config/env/raw-env` **directly**, never the barrel. This is a
-convention today (no gate enforces it — a dependency-cruiser guard is deferred to avoid editing
-`.dependency-cruiser.js` while the route-registry PR owns it).
+**Paint-path caveat:** the barrel `@vilnacrm/crm-platform/env` re-exports `env`/`EnvSchema`, which
+pull `zod`. Paint-reachable code must import `@vilnacrm/crm-platform/env/raw-env` **directly**,
+never the barrel. This is a convention today (no gate enforces it — a dependency-cruiser guard is
+deferred to avoid editing `.dependency-cruiser.js` while the route-registry PR owns it).
 
 `.env.example` is the tracked template and the only versioned copy (issue #142): `.env` is
 gitignored and any `make` invocation copies it from the template when it is missing. `make

@@ -1,4 +1,4 @@
-import rawEnv from '@/config/env/raw-env';
+import rawEnv from '@vilnacrm/crm-platform/env/raw-env';
 
 const DEFAULT_THRESHOLD = 5;
 const DEFAULT_WINDOW_MS = 60_000;

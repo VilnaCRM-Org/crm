@@ -296,7 +296,8 @@ describe('DI collaborator gate — the ESLint specifier policy behaves (issue #1
     '@vilnacrm/crm-platform/errors/../../services/error',
     './error-parser',
     './api-error-guard',
-    '@/config/env/../../services/observability/observability-core',
+    '@vilnacrm/crm-platform/env/../../services/observability/observability-core',
+    '@vilnacrm/crm-platform/env/env-schema',
     '@auth/types/../repositories/registration-api',
     '@/config/api-config',
     '@/config/api-config-builder',
@@ -317,8 +318,8 @@ describe('DI collaborator gate — the ESLint specifier policy behaves (issue #1
   ];
 
   const allowed = [
-    '@/config/env',
-    '@/config/env/raw-env',
+    '@vilnacrm/crm-platform/env',
+    '@vilnacrm/crm-platform/env/raw-env',
     '@/routes/route-paths',
     '@/modules/user/config/tokens',
     './tokens',
@@ -524,7 +525,7 @@ describe('DI collaborator gate — the real ESLint selectors compile and match (
   it('rejects an allowlisted prefix that traverses back out of its directory', () => {
     const traversals = [
       "import M from '@vilnacrm/crm-platform/errors/../../store/response-mapper';",
-      "import C from '@/config/env/../../services/observability/observability-core';",
+      "import C from '@vilnacrm/crm-platform/env/../../services/observability/observability-core';",
       "import R from '@auth/types/../repositories/registration-api';",
     ];
 

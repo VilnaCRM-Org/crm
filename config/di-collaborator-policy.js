@@ -285,10 +285,10 @@ const ALLOWED_TARGETS = [
   {
     id: 'typed-env',
     reason: 'The validated environment (issue #112) is frozen configuration data.',
-    path: '^src/config/env/',
-    specifier: `^@/config/env${ALLOWED_DEEP_PATH}`,
-    sample: 'src/config/env/env.ts',
-    sampleSpecifier: '@/config/env',
+    path: '^src/platform/env/',
+    specifier: '^@vilnacrm/crm-platform/env(?:/raw-env)?$',
+    sample: 'src/platform/env/env.ts',
+    sampleSpecifier: '@vilnacrm/crm-platform/env',
   },
   {
     id: 'route-paths',

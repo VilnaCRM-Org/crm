@@ -2,7 +2,6 @@ import 'reflect-metadata';
 import { container, type DependencyContainer } from 'tsyringe';
 
 import sandboxDemoSessionProvider from '@/config/env/sandbox-demo-session-provider';
-import runtimeConfigRegistrar from '@/config/runtime/di';
 import userModuleRegistrar from '@/modules/user/config/di';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import ProfileProvider, {
@@ -34,6 +33,7 @@ import SocialSignInTransformer from '@auth/transformers/social-sign-in-transform
 import type { AuthStoreActionsDeps } from '@auth/types/auth-store-actions-deps';
 import type { SessionLinkDeps } from '@auth/types/session-link-deps';
 import { buildToken } from '@tests/builders';
+import runtimeConfigRegistrar from '@vilnacrm/crm-platform/runtime-config/di';
 
 const GRAPHQL_CLIENT_TOKENS = [AUTH_TOKENS.GraphQLUrl, AUTH_TOKENS.ApolloClient];
 const ERROR_FACTORY_TOKENS = [AUTH_TOKENS.ApiStatusErrorFactory, AUTH_TOKENS.ApiErrorFactory];

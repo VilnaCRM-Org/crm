@@ -1,7 +1,7 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
-import rawEnv from './config/env/raw-env';
+import rawEnv from '@vilnacrm/crm-platform/env/raw-env';
 import localization from './i18n/localization.json';
 import localeFormatter from './services/locale-formatter/locale-formatter-core';
 

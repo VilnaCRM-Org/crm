@@ -1,8 +1,8 @@
 import { inject, injectable } from 'tsyringe';
 
-import { env } from '@/config/env';
-import RUNTIME_TOKENS from '@/config/runtime/tokens';
-import type { AppConfigReader } from '@/config/runtime/types/app-config';
+import { env } from '@vilnacrm/crm-platform/env';
+import RUNTIME_TOKENS from '@vilnacrm/crm-platform/runtime-config/tokens';
+import type { AppConfigReader } from '@vilnacrm/crm-platform/runtime-config/types';
 
 const TRAILING_SLASHES = /\/+$/;
 

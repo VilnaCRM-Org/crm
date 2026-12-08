@@ -15,8 +15,16 @@ import {
   SETTINGS_CHUNKS,
   TWO_FACTOR_FORM_CHUNKS,
 } from '@scripts/auth-forms-chunk-group';
+import { PLATFORM_SPECIFIER, PlatformStagingAliasReader } from '@scripts/platform-staging-aliases';
 
 const projectRoot = path.resolve(__dirname, '..', '..', '..');
+const PLATFORM_EXPORTS = new PlatformStagingAliasReader(projectRoot).exportsMap();
+
+const platformTarget = (importer: string, specifier: string): string => {
+  const target = PLATFORM_EXPORTS[`./${specifier.slice(PLATFORM_SPECIFIER.length + 1)}`];
+  if (target === undefined) throw new Error(`Unresolved platform key ${specifier} in ${importer}`);
+  return `src/platform/${target.slice(2)}`;
+};
 
 const readFile = (relativePath: string): string =>
   fs.readFileSync(path.join(projectRoot, relativePath), 'utf8');
@@ -78,6 +86,7 @@ const staticImportsOf = (source: string): string[] =>
 const MODULE_EXTENSIONS = ['.ts', '.tsx', '.js', '/index.ts', '/index.tsx', '/index.js'];
 
 const resolveLocalModule = (importer: string, specifier: string): string | null => {
+  if (specifier.startsWith(`${PLATFORM_SPECIFIER}/`)) return platformTarget(importer, specifier);
   const aliased = specifier
     .replace(/^@auth\//, 'src/modules/user/features/auth/')
     .replace(/^@\//, 'src/');
@@ -134,9 +143,9 @@ const SHARED_WITH_EAGER_PATH = [
   'src/components/route-fallback/index.tsx',
   'src/components/route-fallback/styles.ts',
   'src/components/ui-live-status/index.tsx',
-  'src/config/env/raw-env.ts',
   'src/lib/reliability/chunk-load-error-detector.ts',
   'src/lib/reliability/chunk-retry-loader.ts',
+  'src/platform/env/raw-env.ts',
   'src/providers/mui-theme/mui-theme-shell-loader.ts',
   'src/providers/mui-theme/themed-chunk-loader.ts',
   'src/routes/route-paths.ts',
@@ -213,7 +222,7 @@ describe('performance serving config', () => {
     // blow the auth-page Lighthouse mobile budget (lighthouse/lighthouserc.mobile.js):
     //   * an `await fetch('/app-config.json')` before render() is invisible to the preload
     //     scanner, so it serializes a full round trip onto FCP and LCP;
-    //   * importing `@/config/runtime/app-config` (zod), or the tsyringe composition root, from
+    //   * importing the zod-backed runtime `app-config`, or the tsyringe composition root, from
     //     the entry module drags both into the eager entrypoint chunk — the exact cost the
     //     deferred-DI auth store was built to avoid.
     const entrySource = readFile('src/index.tsx');
@@ -221,14 +230,14 @@ describe('performance serving config', () => {
     const entryCode = entrySource.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
 
     expect(entrySource).toContain(
-      "import appConfigSource from '@/config/runtime/app-config-source';"
+      "import appConfigSource from '@vilnacrm/crm-platform/runtime-config';"
     );
     expect(entrySource).toContain('appConfigSource.load()');
 
     expect(entryCode).not.toMatch(/\bawait\b/);
     expect(entryCode).not.toContain('fetch(');
     expect(entryCode).not.toContain("'@/config/dependency-injection-config'");
-    expect(entryCode).not.toContain("'@/config/runtime/app-config'");
+    expect(entryCode).not.toContain('runtime-config/app-config');
     expect(entryCode).not.toContain("from 'zod'");
   });
 
@@ -974,7 +983,7 @@ describe('the notification chunks of the bell (issue #391)', () => {
       / -> .*dependency-injection-config$/,
     ],
     ['Apollo', 'src/services/observability/apollo-link-factory.ts', / -> @apollo\//],
-    ['zod', 'src/config/runtime/app-config-schema.ts', / -> (@\/config\/)?zod$/],
+    ['zod', 'src/platform/runtime-config/app-config-schema.ts', / -> (?:\.\.\/config\/)?zod$/],
   ])('finds an import of %s', (_label, file, edge) => {
     expect(heavyEdgesOf(file)).toContainEqual(expect.stringMatching(edge));
   });

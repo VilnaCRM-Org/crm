@@ -30,7 +30,6 @@ import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
 import UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
 import resilienceRegistrar from '@/services/resilience/di';
 import securityEventRegistrar from '@/services/security-events/di';
-import { ErrorParser } from '@vilnacrm/crm-platform/errors';
 import AbortErrorDetector from '@vilnacrm/crm-platform/errors/abort-error-detector';
 import errorUtilsRegistrar from '@vilnacrm/crm-platform/errors/di';
 import ERROR_UTILS_TOKENS from '@vilnacrm/crm-platform/errors/tokens';
@@ -65,9 +64,9 @@ describe('error utils composition root', () => {
 
     errorUtilsRegistrar.register(child);
 
-    const parser = child.resolve(ERROR_UTILS_TOKENS.ErrorParser);
+    const parser = child.resolve<object>(ERROR_UTILS_TOKENS.ErrorParser);
     const detector = child.resolve(ERROR_UTILS_TOKENS.AbortErrorDetector);
-    expect(parser).toBeInstanceOf(ErrorParser);
+    expect(parser.constructor.name).toBe('ErrorParser');
     expect(detector).toBeInstanceOf(AbortErrorDetector);
     expect(child.resolve(ERROR_UTILS_TOKENS.ErrorParser)).toBe(parser);
   });

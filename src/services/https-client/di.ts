@@ -1,11 +1,11 @@
 import type { DependencyContainer } from 'tsyringe';
 
-import { env } from '@/config/env';
-import type { ModuleRegistrar } from '@/config/types/module-registrar';
 import RequestDeadlineFactory from '@/lib/reliability/request-deadline-factory';
 import type RequestRetryService from '@/services/resilience/request-retry-service';
 import RESILIENCE_TOKENS from '@/services/resilience/tokens';
 import type { HttpsClientDeps } from '@/services/types/https-client/https-client-deps';
+import type { ModuleRegistrar } from '@vilnacrm/crm-platform/di/types';
+import { env } from '@vilnacrm/crm-platform/env';
 
 import DeadlineFetchAdapter from './deadline-fetch-adapter';
 import FetchHttpsClient from './fetch-https-client';

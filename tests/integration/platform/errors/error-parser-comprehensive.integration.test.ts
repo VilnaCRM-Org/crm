@@ -1,6 +1,6 @@
 import '../../setup';
-import { ErrorParser } from '@/platform/errors';
 import ApiError from '@/platform/errors/api-error';
+import ErrorParser from '@/platform/errors/error-parser';
 
 const errorParser = new ErrorParser();
 

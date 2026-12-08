@@ -244,7 +244,8 @@ const noProcessEnvSelectors = [
       "MemberExpression[object.name='process'][property.value='env']",
     message:
       'No raw process.env reads in non-React source — import the validated env from ' +
-      '@/config/env (or @/config/env/raw-env on the paint path) (issue #112).',
+      '@vilnacrm/crm-platform/env (or @vilnacrm/crm-platform/env/raw-env on the paint path) ' +
+      '(issue #112).',
   },
 ];
 
@@ -1161,7 +1162,7 @@ export default [
   // non-React `.ts` block so it wins for env files; env type-only files stay governed by
   // the override above.
   {
-    files: ['src/config/env/**/*.ts'],
+    files: ['src/config/env/**/*.ts', 'src/platform/env/**/*.ts'],
     ignores: [
       '**/*.stories.*',
       '**/*.test.*',
@@ -1169,6 +1170,8 @@ export default [
       '**/*.d.ts',
       'src/config/env/**/types.ts',
       'src/config/env/**/types/**/*.ts',
+      'src/platform/env/**/types.ts',
+      'src/platform/env/**/types/**/*.ts',
     ],
     rules: {
       'no-restricted-syntax': [

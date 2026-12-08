@@ -123,7 +123,7 @@ describe('notifications port import graph (#391)', () => {
   it('reaches no DI bridge, composition root or runtime schema', () => {
     expect(files.filter((file) => file.startsWith('src/providers/di'))).toEqual([]);
     expect(files).not.toContain('src/config/dependency-injection-config.ts');
-    expect(files).not.toContain('src/config/runtime/app-config.ts');
-    expect(files).not.toContain('src/config/runtime/app-config-schema.ts');
+    expect(files).not.toContain('src/platform/runtime-config/app-config.ts');
+    expect(files).not.toContain('src/platform/runtime-config/app-config-schema.ts');
   });
 });

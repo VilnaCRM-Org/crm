@@ -1,6 +1,5 @@
 import type { DependencyContainer } from 'tsyringe';
 
-import type { ModuleRegistrar } from '@/config/types/module-registrar';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import ProfileProvider, {
   AvatarProvider,
@@ -27,6 +26,7 @@ import type {
 import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
 import type UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
 import UserServiceApiUrl from '@/utils/user-service-api-url';
+import type { ModuleRegistrar } from '@vilnacrm/crm-platform/di/types';
 
 import type { AvatarProviderDeps } from './types/avatar/provider-deps';
 

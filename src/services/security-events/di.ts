@@ -1,6 +1,6 @@
 import type { DependencyContainer } from 'tsyringe';
 
-import type { ModuleRegistrar } from '@/config/types/module-registrar';
+import type { ModuleRegistrar } from '@vilnacrm/crm-platform/di/types';
 
 import securityEventCore from './security-event-core';
 import SecurityEventReporter from './security-event-reporter';

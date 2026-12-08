@@ -1,5 +1,5 @@
-import rawEnv from '@/config/env/raw-env';
 import type { SentryBeforeSend, SentryInitOptions } from '@/services/types/observability/sentry';
+import rawEnv from '@vilnacrm/crm-platform/env/raw-env';
 
 export class SentryConfig {
   public dsn(): string {
