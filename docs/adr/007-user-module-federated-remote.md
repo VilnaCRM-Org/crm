@@ -2,13 +2,17 @@
 
 - Status: Proposed
 - Deciders: [@kravalg](https://github.com/kravalg)
-- Date: 2026-12-07
+- Date: 2026-12-08
 
 **Technical Story**: The user module (sign-in, sign-up, two-factor, password recovery, e-mail
 confirmation, settings) should be developed, tested and deployed from its own repository and loaded
 into the CRM at runtime, which [ADR-001](./001-module-federation-vs-single-spa.md) chose Module
 Federation for. Issue [#419](https://github.com/VilnaCRM-Org/crm/issues/419) tracks the ADRs, the
-BMAD planning and the implementation.
+BMAD planning and the implementation, which land in one pull request,
+[#420](https://github.com/VilnaCRM-Org/crm/pull/420). @kravalg reviewed the plan on 2026-12-08.
+His decisions O1–O4, and the re-plan decisions RP-1–RP-19 that carry them out, are in the run
+summary of the [plan bundle](../../specs/user-module-microfrontend/planning-artifacts/). This record
+follows them.
 
 ## Context and Problem Statement
 
@@ -16,19 +20,27 @@ ADR-001 chose Module Federation, and `@module-federation/rsbuild-plugin` and
 `@module-federation/enhanced` are installed, but nothing federates: `rsbuild.config.ts` declares
 no remote and exposes no module. The user module is compiled into the one CRM bundle.
 
-The module is most of the application. On `main` at `cb7b54f2a` it holds 710 files and about
-27,000 lines of TypeScript, and 396 of the 912 unit test files test it. Its ties to the shell are
-lopsided:
+The module is most of the application. On `main` at `cb7b54f2a`, `src/modules/user` holds 710
+files and 26,966 lines of TypeScript, and 396 of the 912 unit test files test it. Of those, 48
+files, 1,662 lines and 34 test files are the notifications feature, which is not part of the user
+module (see below). The user module itself is 662 files, about 25,300 lines and 362 unit test
+files. Its ties to the shell are lopsided:
 
-- The shell reaches into it from four source files: the DI aggregator (two registrars), the route
-  registry (three route contracts), `src/routes/protected-layout.ts` (the `ProtectedRoute` guard)
-  and `src/utils/error/error-parser.ts` (`ApiError`). Seven `.storybook/` support files also
-  import it.
-- The module reaches into 73 distinct shell paths: 71 static imports and two dynamic ones,
-  `@/components/coming-soon` and `@/config/dependency-injection-config`. They cover `ui-*`
-  components, hooks, `src/lib/*`, observability, the HTTP client, error handling, runtime and
-  environment config, the route contract types and `route-paths.ts`, styles, assets, the DI
-  bridge, i18n, and the generated user-service API types, which nothing else in the shell uses.
+- The shell reaches into the folder from four source files: the DI aggregator, the route registry,
+  `src/routes/protected-layout.ts` (the `ProtectedRoute` guard) and
+  `src/utils/error/error-parser.ts` (`ApiError`). The aggregator imports two registrars and the
+  registry three route contracts. One of each belongs to notifications
+  (`src/config/dependency-injection-config.ts:8`, `src/routes/registry.ts:1`).
+- Ten `.storybook/` support files import the folder, counting type-only and relative imports. One
+  of them, `notification-story-decorators.tsx`, imports only notifications.
+- The folder reaches into 73 distinct shell paths: 71 static imports and two dynamic ones,
+  `@/components/coming-soon` and `@/config/dependency-injection-config`.
+  - Seven of them are imported only by notifications: four notification hooks and the bell,
+    history and header components (research §1). The user module itself reaches into 66.
+  - They cover `ui-*` components, hooks, `src/lib/*`, observability, the HTTP client, error
+    handling, runtime and environment config, the route contract types and `route-paths.ts`,
+    styles, assets, the DI bridge, i18n, and the generated user-service API types, which nothing
+    else in the shell uses.
 - Two of those edges are cycles that block moving shared code out as it is: `useService`
   statically imports the shell DI aggregator, which imports the user registrars, and
   `error-parser.ts` imports `ApiError` from the module barrel.
@@ -36,15 +48,20 @@ lopsided:
   (`use-session-refresh.ts`) and the `session` object of the protected outlet context guard every
   protected route, including the routes of modules that do not exist yet. `ProtectedRoute` also
   carries `twoFactorStatus`, the recovery-codes banner and the sign-out transport.
-- The notifications feature sits inside the module, and the shell registers its routes and DI
-  directly. It imports nothing from auth or the module's shared folders.
+- Notifications are not part of the user module. Their code sits under
+  `src/modules/user/features/notifications/` today, but it imports nothing from auth, settings or
+  the module's shared folders, as the `notifications-feature-self-contained` rule enforces
+  (`.dependency-cruiser.js:605`).
 - The shell assumes one build: `src/routes/routes.tsx` builds the router when the file is
   evaluated, `src/i18n.js` loads one merged catalog (113 of its 143 keys are the auth catalog),
   and `rsbuild.config.ts` carries the `@auth` alias and the auth-form chunk groups.
-- Delivery assumes one origin: `config/security-headers.json` and the CloudFront policy in
-  crm-infrastructure both set `script-src 'self'`, the CloudFront routing function sends every
-  extensionless path outside `/api`, `/graphql`, `/assets`, `/static` and `/.well-known` to
-  `index.html`, and the deploy script expects exactly two origins, the blue/green bucket pair.
+- Delivery is moving to Kubernetes.
+  - Production is served from AWS today, through crm-infrastructure (research §7.6).
+  - Epic E18 ([crm#417](https://github.com/VilnaCRM-Org/crm/issues/417)) moves crm to the org
+    k3s clusters. There, crm's static-web-server pods serve the shell behind one `HTTPRoute`, with
+    the headers rendered from `config/security-headers.json` (RP-11).
+  - That policy sets `script-src 'self'` (`config/security-headers.json:40`).
+  - crm-infrastructure is archived after the switch (RP-18).
 
 The open questions are what the remote exposes, which code stays with the shell, how the shell
 finds and serves the remote, and in what order the move happens.
@@ -62,14 +79,20 @@ finds and serves the remote, and in what order the move happens.
 - The CSP keeps `script-src 'self'` with no relaxation, which also rules out code that federation
   evaluates with `new Function`.
 - Build once, deploy many: the remote's address is runtime configuration, like the API URLs in the
-  `app-runtime-config` block of `public/index.html`, validated by `scripts/render-app-config.js`.
+  `app-runtime-config` block of `public/index.html`, validated at container start by
+  `scripts/render-app-config.js`. Once the module has left this repository, a remote bump changes
+  no crm source file and no Docker build input (KPI-1 as restated by RP-12).
 - Module singletons stay single: the DI container, `observabilityCore`, the session correlation
   ID, the connectivity store, i18next, the MUI theme and Emotion cache, and react-router's
   contexts.
-- No gate is weakened. The new repository carries the same gates as this one, and the gates here
-  that name the user module are rewritten, never loosened.
-- Infrastructure changes belong to the team lead; this work states what crm-infrastructure needs
-  and does not change it.
+- No gate is weakened. The new repositories carry the same gates as this one, and the gates here
+  that name the user module or notifications are rewritten, never loosened (RP-3, RP-10).
+- Notifications are not part of the user module (O1, O2). They become a crm module of their own
+  and stay in crm until a notifications module is implemented.
+- The platform has its own repository before the user module is federated (O3), so the shell and
+  every remote install one released package ([ADR-008](./008-crm-platform-package.md)).
+- There is no Module Federation work on the AWS stack, which crm is leaving (O4). The remote is
+  served on Kubernetes, and the team lead implements that serving change outside PR #420 (RP-18).
 
 ## Considered Options
 
@@ -80,8 +103,8 @@ finds and serves the remote, and in what order the move happens.
 3. **C. A build-time package** — the module moves to its own repository and ships as a versioned
    package the shell installs and bundles, the way `@vilnacrm/ui-toolkit` ships. Kept as
    **fallback C**: the shell imports the user module's route registry and DI registrar at build
-   time instead of through federation, from source in this pull request and from the `crm-user`
-   package after the split.
+   time instead of through federation, from source while the module is in this repository and
+   from the `crm-user` package after the split.
 
 ## Decision Outcome
 
@@ -96,8 +119,22 @@ part 6 passes: Lighthouse desktop and mobile on every audited URL and the bundle
 fails and only a budget or floor change would make it pass, fallback C (option C) applies
 instead, and this record says so.
 
-The proposal has six parts. The planning bundle under `specs/user-module-microfrontend/` gives the
-design in full; the decision and amendment ids below (D1–D14, AD-1–AD-16, M1–M6) refer to it.
+The proposal has six parts. The design is given in full in the
+[plan bundle](../../specs/user-module-microfrontend/planning-artifacts/). The ids below refer to it:
+
+- the decisions D1–D14, the owner decisions O1–O4 and the re-plan decisions RP-1–RP-19 (run
+  summary);
+- the requirements FR-1–FR-55 and NFR-1–NFR-23 (PRD);
+- AD-1–AD-18 and M1–M6 (architecture).
+
+Where O1–O4 conflict with D4, D7, D8, D11, D14 or the path text of M1, they win.
+
+Notifications are outside this decision. They become `src/modules/notifications`, a crm module of
+their own (Epic 1), and stay in crm until a notifications module is implemented. They are not part
+of the user remote, of `crm-user` or of `crm-platform` (O1, O2, RP-1–RP-5). The shared
+notification-outlet store (`src/lib/notifications` today) is not the module: Epic 2 moves it into
+the platform's `notifications` entry, and after Story 8.5 the notifications module imports it as
+`@vilnacrm/crm-platform/notifications` (RP-2 addendum).
 
 1. **What the remote exposes (D1).** `./routes` and `./di` only. `./routes` default-exports the
    module's route contracts with lazy pages; the user menu and the recovery-codes banner travel in
@@ -111,85 +148,195 @@ design in full; the decision and amendment ids below (D1–D14, AD-1–AD-16, M1
    stays in the shell, reads the platform session and redirects to the one sign-in path the
    platform declares. `twoFactorStatus` moves to a store inside the remote, since settings is its
    only reader, and leaves the outlet context together with the banner.
-3. **The shared platform package (D4, D5, AD-1, AD-2, AD-7–AD-9, M1, M2).** What both builds need
-   moves to `src/platform/`, imported only as `@vilnacrm/crm-platform/<entry>` and released
-   through the ui-toolkit pipeline (tsc, esbuild, api-extractor, a release tarball and sha256
-   digests), not Rslib; [ADR-008](./008-crm-platform-package.md) records that package. It takes
-   observability, the HTTP client, resilience, error handling with the inverted `ApiError` family,
-   security events, the locale formatter, runtime config, connectivity, reliability, a DI
-   `ContainerProvider` that replaces `useService`'s static import of the shell aggregator (the
-   holder and the `useService` bridge are two entries, `di/container` and `di`, so the auth paint
-   path imports the holder without reaching the bridge), the session, the route contract types
-   and the shell-shared UI seams the toolkit cannot take yet, through a platform `ui` entry. UI
-   primitives and hooks with no shell or platform consumer (the form field seams, the link
-   button, the submit and connectivity hooks) move with the remote.
-   - The federation `shared` map lives in one file, `config/federation-shared.mjs`, read by both
-     builds. Every entry is a strict singleton (`strictVersion`) with an explicit
-     `requiredVersion`. The bare `@mui/material` barrel is not shared, only `@mui/material/`
-     deep imports. `@apollo/client` is not shared, because only the remote uses it. zustand is
-     shared, because the platform session store uses it. Keys the remote marks `import: false`
-     (`react*`, `tsyringe`, `reflect-metadata`, every platform entry) are explicit keys, never
-     prefixes. Declaring a key does not provide it: the share plugin provides a bare request only
-     when the host build resolves it and force-includes only a path request. So each platform key
-     carries a host `import` that is a path request to its source file under `src/platform/`,
-     derived from the platform `exports` map, while the package keys stay bare because the shell
-     build imports them. A check on the built shell fails unless its share scope holds every key
-     the remote marks `import: false`.
-   - The host sets `experiments.asyncStartup`, provides the external runtime to the remote, sets
-     no `getPublicPath` (federation evaluates it with `new Function`, which the CSP blocks) and
-     turns federation `dts` off, so `tsc --noEmit` stays hermetic.
-   - `@module-federation/runtime` is the only new production dependency;
-     `@module-federation/enhanced` and `@module-federation/rsbuild-plugin` stay devDependencies.
-4. **How the shell finds the remote (D2, D6, AD-5, AD-10).** The deploy renders `remotes.user`,
-   the path of the remote's manifest, into the `app-runtime-config` block of `index.html`, so each
-   shell deploy pins one remote version and a new remote version is a config deploy, not a
-   rebuild. `scripts/render-app-config.js` accepts only a same-origin
-   `/remotes/user/<semver>/mf-manifest.json` path and renders preload hints for `remoteEntry.js`
-   and the `./routes` chunk. It also renders one preload hint per shared chunk the shell's
-   start-up awaits, read from the build's `federation/initial-load-set.json`, and the container
-   start fails when that file is missing or names a file the tree lacks. The shell derives the
-   pure `remoteEntry.js` from that path and registers it, so the runtime never fetches the
-   manifest. The router is still built
-   synchronously from the shell's routes, and user routes arrive at navigation time through
-   react-router's `patchRoutesOnNavigation`. In react-router 7.18.5 that callback runs on the
-   initial load and for every path that matches only the `*` route, because the splat sets a
-   param on the first match; `/`, `/forbidden`, `/server-error` and the coming-soon paths match
-   without params and never call it. After patching, an unknown path still ends on the 404 page,
-   and a throw in the callback lands on the nearest route error boundary.
-5. **How the remote is served (D7, AD-12, D14).** From the CRM's own origin under a
-   `remotes/user/<version>/` prefix in the existing blue/green bucket pair, with no second origin
-   and no CSP change. Every file under a versioned path is immutable, the manifest and
-   `remoteEntry.js` included; `index.html` stays `no-cache`. While the remote is built in this
-   repository its version is the crm release version, which every release bumps, so each released
-   build gets a new immutable path; after the split the remote's own release train owns it. The
-   CloudFront routing function reserves `/remotes`, so a missing remote file is a 404, not
-   `index.html`. Locally, `serve` drops `-s` for a negated rewrite (`!/remotes/**` to
-   `/index.html`), so the local stack also answers a missing remote file with a 404. `serve`
-   sends that 404 with `404.html`, a byte copy of the shell, so the header policy gives
-   `/404.html` the same document headers and CSP as `/index.html`. The same rewrite would let
-   `serve` answer a directory under `/remotes/user/` with a file listing that carries no header
-   at all, so the policy also sets `directoryListing: false` and refuses to load without it: a
-   directory is then a 404 with the same document, as a prefix is on CloudFront. The
-   `security headers` probe asserts the status, the headers and the CSP on a missing remote file
-   and on two directory URLs. The crm-infrastructure change is a written
-   handoff to the team lead, not a pull request from this work; until it lands, the shell image
-   serves the remote it builds.
-6. **The order (D8, D10, D11, D13, AD-15).**
-   1. Extract notifications into `src/modules/notifications`. They stay a shell module, not a
-      second remote.
-   2. Carve the platform out into `src/platform/` behind dependency-cruiser rules that let the
-      user module import only the platform and the toolkit, and the shell nothing of the module.
-   3. Federate inside this repository: build the module as remote `user` with a second Rsbuild
-      config, serve it under `/remotes/user/<version>/` from the shell image, and run the FR-48
-      measurement against `main`. Fallback C (option C) applies if it fails without a budget or
-      floor change.
-   4. Bootstrap `VilnaCRM-Org/crm-user` (provisional name) from this repository's history with
-      `git filter-repo`, plus copied tooling. The copied gate policies are pinned to a
-      `crm-gate-policies-<version>.tgz` release asset of this repository: repository-agnostic
-      files by digest, and the threshold values as extracted gate-ratchet snapshots that a copy may
-      match or tighten, never loosen (ADR-008).
-   5. Delete the module from this repository in a later pull request, after the remote's first
-      production release and the team lead's infrastructure change.
+3. **The shared platform (D4, D5, AD-1, AD-3, AD-7–AD-9, AD-17, M1, M2, O3).** What both builds
+   need becomes `@vilnacrm/crm-platform`, a package with its own repository,
+   `VilnaCRM-Org/crm-platform` (provisional name, Q-A). [ADR-008](./008-crm-platform-package.md)
+   records it.
+   - **Staging.** It is carved out here first, into `src/platform/`, a staging folder that code
+     outside it imports only as `@vilnacrm/crm-platform/<entry>`. This repository never packs or
+     releases it (Epic 2, RP-6).
+   - **Its own repository.** It then moves to `crm-platform` with its history and is released
+     there, starting at 1.0.0 (Epic 8, RP-6, RP-9). It is built there with `tsc` per-file ES
+     module output and api-extractor, not esbuild, which cannot emit the `design:paramtypes`
+     metadata tsyringe needs (RP-7, ADR-008). This repository installs it by release URL and
+     deletes the staging folder before the module is federated (Story 8.5). No crm release
+     carries a platform tarball (FR-51).
+   - **Supply chain and gates.** The pin is verified offline against committed digests, and a
+     weekly drift job reports newer releases (FR-52, RP-7). `crm-platform` runs the same gate set
+     as this repository (FR-53, RP-10).
+   - **Contents.** It takes observability, the HTTP client, resilience, error handling with the
+     inverted `ApiError` family, security events, the locale formatter, runtime config,
+     connectivity, reliability, the session, the route contract types and the shell-shared UI
+     seams the toolkit cannot take yet, through a platform `ui` entry.
+   - **DI.** A `ContainerProvider` replaces `useService`'s static import of the shell aggregator.
+     The holder and the `useService` bridge are two entries, `di/container` and `di`, so the auth
+     paint path imports the holder without reaching the bridge.
+   - **What stays out.** UI primitives and hooks with no shell or platform consumer (the form field
+     seams, the link button, the submit and connectivity hooks) move with the remote. The
+     notification-only hooks and `ui-*` components move into the notifications module (Story 1.2).
+   - **The shared map.** The federation `shared` map lives in one file,
+     `config/federation-shared.mjs`, read by both builds. Every entry is a strict singleton
+     (`strictVersion`) with an explicit `requiredVersion`. The bare `@mui/material` barrel is not
+     shared, only `@mui/material/` deep imports. `@apollo/client` is not shared, because only the
+     remote uses it. zustand is shared, because the platform session store uses it. Keys the
+     remote marks `import: false` (`react*`, `tsyringe`, `reflect-metadata`, every platform code
+     entry) are explicit keys, never prefixes.
+   - **Platform code entries.** Only these are shared: the platform's `exports` keys that hold no
+     `*` and whose target is not `.json`. A pattern or JSON entry is never a share key (Story 3.1).
+   - **Providing the platform keys.** Declaring a key does not provide it: the share plugin
+     provides a bare request only when the host build resolves it, and force-includes only a path
+     request. So each platform code entry carries a host `import` that is a path request into the
+     installed package, `./node_modules/@vilnacrm/crm-platform/<exports default target>`, with its
+     `version` written from the installed manifest (M1 as amended by RP-8). The package keys stay
+     bare, because the shell build imports them. A check on the built shell fails unless its share
+     scope holds every key the remote marks `import: false`.
+   - **The host.** It sets `experiments.asyncStartup`, provides the external runtime to the
+     remote, sets no `getPublicPath` (federation evaluates it with `new Function`, which the CSP
+     blocks) and turns federation `dts` off, so `tsc --noEmit` stays hermetic.
+   - **Dependencies.** `@module-federation/runtime` is the only new Module Federation production
+     dependency (M2 as narrowed by RP-7); `@module-federation/enhanced` and
+     `@module-federation/rsbuild-plugin` stay devDependencies. crm's `dependencies` also gains
+     `@vilnacrm/crm-platform` by release URL (FR-51, RP-7). Neither platform build tool, `tsc`
+     nor api-extractor, becomes a new crm devDependency (RP-7).
+4. **How the shell finds the remote (D2, D6, AD-5, AD-10).**
+   - **The pin.** The container-start render writes `remotes.user`, the path of the remote's
+     manifest, into the `app-runtime-config` block of `index.html`. Today that render is
+     `scripts/render-app-config.js`; on Kubernetes it is crm#417's init render (RP-11). Each crm
+     deploy therefore pins one remote version.
+   - **Where the pin comes from (RP-12).** Nothing reads it from a committed literal. The
+     committed `public/index.html` block carries no `remotes` entry, since the key is optional in
+     the schema, and Jest supplies fixture pins.
+     - Inside PR #420, crm has no chart yet, so compose and e2e take the pin from the remote build
+       on disk: the one version directory under `dist/remotes/user/`, or the one
+       `APP_CONFIG_REMOTE_USER_ENTRY` names. One selection rule picks it (Story 3.2). It fails
+       when several versions exist with none named, or when the named version is absent, so those
+       cases always fail the container start, and it returns no pin for zero versions. Each
+       caller decides what no pin means; for the render that depends on the story that is live
+       (RP-12 as refined, readiness R7 M-1, R8-3):
+       - Before Story 3.6 the image does not carry the remote yet. Zero versions write no
+         `remotes` entry, which the optional key allows, so `make start-prod` and every prod lane
+         stay green; `APP_CONFIG_REQUIRE=true` still fails the start.
+       - From Story 3.6 on, both Dockerfile build stages copy the remote into the image, and zero
+         versions fail the start. Story 3.6 owns that case and changes only how the render treats
+         no pin, never the selection rule.
+     - The rsbuild dev server runs no container-start render, so Story 3.7 owns the dev pin: from
+       `APP_CONFIG_REMOTE_USER_ENTRY`, otherwise from the single version the dev remote serves,
+       through the same selection rule. No pin, or several versions with none named, fail the
+       dev-server start instead of falling through to the remote-down path (readiness R7-3).
+     - After crm#417 lands, the pin comes from the chart values (part 5).
+     - KPI-1 holds only after the split: then a new remote version is a values change that
+       touches no crm source file and no Docker build input. While the remote is still built here
+       (D13), a remote change is a crm source change.
+   - **The path.** The render accepts only a same-origin `/remotes/user/<version>/mf-manifest.json`
+     path whose version is a semver; a prerelease identifier is allowed (Story 2.22). Published
+     images use `<semver>-g<sha7>` (RP-12, part 5). A build with no `SOURCE_SHA` uses plain
+     `<semver>` until Story 3.17 makes the arg mandatory in image builds (readiness R7-1).
+     - The render carries its own check of that rule and requires only Node built-ins (`fs`,
+       `path`). The image copies the script without any application `node_modules`
+       (`Dockerfile:163`, `:178-187`), so it cannot read the platform package at container start
+       (Story 3.2, readiness R8-1).
+   - **Preload hints.** The render writes preload hints for `remoteEntry.js` and the `./routes`
+     chunk. It also writes one hint per shared chunk the shell's start-up awaits, read from the
+     build's `federation/initial-load-set.json`. The start fails when that file is missing or names
+     a file the tree lacks.
+   - **The shared-version check (FR-54, Story 3.18, RP-13).** The render reads the shared
+     `requiredVersion` of every platform and singleton key from the pinned remote's
+     `mf-manifest.json`, and fails the start when the shell does not provide a satisfying version.
+     A values-only bump therefore cannot ship a singleton mismatch.
+     - The runtime image has no application `node_modules`: its runtime stages copy only the built
+       `dist` (`Dockerfile:178-187`), and today's only package tree is `serve` itself
+       (`Dockerfile:158`). The provided versions therefore come from the shell build's own
+       `mf-manifest.json` shared entries, which hold the versions written from the installed
+       manifests (RP-8).
+     - For the same reason the range comparison is written in the render itself, with no semver
+       package. It accepts only the range forms Story 3.18 names and fails the start on any other
+       form (readiness R8-1).
+     - That the rsbuild manifest carries those versions is UNVERIFIED. Story 3.18 proves it with a
+       fixture.
+   - **Registration.** The shell derives the pure `remoteEntry.js` from the manifest path and
+     registers it, so the runtime never fetches the manifest.
+   - **Routing.** The router is still built synchronously from the shell's routes, and user routes
+     arrive at navigation time through react-router's `patchRoutesOnNavigation`. In react-router
+     7.18.5 that callback runs on the initial load and for every path that matches only the `*`
+     route, because the splat sets a param on the first match; `/`, `/forbidden`, `/server-error`
+     and the coming-soon paths match without params and never call it. After patching, an unknown
+     path still ends on the 404 page, and a throw in the callback lands on the nearest route error
+     boundary.
+5. **How the remote is served (AD-12, AD-18, FR-55, O4, RP-11–RP-18; supersedes D7).** From the
+   CRM's own origin under `/remotes/user/<version>/`, with no second origin, no new route and no
+   CSP change.
+   - **Kubernetes.** crm's static-web-server pods serve the remote on the same origin, behind the
+     same `HTTPRoute` and CSP as the shell (RP-11).
+   - **The bytes.** Each `crm-user` build publishes a signed artifact image that holds only
+     `/remotes/user/<version>/`. crm's chart values pin it by digest as `remotes.user.current` and
+     `remotes.user.retained[]`, which keeps five versions (RP-11).
+   - **Pod start.** One init container per pinned version copies its tree into
+     `/runtime/dist/remotes/user/<version>/` before the render of part 4. With
+     `APP_CONFIG_REQUIRE=true`, a start without the pinned manifest fails (RP-11).
+   - **Per-build versions.** The directory name is `<semver>-g<sha7>`, stamped from a `SOURCE_SHA`
+     build arg, so each published image gets its own directory. A plain semver would not do: the
+     release commit carries `[skip ci]` (`.github/workflows/autorelease.yml:3-6`), so published
+     images come from merge commits that still carry the previous version (RP-12).
+   - **Caching.** Every file under a versioned path is immutable, the manifest and
+     `remoteEntry.js` included, and `index.html` stays `no-cache`. `immutable` comes only from
+     exact per-version file lists, never from a glob, and never applies to an error (RP-14).
+   - **Serving floors (AD-12 as amended by RP-14).** They name no server:
+     - a missing file under `/static/` or `/remotes/` answers 404 (FR-21);
+     - there is no directory listing;
+     - every response that serves the shell carries the document headers and the CSP.
+   - **Which server.** Story 3.6 implements the floors on the server that is live when it lands:
+     `serve.json` before crm#417 S18.1, the static-web-server TOML after it, which S18.1 carries
+     forward (RP-14).
+     - Under RP-16, PR #420 merges after crm#417 S18.6, which follows S18.1, so at merge time the
+       floors must be in the static-web-server TOML. A `serve.json` form exists only on the branch
+       before that rebase.
+     - Under `serve`, the 404 floor also covers `/static/**`, which `serve -s` rewrites to a 200
+       HTML page today (`Dockerfile:174`). This tightens FR-21; it does not relax it.
+     - On static-web-server 2.44.x, page-fallback answers a missing `.js` with a 200 HTML page,
+       which fails FR-21. crm#417 T18.1.1 picks the fix; if none lands, issue #419 escalates
+       rather than relaxing FR-21.
+   - **Promotion.** A remote bump is a crm values pull request, promoted like any crm change: a
+     canary in test, a two-hour soak, then the `deploy/prod` fast-forward. The canary rule covers
+     `/remotes/` as well as `/static/` (RP-11).
+   - **While the module is built here (D13).** The crm image carries the remote it builds, at the
+     same path.
+   - **No AWS work.** No S3, CloudFront behaviour, routing-function, deploy-script or buildspec
+     change (O4, RP-11). PR #420 merges after the E18 DNS switch (crm#417 S18.6), unless @kravalg
+     waives that in the pull request (RP-16). If CloudFront stays in front of the cluster, its
+     error caching and header forwarding belong to org epic E3 (RP-17).
+   - **Who builds it.** The infrastructure work is a crm issue under crm#417, which the team lead
+     implements outside PR #420. It supersedes the crm-infrastructure hand-off of D14 (RP-18).
+     Story 7.1 writes its requirements (FR-50, FR-55).
+6. **The order (D8, D10, D11, D13, AD-15, RP-6).**
+   1. Move notifications into `src/modules/notifications`, a crm module of their own (Epic 1,
+      RP-1). It follows the rules every crm module follows (RP-2), and `no-cross-module-imports`
+      replaces `notifications-feature-self-contained`, a strict subset of it (RP-3). Notifications
+      stay in crm until a notifications module is implemented.
+   2. Carve the platform out into `src/platform/` as a staging folder, behind dependency-cruiser
+      rules that let the user module import only the platform and the toolkit, and the shell
+      nothing of the module (Epic 2, Stories 2.22 and 2.23).
+   3. Move the platform to `VilnaCRM-Org/crm-platform`, release it there, and switch this
+      repository to the installed package (Epic 8, ADR-008, O3). PR #420 cannot merge before that
+      first release exists. Epic 3 has no staging-folder fallback, because federating against the
+      staging folder would contradict O3. Fallback C of step 4 is a different fallback and is
+      unchanged (RP-6).
+   4. Federate inside this repository against the installed platform: build the module as remote
+      `user` with a second Rsbuild config, serve it under `/remotes/user/<version>/` from the crm
+      image, and run the FR-48 measurement against `main` (Epics 3 and 4). Fallback C (option C)
+      applies if it fails without a budget or floor change.
+   5. Bootstrap `VilnaCRM-Org/crm-user` (provisional name, Q-A) from this repository's history
+      with `git filter-repo`, plus copied tooling (Epic 6).
+      - The keep-list excludes both `src/modules/notifications/**` and the pre-move
+        `src/modules/user/features/notifications/**`, plus every notifications test path under
+        either name, and the extraction check asserts they are absent (RP-5, NFR-23).
+      - It installs the platform from the `crm-platform` release URL (RP-6).
+      - The copied gate policies are pinned to a `crm-gate-policies-<version>.tgz` release asset
+        of this repository: repository-agnostic files by digest, and the threshold values as
+        extracted gate-ratchet snapshots that a copy may match or tighten, never loosen
+        (ADR-008, AD-15).
+   6. Delete the module from this repository in a later pull request, after the E18 DNS switch,
+      the Kubernetes serving issue under crm#417 and the first admitted `crm-user` release (D13,
+      RP-16).
 
 When the remote cannot load (AD-6), the route discovery throws a `RemoteLoadError` that reaches
 the route error boundary and renders the existing reload copy. It reloads the document once, and
@@ -199,29 +346,44 @@ one, unknown paths and `/settings` then show the route error, not the 404 page o
 
 ## Positive Consequences
 
-- The user module is built, tested, released and rolled back on its own, and the shell picks up a
-  new version through a config deploy without a rebuild.
+- The user module is built, tested, released and rolled back on its own. After the split, crm
+  picks up a new version through a values change that touches no crm source file and no Docker
+  build input (KPI-1 as restated by RP-12).
 - A remote that fails to load costs only its own routes. The session, `/`, the error pages and the
   shell header keep working.
-- The CSP stays as it is, in this repository and in crm-infrastructure, and no origin is added.
+- The CSP in `config/security-headers.json` stays as it is, and no origin or route is added
+  (RP-11).
 - The router stays synchronous, and the preload hints for the shared chunks, the remote entry and
   the `./routes` chunk keep the serial depth of every route equal to today's.
-- The platform package becomes an explicit, versioned contract that later modules build on,
-  starting with the Contacts, Deals and Activities modules of issue #123.
-- Steps 1 to 3 run under every gate this repository has, so most of the risk surfaces before the
-  split, the step that is hard to undo.
+- The platform is an explicit, versioned contract from its first release, with its own repository
+  and release history. The shell, `crm-user` and the Contacts, Deals and Activities modules of
+  issue #123 install the same signed package (O3, FR-51).
+- Notifications stay where they are used, in a crm module with no tie to code that leaves this
+  repository (O1, O2).
+- A values-only bump cannot ship a shared-version mismatch, because the start check refuses it
+  (FR-54). Retained versions keep documents opened on a previous version loading (RP-11, RP-12).
+- Steps 1 to 4 run under every gate this repository has, and the platform under the same gate set
+  in its own repository, so most of the risk surfaces before the split, the step that is hard to
+  undo.
 
 ## Negative Consequences
 
-- Two repositories carry the full gate set: 100% coverage, Stryker at 100, dependency-cruiser,
-  metrics, jscpd, i18n parity, accessibility, visual, Lighthouse, supply chain and the release
-  train. The copies stay equal or stricter only through the pinned policy asset and a weekly
-  drift job in `crm-user` that opens one tracking issue when this repository releases newer
-  policies.
+- Three repositories carry the full gate set: this one, `crm-platform` and `crm-user`. That means
+  100% coverage, Stryker at 100, dependency-cruiser, metrics, jscpd, i18n parity, accessibility,
+  visual, Lighthouse, supply chain and the release train, wherever each applies.
+  - The copies stay equal or stricter only through the pinned policy asset and a weekly drift job
+    that opens one tracking issue when this repository releases newer policies.
+  - Until this repository's first release publishes the pack, `crm-platform` pins its copies to
+    the head commit of PR #420 (RP-10).
+- Moving the platform out of `src/` takes it out of this repository's coverage, mutation, CodeQL
+  and Storybook runs. Those signals move to `crm-platform` (RP-10).
+- Every platform change found during federation becomes a `crm-platform` release followed by a
+  pin bump here, and PR #420 waits on the first `crm-platform` release (RP-6).
 - Shared singletons are negotiated at runtime. A remote built against an incompatible version
   fails in the browser, not in the shell's build. The e2e console gate rejects errors only, not
-  warnings, so a mismatch is caught by the `strictVersion` load error, the `remote-contract` spec
-  and the `check-remote-contract` target, not by a logged warning.
+  warnings. A mismatch is caught by the start check, the `strictVersion` load error, the
+  `remote-contract` spec and the `check-remote-contract` target, not by a logged warning. Platform
+  upgrades roll out shell first, remotes after (RP-9).
 - Shared libraries leave the entry for chunks that the shell's start-up awaits, one request hop
   more wherever the preload hints are not rendered. The initial-entrypoint budgets are therefore
   held on the entry plus those chunks, with no value changed, and a shared package keeps all its
@@ -232,18 +394,27 @@ one, unknown paths and `/settings` then show the route error, not the 404 page o
 - The federation runtime adds an estimated 13 KB of compressed script to the eager entry, and the
   remote entry and `./routes` chunk add requests to every user route, on the pages with the least
   performance headroom. The FR-48 measurement decides whether that fits.
-- With the remote down, a mistyped URL shows the route error instead of the 404 page.
-- Every gate here that names the user module has to be rewritten: `.dependency-cruiser.js`,
-  `eslint.config.mjs`, `config/di-collaborator-policy.js`, `config/i18n-catalog-policy.json`,
-  `jest.config.ts`, `rsbuild.config.ts`, `tsconfig.paths.json` and the fixtures in `scripts/ci/`.
+- With the remote down, a mistyped URL shows the route error instead of the 404 page. A version
+  dropped from `retained[]` answers 404, so a document still open on it falls back to that route
+  error (AD-6, RP-12).
+- Every gate here that names the user module or notifications has to be rewritten:
+  `.dependency-cruiser.js`, `eslint.config.mjs`, `config/di-collaborator-policy.js`,
+  `config/i18n-catalog-policy.json`, `jest.config.ts`, `rsbuild.config.ts`, `tsconfig.paths.json`
+  and the fixtures in `scripts/ci/`.
+- `notificationEventsUrl` stays in the runtime-config schema, which moves to the platform, so a
+  change to a notification-only setting needs a `crm-platform` release (RP-2).
 - Source maps become per repository. An event carries the shell's release, so the remote's frames
   are symbolicated through Sentry debug IDs, and `crm-user`'s release job uploads its own maps.
 - The preloaded auth seed stays in shell source (D9), because its dead-code elimination works only
   in the bundle that compiles it. The remote therefore never reads the seed, and its image needs
   its own `make check-auth-seed-gate` scan over `/remotes/user/*/`.
-- crm-infrastructure needs a bucket prefix, a reserved routing prefix, immutable caching, a remote
-  deploy pipeline, a render step, a sandbox and a rollback runbook. They arrive as a written
-  handoff that the team lead implements; production waits on it before the module is deleted here.
+- Serving depends on work outside this pull request:
+  - a crm values pull request per remote bump; who opens it is still open (RP-11);
+  - one init container per retained version, which lengthens pod start (RP-11);
+  - org prerequisites: admitting an artifact-only `crm-user` image, and init containers ordered
+    before the render init (RP-18);
+  - the FR-21 404 on static-web-server, which crm#417 T18.1.1 decides (RP-14).
+- PR #420 merges only after the E18 DNS switch, unless @kravalg waives that (RP-16).
 
 ## Pros and Cons of the Options
 
@@ -263,6 +434,8 @@ its own routes.
 
 - react-router, the providers' libraries and the platform package must be strict shared
   singletons, and a version mismatch shows up at runtime.
+- The platform is released on its own, so a platform upgrade rolls out to the shell first and to
+  the remote after (RP-9).
 - User routes are discovered at navigation time. The first visit to a user path waits for
   `remoteEntry.js` and the `./routes` chunk before the page chunk starts, which costs a request
   unless the preload hints have already fetched them, and an unknown path waits for the same
@@ -292,11 +465,12 @@ the shell mounts it with `createRemoteAppComponent` under a base path.
 The module ships as a versioned tarball from its own repository, and the shell installs and
 bundles it. As **fallback C** it is the measured alternative of FR-48: the shell imports the
 module's route registry and DI registrar at build time instead of through federation, from source
-in this pull request and from the `crm-user` package after the split.
+while the module is in this repository and from the `crm-user` package after the split. The
+platform is the installed `crm-platform` package either way.
 
 #### Good (C)
 
-- No federation runtime, no remote entry, and no CloudFront change, so `/sign-in` keeps today's
+- No federation runtime, no remote entry and no serving change, so `/sign-in` keeps today's
   request chain.
 - Singletons are single by construction, and a version mismatch fails the shell's build.
 
@@ -310,7 +484,14 @@ in this pull request and from the `crm-user` package after the split.
 
 - [Issue #419: the user module microfrontend](https://github.com/VilnaCRM-Org/crm/issues/419)
 - [ADR-001: Module Federation vs Single-SPA](./001-module-federation-vs-single-spa.md)
-- [ADR-008: A versioned platform package](./008-crm-platform-package.md)
+- [ADR-008: the platform package and its repository](./008-crm-platform-package.md)
+- [Plan bundle for issue #419](../../specs/user-module-microfrontend/planning-artifacts/)
+- [Run summary: owner review of
+  2026-12-08](../../specs/user-module-microfrontend/planning-artifacts/run-summary-user-module-microfrontend-2026-12-07.md#owner-review-2026-12-08-re-plan)
+- [Architecture: Kubernetes serving
+  (§13)](../../specs/user-module-microfrontend/planning-artifacts/architecture-user-module-microfrontend-2026-12-07.md)
+- [Issue #417: E18, crm on Kubernetes](https://github.com/VilnaCRM-Org/crm/issues/417)
+- [Pull request #418: the E18 plan](https://github.com/VilnaCRM-Org/crm/pull/418)
 - [User module public API contract](../../src/modules/user/README.md)
 - [Route registry and shell slots](../../src/routes/README.md)
 - [Issue #123: three real CRM modules](https://github.com/VilnaCRM-Org/crm/issues/123)
@@ -318,6 +499,4 @@ in this pull request and from the `crm-user` package after the split.
 - [Module Federation: runtime API](https://module-federation.io/guide/runtime/runtime-api.html)
 - [Module Federation: React bridge](https://module-federation.io/guide/bridge/react/export-app.html)
 - [Module Federation: type hints](https://module-federation.io/configure/dts.html)
-- [React Router: `createBrowserRouter`](https://reactrouter.com/api/data-routers/createBrowserRouter)
-- [crm-infrastructure CloudFront
-  module](https://github.com/VilnaCRM-Org/crm-infrastructure/tree/main/terraform/app/modules/aws/cloudfront)
+- [React Router: createBrowserRouter](https://reactrouter.com/api/data-routers/createBrowserRouter)

@@ -3,6 +3,7 @@ status: complete
 workflowType: research
 project_name: crm
 date: 2026-12-07
+revised: 2026-12-08
 feature: user-module-microfrontend
 issue: 419
 issueUrl: https://github.com/VilnaCRM-Org/crm/issues/419
@@ -14,6 +15,57 @@ inputDocuments:
 
 Evidence gathered read-only on `main` at `cb7b54f2a` (worktree `user-microfrontend-adr`). Counts
 come from `grep`/`find` and a small import-closure script; nothing was built or tested.
+
+## Re-plan addendum, 2026-12-08
+
+This research stays as the evidence of 2026-12-07. Apart from this addendum, it has two kinds of
+edit: the notifications unit-test count in §6 (34, not 39), and an inline mark on each body
+passage a decision supersedes, in the form "(superseded by RP-n; see the re-plan addendum)". The
+evidence text around each mark is unchanged. One mark, in §7.2, records the architecture review's
+correction of the e2e console gate rather than an RP decision. The owner reviewed the plan on
+2026-12-08 (run summary, "Owner review, 2026-12-08 (re-plan)"). Where a passage below conflicts
+with a decision, the decision wins.
+
+- **AWS hosting → RP-11, RP-16.** There is no Module Federation work on the AWS stack (O4).
+  - §7.6 plans nothing any more: no CloudFront, bucket, `routing.js`, `deploy_content.py` or
+    buildspec change. crm's static-web-server pods on Kubernetes serve the remote (RP-11).
+  - §7.6 stays as evidence that the frozen AWS pipeline needs no change before the E18 DNS switch
+    (RP-16).
+  - Also superseded: the §7 opening assumption, a crm-infrastructure hand-off (RP-18); the
+    CloudFront rows of the §7.5 CSP table (RP-17); and B1 and B4 (RP-11).
+  - The §7.5 `serve -s` paragraph and B12 → RP-14. PR #420 merges after #417 S18.6 (RP-16), so
+    at merge the 404 floors live in the static-web-server TOML. Under `serve`, the floor also
+    covers `/static/**`, which `serve -s` rewrites to 200 HTML today (`Dockerfile:174`).
+  - The committed remote pin in the §7.5 local stacks → RP-12. The committed `public/index.html`
+    block carries no `remotes` entry, and Jest supplies fixture pins. Inside PR #420, compose and
+    e2e take the pin from the remote build on disk; after #417, from the chart values.
+- **Notifications → RP-1, RP-2.** Notifications leave `src/modules/user` for their own crm module,
+  `src/modules/notifications`, and stay in crm (O1, O2). This supersedes:
+  - §3 and its closing assumption: the route id is `notifications.notifications`, and the module
+    files are written by hand because `make new-module` refuses an existing destination
+    (`plopfile.ts:394`) (RP-1);
+  - the §3 rule rename: RP-3 deletes `notifications-feature-self-contained` instead;
+  - "shell" as their home in §3 and the §6 builder row: they are a crm module (D8 as amended by
+    RP-1 and RP-2);
+  - the §7.7 keep-list, which must exclude both `src/modules/notifications/**` and the pre-move
+    `src/modules/user/features/notifications/**`, with their tests (RP-5). The crm-platform
+    extraction carries no notifications path either, but keeps the listed pre-move history of
+    platform files, such as `src/modules/user/lib/api-errors/**` (RP-5).
+  - The counts in the executive summary and §6 include notifications. Without the 48-file
+    feature the module is 662 files, 25,304 TypeScript lines and 362 unit test files (`find`,
+    2026-12-08).
+- **Platform package → RP-6, RP-7.** The platform moves to its own repository,
+  `VilnaCRM-Org/crm-platform`, before the user module is federated (O3). This supersedes:
+  - §7.8: the platform package follows the ui-toolkit pipeline, but in `crm-platform`, never in
+    this repository (D4 as amended, RP-6). Its pin verifier adds a cosign identity check and a
+    list of check runs that must be green on the tagged commit (RP-7);
+  - §7.8's "either works" on the build tool: crm-platform builds with tsc per-file ESM output and
+    api-extractor. esbuild is not used, because it cannot emit the `design:paramtypes` metadata
+    tsyringe needs (RP-7; ADR-008, Context);
+  - the Bun workspace package of §7.2 and the workspace half of B10: crm installs the platform as
+    a release tarball by URL (RP-7), and each host share key imports a path inside the installed
+    package (RP-8);
+  - §7.7 now covers `crm-platform` too (D11, RP-6).
 
 ## Executive summary
 
@@ -225,24 +277,24 @@ remote that fails to load costs the user its pages and a refresh, never the shel
 
 Moving it to `src/modules/notifications` touches:
 
-| Area         | Change                                                                                                                                                                                 |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| DI           | `features/notifications/{di,tokens}.ts` → `modules/notifications/config/{di,tokens}.ts` (depcruise `DI_MODULE_COMPOSITION_ROOT`); aggregator import                                    |
-| Routes       | `src/routes/registry.ts` import; route id `user.notifications` → `notifications`; `notifications` shell slot unchanged                                                                 |
-| Module shape | new `package.json`, `README.md` (`make lint-doc-coverage`), `index.ts` barrel; prefer `make new-module`                                                                                |
-| i18n         | `config/i18n-catalog-policy.json` lazy entry path; `localization.json` unaffected (lazy)                                                                                               |
-| Gates        | depcruise rule 605–611 becomes `notifications-module-self-contained` + fixture in `scripts/ci/depcruise-rule-fixtures.mjs:366`; `notification-graphql-only.test.ts` `FEATURE` constant |
-| Tests        | 39 files under `tests/**/modules/user/features/notifications` move; 12 other test files and `tests/builders/notification-record.ts` re-point                                           |
-| Storybook    | `.storybook/preview.tsx`, `notification-story-decorators.tsx`                                                                                                                          |
-| Docs         | `CLAUDE.md`, `AGENTS.md`, `src/modules/user/README.md`, the feature README (272 lines); ADR-004 has no path references                                                                 |
-| Mutation     | path-based scope in `scripts/ci/mutation-scope.mjs` uses globs, no change expected                                                                                                     |
+| Area         | Change                                                                                                                                                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DI           | `features/notifications/{di,tokens}.ts` → `modules/notifications/config/{di,tokens}.ts` (depcruise `DI_MODULE_COMPOSITION_ROOT`); aggregator import                                                                                   |
+| Routes       | `src/routes/registry.ts` import; route id `user.notifications` → `notifications` (superseded by RP-1; see the re-plan addendum); `notifications` shell slot unchanged                                                                 |
+| Module shape | new `package.json`, `README.md` (`make lint-doc-coverage`), `index.ts` barrel; prefer `make new-module` (superseded by RP-1; see the re-plan addendum)                                                                                |
+| i18n         | `config/i18n-catalog-policy.json` lazy entry path; `localization.json` unaffected (lazy)                                                                                                                                              |
+| Gates        | depcruise rule 605–611 becomes `notifications-module-self-contained` + fixture in `scripts/ci/depcruise-rule-fixtures.mjs:366` (superseded by RP-3; see the re-plan addendum); `notification-graphql-only.test.ts` `FEATURE` constant |
+| Tests        | 39 files under `tests/**/modules/user/features/notifications` move; 12 other test files and `tests/builders/notification-record.ts` re-point                                                                                          |
+| Storybook    | `.storybook/preview.tsx`, `notification-story-decorators.tsx`                                                                                                                                                                         |
+| Docs         | `CLAUDE.md`, `AGENTS.md`, `src/modules/user/README.md`, the feature README (272 lines); ADR-004 has no path references                                                                                                                |
+| Mutation     | path-based scope in `scripts/ci/mutation-scope.mjs` uses globs, no change expected                                                                                                                                                    |
 
 Blockers: none structural. The shell-side hooks and components (`use-shown-notifications`,
 `ui-bell-notice`, `ui-notification-history`, …) have no non-notification consumer and should move
 into the new module in the same change, which shrinks the platform package.
 
-> Assumption: notifications stay a shell-repository module (not a second remote) in this issue;
-> ADR-007 step 1 only extracts them.
+> Assumption: notifications stay a shell-repository module (not a second remote) in this issue
+> (superseded by RP-2; see the re-plan addendum); ADR-007 step 1 only extracts them.
 
 ## 4. Shell assumptions of a single build
 
@@ -270,9 +322,9 @@ into the new module in the same change, which shrinks the platform package.
   remote build.
 - **Paths.** `tsconfig.paths.json` (`@auth`, `@auth/*`), `jest.config.ts:99-100`
   `moduleNameMapper`, `.storybook/main.ts:85` alias.
-- **react-router.** `node_modules/react-router` 7.18.5 (lock; `package.json` range `^7.18.2`); `PatchRoutesOnNavigationFunction` is typed
-  in `dist/development/*.d.ts`, so lazy route discovery is available as an alternative to
-  awaiting the remote before `createBrowserRouter`.
+- **react-router.** `node_modules/react-router` 7.18.5 (lock; `package.json` range `^7.18.2`);
+  `PatchRoutesOnNavigationFunction` is typed in `dist/development/*.d.ts`, so lazy route
+  discovery is available as an alternative to awaiting the remote before `createBrowserRouter`.
 - **MF packages.** `@module-federation/enhanced` and `rsbuild-plugin` 2.9.4 are
   `devDependencies`; a runtime `registerRemotes` import from `src/` would move one into
   `dependencies`, which trips the ADR drift gate and enters the licence and Trivy production scans.
@@ -310,7 +362,7 @@ into the new module in the same change, which shrinks the platform package.
 
 | Suite               | Total       | User module                                                                    | Note                                                         |
 | ------------------- | ----------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------ |
-| Unit                | 912         | 396 under `modules/user` + 35 elsewhere importing it (17 in `tests/unit/a11y`) | 39 of the 396 are notifications                              |
+| Unit                | 912         | 396 under `modules/user` + 35 elsewhere importing it (17 in `tests/unit/a11y`) | 34 of the 396 are notifications (48 source files)            |
 | Integration         | 71          | 35 under `modules/user` + 5 elsewhere                                          | msw `tests/integration/mocks/server.ts` is user-service only |
 | E2E specs           | 61          | 27 under `modules/user`; 55 touch a user route                                 | most shell specs sign in or land on `/sign-in`               |
 | Visual specs        | 24          | 16 touch user routes                                                           | 991 PNG baselines in total                                   |
@@ -322,7 +374,7 @@ into the new module in the same change, which shrinks the platform package.
 | Infrastructure                                                                                                                             | Destination                                                                |
 | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
 | `tests/builders/{auth,credentials,user,profile,two-factor,graphql,user-service-error}.ts`                                                  | remote                                                                     |
-| `tests/builders/{notification-record,broadcast-event,notification-draft}.ts`                                                               | shell (notifications)                                                      |
+| `tests/builders/{notification-record,broadcast-event,notification-draft}.ts`                                                               | shell (notifications) (superseded by RP-2; see the re-plan addendum)       |
 | `tests/builders/{app-config,seed,avatar,index}.ts`, faker seeding                                                                          | both                                                                       |
 | `tests/utils/{assert-auth-form-preload,intercept-auth-form-chunks}.ts`                                                                     | remote                                                                     |
 | `tests/utils/{seed-preloaded-auth-token,override-runtime-config,a11y,assert-result,config-block}.ts`                                       | both                                                                       |
@@ -340,7 +392,8 @@ into the new module in the same change, which shrinks the platform package.
 
 > Assumption: crm-infrastructure changes are out of this work's hands. The owner said on
 > 2026-12-07 that infrastructure pull requests belong to the team lead, so §7.6 is input for a
-> written handoff to the team lead, not a plan for a pull request this work opens.
+> written handoff to the team lead, not a plan for a pull request this work opens (superseded by
+> RP-18; see the re-plan addendum).
 
 ### 7.1 Installed Module Federation toolchain
 
@@ -391,7 +444,9 @@ Mismatch semantics ([shared docs](https://module-federation.io/configure/shared.
 comments): `singleton` + version outside `requiredVersion` → **console warning**, the loaded
 singleton is used anyway; `strictVersion: true` → **throws**. A warning reaches `console.warn`,
 which the e2e console gate (`tests/e2e/utils/fixtures.ts`) rejects, so a mismatch fails e2e but
-not unit CI.
+not unit CI (corrected by the architecture review: the gate fails on `console.error` and
+`pageerror` only, `tests/e2e/utils/fixtures.ts:60-65`, so only a thrown `strictVersion` load
+error fails e2e; see the run summary).
 
 | Singleton                                                                       | Failure mode if two copies load                                                                                                                                    | Requirement                                                                                                                                                                                                                         |
 | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -410,8 +465,9 @@ Tarball-URL dependencies: `requiredVersion` defaults to the range in `package.js
 ui-toolkit is a release URL, not semver — so `requiredVersion` must be set explicitly
 (**unverified** how 2.9.4 parses a URL spec; check in step 2). A Bun workspace package is shared
 by request name; Rspack resolves the symlink and takes `version` from its `package.json`
-(**unverified**). SWC `legacyDecorator` + `decoratorMetadata` must be identical in both builds
-(`rsbuild.config.ts` `tools.swc`), and `@swc/helpers` need not be shared.
+(**unverified**) (superseded by RP-7 and RP-8; see the re-plan addendum). SWC `legacyDecorator` +
+`decoratorMetadata` must be identical in both builds (`rsbuild.config.ts` `tools.swc`), and
+`@swc/helpers` need not be shared.
 
 ### 7.3 Type sharing
 
@@ -475,28 +531,29 @@ the floor, but only step 2 can say. Lighthouse was not run.
 
 ### 7.5 CSP and serving
 
-| Concern                                                                                 | (a) same-origin `/remotes/user/<v>/` | (b) separate origin                                                                                                                                                                                                                                                |
-| --------------------------------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `script-src` (remoteEntry, chunks)                                                      | `'self'` covers it; no change        | needs the origin added; `config/security-headers.json` has no `scriptSrcFromEnv` and ADR-007 forbids the relaxation; `loadPolicy()` floors allow an explicit origin (only `*`, `http:`, `https:`, `data:`, `unsafe-*` are banned) but the decision driver does not |
-| `connect-src` (manifest fetch)                                                          | `'self'` covers it                   | origin + CORS on the remote                                                                                                                                                                                                                                        |
-| `Cross-Origin-Resource-Policy: same-origin` (serve.json `**`, CloudFront custom header) | fine                                 | blocks no-cors script loads cross-origin; remote must send `cross-origin`                                                                                                                                                                                          |
-| CloudFront `Cross-Origin-Embedder-Policy: require-corp`                                 | fine                                 | every remote asset needs CORP/CORS                                                                                                                                                                                                                                 |
-| `getPublicPath`                                                                         | must not be used (`new Function`)    | same                                                                                                                                                                                                                                                               |
+| Concern                                                                                                                                                 | (a) same-origin `/remotes/user/<v>/` | (b) separate origin                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `script-src` (remoteEntry, chunks)                                                                                                                      | `'self'` covers it; no change        | needs the origin added; `config/security-headers.json` has no `scriptSrcFromEnv` and ADR-007 forbids the relaxation; `loadPolicy()` floors allow an explicit origin (only `*`, `http:`, `https:`, `data:`, `unsafe-*` are banned) but the decision driver does not |
+| `connect-src` (manifest fetch)                                                                                                                          | `'self'` covers it                   | origin + CORS on the remote                                                                                                                                                                                                                                        |
+| `Cross-Origin-Resource-Policy: same-origin` (serve.json `**`, CloudFront custom header) (CloudFront half superseded by RP-17; see the re-plan addendum) | fine                                 | blocks no-cors script loads cross-origin; remote must send `cross-origin`                                                                                                                                                                                          |
+| CloudFront `Cross-Origin-Embedder-Policy: require-corp` (superseded by RP-17; see the re-plan addendum)                                                 | fine                                 | every remote asset needs CORP/CORS                                                                                                                                                                                                                                 |
+| `getPublicPath`                                                                                                                                         | must not be used (`new Function`)    | same                                                                                                                                                                                                                                                               |
 
 Changes needed for (a): `scripts/render-app-config.js` validates every URL with `assertHttpUrl`
 (absolute http/https). A remote entry must instead be a **same-origin path** under `/remotes/`
 (the container cannot know its public origin, and an absolute foreign URL would be CSP-blocked).
-`serve.json`/policy `cacheControl` needs a `/remotes/**` rule. `serve -s` (Dockerfile `CMD`)
-rewrites any missing file to `index.html` with **200**, so a missing remote chunk locally is a MIME
-error (nosniff), not a 404 as on CloudFront — a parity gap the tests should pin.
+`serve.json`/policy `cacheControl` needs a `/remotes/**` rule (superseded by RP-14; see the
+re-plan addendum). `serve -s` (Dockerfile `CMD`) rewrites any missing file to `index.html` with
+**200**, so a missing remote chunk locally is a MIME error (nosniff), not a 404 as on CloudFront —
+a parity gap the tests should pin (superseded by RP-14; see the re-plan addendum).
 
 Local stacks:
 
-| Stack                                                                                            | Proposal                                                                                                                                                                                                         |
-| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| dev (`rsbuild dev`, :3000)                                                                       | `server.proxy['/remotes/user']` → remote dev server (incl. HMR websocket); keeps same origin and the dev CSP                                                                                                     |
-| e2e / visual / Lighthouse (`prod` = `test-harness` image, Playwright `baseURL http://prod:3001`) | the image `COPY`s a pinned, checksum-verified remote release into `dist/remotes/user/<v>/` (like ui-toolkit's tarball digests); committed `app-runtime-config` default points there; no second service, no proxy |
-| remote repo CI                                                                                   | runs the shell `test-harness` image with the PR's remote mounted at `/remotes/user/<v>/`; GHCR today publishes only the deployable image, so the shell must also publish a harness image (**gap**)               |
+| Stack                                                                                            | Proposal                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| dev (`rsbuild dev`, :3000)                                                                       | `server.proxy['/remotes/user']` → remote dev server (incl. HMR websocket); keeps same origin and the dev CSP                                                                                                                                                     |
+| e2e / visual / Lighthouse (`prod` = `test-harness` image, Playwright `baseURL http://prod:3001`) | the image `COPY`s a pinned, checksum-verified remote release into `dist/remotes/user/<v>/` (like ui-toolkit's tarball digests); committed `app-runtime-config` default points there; no second service, no proxy (superseded by RP-12; see the re-plan addendum) |
+| remote repo CI                                                                                   | runs the shell `test-harness` image with the PR's remote mounted at `/remotes/user/<v>/`; GHCR today publishes only the deployable image, so the shell must also publish a harness image (**gap**)                                                               |
 
 ### 7.6 crm-infrastructure delivery (main `8aaf27fe`, 2026-09-24)
 
@@ -515,7 +572,7 @@ non-live bucket of the blue/green pair (`<bucket>` vs `staging.<bucket>`, `aws s
 `immutable`), invalidates `/*`. Release (`release.yml`) swaps the whole `Origins` arrays between the
 two distributions (`origin_change.py`); rollback re-swaps.
 
-What a remote needs:
+What a remote needs (superseded by RP-11 and RP-16; see the re-plan addendum):
 
 | Item          | Recommendation                                                                                                                                                                                                                                                                                      |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -530,7 +587,8 @@ What a remote needs:
 
 > Assumption: the remote version is pinned per shell deploy in `index.html`, not read from a
 > floating "latest" manifest, because the deploy pipeline already renders `app-runtime-config` at
-> deploy time and a floating pointer would need its own `no-cache` object and invalidation.
+> deploy time and a floating pointer would need its own `no-cache` object and invalidation
+> (superseded by RP-11 and RP-12; see the re-plan addendum).
 
 ### 7.7 New repository bootstrap
 
@@ -540,7 +598,8 @@ React 19.3, MUI 9, ESLint 9 flat config, Bun 1.4, ~60 workflows and gates. **Not
 
 > Assumption: create the repository from this repo's history with `git filter-repo` (paths:
 > `src/modules/user`, its tests, the user-service contract/codegen/mocks) and copy the tooling
-> files, because the template would need every gate rebuilt and history keeps blame for 27k lines.
+> files, because the template would need every gate rebuilt and history keeps blame for 27k lines
+> (the path list is superseded by RP-5; see the re-plan addendum).
 
 Minimum tooling for a standalone remote: Makefile + `docker-compose*.yml`, `Dockerfile`
 (build + test-harness), `Playwright.Dockerfile`, `Mockoon.Dockerfile`; configs `eslint.config.mjs`,
@@ -563,27 +622,28 @@ pages render inside the shell's providers and router.
 | Consumption | `package.json` dependency = release tarball URL; `config/ui-toolkit-checksums.json` holds tarball + per-file sha256; `make lint-ui-toolkit` (offline verify) / `make update-ui-toolkit` (networked rewrite) |
 | Peers       | react/react-dom ^19, MUI ^9, Emotion ^11, react-hook-form ^7, i18next, react-i18next                                                                                                                        |
 
-The platform package can follow the same pipeline unchanged (tarball URL, digests, verify target).
-ADR-007 says Rslib; the precedent is esbuild + tsc + api-extractor — either works, but diverging
-duplicates release tooling. Both packages become MF shared singletons, so both need explicit
-`requiredVersion` (7.2).
+The platform package can follow the same pipeline unchanged (tarball URL, digests, verify target)
+(superseded by RP-6 and RP-7; see the re-plan addendum). ADR-007 says Rslib; the precedent is
+esbuild + tsc + api-extractor — either works (superseded by RP-7; see the re-plan addendum), but
+diverging duplicates release tooling. Both packages become MF shared singletons, so both need
+explicit `requiredVersion` (7.2).
 
 ### 7.9 Risks and open questions from part B
 
-| #   | Risk / question                                                                                    | Evidence                                                     |
-| --- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| B1  | "Second CloudFront origin" breaks blue/green deploy, release and invalidation scripts              | `origin_pair_role()` requires exactly 2 origins              |
-| B2  | Building the router after the remote loads makes every page wait on, and fail with, the remote     | ADR part 4; MF default `version-first` loads remotes at init |
-| B3  | Mobile 0.84 floor: +3 serial hops and 15–31 KB gzip runtime on `/sign-in`                          | 7.4                                                          |
-| B4  | "Runtime" discovery in production is deploy-time rendering; a remote bump is a shell config deploy | `deploy.yml` render step                                     |
-| B5  | Shared list misses `@vilnacrm/ui-toolkit` + `react-hook-form`, `@mui/system`, prefix keys          | 7.2                                                          |
-| B6  | `getPublicPath` would need `'unsafe-eval'`                                                         | `sdk/dist/utils.js`                                          |
-| B7  | `render-app-config.js` accepts only absolute URLs                                                  | `assertHttpUrl`                                              |
-| B8  | Remote CI has no shell harness image to test against                                               | GHCR publishes `production` only                             |
-| B9  | Host `node_modules` is stale (MF 0.22.0 vs 2.9.4) — any local spike must reinstall first           | 7.1                                                          |
-| B10 | Open: how MF 2.9.4 derives `requiredVersion`/`version` for tarball-URL and workspace deps          | unverified                                                   |
-| B11 | Open: whether pre-seeding the snapshot (`addGlobalSnapshot`) is a supported public API             | unverified                                                   |
-| B12 | `serve -s` returns 200 HTML for missing remote files locally, CloudFront returns 404               | Dockerfile `CMD`, prod tfvars                                |
+| #   | Risk / question                                                                                                                                                  | Evidence                                                     |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| B1  | "Second CloudFront origin" breaks blue/green deploy, release and invalidation scripts (superseded by RP-11; see the re-plan addendum)                            | `origin_pair_role()` requires exactly 2 origins              |
+| B2  | Building the router after the remote loads makes every page wait on, and fail with, the remote                                                                   | ADR part 4; MF default `version-first` loads remotes at init |
+| B3  | Mobile 0.84 floor: +3 serial hops and 15–31 KB gzip runtime on `/sign-in`                                                                                        | 7.4                                                          |
+| B4  | "Runtime" discovery in production is deploy-time rendering; a remote bump is a shell config deploy (superseded by RP-11; see the re-plan addendum)               | `deploy.yml` render step                                     |
+| B5  | Shared list misses `@vilnacrm/ui-toolkit` + `react-hook-form`, `@mui/system`, prefix keys                                                                        | 7.2                                                          |
+| B6  | `getPublicPath` would need `'unsafe-eval'`                                                                                                                       | `sdk/dist/utils.js`                                          |
+| B7  | `render-app-config.js` accepts only absolute URLs                                                                                                                | `assertHttpUrl`                                              |
+| B8  | Remote CI has no shell harness image to test against                                                                                                             | GHCR publishes `production` only                             |
+| B9  | Host `node_modules` is stale (MF 0.22.0 vs 2.9.4) — any local spike must reinstall first                                                                         | 7.1                                                          |
+| B10 | Open: how MF 2.9.4 derives `requiredVersion`/`version` for tarball-URL and workspace deps (workspace half superseded by RP-7 and RP-8; see the re-plan addendum) | unverified                                                   |
+| B11 | Open: whether pre-seeding the snapshot (`addGlobalSnapshot`) is a supported public API                                                                           | unverified                                                   |
+| B12 | `serve -s` returns 200 HTML for missing remote files locally, CloudFront returns 404 (superseded by RP-14; see the re-plan addendum)                             | Dockerfile `CMD`, prod tfvars                                |
 
 ## 8. Risks and open questions
 
