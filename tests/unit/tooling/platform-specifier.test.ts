@@ -1,0 +1,391 @@
+// @jest-environment @stryker-mutator/jest-runner/jest-env/node
+
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
+
+import {
+  PLATFORM_SPECIFIER,
+  PlatformStagingAliasReader,
+  type PlatformExportMap,
+} from '@scripts/platform-staging-aliases';
+
+import jestConfig from '../../../jest.config';
+
+type Flavor = 'tsconfig' | 'bundler' | 'jest';
+
+interface AliasCheck {
+  readonly file: string;
+  readonly flavor: Flavor;
+  readonly actual: Readonly<Record<string, unknown>>;
+  readonly expected: Readonly<Record<string, unknown>>;
+}
+
+const root = resolve(__dirname, '..', '..', '..');
+const readText = (file: string): string => readFileSync(join(root, file), 'utf8');
+const relative = (path: string): string => path.replace(/^\.\//, '');
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const BARE_KEYS = new Set([
+  PLATFORM_SPECIFIER,
+  `${PLATFORM_SPECIFIER}$`,
+  `^${PLATFORM_SPECIFIER}$`,
+]);
+
+const aliasErrors = ({ file, flavor, actual, expected }: AliasCheck): string[] => {
+  const found = Object.fromEntries(
+    Object.entries(actual).filter(([key]) => key.includes(PLATFORM_SPECIFIER))
+  );
+  const missing = Object.keys(expected)
+    .filter((key) => !(key in found))
+    .map((key) => `${file}: ${key} is missing`);
+  const wrong = Object.keys(expected)
+    .filter((key) => key in found && !isDeepStrictEqual(found[key], expected[key]))
+    .map((key) => `${file}: ${key} points at ${JSON.stringify(found[key])}`);
+  const extra = Object.keys(found)
+    .filter((key) => !(key in expected))
+    .map((key) => `${file}: ${key} is not an exports key`);
+  const inexact =
+    flavor === 'bundler'
+      ? Object.keys(found)
+          .filter((key) => !key.endsWith('$'))
+          .map((key) => `${file}: ${key} lacks the $ exact-match suffix`)
+      : [];
+  const bare = Object.keys(found)
+    .filter((key) => BARE_KEYS.has(key))
+    .map((key) => `${file}: ${key} maps the bare specifier`);
+  return [...missing, ...wrong, ...extra, ...inexact, ...bare];
+};
+
+const expectedTsconfig = (exportsMap: PlatformExportMap): Record<string, string[]> =>
+  Object.fromEntries(
+    Object.entries(exportsMap).map(([key, target]) => [
+      `${PLATFORM_SPECIFIER}/${relative(key)}`,
+      [`./src/platform/${relative(target)}`],
+    ])
+  );
+
+const expectedJest = (exportsMap: PlatformExportMap): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(exportsMap).map(([key, target]) => [
+      `^${escapeRegExp(`${PLATFORM_SPECIFIER}/${relative(key)}`).replace('\\*', '(.*)')}$`,
+      `<rootDir>/src/platform/${relative(target).replace('*', '$1')}`,
+    ])
+  );
+
+const resolveJest = (mapper: Record<string, string>, specifier: string): string | undefined => {
+  const entry = Object.entries(mapper).find(([pattern]) => new RegExp(pattern).test(specifier));
+  return entry && specifier.replace(new RegExp(entry[0]), entry[1]);
+};
+
+const resolveBundler = (aliases: Record<string, string>, specifier: string): string | undefined => {
+  const entry = Object.entries(aliases).find(([key]) =>
+    key.endsWith('$')
+      ? specifier === key.slice(0, -1)
+      : specifier === key || specifier.startsWith(`${key}/`)
+  );
+  return entry && entry[1] + specifier.slice(entry[0].replace(/\$$/, '').length);
+};
+
+const FIXTURE_EXPORTS: PlatformExportMap = {
+  './di': './di/use-service.ts',
+  './di/container': './di/container-provider.ts',
+  './ui/ui-footer/i18n/*.json': './ui/ui-footer/i18n/*.json',
+};
+
+const fixtureRoot = (exportsMap: PlatformExportMap | null): string => {
+  const folder = mkdtempSync(join(tmpdir(), 'platform-specifier-'));
+  mkdirSync(join(folder, 'src/platform/ui/ui-footer/i18n'), { recursive: true });
+  writeFileSync(join(folder, 'src/platform/ui/ui-footer/i18n/uk.json'), '{}');
+  writeFileSync(join(folder, 'src/platform/ui/ui-footer/i18n/en.json'), '{}');
+  writeFileSync(join(folder, 'src/platform/ui/ui-footer/i18n/README.md'), '');
+  const manifest = { name: PLATFORM_SPECIFIER, ...(exportsMap ? { exports: exportsMap } : {}) };
+  writeFileSync(join(folder, 'src/platform/package.json'), JSON.stringify(manifest));
+  return folder;
+};
+
+const PACKING = /\b(?:pack|tar|upload(?:-artifact)?)\b/;
+const PLATFORM_PATH = /src\/platform|crm-platform/;
+
+const packingLines = (text: string): string[] =>
+  text.split('\n').filter((line) => PACKING.test(line) && PLATFORM_PATH.test(line));
+
+const RELEASE_SURFACES = [
+  'Makefile',
+  '.github/workflows/autorelease.yml',
+  '.github/workflows/main-verification.yml',
+];
+
+describe('platform staging package (Story 2.1)', () => {
+  const manifest = JSON.parse(readText('src/platform/package.json')) as Record<string, unknown>;
+  const reader = new PlatformStagingAliasReader(root);
+  const exportsMap = reader.exportsMap();
+
+  it('declares @vilnacrm/crm-platform as a private 0.0.0 staging package', () => {
+    expect(manifest).toEqual({
+      name: '@vilnacrm/crm-platform',
+      version: '0.0.0',
+      private: true,
+      exports: manifest.exports,
+    });
+    expect(Object.keys(exportsMap)).not.toContain('.');
+    expect(exportsMap).toEqual(manifest.exports);
+  });
+
+  it('holds tsconfig.paths.json to the exports map', () => {
+    const { paths } = JSON.parse(readText('tsconfig.paths.json')).compilerOptions as {
+      readonly paths: Record<string, string[]>;
+    };
+
+    expect(paths['@/*']).toEqual(['./src/*']);
+    expect(
+      aliasErrors({
+        file: 'tsconfig.paths.json',
+        flavor: 'tsconfig',
+        actual: paths,
+        expected: expectedTsconfig(exportsMap),
+      })
+    ).toEqual([]);
+  });
+
+  it('holds the jest moduleNameMapper to the exports map', () => {
+    const mapper = jestConfig.moduleNameMapper as Record<string, string>;
+
+    expect(mapper['^@/(.*)$']).toBe('<rootDir>/src/$1');
+    expect(
+      aliasErrors({
+        file: 'jest.config.ts',
+        flavor: 'jest',
+        actual: mapper,
+        expected: expectedJest(exportsMap),
+      })
+    ).toEqual([]);
+  });
+
+  it.each([
+    [
+      'rsbuild.config.ts',
+      'new PlatformStagingAliasReader(__dirname)',
+      './scripts/platform-staging-aliases',
+    ],
+    [
+      '.storybook/main.ts',
+      "new PlatformStagingAliasReader(path.resolve(import.meta.dirname, '..'))",
+      '../scripts/platform-staging-aliases.ts',
+    ],
+  ])('%s spreads the generated bundler aliases into resolve.alias', (file, construction, from) => {
+    const source = readText(file);
+
+    expect(source).toContain(`import { PlatformStagingAliasReader } from '${from}';`);
+    expect(source).toContain(construction);
+    expect(source).toContain(
+      'const platformAliases = platformAliasReader.bundlerAliases(' +
+        'platformAliasReader.exportsMap());'
+    );
+    expect(source).toMatch(
+      /alias(?:: | = )\{\n(?:\s+\.\.\.config\.resolve\.alias,\n)?\s+\.\.\.platformAliases,/
+    );
+    expect(
+      aliasErrors({
+        file,
+        flavor: 'bundler',
+        actual: reader.bundlerAliases(exportsMap),
+        expected: Object.fromEntries(
+          Object.entries(exportsMap).map(([key, target]) => [
+            `${PLATFORM_SPECIFIER}/${relative(key)}$`,
+            join(root, 'src/platform', relative(target)),
+          ])
+        ),
+      })
+    ).toEqual([]);
+  });
+
+  it('imports the shared reader into jest.config.ts with an explicit extension', () => {
+    expect(readText('jest.config.ts')).toContain(
+      "import { PlatformStagingAliasReader } from './scripts/platform-staging-aliases.ts';"
+    );
+  });
+
+  it('excludes no platform file from coverage', () => {
+    const patterns = jestConfig.collectCoverageFrom as string[];
+
+    expect(patterns).toContain('<rootDir>/src/**/*.{ts,tsx}');
+    expect(patterns.filter((pattern) => pattern.includes('platform'))).toEqual([]);
+  });
+});
+
+describe('platform alias generator on a fixture exports map', () => {
+  const folder = fixtureRoot(FIXTURE_EXPORTS);
+  const reader = new PlatformStagingAliasReader(folder);
+
+  it('reads the fixture exports map, and an empty map when there is none', () => {
+    expect(reader.exportsMap()).toEqual(FIXTURE_EXPORTS);
+    expect(new PlatformStagingAliasReader(fixtureRoot(null)).exportsMap()).toEqual({});
+  });
+
+  it('writes one exact tsconfig path per key', () => {
+    expect(reader.tsconfigPaths(FIXTURE_EXPORTS)).toEqual({
+      '@vilnacrm/crm-platform/di': ['./src/platform/di/use-service.ts'],
+      '@vilnacrm/crm-platform/di/container': ['./src/platform/di/container-provider.ts'],
+      '@vilnacrm/crm-platform/ui/ui-footer/i18n/*.json': [
+        './src/platform/ui/ui-footer/i18n/*.json',
+      ],
+    });
+  });
+
+  it('writes $-exact bundler aliases and expands a one-* key to its files', () => {
+    expect(reader.bundlerAliases(FIXTURE_EXPORTS)).toEqual({
+      '@vilnacrm/crm-platform/di$': join(folder, 'src/platform/di/use-service.ts'),
+      '@vilnacrm/crm-platform/di/container$': join(folder, 'src/platform/di/container-provider.ts'),
+      '@vilnacrm/crm-platform/ui/ui-footer/i18n/en.json$': join(
+        folder,
+        'src/platform/ui/ui-footer/i18n/en.json'
+      ),
+      '@vilnacrm/crm-platform/ui/ui-footer/i18n/uk.json$': join(
+        folder,
+        'src/platform/ui/ui-footer/i18n/uk.json'
+      ),
+    });
+  });
+
+  it('writes anchored jest patterns, the one-* key as a capture group', () => {
+    expect(reader.jestModuleNameMapper(FIXTURE_EXPORTS)).toEqual({
+      '^@vilnacrm/crm-platform/di$': '<rootDir>/src/platform/di/use-service.ts',
+      '^@vilnacrm/crm-platform/di/container$': '<rootDir>/src/platform/di/container-provider.ts',
+      '^@vilnacrm/crm-platform/ui/ui-footer/i18n/(.*)\\.json$':
+        '<rootDir>/src/platform/ui/ui-footer/i18n/$1.json',
+    });
+    expect(reader.jestModuleNameMapper(FIXTURE_EXPORTS)).toEqual(expectedJest(FIXTURE_EXPORTS));
+  });
+
+  it('resolves ./di and ./di/container to their own targets in jest and the bundlers', () => {
+    const mapper = reader.jestModuleNameMapper(FIXTURE_EXPORTS);
+    const aliases = reader.bundlerAliases(FIXTURE_EXPORTS);
+
+    expect(resolveJest(mapper, '@vilnacrm/crm-platform/di')).toBe(
+      '<rootDir>/src/platform/di/use-service.ts'
+    );
+    expect(resolveJest(mapper, '@vilnacrm/crm-platform/di/container')).toBe(
+      '<rootDir>/src/platform/di/container-provider.ts'
+    );
+    expect(resolveJest(mapper, '@vilnacrm/crm-platform/ui/ui-footer/i18n/uk.json')).toBe(
+      '<rootDir>/src/platform/ui/ui-footer/i18n/uk.json'
+    );
+    expect(resolveJest(mapper, '@vilnacrm/crm-platform')).toBeUndefined();
+    expect(resolveBundler(aliases, '@vilnacrm/crm-platform/di')).toBe(
+      join(folder, 'src/platform/di/use-service.ts')
+    );
+    expect(resolveBundler(aliases, '@vilnacrm/crm-platform/di/container')).toBe(
+      join(folder, 'src/platform/di/container-provider.ts')
+    );
+    expect(resolveBundler(aliases, '@vilnacrm/crm-platform')).toBeUndefined();
+  });
+
+  it('lets a $-less alias capture the subpath, which is why the checker demands $', () => {
+    const inexact = { '@vilnacrm/crm-platform/di': join(folder, 'src/platform/di/use-service.ts') };
+
+    expect(resolveBundler(inexact, '@vilnacrm/crm-platform/di/container')).toBe(
+      `${join(folder, 'src/platform/di/use-service.ts')}/container`
+    );
+  });
+});
+
+describe('platform alias checker must-fail table', () => {
+  const folder = fixtureRoot(FIXTURE_EXPORTS);
+  const reader = new PlatformStagingAliasReader(folder);
+  const tsconfig = expectedTsconfig(FIXTURE_EXPORTS);
+  const bundler = reader.bundlerAliases(FIXTURE_EXPORTS);
+  const container = '@vilnacrm/crm-platform/di/container';
+
+  it('passes the unmodified copies', () => {
+    expect(
+      aliasErrors({
+        file: 'tsconfig.paths.json',
+        flavor: 'tsconfig',
+        actual: tsconfig,
+        expected: tsconfig,
+      })
+    ).toEqual([]);
+    expect(
+      aliasErrors({
+        file: 'rsbuild.config.ts',
+        flavor: 'bundler',
+        actual: bundler,
+        expected: bundler,
+      })
+    ).toEqual([]);
+  });
+
+  it.each([
+    [
+      'a missing key',
+      Object.fromEntries(Object.entries(tsconfig).filter(([key]) => key !== container)),
+      [`tsconfig.paths.json: ${container} is missing`],
+    ],
+    [
+      'a key pointing at another target',
+      { ...tsconfig, [container]: ['./src/platform/di/use-service.ts'] },
+      [`tsconfig.paths.json: ${container} points at ["./src/platform/di/use-service.ts"]`],
+    ],
+    [
+      'a wildcard entry that is not an exports key',
+      { ...tsconfig, '@vilnacrm/crm-platform/*': ['./src/platform/*'] },
+      ['tsconfig.paths.json: @vilnacrm/crm-platform/* is not an exports key'],
+    ],
+    [
+      'the bare specifier',
+      { ...tsconfig, '@vilnacrm/crm-platform': ['./src/platform/index.ts'] },
+      [
+        'tsconfig.paths.json: @vilnacrm/crm-platform is not an exports key',
+        'tsconfig.paths.json: @vilnacrm/crm-platform maps the bare specifier',
+      ],
+    ],
+  ])('fails tsconfig.paths.json with %s', (_name, actual, errors) => {
+    expect(
+      aliasErrors({ file: 'tsconfig.paths.json', flavor: 'tsconfig', actual, expected: tsconfig })
+    ).toEqual(errors);
+  });
+
+  it('fails an rspack copy whose exact key lacks $, naming the file and the key', () => {
+    const target = bundler[`${container}$`];
+    const actual = Object.fromEntries(
+      Object.entries(bundler).map(([key, value]) => [
+        key === `${container}$` ? container : key,
+        value,
+      ])
+    );
+
+    expect(
+      aliasErrors({ file: 'rsbuild.config.ts', flavor: 'bundler', actual, expected: bundler })
+    ).toEqual([
+      `rsbuild.config.ts: ${container}$ is missing`,
+      `rsbuild.config.ts: ${container} is not an exports key`,
+      `rsbuild.config.ts: ${container} lacks the $ exact-match suffix`,
+    ]);
+    expect(target).toBe(join(folder, 'src/platform/di/container-provider.ts'));
+  });
+
+  it('fails a jest copy whose pattern points at another target', () => {
+    const expected = expectedJest(FIXTURE_EXPORTS);
+    const actual = { ...expected, [`^${escapeRegExp(container)}$`]: '<rootDir>/src/platform/x.ts' };
+
+    expect(aliasErrors({ file: 'jest.config.ts', flavor: 'jest', actual, expected })).toEqual([
+      `jest.config.ts: ^${escapeRegExp(container)}$ points at "<rootDir>/src/platform/x.ts"`,
+    ]);
+  });
+});
+
+describe('nothing packs src/platform (Story 2.1 AC 4)', () => {
+  it.each(RELEASE_SURFACES)('%s packs, tars and uploads no platform path', (file) => {
+    expect(packingLines(readText(file))).toEqual([]);
+  });
+
+  it('flags a step that tars src/platform', () => {
+    const fixture = 'release-tarball:\n\ttar -czf platform.tgz src/platform\n\techo done\n';
+
+    expect(packingLines(fixture)).toEqual(['\ttar -czf platform.tgz src/platform']);
+    expect(packingLines('      - run: bun pm pack --cwd src/platform\n')).toHaveLength(1);
+    expect(packingLines('      - uses: actions/upload-artifact # crm-platform\n')).toHaveLength(1);
+  });
+});

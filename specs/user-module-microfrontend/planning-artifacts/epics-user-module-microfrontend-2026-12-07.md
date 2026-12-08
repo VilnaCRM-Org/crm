@@ -920,6 +920,21 @@ loader resolves the file without an extension rule of its own.
 **Gates:** standing set, plus `make check-adr-drift` in CI (satisfied by the ADR files of this pull
 request).
 
+**Code facts (2026-12-08+).**
+
+- Jest loads `jest.config.ts` with Node's native TypeScript stripping as an ES module, where
+  `__dirname` is undefined and a constructor parameter property is a syntax error, while the
+  tooling test imports the same file through ts-jest as CommonJS, where `import.meta` is
+  rejected. The reader therefore declares its root as a plain field, and `jest.config.ts` roots
+  it at `process.cwd()`: Jest, Stryker's sandbox and every make target run from the directory
+  that holds the config. `rsbuild.config.ts` passes `__dirname` and `.storybook/main.ts`
+  `path.resolve(import.meta.dirname, '..')`, as each already does for its other paths.
+- The tooling test reads the real `tsconfig.paths.json` and the real Jest `moduleNameMapper`;
+  for `rsbuild.config.ts` and `.storybook/main.ts` it pins that the source spreads the reader's
+  `bundlerAliases` into `resolve.alias` and checks the reader's output, because neither config
+  loads under ts-jest. Storybook loading the `.ts` reader stays UNVERIFIED until the CI
+  `storybook testing` build.
+
 ### Story 2.2: Move the coming-soon settings sub-routes into the shell route contract
 
 As a shell developer,
