@@ -5,7 +5,7 @@ import { I18nextProvider } from 'react-i18next';
 
 import useNotifications from '@/hooks/use-notifications';
 import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
-import useViews from '@/modules/notifications/features/notifications/hooks/use-bell-notice-views';
+import useViews from '@notifications/hooks/use-bell-notice-views';
 import createI18n from '@tests/unit/utils/create-notification-center-locale-i18n';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 

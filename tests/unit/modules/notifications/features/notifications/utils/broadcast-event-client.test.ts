@@ -1,9 +1,9 @@
 import { faker } from '@faker-js/faker';
 
-import Client from '@/modules/notifications/features/notifications/utils/broadcast-event-client';
-import Parser from '@/modules/notifications/features/notifications/utils/broadcast-event-parser';
-import Results from '@/modules/notifications/features/notifications/utils/broadcast-result-parser';
-import Url from '@/modules/notifications/features/notifications/utils/broadcast-subscription-url';
+import Client from '@notifications/utils/broadcast-event-client';
+import Parser from '@notifications/utils/broadcast-event-parser';
+import Results from '@notifications/utils/broadcast-result-parser';
+import Url from '@notifications/utils/broadcast-subscription-url';
 import {
   buildBroadcastDocumentError,
   buildBroadcastEvent,

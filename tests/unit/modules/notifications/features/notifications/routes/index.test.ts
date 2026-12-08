@@ -1,20 +1,15 @@
 import type { RouteModule } from '@/routes/types/route-module';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 
-jest.mock(
-  '@/modules/notifications/features/notifications/components/notifications-shell-slot',
-  () => ({
-    __esModule: true,
-    default: function MockNotificationsShellSlot(): null {
-      return null;
-    },
-  })
-);
+jest.mock('@notifications/components/notifications-shell-slot', () => ({
+  __esModule: true,
+  default: function MockNotificationsShellSlot(): null {
+    return null;
+  },
+}));
 
 const loadContract = (): Promise<RouteModule> =>
-  loadIsolated(
-    async () => (await import('@/modules/notifications/features/notifications/routes')).default
-  );
+  loadIsolated(async () => (await import('@notifications/routes')).default);
 
 describe('notifications route contract', () => {
   it('registers notifications.notifications with no routes of its own', async () => {

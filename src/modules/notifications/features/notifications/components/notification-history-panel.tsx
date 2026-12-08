@@ -2,8 +2,6 @@ import type { TFunction } from 'i18next';
 import { type JSX, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { NotificationHistoryCopy } from '@/components/types/ui-notification-history';
-import UINotificationHistory from '@/components/ui-notification-history';
 import notificationValuesAdapter from '@/lib/notifications/notification-values-adapter';
 import type {
   NotificationView,
@@ -12,6 +10,9 @@ import type {
 
 import type { NotificationHistoryPanelProps } from '../types/components';
 import type { NotificationRecord, NotificationRecordSet } from '../types/notification-record';
+import type { NotificationHistoryCopy } from '../types/ui-notification-history';
+
+import UINotificationHistory from './ui-notification-history';
 
 function toView(record: NotificationRecord, t: TFunction): NotificationView {
   return {

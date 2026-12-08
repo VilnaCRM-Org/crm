@@ -3,7 +3,7 @@ import {
   inMemoryNotificationRepository,
   InMemoryNotificationRepository,
   NOTIFICATION_SEED,
-} from '@/modules/notifications/features/notifications/repositories';
+} from '@notifications/repositories';
 import {
   buildNotificationRecordDraft,
   buildNotificationRecordDraftSet,
@@ -70,9 +70,7 @@ describe('InMemoryNotificationRepository', () => {
     });
 
     it('is evaluated in a freshly loaded module with the class and instance', async () => {
-      const loaded = await loadIsolated(
-        () => import('@/modules/notifications/features/notifications/repositories')
-      );
+      const loaded = await loadIsolated(() => import('@notifications/repositories'));
 
       expect(loaded.inMemoryNotificationRepository).toBeInstanceOf(
         loaded.InMemoryNotificationRepository

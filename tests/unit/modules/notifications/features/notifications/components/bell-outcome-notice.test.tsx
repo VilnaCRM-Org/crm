@@ -8,8 +8,8 @@ import UINotificationOutlet from '@/components/ui-notification-outlet';
 import useNotifications from '@/hooks/use-notifications';
 import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
 import type { BellOutcomeNoticeModule } from '@/modules/notifications/features/notifications';
-import Notice from '@/modules/notifications/features/notifications/components/bell-outcome-notice';
-import * as repositories from '@/modules/notifications/features/notifications/repositories';
+import Notice from '@notifications/components/bell-outcome-notice';
+import * as repositories from '@notifications/repositories';
 import createI18n from '@tests/unit/utils/create-notification-center-locale-i18n';
 import findLiveRegions from '@tests/unit/utils/find-live-regions';
 import loadIsolated from '@tests/unit/utils/isolated-module';
@@ -174,13 +174,13 @@ describe('BellOutcomeNotice', () => {
   });
 
   it('asks for rows with the notification centre time', async () => {
-    const viewsPath = '@/modules/notifications/features/notifications/hooks/use-bell-notice-views';
+    const viewsPath = '@notifications/hooks/use-bell-notice-views';
     const useViews = jest.fn(() => ({ items: [] }));
     jest.doMock(viewsPath, () => ({ __esModule: true, default: useViews }));
     const { library, Isolated } = await loadIsolated(async () => ({
       library: await import('@testing-library/react/pure'),
       Isolated: jest.requireActual<BellOutcomeNoticeModule>(
-        '@/modules/notifications/features/notifications/components/bell-outcome-notice'
+        '@notifications/components/bell-outcome-notice'
       ).default,
     }));
     const bellRef = { current: null };

@@ -1,5 +1,5 @@
 import type { NotificationRepository } from '@/modules/notifications/features/notifications';
-import * as repositories from '@/modules/notifications/features/notifications/repositories';
+import * as repositories from '@notifications/repositories';
 import { buildNotificationRecordDraftSet, buildNotificationRecordSet } from '@tests/builders';
 
 const { SessionNotificationRepository } = repositories;

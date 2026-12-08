@@ -30,7 +30,7 @@ const expectIsolatedCatalog = async (locale: 'uk' | 'en'): Promise<void> => {
     expect(i18n.exists('notification_center.history.heading')).toBe(false);
 
     const { default: BellNotifications } =
-      await import('@/modules/notifications/features/notifications/components/bell-notifications');
+      await import('@notifications/components/bell-notifications');
     const React = await import('react');
     const { createRoot } = await import('react-dom/client');
     const { MemoryRouter } = await import('react-router');

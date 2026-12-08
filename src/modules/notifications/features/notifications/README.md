@@ -26,9 +26,10 @@ module so that any page can use it:
 - `src/hooks/use-notifications.ts`: `useNotifications()` returns the `NotificationsPort`
   (`src/hooks/types/notifications-port.ts`): `raise`, `dismiss`, `dismissAll`,
   `publishFocus` and `clear`.
-- The read hooks beside it: `useShownNotifications`, `useNotificationViews`,
-  `useRetiringNotificationViews`, `useNotificationFocus`, `useNotificationFocusReturn` and
-  `useNotificationAnnouncement`. The focus return goes to the page's published control (on
+- The read hook beside it, `useNotificationAnnouncement`, and this feature's own readers in
+  `hooks/` (#419): `useShownNotifications`, `useNotificationViews`,
+  `useRetiringNotificationViews`, `useNotificationFocus` and `useNotificationFocusReturn`. The
+  focus return goes to the page's published control (on
   settings, the Save or the social tile control that took it last, or its fallback), then to the
   last resort the caller passes: the bell.
 
@@ -72,9 +73,8 @@ seed strings as golden text.
 
 Nothing in this module may import from `src/modules/user/`, and the user module may import nothing
 from this one; the dependency-cruiser rule `no-cross-module-imports` fails the build on such an
-import in either direction. The feature reaches only
-shared code outside the module: the port (`src/lib/notifications`, the hooks in `src/hooks/`),
-shared components (`ui-app-header`, `ui-bell-notice`, `ui-notification-history`,
+import in either direction. The feature reaches only shared code outside the module: the port
+(`src/lib/notifications`, the hooks in `src/hooks/`), shared components (`ui-app-header`,
 `ui-notification-outlet`), `src/lib/reliability`, `src/lib/locale-catalog`, `@/i18n`, the runtime
 setting reader (`src/config/runtime/app-config-source`) and the route and registrar types. The
 public barrel (`index.ts`) exports types only.
@@ -219,6 +219,12 @@ calls its REST stream, its WebSocket route or a REST inbox route.
   reload, like every other record here.
 
 ## Components
+
+The presentational pieces only this feature renders live here too (#419):
+`components/ui-bell-notice` (`UIBellNotice`, the merged card and its measuring hooks),
+`components/ui-notification-history` (`UINotificationHistory` and `UINotificationHistoryFrame`)
+and `components/ui-notification-content` (`UINotificationContent`, the row both of them draw,
+with its lazy `ui_notification.*` catalog). Their prop types are in `types/ui-*`.
 
 - `BellNotifications` (`components/bell-notifications.tsx`) is the bell connector. It renders
   the enabled `HeaderIconButton` with its `disclosure` (the button draws the alert badge and the

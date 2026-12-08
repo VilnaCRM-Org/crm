@@ -1,12 +1,13 @@
 import { type JSX, useCallback } from 'react';
 
-import UIBellNotice from '@/components/ui-bell-notice';
 import type { NotificationViewsOptions } from '@/hooks/types/notifications-port';
-import useNotificationFocus from '@/hooks/use-notification-focus';
 import useNotifications from '@/hooks/use-notifications';
 
 import useBellNoticeViews from '../hooks/use-bell-notice-views';
+import useNotificationFocus from '../hooks/use-notification-focus';
 import type { BellOutcomeNoticeProps } from '../types/components';
+
+import UIBellNotice from './ui-bell-notice';
 
 const NOTICE_VIEWS: NotificationViewsOptions = { timeKey: 'notification_center.time' };
 

@@ -3,12 +3,12 @@ import { createElement, type JSX, type ReactNode } from 'react';
 
 import useRepo, {
   NotificationRepositoryContext,
-} from '@/modules/notifications/features/notifications/hooks/use-notification-repository';
+} from '@notifications/hooks/use-notification-repository';
 import {
   InMemoryNotificationRepository,
   inMemoryNotificationRepository,
   NOTIFICATION_SEED,
-} from '@/modules/notifications/features/notifications/repositories';
+} from '@notifications/repositories';
 
 describe('useNotificationRepository', () => {
   it('returns the singleton adapter when no repository is provided', () => {

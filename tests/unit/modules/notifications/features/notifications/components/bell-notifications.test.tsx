@@ -18,10 +18,7 @@ import type {
   NotificationHistoryPanelProps,
   NotificationRepository,
 } from '@/modules/notifications/features/notifications';
-import {
-  InMemoryNotificationRepository,
-  NOTIFICATION_SEED,
-} from '@/modules/notifications/features/notifications/repositories';
+import { InMemoryNotificationRepository, NOTIFICATION_SEED } from '@notifications/repositories';
 import createBellLocaleI18n from '@tests/unit/utils/create-bell-locale-i18n';
 import findBellWrapper from '@tests/unit/utils/find-bell-wrapper';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
@@ -35,24 +32,20 @@ interface ChunkLoader<T> {
 }
 
 const bellModule: DefaultModule<ComponentType<BellNotificationsProps>> = jest.requireActual(
-  '@/modules/notifications/features/notifications/components/bell-notifications'
+  '@notifications/components/bell-notifications'
 );
 const panelModule: DefaultModule<ComponentType<NotificationHistoryPanelProps>> = jest.requireActual(
-  '@/modules/notifications/features/notifications/components/notification-history-panel'
+  '@notifications/components/notification-history-panel'
 );
 const noticeLoaderModule: DefaultModule<ChunkLoader<BellOutcomeNoticeModule>> = jest.requireActual(
-  '@/modules/notifications/features/notifications/components/bell-outcome-notice-loader'
+  '@notifications/components/bell-outcome-notice-loader'
 );
 const panelLoaderModule: DefaultModule<ChunkLoader<NotificationHistoryPanelModule>> =
-  jest.requireActual(
-    '@/modules/notifications/features/notifications/components/notification-history-panel-loader'
-  );
+  jest.requireActual('@notifications/components/notification-history-panel-loader');
 const contextModule: { readonly NotificationRepositoryContext: Context<NotificationRepository> } =
-  jest.requireActual(
-    '@/modules/notifications/features/notifications/hooks/use-notification-repository'
-  );
+  jest.requireActual('@notifications/hooks/use-notification-repository');
 const recorderModule: DefaultModule<(report: jest.Mock) => number> = jest.requireActual(
-  '@/modules/notifications/features/notifications/hooks/use-notification-recorder'
+  '@notifications/hooks/use-notification-recorder'
 );
 
 const BellNotifications = bellModule.default;

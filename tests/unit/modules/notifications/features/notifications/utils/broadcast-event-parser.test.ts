@@ -1,4 +1,4 @@
-import Parser from '@/modules/notifications/features/notifications/utils/broadcast-event-parser';
+import Parser from '@notifications/utils/broadcast-event-parser';
 import { buildBroadcastEvent } from '@tests/builders/broadcast-event';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 
@@ -9,9 +9,7 @@ const parse = (overrides: Parameters<typeof buildBroadcastEvent>[0] = {}): unkno
 
 const loadParser = async (): Promise<Parser> => {
   const IsolatedParser = await loadIsolated(
-    async () =>
-      (await import('@/modules/notifications/features/notifications/utils/broadcast-event-parser'))
-        .default
+    async () => (await import('@notifications/utils/broadcast-event-parser')).default
   );
 
   return new IsolatedParser();

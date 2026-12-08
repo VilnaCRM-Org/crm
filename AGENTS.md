@@ -246,7 +246,7 @@ per-feature catalogs `src/**/i18n/{en,uk}.json` are the source of truth; the com
 `scripts/localization-generator.js` and refreshed with `make i18n-generate`. The build never
 regenerates it. The ten catalogs listed under `lazyCatalogs` in `config/i18n-catalog-policy.json`
 (password recovery, password policy, settings, the notification content `ui_notification.*` in
-`components/ui-notification-content`, the app shell `app_shell.*`, coming soon
+`notifications/components/ui-notification-content`, the app shell `app_shell.*`, coming soon
 `coming_soon.*`, the user menu `user_menu.*`, the two-factor challenge `two_factor.*` in
 `auth/routes/two-factor-catalog` and the low-codes notice `recovery_codes_notice.*` in
 `auth/components/recovery-codes-notice`, and the notification centre `notification_center.*` in

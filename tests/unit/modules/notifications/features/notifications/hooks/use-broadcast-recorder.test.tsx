@@ -2,17 +2,15 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { Context, JSX, ReactNode } from 'react';
 
 import type { NotificationRepository } from '@/modules/notifications/features/notifications';
-import useRecord from '@/modules/notifications/features/notifications/hooks/use-broadcast-recorder';
-import * as repositories from '@/modules/notifications/features/notifications/repositories';
+import useRecord from '@notifications/hooks/use-broadcast-recorder';
+import * as repositories from '@notifications/repositories';
 import { buildNotificationRecordDraft } from '@tests/builders/notification-record';
 
 const {
   NotificationRepositoryContext: RepositoryContext,
 }: {
   readonly NotificationRepositoryContext: Context<NotificationRepository>;
-} = jest.requireActual(
-  '@/modules/notifications/features/notifications/hooks/use-notification-repository'
-);
+} = jest.requireActual('@notifications/hooks/use-notification-repository');
 
 const REPORT_SOURCE = 'app-shell:notifications-record';
 

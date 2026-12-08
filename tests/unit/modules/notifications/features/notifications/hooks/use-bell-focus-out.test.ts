@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import type { FocusEvent, RefObject } from 'react';
 
-import useFocusOut from '@/modules/notifications/features/notifications/hooks/use-bell-focus-out';
+import useFocusOut from '@notifications/hooks/use-bell-focus-out';
 
 const mount = (): { node: HTMLDivElement; inner: HTMLButtonElement; other: HTMLButtonElement } => {
   const node = document.createElement('div');

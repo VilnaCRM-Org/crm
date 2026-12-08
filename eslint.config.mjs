@@ -604,6 +604,14 @@ const muiBarrelForbiddenPath = {
     'Import MUI through its deep entry (`@mui/material/Box`, `@mui/material/styles`), never the ' +
     '`@mui/material` barrel (issue #419, AD-9).',
 };
+// The `@notifications/*` path alias exists for tests only (tsconfig and Jest, like `@tests/*`): the
+// bundlers do not map it, so a source import of it would type-check and then fail the build.
+const notificationsTestAliasPattern = {
+  group: ['@notifications', '@notifications/*'],
+  message:
+    'The @notifications/* alias is for tests only; import the notifications feature through ' +
+    'relative paths inside it, or through @/modules/notifications (issue #419).',
+};
 const restrictedSourceImports = (patterns, seamSubpath) => [
   'error',
   {
@@ -612,7 +620,7 @@ const restrictedSourceImports = (patterns, seamSubpath) => [
       ...uiToolkitForbiddenPaths,
       ...uiToolkitSeamComponentPaths(seamSubpath),
     ],
-    patterns: [...patterns, ...uiToolkitImportPatterns(seamSubpath)],
+    patterns: [...patterns, notificationsTestAliasPattern, ...uiToolkitImportPatterns(seamSubpath)],
   },
 ];
 

@@ -1,6 +1,6 @@
-import notificationEn from '@/modules/notifications/features/notifications/i18n/en.json';
-import notificationUk from '@/modules/notifications/features/notifications/i18n/uk.json';
-import { NOTIFICATION_SEED } from '@/modules/notifications/features/notifications/repositories';
+import notificationEn from '@notifications/i18n/en.json';
+import notificationUk from '@notifications/i18n/uk.json';
+import { NOTIFICATION_SEED } from '@notifications/repositories';
 
 describe('notification seed copy', () => {
   it('pins the uk seed strings as golden text', () => {

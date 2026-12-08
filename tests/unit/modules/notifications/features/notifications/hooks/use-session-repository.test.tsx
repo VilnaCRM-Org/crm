@@ -3,14 +3,12 @@ import type { Context, JSX, ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 
 import type { NotificationRepository } from '@/modules/notifications/features/notifications';
-import useRepo from '@/modules/notifications/features/notifications/hooks/use-session-repository';
 import type { ProtectedSession } from '@/routes/types/protected-outlet-context';
+import useRepo from '@notifications/hooks/use-session-repository';
 import SessionOutlet from '@tests/unit/utils/session-outlet';
 
 const contextModule: { readonly NotificationRepositoryContext: Context<NotificationRepository> } =
-  jest.requireActual(
-    '@/modules/notifications/features/notifications/hooks/use-notification-repository'
-  );
+  jest.requireActual('@notifications/hooks/use-notification-repository');
 
 const { NotificationRepositoryContext } = contextModule;
 

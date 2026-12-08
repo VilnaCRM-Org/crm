@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 
-import useDocEvent from '@/modules/notifications/features/notifications/hooks/use-document-event';
-import type * as Bell from '@/modules/notifications/features/notifications/types/bell-disclosure';
+import useDocEvent from '@notifications/hooks/use-document-event';
+import type * as Bell from '@notifications/types/bell-disclosure';
 
 type Options = Bell.DocumentEventOptions<'keydown' | 'keyup'>;
 

@@ -1,7 +1,5 @@
 import type { i18n as I18nInstance } from 'i18next';
 
-import contentEn from '@/components/ui-notification-content/i18n/en.json';
-import contentUk from '@/components/ui-notification-content/i18n/uk.json';
 import policyEn from '@/components/ui-password-policy-rules/i18n/en.json';
 import policyUk from '@/components/ui-password-policy-rules/i18n/uk.json';
 import lazyCatalogLoader from '@/lib/locale-catalog/lazy-catalog-loader';
@@ -14,6 +12,8 @@ import recoveryEn from '@auth/routes/recovery-catalog/i18n/en.json';
 import recoveryUk from '@auth/routes/recovery-catalog/i18n/uk.json';
 import twoFactorEn from '@auth/routes/two-factor-catalog/i18n/en.json';
 import twoFactorUk from '@auth/routes/two-factor-catalog/i18n/uk.json';
+import contentEn from '@notifications/components/ui-notification-content/i18n/en.json';
+import contentUk from '@notifications/components/ui-notification-content/i18n/uk.json';
 import addTestCatalog from '@tests/unit/utils/add-test-catalog';
 import createLocaleI18n from '@tests/unit/utils/create-locale-i18n';
 

@@ -1,21 +1,15 @@
 import { act, renderHook } from '@testing-library/react';
 
-import useList from '@/modules/notifications/features/notifications/hooks/use-notification-history';
-import {
-  InMemoryNotificationRepository,
-  NOTIFICATION_SEED,
-} from '@/modules/notifications/features/notifications/repositories';
+import useList from '@notifications/hooks/use-notification-history';
+import { InMemoryNotificationRepository, NOTIFICATION_SEED } from '@notifications/repositories';
 import { buildNotificationRecordDraftSet } from '@tests/builders';
 
 let mockRepository = new InMemoryNotificationRepository(NOTIFICATION_SEED);
 
-jest.mock(
-  '@/modules/notifications/features/notifications/hooks/use-notification-repository',
-  () => ({
-    __esModule: true,
-    default: (): typeof mockRepository => mockRepository,
-  })
-);
+jest.mock('@notifications/hooks/use-notification-repository', () => ({
+  __esModule: true,
+  default: (): typeof mockRepository => mockRepository,
+}));
 
 const SEED_IDS = ['seed-1', 'seed-2', 'seed-3'];
 

@@ -19,9 +19,7 @@ const TWENTY_DIGITS = '12345678901234567890';
 const build = async (base: string, type: string): Promise<{ resolve(cursor: string): string }> => {
   const Url = await loadIsolated(
     async () =>
-      jest.requireActual<UrlModule>(
-        '@/modules/notifications/features/notifications/utils/broadcast-subscription-url'
-      ).default
+      jest.requireActual<UrlModule>('@notifications/utils/broadcast-subscription-url').default
   );
 
   return new Url({ base, type });

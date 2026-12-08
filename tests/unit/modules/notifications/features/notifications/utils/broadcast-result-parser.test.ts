@@ -25,10 +25,8 @@ const ENVELOPE_TIME = Date.parse('2026-11-23T12:00:00Z');
 
 const load = async (reader?: EventReader): Promise<ResultReader> => {
   const [Result, Event] = await loadIsolated(async () => [
-    (await import('@/modules/notifications/features/notifications/utils/broadcast-result-parser'))
-      .default,
-    (await import('@/modules/notifications/features/notifications/utils/broadcast-event-parser'))
-      .default,
+    (await import('@notifications/utils/broadcast-result-parser')).default,
+    (await import('@notifications/utils/broadcast-event-parser')).default,
   ]);
 
   return new Result(reader ?? new Event());

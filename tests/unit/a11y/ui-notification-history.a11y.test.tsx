@@ -2,9 +2,9 @@ import { render, screen } from '@testing-library/react';
 import { type JSX, lazy } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
-import UINotificationHistory from '@/components/ui-notification-history';
-import UINotificationHistoryFrame from '@/components/ui-notification-history/history-frame';
 import type { NotificationViewSet } from '@/lib/notifications/types/notification-view';
+import UINotificationHistory from '@notifications/components/ui-notification-history';
+import HistoryFrame from '@notifications/components/ui-notification-history/history-frame';
 import createContentI18n from '@tests/unit/utils/create-notification-content-locale-i18n';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
 
@@ -40,9 +40,9 @@ function Stage({ open, children }: { open: boolean; children?: JSX.Element }): J
         <button type="button" aria-controls="history" aria-expanded={open}>
           Сповіщення
         </button>
-        <UINotificationHistoryFrame id="history" open={open}>
+        <HistoryFrame id="history" open={open}>
           {children}
-        </UINotificationHistoryFrame>
+        </HistoryFrame>
       </main>
     </I18nextProvider>
   );

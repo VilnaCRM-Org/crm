@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 
 import NotificationOutletActions from '@/lib/notifications/notification-outlet-actions';
 import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
-import useLog from '@/modules/notifications/features/notifications/hooks/use-notification-recorder';
+import useLog from '@notifications/hooks/use-notification-recorder';
 import { buildNotificationDraft, buildNotificationDraftSet } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 
@@ -14,13 +14,10 @@ const mockRepository = {
   claim: jest.fn(),
 };
 
-jest.mock(
-  '@/modules/notifications/features/notifications/hooks/use-notification-repository',
-  () => ({
-    __esModule: true,
-    default: (): typeof mockRepository => mockRepository,
-  })
-);
+jest.mock('@notifications/hooks/use-notification-repository', () => ({
+  __esModule: true,
+  default: (): typeof mockRepository => mockRepository,
+}));
 
 const RAISED_AT = 1_790_000_000_000;
 const actions = new NotificationOutletActions(useNotificationOutletStore, () => RAISED_AT);

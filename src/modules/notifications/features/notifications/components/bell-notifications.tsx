@@ -4,15 +4,13 @@ import { type JSX, Suspense, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import HeaderIconButton from '@/components/ui-app-header/header-icon-button';
-import useBellAnchor from '@/components/ui-bell-notice/use-bell-anchor';
-import UINotificationHistoryFrame from '@/components/ui-notification-history/history-frame';
-import useShownNotifications from '@/hooks/use-shown-notifications';
 import i18n from '@/i18n';
 import lazyCatalogLoader from '@/lib/locale-catalog/lazy-catalog-loader';
 
 import useBellDisclosure from '../hooks/use-bell-disclosure';
 import useNotificationHistory from '../hooks/use-notification-history';
 import useRetryableChunk from '../hooks/use-retryable-chunk';
+import useShownNotifications from '../hooks/use-shown-notifications';
 import en from '../i18n/en.json';
 import uk from '../i18n/uk.json';
 import type {
@@ -24,6 +22,8 @@ import type {
 
 import bellOutcomeNoticeLoader from './bell-outcome-notice-loader';
 import notificationHistoryPanelLoader from './notification-history-panel-loader';
+import useBellAnchor from './ui-bell-notice/use-bell-anchor';
+import UINotificationHistoryFrame from './ui-notification-history/history-frame';
 
 lazyCatalogLoader.register(i18n, { en, uk });
 

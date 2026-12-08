@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import type { RefObject } from 'react';
 
-import useClose from '@/modules/notifications/features/notifications/hooks/use-bell-outside-close';
+import useClose from '@notifications/hooks/use-bell-outside-close';
 
 interface Mounted {
   readonly node: HTMLDivElement;

@@ -9,15 +9,12 @@ import UINotificationOutlet from '@/components/ui-notification-outlet';
 import useNotifications from '@/hooks/use-notifications';
 import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
 import type { NotificationRepository } from '@/modules/notifications/features/notifications';
-import {
-  InMemoryNotificationRepository,
-  NOTIFICATION_SEED,
-} from '@/modules/notifications/features/notifications/repositories';
-import notificationsRoutes from '@/modules/notifications/features/notifications/routes';
 import routeComposer from '@/routes/route-composer';
 import ROUTE_PATHS from '@/routes/route-paths';
 import type { RouteModule } from '@/routes/types/route-module';
 import observabilityCore from '@/services/observability/observability-core';
+import { InMemoryNotificationRepository, NOTIFICATION_SEED } from '@notifications/repositories';
+import notificationsRoutes from '@notifications/routes';
 import { buildEmail, buildToken } from '@tests/builders';
 import createBellLocaleI18n from '@tests/unit/utils/create-bell-locale-i18n';
 import stubViewportWidth from '@tests/unit/utils/stub-viewport-width';
@@ -28,9 +25,7 @@ const {
   NotificationRepositoryContext,
 }: {
   readonly NotificationRepositoryContext: Context<NotificationRepository>;
-} = jest.requireActual(
-  '@/modules/notifications/features/notifications/hooks/use-notification-repository'
-);
+} = jest.requireActual('@notifications/hooks/use-notification-repository');
 
 const MESSAGES = {
   saved: 'Зміни збережено',
@@ -48,9 +43,9 @@ const shellChunks = (): Promise<unknown>[] => [
   import('@/routes/protected-layout'),
   import('@/components/ui-app-shell'),
   import('@/components/ui-footer'),
-  import('@/modules/notifications/features/notifications/components/notifications-shell-slot'),
-  import('@/modules/notifications/features/notifications/components/bell-outcome-notice'),
-  import('@/modules/notifications/features/notifications/components/notification-history-panel'),
+  import('@notifications/components/notifications-shell-slot'),
+  import('@notifications/components/bell-outcome-notice'),
+  import('@notifications/components/notification-history-panel'),
 ];
 
 const email = buildEmail();

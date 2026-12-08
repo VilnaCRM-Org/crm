@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker';
 
-import Signal from '@/modules/notifications/features/notifications/utils/broadcast-refusal-signal';
+import Signal from '@notifications/utils/broadcast-refusal-signal';
 
 describe('BroadcastRefusalSignal', () => {
   it('is an Error named for the class, holds the refusal and joins its three parts', () => {

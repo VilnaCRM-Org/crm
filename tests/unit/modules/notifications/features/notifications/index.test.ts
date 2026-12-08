@@ -6,7 +6,7 @@ describe('notifications feature barrels', () => {
   });
 
   it('exports the classes, seed and default instance from the repositories barrel', async () => {
-    const barrel = await import('@/modules/notifications/features/notifications/repositories');
+    const barrel = await import('@notifications/repositories');
 
     expect(Object.keys(barrel).sort()).toEqual([
       'InMemoryNotificationRepository',

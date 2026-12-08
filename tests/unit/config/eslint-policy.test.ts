@@ -556,3 +556,31 @@ describe('the @mui/material barrel ban (issue #419, AD-9)', () => {
     expect(lintProbe(LOCAL_LINK_TSX, source)).toEqual([]);
   });
 });
+
+describe('the test-only @notifications alias is banned in src (issue #419)', () => {
+  const ALIAS_MESSAGE =
+    'The @notifications/* alias is for tests only; import the notifications feature through ' +
+    'relative paths inside it, or through @/modules/notifications (issue #419).';
+
+  it('lists the alias pattern on every src block that sets no-restricted-imports', () => {
+    [...SRC_PROBES, BASE_SRC_JS, MODULE_STORE_TS, MODULE_DI_TS].forEach((file) => {
+      expect(restrictedImportsFor(file).patterns).toContainEqual({
+        group: ['@notifications', '@notifications/*'],
+        message: ALIAS_MESSAGE,
+      });
+    });
+  });
+
+  it('fails a source import through the alias', () => {
+    const source = "import useBellEscape from '@notifications/hooks/use-bell-escape';\n";
+
+    expect(lintProbe(LOCAL_LINK_TSX, source)).toEqual([
+      expect.objectContaining({
+        ruleId: 'no-restricted-imports',
+        message:
+          "'@notifications/hooks/use-bell-escape' import is restricted from being used by a " +
+          `pattern. ${ALIAS_MESSAGE}`,
+      }),
+    ]);
+  });
+});

@@ -7,9 +7,9 @@ import { MemoryRouter } from 'react-router';
 import type { NotificationsPort } from '@/hooks/types/notifications-port';
 import useNotifications from '@/hooks/use-notifications';
 import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
-import Notice from '@/modules/notifications/features/notifications/components/bell-outcome-notice';
-import useDisclose from '@/modules/notifications/features/notifications/hooks/use-bell-disclosure';
-import useViews from '@/modules/notifications/features/notifications/hooks/use-bell-notice-views';
+import Notice from '@notifications/components/bell-outcome-notice';
+import useDisclose from '@notifications/hooks/use-bell-disclosure';
+import useViews from '@notifications/hooks/use-bell-notice-views';
 import createI18n from '@tests/unit/utils/create-notification-center-locale-i18n';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 

@@ -6,6 +6,7 @@
       "@auth": ["./src/modules/user/features/auth"],
       "@auth/*": ["./src/modules/user/features/auth/*"],
       "@tests/*": ["./tests/*"],
+      "@notifications/*": ["./src/modules/notifications/features/notifications/*"],
       "@stories/*": ["./.storybook/*"],
       "@scripts/*": ["./scripts/*"]
     }

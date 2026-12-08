@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { type JSX, useRef } from 'react';
 
-import useDismissal from '@/modules/notifications/features/notifications/hooks/use-bell-dismissal';
+import useDismissal from '@notifications/hooks/use-bell-dismissal';
 
 interface HarnessProps {
   readonly expanded: boolean;

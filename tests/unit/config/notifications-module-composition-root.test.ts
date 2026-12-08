@@ -5,7 +5,7 @@ import { container } from 'tsyringe';
 
 import NOTIFICATION_TOKENS from '@/modules/notifications/config/tokens';
 import type { NotificationRepository } from '@/modules/notifications/features/notifications';
-import * as repositories from '@/modules/notifications/features/notifications/repositories';
+import * as repositories from '@notifications/repositories';
 
 const { inMemoryNotificationRepository } = repositories;
 
@@ -38,7 +38,7 @@ describe('NotificationsRegistrar', () => {
 
   it('resolves the very instance the container-free hook seam returns', async () => {
     const { default: useNotificationRepository } = jest.requireActual<RepositorySeam>(
-      '@/modules/notifications/features/notifications/hooks/use-notification-repository'
+      '@notifications/hooks/use-notification-repository'
     );
     await import('@/config/dependency-injection-config');
 

@@ -5,7 +5,7 @@ import { I18nextProvider } from 'react-i18next';
 import UINotificationOutlet from '@/components/ui-notification-outlet';
 import useNotifications from '@/hooks/use-notifications';
 import type { NotificationDraft } from '@/lib/notifications/types/notification-draft';
-import Notice from '@/modules/notifications/features/notifications/components/bell-outcome-notice';
+import Notice from '@notifications/components/bell-outcome-notice';
 import createI18n from '@tests/unit/utils/create-notification-center-locale-i18n';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
 import { resetClientStores } from '@tests/utils/reset-client-stores';

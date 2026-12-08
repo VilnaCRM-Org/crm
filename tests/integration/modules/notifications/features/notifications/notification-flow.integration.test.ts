@@ -5,14 +5,14 @@ import useNotifications from '@/hooks/use-notifications';
 import '@/i18n';
 import type { NotificationDraft } from '@/lib/notifications/types/notification-draft';
 import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
-import useList from '@/modules/notifications/features/notifications/hooks/use-notification-history';
-import useLog from '@/modules/notifications/features/notifications/hooks/use-notification-recorder';
+import useList from '@notifications/hooks/use-notification-history';
+import useLog from '@notifications/hooks/use-notification-recorder';
 import {
   inMemoryNotificationRepository,
   InMemoryNotificationRepository,
   NOTIFICATION_SEED,
   SessionNotificationRepository,
-} from '@/modules/notifications/features/notifications/repositories';
+} from '@notifications/repositories';
 import { buildEmail } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 

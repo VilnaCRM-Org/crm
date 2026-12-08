@@ -3,7 +3,7 @@ import type { JSX, ReactNode } from 'react';
 import { MemoryRouter, type NavigateFunction, useNavigate } from 'react-router';
 
 import type { ShellLayout } from '@/components/types/ui-app-shell';
-import useClose from '@/modules/notifications/features/notifications/hooks/use-bell-context-close';
+import useClose from '@notifications/hooks/use-bell-context-close';
 
 interface HookProps {
   readonly layout: ShellLayout;

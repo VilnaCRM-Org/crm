@@ -46,10 +46,10 @@ describe('notifications module barrel', () => {
 });
 
 describe('notifications tests stay free of the user module', () => {
-  it('reads all 39 moved test files: 37 under the module and the two config tests', () => {
+  it('reads all 58 moved test files: 56 under the module and the two config tests', () => {
     const files = movedTests();
 
-    expect(files).toHaveLength(39);
+    expect(files).toHaveLength(58);
     expect(files.filter((file) => file.startsWith('tests/unit/config/'))).toEqual(CONFIG_TESTS);
   });
 

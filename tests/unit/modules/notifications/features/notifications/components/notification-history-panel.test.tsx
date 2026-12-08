@@ -8,12 +8,12 @@ import type {
   NotificationHistoryPanelModule,
   NotificationRecordSet,
 } from '@/modules/notifications/features/notifications';
-import { NOTIFICATION_SEED } from '@/modules/notifications/features/notifications/repositories';
+import { NOTIFICATION_SEED } from '@notifications/repositories';
 import createI18n from '@tests/unit/utils/create-notification-center-locale-i18n';
 import findLiveRegions from '@tests/unit/utils/find-live-regions';
 
 const { default: Panel }: NotificationHistoryPanelModule = jest.requireActual(
-  '@/modules/notifications/features/notifications/components/notification-history-panel'
+  '@notifications/components/notification-history-panel'
 );
 
 const records: NotificationRecordSet = { items: NOTIFICATION_SEED.items };

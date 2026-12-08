@@ -713,6 +713,26 @@ edit (notifications map, planPassages).
 
 **Gates:** standing set, plus `storybook testing`.
 
+**Code facts (2026-12-08+).**
+
+- The three `tests/unit/a11y/ui-*.a11y.test.tsx` files stay in `tests/unit/a11y` and are
+  re-pointed, not moved: `make test-a11y-unit` runs `$(TEST_DIR_A11Y_UNIT)` (`tests/unit/a11y`),
+  so a moved a11y test would leave the jest-axe lane. The prop types moved to
+  `n/features/notifications/types/ui-{bell-notice,notification-content,notification-history}/`.
+- `tests/unit/hooks/use-notification-readers.test.tsx` covered three hooks, one of which
+  (`use-notification-announcement`) stays in the shell. The file moved with the two notification
+  readers, and the announcement case moved to a new `tests/unit/hooks/use-notification-announcement.test.tsx`.
+- The deeper paths put about 30 test import lines over `max-len`, and many could not be shortened
+  at all. A test-only alias `@notifications/*` →
+  `src/modules/notifications/features/notifications/*` was added to `tsconfig.paths.json` and the
+  Jest `moduleNameMapper`, the way `@tests/*` is test-only, and every notifications test now
+  imports through it. The bundlers do not map it, so `restrictedSourceImports` in
+  `eslint.config.mjs` bans it in every `src` block, and `eslint-policy.test.ts` pins the pattern
+  and lints a must-fail source import. `scripts/ci/mutation-related-tests.mjs` reads
+  `tsconfig.paths.json`, so the mutation fan-out count follows the alias.
+- Story 1.1's moved-test count in `tests/unit/modules/notifications/index.test.ts` grows from 39 to
+  58: 19 test files moved here.
+
 ## Epic 2: A platform layer staged in this repository
 
 The shell and the user module stop importing each other's internals: shared infrastructure moves

@@ -49,7 +49,8 @@ notifications port, `useNotifications()` in `src/hooks/`, over the container-fre
 under the header bell (`BellOutcomeNotice`, chunk `notifications-notice`), and opening the bell
 hides it. The card's edge is neutral for every kind: `border.strong` (`#80878A`), 3.65:1 on white
 and 3.53:1 on the page `#FBFBFB`, above the 3:1 floor modelled on WCAG 1.4.11 and pinned by
-`tests/unit/components/ui-bell-notice/styles.test.ts` and
+`tests/unit/modules/notifications/features/notifications/components/ui-bell-notice/styles.test.ts`
+and
 `tests/e2e/modules/notifications/features/notifications/bell-notice-edge.spec.ts`. Only the status icon
 keeps its colour (`success.text` `#2E7D32`, `error.main` `#DC3939`), and its shape differs per
 kind, so the status never rests on colour alone.

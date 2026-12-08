@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react';
 
-import useBellEscape from '@/modules/notifications/features/notifications/hooks/use-bell-escape';
+import useBellEscape from '@notifications/hooks/use-bell-escape';
 
 const escape = (target: Element): void => {
   target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));

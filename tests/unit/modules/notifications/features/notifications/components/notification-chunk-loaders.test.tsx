@@ -25,23 +25,17 @@ interface LoaderCase {
 }
 
 const requireHistoryLoader = (): LoaderModule =>
-  jest.requireActual<LoaderModule>(
-    '@/modules/notifications/features/notifications/components/notification-history-panel-loader'
-  );
+  jest.requireActual<LoaderModule>('@notifications/components/notification-history-panel-loader');
 
 const CASES: readonly LoaderCase[] = [
   {
     chunk: 'notifications-notice',
-    component: '@/modules/notifications/features/notifications/components/bell-outcome-notice',
-    requireLoader: () =>
-      jest.requireActual(
-        '@/modules/notifications/features/notifications/components/bell-outcome-notice-loader'
-      ),
+    component: '@notifications/components/bell-outcome-notice',
+    requireLoader: () => jest.requireActual('@notifications/components/bell-outcome-notice-loader'),
   },
   {
     chunk: 'notifications-history',
-    component:
-      '@/modules/notifications/features/notifications/components/notification-history-panel',
+    component: '@notifications/components/notification-history-panel',
     requireLoader: requireHistoryLoader,
   },
 ];

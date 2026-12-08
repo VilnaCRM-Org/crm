@@ -2027,8 +2027,8 @@ its `meta.titleKey`; the user-menu folder and the shell hooks beside those files
 protected page, before the settings catalog is registered, so they own no settings key; the
 feature's `data-providers/`, `repositories/` and `transformers/` load in the container chunk and
 own no settings key. The notification content catalog
-(`ui_notification.*`) is owned by `components/ui-notification-content`, the only module that
-renders it, so the close label stays off `/sign-in`. The notification-centre catalog
+(`ui_notification.*`) is owned by `notifications/components/ui-notification-content`, the only
+module that renders it, so the close label stays off `/sign-in`. The notification-centre catalog
 (`notification_center.*`, issue #391) is owned by `notifications/components`, by the adapter
 file `notifications/repositories/in-memory-notification-repository.ts`, whose seed rows name its
 keys, and by `notifications/utils/broadcast-event-parser.ts`, which names the broadcast keys. The
@@ -2911,9 +2911,10 @@ Deep-importing a feature page from the shell fails
 renderer: `useNotifications()` (`src/hooks/use-notifications.ts`, typed by `NotificationsPort` in
 `src/hooks/types/notifications-port.ts`) returns `raise`, `dismiss`, `dismissAll`, `publishFocus`
 and `clear`, bound to the container-free Zustand outlet store (`useNotificationOutletStore` in
-`src/lib/notifications/`); the read hooks beside it are `useShownNotifications`,
+`src/lib/notifications/`); the read hook beside it is `useNotificationAnnouncement`, and the
+notifications module keeps the readers only it uses (`useShownNotifications`,
 `useNotificationViews`, `useRetiringNotificationViews`, `useNotificationFocus`,
-`useNotificationFocusReturn` and `useNotificationAnnouncement`. The page mounts
+`useNotificationFocusReturn`, #419). The page mounts
 `UINotificationOutlet` (`src/components/ui-notification-outlet/`), which publishes its
 `returnFocusRef` and `fallbackFocusRef` (the settings `<h1 tabindex="-1">`), clears the store on
 unmount, and holds the two always-mounted `UILiveStatus` regions, a polite one for success texts and
@@ -2976,7 +2977,8 @@ verified in CI.
   when that component module evaluates; the settings copy (`settings.*`), owned by
   `src/modules/user/features/settings/` and registered when the `UserProfile` route module
   evaluates; the notification content copy (`ui_notification.*`), owned by
-  `src/components/ui-notification-content/` and registered when `UINotificationContent`
+  `src/modules/notifications/features/notifications/components/ui-notification-content/` and
+  registered when `UINotificationContent`
   evaluates; the app-shell copy (`app_shell.*`, issue #362), owned by
   `src/components/ui-app-shell/` and registered when `UIAppShell` (the lazy `ui-app-shell` chunk
   `AppLayout` loads) evaluates; the coming-soon copy (`coming_soon.*`), owned by

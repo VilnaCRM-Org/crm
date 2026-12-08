@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
-import useEvents from '@/modules/notifications/features/notifications/hooks/use-broadcast-events';
-import * as repositories from '@/modules/notifications/features/notifications/repositories';
+import useEvents from '@notifications/hooks/use-broadcast-events';
+import * as repositories from '@notifications/repositories';
 import {
   buildBroadcastDocumentError,
   buildBroadcastEvent,

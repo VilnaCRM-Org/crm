@@ -2,12 +2,12 @@ import '@testing-library/jest-dom';
 import { render, screen, waitFor } from '@testing-library/react';
 import { type JSX, Suspense } from 'react';
 
-import useRetryable from '@/modules/notifications/features/notifications/hooks/use-retryable-chunk';
+import useRetryable from '@notifications/hooks/use-retryable-chunk';
 import type {
   NotificationChunkModule,
   NotificationChunkReporter,
   NotificationChunkSource,
-} from '@/modules/notifications/features/notifications/types/components';
+} from '@notifications/types/components';
 
 type Loader = NotificationChunkSource<object>;
 

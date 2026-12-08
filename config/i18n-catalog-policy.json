@@ -97,8 +97,8 @@
       ]
     },
     {
-      "catalog": "components/ui-notification-content/i18n",
-      "owners": ["components/ui-notification-content"]
+      "catalog": "modules/notifications/features/notifications/components/ui-notification-content/i18n",
+      "owners": ["modules/notifications/features/notifications/components/ui-notification-content"]
     }
   ]
 }

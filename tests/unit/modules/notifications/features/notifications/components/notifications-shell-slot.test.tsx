@@ -21,13 +21,10 @@ import type {
   NotificationRepository,
   NotificationsShellSlotProps,
 } from '@/modules/notifications/features/notifications';
-import {
-  InMemoryNotificationRepository,
-  NOTIFICATION_SEED,
-} from '@/modules/notifications/features/notifications/repositories';
 import ShellSlotFactory from '@/routes/shell-slot-factory';
 import type { ProtectedSession } from '@/routes/types/protected-outlet-context';
 import type { ShellSlotModule } from '@/routes/types/shell-slot';
+import { InMemoryNotificationRepository, NOTIFICATION_SEED } from '@notifications/repositories';
 import { buildBroadcastResult } from '@tests/builders/broadcast-event';
 import createBellLocaleI18n from '@tests/unit/utils/create-bell-locale-i18n';
 import FakeEventSource from '@tests/unit/utils/fake-event-source';
@@ -44,19 +41,15 @@ interface ChunkLoader<T> {
 }
 
 const slotModule: DefaultModule<ComponentType<NotificationsShellSlotProps>> = jest.requireActual(
-  '@/modules/notifications/features/notifications/components/notifications-shell-slot'
+  '@notifications/components/notifications-shell-slot'
 );
 const noticeLoaderModule: DefaultModule<ChunkLoader<BellOutcomeNoticeModule>> = jest.requireActual(
-  '@/modules/notifications/features/notifications/components/bell-outcome-notice-loader'
+  '@notifications/components/bell-outcome-notice-loader'
 );
 const panelLoaderModule: DefaultModule<ChunkLoader<NotificationHistoryPanelModule>> =
-  jest.requireActual(
-    '@/modules/notifications/features/notifications/components/notification-history-panel-loader'
-  );
+  jest.requireActual('@notifications/components/notification-history-panel-loader');
 const contextModule: { readonly NotificationRepositoryContext: Context<NotificationRepository> } =
-  jest.requireActual(
-    '@/modules/notifications/features/notifications/hooks/use-notification-repository'
-  );
+  jest.requireActual('@notifications/hooks/use-notification-repository');
 
 const NotificationsShellSlot = slotModule.default;
 const bellOutcomeNoticeLoader = noticeLoaderModule.default;

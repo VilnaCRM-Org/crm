@@ -106,6 +106,7 @@ const config: Config = {
     '^@auth$': '<rootDir>/src/modules/user/features/auth',
     '^@auth/(.*)$': '<rootDir>/src/modules/user/features/auth/$1',
     '^@tests/(.*)$': '<rootDir>/tests/$1',
+    '^@notifications/(.*)$': '<rootDir>/src/modules/notifications/features/notifications/$1',
     '/icons/shell/logo-(desktop|mobile)\\.svg$': '<rootDir>/tests/__mocks__/shell-logo-$1.ts',
     '\\.svg$': '<rootDir>/tests/__mocks__/svg-stub.ts',
     '^@scripts/(.*)$': '<rootDir>/scripts/$1',

@@ -1,9 +1,9 @@
 import type { i18n as I18nType } from 'i18next';
 
-import en from '@/modules/notifications/features/notifications/i18n/en.json';
-import uk from '@/modules/notifications/features/notifications/i18n/uk.json';
 import settingsEn from '@/modules/user/features/settings/i18n/en.json';
 import settingsUk from '@/modules/user/features/settings/i18n/uk.json';
+import en from '@notifications/i18n/en.json';
+import uk from '@notifications/i18n/uk.json';
 
 import addTestCatalog from './add-test-catalog';
 import createContentI18n from './create-notification-content-locale-i18n';
