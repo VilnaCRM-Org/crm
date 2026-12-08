@@ -1,8 +1,7 @@
-import { ApiError } from '@/modules/user';
-import type { ConflictError as ConflictErrorClass } from '@/modules/user/lib/api-errors';
-import ErrorParser from '@/utils/error/error-parser';
 import type AuthErrorFactoryClass from '@auth/repositories/auth-error-factory';
 import loadIsolated from '@tests/unit/utils/isolated-module';
+import type { ConflictError as ConflictErrorClass } from '@vilnacrm/crm-platform/errors';
+import { ApiError, ErrorParser } from '@vilnacrm/crm-platform/errors';
 
 const UI_ERROR = { displayMessage: 'Boom', retryable: true };
 
@@ -24,8 +23,8 @@ interface IsolatedConflict {
 const loadWithConflict = (): Promise<IsolatedConflict> =>
   loadIsolated(async () => {
     const { default: AuthErrorFactory } = await import('@auth/repositories/auth-error-factory');
-    const { default: IsolatedErrorParser } = await import('@/utils/error/error-parser');
-    const { ConflictError } = await import('@/modules/user/lib/api-errors');
+    const { ErrorParser: IsolatedErrorParser } = await import('@vilnacrm/crm-platform/errors');
+    const { ConflictError } = await import('@vilnacrm/crm-platform/errors');
     return { factory: new AuthErrorFactory(new IsolatedErrorParser()), Conflict: ConflictError };
   });
 

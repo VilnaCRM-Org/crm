@@ -1,14 +1,13 @@
 import rawEnv from '@/config/env/raw-env';
 import appConfigSource from '@/config/runtime/app-config-source';
 import RequestDeadlineFactory from '@/lib/reliability/request-deadline-factory';
-import ApiError from '@/modules/user/lib/api-errors/api-error';
-import ApiErrorCodes from '@/modules/user/lib/api-errors/api-error-codes';
 import type {
   UserServiceGraphQLRequest,
   UserServiceGraphQLResponse,
 } from '@/modules/user/types/lib/user-service-graphql';
 import correlationIdProvider from '@/services/observability/correlation-id-provider';
 import sessionCorrelation from '@/services/observability/session-correlation';
+import { ApiErrorCodes, ApiError } from '@vilnacrm/crm-platform/errors';
 
 export default class UserServiceGraphQLClient {
   private readonly deadlines = new RequestDeadlineFactory(this.configuredTimeoutMs());

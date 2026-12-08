@@ -24,7 +24,7 @@ import { execFileSync } from 'node:child_process';
 
 const LOGIC_TS = 'src/services/https-client/fetch-https-client.ts'; // non-hook logic .ts
 const COMPONENT_TSX = 'src/modules/user/features/auth/components/auth-switcher/index.tsx';
-const TYPE_ONLY_TS = 'src/modules/user/types/api-errors/validation-error.ts';
+const TYPE_ONLY_TS = 'src/modules/user/types/user/sign-in-dto.ts';
 const HOOK_TS = 'src/modules/user/features/auth/stores/use-auth-token.ts';
 const PLAYWRIGHT_SPEC = 'tests/e2e/modules/back-to-main.spec.ts';
 const ROUTE_SHELL_TSX = 'src/routes/routes.tsx';
@@ -48,6 +48,7 @@ const UI_TOOLKIT_SUBPATHS = `${UI_TOOLKIT}/*`;
 
 interface ResolvedConfig {
   rules: Record<string, unknown>;
+  settings?: Record<string, unknown>;
 }
 
 interface RestrictedImportPath {
@@ -514,13 +515,63 @@ interface LintMessage {
   readonly message: string;
 }
 
-const lintProbe = (file: string, source: string): LintMessage[] =>
+const lintProbe = (
+  file: string,
+  source: string,
+  rules = 'no-restricted-imports',
+  settings: Record<string, string> = {}
+): LintMessage[] =>
   JSON.parse(
-    execFileSync('node', ['scripts/ci/restricted-import-probe.mjs', file, source], {
-      encoding: 'utf8',
-      maxBuffer: 1024 * 1024 * 16,
-    })
+    execFileSync(
+      'node',
+      ['scripts/ci/restricted-import-probe.mjs', file, source, rules, JSON.stringify(settings)],
+      { encoding: 'utf8', maxBuffer: 1024 * 1024 * 16 }
+    )
   ) as LintMessage[];
+
+describe('the platform specifier is internal to the import plugin (issue #419, RP-22)', () => {
+  const INTERNAL_REGEX = '^@(?:/|stories/|vilnacrm/crm-platform/)';
+  const PREVIOUS_INTERNAL_REGEX = '^@(?:/|stories/)';
+  const MODULE_PROBE = 'src/modules/user/store/platform-probe.ts';
+  const PLATFORM_IMPORT =
+    "import { ApiError } from '@vilnacrm/crm-platform/errors';\n\nexport default ApiError;\n";
+
+  it('resolves the internal regex on the src and module blocks', () => {
+    [LOCAL_LINK_TSX, MODULE_STORE_TS, MODULE_DI_TS].forEach((file) => {
+      expect(printedConfigs[file]?.settings?.['import/internal-regex']).toBe(INTERNAL_REGEX);
+    });
+  });
+
+  it('lints a module value import of the platform errors entry clean', () => {
+    expect(lintProbe(MODULE_PROBE, PLATFORM_IMPORT, 'import/no-extraneous-dependencies')).toEqual(
+      []
+    );
+  });
+
+  it('would report the import as extraneous under the previous regex', () => {
+    expect(
+      lintProbe(MODULE_PROBE, PLATFORM_IMPORT, 'import/no-extraneous-dependencies', {
+        'import/internal-regex': PREVIOUS_INTERNAL_REGEX,
+      })
+    ).toEqual([expect.objectContaining({ ruleId: 'import/no-extraneous-dependencies' })]);
+  });
+
+  it('keeps the ui-toolkit ordered as external, before the internal imports', () => {
+    const external =
+      `import { UIButton } from '${UI_TOOLKIT}';\n\n` +
+      "import { ApiError } from '@vilnacrm/crm-platform/errors';\n\n" +
+      'export default { UIButton, ApiError };\n';
+    const reversed =
+      "import { ApiError } from '@vilnacrm/crm-platform/errors';\n\n" +
+      `import { UIButton } from '${UI_TOOLKIT}';\n\n` +
+      'export default { UIButton, ApiError };\n';
+
+    expect(lintProbe(MODULE_PROBE, external, 'import/order')).toEqual([]);
+    expect(lintProbe(MODULE_PROBE, reversed, 'import/order')).toEqual([
+      expect.objectContaining({ ruleId: 'import/order' }),
+    ]);
+  });
+});
 
 describe('the @mui/material barrel ban (issue #419, AD-9)', () => {
   it('lists the barrel on every src block that sets no-restricted-imports', () => {

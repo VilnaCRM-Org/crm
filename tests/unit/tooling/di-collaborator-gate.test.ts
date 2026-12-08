@@ -118,6 +118,36 @@ describe('DI collaborator gate — one policy, two layers (issue #130)', () => {
     expect(inScope(file)).toBe(true);
   });
 
+  it('gates the platform errors folder on both layers', () => {
+    const file = 'src/platform/errors/hypothetical-thing.ts';
+
+    expect(policy.LOGIC_SOURCE_GLOBS).toContain('src/platform/errors/**/*.ts');
+    expect(inScope(file)).toBe(true);
+  });
+
+  it('admits the platform error classes, their code map and the barrel, not the parser', () => {
+    const targets = policy.allowedTargetPaths();
+    const admitted = (file: string): boolean => matchesAny(targets, file);
+
+    expect(admitted('src/platform/errors/index.ts')).toBe(true);
+    expect(admitted('src/platform/errors/authentication-error.ts')).toBe(true);
+    expect(admitted('src/platform/errors/api-error-codes.ts')).toBe(true);
+    expect(admitted('src/platform/errors/error-parser.ts')).toBe(false);
+    expect(admitted('src/platform/errors/abort-error-detector.ts')).toBe(false);
+  });
+
+  it('lets no logic file value-import ErrorParser through the platform errors barrel', () => {
+    const laundered = walk('src')
+      .filter(inScope)
+      .filter((file) =>
+        /import \{[^}]*\bErrorParser\b[^}]*\} from '@vilnacrm\/crm-platform\/errors'/.test(
+          readFile(file)
+        )
+      );
+
+    expect(laundered).toEqual([]);
+  });
+
   it('wires the ESLint gate straight from the same shared policy', () => {
     const config = readFile('eslint.config.mjs');
 
@@ -260,9 +290,12 @@ describe('DI collaborator gate — the ESLint specifier policy behaves (issue #1
     '@/services/https-client/response-messages-builder',
     '@/utils/error-codes',
     '@auth/stores/response-schemas',
-    '@/modules/user/lib/api-errors-extra',
-    '@/services/error/../lib/api-errors',
-    '@/modules/user/lib/api-errors/../../store/response-mapper',
+    '@vilnacrm/crm-platform/errors-extra',
+    '@vilnacrm/crm-platform/errors/error-parser',
+    '@vilnacrm/crm-platform/errors/abort-error-detector',
+    '@vilnacrm/crm-platform/errors/../../services/error',
+    './error-parser',
+    './api-error-guard',
     '@/config/env/../../services/observability/observability-core',
     '@auth/types/../repositories/registration-api',
     '@/config/api-config',
@@ -289,8 +322,11 @@ describe('DI collaborator gate — the ESLint specifier policy behaves (issue #1
     '@/routes/route-paths',
     '@/modules/user/config/tokens',
     './tokens',
-    '@/modules/user/lib/api-errors',
-    '@/modules/user/lib/api-errors/api-error',
+    '@vilnacrm/crm-platform/errors',
+    '@vilnacrm/crm-platform/errors/tokens',
+    './api-error',
+    './api-error-codes',
+    '../errors/authentication-error',
     './http-error',
     '@/services/https-client/http-error',
     './response-messages',
@@ -338,8 +374,9 @@ describe('DI collaborator gate — allowlisted barrels expose data only (issue #
   // barrel the only legal way across the boundary. That is only safe while the barrel's VALUE
   // surface stays data — a barrel that re-exported an injectable implementation would launder it
   // past the gate. This pins the invariant the honest-limitation section relies on.
-  const barrelPaths = ['src/modules/user/index.ts', 'src/modules/user/features/auth/index.ts'];
+  const barrelPaths = ['src/modules/user/features/auth/index.ts'];
   const typesOnlyBarrelPaths = [
+    'src/modules/user/index.ts',
     'src/modules/notifications/index.ts',
     'src/modules/notifications/features/notifications/index.ts',
   ];
@@ -476,7 +513,7 @@ describe('DI collaborator gate — the real ESLint selectors compile and match (
       "import BaseAPI from './base-api';",
       "import CREATE_USER from './create-user-mutation';",
       "import { RegistrationResponseSchema } from '@auth/utils/response-schemas';",
-      "import { ApiError } from '@/modules/user/lib/api-errors';",
+      "import { ApiError, ApiErrorCodes } from '@vilnacrm/crm-platform/errors';",
       "import { HttpError } from '@/services/https-client/http-error';",
       "import Contract from '@/services/types/observability/observability';",
     ].join('\n');
@@ -486,7 +523,7 @@ describe('DI collaborator gate — the real ESLint selectors compile and match (
 
   it('rejects an allowlisted prefix that traverses back out of its directory', () => {
     const traversals = [
-      "import M from '@/modules/user/lib/api-errors/../../store/response-mapper';",
+      "import M from '@vilnacrm/crm-platform/errors/../../store/response-mapper';",
       "import C from '@/config/env/../../services/observability/observability-core';",
       "import R from '@auth/types/../repositories/registration-api';",
     ];

@@ -30,10 +30,10 @@ import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
 import UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
 import resilienceRegistrar from '@/services/resilience/di';
 import securityEventRegistrar from '@/services/security-events/di';
-import AbortErrorDetector from '@/utils/error/abort-error-detector';
-import errorUtilsRegistrar from '@/utils/error/di';
-import ErrorParser from '@/utils/error/error-parser';
-import ERROR_UTILS_TOKENS from '@/utils/error/tokens';
+import { ErrorParser } from '@vilnacrm/crm-platform/errors';
+import AbortErrorDetector from '@vilnacrm/crm-platform/errors/abort-error-detector';
+import errorUtilsRegistrar from '@vilnacrm/crm-platform/errors/di';
+import ERROR_UTILS_TOKENS from '@vilnacrm/crm-platform/errors/tokens';
 
 function unboundContainer(tokens: readonly symbol[]): DependencyContainer {
   const child = container.createChildContainer();

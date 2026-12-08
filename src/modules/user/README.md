@@ -11,8 +11,6 @@ barrel — never a deep internal path.
 
 ### Module barrel — `@/modules/user` (`src/modules/user/index.ts`)
 
-- `ApiError` — the module's public error type (consumed by the shared
-  `error-parser`).
 - `AuthRepository` (type) — the public repository interface.
 - `UserEntity`, `SignInDto`, `SignUpDto`, `RestorePasswordDto`, `CreateNewPasswordDto`,
   `TwoFactorDto`, `RecoveryCode`, `RecoveryCodeSet`, `TwoFactorSettingsEntity` (types) — the
@@ -28,14 +26,14 @@ this codebase:
   the app-shell registry consumes that contract and the composer imports the
   `protected-route` guard directly. Re-exporting components from this barrel
   would (a) defeat lazy-loading (the auth page's mobile Lighthouse budget) and
-  (b) pull React into every consumer of the barrel — including the plain
-  `error-parser` util. They remain the documented router-only exception below.
+  (b) pull React into every consumer of the barrel. They remain the documented
+  router-only exception below.
 - **The feature interface/response types are re-exported by their leaf type
-  paths, not through the `@auth` barrel.** The `@auth` barrel re-exports
-  `AuthErrorHandler`, whose implementation imports `error-parser`, which imports
-  this barrel for `ApiError`; routing the module barrel through `@auth` therefore
-  forms a `module ↔ feature` cycle (`no-circular`, verified). The module root
-  `index` is the module's sanctioned composition point (`no-feature-internal-imports`
+  paths, not through the `@auth` barrel.** Routing the module barrel through `@auth`
+  once formed a `module ↔ feature` cycle through the shared `error-parser`, which read
+  `ApiError` from this barrel; that edge is gone since the error classes moved to
+  `@vilnacrm/crm-platform/errors` (issue #419), and the leaf-type re-exports stay. The
+  module root `index` is the module's sanctioned composition point (`no-feature-internal-imports`
   intentionally exempts it), so it re-exports the feature's **leaf type files**
   directly — matching the issue's own example.
 
@@ -47,10 +45,9 @@ this codebase:
 - `RegistrationResponse`, `SafeUserInfo` (types).
 
 Everything else is **private** to the module and must not cross the boundary:
-`repositories/*-impl.ts`, `store/*-mapper.ts`, the `lib/api-errors/*`
-subclasses, factories, and every file under `types/**` and `utils/**`. The User domain types
-below are no exception to the file rule: they cross the boundary only as re-exports of the module
-barrel, never by a deep `types/user/*` import.
+`repositories/*-impl.ts`, `store/*-mapper.ts`, factories, and every file under `types/**` and
+`utils/**`. The User domain types below are no exception to the file rule: they cross the
+boundary only as re-exports of the module barrel, never by a deep `types/user/*` import.
 
 ### The User domain types (TB-2)
 

@@ -1,11 +1,11 @@
+import ApiStatusErrorFactory from '@auth/repositories/api-status-error-factory';
 import {
   ApiError,
   ApiErrorCodes,
   AuthenticationError,
   ConflictError,
   ValidationError,
-} from '@/modules/user/lib/api-errors';
-import ApiStatusErrorFactory from '@auth/repositories/api-status-error-factory';
+} from '@vilnacrm/crm-platform/errors';
 
 const factory = new ApiStatusErrorFactory();
 

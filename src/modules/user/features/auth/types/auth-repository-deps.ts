@@ -1,7 +1,7 @@
 import type AuthUiErrorMapper from '@/modules/user/store/auth-ui-error-mapper';
 import type RegistrationResponseMapper from '@/modules/user/store/registration-response-mapper';
-import type AbortErrorDetector from '@/utils/error/abort-error-detector';
 import type { AuthErrorFactory, RegistrationAPI } from '@auth/repositories';
+import type AbortErrorDetector from '@vilnacrm/crm-platform/errors/abort-error-detector';
 
 export interface AuthRepositoryDeps {
   readonly registrationAPI: RegistrationAPI;

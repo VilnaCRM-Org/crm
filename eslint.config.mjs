@@ -731,7 +731,7 @@ export default [
     },
     settings: {
       react: { version: 'detect' },
-      'import/internal-regex': '^@(?:/|stories/)',
+      'import/internal-regex': '^@(?:/|stories/|vilnacrm/crm-platform/)',
       'import/resolver': {
         node: { extensions: ['.ts', '.tsx', '.js', '.jsx', '.mjs'] },
         typescript: { project: tsconfigPath, alwaysTryTypes: true },

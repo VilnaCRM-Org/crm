@@ -1,14 +1,14 @@
 import '../setup';
+import { ErrorHandler } from '@/services/error/error-handler';
+import type { ObservabilityService } from '@/services/types/observability/observability';
 import {
   ApiError,
   AuthenticationError,
   ConflictError,
   ValidationError,
   ApiErrorCodes,
-} from '@/modules/user/lib/api-errors';
-import { ErrorHandler } from '@/services/error/error-handler';
-import type { ObservabilityService } from '@/services/types/observability/observability';
-import ErrorParser from '@/utils/error/error-parser';
+  ErrorParser,
+} from '@vilnacrm/crm-platform/errors';
 
 const createObservability = (): jest.Mocked<ObservabilityService> => ({
   init: jest.fn(),

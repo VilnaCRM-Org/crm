@@ -34,6 +34,7 @@ const toExactPathRegex = (relativePath) =>
 const LOGIC_SOURCE_GLOBS = [
   'src/services/**/*.ts',
   'src/utils/**/*.ts',
+  'src/platform/errors/**/*.ts',
   'src/modules/*/store/**/*.ts',
   'src/modules/*/transformers/**/*.ts',
   'src/modules/*/features/*/data-providers/**/*.ts',
@@ -46,6 +47,7 @@ const LOGIC_SOURCE_GLOBS = [
 const LOGIC_SOURCE_PATHS = [
   '^src/services/',
   '^src/utils/',
+  '^src/platform/errors/',
   '^src/modules/[^/]+/(?:store|transformers)/',
   '^src/modules/[^/]+/features/[^/]+/(?:data-providers|repositories|stores|transformers|utils)/',
 ];
@@ -261,6 +263,8 @@ const RELATIVE = '^[.][.]?/(?:[^/]+/)*';
 const REPOSITORIES = '^@auth/repositories/|^@/modules/[^/]+/features/[^/]+/repositories/';
 const FEATURE_UTILS = '^@auth/utils/|^@/modules/[^/]+/features/[^/]+/utils/';
 const ALLOWED_DEEP_PATH = '(?:/(?![.][.]?(?:/|$))[^/]+)*$';
+const PLATFORM_ERROR_CLASSES =
+  'api-error|api-error-codes|authentication-error|conflict-error|validation-error';
 
 /**
  * Import targets a logic class MAY value-import: contract and data modules, not behavior.
@@ -299,10 +303,10 @@ const ALLOWED_TARGETS = [
     reason:
       'Domain error classes and their code map are data carriers that are thrown and matched ' +
       'with `instanceof` — substituting them through DI would defeat the type guard.',
-    path: '^src/modules/[^/]+/lib/api-errors/',
-    specifier: `(?:^@/modules/[^/]+/|^\\.\\.?/)lib/api-errors${ALLOWED_DEEP_PATH}`,
-    sample: 'src/modules/user/lib/api-errors/api-error.ts',
-    sampleSpecifier: '@/modules/user/lib/api-errors',
+    path: `^src/platform/errors/(?:${PLATFORM_ERROR_CLASSES}|index)[.]ts$`,
+    specifier: `^@vilnacrm/crm-platform/errors$|${RELATIVE}(?:${PLATFORM_ERROR_CLASSES})$`,
+    sample: 'src/platform/errors/api-error.ts',
+    sampleSpecifier: '@vilnacrm/crm-platform/errors',
   },
   {
     id: 'transport-error-class',
@@ -410,7 +414,7 @@ const RESTRICTED_LIBRARY_ADAPTERS = [
   },
 ];
 
-const PROJECT_SPECIFIER = '^(?:@/|@auth(?:$|/)|[.][.]?/)';
+const PROJECT_SPECIFIER = '^(?:@/|@auth(?:$|/)|@vilnacrm/crm-platform/|[.][.]?/)';
 
 /**
  * An `ImportDeclaration` creates a RUNTIME edge only when it binds a value: a default or

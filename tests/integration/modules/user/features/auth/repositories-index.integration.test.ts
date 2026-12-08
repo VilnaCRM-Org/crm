@@ -7,8 +7,8 @@ import {
   BaseAPI,
   RegistrationAPI,
 } from '@/modules/user/features/auth/repositories';
-import { ApiErrorCodes } from '@/modules/user/lib/api-errors';
 import HttpErrorGuard from '@/services/https-client/http-error-guard';
+import { ApiErrorCodes } from '@vilnacrm/crm-platform/errors';
 
 describe('Repositories index integration', () => {
   it('should export BaseAPI class', () => {

@@ -1131,6 +1131,30 @@ builds.
    `tests/**/platform/` imports `@/config/dependency-injection-config`. Verified by: integration;
    the aggregator must-fail row of Story 8.1 AC 7.
 
+**Code facts (2026-12-08).** `ParsedError` lives in `p/errors/types/parsed-error.ts` (it was
+`src/utils/error/types.ts`). Besides the listed tests, `tests/unit/utils/error/*`, the api-errors
+type tests and `is-api-error.test.ts` moved to `tests/unit/platform/errors/`, and
+`tests/integration/utils/error/*` and `api-errors.integration.test.ts` to
+`tests/integration/platform/errors/`. AC 1 splits under the RP-29 rule that a test under
+`tests/**/platform/` imports no module class and no shell file: the platform half,
+`tests/integration/platform/errors/error-class-identity.integration.test.ts`, resolves
+`ErrorParser` from the platform test container and parses an `AuthenticationError` as an
+`ApiError`; the crm half,
+`tests/integration/modules/user/features/auth/platform-error-boundary.integration.test.ts`, builds
+the error with the module's `ApiStatusErrorFactory` and maps it through the shell's
+`ErrorHandler` to today's `UiError`. AC 3's `@platform/errors` is the key
+`@vilnacrm/crm-platform/errors`. The DI-collaborator carve-out admits the five class and code-map
+files and the barrel (not `error-parser`, `abort-error-detector`, `di` or `tokens`), its ESLint
+specifier admits the key and relative imports of those five files, `PROJECT_SPECIFIER` gains
+`@vilnacrm/crm-platform/` so the third-party allowlist does not read the key as a library, and
+the gated scope gains `src/platform/errors/**`. Because the barrel also re-exports `ErrorParser`,
+`di-collaborator-gate.test.ts` fails a logic file that value-imports `ErrorParser` through it; the
+module barrel now exports types only and joins that test's types-only list. AC 6 lints its probes
+through `scripts/ci/restricted-import-probe.mjs`, which now takes a rule list and a settings
+override. The census counts module imports by resolved specifier (101 shell paths), and the AC 7
+scan lives in `module-boundary-census.test.ts`. `p/errors/is-api-error.ts` is loaded by no
+integration test, as before the move.
+
 **Gates:** standing set.
 
 ### Story 2.5: Move the configuration layer into the platform

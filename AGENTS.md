@@ -1174,22 +1174,25 @@ on the first action and hands the injected actions class the store instance — 
 
 ### API Error Handling Pattern
 
-Outside the `user` module, enter through the public barrel and narrow with `instanceof`:
+The error classes live in the platform staging package (`src/platform/errors/`, issue #419).
+Shell and module code alike import them through the `@vilnacrm/crm-platform/errors` key and
+narrow with `instanceof`:
 
 ```typescript
-import { ApiError } from '@/modules/user';
+import { ApiError } from '@vilnacrm/crm-platform/errors';
 
 if (error instanceof ApiError) {
   console.error(error.code, error.status, error.message);
 }
 ```
 
-Inside the module, the concrete subclasses and the structural guard are reachable directly.
-The guard is a singleton instance, so the call is `apiErrorGuard.is(...)`, not a bare function:
+The concrete subclasses come from the same key. The structural guard is a singleton
+instance in `src/platform/errors/is-api-error.ts`, so the call is `apiErrorGuard.is(...)`, not
+a bare function:
 
 ```typescript
-import { ValidationError } from '@/modules/user/lib/api-errors';
-import apiErrorGuard from '@/modules/user/lib/is-api-error';
+import { ValidationError } from '@vilnacrm/crm-platform/errors';
+import apiErrorGuard from '@/platform/errors/is-api-error';
 
 if (error instanceof ValidationError) {
   console.error('validation failed', error.status);

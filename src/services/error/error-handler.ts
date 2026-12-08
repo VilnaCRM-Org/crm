@@ -5,7 +5,7 @@ import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
 import type { ErrorCode } from '@/services/types/error/error-codes';
 import type { ErrorLogger, UiError } from '@/services/types/error/error-handler';
 import type { ObservabilityService } from '@/services/types/observability/observability';
-import type ParsedError from '@/utils/error/types';
+import type { ParsedError } from '@vilnacrm/crm-platform/errors';
 
 const errorMap: Record<ErrorCode, UiError> = {
   [ERROR_CODES.AUTH_INVALID]: {

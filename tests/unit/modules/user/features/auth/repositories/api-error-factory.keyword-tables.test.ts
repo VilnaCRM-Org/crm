@@ -1,6 +1,6 @@
-import { ApiErrorCodes } from '@/modules/user/lib/api-errors';
 import type { HttpError } from '@/services/https-client/http-error';
 import type ApiErrorFactory from '@auth/repositories/api-error-factory';
+import { ApiErrorCodes } from '@vilnacrm/crm-platform/errors';
 
 const NETWORK_KEYWORDS = [
   'failed to fetch',

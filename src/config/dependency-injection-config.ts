@@ -13,7 +13,7 @@ import localeFormatterRegistrar from '@/services/locale-formatter/di';
 import observabilityRegistrar from '@/services/observability/di';
 import resilienceRegistrar from '@/services/resilience/di';
 import securityEventRegistrar from '@/services/security-events/di';
-import errorUtilsRegistrar from '@/utils/error/di';
+import errorUtilsRegistrar from '@vilnacrm/crm-platform/errors/di';
 
 const registrars: ModuleRegistrar[] = [
   runtimeConfigRegistrar,

@@ -2296,7 +2296,7 @@ The project uses tsyringe for DI with **per-module / per-infra composition roots
      `src/services/observability/{di,tokens}.ts` (`OBSERVABILITY_TOKENS`),
      `src/services/error/{di,tokens}.ts` (`ERROR_TOKENS`),
      `src/services/error-reporting/{di,tokens}.ts` (`ERROR_REPORTING_TOKENS`),
-     `src/utils/error/{di,tokens}.ts` (`ERROR_UTILS_TOKENS`),
+     `src/platform/errors/{di,tokens}.ts` (`ERROR_UTILS_TOKENS`, issue #419),
      `src/config/runtime/{di,tokens}.ts` (`RUNTIME_TOKENS`).
    - Module: `src/modules/user/config/{di,tokens}.ts` (`AUTH_TOKENS`).
    - Module: `src/modules/notifications/config/{di,tokens}.ts` (`NOTIFICATION_TOKENS`,
@@ -2571,7 +2571,7 @@ class Service {}
 // GOOD — domain noun + recognized pattern suffix; the role is self-evident
 class ApiErrorFactory {} // repositories/api-error-factory.ts
 class EmailValidator {} // user/lib/validations/email.ts
-class ApiErrorGuard {} // lib/api-errors/is-api-error.ts
+class ApiErrorGuard {} // platform/errors/is-api-error.ts
 class RegistrationResponseMapper {} // store/registration-response-mapper.ts
 class FetchHttpsClient {} // services/https-client/fetch-https-client.ts
 ```
@@ -2640,7 +2640,7 @@ exactly the allowed carve-outs.
 | DI mechanism         | `tsyringe`, `reflect-metadata`                                       |
 | DI tokens            | `**/tokens.ts`                                                       |
 | Config data          | `@/config/env`, `@/routes/route-paths`                               |
-| Error classes        | `@/modules/*/lib/api-errors/**`, `http-error` (thrown, `instanceof`) |
+| Error classes        | `@vilnacrm/crm-platform/errors`, `http-error` (thrown, `instanceof`) |
 | Constant maps        | `response-messages`, `error-codes`                                   |
 | Data contracts       | `**/response-schemas.ts` (zod), `*-mutation.ts` / `*-query.ts`       |
 | Public barrels       | `@/modules/<m>`, `@auth` — the only cross-boundary path (issue #107) |
@@ -2682,8 +2682,8 @@ scopes its `to` clause to `^src/`.
 fails the build when a policy entry goes stale, when the two layers disagree, when a carve-out
 starts hiding an `@injectable()` class, or when an allowlisted barrel starts re-exporting one.
 
-**Scope and carve-outs.** Gated: `src/services/**`, `src/utils/**`, `src/modules/*/store/**`,
-`src/modules/*/transformers/**`, and
+**Scope and carve-outs.** Gated: `src/services/**`, `src/utils/**`, `src/platform/errors/**`,
+`src/modules/*/store/**`, `src/modules/*/transformers/**`, and
 `src/modules/*/features/*/{data-providers,repositories,stores,transformers,utils}/**`.
 
 Three different things are outside the gate, and the distinction matters when you add a file:
@@ -3390,12 +3390,13 @@ override replaces.
 
 ## Important Patterns
 
-1. **API Error Handling**: Typed API error **classes** live in
-   `src/modules/user/lib/api-errors/` (`ApiError`, `ValidationError`,
-   `AuthenticationError`, `ConflictError`, `ApiErrorCodes`); their **option
+1. **API Error Handling**: Typed API error **classes** live in the platform
+   staging package, `src/platform/errors/` (`ApiError`, `ValidationError`,
+   `AuthenticationError`, `ConflictError`, `ApiErrorCodes`, with `ErrorParser`),
+   imported as `@vilnacrm/crm-platform/errors` (issue #419); their **option
    types** (`ApiErrorOptions`, `ValidationErrorOptions`) stay in
-   `src/modules/user/types/api-errors/` (type-only — see pattern 6).
-   - Check with `isAPIError()` helper
+   `src/platform/errors/types/` (type-only — see pattern 6).
+   - Check with the `apiErrorGuard.is()` singleton (`src/platform/errors/is-api-error.ts`)
 
 2. **Form Validation**: Centralized in the user module (`src/modules/user/lib/validations/`),
    shared by every feature
@@ -3470,7 +3471,7 @@ override replaces.
    `import type` and must not depend on runtime modules. Runtime that once
    co-located under `types/` was relocated accordingly — zod schemas + validators
    to `auth/utils/response-schemas.ts`, the `CREATE_USER` gql document to
-   `auth/repositories/`, and the API error classes to `lib/api-errors/` (pattern 1).
+   `auth/repositories/`, and the API error classes to `src/platform/errors/` (pattern 1).
    Satisfy the gate by moving code, never with disable directives.
 
 8. **Test data — Faker builders (issue #101)**: Tests generate arbitrary user/auth domain

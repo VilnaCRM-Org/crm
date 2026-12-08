@@ -230,6 +230,35 @@ describe('platform staging package (Story 2.1)', () => {
     );
   });
 
+  it.each([
+    ['@vilnacrm/crm-platform/errors', 'errors/index.ts'],
+    ['@vilnacrm/crm-platform/errors/tokens', 'errors/tokens.ts'],
+    ['@vilnacrm/crm-platform/errors/abort-error-detector', 'errors/abort-error-detector.ts'],
+    ['@vilnacrm/crm-platform/errors/di', 'errors/di.ts'],
+  ])('maps %s to its own staging target in every config (Story 2.4)', (specifier, target) => {
+    const { paths } = JSON.parse(readText('tsconfig.paths.json')).compilerOptions as {
+      readonly paths: Record<string, string[]>;
+    };
+    const mapper = jestConfig.moduleNameMapper as Record<string, string>;
+
+    expect(paths[specifier]).toEqual([`./src/platform/${target}`]);
+    expect(resolveJest(mapper, specifier)).toBe(`<rootDir>/src/platform/${target}`);
+    expect(resolveBundler(reader.bundlerAliases(exportsMap), specifier)).toBe(
+      join(root, 'src/platform', target)
+    );
+  });
+
+  it('never resolves an errors subpath through the ./errors entry', () => {
+    const mapper = jestConfig.moduleNameMapper as Record<string, string>;
+    const aliases = reader.bundlerAliases(exportsMap);
+
+    expect(resolveJest(mapper, '@vilnacrm/crm-platform/errors/api-error')).toBeUndefined();
+    expect(resolveBundler(aliases, '@vilnacrm/crm-platform/errors/api-error')).toBeUndefined();
+    expect(resolveJest(mapper, '@vilnacrm/crm-platform/errors/tokens')).not.toBe(
+      '<rootDir>/src/platform/errors/index.ts'
+    );
+  });
+
   it('excludes no platform file from coverage', () => {
     const patterns = jestConfig.collectCoverageFrom as string[];
 

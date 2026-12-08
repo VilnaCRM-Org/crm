@@ -8,12 +8,12 @@ import type {
   CreateUserMutationVariables,
 } from '@/api/generated/graphql';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import { ApiError, ApiErrorCodes, ConflictError } from '@/modules/user/lib/api-errors';
 import type UserServiceErrorTransformer from '@/modules/user/transformers';
 import type { SignUpDto } from '@/modules/user/types/user/sign-up-dto';
 import { HttpError } from '@/services/https-client/http-error';
 import type { RegistrationResponse } from '@auth/types/api-responses';
 import { CreateUserResultSchema } from '@auth/utils/response-schemas';
+import { ApiError, ApiErrorCodes, ConflictError } from '@vilnacrm/crm-platform/errors';
 
 import type ApiErrorFactory from './api-error-factory';
 import BaseAPI from './base-api';

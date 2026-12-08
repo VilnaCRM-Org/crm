@@ -1,6 +1,5 @@
 import { ApolloError } from '@apollo/client';
 
-import { ApiError, ApiErrorCodes } from '@/modules/user/lib/api-errors';
 import UserServiceErrorTransformer from '@/modules/user/transformers';
 import FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
 import { HttpError } from '@/services/https-client/http-error';
@@ -9,6 +8,7 @@ import ApiErrorFactory from '@auth/repositories/api-error-factory';
 import ApiStatusErrorFactory from '@auth/repositories/api-status-error-factory';
 import RegistrationAPI from '@auth/repositories/registration-api';
 import { buildUser } from '@tests/builders';
+import { ApiError, ApiErrorCodes } from '@vilnacrm/crm-platform/errors';
 
 type ApolloClientLike = import('@apollo/client').ApolloClient<
   import('@apollo/client').NormalizedCacheObject

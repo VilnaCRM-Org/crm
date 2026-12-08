@@ -8,7 +8,13 @@
       "@tests/*": ["./tests/*"],
       "@notifications/*": ["./src/modules/notifications/features/notifications/*"],
       "@stories/*": ["./.storybook/*"],
-      "@scripts/*": ["./scripts/*"]
+      "@scripts/*": ["./scripts/*"],
+      "@vilnacrm/crm-platform/errors": ["./src/platform/errors/index.ts"],
+      "@vilnacrm/crm-platform/errors/tokens": ["./src/platform/errors/tokens.ts"],
+      "@vilnacrm/crm-platform/errors/abort-error-detector": [
+        "./src/platform/errors/abort-error-detector.ts"
+      ],
+      "@vilnacrm/crm-platform/errors/di": ["./src/platform/errors/di.ts"]
     }
   }
 }

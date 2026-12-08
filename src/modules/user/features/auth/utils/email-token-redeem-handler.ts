@@ -1,6 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
 
-import ApiError from '@/modules/user/lib/api-errors/api-error';
 import UserServiceGraphQLClient from '@/modules/user/lib/graphql/user-service-graphql-client';
 import UserServiceErrorTransformer from '@/modules/user/transformers';
 import FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
@@ -13,6 +12,7 @@ import EmailTokenTransformer from '@auth/transformers/email-token-transformer';
 import type { EmailTokenAction } from '@auth/types/email-token/email-token-action';
 import type { EmailTokenMutation } from '@auth/types/email-token/email-token-mutation';
 import type { EmailTokenOutcome } from '@auth/types/email-token/outcome';
+import { ApiError } from '@vilnacrm/crm-platform/errors';
 
 const MUTATIONS: Readonly<Record<EmailTokenAction, EmailTokenMutation>> = {
   confirm_email: {

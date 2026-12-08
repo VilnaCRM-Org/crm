@@ -1,0 +1,34 @@
+import '../../../../setup';
+import { ErrorHandler } from '@/services/error/error-handler';
+import type { ObservabilityService } from '@/services/types/observability/observability';
+import ApiStatusErrorFactory from '@auth/repositories/api-status-error-factory';
+import { ApiError, AuthenticationError, ErrorParser } from '@vilnacrm/crm-platform/errors';
+
+const observability: jest.Mocked<ObservabilityService> = {
+  init: jest.fn(),
+  captureError: jest.fn(),
+  setUser: jest.fn(),
+  clearUser: jest.fn(),
+  reportVital: jest.fn(),
+};
+
+describe('a module AuthenticationError crosses into the shell parser (integration)', () => {
+  const moduleError = new ApiStatusErrorFactory().fromHttpError(
+    { status: 401, message: 'Unauthorized' },
+    'Login'
+  );
+  const parsed = new ErrorParser().parseHttpError(moduleError);
+
+  it('stays an ApiError of the platform class', () => {
+    expect(moduleError).toBeInstanceOf(AuthenticationError);
+    expect(moduleError).toBeInstanceOf(ApiError);
+    expect(parsed.cause).toBe(moduleError);
+  });
+
+  it('maps to the same UiError the shell shows today', () => {
+    expect(new ErrorHandler(observability).handleAuthError(parsed)).toEqual({
+      displayMessage: 'Invalid credentials',
+      retryable: false,
+    });
+  });
+});

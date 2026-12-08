@@ -16,8 +16,6 @@ import type { RejectableSession } from '@/routes/types/protected-outlet-context'
 import type ApolloLinkFactory from '@/services/observability/apollo-link-factory';
 import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
 import type { ObservabilityService } from '@/services/types/observability/observability';
-import type AbortErrorDetector from '@/utils/error/abort-error-detector';
-import ERROR_UTILS_TOKENS from '@/utils/error/tokens';
 import GraphQLUrl from '@/utils/get-graphql-url';
 import GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';
 import PasswordRecoveryProvider from '@auth/data-providers/password-recovery-provider';
@@ -43,6 +41,8 @@ import type { SessionLinkDeps } from '@auth/types/session-link-deps';
 import AuthErrorHandler from '@auth/utils/auth-error-handler';
 import AuthRequestErrors from '@auth/utils/auth-request-errors';
 import AuthSecuritySignals from '@auth/utils/auth-security-signals';
+import type AbortErrorDetector from '@vilnacrm/crm-platform/errors/abort-error-detector';
+import ERROR_UTILS_TOKENS from '@vilnacrm/crm-platform/errors/tokens';
 
 import AUTH_TOKENS from './tokens';
 

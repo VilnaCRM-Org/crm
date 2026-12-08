@@ -5,7 +5,6 @@ import {
   ConfirmEmailChangeUserDocument,
   ConfirmUserDocument,
 } from '@/api/generated/graphql';
-import ApiError from '@/modules/user/lib/api-errors/api-error';
 import type UserServiceGraphQLClient from '@/modules/user/lib/graphql/user-service-graphql-client';
 import observabilityCore from '@/services/observability/observability-core';
 import sessionCorrelation from '@/services/observability/session-correlation';
@@ -16,6 +15,7 @@ import emailTokenRedeemHandler, {
   EmailTokenRedeemHandler,
 } from '@auth/utils/email-token-redeem-handler';
 import { buildCodedError, buildEmailToken } from '@tests/builders';
+import { ApiError } from '@vilnacrm/crm-platform/errors';
 
 const DOCUMENTS: ReadonlyArray<[EmailTokenAction, string, DocumentNode]> = [
   ['confirm_email', 'ConfirmUser', ConfirmUserDocument],

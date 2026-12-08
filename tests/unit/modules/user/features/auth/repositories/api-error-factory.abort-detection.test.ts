@@ -1,8 +1,8 @@
-import { ApiErrorCodes } from '@/modules/user/lib/api-errors';
 import { HttpError } from '@/services/https-client/http-error';
 import HttpErrorGuard from '@/services/https-client/http-error-guard';
 import ApiErrorFactory from '@auth/repositories/api-error-factory';
 import ApiStatusErrorFactory from '@auth/repositories/api-status-error-factory';
+import { ApiErrorCodes } from '@vilnacrm/crm-platform/errors';
 
 const NEUTRAL_MESSAGE = 'Something unexpected happened';
 

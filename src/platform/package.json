@@ -2,5 +2,10 @@
   "name": "@vilnacrm/crm-platform",
   "version": "0.0.0",
   "private": true,
-  "exports": {}
+  "exports": {
+    "./errors": "./errors/index.ts",
+    "./errors/tokens": "./errors/tokens.ts",
+    "./errors/abort-error-detector": "./errors/abort-error-detector.ts",
+    "./errors/di": "./errors/di.ts"
+  }
 }

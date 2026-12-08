@@ -1,5 +1,4 @@
-import ApiError from '@/modules/user/lib/api-errors/api-error';
-import ApiErrorCodes from '@/modules/user/lib/api-errors/api-error-codes';
+import { ApiError, ApiErrorCodes } from '@vilnacrm/crm-platform/errors';
 
 import type {
   CurrentUserErrorParse,
