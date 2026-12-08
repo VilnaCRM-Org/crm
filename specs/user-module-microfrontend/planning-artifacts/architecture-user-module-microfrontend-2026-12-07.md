@@ -2114,7 +2114,7 @@ out; the ESLint snapshot in (b) is what compares the rule set.
 **Decision (AD-18).** There is no Module Federation work on the AWS stack (O4). On Kubernetes,
 crm's static-web-server (SWS) pods serve the remote on the shell's origin, behind the same
 `HTTPRoute` on `app.<domain>` and the same CSP (RP-11). There is no new Service, origin, route
-rule or CSP source. This supersedes D7 and the crm-infrastructure hand-off of D14 (RP-11, RP-18).
+rule or CSP source. This supersedes D7 and the AWS hand-off of D14 (RP-11, RP-18).
 This pull request changes no chart, values file, deploy workflow or Terraform.
 
 The #417 and bootstrap-infrastructure references below are as the k8s map and the critique report
@@ -2201,16 +2201,19 @@ them (see "Re-plan evidence" above).
 
 **Hand-off (RP-18).** The team lead implements this, outside PR #420 (issue #419).
 
-- **Where.** A crm issue, a sub-issue of #417 (E18). crm-infrastructure is archived under E11, and
-  the Kubernetes program puts the Dockerfile, the chart, the values and the deploy workflows in
-  the service repository.
+- **Where.** crm-infrastructure#62, rewritten in place for Kubernetes and linked as a sub-issue of
+  #417 (E18). The Kubernetes program puts the Dockerfile, the chart, the values and the deploy
+  workflows in the service repository.
 - **Prerequisites, linked in bootstrap-infrastructure:**
   - E6 and E8 admit an artifact-only `crm-user` image;
   - E7 S7.8 supports init containers ordered before the render init (item 4);
   - E3 owns the CloudFront behaviour, if CloudFront stays on.
-- **The old issue.** crm-infrastructure#62 is closed as not planned, with a link to the new
-  issue. Closing it is an outward-facing step the user approves. crm-infrastructure#61 is still
-  open, with a comment pointing to bootstrap-infrastructure#350 (critique §2).
+- **The old issue.** The owner reopened #62 on 2026-12-08 and rewrote it in place (RP-18 as
+  amended): its AWS scope (bucket layout, `routing.js`, `deploy_content.py`, buildspec) is dropped,
+  and crm#430, the issue first refiled under #417, is closed as a duplicate of #62. Assumption:
+  crm-infrastructure is archived under E11, so #62 is tracked there until the archive and then
+  moves with the program if needed. crm-infrastructure#61 is still open, with a comment pointing
+  to bootstrap-infrastructure#350 (critique §2).
 - **Requirements doc.** Story 7.1 writes the Kubernetes requirements doc with the curl recipes. It
   names no #417 make target in a code span until that target exists (critique G7).
 
@@ -2239,7 +2242,7 @@ It records:
   (RP-13);
 - D13's order (federate here, bootstrap `crm-user`, delete later), with the merge after the E18
   DNS switch unless the owner waives it (RP-16);
-- the Kubernetes serving issue under #417 (RP-18; D14 superseded);
+- crm-infrastructure#62, rewritten for Kubernetes as a sub-issue of #417 (RP-18; D14 superseded);
 - the measured FR-48 outcome and the fallback C rule of §9; Deciders @kravalg.
 
 **ADR-008 (new):** "A versioned platform package shared by the shell and every remote". It takes
@@ -2430,8 +2433,8 @@ the `*Validator` suffix. **No new suffix.**
 
 - **NFR-10:** the two initial-entrypoint budgets are held on the initial load set, the entry
   chunks plus every shared-module or remote chunk start-up awaits (§9); no value changes.
-- **FR-33, FR-50:** notifications as an ordinary crm module (§12, RP-1–RP-5); the Kubernetes
-  serving issue under #417 (§13, RP-11, RP-18).
+- **FR-33, FR-50:** notifications as an ordinary crm module (§12, RP-1–RP-5);
+  crm-infrastructure#62, rewritten for Kubernetes as a sub-issue of #417 (§13, RP-11, RP-18).
 - **FR-51–FR-55, NFR-23:** the new requirements of the re-plan, traced in §17.
 - **NFR-22:** `tsc` (per-file ES modules) and `api-extractor` are `crm-platform`'s build tools,
   and neither becomes a new crm devDependency; crm gains the one platform URL dependency (RP-7).

@@ -31,8 +31,9 @@ with a decision, the decision wins.
     buildspec change. crm's static-web-server pods on Kubernetes serve the remote (RP-11).
   - §7.6 stays as evidence that the frozen AWS pipeline needs no change before the E18 DNS switch
     (RP-16).
-  - Also superseded: the §7 opening assumption, a crm-infrastructure hand-off (RP-18); the
-    CloudFront rows of the §7.5 CSP table (RP-17); and B1 and B4 (RP-11).
+  - Also superseded: the §7 opening assumption, an AWS crm-infrastructure hand-off (RP-18, as
+    amended: #62 is rewritten in place for Kubernetes as a sub-issue of #417); the CloudFront
+    rows of the §7.5 CSP table (RP-17); and B1 and B4 (RP-11).
   - The §7.5 `serve -s` paragraph and B12 → RP-14. PR #420 merges after #417 S18.6 (RP-16), so
     at merge the 404 floors live in the static-web-server TOML. Under `serve`, the floor also
     covers `/static/**`, which `serve -s` rewrites to 200 HTML today (`Dockerfile:174`).
@@ -393,7 +394,7 @@ into the new module in the same change, which shrinks the platform package.
 > Assumption: crm-infrastructure changes are out of this work's hands. The owner said on
 > 2026-12-07 that infrastructure pull requests belong to the team lead, so §7.6 is input for a
 > written handoff to the team lead, not a plan for a pull request this work opens (superseded by
-> RP-18; see the re-plan addendum).
+> RP-18 as amended: crm-infrastructure#62 is rewritten for Kubernetes; see the re-plan addendum).
 
 ### 7.1 Installed Module Federation toolchain
 

@@ -537,10 +537,12 @@ resolver facts.
 **Owner questions.** Non-blocking; each assumption stands until the owner answers (run summary,
 "Owner questions"): Q-A (the names `crm-platform`, `crm-user`, `@vilnacrm/crm-platform`); RP-9
 (start at 1.0.0); RP-16 (go live on the frozen AWS pipeline before the DNS switch); RP-15
-(renumber #418's ADR); RP-14 (how SWS meets FR-21); RP-18 (close crm-infrastructure#62); RP-11
-(values pull request owner, retention 5, `crm-user` previews); the ui-toolkit peer range `^0.8.0`
-(PRD §9); approval of ADR-007 and ADR-008 (Story 7.4). New from R11-2: keep
-`override-runtime-config.test.ts` in crm, or add `@playwright/test` to crm-platform.
+(renumber #418's ADR); RP-14 (how SWS meets FR-21); RP-11 (values pull request owner, retention
+5, `crm-user` previews); the ui-toolkit peer range `^0.8.0` (PRD §9); approval of ADR-007 and
+ADR-008 (Story 7.4). New from R11-2: keep `override-runtime-config.test.ts` in crm, or add
+`@playwright/test` to crm-platform. Answered by the owner on 2026-12-08: RP-18 —
+crm-infrastructure#62 is rewritten in place for Kubernetes as a sub-issue of #417, and crm#430 is
+closed as a duplicate (run summary, RP-18 as amended).
 
 ## 10. BMAD checklist
 

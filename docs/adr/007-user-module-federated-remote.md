@@ -61,7 +61,8 @@ files. Its ties to the shell are lopsided:
     k3s clusters. There, crm's static-web-server pods serve the shell behind one `HTTPRoute`, with
     the headers rendered from `config/security-headers.json` (RP-11).
   - That policy sets `script-src 'self'` (`config/security-headers.json:40`).
-  - crm-infrastructure is archived after the switch (RP-18).
+  - crm-infrastructure is assumed to be archived after the switch (E11); until then the
+    Kubernetes serving hand-off is tracked there as #62 (RP-18).
 
 The open questions are what the remote exposes, which code stays with the shell, how the shell
 finds and serves the remote, and in what order the move happens.
@@ -304,9 +305,10 @@ the platform's `notifications` entry, and after Story 8.5 the notifications modu
      change (O4, RP-11). PR #420 merges after the E18 DNS switch (crm#417 S18.6), unless @kravalg
      waives that in the pull request (RP-16). If CloudFront stays in front of the cluster, its
      error caching and header forwarding belong to org epic E3 (RP-17).
-   - **Who builds it.** The infrastructure work is a crm issue under crm#417, which the team lead
-     implements outside PR #420. It supersedes the crm-infrastructure hand-off of D14 (RP-18).
-     Story 7.1 writes its requirements (FR-50, FR-55).
+   - **Who builds it.** The infrastructure work is crm-infrastructure#62, rewritten in place for
+     Kubernetes and linked as a sub-issue of crm#417, which the team lead implements outside PR
+     #420. Its AWS scope is dropped, and crm#430 is closed as a duplicate of it. It supersedes the
+     AWS hand-off of D14 (RP-18). Story 7.1 writes its requirements (FR-50, FR-55).
 6. **The order (D8, D10, D11, D13, AD-15, RP-6).**
    1. Move notifications into `src/modules/notifications`, a crm module of their own (Epic 1,
       RP-1). It follows the rules every crm module follows (RP-2), and `no-cross-module-imports`
@@ -335,8 +337,8 @@ the platform's `notifications` entry, and after Story 8.5 the notifications modu
         extracted gate-ratchet snapshots that a copy may match or tighten, never loosen
         (ADR-008, AD-15).
    6. Delete the module from this repository in a later pull request, after the E18 DNS switch,
-      the Kubernetes serving issue under crm#417 and the first admitted `crm-user` release (D13,
-      RP-16).
+      crm-infrastructure#62 (Kubernetes serving, a sub-issue of crm#417) and the first admitted
+      `crm-user` release (D13, RP-16).
 
 When the remote cannot load (AD-6), the route discovery throws a `RemoteLoadError` that reaches
 the route error boundary and renders the existing reload copy. It reloads the document once, and

@@ -399,16 +399,25 @@ this section.
   prod. The remote design is correct either way: `immutable` comes only from exact file lists, and
   errors are `no-cache`. CloudFront's error caching and header forwarding belong to E3.
 - **RP-18. Infrastructure hand-off.** The team lead still implements the infrastructure, outside
-  PR #420.
-  - **Where it moves.** The deliverable moves from a crm-infrastructure issue (that repository is
-    archived under E11) to a crm issue under #417 (E18). The Kubernetes program puts the
-    Dockerfile, the chart, the values and the deploy workflows in the service repository.
+  PR #420. Amended 2026-12-08 by the owner: rewrite in place.
+  - **Where it lives.** The surrogate choice was to move the deliverable from crm-infrastructure
+    (archived under E11) to a new crm issue under #417 (E18), filed as crm#430; the owner
+    overturned that. The deliverable is crm-infrastructure#62, reopened and rewritten in place for
+    Kubernetes (crm static-web-server pods, the init-copied signed `crm-user` artifact, the chart
+    values pin, canary, rollback) and linked as a sub-issue of crm#417 (E18). Its old AWS scope
+    (bucket layout, `routing.js`, `deploy_content.py`, buildspec) is dropped. The Kubernetes
+    program puts the Dockerfile, the chart, the values and the deploy workflows in the service
+    repository.
+  - **Assumption.** crm-infrastructure is archived under E11, so #62 is tracked there until the
+    archive and then moves with the program if needed.
   - **Prerequisites, linked in bootstrap-infrastructure:**
     - E6 and E8 admitting an artifact-only crm-user image;
     - E7 S7.8 library-chart support for init containers ordered before the render init;
     - E3 CloudFront behaviour, if CloudFront stays on.
-  - **#62.** crm-infrastructure#62 is closed as not planned, with a link to the new issue. Closing
-    it is an outward-facing step the user approves.
+  - **#62 and #430.** The surrogate plan closed #62 as not planned and refiled it as a crm issue;
+    as amended, #62 is reopened and rewritten instead, and crm#430 (the refiled issue) is closed
+    as a duplicate of #62. Story 7.1 still writes `docs/infrastructure/user-remote-kubernetes.md`
+    as the requirements #62 links.
 - **RP-19. Counts.** Stories and waves are recounted once the bundle is rewritten.
 
 ### Readiness rulings during the re-plan
@@ -550,9 +559,13 @@ These settle findings from readiness rounds 8 and 9 and their re-checks. The bun
 - **D4** holds for the pipeline shape, but the pipeline runs in crm-platform. The remote installs
   the platform from a crm-platform release, never from a crm asset.
 - **D7** is superseded by RP-11. **D14** is superseded by RP-18.
+- **RP-18** is amended by the owner (2026-12-08): crm-infrastructure#62 is rewritten in place for
+  Kubernetes as a sub-issue of crm#417, rather than closed as not planned and refiled under #417;
+  crm#430 is closed as a duplicate of #62.
 - **D8** is amended by RP-1 and RP-2: notifications is a crm module, not "a shell module".
 - **D11** now also covers crm-platform (Story 8.1).
-- **D13** is unchanged; the deletion waits for the Kubernetes serving issue (RP-16).
+- **D13** is unchanged; the deletion waits for the Kubernetes serving issue, crm-infrastructure#62
+  (RP-16, RP-18).
 - **M1** keeps its rule; its path text changes per RP-8. **M2** holds as narrowed in RP-7.
 - **W1** shrinks to the harness image and the gate-policy pack.
 - **RP-2 addendum.** Epic 2 moves `@/lib/notifications` (the outlet store) into the platform.
@@ -567,10 +580,15 @@ These settle findings from readiness rounds 8 and 9 and their re-checks. The bun
 - **RP-16.** May the federated shell go live on the frozen AWS pipeline before the DNS switch?
 - **RP-15.** Renumber #418's planned ADR rather than #420's.
 - **RP-14.** How static-web-server meets FR-21. This is #417 T18.1.1's pick.
-- **RP-18.** Close crm-infrastructure#62 and refile under #417, or rewrite it in place.
 - **RP-11.** Who opens the crm values pull request that bumps `remotes.user`: Renovate or the
   crm-user release App. Is a retention count of 5 right? Do crm-user pull requests get previews?
   Org ADR-28 covers crm and website only.
+
+### Owner answers (2026-12-08)
+
+- **RP-18.** Close crm-infrastructure#62 and refile under #417, or rewrite it in place? Answered:
+  rewrite in place. #62 is reopened, rewritten for Kubernetes and linked as a sub-issue of
+  crm#417; crm#430 is closed as a duplicate of it (RP-18 as amended).
 
 ## Subagent Execution Log
 
@@ -964,11 +982,13 @@ ui-toolkit release is needed.
 
 1. Owner review of the bundle and of ADR-007 and ADR-008 (both Proposed, Deciders @kravalg), plus
    confirmation of the provisional names `crm-user` and `@vilnacrm/crm-platform` (Q-A) and of
-   the surrogate re-plan choices (RP-9, RP-11, RP-12, RP-16, RP-18).
+   the surrogate re-plan choices (RP-9, RP-11, RP-12, RP-16). RP-18 is answered (rewrite in
+   place).
 2. Push the folded bundle to pull request #420 and re-sync its body and #419's body: the round-11
    FAIL, the RP-29 fold and the R-21 deviations.
-3. File the Kubernetes serving issue under #417 and close crm-infrastructure#62 as superseded
-   (RP-18).
+3. Done by the owner on 2026-12-08: crm-infrastructure#62 was reopened and rewritten for
+   Kubernetes as a sub-issue of #417, and crm#430 was closed as a duplicate of it (RP-18 as
+   amended). Story 7.1 writes the requirements doc #62 links.
 4. Implement with `/fe-sdlc-implement` against `specs/user-module-microfrontend`, wave by wave;
    the platform repository (Epic 8) comes before the user module moves, Epic 6 stays blocked on
    the org admin creating `VilnaCRM-Org/crm-user`, and readiness re-runs on the final head

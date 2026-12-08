@@ -110,13 +110,14 @@ numbered last but runs between Epic 2 and Epic 3:
 7. **Epic 6** (phase E) bootstraps `crm-user` as a companion pull request, or as a ready-to-run
    script plus overlay when the org admin has not created the repository (PRD §4). `crm-user`
    installs the platform from the crm-platform release URL.
-8. **Epic 7** writes the Kubernetes requirements doc and files the hand-off issue under crm#417
-   (RP-18), reconciles ADR-008 with option 4, brings the docs in line, moves ADR-007 and ADR-008
-   to Approved (M5) and closes planning with the FR/NFR gate.
+8. **Epic 7** writes the Kubernetes requirements doc for crm-infrastructure#62, rewritten for
+   Kubernetes as a sub-issue of crm#417 (RP-18), reconciles ADR-008 with option 4, brings the docs
+   in line, moves ADR-007 and ADR-008 to Approved (M5) and closes planning with the FR/NFR gate.
 
 `src/modules/user` is **not** deleted in this pull request (D13). The deletion pull request follows
-the Kubernetes serving issue and the first admitted `crm-user` release (RP-16). No AWS, S3,
-CloudFront or crm-infrastructure change is made or handed off (O4, RP-11, RP-18). PR #420, for
+the Kubernetes serving issue and the first admitted `crm-user` release (RP-16). No AWS, S3
+or CloudFront change is made, and no crm-infrastructure change is made in this pull request; the
+Kubernetes serving work is handed off through crm-infrastructure#62 (O4, RP-11, RP-18). PR #420, for
 issue #419, cannot merge before the first crm-platform release (RP-6), and merges after the E18
 DNS switch (#417 S18.6) unless the owner waives that in the pull request (RP-16).
 
@@ -168,8 +169,8 @@ Full text in [PRD §5][prd]; titles only here.
 - FR-41 Bootstrap from history. FR-42 Same gates, same thresholds. FR-43 User-service contracts
   move. FR-44 Standalone harness. FR-45 Versioned release.
 - FR-46 ADR-007 revised and Approved, further ADRs Approved. FR-47 Docs follow the code. FR-48 The
-  measurement is recorded. FR-49 Planning closes. FR-50 A Kubernetes requirements doc and a crm
-  hand-off issue under crm#417 for the team lead (O4, RP-18).
+  measurement is recorded. FR-49 Planning closes. FR-50 A Kubernetes requirements doc for
+  crm-infrastructure#62, a sub-issue of crm#417, for the team lead (O4, RP-18).
 - FR-51 The platform lives in `crm-platform`; crm installs it by release URL; no crm release
   carries a platform tarball (O3, RP-6, RP-7). FR-52 The pin is verified, and a weekly job reports
   drift (RP-7). FR-53 crm-platform runs the same gates at the same thresholds (RP-10). FR-54 The
@@ -323,7 +324,7 @@ request:
   (see "Contradictions and infeasibilities", C5, C20).
 - FR-51 and FR-53 depend on the org admin creating `crm-platform` (Story 8.4, externally blocked).
 - FR-48's production half and FR-55's chart and values work belong to the team lead through the
-  crm#417 hand-off issue (FR-50, RP-18).
+  crm-infrastructure#62 hand-off issue, a sub-issue of crm#417 (FR-50, RP-18).
 
 All are mapped; their verification is staged, not missing.
 
@@ -4161,9 +4162,9 @@ split (D13, RP-12): while the remote is built in crm, a remote change is a crm s
 story provides the per-build path KPI-1 later relies on; it does not claim KPI-1.
 
 > Assumption: on Kubernetes the image build passes the same `SOURCE_SHA` through
-> `service-publish.yml`; that wiring is part of the crm hand-off issue under #417 (Story 7.1).
-> After the split `crm-user`'s own pipeline stamps the remote, and this stamp is removed with the
-> module in the deletion pull request.
+> `service-publish.yml`; that wiring is part of crm-infrastructure#62, a sub-issue of #417
+> (Story 7.1). After the split `crm-user`'s own pipeline stamps the remote, and this stamp is
+> removed with the module in the deletion pull request.
 
 **Acceptance criteria:**
 
@@ -4241,7 +4242,7 @@ edits the render script.
   for platform keys, the package's own `package.json` for the singletons) before it runs the
   check. That the rsbuild manifest carries a `version` for every provided key is UNVERIFIED
   (RP-13, A65); AC 5 proves it on the real build; #417's renderer (#418 CRM-AD-2) carries the
-  check forward, and the crm hand-off issue names it (Story 7.1);
+  check forward, and crm-infrastructure#62 names it (Story 7.1);
 - `scripts/docker-entrypoint.sh`, `rsbuild.config.ts` and `check-remote-contract.mjs` are not
   edited; the existing entrypoint bats file and a unit test of the comparison.
 
@@ -4875,17 +4876,18 @@ so that the remote's gates never silently fall behind crm's (architecture §12, 
 
 ## Epic 7: Kubernetes requirements, ADRs, docs and the final gate
 
-The Kubernetes serving requirements are written down and handed to the team lead as one crm issue
-under crm#417 (O4, RP-18), ADR-007 and ADR-008 are reconciled and approved, the documentation
-describes the federated shell and the platform repository, and the FR/NFR gate passes. No AWS, S3,
+The Kubernetes serving requirements are written down and handed to the team lead through
+crm-infrastructure#62, rewritten for Kubernetes as a sub-issue of crm#417 (O4, RP-18), ADR-007
+and ADR-008 are reconciled and approved, the documentation describes the federated shell and the
+platform repository, and the FR/NFR gate passes. No AWS, S3,
 CloudFront, `routing.js`, `deploy_content.py` or buildspec work is planned or handed off (RP-11).
 FRs: FR-46, FR-47, FR-49, FR-50, FR-55.
 
-### Story 7.1: Write the Kubernetes requirements doc and file the hand-off issue
+### Story 7.1: Write the Kubernetes requirements doc and link the hand-off issue
 
 As the team lead,
-I want one document listing every Kubernetes change the remote needs, and one crm issue under
-crm#417 that tracks it,
+I want one document listing every Kubernetes change the remote needs, and crm-infrastructure#62,
+rewritten for Kubernetes as a sub-issue of crm#417, tracking it,
 so that I can apply it outside PR #420 without reading the pull request (RP-18).
 
 **Dependency:** dependent on 3.16, 3.18, 4.3.
@@ -4919,11 +4921,13 @@ their acceptance recipes:
 - **known limit of `serve`:** the JSON 404 without policy headers (R5-8) lasts only while `serve`
   is live; #417 S18.1 retires it.
 
-The hand-off issue is a crm issue under #417 (E18). Its prerequisites, linked in
-bootstrap-infrastructure: E6 and E8 admitting an artifact-only `crm-user` image; E7 S7.8
-init-container ordering before the render init; E3 if CloudFront stays on. crm-infrastructure#62 is
-closed as not planned with a link to the new issue; filing the issue and closing #62 are
-outward-facing steps the user approves (RP-18).
+The hand-off issue is crm-infrastructure#62, which the owner reopened on 2026-12-08 and rewrote in
+place for Kubernetes, linked as a sub-issue of #417 (E18); its AWS scope (bucket layout,
+`routing.js`, `deploy_content.py`, buildspec) is dropped, and crm#430 is closed as a duplicate of
+it (RP-18 as amended). Its prerequisites, linked in bootstrap-infrastructure: E6 and E8 admitting
+an artifact-only `crm-user` image; E7 S7.8 init-container ordering before the render init; E3 if
+CloudFront stays on. Assumption: crm-infrastructure is archived under E11, so #62 is tracked there
+until the archive and then moves with the program if needed.
 
 The doc names a make target in a code span only when the target exists in crm's Makefile at the
 time it lands; #417's planned targets are named in prose (critique G7), because
@@ -4935,8 +4939,8 @@ time it lands; #417's planned targets are named in prose (critique G7), because
    and every code-span make target exists. Verified by: gate.
 2. (negative) **Given** the pull request **When** its diff is reviewed **Then** it changes no
    chart, values file, workflow outside crm's own CI, or Terraform, and names no S3, CloudFront
-   behaviour, `routing.js`, `deploy_content.py` or buildspec work; **and** the crm issue under
-   crm#417 is filed and linked from the pull request. Verified by: diff review; the issue link.
+   behaviour, `routing.js`, `deploy_content.py` or buildspec work; **and** crm-infrastructure#62
+   links the doc and is linked from the pull request. Verified by: diff review; the issue link.
 3. (edge) **Given** a rollback **When** the doc's steps are followed **Then** only the values pin
    changes, and a retained version answers 200. Verified by: Story 3.11 bats (rollback case);
    Story 3.17 AC 4.
@@ -6157,10 +6161,11 @@ Story 3.11 reads the set file Story 3.4 emits; Stories 2.14, 3.9 and 3.11 rely o
 - **crm's first release after merge:** provides only the gate-policy pack and the harness image
   that Epic 6 consumes; no crm release carries a platform tarball (FR-51, C5). Until it exists,
   consumers pin the pack to the PR #420 head SHA (Story 2.23).
-- **Team lead:** implements the infrastructure after merge, outside PR #420, from the crm issue
-  under #417 (E18) that Story 7.1 drafts (RP-18; D14 is superseded). The prerequisites are linked
-  there: E6 and E8 admitting an artifact-only `crm-user` image, E7 S7.8 init-container ordering,
-  and E3 CloudFront behaviour while CloudFront stays on (RP-17).
+- **Team lead:** implements the infrastructure after merge, outside PR #420, from
+  crm-infrastructure#62, rewritten for Kubernetes as a sub-issue of #417 (E18), whose requirements
+  Story 7.1 writes (RP-18; D14 is superseded). The prerequisites are linked there: E6 and E8
+  admitting an artifact-only `crm-user` image, E7 S7.8 init-container ordering, and E3 CloudFront
+  behaviour while CloudFront stays on (RP-17).
 - **crm#417 and PR #418:** both plans edit the runtime config, env, the sandbox demo session, the
   entrypoint, the Dockerfile serve stage, the seed gate and the lockfile and toolkit verifiers.
   Neither blocks the other; each affected story runs the wave-start check (RP-15). Story 3.6
@@ -6169,8 +6174,8 @@ Story 3.11 reads the set file Story 3.4 emits; Stories 2.14, 3.9 and 3.11 rely o
 - **Owner @kravalg:** confirms the Q-A names (`crm_shell`, `user`, `crm-platform`,
   `@vilnacrm/crm-platform`), the 1.0.0 start (RP-9) and the open RP questions (run summary,
   "Owner questions"), and approves ADR-007 and ADR-008. Story 7.4 is externally blocked on that
-  approval, and Story 7.5 waits behind it. Closing crm-infrastructure#62 is an outward-facing
-  step the user approves (RP-18).
+  approval, and Story 7.5 waits behind it. RP-18 is answered: crm-infrastructure#62 is rewritten
+  in place, and crm#430 is closed as a duplicate.
 - **Maintainer host:** `git filter-repo` for the Story 8.1 and Story 6.1 bootstraps, installed by
   the one pinned, checksum-verified `scripts/bootstrap/install-git-filter-repo.sh`; never a CI
   step.
@@ -6421,7 +6426,8 @@ Story 2.9 AC 3; Story 7.4 AC 2). Three warnings are accepted, with the reason:
   version answers 200 and only an unknown version answers 404.
 - **C26 (critique C6, UNVERIFIED):** the order of the remote-copy init containers against the
   #418 render init is not settled; `scripts/render-runtime.js` does not exist yet. Not resolvable
-  in crm: the Story 7.1 hand-off issue owns it, with org E7 S7.8 as its prerequisite (RP-18).
+  in crm: the hand-off issue crm-infrastructure#62 owns it, with org E7 S7.8 as its prerequisite
+  (RP-18).
 - **C27 (critique C7):** a values-only pin bump could pin a remote whose shared `requiredVersion`
   the crm image does not satisfy, and the failure would show only at runtime. Resolved by RP-13:
   Story 3.18 fails the container start (FR-54).
@@ -6522,8 +6528,8 @@ Story 2.9 AC 3; Story 7.4 AC 2). Three warnings are accepted, with the reason:
   8.5, R-5). Story 1.1 deletes `notifications-feature-self-contained`, a strict subset of
   `no-cross-module-imports`, with must-fail probes in both directions (RP-3); the gates that leave
   crm with the platform keep an equal copy in crm-platform (Stories 2.23, 8.3; RP-10).
-- `src/modules/user` is not deleted (D13). Infrastructure is a hand-off only: Story 7.1 drafts a
-  crm issue under #417 and edits no chart, values or workflow outside crm's own gates (RP-18; D7
-  and D14 are superseded).
+- `src/modules/user` is not deleted (D13). Infrastructure is a hand-off only: Story 7.1 writes the
+  requirements for crm-infrastructure#62 (a sub-issue of #417) and edits no chart, values or
+  workflow outside crm's own gates (RP-18; D7 and D14 are superseded).
 - No story adds a component, copy, token or visual (architecture §15); 2.17–2.19 are
   composition-only.

@@ -40,8 +40,9 @@ D4, D7, D8, D11, D14 and the path text of M1 where they conflict (run summary, "
   (RP-6). crm installs it by release URL, and no crm release carries a platform tarball (RP-7).
   Its version line starts at 1.0.0 (RP-9).
 - **O4.** No Module Federation work on the AWS stack. crm's static-web-server pods on Kubernetes
-  serve the remote (RP-11). A crm issue under #417 (E18) replaces the crm-infrastructure hand-off
-  (RP-18). RP-11 supersedes D7, and RP-18 supersedes D14.
+  serve the remote (RP-11). crm-infrastructure#62, rewritten in place for Kubernetes and linked as
+  a sub-issue of #417 (E18), replaces the AWS hand-off (RP-18). RP-11 supersedes D7, and RP-18
+  supersedes D14.
 
 ## 1. Executive summary
 
@@ -64,8 +65,8 @@ bundle and the implementation. It ends with:
   `/remotes/user/<version>/` by the shell image (D13);
 - the `crm-user` repository bootstrapped through a companion pull request (D11).
 
-Deleting the module from crm (D13) and the Kubernetes serving issue under #417 (RP-16, RP-18)
-come later and belong to others.
+Deleting the module from crm (D13) and the Kubernetes serving work of crm-infrastructure#62
+(rewritten for Kubernetes, a sub-issue of #417; RP-16, RP-18) come later and belong to others.
 
 ## 2. Problem statement
 
@@ -197,8 +198,9 @@ come later and belong to others.
   - it installs the platform from the crm-platform release URL (RP-6);
   - the shell publishes its test-harness image through whichever pipeline is live (RP-15) and
     keeps a composed lane against a pinned remote (D12).
-- **Kubernetes requirements:** the written requirements for the crm Kubernetes serving issue
-  under #417, which the team lead implements outside this pull request (RP-11, RP-18).
+- **Kubernetes requirements:** the written requirements for crm-infrastructure#62 (rewritten for
+  Kubernetes, a sub-issue of #417), which the team lead implements outside this pull request
+  (RP-11, RP-18).
 
 **Out:**
 
@@ -224,8 +226,9 @@ come later and belong to others.
    ADR-007 option C (build-time package) replaces federation (D10).
 3. **Repository bootstrap:** the companion `crm-user` repository builds, tests and releases the
    remote against the shell's harness image, and installs the platform by release URL (RP-6).
-4. **Cutover (later, not this PR):** the Kubernetes serving issue under #417, the first admitted
-   `crm-user` release, then a follow-up crm pull request deletes the module (D13, RP-16, RP-18).
+4. **Cutover (later, not this PR):** crm-infrastructure#62 (rewritten for Kubernetes, a sub-issue
+   of #417), the first admitted `crm-user` release, then a follow-up crm pull request deletes the
+   module (D13, RP-16, RP-18).
 
 ## 7. Constraints
 
@@ -307,7 +310,8 @@ come later and belong to others.
   - #418's planned "ADR 007" takes the next free number (RP-15);
   - this pull request merges after the E18 DNS switch (#417 S18.6), unless the owner waives that
     in it (RP-16).
-- **Team lead:** the crm Kubernetes serving issue under #417, outside this pull request (RP-18):
+- **Team lead:** crm-infrastructure#62, rewritten for Kubernetes and linked as a sub-issue of
+  #417, outside this pull request (RP-18):
   - `crm-user` publishes a signed, digest-pinned artifact image holding only
     `/remotes/user/<version>/`, through the org `service-publish.yml` (RP-11);
   - crm's chart values pin `remotes.user.current` and `remotes.user.retained[]`, five versions
@@ -319,8 +323,11 @@ come later and belong to others.
   - E6 and E8 admit an artifact-only `crm-user` image;
   - E7 S7.8 supports init containers ordered before the render init;
   - E3 owns the CloudFront behaviour, if CloudFront stays on for prod (RP-17).
-- **crm-infrastructure#62** is closed as not planned, with a link to the new crm issue, once the
-  user approves that outward-facing step (RP-18). It is still open on 2026-12-08.
+- **crm-infrastructure#62** was reopened by the owner on 2026-12-08 and rewritten in place for
+  Kubernetes; its AWS scope (bucket layout, `routing.js`, `deploy_content.py`, buildspec) is
+  dropped, and crm#430 is closed as a duplicate of it (RP-18 as amended). Assumption:
+  crm-infrastructure is archived under E11, so #62 is tracked there until the archive and then
+  moves with the program if needed.
 - **ui-toolkit upstream:** tk#191–#199 before the platform `ui` entry can shrink (D4).
 
 ## 10. Open questions for the PRD and architecture

@@ -51,7 +51,7 @@ the run summary's [owner review][owner-review] with the re-plan decisions **RP-1
 - **O3:** [ADR-008][adr-008] takes option 4. The platform moves to its own repository,
   `VilnaCRM-Org/crm-platform`, before the user module is federated.
 - **O4:** no Module Federation work on the AWS stack. The remote is served on Kubernetes by crm's
-  static-web-server (SWS) pods (crm#417, E18). The crm-infrastructure hand-off is superseded.
+  static-web-server (SWS) pods (crm#417, E18). The AWS hand-off of D14 is superseded.
 
 That section overrides D4, D7, D8, D11, D14 and the path text of M1, and anything below that
 conflicts with it. This PRD is edited in place to match; it adds FR-51–FR-55 and NFR-23.
@@ -92,7 +92,8 @@ D13 it ends with:
   `/remotes/user/<version>/` and found through runtime config with preload hints (D1, D5, D6);
 - a composed browser lane (D12);
 - the `crm-user` repository bootstrapped by a companion pull request (D11);
-- written requirements for a crm Kubernetes serving issue under #417 (O4, RP-11, RP-18);
+- written requirements for crm-infrastructure#62, rewritten for Kubernetes as a sub-issue of #417
+  (O4, RP-11, RP-18);
 - ADR-007 revised and ADR-007 and ADR-008 Approved.
 
 An end user sees no difference in routes, copy, focus or pixels. Project type: brownfield React 19
@@ -663,15 +664,17 @@ KPI-6, and the Lighthouse floors (NFR-9) trace KPI-5 and KPI-6 (readiness R7-6).
 - **FR-49 — Planning closes**: readiness PASS first; FR/NFR gate PASS on the head. Source: T2,
   AC1, AC9. Verify: readiness report, gate status.
 - **FR-50 — Written requirements for the Kubernetes serving issue.** The team lead implements the
-  infrastructure outside this pull request (RP-18). The deliverable is a crm issue under #417 (E18),
-  not a crm-infrastructure issue: that repository is archived under E11.
+  infrastructure outside this pull request (RP-18). The deliverable is crm-infrastructure#62,
+  rewritten in place for Kubernetes and linked as a sub-issue of #417 (E18).
   - Story 7.1 commits the requirements doc the issue links. It lists the FR-55 needs, the
     prerequisites below, the promotion and rollback runbook, and the acceptance recipes.
   - Prerequisites, linked in bootstrap-infrastructure: E6 and E8 admitting an artifact-only
     `crm-user` image; E7 S7.8 library-chart support for init containers ordered before the render
     init; E3 CloudFront behaviour, if CloudFront stays on (RP-17, RP-18).
-  - crm-infrastructure#62 is closed as not planned with a link to the new issue. Closing it is an
-    outward-facing step the user approves (RP-18).
+  - The owner reopened #62 on 2026-12-08 and rewrote it in place; its AWS scope (bucket layout,
+    `routing.js`, `deploy_content.py`, buildspec) is dropped, and crm#430 is closed as a duplicate
+    of it (RP-18 as amended). Assumption: crm-infrastructure is archived under E11, so #62 is
+    tracked there until the archive and then moves with the program if needed.
   - This pull request changes no chart, values file, deploy workflow or Terraform. The doc names
     no `make` target that does not exist yet in a code span (critique G7).
 
@@ -1189,7 +1192,7 @@ Story 7.5 traces every NFR ("all NFRs") and is left out of the NFR rows.
 1. FR-41–FR-45 and FR-51–FR-53 wait on an org admin creating `crm-user` and `crm-platform` (§4).
    `crm-platform` blocks the merge; `crm-user` does not.
 2. Production rollback by re-pointing `remotes.user` is proven on the shell image only (FR-28).
-   The Kubernetes half is the crm issue under #417 (FR-50, FR-55).
+   The Kubernetes half is crm-infrastructure#62, a sub-issue of #417 (FR-50, FR-55).
 3. FR-48 is decided only by CI Lighthouse; a failure rewrites §5.3–§5.6.
 4. FR-21 on SWS depends on #417 T18.1.1's pick; if none lands, #419 escalates (RP-14). The floors
    must be in the SWS TOML at merge time (RP-14, RP-16).
@@ -1236,8 +1239,12 @@ builds the installed package's extensionless relative imports, which Story 8.5's
 
 **Open (owner; the RP assumptions stand until answered).** Q-A repository and package names;
 RP-9 the 1.0.0 start; RP-16 going live on the frozen AWS pipeline before the DNS switch; RP-15
-renumbering #418's planned ADR; RP-14 how SWS meets FR-21; RP-18 closing crm-infrastructure#62;
-RP-11 who opens the values bump, the retention count of 5, and `crm-user` previews.
+renumbering #418's planned ADR; RP-14 how SWS meets FR-21; RP-11 who opens the values bump, the
+retention count of 5, and `crm-user` previews.
+
+**Answered (owner, 2026-12-08).** RP-18: crm-infrastructure#62 is rewritten in place for
+Kubernetes and linked as a sub-issue of #417, not closed; crm#430 is closed as a duplicate of it
+(FR-50).
 
 **Dependencies.**
 
