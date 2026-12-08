@@ -3,7 +3,10 @@
 import fs from 'fs';
 import path from 'path';
 
+import { PLATFORM_SPECIFIER, PlatformStagingAliasReader } from '@scripts/platform-staging-aliases';
+
 const projectRoot = path.resolve(__dirname, '..', '..', '..');
+const PLATFORM_EXPORTS = new PlatformStagingAliasReader(projectRoot).exportsMap();
 
 const ENTRY = 'src/index.tsx';
 
@@ -44,8 +47,15 @@ function packageOf(specifier: string): string {
     : (specifier.split('/')[0] as string);
 }
 
+function platformPath(specifier: string): string {
+  const target = PLATFORM_EXPORTS[`./${specifier.slice(PLATFORM_SPECIFIER.length + 1)}`];
+  if (target === undefined) throw new Error(`Unknown platform key ${specifier}`);
+  return `src/platform/${target.slice(2)}`;
+}
+
 function aliasedPath(specifier: string, importer: string): string | null {
   if (specifier.startsWith('.')) return path.join(path.dirname(importer), specifier);
+  if (specifier.startsWith(`${PLATFORM_SPECIFIER}/`)) return platformPath(specifier);
   const alias = ALIASES.find(([prefix]) => specifier.startsWith(prefix));
   return alias ? alias[1] + specifier.slice(alias[0].length) : null;
 }
@@ -99,7 +109,14 @@ describe('render-path import graph', () => {
     expect(graph.files.has('src/components/error-boundary/ui-error-boundary.tsx')).toBe(true);
     expect(graph.files.has('src/services/error-reporting/boundary-error-reporter.ts')).toBe(true);
     expect(graph.files.has('src/services/observability/observability-core.ts')).toBe(true);
+    expect(graph.files.has('src/platform/runtime-config/app-config-source.ts')).toBe(true);
     expect(graph.files.size).toBeGreaterThan(10);
+  });
+
+  it('fails on a platform key the exports map does not declare', () => {
+    expect(() => aliasedPath(`${PLATFORM_SPECIFIER}/no-such-key`, ENTRY)).toThrow(
+      `Unknown platform key ${PLATFORM_SPECIFIER}/no-such-key`
+    );
   });
 
   it.each(FORBIDDEN)('never statically imports %s', (packageName) => {
