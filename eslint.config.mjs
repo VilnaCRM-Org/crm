@@ -596,8 +596,6 @@ const uiToolkitSeamComponentPaths = (seamSubpath) =>
         },
       ]
     : [];
-// Issue #419 (AD-9): the federation shared scope shares `@mui/material/` by prefix, so a bare
-// barrel import would ship all of MUI into whichever chunk reaches it first.
 const muiBarrelForbiddenPath = {
   name: '@mui/material',
   message:
