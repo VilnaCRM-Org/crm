@@ -995,6 +995,8 @@ collection type in `src/routes/types/app-route.ts`), which `app-routes.ts` sprea
 `app.shell` contract. `performance-serving.test.ts` counts the eight `coming-soon` loaders there,
 none in `app-routes.ts` (whose `webpackChunkName` count falls from 9 to 4) and none in the settings
 contract; `tests/unit/routes/coming-soon-routes.test.ts` is the new file's direct test.
+`tests/unit/tooling/coming-soon-contract.test.ts` holds no route-loader counts, so it needed no
+change.
 
 ### Story 2.3: Replace bare `@mui/material` imports with deep imports
 
