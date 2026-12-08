@@ -418,10 +418,11 @@ built before B, cannot hold them. So every publish of a new release N rebuilds, 
 release X, a rollback image (Dockerfile target `rollback`) from a clean runtime base: `FROM` the runtime
 base stage (the same static-web-server base and configuration layer as a normal release, with no release
 files), then `COPY --from` X's digest only X's own files (the files its `release-assets.json` lists, with
-its shell template, init files and manifest) and, explicitly, X's own `release-assets.json`, which is
+its shell template, init files and manifest, and its public-root files: the unhashed files at the
+root of `dist`, such as `site.webmanifest`, the favicons and `/ping`, which the shell references) and, explicitly, X's own `release-assets.json`, which is
 not among the hashed files it lists and which the next publish reads from the served digest; then
 `COPY --from` N's digest N's own files and the set in N's `release-retained.json` except X, excluding
-every path that X's own list already provides, so each path is in exactly one layer and is never counted
+every path that X's own copy already provides (its hashed files, shell template, init files, manifest and public-root files, so N's public-root files are left out too), so each path is in exactly one layer and is never counted
 twice against the 71.25 MB gate; and, from N's digest, the smoke checker
 `scripts/ci/check-deployed-shell.mjs` with its shared module `scripts/ci/lib/asset-references.mjs`,
 because the prod smoke Job runs the checker from the deployed image and the clean base does not carry it;
@@ -538,7 +539,7 @@ _The image._ The suites run in cluster from a new image, `Verify.Dockerfile` (be
 `Playwright.Dockerfile` and `MemoryLeak.Dockerfile`), on the digest-pinned Playwright base image
 that `Playwright.Dockerfile` already uses. It adds the pinned k6 binary (the builder stage of
 `tests/load/dockerfile`, redeclared in the file, see "The full lane in the Job"), the locked test dependencies (Playwright, Lighthouse CI, memlab), the test
-trees (`tests/e2e`, `tests/visual`, `tests/memory-leak`, `tests/load`), `lighthouse/`,
+trees (`tests/e2e`, `tests/visual`, `tests/memory-leak`, `tests/load`), the shared test trees `tests/builders` and `tests/utils` (the specs import `@tests/builders` and `@tests/utils`), the whole `src/` tree (the specs import `@/` modules, and at load read `src/i18n/localization.json`, the lazy catalog files `src/<catalog>/<locale>.json` of the 11 `lazyCatalogs` entries and `src/config/runtime/app-config-source.ts`) and `config/i18n-catalog-policy.json`, `docker/mockoon/avatar.webp` (read by `avatar-stub.ts` when the module loads), `tsconfig.json`, `tsconfig.paths.json` (the `@tests/*` and `@/*` mappings), `playwright.config.ts` and `.env.example` copied to `.env`, `lighthouse/`,
 `config/performance-budget.json`, `config/gate-thresholds.manifest.json` and the scripts under
 `scripts/ci/`. One Chromium (the Playwright-managed build, passed to Lighthouse and memlab as
 `CHROME_PATH`) serves all three browser suites. It is large and test-only: it is never in a prod
@@ -605,7 +606,7 @@ item of S36.2 and is not assumed.
 Inside the Job pod the runner starts Mockoon and Apollo, waits until both answer, starts the harness server on `localhost:3001` with the `harness`
 profile, no `APP_CONFIG_REQUIRE` and no `APP_CONFIG_*` URL, so the committed defaults point at
 Mockoon on `localhost:8080` and Apollo on `localhost:4000`, as the compose `prod` service does. It
-waits until the harness answers on `localhost:3001` and only then calls Playwright directly (`playwright test tests/e2e`, then `playwright test tests/visual`)
+waits until the harness answers on `localhost:3001` and only then calls Playwright directly (`playwright test tests/e2e`, then `playwright test tests/visual`) with `CI=true` in the runner environment, so `forbidOnly` in `playwright.config.ts` binds and a stray `test.only` fails the Job; the test variables (`REACT_APP_GRAPHQL_URL`, `REACT_APP_MAIN_LANGUAGE=uk` and the rest) come from the `.env` that `Verify.Dockerfile` copies from `.env.example` into the Job workspace, because `playwright.config.ts` loads `.env` from the working directory and the direct commands skip the `make` bootstrap
 with `REACT_APP_PROD_CONTAINER_API_URL=http://localhost:3001`, all inside the one Job deadline. It does not call `make test-e2e` or
 `make test-visual`: both depend on `start-prod` and run Playwright through Docker Compose, which a Job
 pod does not have. The cluster key `APP_CONFIG_API_BASE_URL` and `VERIFY_API_URL` feed the deployed
