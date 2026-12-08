@@ -726,8 +726,8 @@ edit (notifications map, planPassages).
   at all. A test-only alias `@notifications/*` →
   `src/modules/notifications/features/notifications/*` was added to `tsconfig.paths.json` and the
   Jest `moduleNameMapper`, the way `@tests/*` is test-only, and every notifications test now
-  imports through it. The bundlers do not map it, so `restrictedSourceImports` in
-  `eslint.config.mjs` bans it in every `src` block, and `eslint-policy.test.ts` pins the pattern
+  imports through it. Source code keeps the module's own specifiers, so `restrictedSourceImports`
+  in `eslint.config.mjs` bans the alias in every `src` block, and `eslint-policy.test.ts` pins the pattern
   and lints a must-fail source import. `scripts/ci/mutation-related-tests.mjs` reads
   `tsconfig.paths.json`, so the mutation fan-out count follows the alias.
 - Story 1.1's moved-test count in `tests/unit/modules/notifications/index.test.ts` grows from 39 to
