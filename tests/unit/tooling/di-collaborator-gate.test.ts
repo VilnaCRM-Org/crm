@@ -3,6 +3,8 @@
 import fs from 'fs';
 import path from 'path';
 
+import * as ts from 'typescript';
+
 type AllowedTarget = {
   id: string;
   reason: string;
@@ -67,6 +69,29 @@ const walk = (relativeDir: string): string[] => {
     return entry.isDirectory() ? walk(child) : [child];
   });
 };
+
+const ERRORS_BARREL = '@vilnacrm/crm-platform/errors';
+
+const barrelLaundering = (file: string, source: string): string[] =>
+  ts
+    .createSourceFile(file, source, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS)
+    .statements.filter(ts.isImportDeclaration)
+    .filter(
+      (statement) =>
+        ts.isStringLiteral(statement.moduleSpecifier) &&
+        statement.moduleSpecifier.text === ERRORS_BARREL &&
+        !statement.importClause?.isTypeOnly
+    )
+    .flatMap((statement) => {
+      const bindings = statement.importClause?.namedBindings;
+      if (bindings && ts.isNamespaceImport(bindings)) {
+        return [`${file}: * as ${bindings.name.text}`];
+      }
+      return (bindings?.elements ?? [])
+        .filter((element) => !element.isTypeOnly)
+        .filter((element) => (element.propertyName ?? element.name).text === 'ErrorParser')
+        .map(() => `${file}: ErrorParser`);
+    });
 
 const inScope = (file: string): boolean =>
   matchesAny(policy.LOGIC_SOURCE_PATHS, file) && !matchesAny(policy.exemptPaths(), file);
@@ -137,15 +162,49 @@ describe('DI collaborator gate — one policy, two layers (issue #130)', () => {
   });
 
   it('lets no logic file value-import ErrorParser through the platform errors barrel', () => {
-    const laundered = walk('src')
-      .filter(inScope)
-      .filter((file) =>
-        /import \{[^}]*\bErrorParser\b[^}]*\} from '@vilnacrm\/crm-platform\/errors'/.test(
-          readFile(file)
-        )
-      );
+    const files = walk('src').filter(inScope);
 
-    expect(laundered).toEqual([]);
+    expect(files.length).toBeGreaterThan(0);
+    expect(files.flatMap((file) => barrelLaundering(file, readFile(file)))).toEqual([]);
+  });
+
+  it.each([
+    [
+      'a named ErrorParser binding',
+      "import { ApiError, ErrorParser } from '@vilnacrm/crm-platform/errors';\n",
+      ['probe.ts: ErrorParser'],
+    ],
+    [
+      'an aliased ErrorParser binding',
+      "import { ErrorParser as Parser } from '@vilnacrm/crm-platform/errors';\n",
+      ['probe.ts: ErrorParser'],
+    ],
+    [
+      'a namespace import of the barrel',
+      "import * as Errors from '@vilnacrm/crm-platform/errors';\n",
+      ['probe.ts: * as Errors'],
+    ],
+  ])('flags %s', (_name, source, expected) => {
+    expect(barrelLaundering('probe.ts', source)).toEqual(expected);
+  });
+
+  it.each([
+    ['a plain error-class import', "import { ApiError } from '@vilnacrm/crm-platform/errors';\n"],
+    [
+      'a type-only ErrorParser import',
+      "import type { ErrorParser } from '@vilnacrm/crm-platform/errors';\n",
+    ],
+    [
+      'an inline type ErrorParser specifier',
+      "import { type ErrorParser, ApiError } from '@vilnacrm/crm-platform/errors';\n",
+    ],
+    [
+      'a type-only namespace import',
+      "import type * as Errors from '@vilnacrm/crm-platform/errors';\n",
+    ],
+    ['ErrorParser from its own file', "import ErrorParser from './error-parser';\n"],
+  ])('leaves %s alone', (_name, source) => {
+    expect(barrelLaundering('probe.ts', source)).toEqual([]);
   });
 
   it('wires the ESLint gate straight from the same shared policy', () => {
@@ -375,7 +434,7 @@ describe('DI collaborator gate — allowlisted barrels expose data only (issue #
   // barrel the only legal way across the boundary. That is only safe while the barrel's VALUE
   // surface stays data — a barrel that re-exported an injectable implementation would launder it
   // past the gate. This pins the invariant the honest-limitation section relies on.
-  const barrelPaths = ['src/modules/user/features/auth/index.ts'];
+  const barrelPaths = ['src/modules/user/features/auth/index.ts', 'src/platform/errors/index.ts'];
   const typesOnlyBarrelPaths = [
     'src/modules/user/index.ts',
     'src/modules/notifications/index.ts',
@@ -447,7 +506,8 @@ describe('DI collaborator gate — allowlisted barrels expose data only (issue #
     const allowlisted = walk('src').filter(
       (file) =>
         /^src\/modules\/[^/]+\/index\.ts$/.test(file) ||
-        /^src\/modules\/[^/]+\/features\/[^/]+\/index\.ts$/.test(file)
+        /^src\/modules\/[^/]+\/features\/[^/]+\/index\.ts$/.test(file) ||
+        file === 'src/platform/errors/index.ts'
     );
 
     expect(allowlisted.sort()).toEqual([...barrelPaths, ...typesOnlyBarrelPaths].sort());
