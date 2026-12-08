@@ -10,8 +10,8 @@ import routeMapper from '@/routes/route-mapper';
 import ROUTE_PATHS from '@/routes/route-paths';
 import type { ProtectedLayout, ProtectedShell } from '@/routes/types/protected-layout';
 import type { RouteModule } from '@/routes/types/route-module';
-import boundaryErrorReporter from '@/services/error-reporting/boundary-error-reporter';
 import { buildToken } from '@tests/builders';
+import { boundaryErrorReporter } from '@vilnacrm/crm-platform/error-reporting';
 
 type ErrorInfoArg = Parameters<ClientOnErrorFunction>[1];
 

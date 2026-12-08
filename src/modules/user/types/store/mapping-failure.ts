@@ -1,4 +1,4 @@
-import type { UiError } from '@/services/error';
+import type { UiError } from '@vilnacrm/crm-platform/error-handling';
 
 export interface MappingFailure {
   ok: false;

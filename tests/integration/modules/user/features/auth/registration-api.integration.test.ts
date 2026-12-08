@@ -6,12 +6,12 @@ import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import RegistrationAPI from '@/modules/user/features/auth/repositories/registration-api';
 import type UserServiceErrorTransformer from '@/modules/user/transformers';
-import HttpErrorGuard from '@/services/https-client/http-error-guard';
 import ApiErrorFactory from '@auth/repositories/api-error-factory';
 import ApiStatusErrorFactory from '@auth/repositories/api-status-error-factory';
 import { buildClientMutationId, buildUser, buildUserId } from '@tests/builders';
 import { assertInstanceOf } from '@tests/utils/assert-result';
 import { ApiError, ConflictError } from '@vilnacrm/crm-platform/errors';
+import HttpErrorGuard from '@vilnacrm/crm-platform/https-client/http-error-guard';
 
 import server, { GRAPHQL_URL } from '../../../../mocks/server';
 

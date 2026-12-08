@@ -22,7 +22,7 @@
 // loads the flat eslint.config.mjs via a native dynamic import() that fails inside Jest's vm.
 import { execFileSync } from 'node:child_process';
 
-const LOGIC_TS = 'src/services/https-client/fetch-https-client.ts'; // non-hook logic .ts
+const LOGIC_TS = 'src/platform/https-client/fetch-https-client.ts'; // non-hook logic .ts
 const COMPONENT_TSX = 'src/modules/user/features/auth/components/auth-switcher/index.tsx';
 const TYPE_ONLY_TS = 'src/modules/user/types/user/sign-in-dto.ts';
 const HOOK_TS = 'src/modules/user/features/auth/stores/use-auth-token.ts';
@@ -161,7 +161,7 @@ const CLASS_NAMING_MESSAGES = [
 ];
 
 const ROUTE_COMPOSER_TSX = 'src/routes/route-composer.tsx';
-const LOCALE_FORMATTER_TS = 'src/services/locale-formatter/locale-formatter-core.ts';
+const LOCALE_FORMATTER_TS = 'src/platform/locale-formatter/locale-formatter-core.ts';
 const ENV_TS = 'src/platform/env/raw-env.ts';
 const RESTRICTED_ADAPTER_TS = 'src/services/observability/apollo-link-factory.ts';
 

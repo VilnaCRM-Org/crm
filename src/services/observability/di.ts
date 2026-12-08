@@ -1,9 +1,9 @@
 import type { DependencyContainer } from 'tsyringe';
 
-import type DeadlineFetchAdapter from '@/services/https-client/deadline-fetch-adapter';
-import HTTP_TOKENS from '@/services/https-client/tokens';
 import type { ApolloLinkDeps } from '@/services/types/observability/apollo-link-deps';
 import type { ModuleRegistrar } from '@vilnacrm/crm-platform/di/types';
+import HTTP_TOKENS from '@vilnacrm/crm-platform/https-client';
+import type DeadlineFetchAdapter from '@vilnacrm/crm-platform/https-client/deadline-fetch-adapter';
 
 import ApolloLinkFactory from './apollo-link-factory';
 import correlationIdProvider from './correlation-id-provider';

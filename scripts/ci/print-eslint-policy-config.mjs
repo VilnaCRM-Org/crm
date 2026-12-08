@@ -14,13 +14,13 @@ import { ESLint } from 'eslint';
 // including the hook EXEMPTION so a config edit that accidentally applies the no-static gate
 // (issue #100) to hooks also goes red.
 const SAMPLES = [
-  'src/services/https-client/fetch-https-client.ts', // non-hook logic .ts — no-static gate (#100)
+  'src/platform/https-client/fetch-https-client.ts', // non-hook logic .ts — no-static gate (#100)
   'src/modules/user/features/auth/components/auth-switcher/index.tsx', // component
   'src/modules/user/types/user/sign-in-dto.ts', // type-only file — type-purity gate (#88)
   'src/modules/user/features/auth/stores/use-auth-token.ts', // hook — must stay EXEMPT from #100
   'tests/e2e/modules/back-to-main.spec.ts', // Playwright spec — test-liveness gates (#167, #118, #144)
   'src/routes/route-composer.tsx', // route shell carve-out — TB-1 route block (#332)
-  'src/services/locale-formatter/locale-formatter-core.ts', // sanctioned Intl boundary (#155, #332)
+  'src/platform/locale-formatter/locale-formatter-core.ts', // sanctioned Intl boundary (#155, #332)
   'src/platform/env/raw-env.ts', // process.env boundary (#112, #332)
   'src/services/observability/apollo-link-factory.ts', // restricted-library adapter (#130, #332)
 ];

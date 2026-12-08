@@ -51,7 +51,7 @@ describe('src/lib/notifications import graph', () => {
       ["import type { X } from '@/components/types/ui-notification-outlet';"],
       ["import useY from '@/hooks/use-y';"],
       ["export { z } from '@/providers/di';"],
-      ["import '@/services/error';"],
+      ["import '@vilnacrm/crm-platform/error-handling';"],
       ["const lazy = import('@/modules/user');"],
       ["import { x } from '@auth/stores';"],
       ["import { x } from '../hooks/use-x';"],

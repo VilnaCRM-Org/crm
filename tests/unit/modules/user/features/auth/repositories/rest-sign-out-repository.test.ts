@@ -1,10 +1,10 @@
 import 'reflect-metadata';
 
-import type { HttpsClient } from '@/services/types/https-client/https-client';
 import type UserServiceApiUrl from '@/utils/user-service-api-url';
 import RestSignOutRepository from '@auth/repositories/rest-sign-out-repository';
 import { SignOutResponseSchema } from '@auth/utils/response-schemas';
 import { buildToken } from '@tests/builders';
+import type { HttpsClient } from '@vilnacrm/crm-platform/types/https-client';
 
 const API_ORIGIN = 'https://user-service.example';
 

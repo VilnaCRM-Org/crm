@@ -962,7 +962,7 @@ Flags default **off**, and the full lifecycle (introduce → roll out → remove
 
 The template is bilingual (uk primary, en fallback), so every user-facing date, number,
 currency amount, percentage, and relative time renders through one locale-aware boundary —
-`src/services/locale-formatter/` — never through raw `toLocaleString()` /
+`src/platform/locale-formatter/` — never through raw `toLocaleString()` /
 `toLocaleDateString()` / `toLocaleTimeString()` calls or ad-hoc `new Intl.*Format(...)`
 construction at call sites. Scattered call-site construction drifts locales (en-US defaults
 under a uk primary locale), defeats formatter caching, and makes output impossible to pin in
@@ -981,7 +981,7 @@ How to format, by context:
   issue #109) and call `date` / `dateTime` / `number` / `currency` / `percent` /
   `relativeTime`.
 - **Paint-path / container-free code** → import the `localeFormatterCore` module
-  singleton from `@/services/locale-formatter/locale-formatter-core` (the same two-layer
+  singleton from `@vilnacrm/crm-platform/locale` (the same two-layer
   split as observability: the core is tsyringe-free, so `src/i18n.js` stays light).
 
 The core caches `Intl.DateTimeFormat`, `Intl.NumberFormat` (decimal, currency, percent),
@@ -994,7 +994,7 @@ preset instead of passing one-off options at call sites.
 Enforced by an ESLint `no-restricted-syntax` gate in `eslint.config.mjs`
 (`noRawIntlSelectors`, re-included in every overlapping block that carries the shared
 selector spreads — the type-only-file override forbids all runtime syntax, so it needs no
-Intl selectors — and lifted only inside `src/services/locale-formatter/`), run by
+Intl selectors — and lifted only inside `src/platform/locale-formatter/`), run by
 `make lint-eslint` and the `static testing`
 workflow. Tests are exempt — they construct `Intl` formatters freely and pin **exact**
 uk/en outputs as fixed contracts (hardcoded literals per the Faker convention, e.g.

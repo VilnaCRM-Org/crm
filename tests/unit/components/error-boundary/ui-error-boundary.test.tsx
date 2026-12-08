@@ -9,7 +9,7 @@ import { I18nextProvider } from 'react-i18next';
 import UIErrorBoundary from '@/components/error-boundary/ui-error-boundary';
 import type { ErrorFallbackProps } from '@/components/types/error-boundary';
 import pageReloadNavigator from '@/lib/reliability/page-reload-navigator';
-import type { ErrorReporter } from '@/services/types/error-reporting';
+import type { ErrorReporter } from '@vilnacrm/crm-platform/error-reporting';
 
 import createLocaleI18n from '../../utils/create-locale-i18n';
 import renderWithProviders from '../../utils/render-with-providers';

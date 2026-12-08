@@ -2,10 +2,9 @@ import 'reflect-metadata';
 
 import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
+import securityEventConfig from '@/platform/security-events/security-event-config';
+import SecurityEventSignal from '@/platform/security-events/security-event-signal';
 import observabilityCore from '@/services/observability/observability-core';
-import securityEventConfig from '@/services/security-events/security-event-config';
-import securityEventCore from '@/services/security-events/security-event-core';
-import SecurityEventSignal from '@/services/security-events/security-event-signal';
 import type AuthSecuritySignals from '@auth/utils/auth-security-signals';
 import {
   buildEmail,
@@ -13,6 +12,7 @@ import {
   buildRegistrationResponse,
   buildToken,
 } from '@tests/builders';
+import securityEventCore from '@vilnacrm/crm-platform/security-events';
 
 let clock = Date.now();
 

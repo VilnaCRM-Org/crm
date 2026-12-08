@@ -1,10 +1,10 @@
 import authErrorReporter, {
   AuthErrorReporter,
 } from '@/modules/user/features/auth/utils/auth-error-reporter';
-import boundaryErrorReporter from '@/services/error-reporting/boundary-error-reporter';
 import observabilityCore from '@/services/observability/observability-core';
-import securityEventCore from '@/services/security-events/security-event-core';
 import { buildToken } from '@tests/builders';
+import { boundaryErrorReporter } from '@vilnacrm/crm-platform/error-reporting';
+import securityEventCore from '@vilnacrm/crm-platform/security-events';
 
 describe('AuthErrorReporter', () => {
   afterEach(() => {

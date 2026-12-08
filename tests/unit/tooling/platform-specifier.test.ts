@@ -247,6 +247,28 @@ describe('platform staging package (Story 2.1)', () => {
     ['@vilnacrm/crm-platform/env/raw-env', 'env/raw-env.ts'],
     ['@vilnacrm/crm-platform/config/zod', 'config/zod.ts'],
     ['@vilnacrm/crm-platform/di/types', 'di/types/index.ts'],
+    ['@vilnacrm/crm-platform/https-client', 'https-client/tokens.ts'],
+    ['@vilnacrm/crm-platform/https-client/http-error', 'https-client/http-error.ts'],
+    ['@vilnacrm/crm-platform/https-client/http-error-guard', 'https-client/http-error-guard.ts'],
+    [
+      '@vilnacrm/crm-platform/https-client/deadline-fetch-adapter',
+      'https-client/deadline-fetch-adapter.ts',
+    ],
+    ['@vilnacrm/crm-platform/https-client/di', 'https-client/di.ts'],
+    ['@vilnacrm/crm-platform/resilience', 'resilience/request-retry-service.ts'],
+    ['@vilnacrm/crm-platform/resilience/di', 'resilience/di.ts'],
+    ['@vilnacrm/crm-platform/error-handling', 'error/index.ts'],
+    ['@vilnacrm/crm-platform/error/tokens', 'error/tokens.ts'],
+    ['@vilnacrm/crm-platform/error/di', 'error/di.ts'],
+    ['@vilnacrm/crm-platform/error-reporting', 'error-reporting/index.ts'],
+    ['@vilnacrm/crm-platform/error-reporting/di', 'error-reporting/di.ts'],
+    ['@vilnacrm/crm-platform/security-events', 'security-events/security-event-core.ts'],
+    ['@vilnacrm/crm-platform/security-events/tokens', 'security-events/tokens.ts'],
+    ['@vilnacrm/crm-platform/security-events/di', 'security-events/di.ts'],
+    ['@vilnacrm/crm-platform/locale', 'locale-formatter/locale-formatter-core.ts'],
+    ['@vilnacrm/crm-platform/locale-formatter/di', 'locale-formatter/di.ts'],
+    ['@vilnacrm/crm-platform/types/https-client', 'types/https-client/index.ts'],
+    ['@vilnacrm/crm-platform/types/security-events', 'types/security-events/index.ts'],
   ])('maps %s to its own staging target in every config (Story 2.4)', (specifier, target) => {
     const { paths } = JSON.parse(readText('tsconfig.paths.json')).compilerOptions as {
       readonly paths: Record<string, string[]>;
@@ -265,6 +287,14 @@ describe('platform staging package (Story 2.1)', () => {
     ['@vilnacrm/crm-platform/di/types', null],
     ['@vilnacrm/crm-platform/runtime-config/app-config', 'runtime-config/app-config-source.ts'],
     ['@vilnacrm/crm-platform/di', null],
+    ['@vilnacrm/crm-platform/https-client/fetch-https-client', 'https-client/tokens.ts'],
+    ['@vilnacrm/crm-platform/resilience/tokens', 'resilience/request-retry-service.ts'],
+    ['@vilnacrm/crm-platform/error-reporting/boundary-error-reporter', 'error-reporting/index.ts'],
+    [
+      '@vilnacrm/crm-platform/security-events/security-event-signal',
+      'security-events/security-event-core.ts',
+    ],
+    ['@vilnacrm/crm-platform/locale/tokens', 'locale-formatter/locale-formatter-core.ts'],
   ])('never resolves %s as a subpath of a shorter key', (specifier, shorterTarget) => {
     const mapper = jestConfig.moduleNameMapper as Record<string, string>;
     const aliases = reader.bundlerAliases(exportsMap);

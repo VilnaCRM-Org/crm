@@ -1,10 +1,10 @@
 import 'reflect-metadata';
 
-import type { HttpsClient } from '@/services/types/https-client/https-client';
 import type UserServiceApiUrl from '@/utils/user-service-api-url';
 import RestSocialSignInRepository from '@auth/repositories/rest-social-sign-in-repository';
 import { SocialCallbackPayloadSchema } from '@auth/utils/response-schemas';
 import { buildToken } from '@tests/builders';
+import type { HttpsClient } from '@vilnacrm/crm-platform/types/https-client';
 
 const API_ORIGIN = 'https://user-service.example';
 

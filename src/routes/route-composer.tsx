@@ -3,7 +3,7 @@ import { type ClientOnErrorFunction, isRouteErrorResponse, type RouteObject } fr
 import RouteError from '@/components/error-boundary/route-error';
 import RootLayout from '@/components/layouts/root-layout';
 import type { FallbackLandmark } from '@/components/types/error-boundary';
-import boundaryErrorReporter from '@/services/error-reporting/boundary-error-reporter';
+import { boundaryErrorReporter } from '@vilnacrm/crm-platform/error-reporting';
 
 import protectedLayoutLoader from './protected-layout-loader';
 import routeMapper from './route-mapper';

@@ -14,7 +14,7 @@ describe('client security instrumentation (#159)', () => {
 
     expect(entry).toMatch(/<UIErrorBoundary surface="app" reporter={boundaryErrorReporter}>/);
     expect(entry).toContain(
-      "import boundaryErrorReporter from '@/services/error-reporting/boundary-error-reporter'"
+      "import { boundaryErrorReporter } from '@vilnacrm/crm-platform/error-reporting'"
     );
     expect(entry).toContain(
       "import observabilityCore from '@/services/observability/observability-core'"
@@ -22,7 +22,7 @@ describe('client security instrumentation (#159)', () => {
   });
 
   it('binds a non-noop ErrorReporter in the production composition root', () => {
-    const registrar = readFile('src/services/error-reporting/di.ts');
+    const registrar = readFile('src/platform/error-reporting/di.ts');
 
     expect(registrar).toContain('ERROR_REPORTING_TOKENS.ErrorReporter, ObservabilityErrorReporter');
     expect(registrar).toContain('container.registerSingleton(');
@@ -33,7 +33,7 @@ describe('client security instrumentation (#159)', () => {
     const aggregator = readFile('src/config/dependency-injection-config.ts');
 
     expect(aggregator).toContain(
-      "import securityEventRegistrar from '@/services/security-events/di'"
+      "import securityEventRegistrar from '@vilnacrm/crm-platform/security-events/di'"
     );
     expect(aggregator).toMatch(/^\s*securityEventRegistrar,$/m);
   });
@@ -46,7 +46,7 @@ describe('client security instrumentation (#159)', () => {
   });
 
   it('attaches the session correlation header to both transports', () => {
-    expect(readFile('src/services/https-client/http-request-config-builder.ts')).toContain(
+    expect(readFile('src/platform/https-client/http-request-config-builder.ts')).toContain(
       'nextHeaders[this.sessionCorrelation.header] = this.sessionCorrelation.id();'
     );
     expect(readFile('src/services/observability/apollo-link-factory.ts')).toContain(

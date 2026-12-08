@@ -15,6 +15,25 @@
     "./env": "./env/index.ts",
     "./env/raw-env": "./env/raw-env.ts",
     "./config/zod": "./config/zod.ts",
-    "./di/types": "./di/types/index.ts"
+    "./di/types": "./di/types/index.ts",
+    "./https-client": "./https-client/tokens.ts",
+    "./https-client/http-error": "./https-client/http-error.ts",
+    "./https-client/http-error-guard": "./https-client/http-error-guard.ts",
+    "./https-client/deadline-fetch-adapter": "./https-client/deadline-fetch-adapter.ts",
+    "./https-client/di": "./https-client/di.ts",
+    "./resilience": "./resilience/request-retry-service.ts",
+    "./resilience/di": "./resilience/di.ts",
+    "./error-handling": "./error/index.ts",
+    "./error/tokens": "./error/tokens.ts",
+    "./error/di": "./error/di.ts",
+    "./error-reporting": "./error-reporting/index.ts",
+    "./error-reporting/di": "./error-reporting/di.ts",
+    "./security-events": "./security-events/security-event-core.ts",
+    "./security-events/tokens": "./security-events/tokens.ts",
+    "./security-events/di": "./security-events/di.ts",
+    "./locale": "./locale-formatter/locale-formatter-core.ts",
+    "./locale-formatter/di": "./locale-formatter/di.ts",
+    "./types/https-client": "./types/https-client/index.ts",
+    "./types/security-events": "./types/security-events/index.ts"
   }
 }

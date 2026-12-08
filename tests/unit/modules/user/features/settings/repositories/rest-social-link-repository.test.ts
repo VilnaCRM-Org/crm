@@ -2,12 +2,12 @@ import 'reflect-metadata';
 
 import { RestSocialLinkRepository } from '@/modules/user/features/settings/repositories';
 import * as schemas from '@/modules/user/features/settings/utils/response-schemas';
-import type { HttpsClient } from '@/services/types/https-client/https-client';
 import type UserServiceApiUrl from '@/utils/user-service-api-url';
 import { buildToken } from '@tests/builders';
 import restRepositoryHarness, {
   type RestRepositoryHarness,
 } from '@tests/unit/utils/rest-repository-harness';
+import type { HttpsClient } from '@vilnacrm/crm-platform/types/https-client';
 
 const { signal } = new AbortController();
 

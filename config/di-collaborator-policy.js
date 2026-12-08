@@ -35,6 +35,12 @@ const LOGIC_SOURCE_GLOBS = [
   'src/services/**/*.ts',
   'src/utils/**/*.ts',
   'src/platform/errors/**/*.ts',
+  'src/platform/https-client/**/*.ts',
+  'src/platform/resilience/**/*.ts',
+  'src/platform/error/**/*.ts',
+  'src/platform/error-reporting/**/*.ts',
+  'src/platform/security-events/**/*.ts',
+  'src/platform/locale-formatter/**/*.ts',
   'src/modules/*/store/**/*.ts',
   'src/modules/*/transformers/**/*.ts',
   'src/modules/*/features/*/data-providers/**/*.ts',
@@ -47,7 +53,8 @@ const LOGIC_SOURCE_GLOBS = [
 const LOGIC_SOURCE_PATHS = [
   '^src/services/',
   '^src/utils/',
-  '^src/platform/errors/',
+  '^src/platform/(?:errors|https-client|resilience|error|error-reporting|security-events|' +
+    'locale-formatter)/',
   '^src/modules/[^/]+/(?:store|transformers)/',
   '^src/modules/[^/]+/features/[^/]+/(?:data-providers|repositories|stores|transformers|utils)/',
 ];
@@ -153,23 +160,23 @@ const EXEMPT_RENDER_PATH_FILES = [
     reason: 'Container-free web-vitals leaf; dynamic import of web-vitals.',
   },
   {
-    path: 'src/services/security-events/security-event-core.ts',
+    path: 'src/platform/security-events/security-event-core.ts',
     reason:
       'Container-free security-event core; composes the auth-failure monitor and the signal leaf ' +
       'and reports through observabilityCore, so the auth paint path can record without tsyringe.',
   },
   {
-    path: 'src/services/security-events/auth-failure-monitor.ts',
+    path: 'src/platform/security-events/auth-failure-monitor.ts',
     reason: 'Container-free rolling-window leaf consumed by the security-event core.',
   },
   {
-    path: 'src/services/error-reporting/boundary-error-reporter.ts',
+    path: 'src/platform/error-reporting/boundary-error-reporter.ts',
     reason:
       'Container-free boundary reporter the paint-path error boundaries receive by prop; it ' +
       'composes the security-event and observability cores off the container (issue #116).',
   },
   {
-    path: 'src/services/locale-formatter/locale-formatter-core.ts',
+    path: 'src/platform/locale-formatter/locale-formatter-core.ts',
     reason:
       'Container-free Intl formatting core; `src/i18n.js` binds its language source at module ' +
       'load, so it composes the IntlFormatterCache leaf off the container (issue #155).',
@@ -278,8 +285,8 @@ const ALLOWED_TARGETS = [
     id: 'di-tokens',
     reason: 'DI token modules are frozen Symbol maps — data, and the injection mechanism itself.',
     path: '/tokens[.]ts$',
-    specifier: '(?:^|/)tokens$',
-    sample: 'src/services/https-client/tokens.ts',
+    specifier: '(?:^|/)tokens$|^@vilnacrm/crm-platform/https-client$',
+    sample: 'src/platform/https-client/tokens.ts',
     sampleSpecifier: './tokens',
   },
   {
@@ -311,24 +318,22 @@ const ALLOWED_TARGETS = [
   {
     id: 'transport-error-class',
     reason: 'HttpError is a transport error class matched with `instanceof`.',
-    path: '^src/services/https-client/http-error[.]ts$',
-    specifier: '(?:^[.][.]?/(?:[^/]+/)*|^@/services/https-client/)http-error$',
-    sample: 'src/services/https-client/http-error.ts',
+    path: '^src/platform/https-client/http-error[.]ts$',
+    specifier: '^[.][.]?/(?:[^/]+/)*http-error$|^@vilnacrm/crm-platform/https-client/http-error$',
+    sample: 'src/platform/https-client/http-error.ts',
     sampleSpecifier: './http-error',
   },
   {
     id: 'message-constants',
     reason: 'Response and error message/code maps are frozen constant data.',
     path: [
-      '^src/services/https-client/response-messages[.]ts$',
-      '^src/services/error/error-codes[.]ts$',
+      '^src/platform/https-client/response-messages[.]ts$',
+      '^src/platform/error/error-codes[.]ts$',
       '^src/modules/user/transformers/error-codes[.]ts$',
     ],
-    specifier:
-      '(?:^[.][.]?/(?:[^/]+/)*|^@/services/(?:https-client|error)/)' +
-      '(?:response-messages|error-codes)$',
-    sample: 'src/services/https-client/response-messages.ts',
-    sampleSpecifier: '@/services/https-client/response-messages',
+    specifier: '^[.][.]?/(?:[^/]+/)*(?:response-messages|error-codes)$',
+    sample: 'src/platform/https-client/response-messages.ts',
+    sampleSpecifier: './response-messages',
   },
   {
     id: 'response-contracts',

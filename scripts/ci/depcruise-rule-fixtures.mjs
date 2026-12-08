@@ -133,16 +133,16 @@ export const FIXTURES = {
     alsoFires: ['injectable-classes-no-value-imports'],
     files: {
       'src/modules/user/features/auth/stores/auth-store.ts': reexport(
-        '../../../../../services/https-client'
+        '../../../../../platform/https-client'
       ),
-      'src/services/https-client/index.ts': leaf('https-client'),
+      'src/platform/https-client/index.ts': leaf('https-client'),
     },
   },
   'no-store-direct-http-client': {
     alsoFires: ['injectable-classes-no-value-imports'],
     files: {
-      'src/modules/user/store/user-slice.ts': reexport('../../../services/https-client'),
-      'src/services/https-client/index.ts': leaf('https-client'),
+      'src/modules/user/store/user-slice.ts': reexport('../../../platform/https-client'),
+      'src/platform/https-client/index.ts': leaf('https-client'),
     },
   },
   'no-feature-ui-to-services': {
@@ -151,6 +151,14 @@ export const FIXTURES = {
         '../../../../../services/error'
       ),
       'src/services/error/index.ts': leaf('error'),
+    },
+    variants: {
+      'platform-services': {
+        'src/modules/user/features/auth/components/login-form.ts': reexport(
+          '../../../../../platform/error'
+        ),
+        'src/platform/error/index.ts': leaf('error'),
+      },
     },
   },
   'no-apollo-client-outside-data-layer': {
@@ -163,8 +171,8 @@ export const FIXTURES = {
   },
   'no-shared-ui-to-http-client': {
     files: {
-      'src/hooks/use-users.ts': reexport('../services/https-client/fetch-https-client'),
-      'src/services/https-client/fetch-https-client.ts': leaf('fetch-https-client'),
+      'src/hooks/use-users.ts': reexport('../platform/https-client/fetch-https-client'),
+      'src/platform/https-client/fetch-https-client.ts': leaf('fetch-https-client'),
     },
   },
   'no-di-config-import-outside-composition-root': {
@@ -185,6 +193,10 @@ export const FIXTURES = {
       'src/services/error/index.ts': leaf('error'),
     },
     variants: {
+      'platform-services': {
+        'src/components/ui-button/index.tsx': reexport('../../platform/error'),
+        'src/platform/error/index.ts': leaf('error'),
+      },
       'feature-data-providers': {
         'src/modules/user/features/settings/components/profile-form/index.tsx': reexport(
           '../../data-providers/profile-provider'

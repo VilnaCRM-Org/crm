@@ -21,6 +21,9 @@ const DI_COMPOSITION_ROOTS = [
   '^src/modules/[^/]+/config/di[.]ts$',
 ];
 const DI_MODULE_COMPOSITION_ROOT = '^src/modules/[^/]+/config/di[.]ts$';
+const PLATFORM_SERVICES =
+  '^src/platform/(?:https-client|resilience|error|error-reporting|security-events|' +
+  'locale-formatter)/';
 
 // Issue #130: the scope, carve-outs, and contract/data allowlist shared with the ESLint gate
 // (`noUninjectedCollaboratorSelectors` in eslint.config.mjs). Keeping both layers on one source
@@ -342,7 +345,7 @@ module.exports = {
         path: '^src/modules/[^/]+/features/[^/]+/(?!repositories/).+',
       },
       to: {
-        path: '^src/services/https-client/',
+        path: '^src/platform/https-client/',
       },
     },
     {
@@ -354,7 +357,7 @@ module.exports = {
         path: '^src/modules/[^/]+/store/',
       },
       to: {
-        path: '^src/services/https-client/',
+        path: '^src/platform/https-client/',
       },
     },
     {
@@ -367,7 +370,7 @@ module.exports = {
         path: '^src/modules/[^/]+/features/[^/]+/(components|hooks|routes)/',
       },
       to: {
-        path: '^src/services/',
+        path: ['^src/services/', PLATFORM_SERVICES],
       },
     },
     {
@@ -408,8 +411,8 @@ module.exports = {
         path: '^src/(components|hooks|providers|routes|lib)/',
       },
       to: {
-        path: '^src/services/https-client/',
-        pathNot: '^src/services/https-client/http-error\\.ts$',
+        path: '^src/platform/https-client/',
+        pathNot: '^src/platform/https-client/http-error\\.ts$',
         dependencyTypesNot: ['type-only'],
       },
     },
@@ -472,6 +475,7 @@ module.exports = {
       to: {
         path: [
           '^src/services/',
+          PLATFORM_SERVICES,
           '^src/modules/[^/]+/features/[^/]+/(?:data-providers|repositories|transformers)/',
           '^src/modules/[^/]+/(?:store|transformers)/',
           '(?:-factory|-mapper)[.]tsx?$',

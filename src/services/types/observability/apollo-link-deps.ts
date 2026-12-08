@@ -1,6 +1,6 @@
-import type DeadlineFetchAdapter from '@/services/https-client/deadline-fetch-adapter';
 import type { CorrelationIdProvider } from '@/services/observability/correlation-id-provider';
 import type { SessionCorrelation } from '@/services/observability/session-correlation';
+import type DeadlineFetchAdapter from '@vilnacrm/crm-platform/https-client/deadline-fetch-adapter';
 
 import type { ObservabilityService } from './observability';
 

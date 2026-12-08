@@ -21,9 +21,9 @@ import GraphQLProfileTransformer, {
   ProfileFailureTransformer,
   SocialLinkStartTransformer,
 } from '@/modules/user/features/settings/transformers';
-import HTTP_TOKENS from '@/services/https-client/tokens';
 import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
 import UserServiceApiUrl from '@/utils/user-service-api-url';
+import HTTP_TOKENS from '@vilnacrm/crm-platform/https-client';
 import RUNTIME_TOKENS from '@vilnacrm/crm-platform/runtime-config/tokens';
 
 describe('user settings registrar', () => {

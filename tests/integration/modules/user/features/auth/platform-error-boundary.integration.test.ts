@@ -1,9 +1,9 @@
 import '../../../../setup';
 import { container } from 'tsyringe';
 
-import { ErrorHandler } from '@/services/error/error-handler';
 import type { ObservabilityService } from '@/services/types/observability/observability';
 import ApiStatusErrorFactory from '@auth/repositories/api-status-error-factory';
+import { ErrorHandler } from '@vilnacrm/crm-platform/error-handling';
 import { ApiError, AuthenticationError } from '@vilnacrm/crm-platform/errors';
 import type { ErrorParser } from '@vilnacrm/crm-platform/errors';
 import errorsRegistrar from '@vilnacrm/crm-platform/errors/di';

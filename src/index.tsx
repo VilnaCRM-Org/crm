@@ -16,8 +16,8 @@ import PostLoadPrefetcher from '@/lib/reliability/post-load-prefetcher';
 import type { RecoverableError } from '@/lib/reliability/types/recoverable-error';
 import AppProviders from '@/providers/app-providers';
 import muiThemeShellLoader from '@/providers/mui-theme/mui-theme-shell-loader';
-import boundaryErrorReporter from '@/services/error-reporting/boundary-error-reporter';
 import observabilityCore from '@/services/observability/observability-core';
+import { boundaryErrorReporter } from '@vilnacrm/crm-platform/error-reporting';
 import appConfigSource from '@vilnacrm/crm-platform/runtime-config';
 
 import App from './app';

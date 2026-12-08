@@ -4,10 +4,10 @@ import 'reflect-metadata';
 import { injectable } from 'tsyringe';
 
 import container from '@/config/dependency-injection-config';
+import ERROR_REPORTING_TOKENS from '@/platform/error-reporting/tokens';
 import { useService } from '@/providers/di';
 import useServiceDefault from '@/providers/di/use-service';
-import ERROR_REPORTING_TOKENS from '@/services/error-reporting/tokens';
-import type { ErrorReporter } from '@/services/types/error-reporting';
+import type { ErrorReporter } from '@vilnacrm/crm-platform/error-reporting';
 
 @injectable()
 class Greeter {

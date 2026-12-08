@@ -95,23 +95,13 @@ const SHELL_PATHS_THE_MODULE_IMPORTS = [
   'src/routes/types/navigation-state',
   'src/routes/types/protected-outlet-context',
   'src/routes/types/route-module',
-  'src/services/error',
-  'src/services/error-reporting/boundary-error-reporter',
-  'src/services/error/tokens',
-  'src/services/https-client/http-error',
-  'src/services/https-client/http-error-guard',
-  'src/services/https-client/tokens',
   'src/services/observability/apollo-link-factory',
   'src/services/observability/correlation-id-provider',
   'src/services/observability/observability-core',
   'src/services/observability/session-correlation',
   'src/services/observability/tokens',
   'src/services/observability/unseen-failure-reporter',
-  'src/services/security-events/tokens',
-  'src/services/types/error-reporting',
-  'src/services/types/https-client/https-client',
   'src/services/types/observability/observability',
-  'src/services/types/security-events/security-event',
   'src/styles/colors',
   'src/styles/focus-ring',
   'src/utils/get-graphql-url',
@@ -232,11 +222,11 @@ describe('module boundary census (issue #419, KPI-3, KPI-4)', () => {
     it('fails a module import of an unlisted shell path', () => {
       const tree = {
         ...cleanTree,
-        'src/modules/user/store/probe.ts': "export { default } from '@/services/error';\n",
+        'src/modules/user/store/probe.ts': "export { default } from '@/services/observability';\n",
       };
 
       expect(censusErrors(tree, fixtureLists)).toEqual([
-        'module import unlisted: src/services/error',
+        'module import unlisted: src/services/observability',
       ]);
     });
 

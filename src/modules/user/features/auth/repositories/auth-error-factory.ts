@@ -1,6 +1,6 @@
 import { inject, injectable } from 'tsyringe';
 
-import type { UiError } from '@/services/error';
+import type { UiError } from '@vilnacrm/crm-platform/error-handling';
 import { ConflictError } from '@vilnacrm/crm-platform/errors';
 import type { ErrorParser } from '@vilnacrm/crm-platform/errors';
 import ERROR_UTILS_TOKENS from '@vilnacrm/crm-platform/errors/tokens';

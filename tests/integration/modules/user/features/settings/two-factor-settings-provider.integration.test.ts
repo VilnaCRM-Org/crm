@@ -9,11 +9,8 @@ import type {
   TwoFactorSettingsFailureReason,
   TwoFactorSettingsOutcome,
 } from '@/modules/user/features/settings/types/two-factor/outcome';
-import DeadlineFetchAdapter from '@/services/https-client/deadline-fetch-adapter';
-import { HttpError } from '@/services/https-client/http-error';
+import SecurityEventReporter from '@/platform/security-events/security-event-reporter';
 import observabilityCore from '@/services/observability/observability-core';
-import securityEventCore from '@/services/security-events/security-event-core';
-import SecurityEventReporter from '@/services/security-events/security-event-reporter';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import {
   buildCodedError,
@@ -23,6 +20,9 @@ import {
   buildTotpCode,
   buildTotpSecret,
 } from '@tests/builders';
+import DeadlineFetchAdapter from '@vilnacrm/crm-platform/https-client/deadline-fetch-adapter';
+import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
+import securityEventCore from '@vilnacrm/crm-platform/security-events';
 
 import server from '../../../../mocks/server';
 import {

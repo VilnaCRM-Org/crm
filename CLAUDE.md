@@ -2292,10 +2292,10 @@ The project uses tsyringe for DI with **per-module / per-infra composition roots
    bindings, plus a co-located **token module** (`tokens.ts`) that declares only its own
    symbols. Registration ownership is decentralized — there is no global token literal, and the
    one global file (`dependency-injection-config.ts`) is a registration-free aggregator (see 2):
-   - Infra: `src/services/https-client/{di,tokens}.ts` (`HTTP_TOKENS`),
+   - Infra: `src/platform/https-client/{di,tokens}.ts` (`HTTP_TOKENS`),
      `src/services/observability/{di,tokens}.ts` (`OBSERVABILITY_TOKENS`),
-     `src/services/error/{di,tokens}.ts` (`ERROR_TOKENS`),
-     `src/services/error-reporting/{di,tokens}.ts` (`ERROR_REPORTING_TOKENS`),
+     `src/platform/error/{di,tokens}.ts` (`ERROR_TOKENS`),
+     `src/platform/error-reporting/{di,tokens}.ts` (`ERROR_REPORTING_TOKENS`),
      `src/platform/errors/{di,tokens}.ts` (`ERROR_UTILS_TOKENS`, issue #419),
      `src/platform/runtime-config/{di,tokens}.ts` (`RUNTIME_TOKENS`).
    - Module: `src/modules/user/config/{di,tokens}.ts` (`AUTH_TOKENS`).
@@ -2573,7 +2573,7 @@ class ApiErrorFactory {} // repositories/api-error-factory.ts
 class EmailValidator {} // user/lib/validations/email.ts
 class ApiErrorGuard {} // platform/errors/is-api-error.ts
 class RegistrationResponseMapper {} // store/registration-response-mapper.ts
-class FetchHttpsClient {} // services/https-client/fetch-https-client.ts
+class FetchHttpsClient {} // platform/https-client/fetch-https-client.ts
 ```
 
 **Before creating or renaming a class, an agent MUST:**
@@ -2682,8 +2682,9 @@ scopes its `to` clause to `^src/`.
 fails the build when a policy entry goes stale, when the two layers disagree, when a carve-out
 starts hiding an `@injectable()` class, or when an allowlisted barrel starts re-exporting one.
 
-**Scope and carve-outs.** Gated: `src/services/**`, `src/utils/**`, `src/platform/errors/**`,
-`src/modules/*/store/**`, `src/modules/*/transformers/**`, and
+**Scope and carve-outs.** Gated: `src/services/**`, `src/utils/**`, the moved platform areas
+(`src/platform/{errors,https-client,resilience,error,error-reporting,security-events}/**` and
+`src/platform/locale-formatter/**`), `src/modules/*/store/**`, `src/modules/*/transformers/**`, and
 `src/modules/*/features/*/{data-providers,repositories,stores,transformers,utils}/**`.
 
 Three different things are outside the gate, and the distinction matters when you add a file:
@@ -3507,7 +3508,7 @@ override replaces.
 
 10. **Locale-aware Intl formatting (issue #155)**: All user-facing dates, numbers,
     currency amounts, percentages, and relative times are formatted through the
-    `LocaleFormatter` boundary in `src/services/locale-formatter/` — never with raw
+    `LocaleFormatter` boundary in `src/platform/locale-formatter/` — never with raw
     `toLocaleString()` variants or ad-hoc `new Intl.*Format(...)` at call sites. Like
     observability (pattern 9), it has two layers: (a) the container-free
     `localeFormatterCore` singleton (cached `Intl.DateTimeFormat`, `Intl.NumberFormat`
@@ -3523,14 +3524,14 @@ override replaces.
     style, `UAH` with a narrow symbol, `numeric: 'auto'` relative time. An ESLint
     `no-restricted-syntax` gate in `eslint.config.mjs` (the `noRawIntlSelectors`
     array, scoped to `src/**` and lifted only inside
-    `src/services/locale-formatter/`) fails the build on raw `toLocale*` calls and
+    `src/platform/locale-formatter/`) fails the build on raw `toLocale*` calls and
     `Intl.*` member access; it runs in `make lint-eslint` and the `static testing`
     workflow. Unit and integration tests pin exact uk/en outputs (e.g. `1234.5` →
     `1 234,50 ₴` vs `₴1,234.50`), so locale regressions fail CI. Satisfy the gate by
     routing through the formatter service — never with `eslint-disable`. See the
     "Locale-aware Intl formatting" section in `AGENTS.md` for the full convention.
 
-11. **Client security events (issue #159)**: `src/services/security-events/` is the **only**
+11. **Client security events (issue #159)**: `src/platform/security-events/` is the **only**
     sanctioned path for emitting a security signal from the client. It mirrors the two-layer
     observability shape: the container-free `securityEventCore` singleton serves the render
     path, and the `@injectable()` `SecurityEventReporter` adapter
@@ -3631,7 +3632,7 @@ override replaces.
     becomes the timeout). `AbortSignal.any` / `AbortSignal.timeout` are off the Baseline 2023
     floor and are not used.
 
-    Retry lives in `src/services/resilience/` (`RESILIENCE_TOKENS`): `TransientErrorDetector`
+    Retry lives in `src/platform/resilience/` (`RESILIENCE_TOKENS`): `TransientErrorDetector`
     (status `0`, `408`, `500`, `502`, `503`, `504`; never an `AbortError`, never `429`),
     `ExponentialBackoffStrategy` (`250 · 2^(n−1)` ms, cap 2 s, equal jitter) and
     `RequestRetryService.execute(op, { budgetMs, signal })` — three attempts, recursive because

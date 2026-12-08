@@ -9,8 +9,8 @@ import type {
   UserServiceFailure,
   UserServiceFailureReason,
 } from '@/modules/user/types/user-service/user-service-failure';
-import { HttpError } from '@/services/https-client/http-error';
 import loadIsolated from '@tests/unit/utils/isolated-module';
+import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
 
 const transformer = new UserServiceErrorTransformer(new FieldViolationParser());
 

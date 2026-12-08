@@ -5,15 +5,15 @@ import container from '@/config/dependency-injection-config';
 import sandboxDemoSessionProvider from '@/config/env/sandbox-demo-session-provider';
 import type RequestDeadlineFactory from '@/lib/reliability/request-deadline-factory';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import HTTP_TOKENS from '@/services/https-client/tokens';
+import securityEventConfig from '@/platform/security-events/security-event-config';
+import SecurityEventSignal from '@/platform/security-events/security-event-signal';
 import observabilityCore from '@/services/observability/observability-core';
-import securityEventConfig from '@/services/security-events/security-event-config';
-import SecurityEventSignal from '@/services/security-events/security-event-signal';
 import UserServiceApiUrl from '@/utils/user-service-api-url';
 import SocialSignInProvider from '@auth/data-providers/social-sign-in-provider';
 import { AuthProviderLoader, useAuthStore } from '@auth/stores';
 import { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import { buildAppConfigReader, buildToken, buildUserId } from '@tests/builders';
+import HTTP_TOKENS from '@vilnacrm/crm-platform/https-client';
 
 import server from '../../../../mocks/server';
 

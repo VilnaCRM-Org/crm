@@ -2,7 +2,7 @@ import type {
   SecurityEventCategory,
   SecurityEventName,
   SecurityEventSeverity,
-} from '@/services/types/security-events/security-event';
+} from '@vilnacrm/crm-platform/types/security-events';
 
 export type RequestIdHeader = 'X-Request-Id';
 

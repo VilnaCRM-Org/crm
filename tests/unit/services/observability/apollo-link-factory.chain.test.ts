@@ -2,11 +2,11 @@ import { ApolloLink, Observable, execute, gql } from '@apollo/client';
 import type { FetchResult } from '@apollo/client';
 
 import RequestDeadlineFactory from '@/lib/reliability/request-deadline-factory';
-import DeadlineFetchAdapter from '@/services/https-client/deadline-fetch-adapter';
 import ApolloLinkFactory from '@/services/observability/apollo-link-factory';
 import correlationIdProvider from '@/services/observability/correlation-id-provider';
 import sessionCorrelation from '@/services/observability/session-correlation';
 import type { ObservabilityService } from '@/services/types/observability/observability';
+import DeadlineFetchAdapter from '@vilnacrm/crm-platform/https-client/deadline-fetch-adapter';
 
 const GRAPHQL_URI = 'https://api.example.test/graphql';
 

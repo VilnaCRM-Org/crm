@@ -2,7 +2,7 @@ import type { CSSObject } from '@emotion/react';
 import type { ErrorInfo, ReactNode } from 'react';
 
 import type { RecoverableError } from '@/lib/reliability/types/recoverable-error';
-import type { ErrorReporter } from '@/services/types/error-reporting';
+import type { ErrorReporter } from '@vilnacrm/crm-platform/error-reporting';
 
 export type FallbackLandmark = 'main' | 'region';
 

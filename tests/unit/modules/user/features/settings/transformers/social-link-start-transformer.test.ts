@@ -3,8 +3,8 @@ import 'reflect-metadata';
 import type { SocialLinkStartTransformer } from '@/modules/user/features/settings/transformers';
 import type UserServiceErrorTransformer from '@/modules/user/transformers';
 import type { UserServiceFailure } from '@/modules/user/types/user-service/user-service-failure';
-import type { HttpError as HttpErrorClass } from '@/services/https-client/http-error';
 import loadIsolated from '@tests/unit/utils/isolated-module';
+import type { HttpError as HttpErrorClass } from '@vilnacrm/crm-platform/https-client/http-error';
 
 const failureOf = (reason: UserServiceFailure['reason']): UserServiceFailure => ({
   reason,
@@ -23,7 +23,7 @@ const isolated = (): Promise<Isolated> =>
   loadIsolated(async () => {
     const { SocialLinkStartTransformer: Transformer } =
       await import('@/modules/user/features/settings/transformers');
-    const { HttpError } = await import('@/services/https-client/http-error');
+    const { HttpError } = await import('@vilnacrm/crm-platform/https-client/http-error');
     return {
       transformer: new Transformer(errors as unknown as UserServiceErrorTransformer),
       HttpError,

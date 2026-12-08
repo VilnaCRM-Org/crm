@@ -1,8 +1,8 @@
-import { HttpError } from '@/services/https-client/http-error';
-import HttpErrorGuard from '@/services/https-client/http-error-guard';
 import ApiErrorFactory from '@auth/repositories/api-error-factory';
 import ApiStatusErrorFactory from '@auth/repositories/api-status-error-factory';
 import { ApiErrorCodes } from '@vilnacrm/crm-platform/errors';
+import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
+import HttpErrorGuard from '@vilnacrm/crm-platform/https-client/http-error-guard';
 
 const makeFactory = (): ApiErrorFactory =>
   new ApiErrorFactory(new ApiStatusErrorFactory(), new HttpErrorGuard());

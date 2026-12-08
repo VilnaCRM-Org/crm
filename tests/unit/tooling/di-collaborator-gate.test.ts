@@ -325,13 +325,13 @@ describe('DI collaborator gate — the ESLint specifier policy behaves (issue #1
   const forbidden = [
     './api-status-error-factory',
     '../repositories/login-api',
-    '@/services/https-client/http-error-guard',
+    '@vilnacrm/crm-platform/https-client/http-error-guard',
     '@/services/observability/observability-core',
     '@auth/utils/auth-request-errors',
     '@auth/stores/use-auth-store',
     '@auth/repositories',
     '@auth/stores',
-    '@/services/error',
+    '@vilnacrm/crm-platform/error-handling',
     '@/modules/user/store/login-response-mapper',
     './tokens-registry',
     '@/services/foo/tokens-thing',
@@ -382,16 +382,16 @@ describe('DI collaborator gate — the ESLint specifier policy behaves (issue #1
     '@/routes/route-paths',
     '@/modules/user/config/tokens',
     './tokens',
+    '@vilnacrm/crm-platform/https-client',
     '@vilnacrm/crm-platform/errors',
     '@vilnacrm/crm-platform/errors/tokens',
     './api-error',
     './api-error-codes',
     '../errors/authentication-error',
     './http-error',
-    '@/services/https-client/http-error',
+    '@vilnacrm/crm-platform/https-client/http-error',
     './response-messages',
-    '@/services/https-client/response-messages',
-    '@/services/error/error-codes',
+    './error-codes',
     '@auth/utils/response-schemas',
     './create-user-mutation',
     './current-user-query',
@@ -561,9 +561,20 @@ describe('DI collaborator gate — the real ESLint selectors compile and match (
     expect(() => lint("import { injectable } from 'tsyringe';\n")).not.toThrow();
   });
 
+  it('rejects a value import of the platform HTTPS client inside a logic class', () => {
+    expect(lint("import FetchHttpsClient from '../https-client/fetch-https-client';\n")).toEqual([
+      1,
+    ]);
+    expect(
+      lint(
+        "import FetchHttpsClient from '@vilnacrm/crm-platform/https-client/fetch-https-client';\n"
+      )
+    ).toEqual([1]);
+  });
+
   it('rejects a value import of a project collaborator', () => {
     expect(
-      lint("import HttpErrorGuard from '@/services/https-client/http-error-guard';\n")
+      lint("import HttpErrorGuard from '@vilnacrm/crm-platform/https-client/http-error-guard';\n")
     ).toEqual([1]);
     expect(lint("import Sibling from './api-status-error-factory';\n")).toEqual([1]);
   });
@@ -575,7 +586,7 @@ describe('DI collaborator gate — the real ESLint selectors compile and match (
       "import CREATE_USER from './create-user-mutation';",
       "import { RegistrationResponseSchema } from '@auth/utils/response-schemas';",
       "import { ApiError, ApiErrorCodes } from '@vilnacrm/crm-platform/errors';",
-      "import { HttpError } from '@/services/https-client/http-error';",
+      "import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';",
       "import Contract from '@/services/types/observability/observability';",
     ].join('\n');
 
@@ -595,13 +606,17 @@ describe('DI collaborator gate — the real ESLint selectors compile and match (
   });
 
   it('accepts type-only imports in both spellings, and rejects a mixed one', () => {
-    expect(lint("import type Guard from '@/services/https-client/http-error-guard';\n")).toEqual(
-      []
-    );
+    expect(
+      lint("import type Guard from '@vilnacrm/crm-platform/https-client/http-error-guard';\n")
+    ).toEqual([]);
     // Inline-type specifiers are erased by the compiler, so they are not collaborator edges —
     // rejecting them would put this layer at odds with dependency-cruiser's `type-only` class.
-    expect(lint("import { type UiError } from '@/services/error';\n")).toEqual([]);
-    expect(lint("import { type UiError, ErrorHandler } from '@/services/error';\n")).toEqual([1]);
+    expect(lint("import { type UiError } from '@vilnacrm/crm-platform/error-handling';\n")).toEqual(
+      []
+    );
+    expect(
+      lint("import { type UiError, ErrorHandler } from '@vilnacrm/crm-platform/error-handling';\n")
+    ).toEqual([1]);
   });
 
   it('rejects a value import of a library outside the allowlist, and side-effect imports', () => {

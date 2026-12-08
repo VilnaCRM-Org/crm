@@ -1425,6 +1425,27 @@ so that the remote calls the same single instance of each service the shell uses
 
 **Gates:** standing set.
 
+**Code facts (2026-12-08).** The two new type barrels re-export every type of
+`types/https-client/https-client.ts` and `types/security-events/security-event.ts`. The
+`./https-client` key resolves to the tokens file but does not end in `tokens`, so the ESLint half
+of the DI-collaborator `di-tokens` carve-out admits that one key by name; dependency-cruiser already
+matched the resolved file. `src/services/observability/observability-core.ts` and
+`observability-service.ts` import `ErrorReporter` from `@/platform/types/error-reporting`, not the
+`./error-reporting` key, because the key's barrel also re-exports the boundary reporter, which
+imports observability, a cycle until Story 2.7 moves observability. Crm tests that need a platform
+file no key names (`SecurityEventSignal`, `security-event-config`, `security-event-reporter`,
+`FetchHttpsClient`, the error-reporting tokens, and the classes `infrastructure-composition-roots`
+checks) import `@/platform/<path>` until Story 2.21 settles the outside rule. The six `src/services`
+logic paths the policy named moved: the gated scope adds the six platform areas, the four
+render-path singletons follow their files, the `HttpError` and constant-map carve-outs re-point
+(the maps are reached relatively, since no key names them), and five dependency-cruiser rules gain
+the platform alternative with a `platform-services` variant per rule that kept a `src/services`
+fixture. The platform test container also registers observability, the interim edge Story 2.7
+closes. The moved loose integration tests landed in `tests/integration/platform/{https-client,error}/`,
+and the platform builders gained `buildToken`, `buildEmail`, `buildPassword` and `buildCredentials`
+without module types. Teaching `paint-path-graph.test.ts` the platform keys (a Story 2.5 review
+follow-up) let `security-instrumentation.test.ts` and the census follow the moved files.
+
 ### Story 2.7: Move observability and invert the user-specific scrubbers
 
 As an operator,

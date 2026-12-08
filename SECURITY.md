@@ -361,7 +361,7 @@ in front of the container must not log query strings either.
 
 The frontend emits structured security signals so authentication abuse and client-side
 exploitation attempts are visible to monitoring instead of terminating silently in UI state.
-Every signal is produced by `src/services/security-events/` and leaves the process through the
+Every signal is produced by `src/platform/security-events/` and leaves the process through the
 observability boundary (`src/services/observability/`), which means it inherits the correlation
 IDs, the PII scrubbing pass, and the DSN gate. With an empty `REACT_APP_SENTRY_DSN` the whole
 path is a verified no-op.

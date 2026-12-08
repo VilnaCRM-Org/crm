@@ -1,4 +1,4 @@
-import type { ErrorReporter } from '@/services/types/error-reporting';
+import type { ErrorReporter } from '@/platform/types/error-reporting';
 import type {
   CaptureContext,
   ObservabilityService,

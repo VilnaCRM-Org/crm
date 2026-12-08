@@ -51,7 +51,9 @@ describe('dependency-cruiser rule-rot guard', () => {
       'components-no-direct-injectable-import/feature-data-providers',
       'components-no-direct-injectable-import/feature-transformers',
       'components-no-direct-injectable-import/module-transformers',
+      'components-no-direct-injectable-import/platform-services',
       'no-di-config-import-outside-composition-root/platform-registrar',
+      'no-feature-ui-to-services/platform-services',
     ]);
   });
 

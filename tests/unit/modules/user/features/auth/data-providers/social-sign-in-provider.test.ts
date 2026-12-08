@@ -2,13 +2,13 @@ import 'reflect-metadata';
 
 import { createStore, type StoreApi } from 'zustand';
 
-import { HttpError } from '@/services/https-client/http-error';
 import SocialSignInProvider from '@auth/data-providers/social-sign-in-provider';
 import type { RestSocialSignInRepository } from '@auth/repositories';
 import SocialSignInTransformer from '@auth/transformers/social-sign-in-transformer';
 import type { AuthState } from '@auth/types/auth-store';
 import type { SocialSignInDeps } from '@auth/types/social-sign-in/social-sign-in-deps';
 import { buildToken, buildUserId } from '@tests/builders';
+import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
 
 const PARAMS = { code: 'code-1', state: 'state-1' };
 

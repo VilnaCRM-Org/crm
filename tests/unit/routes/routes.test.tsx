@@ -7,8 +7,8 @@ import { Suspense } from 'react';
 import type { ReactElement } from 'react';
 
 import router, { onRouteError } from '@/routes/routes';
-import boundaryErrorReporter from '@/services/error-reporting/boundary-error-reporter';
 import { buildToken } from '@tests/builders';
+import { boundaryErrorReporter } from '@vilnacrm/crm-platform/error-reporting';
 
 let mockCurrentPath = '/sign-up';
 let mockPageError: Error | undefined;
