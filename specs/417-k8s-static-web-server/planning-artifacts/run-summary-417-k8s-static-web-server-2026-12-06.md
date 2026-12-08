@@ -728,6 +728,21 @@ valid and was fixed; no requirement, task, story, day or decision changed.
 | Tasks, stories, days, FR, NFR, decisions, risks | unchanged       | unchanged      |
 | `- Given` lines in the epics file               | 119             | 119            |
 
+## Review round 22 (automated review, PR #418)
+
+The review found two gaps in the full-lane text of the architecture (CRM-AD-8) and of T18.7.10. Both
+findings were valid and were fixed; no requirement, task, story, day or decision changed.
+
+| Comment id | Finding                                                                                                    | Disposition                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A          | The harness server in the Job runs with the user-service flag off                                          | fixed: `scripts/render-app-config.js` (lines 29, 101-110) reads `APP_CONFIG_FLAG_*` from the process environment and `public/index.html` ships `{ "flags": {} }`, so the shell default is false; the true value is the planned default of the compose `prod` service (T18.3.5; `docker-compose.test.yml:15-22` lists only the URL variables today), which the Job bypasses, and the `.env` copy does not reach the renderer; the runner sets `APP_CONFIG_FLAG_USER_SERVICE_K8S_EXPOSURE=true` in the environment of the harness server on `localhost:3001` (architecture full lane, T18.7.10)                                                                                                     |
+| B          | The full-lane Playwright commands pass no `--project`, so the planned `deployed` project would run in them | fixed: `playwright.config.ts:112-142` defines `chromium`, `firefox`, `webkit`, `mobile-chrome` and `mobile-safari`, and a command with no `--project` runs every project; the full lane passes those five with explicit `--project` options, `playwright.config.ts` registers the `deployed` project only when `VERIFY_BASE_URL` is set (the way it already switches on `isDevMode`) and it is selected with `--project=deployed`, so no existing `Makefile` command changes (the make targets stay as they are, round 9); the Job sets `VERIFY_BASE_URL`, which is why the full lane keeps the five explicit `--project` options (architecture full lane and deployed subset, T18.7.2, T18.7.10) |
+
+| Count                                           | Before round 22 | After round 22 |
+| ----------------------------------------------- | --------------- | -------------- |
+| Tasks, stories, days, FR, NFR, decisions, risks | unchanged       | unchanged      |
+| `- Given` lines in the epics file               | 119             | 119            |
+
 ## Files
 
 All paths are under `specs/417-k8s-static-web-server/planning-artifacts/`; sha256 below is of the
