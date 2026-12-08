@@ -541,8 +541,8 @@ that `Playwright.Dockerfile` already uses. It adds the pinned k6 binary (the bui
 `tests/load/dockerfile`, redeclared in the file, see "The full lane in the Job"), the locked test dependencies (Playwright, Lighthouse CI, memlab), the test
 trees (`tests/e2e`, `tests/visual`, `tests/memory-leak`, `tests/load`), the shared test trees `tests/builders` and `tests/utils` (the specs import `@tests/builders` and `@tests/utils`), the whole `src/` tree (the specs import `@/` modules, and at load read `src/i18n/localization.json`, the lazy catalog files `src/<catalog>/<locale>.json` of the 11 `lazyCatalogs` entries and `src/config/runtime/app-config-source.ts`) and `config/i18n-catalog-policy.json`, `docker/mockoon/avatar.webp` (read by `avatar-stub.ts` when the module loads), `tsconfig.json`, `tsconfig.paths.json` (the `@tests/*` and `@/*` mappings), `playwright.config.ts` and `.env.example` copied to `.env`, `lighthouse/`,
 `config/performance-budget.json`, `config/gate-thresholds.manifest.json` and the scripts under
-`scripts/ci/`. One Chromium (the Playwright-managed build, passed to Lighthouse and memlab as
-`CHROME_PATH`) serves all three browser suites. It is large and test-only: it is never in a prod
+`scripts/ci/`. One Chromium (the Playwright-managed build, passed to Lighthouse as
+`--collect.chromePath` and to memlab as `PUPPETEER_EXECUTABLE_PATH`, because memlab launches through its own puppeteer; the verify image sets `PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true` so no second browser is downloaded) serves all three browser suites. It is large and test-only: it is never in a prod
 values file, and it is outside the 71.25 MB budget of CRM-NFR-4, which covers the production image.
 The org publish workflow builds one image per call, so `publish.yml` calls it a second time for
 this file (T18.7.1; the quality target has been declared since S18.4): the call names
@@ -568,8 +568,8 @@ a wildcard (the preview issuer is still open, section 10). The name has its own 
 test zone (org S3.7, static A records) and its own HTTP-01 certificate for that single name (org S3.2),
 requested as hand-offs in T18.7.7. Until both exist the fallback is the canary Service address for
 every suite, and the edge assertions move to the header and rule checks of S18.10. The entrypoint maps them to the variables the suites
-already read: `REACT_APP_PROD_CONTAINER_API_URL` (Playwright), `LHCI_TARGET_URL` (Lighthouse, pointed at the harness server on `localhost:3001` of the full lane, not at the canary-only host), the
-memlab URL variables (pointed at the harness server on `localhost:3001` of the full lane), `LOAD_TARGET_URL` (homepage, error pages, password recovery) and
+already read: `REACT_APP_PROD_CONTAINER_API_URL` (Playwright), `LHCI_TARGET_URL` (Lighthouse, pointed at the harness server on `localhost:3001` of the full lane, not at the canary-only host, and run with the Chromium path and chrome flags of the `Makefile`), the
+memlab URL variables (`REACT_APP_PROD_CONTAINER_API_URL` and `REACT_APP_PROD_HOST_API_URL`, both pointed at the harness server on `localhost:3001` of the full lane, with `NODE_ENV=production` and `PUPPETEER_EXECUTABLE_PATH` set to the Chromium), `LOAD_TARGET_URL` (homepage, error pages, password recovery) and
 `LOAD_TARGET_URL_SIGNUP` (sign-up, the API host). Nothing else changes in the suites, which is why
 the floors stay where they are. The content check compares the shell with the manifest (CRM-FR-33), so it needs one revision and
 no edge: the chart also sets `VERIFY_SERVICE_URL`, the address of the canary Service of the same
@@ -607,7 +607,7 @@ Inside the Job pod the runner starts Mockoon and Apollo, waits until both answer
 profile, no `APP_CONFIG_REQUIRE` and no `APP_CONFIG_*` URL, so the committed defaults point at
 Mockoon on `localhost:8080` and Apollo on `localhost:4000`, as the compose `prod` service does. It
 waits until the harness answers on `localhost:3001` and only then calls Playwright directly (`playwright test tests/e2e`, then `playwright test tests/visual`) with `CI=true` in the runner environment, so `forbidOnly` in `playwright.config.ts` binds and a stray `test.only` fails the Job; the test variables (`REACT_APP_GRAPHQL_URL`, `REACT_APP_MAIN_LANGUAGE=uk` and the rest) come from the `.env` that `Verify.Dockerfile` copies from `.env.example` into the Job workspace, because `playwright.config.ts` loads `.env` from the working directory and the direct commands skip the `make` bootstrap
-with `REACT_APP_PROD_CONTAINER_API_URL=http://localhost:3001`, all inside the one Job deadline. It does not call `make test-e2e` or
+with `REACT_APP_PROD_CONTAINER_API_URL=http://localhost:3001`, runs Lighthouse with `--collect.chromePath` set to the one Chromium and `--collect.settings.chromeFlags="--no-sandbox --disable-dev-shm-usage --disable-gpu --headless=new"` as the `Makefile` does (`LHCI_CHROME_PATH_ARG`, `LHCI_CHROME_FLAGS_ARG`; the `lighthouserc` files set neither, so the direct run needs them), and runs memlab with `NODE_ENV=production`, `PUPPETEER_EXECUTABLE_PATH` set to the one Chromium and both `REACT_APP_PROD_CONTAINER_API_URL` and `REACT_APP_PROD_HOST_API_URL` set to `http://localhost:3001` in the runner environment (memlab loads `.env` with plain dotenv, which does not expand the `${WEBSITE_DOMAIN}:${PROD_PORT}` placeholders of `.env.example` and does not override a variable already set, and with `NODE_ENV` unset `scenario-builder.js` reads the host variable; the compose stack of memlab sets the same variables), all inside the one Job deadline. It does not call `make test-e2e` or
 `make test-visual`: both depend on `start-prod` and run Playwright through Docker Compose, which a Job
 pod does not have. The cluster key `APP_CONFIG_API_BASE_URL` and `VERIFY_API_URL` feed the deployed
 subset only, so this lane cannot reach the test API, and the `production` profile, which rejects
