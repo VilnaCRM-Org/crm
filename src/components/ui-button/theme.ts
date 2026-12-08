@@ -1,5 +1,5 @@
-import { createTheme } from '@mui/material';
 import { circularProgressClasses } from '@mui/material/CircularProgress';
+import { createTheme } from '@mui/material/styles';
 
 import breakpointsTheme from '@/components/ui-breakpoints';
 import { customColors, paletteColors } from '@/styles/colors';

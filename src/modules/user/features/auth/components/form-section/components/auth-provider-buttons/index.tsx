@@ -1,5 +1,9 @@
-import { Box, Divider, ListItem, List, SvgIcon } from '@mui/material';
+import Box from '@mui/material/Box';
+import Divider from '@mui/material/Divider';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
 import { ThemeProvider } from '@mui/material/styles';
+import SvgIcon from '@mui/material/SvgIcon';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';

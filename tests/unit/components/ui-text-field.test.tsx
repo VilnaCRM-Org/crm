@@ -1,6 +1,6 @@
 import type { TextFieldProps } from '@mui/material/TextField';
 import { render } from '@testing-library/react';
-import type { JSX, PropsWithChildren, ReactNode } from 'react';
+import type { JSX } from 'react';
 
 import UITextField from '@/components/ui-text-field';
 
@@ -13,15 +13,10 @@ jest.mock('@/components/ui-text-field/theme', () => ({
   default: {},
 }));
 
-jest.mock('@mui/material', () => {
-  const actual = jest.requireActual('@mui/material');
-
-  return {
-    ...actual,
-    TextField: (props: TextFieldProps): JSX.Element => textFieldMock(props),
-    ThemeProvider: ({ children }: PropsWithChildren): ReactNode => children ?? null,
-  };
-});
+jest.mock('@mui/material/TextField', () => ({
+  __esModule: true,
+  default: (props: TextFieldProps): JSX.Element => textFieldMock(props),
+}));
 
 describe('UITextField', () => {
   beforeEach(() => {

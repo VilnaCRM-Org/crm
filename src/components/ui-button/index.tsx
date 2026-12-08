@@ -1,4 +1,5 @@
-import { ThemeProvider, Button } from '@mui/material';
+import Button from '@mui/material/Button';
+import { ThemeProvider } from '@mui/material/styles';
 import React from 'react';
 
 import type { ButtonLinkTarget, UiButtonProps } from '@/components/types/ui-button';

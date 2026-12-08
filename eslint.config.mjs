@@ -596,10 +596,22 @@ const uiToolkitSeamComponentPaths = (seamSubpath) =>
         },
       ]
     : [];
+// Issue #419 (AD-9): the federation shared scope shares `@mui/material/` by prefix, so a bare
+// barrel import would ship all of MUI into whichever chunk reaches it first.
+const muiBarrelForbiddenPath = {
+  name: '@mui/material',
+  message:
+    'Import MUI through its deep entry (`@mui/material/Box`, `@mui/material/styles`), never the ' +
+    '`@mui/material` barrel (issue #419, AD-9).',
+};
 const restrictedSourceImports = (patterns, seamSubpath) => [
   'error',
   {
-    paths: [...uiToolkitForbiddenPaths, ...uiToolkitSeamComponentPaths(seamSubpath)],
+    paths: [
+      muiBarrelForbiddenPath,
+      ...uiToolkitForbiddenPaths,
+      ...uiToolkitSeamComponentPaths(seamSubpath),
+    ],
     patterns: [...patterns, ...uiToolkitImportPatterns(seamSubpath)],
   },
 ];

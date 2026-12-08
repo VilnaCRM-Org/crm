@@ -37,6 +37,12 @@ const STATUS_BADGE_SEAM_TSX = 'src/components/ui-status-badge/index.tsx';
 const OUTLINED_SMALL_BUTTON_SEAM_TSX = 'src/components/ui-outlined-small-button/index.tsx';
 const LOCAL_LINK_TSX = 'src/components/ui-link/index.tsx';
 const LOCAL_BUTTON_TSX = 'src/components/ui-button/index.tsx';
+const MODULE_STORE_TS = 'src/modules/user/store/auth-ui-error-mapper.ts';
+const MODULE_DI_TS = 'src/modules/user/config/di.ts';
+const MUI_BARREL = '@mui/material';
+const MUI_BARREL_MESSAGE =
+  'Import MUI through its deep entry (`@mui/material/Box`, `@mui/material/styles`), never the ' +
+  '`@mui/material` barrel (issue #419, AD-9).';
 const UI_TOOLKIT = '@vilnacrm/ui-toolkit';
 const UI_TOOLKIT_SUBPATHS = `${UI_TOOLKIT}/*`;
 
@@ -78,6 +84,8 @@ const printedConfigs: Record<string, ResolvedConfig> = Object.fromEntries(
     OUTLINED_SMALL_BUTTON_SEAM_TSX,
     LOCAL_LINK_TSX,
     LOCAL_BUTTON_TSX,
+    MODULE_STORE_TS,
+    MODULE_DI_TS,
   ].map((file) => [
     file,
     JSON.parse(
@@ -498,5 +506,53 @@ describe('eslint.config.mjs policy integrity (issue #165)', () => {
     [COMPONENT_TSX, HOOK_TS, ROUTE_SHELL_TSX].forEach((file) => {
       expect(groupsFor(file)).toContain('@/features/*/*');
     });
+  });
+});
+
+interface LintMessage {
+  readonly ruleId: string | null;
+  readonly message: string;
+}
+
+const lintProbe = (file: string, source: string): LintMessage[] =>
+  JSON.parse(
+    execFileSync('node', ['scripts/ci/restricted-import-probe.mjs', file, source], {
+      encoding: 'utf8',
+      maxBuffer: 1024 * 1024 * 16,
+    })
+  ) as LintMessage[];
+
+describe('the @mui/material barrel ban (issue #419, AD-9)', () => {
+  it('lists the barrel on every src block that sets no-restricted-imports', () => {
+    [...SRC_PROBES, BASE_SRC_JS, MODULE_STORE_TS, MODULE_DI_TS].forEach((file) => {
+      expect(restrictedImportsFor(file).paths).toContainEqual({
+        name: MUI_BARREL,
+        message: MUI_BARREL_MESSAGE,
+      });
+    });
+  });
+
+  it.each([
+    ['a value import', "import { Box } from '@mui/material';\n\nexport default Box;\n"],
+    [
+      'a type import',
+      "import type { Theme } from '@mui/material';\n\nexport type Probe = Theme;\n",
+    ],
+  ])('fails %s of the barrel with the new message', (_name, source) => {
+    expect(lintProbe(LOCAL_LINK_TSX, source)).toEqual([
+      expect.objectContaining({
+        ruleId: 'no-restricted-imports',
+        message: `'${MUI_BARREL}' import is restricted from being used. ${MUI_BARREL_MESSAGE}`,
+      }),
+    ]);
+  });
+
+  it('lets the deep entries through', () => {
+    const source =
+      "import Box from '@mui/material/Box';\n" +
+      "import { createTheme } from '@mui/material/styles';\n\n" +
+      'export default { Box, createTheme };\n';
+
+    expect(lintProbe(LOCAL_LINK_TSX, source)).toEqual([]);
   });
 });

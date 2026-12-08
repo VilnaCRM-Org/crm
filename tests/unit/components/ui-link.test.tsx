@@ -1,6 +1,6 @@
 import type { LinkProps } from '@mui/material/Link';
 import { render } from '@testing-library/react';
-import type { JSX, PropsWithChildren, ReactNode } from 'react';
+import type { JSX } from 'react';
 
 import UILink from '@/components/ui-link';
 
@@ -11,15 +11,10 @@ jest.mock('@/components/ui-link/theme', () => ({
   default: {},
 }));
 
-jest.mock('@mui/material', () => {
-  const actual = jest.requireActual('@mui/material');
-
-  return {
-    ...actual,
-    Link: (props: LinkProps): JSX.Element => linkMock(props),
-    ThemeProvider: ({ children }: PropsWithChildren): ReactNode => children ?? null,
-  };
-});
+jest.mock('@mui/material/Link', () => ({
+  __esModule: true,
+  default: (props: LinkProps): JSX.Element => linkMock(props),
+}));
 
 describe('UILink', () => {
   beforeEach(() => {

@@ -1,4 +1,4 @@
-import { Box } from '@mui/material';
+import Box from '@mui/material/Box';
 import type { ChangeEvent, JSX } from 'react';
 import { useController } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';

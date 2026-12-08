@@ -1,4 +1,4 @@
-import { Box } from '@mui/material';
+import Box from '@mui/material/Box';
 import { forwardRef, type JSX } from 'react';
 
 import type { UIOfflineNoticeProps } from '@/components/types/ui-offline-notice';

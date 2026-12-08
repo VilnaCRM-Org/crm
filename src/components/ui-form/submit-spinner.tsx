@@ -1,4 +1,5 @@
-import { CircularProgress, useMediaQuery } from '@mui/material';
+import CircularProgress from '@mui/material/CircularProgress';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import type { JSX } from 'react';
 
 import breakpointsTheme from '@/components/ui-breakpoints';

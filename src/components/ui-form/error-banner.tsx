@@ -1,4 +1,4 @@
-import { Box } from '@mui/material';
+import Box from '@mui/material/Box';
 import type { JSX } from 'react';
 
 import type { ErrorBannerProps } from '@/components/types/ui-form';

@@ -1,5 +1,5 @@
-import { Theme, createTheme } from '@mui/material';
-import { CSSProperties } from '@mui/material/styles';
+import type { Theme } from '@mui/material/styles';
+import { createTheme, CSSProperties } from '@mui/material/styles';
 
 import colorTheme from '../ui-color-theme';
 

@@ -1,4 +1,4 @@
-import { Box } from '@mui/material';
+import Box from '@mui/material/Box';
 import { type JSX, Suspense } from 'react';
 
 import AuthSkeleton from '@/components/skeletons/auth-skeleton';
