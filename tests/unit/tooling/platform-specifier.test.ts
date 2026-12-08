@@ -1,6 +1,6 @@
 // @jest-environment @stryker-mutator/jest-runner/jest-env/node
 
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
@@ -73,6 +73,39 @@ const expectedJest = (exportsMap: PlatformExportMap): Record<string, string> =>
       `<rootDir>/src/platform/${relative(target).replace('*', '$1')}`,
     ])
   );
+
+const expandedEntries = (repoRoot: string, key: string, target: string): [string, string][] => {
+  if (!key.includes('*')) {
+    return [[relative(key), relative(target)]];
+  }
+  const [targetHead = '', targetTail = ''] = relative(target).split('*');
+  const [keyHead = '', keyTail = ''] = relative(key).split('*');
+  return readdirSync(join(repoRoot, 'src/platform', targetHead))
+    .filter((name) => name.endsWith(targetTail))
+    .sort()
+    .map((name) => {
+      const stem = name.slice(0, name.length - targetTail.length);
+      return [`${keyHead}${stem}${keyTail}`, `${targetHead}${name}`];
+    });
+};
+
+const expectedBundler = (repoRoot: string, exportsMap: PlatformExportMap): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(exportsMap).flatMap(([key, target]) =>
+      expandedEntries(repoRoot, key, target).map(([file, path]) => [
+        `${PLATFORM_SPECIFIER}/${file}$`,
+        join(repoRoot, 'src/platform', path),
+      ])
+    )
+  );
+
+const bundlerAliasErrors = (
+  file: string,
+  actual: Readonly<Record<string, string>>,
+  repoRoot: string,
+  exportsMap: PlatformExportMap
+): string[] =>
+  aliasErrors({ file, flavor: 'bundler', actual, expected: expectedBundler(repoRoot, exportsMap) });
 
 const resolveJest = (mapper: Record<string, string>, specifier: string): string | undefined => {
   const entry = Object.entries(mapper).find(([pattern]) => new RegExp(pattern).test(specifier));
@@ -186,19 +219,9 @@ describe('platform staging package (Story 2.1)', () => {
     expect(source).toMatch(
       /alias(?:: | = )\{\n(?:\s+\.\.\.config\.resolve\.alias,\n)?\s+\.\.\.platformAliases,/
     );
-    expect(
-      aliasErrors({
-        file,
-        flavor: 'bundler',
-        actual: reader.bundlerAliases(exportsMap),
-        expected: Object.fromEntries(
-          Object.entries(exportsMap).map(([key, target]) => [
-            `${PLATFORM_SPECIFIER}/${relative(key)}$`,
-            join(root, 'src/platform', relative(target)),
-          ])
-        ),
-      })
-    ).toEqual([]);
+    expect(bundlerAliasErrors(file, reader.bundlerAliases(exportsMap), root, exportsMap)).toEqual(
+      []
+    );
   });
 
   it('imports the shared reader into jest.config.ts with an explicit extension', () => {
@@ -280,6 +303,40 @@ describe('platform alias generator on a fixture exports map', () => {
       join(folder, 'src/platform/di/container-provider.ts')
     );
     expect(resolveBundler(aliases, '@vilnacrm/crm-platform')).toBeUndefined();
+  });
+
+  it('holds the generated bundler aliases to the independent expansion of a one-* key', () => {
+    expect(Object.keys(expectedBundler(folder, FIXTURE_EXPORTS)).sort()).toEqual([
+      '@vilnacrm/crm-platform/di$',
+      '@vilnacrm/crm-platform/di/container$',
+      '@vilnacrm/crm-platform/ui/ui-footer/i18n/en.json$',
+      '@vilnacrm/crm-platform/ui/ui-footer/i18n/uk.json$',
+    ]);
+    expect(
+      bundlerAliasErrors(
+        'rsbuild.config.ts',
+        reader.bundlerAliases(FIXTURE_EXPORTS),
+        folder,
+        FIXTURE_EXPORTS
+      )
+    ).toEqual([]);
+  });
+
+  it('fails a bundler alias set whose one-* key is left unexpanded', () => {
+    const unexpanded = {
+      '@vilnacrm/crm-platform/di$': join(folder, 'src/platform/di/use-service.ts'),
+      '@vilnacrm/crm-platform/di/container$': join(folder, 'src/platform/di/container-provider.ts'),
+      '@vilnacrm/crm-platform/ui/ui-footer/i18n/*.json$': join(
+        folder,
+        'src/platform/ui/ui-footer/i18n/*.json'
+      ),
+    };
+
+    expect(bundlerAliasErrors('rsbuild.config.ts', unexpanded, folder, FIXTURE_EXPORTS)).toEqual([
+      'rsbuild.config.ts: @vilnacrm/crm-platform/ui/ui-footer/i18n/en.json$ is missing',
+      'rsbuild.config.ts: @vilnacrm/crm-platform/ui/ui-footer/i18n/uk.json$ is missing',
+      'rsbuild.config.ts: @vilnacrm/crm-platform/ui/ui-footer/i18n/*.json$ is not an exports key',
+    ]);
   });
 
   it('lets a $-less alias capture the subpath, which is why the checker demands $', () => {
