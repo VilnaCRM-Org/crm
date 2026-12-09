@@ -1,5 +1,5 @@
-import type { ModuleLoaders } from './types/module-loader';
-import type { PrefetchHost, PrefetchHostEvent } from './types/prefetch-host';
+import type { ModuleLoaders } from '../../types/reliability/module-loader';
+import type { PrefetchHost, PrefetchHostEvent } from '../../types/reliability/prefetch-host';
 
 const PREFETCH_DELAY_MS = 2000;
 

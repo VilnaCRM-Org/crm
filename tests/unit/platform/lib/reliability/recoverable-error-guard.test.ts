@@ -1,14 +1,14 @@
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import type { RecoverableError } from '@vilnacrm/crm-platform/reliability/types';
 
-import { buildToken } from '../utils/builders';
+import { buildToken } from '../../utils/builders';
 
-type GuardModule = typeof import('@/platform/reliability/recoverable-error-guard');
+type GuardModule = typeof import('@/platform/lib/reliability/recoverable-error-guard');
 
 // The strategy and severity tables are module-level literals, so the module is loaded inside each
 // test to keep a mutant in either table reachable by an assertion (issue #171).
 const loadGuard = (): Promise<GuardModule> =>
-  loadIsolated(() => import('@/platform/reliability/recoverable-error-guard'));
+  loadIsolated(() => import('@/platform/lib/reliability/recoverable-error-guard'));
 
 const buildRecoverable = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
   recoverable: true,

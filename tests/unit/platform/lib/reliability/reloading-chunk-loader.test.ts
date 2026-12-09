@@ -3,7 +3,7 @@ import pageReloadNavigator from '@vilnacrm/crm-platform/reliability/page-reload-
 import type ReloadOnceGuard from '@vilnacrm/crm-platform/reliability/reload-once-guard';
 import ReloadingChunkLoader from '@vilnacrm/crm-platform/reliability/reloading-chunk-loader';
 
-import { buildToken } from '../utils/builders';
+import { buildToken } from '../../utils/builders';
 
 type Page = { default: string };
 

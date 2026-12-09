@@ -1,7 +1,7 @@
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import type { RecoverableError } from '@vilnacrm/crm-platform/reliability/types';
 
-import { buildToken } from '../utils/builders';
+import { buildToken } from '../../utils/builders';
 
 type DetectorModule =
   typeof import('@vilnacrm/crm-platform/reliability/recovery-strategy-detector');

@@ -3,7 +3,7 @@ import 'reflect-metadata';
 import type { DependencyContainer } from 'tsyringe';
 
 import { ContainerProvider } from '@/platform/di/container-provider';
-import recoveryStrategyDetector from '@/platform/reliability/recovery-strategy-detector';
+import recoveryStrategyDetector from '@/platform/lib/reliability/recovery-strategy-detector';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import type {
   ModuleRegistrar,

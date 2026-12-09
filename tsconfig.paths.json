@@ -91,31 +91,33 @@
         "./src/platform/lib/observability/pii-scrubber.ts"
       ],
       "@vilnacrm/crm-platform/observability/types": ["./src/platform/types/observability/index.ts"],
-      "@vilnacrm/crm-platform/reliability": ["./src/platform/reliability/chunk-retry-loader.ts"],
+      "@vilnacrm/crm-platform/reliability": [
+        "./src/platform/lib/reliability/chunk-retry-loader.ts"
+      ],
       "@vilnacrm/crm-platform/reliability/page-reload-navigator": [
-        "./src/platform/reliability/page-reload-navigator.ts"
+        "./src/platform/lib/reliability/page-reload-navigator.ts"
       ],
       "@vilnacrm/crm-platform/reliability/recovery-strategy-detector": [
-        "./src/platform/reliability/recovery-strategy-detector.ts"
+        "./src/platform/lib/reliability/recovery-strategy-detector.ts"
       ],
       "@vilnacrm/crm-platform/reliability/reload-once-guard": [
-        "./src/platform/reliability/reload-once-guard.ts"
+        "./src/platform/lib/reliability/reload-once-guard.ts"
       ],
       "@vilnacrm/crm-platform/reliability/reloading-chunk-loader": [
-        "./src/platform/reliability/reloading-chunk-loader.ts"
+        "./src/platform/lib/reliability/reloading-chunk-loader.ts"
       ],
       "@vilnacrm/crm-platform/reliability/font-face-loader": [
-        "./src/platform/reliability/font-face-loader.ts"
+        "./src/platform/lib/reliability/font-face-loader.ts"
       ],
       "@vilnacrm/crm-platform/reliability/post-load-prefetcher": [
-        "./src/platform/reliability/post-load-prefetcher.ts"
+        "./src/platform/lib/reliability/post-load-prefetcher.ts"
       ],
       "@vilnacrm/crm-platform/reliability/request-deadline-factory": [
-        "./src/platform/reliability/request-deadline-factory.ts"
+        "./src/platform/lib/reliability/request-deadline-factory.ts"
       ],
-      "@vilnacrm/crm-platform/reliability/types": ["./src/platform/reliability/types/index.ts"],
+      "@vilnacrm/crm-platform/reliability/types": ["./src/platform/types/reliability/index.ts"],
       "@vilnacrm/crm-platform/reliability/remote-load-error": [
-        "./src/platform/reliability/remote-load-error.ts"
+        "./src/platform/lib/reliability/remote-load-error.ts"
       ],
       "@vilnacrm/crm-platform/connectivity": [
         "./src/platform/connectivity/use-connectivity-store.ts"

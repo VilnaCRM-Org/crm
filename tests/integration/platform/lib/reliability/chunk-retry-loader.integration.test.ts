@@ -1,4 +1,4 @@
-import '../../setup';
+import '../../../setup';
 import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
 
 const chunkFailure = (): Error =>

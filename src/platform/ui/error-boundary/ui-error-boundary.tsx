@@ -1,7 +1,7 @@
 import React from 'react';
 
-import pageReloadNavigator from '../../reliability/page-reload-navigator';
-import strategyDetector from '../../reliability/recovery-strategy-detector';
+import pageReloadNavigator from '../../lib/reliability/page-reload-navigator';
+import strategyDetector from '../../lib/reliability/recovery-strategy-detector';
 
 import ErrorFallback from './error-fallback';
 import type {

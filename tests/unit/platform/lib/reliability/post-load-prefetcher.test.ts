@@ -2,12 +2,12 @@ import type {
   PrefetchHost,
   PrefetchHostEvent,
   PrefetchListenerOptions,
-} from '@/platform/reliability/types/prefetch-host';
+} from '@/platform/types/reliability/prefetch-host';
 import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
 import PostLoadPrefetcher from '@vilnacrm/crm-platform/reliability/post-load-prefetcher';
 import type { ModuleLoader } from '@vilnacrm/crm-platform/reliability/types';
 
-import { buildToken } from '../utils/builders';
+import { buildToken } from '../../utils/builders';
 
 interface FakeHost extends PrefetchHost {
   readyState: DocumentReadyState;

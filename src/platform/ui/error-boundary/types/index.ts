@@ -2,7 +2,7 @@ import type { CSSObject } from '@emotion/react';
 import type { ErrorInfo, ReactNode } from 'react';
 
 import type { ErrorReporter } from '../../../lib/error-reporting';
-import type { RecoverableError } from '../../../reliability/types';
+import type { RecoverableError } from '../../../types/reliability';
 
 export type FallbackLandmark = 'main' | 'region';
 

@@ -1,4 +1,8 @@
-import type { ErrorSeverity, RecoverableError, RecoveryStrategy } from './types/recoverable-error';
+import type {
+  ErrorSeverity,
+  RecoverableError,
+  RecoveryStrategy,
+} from '../../types/reliability/recoverable-error';
 
 export default class RemoteLoadError extends Error implements RecoverableError {
   public readonly recoverable: boolean = true;

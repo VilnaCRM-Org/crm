@@ -1,13 +1,13 @@
 import loadIsolated from '@tests/unit/utils/isolated-module';
 
-import { buildToken } from '../utils/builders';
+import { buildToken } from '../../utils/builders';
 
-type DetectorModule = typeof import('@/platform/reliability/chunk-load-error-detector');
+type DetectorModule = typeof import('@/platform/lib/reliability/chunk-load-error-detector');
 
 // The message-pattern tables are module-level literals, so the module is loaded inside each test
 // to keep a mutant in it reachable by an assertion (issue #171).
 const loadDetector = (): Promise<DetectorModule> =>
-  loadIsolated(() => import('@/platform/reliability/chunk-load-error-detector'));
+  loadIsolated(() => import('@/platform/lib/reliability/chunk-load-error-detector'));
 
 describe('ChunkLoadErrorDetector', () => {
   it('exports the detector as a module singleton', async () => {

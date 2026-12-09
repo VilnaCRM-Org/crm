@@ -1,5 +1,5 @@
-import type { FontFaceQueries, FontFaceSource } from './types/font-face-source';
-import type { ModuleLoader } from './types/module-loader';
+import type { FontFaceQueries, FontFaceSource } from '../../types/reliability/font-face-source';
+import type { ModuleLoader } from '../../types/reliability/module-loader';
 
 export default class FontFaceLoader implements ModuleLoader<void> {
   constructor(

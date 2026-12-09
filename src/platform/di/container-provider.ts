@@ -1,6 +1,6 @@
 import type { DependencyContainer } from 'tsyringe';
 
-import RemoteLoadError from '../reliability/remote-load-error';
+import RemoteLoadError from '../lib/reliability/remote-load-error';
 
 import type { ModuleRegistrarSet, RegistrarSource } from './types/registrar-source';
 

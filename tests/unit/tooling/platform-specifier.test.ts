@@ -300,30 +300,33 @@ describe('platform staging package (Story 2.1)', () => {
     ],
     ['@vilnacrm/crm-platform/observability/pii-scrubber', 'lib/observability/pii-scrubber.ts'],
     ['@vilnacrm/crm-platform/observability/types', 'types/observability/index.ts'],
-    ['@vilnacrm/crm-platform/reliability', 'reliability/chunk-retry-loader.ts'],
+    ['@vilnacrm/crm-platform/reliability', 'lib/reliability/chunk-retry-loader.ts'],
     [
       '@vilnacrm/crm-platform/reliability/page-reload-navigator',
-      'reliability/page-reload-navigator.ts',
+      'lib/reliability/page-reload-navigator.ts',
     ],
     [
       '@vilnacrm/crm-platform/reliability/recovery-strategy-detector',
-      'reliability/recovery-strategy-detector.ts',
+      'lib/reliability/recovery-strategy-detector.ts',
     ],
-    ['@vilnacrm/crm-platform/reliability/reload-once-guard', 'reliability/reload-once-guard.ts'],
+    [
+      '@vilnacrm/crm-platform/reliability/reload-once-guard',
+      'lib/reliability/reload-once-guard.ts',
+    ],
     [
       '@vilnacrm/crm-platform/reliability/reloading-chunk-loader',
-      'reliability/reloading-chunk-loader.ts',
+      'lib/reliability/reloading-chunk-loader.ts',
     ],
-    ['@vilnacrm/crm-platform/reliability/font-face-loader', 'reliability/font-face-loader.ts'],
+    ['@vilnacrm/crm-platform/reliability/font-face-loader', 'lib/reliability/font-face-loader.ts'],
     [
       '@vilnacrm/crm-platform/reliability/post-load-prefetcher',
-      'reliability/post-load-prefetcher.ts',
+      'lib/reliability/post-load-prefetcher.ts',
     ],
     [
       '@vilnacrm/crm-platform/reliability/request-deadline-factory',
-      'reliability/request-deadline-factory.ts',
+      'lib/reliability/request-deadline-factory.ts',
     ],
-    ['@vilnacrm/crm-platform/reliability/types', 'reliability/types/index.ts'],
+    ['@vilnacrm/crm-platform/reliability/types', 'types/reliability/index.ts'],
     ['@vilnacrm/crm-platform/connectivity', 'connectivity/use-connectivity-store.ts'],
     [
       '@vilnacrm/crm-platform/connectivity/browser-connectivity-adapter',
@@ -377,7 +380,10 @@ describe('platform staging package (Story 2.1)', () => {
     ],
     ['@vilnacrm/crm-platform/ui/theme/themed-chunk-loader', 'ui/theme/themed-chunk-loader.ts'],
     ['@vilnacrm/crm-platform/ui/theme/types', 'ui/theme/types/index.ts'],
-    ['@vilnacrm/crm-platform/reliability/remote-load-error', 'reliability/remote-load-error.ts'],
+    [
+      '@vilnacrm/crm-platform/reliability/remote-load-error',
+      'lib/reliability/remote-load-error.ts',
+    ],
     [
       '@vilnacrm/crm-platform/runtime-config/remote-path-cases',
       'runtime-config/remote-path-cases.json',
@@ -414,11 +420,14 @@ describe('platform staging package (Story 2.1)', () => {
       'lib/observability/observability-core.ts',
     ],
     ['@vilnacrm/crm-platform/hooks/use-page-title', null],
-    ['@vilnacrm/crm-platform/reliability/types', 'reliability/chunk-retry-loader.ts'],
-    ['@vilnacrm/crm-platform/reliability/remote-load-error', 'reliability/chunk-retry-loader.ts'],
+    ['@vilnacrm/crm-platform/reliability/types', 'lib/reliability/chunk-retry-loader.ts'],
+    [
+      '@vilnacrm/crm-platform/reliability/remote-load-error',
+      'lib/reliability/chunk-retry-loader.ts',
+    ],
     [
       '@vilnacrm/crm-platform/reliability/chunk-load-error-detector',
-      'reliability/chunk-retry-loader.ts',
+      'lib/reliability/chunk-retry-loader.ts',
     ],
     [
       '@vilnacrm/crm-platform/notifications/types',
@@ -982,7 +991,7 @@ describe('shell-shared UI seams and theme in the platform (Story 2.10)', () => {
 });
 
 const STORY_2_22_KEYS: PlatformExportMap = {
-  './reliability/remote-load-error': './reliability/remote-load-error.ts',
+  './reliability/remote-load-error': './lib/reliability/remote-load-error.ts',
   './runtime-config/remote-path-cases': './runtime-config/remote-path-cases.json',
   './ui/error-boundary/i18n/*.json': './ui/error-boundary/i18n/*.json',
   './ui/route-fallback/i18n/*.json': './ui/route-fallback/i18n/*.json',

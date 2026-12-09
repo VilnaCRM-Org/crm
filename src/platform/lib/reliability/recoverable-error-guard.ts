@@ -1,4 +1,8 @@
-import type { ErrorSeverity, RecoverableError, RecoveryStrategy } from './types/recoverable-error';
+import type {
+  ErrorSeverity,
+  RecoverableError,
+  RecoveryStrategy,
+} from '../../types/reliability/recoverable-error';
 
 const STRATEGIES: readonly RecoveryStrategy[] = [
   'retry',

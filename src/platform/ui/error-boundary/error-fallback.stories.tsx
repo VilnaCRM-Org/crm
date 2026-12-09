@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
-import type { RecoverableError } from '../../reliability/types';
+import type { RecoverableError } from '../../types/reliability';
 
 import ErrorFallback from './error-fallback';
 

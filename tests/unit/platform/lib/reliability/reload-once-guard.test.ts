@@ -1,7 +1,7 @@
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import ReloadOnceGuard from '@vilnacrm/crm-platform/reliability/reload-once-guard';
 
-import { buildToken } from '../utils/builders';
+import { buildToken } from '../../utils/builders';
 
 describe('ReloadOnceGuard', () => {
   afterEach(() => {

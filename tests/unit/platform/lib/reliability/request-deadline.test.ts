@@ -1,4 +1,4 @@
-import RequestDeadline from '@/platform/reliability/request-deadline';
+import RequestDeadline from '@/platform/lib/reliability/request-deadline';
 
 describe('RequestDeadline', () => {
   beforeEach(() => {

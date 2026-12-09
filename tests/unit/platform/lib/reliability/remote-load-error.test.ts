@@ -1,5 +1,5 @@
-import recoverableErrorGuard from '@/platform/reliability/recoverable-error-guard';
-import recoveryStrategyDetector from '@/platform/reliability/recovery-strategy-detector';
+import recoverableErrorGuard from '@/platform/lib/reliability/recoverable-error-guard';
+import recoveryStrategyDetector from '@/platform/lib/reliability/recovery-strategy-detector';
 import RemoteLoadError from '@vilnacrm/crm-platform/reliability/remote-load-error';
 
 describe('RemoteLoadError', () => {

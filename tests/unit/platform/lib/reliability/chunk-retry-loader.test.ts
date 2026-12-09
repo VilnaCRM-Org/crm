@@ -1,6 +1,6 @@
 import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
 
-import { buildToken } from '../utils/builders';
+import { buildToken } from '../../utils/builders';
 
 const chunkFailure = (): Error =>
   Object.assign(new Error('Loading chunk 3 failed.'), { name: 'ChunkLoadError' });

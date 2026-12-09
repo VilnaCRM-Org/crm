@@ -1,6 +1,6 @@
 import { createElement, type ReactElement } from 'react';
 
-import type { ModuleLoader } from '../../reliability/types';
+import type { ModuleLoader } from '../../types/reliability';
 
 import type { ComponentModule, MuiThemeShellModule } from './types/providers';
 

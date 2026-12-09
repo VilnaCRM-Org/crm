@@ -1,8 +1,9 @@
 import { isRouteErrorResponse } from 'react-router';
 
+import type { RecoverableError } from '../../types/reliability/recoverable-error';
+
 import chunkLoadErrorDetector from './chunk-load-error-detector';
 import recoverableErrorGuard from './recoverable-error-guard';
-import type { RecoverableError } from './types/recoverable-error';
 
 const SERVER_ERROR_STATUS = 500;
 

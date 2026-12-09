@@ -1,4 +1,4 @@
-import RequestDeadline from '@/platform/reliability/request-deadline';
+import RequestDeadline from '@/platform/lib/reliability/request-deadline';
 import RequestDeadlineFactory from '@vilnacrm/crm-platform/reliability/request-deadline-factory';
 
 describe('RequestDeadlineFactory', () => {
