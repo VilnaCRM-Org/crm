@@ -4,6 +4,7 @@ import path from 'node:path';
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const CRUISE_SCRIPT = path.join(ROOT, 'scripts', 'ci', 'cruise-depcruise-fixtures.mjs');
+const ROOTS_SCRIPT = path.join(ROOT, 'scripts', 'ci', 'cruise-platform-boundary-roots.mjs');
 
 const report = JSON.parse(
   execFileSync(process.execPath, [CRUISE_SCRIPT], {
@@ -28,10 +29,17 @@ const DOCUMENTED_SUBSET_OVERLAPS: Record<string, string[]> = {
     'no-components-import-modules',
     'no-module-internal-imports',
   ],
-  'no-feature-direct-http-client': ['injectable-classes-no-value-imports'],
+  'no-feature-direct-http-client': [
+    'injectable-classes-no-value-imports',
+    'platform-declared-entries-only',
+  ],
   'no-feature-internal-imports': ['injectable-classes-no-value-imports'],
   'no-repositories-to-ui-hooks': ['injectable-classes-no-value-imports'],
-  'no-store-direct-http-client': ['injectable-classes-no-value-imports'],
+  'no-shared-ui-to-http-client': ['platform-declared-entries-only'],
+  'no-store-direct-http-client': [
+    'injectable-classes-no-value-imports',
+    'platform-declared-entries-only',
+  ],
   'src-module-name-kebab-case': ['injectable-classes-no-value-imports'],
   'no-store-to-feature-ui': ['injectable-classes-no-value-imports', 'no-feature-internal-imports'],
 };
@@ -40,11 +48,15 @@ const DOCUMENTED_VARIANT_OVERLAPS: Record<string, string[]> = {
   'no-components-import-feature-internals/platform-ui': [
     'no-components-import-modules',
     'no-module-internal-imports',
+    'platform-is-leaf',
   ],
+  'no-components-import-modules/platform-ui': ['platform-is-leaf'],
+  'no-di-config-import-outside-composition-root/platform-bridge': ['platform-is-leaf'],
   'no-providers-import-feature-internals/platform-ui': [
     'no-components-import-feature-internals',
     'no-components-import-modules',
     'no-module-internal-imports',
+    'platform-is-leaf',
   ],
 };
 
@@ -81,6 +93,7 @@ describe('dependency-cruiser rule-rot guard', () => {
       'no-providers-import-feature-internals/platform-ui',
       'no-routes-import-feature-internals/protected-route-guard',
       'no-shared-ui-to-http-client/platform-ui',
+      'platform-is-leaf/apollo-type-import',
     ]);
   });
 
@@ -94,6 +107,11 @@ describe('dependency-cruiser rule-rot guard', () => {
       'no-di-config-import-outside-composition-root/shell-registrar-source',
       'no-eager-shell-import-di-bridge/container-holder',
       'no-paint-path-import-di-bridge/container-holder',
+      'platform-declared-entries-only/di-entry-files',
+      'platform-declared-entries-only/di-types-barrel',
+      'platform-is-leaf/inside-the-platform',
+      'user-module-platform-toolkit-only/generated-contract',
+      'user-module-platform-toolkit-only/toolkit-and-third-party',
     ]);
   });
 
@@ -113,5 +131,37 @@ describe('dependency-cruiser rule-rot guard', () => {
     const documentation = readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8');
 
     expect(documentation).toContain(`in ${report.rules.length} rules of hand-written path`);
+  });
+});
+
+interface RootReport {
+  readonly vacuous: boolean;
+  readonly fired: Record<string, string[]>;
+}
+
+const rootsReport = JSON.parse(
+  execFileSync(process.execPath, [ROOTS_SCRIPT], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
+) as Record<string, RootReport>;
+
+const EXPECTED_ROOT_RESULTS: Record<string, string[]> = {
+  'leaf/must-fail': ['platform-is-leaf'],
+  'leaf/corrected': [],
+  'entries/must-fail': ['platform-declared-entries-only'],
+  'entries/corrected': [],
+  'entries/wildcard-corrected': [],
+};
+
+describe('platform boundary rules under either root', () => {
+  it.each(['src/platform/', 'src/'])('fires and stays silent as expected under %s', (root) => {
+    expect(rootsReport[root]).toEqual({ vacuous: false, fired: EXPECTED_ROOT_RESULTS });
+  });
+
+  it('gives the same result for every case under both roots', () => {
+    expect(rootsReport['src/']?.fired).toEqual(rootsReport['src/platform/']?.fired);
+  });
+
+  it('flags a tree that matches neither root as vacuous instead of passing it', () => {
+    expect(rootsReport.mismatched?.vacuous).toBe(true);
+    expect(Object.values(rootsReport.mismatched?.fired ?? {}).flat()).toEqual([]);
   });
 });

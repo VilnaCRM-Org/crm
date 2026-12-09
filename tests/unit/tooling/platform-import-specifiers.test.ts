@@ -11,6 +11,7 @@ interface Finding {
   readonly line: number;
   readonly form: string;
   readonly specifier: string;
+  readonly rule: string;
   readonly alias: string;
 }
 
@@ -25,6 +26,8 @@ type FixtureTree = Record<string, string>;
 
 const PATHS_FILE = 'tsconfig.paths.json';
 const REAL_PATHS = readFileSync(join(root, PATHS_FILE), 'utf8');
+const EXPORTS_FILE = 'src/platform/package.json';
+const REAL_EXPORTS = readFileSync(join(root, EXPORTS_FILE), 'utf8');
 const REAL_ALIASES = Object.keys(
   (JSON.parse(REAL_PATHS) as { compilerOptions: { paths: Record<string, string[]> } })
     .compilerOptions.paths
@@ -39,10 +42,17 @@ const run = (target: string): ValidationRun => {
   return { status: result.status, stderr: result.stderr, ...parsed };
 };
 
-const runOn = (tree: FixtureTree): ValidationRun => {
+const OUTSIDE_FILE: FixtureTree = { 'src/index.ts': 'export {};\n' };
+
+const runOn = (tree: FixtureTree, defaults: FixtureTree = OUTSIDE_FILE): ValidationRun => {
   const fixtureRoot = mkdtempSync(join(tmpdir(), 'platform-import-specifiers-'));
   tempRoots.push(fixtureRoot);
-  Object.entries({ [PATHS_FILE]: REAL_PATHS, ...tree }).forEach(([file, text]) => {
+  Object.entries({
+    [PATHS_FILE]: REAL_PATHS,
+    [EXPORTS_FILE]: REAL_EXPORTS,
+    ...defaults,
+    ...tree,
+  }).forEach(([file, text]) => {
     mkdirSync(dirname(join(fixtureRoot, file)), { recursive: true });
     writeFileSync(join(fixtureRoot, file), text);
   });
@@ -76,7 +86,14 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
 
     expect(result.status).toBe(1);
     expect(result.findings).toEqual([
-      { file, line: 2, form, specifier: expect.stringMatching(/^@\//), alias: '@/*' },
+      {
+        file,
+        line: 2,
+        form,
+        specifier: expect.stringMatching(/^@\//),
+        rule: 'leaf',
+        alias: '@/*',
+      },
     ]);
     expect(result.stderr).toContain(`${file}:2: ${form}`);
   });
@@ -112,7 +129,9 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
     const result = runOn({ [file]: `\nimport x from '${specifier}';\n` });
 
     expect(result.status).toBe(1);
-    expect(result.findings).toEqual([{ file, line: 2, form: 'import', specifier, alias }]);
+    expect(result.findings).toEqual([
+      { file, line: 2, form: 'import', specifier, rule: 'leaf', alias },
+    ]);
     expect(result.stderr).toContain(`${file}:2: import '${specifier}' leaves the platform`);
     expect(result.stderr).toContain(`through ${alias}.`);
   });
@@ -124,7 +143,14 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
 
     expect(result.status).toBe(1);
     expect(result.findings).toEqual([
-      { file, line: 2, form: 'import', specifier, alias: 'a relative path outside src/' },
+      {
+        file,
+        line: 2,
+        form: 'import',
+        specifier,
+        rule: 'leaf',
+        alias: 'a relative path outside src/',
+      },
     ]);
   });
 
@@ -141,7 +167,7 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
 
     expect(result.status).toBe(1);
     expect(result.findings).toEqual([
-      { file, line: 1, form: 'import', specifier: '@new/x', alias: '@new/*' },
+      { file, line: 1, form: 'import', specifier: '@new/x', rule: 'leaf', alias: '@new/*' },
     ]);
     expect(runOn({ [file]: "import x from '@new/x';\n" }).findings).toEqual([]);
   });
@@ -186,7 +212,7 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
     expect(result).toEqual({ status: 0, stderr: '', vacuous: false, findings: [] });
   });
 
-  it('ignores files outside src/platform', () => {
+  it('lets code outside src/platform use every other alias', () => {
     const result = runOn({
       'src/platform/errors/api-error.ts': 'export default class ApiError {}\n',
       'src/modules/user/index.ts': "import env from '@/config/env';\n",
@@ -196,12 +222,144 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
     expect(result.status).toBe(0);
   });
 
+  it.each(FORMS)('fails the %s form reaching the platform from outside', (form, file, text) => {
+    const outside = file.replace('src/platform/probe/', 'src/modules/user/probe/');
+    const result = runOn({
+      'src/platform/errors/index.ts': 'export {};\n',
+      [outside]: `\n${text.replace(/'@\/[^']*'/, "'@/platform/errors'")}`,
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.findings).toEqual([
+      {
+        file: outside,
+        line: 2,
+        form,
+        specifier: '@/platform/errors',
+        rule: 'outside',
+        alias: '@/platform/*',
+      },
+    ]);
+    expect(result.stderr).toContain(
+      `${outside}:2: ${form} '@/platform/errors' reaches the platform`
+    );
+  });
+
+  it.each([
+    ['src/modules/user/probe.ts', '@/platform', '@/platform'],
+    ['src/modules/user/probe.ts', '@/platform/ui/theme', '@/platform/*'],
+    ['src/modules/user/probe.ts', '@vilnacrm/crm-platform', '@vilnacrm/crm-platform'],
+    ['src/modules/user/probe.ts', '../../platform/errors', 'a relative path into src/platform/'],
+    ['src/routes/probe.ts', '../platform', 'a relative path into src/platform/'],
+    ['src/routes/probe.ts', '../platform/x', 'a relative path into src/platform/'],
+    ['.storybook/preview.ts', '../src/platform/ui/theme', 'a relative path into src/platform/'],
+    ['.storybook/decorators.tsx', '@/platform/ui/theme', '@/platform/*'],
+  ])('fails %s importing %s as %s', (file, specifier, alias) => {
+    const result = runOn({
+      'src/platform/errors/index.ts': 'export {};\n',
+      [file]: `import x from '${specifier}';\n`,
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.findings).toEqual([
+      { file, line: 1, form: 'import', specifier, rule: 'outside', alias },
+    ]);
+  });
+
+  it('fails a require() of the platform in a .js file outside it', () => {
+    const file = 'src/legacy/probe.js';
+    const result = runOn({
+      'src/platform/env/index.ts': 'export {};\n',
+      [file]: "const env = require('@/platform/env');\n",
+    });
+
+    expect(result.findings).toEqual([
+      {
+        file,
+        line: 1,
+        form: 'require()',
+        specifier: '@/platform/env',
+        rule: 'outside',
+        alias: '@/platform/*',
+      },
+    ]);
+  });
+
+  it.each(FORMS)(
+    'fails the %s form naming a platform key that does not exist',
+    (form, file, text) => {
+      const outside = file.replace('src/platform/probe/', 'src/modules/user/probe/');
+      const specifier = '@vilnacrm/crm-platform/not-a-key';
+      const result = runOn({
+        'src/platform/errors/index.ts': 'export {};\n',
+        [outside]: `\n${text.replace(/'@\/[^']*'/, `'${specifier}'`)}`,
+      });
+
+      expect(result.status).toBe(1);
+      expect(result.findings).toEqual([
+        {
+          file: outside,
+          line: 2,
+          form,
+          specifier,
+          rule: 'key',
+          alias: 'no key of src/platform/package.json',
+        },
+      ]);
+      expect(result.stderr).toContain(`${outside}:2: ${form} '${specifier}' names no key`);
+    }
+  );
+
+  it.each(['src/modules/user/probe.ts', 'src/platform/ui/probe.ts', '.storybook/probe.ts'])(
+    'fails a platform specifier in %s that names no exports key',
+    (file) => {
+      const specifier = '@vilnacrm/crm-platform/di/container-provider';
+      const result = runOn({
+        'src/platform/errors/index.ts': 'export {};\n',
+        [file]: `import x from '${specifier}';\n`,
+      });
+
+      expect(result.status).toBe(1);
+      expect(result.findings).toEqual([
+        {
+          file,
+          line: 1,
+          form: 'import',
+          specifier,
+          rule: 'key',
+          alias: 'no key of src/platform/package.json',
+        },
+      ]);
+      expect(result.stderr).toContain(`'${specifier}' names no key of src/platform/package.json.`);
+    }
+  );
+
+  it('stays silent on declared platform keys used from outside, .storybook included', () => {
+    const result = runOn({
+      'src/platform/errors/index.ts': 'export {};\n',
+      'src/modules/user/probe.ts':
+        "import type { RegistrarSource } from '@vilnacrm/crm-platform/di/types';\n" +
+        "import { ApiError } from '@vilnacrm/crm-platform/errors';\n",
+      '.storybook/probe.ts': "import { ApiError } from '@vilnacrm/crm-platform/errors';\n",
+    });
+
+    expect(result).toEqual({ status: 0, stderr: '', vacuous: false, findings: [] });
+  });
+
   it('fails the vacuity guard on a tree with no file under src/platform', () => {
     const result = runOn({ 'src/modules/user/index.ts': 'export {};\n' });
 
     expect(result.status).toBe(1);
     expect(result.vacuous).toBe(true);
     expect(result.stderr).toContain('pass vacuously');
+  });
+
+  it('fails the vacuity guard on a tree with no file outside src/platform', () => {
+    const result = runOn({ 'src/platform/errors/index.ts': 'export {};\n' }, {});
+
+    expect(result.status).toBe(1);
+    expect(result.vacuous).toBe(true);
+    expect(result.stderr).toContain('none outside it');
   });
 
   it('passes the real tree', () => {

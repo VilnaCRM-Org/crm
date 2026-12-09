@@ -3007,6 +3007,50 @@ After Story 8.5, `platform-is-leaf` runs in crm-platform (Story 8.3), and crm ke
 
 **Gates:** standing set, plus `make verify-scaffold`.
 
+**Code facts (2026-12-09).**
+
+- The three rules come from one builder, `config/platform-boundary-rules.js`
+  (`PlatformBoundaryRuleBuilder`), which also exports the root (`src/platform/`) and the consumer
+  pattern (`^(?:src|[.]storybook)/`). `.storybook/` is a consumer, so `platform-declared-entries-only`
+  still has consumers under the root `src/`. `platform-is-leaf` is root-relative: its `to` is any
+  resolvable, non-core module outside the root except `node_modules` (wherever the folder sits, so
+  a worktree's symlinked `node_modules` counts too), with `@apollo/client` kept in. A `^src/` target
+  would fire nothing under the root `src/`, so the two roots could not agree.
+- AC 7 runs through `scripts/ci/cruise-platform-boundary-roots.mjs`, called from
+  `depcruise-rules.test.ts`. It builds both portable rules for the roots `src/platform/` and `src/`
+  and for `lib/platform/` over a `src/platform/` tree. A run is vacuous when no cruised module sits
+  under its root.
+- The module's `@/i18n` imports became `i18next`. The default instance has no
+  `addResourceBundle` until `init` runs, and a test that never loads `src/i18n.js` would throw.
+  `lazyCatalogLoader.register` therefore waits for `initialized` on an instance that is not
+  initialized yet. The app is unchanged: `src/index.tsx` loads `src/i18n.js` before any route chunk.
+  Three tests lost a `jest.mock('@/i18n')` that nothing imports now.
+- The new rules co-fire on existing fixtures. Four fixtures moved from `src/modules/user` to
+  `src/modules/orders` (`no-composition-root-cross-module-imports`, `no-cross-module-imports`,
+  `no-feature-ui-to-services`), and `no-paint-path-import-di-bridge` now reaches the bridge through
+  `src/platform/ui/ui-button`. The rest are documented overlaps: `platform-declared-entries-only`
+  on the three direct HTTP-client fixtures, and `platform-is-leaf` on the platform-UI variants and
+  `no-di-config-import-outside-composition-root/platform-bridge`.
+- The DI-policy carve-out is not widened. Six platform entries hold or re-export an
+  `@injectable()` class: `error-handling`, `errors/abort-error-detector`,
+  `https-client/deadline-fetch-adapter`, `https-client/http-error-guard`,
+  `observability/unseen-failure-reporter` and `resilience`. "Every platform entry joins the
+  public-barrel carve-out" and AC 3 cannot both hold, and no logic class needs the wider
+  allowlist (`lint-eslint` and `lint-deps` are clean without it). `di-collaborator-gate.test.ts`
+  instead proves two things. No platform entry the allowlist admits exposes an `@injectable()`
+  class. The six that do are named, so a seventh fails the test.
+- The census KPI-3 list is empty because the census no longer counts `src/api/generated/` as a
+  shell path, as FR-6 admits it. The `@/i18n` edge is gone.
+- The specifier validator reports a `rule` (`leaf`, `outside` or `key`) on each finding. Its
+  vacuity guard also fails a tree with no source file outside `src/platform/`.
+- `scripts/ci/probe-di-component-gates.mjs` cruises with the full rule set. Three of its probes
+  crossed the sealed boundaries and now co-fired. The auth carve-out and the two error-boundary
+  probes now import a platform service entry (`src/platform/error/index.ts`) instead of
+  `src/services/`. The indirect-bridge probe now goes through a component inside the user module.
+- Two notifications tests read `/settings` from `USER_ROUTE_PATHS`, which breaks the isolation
+  check in `tests/unit/modules/notifications/index.test.ts`. That has been red since `08c80497b`.
+  They now read `PLATFORM_ROUTE_PATHS.settings` from `@vilnacrm/crm-platform/routes`.
+
 ### Story 2.22: Bring the platform halves of federation into the staging folder
 
 As a shell or remote developer,

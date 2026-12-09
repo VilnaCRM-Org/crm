@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import {
   type ComponentType,
   type JSX,
@@ -8,7 +9,6 @@ import {
   useState,
 } from 'react';
 
-import i18n from '@/i18n';
 import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
 
 import type {

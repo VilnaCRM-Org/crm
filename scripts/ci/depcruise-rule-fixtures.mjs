@@ -90,7 +90,7 @@ export const FIXTURES = {
   },
   'no-cross-module-imports': {
     files: {
-      'src/modules/user/store/user-slice.ts': reexport('../../billing'),
+      'src/modules/orders/store/user-slice.ts': reexport('../../billing'),
       'src/modules/billing/index.ts': leaf('billing'),
     },
   },
@@ -110,6 +110,9 @@ export const FIXTURES = {
         'src/platform/ui/ui-button/index.ts': reexport('../../../modules/user'),
         'src/modules/user/index.ts': leaf('user'),
       },
+    },
+    variantAlsoFires: {
+      'platform-ui': ['platform-is-leaf'],
     },
   },
   'no-repository-internal-imports': {
@@ -136,7 +139,7 @@ export const FIXTURES = {
     },
   },
   'no-feature-direct-http-client': {
-    alsoFires: ['injectable-classes-no-value-imports'],
+    alsoFires: ['injectable-classes-no-value-imports', 'platform-declared-entries-only'],
     files: {
       'src/modules/user/features/auth/stores/auth-store.ts': reexport(
         '../../../../../platform/https-client'
@@ -145,7 +148,7 @@ export const FIXTURES = {
     },
   },
   'no-store-direct-http-client': {
-    alsoFires: ['injectable-classes-no-value-imports'],
+    alsoFires: ['injectable-classes-no-value-imports', 'platform-declared-entries-only'],
     files: {
       'src/modules/user/store/user-slice.ts': reexport('../../../platform/https-client'),
       'src/platform/https-client/index.ts': leaf('https-client'),
@@ -153,14 +156,14 @@ export const FIXTURES = {
   },
   'no-feature-ui-to-services': {
     files: {
-      'src/modules/user/features/auth/components/login-form.ts': reexport(
+      'src/modules/orders/features/auth/components/login-form.ts': reexport(
         '../../../../../services/error'
       ),
       'src/services/error/index.ts': leaf('error'),
     },
     variants: {
       'platform-services': {
-        'src/modules/user/features/auth/components/login-form.ts': reexport(
+        'src/modules/orders/features/auth/components/login-form.ts': reexport(
           '../../../../../platform/error'
         ),
         'src/platform/error/index.ts': leaf('error'),
@@ -176,6 +179,7 @@ export const FIXTURES = {
     },
   },
   'no-shared-ui-to-http-client': {
+    alsoFires: ['platform-declared-entries-only'],
     files: {
       'src/hooks/use-users.ts': reexport('../platform/https-client/fetch-https-client'),
       'src/platform/https-client/fetch-https-client.ts': leaf('fetch-https-client'),
@@ -211,6 +215,9 @@ export const FIXTURES = {
         'src/config/shell-registrar-source.ts': reexport('./dependency-injection-config'),
         'src/config/dependency-injection-config.ts': leaf('registrars'),
       },
+    },
+    variantAlsoFires: {
+      'platform-bridge': ['platform-is-leaf'],
     },
   },
   'components-no-direct-injectable-import': {
@@ -251,17 +258,17 @@ export const FIXTURES = {
   'no-paint-path-import-di-bridge': {
     files: {
       'src/modules/user/features/auth/components/login-form.ts': reexport(
-        '../../../../../components/ui-button'
+        '../../../../../platform/ui/ui-button'
       ),
-      'src/components/ui-button/index.ts': reexport('../../platform/di/use-service'),
+      'src/platform/ui/ui-button/index.tsx': reexport('../../di/use-service'),
       'src/platform/di/use-service.ts': leaf('use-service'),
     },
     silent: {
       'container-holder': {
         'src/modules/user/features/auth/components/login-form.ts': reexport(
-          '../../../../../components/ui-button'
+          '../../../../../platform/ui/ui-button'
         ),
-        'src/components/ui-button/index.ts': reexport('../../platform/di/container-provider'),
+        'src/platform/ui/ui-button/index.tsx': reexport('../../di/container-provider'),
         'src/platform/di/container-provider.ts': leaf('container-provider'),
       },
     },
@@ -287,7 +294,7 @@ export const FIXTURES = {
   'no-composition-root-cross-module-imports': {
     alsoFires: ['no-cross-module-imports'],
     files: {
-      'src/modules/user/config/tokens.ts': reexport('../../billing'),
+      'src/modules/orders/config/tokens.ts': reexport('../../billing'),
       'src/modules/billing/index.ts': leaf('billing'),
     },
   },
@@ -312,6 +319,7 @@ export const FIXTURES = {
         'no-components-import-feature-internals',
         'no-components-import-modules',
         'no-module-internal-imports',
+        'platform-is-leaf',
       ],
     },
   },
@@ -332,7 +340,11 @@ export const FIXTURES = {
       },
     },
     variantAlsoFires: {
-      'platform-ui': ['no-components-import-modules', 'no-module-internal-imports'],
+      'platform-ui': [
+        'no-components-import-modules',
+        'no-module-internal-imports',
+        'platform-is-leaf',
+      ],
     },
   },
   'no-routes-import-feature-internals': {
@@ -485,6 +497,83 @@ export const FIXTURES = {
     files: {
       'src/services/thing/types/config.ts': reexport('../helper'),
       'src/services/thing/helper.ts': leaf('helper'),
+    },
+  },
+  'platform-is-leaf': {
+    files: {
+      'src/platform/thing/index.ts': reexport('../../routes/x'),
+      'src/routes/x.ts': leaf('route'),
+    },
+    variants: {
+      'apollo-type-import': {
+        'package.json': manifest({ dependencies: { '@apollo/client': '1.0.0' } }),
+        'node_modules/@apollo/client/package.json': npmPackage('@apollo/client'),
+        'node_modules/@apollo/client/index.js': npmBody,
+        'src/platform/thing/index.ts':
+          "import type { ApolloError } from '@apollo/client';\n\nexport type Failure = ApolloError;\n",
+      },
+    },
+    silent: {
+      'inside-the-platform': {
+        'src/platform/thing/index.ts': reexport('../other/index'),
+        'src/platform/other/index.ts': leaf('other'),
+      },
+    },
+  },
+  'user-module-platform-toolkit-only': {
+    files: {
+      'src/modules/user/x.ts': reexport('../../components/x'),
+      'src/components/x.ts': leaf('shell-component'),
+    },
+    silent: {
+      'toolkit-and-third-party': {
+        'package.json': manifest({
+          dependencies: { '@vilnacrm/ui-toolkit': '1.0.0', 'react-hook-form': '1.0.0' },
+        }),
+        'node_modules/@vilnacrm/ui-toolkit/package.json': npmPackage('@vilnacrm/ui-toolkit'),
+        'node_modules/@vilnacrm/ui-toolkit/ui-button.js': npmBody,
+        'node_modules/react-hook-form/package.json': npmPackage('react-hook-form'),
+        'node_modules/react-hook-form/index.js': npmBody,
+        'src/modules/user/x.ts':
+          "import button from '@vilnacrm/ui-toolkit/ui-button';\n" +
+          "import form from 'react-hook-form';\n\nexport default [button, form];\n",
+      },
+      'generated-contract': {
+        'src/modules/user/x.ts':
+          "import type { Graph } from '../../api/generated/graphql';\n" +
+          "import local from './y';\n\nexport type Node = Graph;\nexport default local;\n",
+        'src/modules/user/y.ts': leaf('local'),
+        'src/api/generated/graphql.ts': 'export interface Graph {\n  readonly id: string;\n}\n',
+      },
+    },
+  },
+  'platform-declared-entries-only': {
+    files: {
+      'src/modules/user/x.ts':
+        "import type { Source } from '../../platform/di/types/registrar-source';\n\n" +
+        'export type Alias = Source;\n',
+      'src/platform/di/types/registrar-source.ts':
+        'export interface Source {\n  readonly id: string;\n}\n',
+    },
+    silent: {
+      'di-entry-files': {
+        'src/modules/user/x.ts':
+          "import service from '../../platform/di/use-service';\n" +
+          "import holder from '../../platform/di/container-provider';\n\n" +
+          'export default [service, holder];\n',
+        'src/platform/di/use-service.ts': leaf('use-service'),
+        'src/platform/di/container-provider.ts': leaf('container-provider'),
+      },
+      'di-types-barrel': {
+        'src/config/dependency-injection-config.ts':
+          "import type { Registrar } from '../platform/di/types/index';\n\n" +
+          'export type Aggregated = Registrar;\n',
+        'src/modules/user/config/di.ts':
+          "import type { Registrar } from '../../../platform/di/types/index';\n\n" +
+          'export type ModuleRoot = Registrar;\n',
+        'src/platform/di/types/index.ts':
+          'export interface Registrar {\n  readonly id: string;\n}\n',
+      },
     },
   },
 };

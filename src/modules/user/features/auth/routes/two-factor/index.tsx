@@ -1,7 +1,7 @@
+import i18n from 'i18next';
 import { type JSX, lazy, useEffect, useState } from 'react';
 import { Navigate } from 'react-router';
 
-import i18n from '@/i18n';
 import useOnceCallback from '@/modules/user/hooks/use-once-callback';
 import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import RecoveryPageLayout from '@auth/components/recovery-page-layout';

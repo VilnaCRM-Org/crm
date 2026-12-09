@@ -11,8 +11,6 @@ jest.mock('@/modules/user/features/settings/hooks/use-social-links', () =>
 // The page registers its catalog on the shared i18n instance, which owns the merged catalog
 // object createLocaleI18n clones. Replacing the shared instance keeps that registration away from
 // the catalog this file builds its instances from.
-jest.mock('@/i18n', () => ({ __esModule: true, default: { addResourceBundle: jest.fn() } }));
-
 jest.mock('@/modules/user/features/settings/hooks/use-profile-load', () =>
   jest.requireActual('@tests/unit/utils/loading-profile-load-stub')
 );

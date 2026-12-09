@@ -1,6 +1,6 @@
+import i18n from 'i18next';
 import type { JSX } from 'react';
 
-import i18n from '@/i18n';
 import AuthCard from '@auth/components/auth-card';
 import RecoveryPageLayout from '@auth/components/recovery-page-layout';
 import en from '@auth/routes/email-token-catalog/i18n/en.json';

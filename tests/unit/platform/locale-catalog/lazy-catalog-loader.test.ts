@@ -1,4 +1,4 @@
-import type { i18n as I18nInstance } from 'i18next';
+import i18next, { type i18n as I18nInstance } from 'i18next';
 
 import type { LocaleCatalogPair } from '@/platform/locale-catalog/types/locale-catalog-pair';
 import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
@@ -39,5 +39,18 @@ describe('LazyCatalogLoader', () => {
     expect(instance.getResource(locale, 'translation', 'sign_in.title')).toBe('Authentication');
     expect(instance.getResource(locale, 'translation', 'fixture.seeded')).toBe('kept');
     expect(instance.getResource(locale, 'translation', 'fixture.back')).toBe(back);
+  });
+
+  it('waits for an instance that is not initialized yet and registers once it is', () => {
+    const instance = i18next.createInstance();
+
+    lazyCatalogLoader.register(instance, FIXTURE_CATALOG);
+
+    expect(instance.isInitialized).toBeUndefined();
+    expect('getResourceBundle' in instance).toBe(false);
+    instance.init({ lng: 'uk', fallbackLng: 'uk', resources: {}, initAsync: false });
+
+    expect(instance.getResourceBundle('en', 'translation')).toEqual(FIXTURE_CATALOG.en);
+    expect(instance.getResourceBundle('uk', 'translation')).toEqual(FIXTURE_CATALOG.uk);
   });
 });

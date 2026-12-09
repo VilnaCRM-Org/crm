@@ -1,8 +1,8 @@
 import Box from '@mui/material/Box';
+import i18n from 'i18next';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import i18n from '@/i18n';
 import useRecoveryNoticeMessage from '@auth/hooks/use-recovery-notice-message';
 import type { RecoveryCodesNoticeProps } from '@auth/types/two-factor/recovery-codes-notice';
 import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';

@@ -518,6 +518,51 @@ describe('DI collaborator gate — allowlisted barrels expose data only (issue #
   });
 });
 
+describe('DI collaborator gate — platform entries a logic class may import (#419)', () => {
+  const PLATFORM_KEY = '@vilnacrm/crm-platform/';
+  const INJECTABLE_ENTRIES = [
+    'error-handling',
+    'errors/abort-error-detector',
+    'https-client/deadline-fetch-adapter',
+    'https-client/http-error-guard',
+    'observability/unseen-failure-reporter',
+    'resilience',
+  ];
+  const entries = Object.entries(
+    (JSON.parse(readFile('src/platform/package.json')) as { exports: Record<string, string> })
+      .exports
+  ).map(([key, target]) => ({ key: key.slice(2), file: `src/platform/${target.slice(2)}` }));
+
+  const resolveRelative = (from: string, specifier: string): string | null =>
+    ['.ts', '.tsx', '/index.ts', '/index.tsx']
+      .map((extension) => path.posix.join(path.posix.dirname(from), specifier) + extension)
+      .find((candidate) => exists(candidate)) ?? null;
+
+  const valueSources = (file: string): string[] =>
+    [...readFile(file).matchAll(/export\s+(?!type\b)[^;]*?from\s+'(\.[^']+)'/g)]
+      .map(([, specifier]) => resolveRelative(file, specifier ?? ''))
+      .filter((source): source is string => source !== null);
+
+  const exposesInjectable = (file: string): boolean =>
+    [file, ...valueSources(file)].some((source) => readFile(source).includes('@injectable()'));
+
+  it('admits no platform entry that declares or re-exports an `@injectable()` class', () => {
+    const admitted = entries.filter(({ key }) => allowedTargetSpecifier.test(PLATFORM_KEY + key));
+
+    expect(admitted.length).toBeGreaterThan(0);
+    expect(admitted.filter(({ file }) => exposesInjectable(file))).toEqual([]);
+  });
+
+  it('names every platform entry that exposes an `@injectable()` class', () => {
+    expect(
+      entries
+        .filter(({ file }) => exposesInjectable(file))
+        .map(({ key }) => key)
+        .sort()
+    ).toEqual(INJECTABLE_ENTRIES);
+  });
+});
+
 describe('DI collaborator gate — the real ESLint selectors compile and match (#130)', () => {
   // The assertions above validate policy DATA. They would still pass if a selector string were
   // syntactically invalid or silently stopped matching, because they re-derive the semantics in

@@ -1,9 +1,9 @@
 import Box from '@mui/material/Box';
+import i18n from 'i18next';
 import { type JSX, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useOutletContext } from 'react-router';
 
-import i18n from '@/i18n';
 import useTwoFactorStatus from '@/modules/user/hooks/use-two-factor-status';
 import usePageTitle from '@vilnacrm/crm-platform/hooks/use-page-title';
 import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';

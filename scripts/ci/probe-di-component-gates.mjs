@@ -91,6 +91,9 @@ const eslintGateErrors = async () => {
 const SERVICE_FILES = {
   'src/services/thing.ts': 'export default class Thing {\n  public run(): void {}\n}\n',
 };
+const PLATFORM_SERVICE_FILES = {
+  'src/platform/error/index.ts': 'export default class Thing {\n  public run(): void {}\n}\n',
+};
 const BRIDGE_FILES = {
   'src/platform/di/use-service.ts': 'export default function useService(): void {}\n',
 };
@@ -159,9 +162,9 @@ const DEPCRUISE_FIXTURES = {
   },
   authCarveOut: {
     files: {
-      ...SERVICE_FILES,
+      ...PLATFORM_SERVICE_FILES,
       'src/modules/user/features/auth/components/widget.tsx': componentImporting(
-        "import Thing from '../../../../../services/thing';"
+        "import Thing from '../../../../../platform/error';"
       ),
     },
   },
@@ -176,11 +179,11 @@ const DEPCRUISE_FIXTURES = {
   authReachesBridgeIndirectly: {
     files: {
       ...BRIDGE_FILES,
-      'src/components/shared.tsx': componentImporting(
-        "import useService from '../platform/di/use-service';"
+      'src/modules/user/components/shared.tsx': componentImporting(
+        "import useService from '../../../platform/di/use-service';"
       ),
       'src/modules/user/features/auth/components/widget.tsx': componentImporting(
-        "import Shared from '../../../../../components/shared';"
+        "import Shared from '../../../components/shared';"
       ),
     },
   },
@@ -231,17 +234,17 @@ const DEPCRUISE_FIXTURES = {
   },
   rootErrorBoundaryImportsService: {
     files: {
-      ...SERVICE_FILES,
+      ...PLATFORM_SERVICE_FILES,
       'src/platform/ui/error-boundary/ui-error-boundary.tsx': componentImporting(
-        "import Thing from '../../../services/thing';"
+        "import Thing from '../../error';"
       ),
     },
   },
   errorBoundaryDescendant: {
     files: {
-      ...SERVICE_FILES,
+      ...PLATFORM_SERVICE_FILES,
       'src/platform/ui/error-boundary/error-fallback.tsx': componentImporting(
-        "import Thing from '../../../services/thing';"
+        "import Thing from '../../error';"
       ),
     },
   },

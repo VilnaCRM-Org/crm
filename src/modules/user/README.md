@@ -102,6 +102,25 @@ free-for-all.
    `import()`-split inside the contract. Governed by
    `no-routes-import-feature-internals` (issue #105); see `src/routes/README.md`.
 
+## What the module may import (Story 2.21 of #419)
+
+The module reaches only itself, the platform (`@vilnacrm/crm-platform/<key>`), the generated
+user-service contract (`@/api/generated/…`), the ui-toolkit and third-party packages. It
+translates through the shared `i18next` default instance, never `@/i18n`. Three rules hold it
+there:
+
+- `user-module-platform-toolkit-only` (dependency-cruiser) fails an import of any other `src/`
+  file;
+- `platform-declared-entries-only` fails an import of a platform file that no key of
+  `src/platform/package.json` `exports` targets, and `platform-is-leaf` keeps the platform from
+  importing anything outside itself, `@apollo/client` included;
+- `tests/unit/tooling/platform-import-specifiers.test.ts` fails a file outside the platform that
+  spells it `@/platform/…`, bare `@vilnacrm/crm-platform` or a relative path, and any
+  `@vilnacrm/crm-platform/<key>` that names no `exports` key.
+
+`tests/unit/tooling/module-boundary-census.test.ts` keeps the list of shell paths the module
+imports empty.
+
 ## Session refresh (user-service v2.9.2)
 
 `signInUser` and `completeTwoFactorUser` return a `refreshToken` beside the `accessToken`. Both are

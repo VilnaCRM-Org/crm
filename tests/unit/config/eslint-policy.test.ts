@@ -609,6 +609,26 @@ describe('the @mui/material barrel ban (issue #419, AD-9)', () => {
   });
 });
 
+describe('the user module reads the generated contract (issue #419, Story 2.21, M6)', () => {
+  it('lints a module file importing @/api/generated/graphql clean', () => {
+    const source =
+      "import type { User } from '@/api/generated/graphql';\n\n" +
+      'export default class GeneratedUserMapper {\n' +
+      '  public map(user: User): string {\n' +
+      '    return user.id;\n' +
+      '  }\n' +
+      '}\n';
+
+    expect(
+      lintProbe(
+        'src/modules/user/features/auth/repositories/generated-user-mapper.ts',
+        source,
+        'no-restricted-imports,no-restricted-syntax,import/no-extraneous-dependencies'
+      )
+    ).toEqual([]);
+  });
+});
+
 describe('the test-only @notifications alias is banned in src (issue #419)', () => {
   const ALIAS_MESSAGE =
     'The @notifications/* alias is for tests only; import the notifications feature through ' +

@@ -1,6 +1,6 @@
+import i18n from 'i18next';
 import type { JSX } from 'react';
 
-import i18n from '@/i18n';
 import AuthPageLayout from '@auth/components/auth-page-layout';
 import usePageTitle from '@auth/hooks/use-page-title';
 import en from '@auth/routes/recovery-catalog/i18n/en.json';

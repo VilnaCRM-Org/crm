@@ -29,6 +29,16 @@ const PLATFORM_SERVICES =
 // (`noUninjectedCollaboratorSelectors` in eslint.config.mjs). Keeping both layers on one source
 // of truth is what stops the module-graph rule and the import-specifier rule from drifting.
 const DI_COLLABORATOR_POLICY = require('./config/di-collaborator-policy.js');
+const {
+  PlatformBoundaryRuleBuilder,
+  PLATFORM_ROOT,
+  PLATFORM_CONSUMERS,
+} = require('./config/platform-boundary-rules.js');
+const PLATFORM_BOUNDARY = new PlatformBoundaryRuleBuilder(
+  PLATFORM_ROOT,
+  require('./src/platform/package.json').exports,
+  PLATFORM_CONSUMERS
+);
 
 module.exports = {
   forbidden: [
@@ -843,6 +853,7 @@ module.exports = {
         dependencyTypesNot: ['type-only'],
       },
     },
+    ...PLATFORM_BOUNDARY.rules(),
   ],
   options: {
     doNotFollow: {

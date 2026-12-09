@@ -1,11 +1,11 @@
 import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';
 import Box from '@mui/material/Box';
+import i18n from 'i18next';
 import type { JSX } from 'react';
 import { useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import i18n from '@/i18n';
 import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
 
 import type {

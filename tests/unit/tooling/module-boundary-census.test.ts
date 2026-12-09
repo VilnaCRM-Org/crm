@@ -3,6 +3,7 @@ import { dirname, join, normalize, resolve } from 'node:path';
 
 const root = resolve(__dirname, '..', '..', '..');
 const MODULE_ROOT = 'src/modules/user';
+const GENERATED_CONTRACT = 'src/api/generated';
 const SOURCE_FILE = /\.(?:ts|tsx|js|jsx)$/;
 const SPECIFIER = /(?:from\s+|import\s*\(\s*|import\s+|require\s*\(\s*)['"]([^'"]+)['"]/g;
 
@@ -18,7 +19,7 @@ const SHELL_IMPORTERS_OF_THE_MODULE = [
   'src/routes/registry.ts',
 ];
 
-const SHELL_PATHS_THE_MODULE_IMPORTS = ['src/api/generated/graphql', 'src/i18n'];
+const SHELL_PATHS_THE_MODULE_IMPORTS: readonly string[] = [];
 
 const walk = (path: string): string[] =>
   readdirSync(join(root, path), { withFileTypes: true }).flatMap((entry) =>
@@ -45,6 +46,9 @@ const resolveSpecifier = (file: string, specifier: string): string | null => {
 const inModule = (path: string): boolean =>
   path === MODULE_ROOT || path.startsWith(`${MODULE_ROOT}/`);
 
+const isShell = (path: string): boolean =>
+  !inModule(path) && !path.startsWith(`${GENERATED_CONTRACT}/`);
+
 const edges = (tree: SourceTree): Array<readonly [string, string]> =>
   Object.entries(tree).flatMap(([file, text]) =>
     [...text.matchAll(SPECIFIER)].flatMap(([, specifier = '']) => {
@@ -62,7 +66,7 @@ const census = (tree: SourceTree): CensusLists => {
       all.filter(([file, target]) => !inModule(file) && inModule(target)).map(([file]) => file)
     ),
     moduleShellTargets: unique(
-      all.filter(([file, target]) => inModule(file) && !inModule(target)).map(([, t]) => t)
+      all.filter(([file, target]) => inModule(file) && isShell(target)).map(([, t]) => t)
     ),
   };
 };
@@ -89,6 +93,10 @@ const LISTS: CensusLists = {
 describe('module boundary census (issue #419, KPI-3, KPI-4)', () => {
   it('matches the real tree exactly', () => {
     expect(censusErrors(realTree(), LISTS)).toEqual([]);
+  });
+
+  it('finds no shell path the user module imports (KPI-3, Story 2.21)', () => {
+    expect(SHELL_PATHS_THE_MODULE_IMPORTS).toEqual([]);
   });
 
   it('counts two shell files that import the user module (FR-7, Story 2.20)', () => {
@@ -139,6 +147,15 @@ describe('module boundary census (issue #419, KPI-3, KPI-4)', () => {
       expect(censusErrors(tree, fixtureLists)).toEqual([
         'module import unlisted: src/services/observability',
       ]);
+    });
+
+    it('does not count the generated user-service contract as a shell path (FR-6)', () => {
+      const tree = {
+        ...cleanTree,
+        'src/modules/user/store/probe.ts': "import type { User } from '@/api/generated/graphql';\n",
+      };
+
+      expect(censusErrors(tree, fixtureLists)).toEqual([]);
     });
 
     it('fails a listed shell path the module no longer imports', () => {

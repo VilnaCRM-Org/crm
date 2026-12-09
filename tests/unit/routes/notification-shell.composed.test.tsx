@@ -6,7 +6,6 @@ import { I18nextProvider } from 'react-i18next';
 import { createMemoryRouter, Link, RouterProvider } from 'react-router';
 
 import type { NotificationRepository } from '@/modules/notifications/features/notifications';
-import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import routeComposer from '@/routes/route-composer';
 import ROUTE_PATHS from '@/routes/route-paths';
 import { InMemoryNotificationRepository, NOTIFICATION_SEED } from '@notifications/repositories';
@@ -19,6 +18,7 @@ import seedSessionToken from '@tests/utils/seed-session-token';
 import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
 import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
+import { PLATFORM_ROUTE_PATHS } from '@vilnacrm/crm-platform/routes';
 import type { RouteModule } from '@vilnacrm/crm-platform/routes';
 import UINotificationOutlet from '@vilnacrm/crm-platform/ui/notification-outlet';
 
@@ -52,7 +52,7 @@ const shellChunks = (): Promise<unknown>[] => [
 const email = buildEmail();
 
 function HomeProbe(): JSX.Element {
-  return <Link to={USER_ROUTE_PATHS.settings}>settings page</Link>;
+  return <Link to={PLATFORM_ROUTE_PATHS.settings}>settings page</Link>;
 }
 
 function SettingsProbe(): JSX.Element {
@@ -93,7 +93,7 @@ const probeModule: RouteModule = {
   routes: [
     { index: true, guard: 'protected', load: () => Promise.resolve({ default: HomeProbe }) },
     {
-      path: USER_ROUTE_PATHS.settings,
+      path: PLATFORM_ROUTE_PATHS.settings,
       guard: 'protected',
       load: () => Promise.resolve({ default: SettingsProbe }),
     },
@@ -124,7 +124,7 @@ describe('the composed shell around a raised outcome', () => {
   const open = async (): Promise<ReturnType<typeof userEvent.setup>> => {
     const router = createMemoryRouter(
       [...routeComposer.compose({ items: [probeModule, notificationsRoutes] }).items],
-      { initialEntries: [USER_ROUTE_PATHS.settings] }
+      { initialEntries: [PLATFORM_ROUTE_PATHS.settings] }
     );
     render(
       <I18nextProvider i18n={createBellLocaleI18n('uk')}>

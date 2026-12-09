@@ -1,6 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
 
-import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import ROUTE_PATHS from '@/routes/route-paths';
 import { buildEmail, buildFullName, buildPassword } from '@tests/builders';
 import { bellOf, expectShellReady, logoOf } from '@tests/e2e/utils/app-shell';
@@ -27,6 +26,7 @@ import {
   text,
   unreadDescription,
 } from '@tests/e2e/utils/settings-page';
+import { PLATFORM_ROUTE_PATHS } from '@vilnacrm/crm-platform/routes';
 
 const DESKTOP = { width: 1440, height: 900 };
 
@@ -268,7 +268,7 @@ test.describe('Bell history (issue #391)', () => {
     await expect(unreadLabelsOf(rowsOf(history).first())).toHaveCount(1);
 
     await page.goForward();
-    await expect(page).toHaveURL(USER_ROUTE_PATHS.settings);
+    await expect(page).toHaveURL(PLATFORM_ROUTE_PATHS.settings);
     await expect(nameField(page)).toHaveValue(PROFILE_NODE.initials);
     await expect(noticeClose(page)).toHaveCount(0);
     await expect(badgeOf(page)).toHaveText('2');

@@ -53,8 +53,6 @@ const subject = (busy = false, firstPassword = false): JSX.Element => (
   />
 );
 
-jest.mock('@/i18n', () => ({ __esModule: true, default: { addResourceBundle: jest.fn() } }));
-
 const HIDDEN = { position: 'absolute', width: '1px', height: '1px' };
 const HINT = 'Введіть новий пароль, щоб замінити поточний.';
 

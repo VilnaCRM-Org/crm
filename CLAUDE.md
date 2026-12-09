@@ -1603,7 +1603,7 @@ complement.
 ### Architecture gate integrity (issue #181)
 
 `.dependency-cruiser.js` encodes the barrel/public-API contract, DI composition-root isolation,
-layer bans, type-file purity, and folder/naming conventions in 51 rules of hand-written path
+layer bans, type-file purity, and folder/naming conventions in 54 rules of hand-written path
 regexes. Nothing in CI distinguished "no violations because the code is clean" from "no violations
 because a regex went dead" — a typo'd anchor makes a rule match nothing and the gate passes
 **vacuously** for every future PR.
@@ -2986,8 +2986,9 @@ verified in CI.
   through the one container-free `lazyCatalogLoader` singleton
   (`src/platform/locale-catalog/lazy-catalog-loader.ts`), whose `register(i18n, catalog)` takes the
   owner's own statically imported JSON as a named `LocaleCatalogPair` and calls `addResourceBundle`
-  for both locales; the owner keeps the JSON import, so the chunk split does not move, and a new
-  lazy catalog adds no loader class. Ten lazy catalogs exist today: the password-recovery copy
+  for both locales (on an instance `init` has not run on yet, once it emits `initialized`); the
+  owner keeps the JSON import, so the chunk split does not move, and a new lazy catalog adds no
+  loader class. Ten lazy catalogs exist today: the password-recovery copy
   (`password_recovery.*`, `password_reset.*`), owned by
   `src/modules/user/features/auth/routes/recovery-catalog/` and registered by `RecoveryPageLayout`,
   which the `reset-password` and `create-new-password` route modules render; the password-policy
