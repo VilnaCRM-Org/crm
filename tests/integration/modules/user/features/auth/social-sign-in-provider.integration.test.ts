@@ -5,8 +5,6 @@ import AUTH_TOKENS from '@/modules/user/config/tokens';
 import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
 import UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
 import useSessionState from '@/platform/features/session/hooks/use-session-state';
-import securityEventConfig from '@/platform/lib/security-events/security-event-config';
-import SecurityEventSignal from '@/platform/lib/security-events/security-event-signal';
 import SocialSignInProvider from '@auth/data-providers/social-sign-in-provider';
 import { AuthProviderLoader, useAuthStore } from '@auth/stores';
 import { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
@@ -58,10 +56,12 @@ const refused = (errorCode: string, status = 422): Response =>
     { status, headers: { 'Content-Type': 'application/problem+json' } }
   );
 
+const ALERT_WINDOW_MS = 60_000;
+
 let clock = Date.now();
 
 const leaveEveryEarlierWindow = (): void => {
-  clock = Math.max(clock, Date.now()) + securityEventConfig.windowMs() + 1;
+  clock = Math.max(clock, Date.now()) + ALERT_WINDOW_MS + 1;
   jest.spyOn(Date, 'now').mockReturnValue(clock);
 };
 
@@ -71,7 +71,7 @@ const reportedEvents = (): jest.SpyInstance => {
 };
 
 const loginFailure = (reason: string, failureCount = 1): unknown[] => [
-  expect.any(SecurityEventSignal),
+  expect.objectContaining({ name: 'SecurityEventSignal' }),
   expect.objectContaining({
     event: 'auth_failure',
     category: 'login',

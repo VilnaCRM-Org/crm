@@ -6,13 +6,14 @@ import AUTH_TOKENS from '@/modules/user/config/tokens';
 import { SocialLinkProvider } from '@/modules/user/features/settings/data-providers';
 import type { SocialLinkFailureKind } from '@/modules/user/features/settings/types/social-link';
 import UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
-import FetchHttpsClient from '@/platform/lib/https-client/fetch-https-client';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import { buildAppConfigReader, buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import container from '@tests/utils/shell-container';
+import HTTP_TOKENS from '@vilnacrm/crm-platform/https-client';
 import DeadlineFetchAdapter from '@vilnacrm/crm-platform/https-client/deadline-fetch-adapter';
 import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
+import type { HttpsClient } from '@vilnacrm/crm-platform/https-client/types';
 import sessionStore from '@vilnacrm/crm-platform/session';
 
 import server, { userServiceGraphql } from '../../../../mocks/server';
@@ -283,7 +284,9 @@ describe('SocialLinkProvider over the container clients (integration)', () => {
     });
 
     it('reports a start failure that is not an HTTP answer and fails generically', async () => {
-      jest.spyOn(FetchHttpsClient.prototype, 'post').mockRejectedValueOnce(new TypeError('broken'));
+      jest
+        .spyOn(container.resolve<HttpsClient>(HTTP_TOKENS.HttpsClient), 'post')
+        .mockRejectedValueOnce(new TypeError('broken'));
 
       await expect(start()).resolves.toEqual(failed('generic'));
     });

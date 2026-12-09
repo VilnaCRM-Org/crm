@@ -1,4 +1,5 @@
-import type { SentryEvent } from '@/platform/types/observability/sentry';
+import type { Event as SentryEvent } from '@sentry/react';
+
 import { buildEmail, buildResetToken, buildToken } from '@tests/builders';
 
 import { buildUserPiiScrubber } from './user-scrubbers';

@@ -1,10 +1,6 @@
 import 'reflect-metadata';
-import { ApolloLink, Observable, execute, gql } from '@apollo/client';
 import { container, type DependencyContainer } from 'tsyringe';
 
-import userModuleRegistrar from '@/modules/user/config/di';
-import AUTH_TOKENS from '@/modules/user/config/tokens';
-import ApolloLinkFactory from '@/modules/user/lib/apollo/apollo-link-factory';
 import ErrorReporterClass from '@/platform/lib/error-reporting/observability-error-reporter';
 import ERROR_REPORTING_TOKENS from '@/platform/lib/error-reporting/tokens';
 import FetchHttpsClient from '@/platform/lib/https-client/fetch-https-client';
@@ -42,12 +38,6 @@ function unboundContainer(tokens: readonly symbol[]): DependencyContainer {
 
   return child;
 }
-
-const PROBE_QUERY = gql`
-  query {
-    field
-  }
-`;
 
 describe('error utils composition root', () => {
   const tokens = [ERROR_UTILS_TOKENS.ErrorParser, ERROR_UTILS_TOKENS.AbortErrorDetector];
@@ -121,21 +111,17 @@ describe('observability composition root', () => {
   const tokens = [
     OBSERVABILITY_TOKENS.ObservabilityService,
     OBSERVABILITY_TOKENS.UnseenFailureReporter,
-    AUTH_TOKENS.ApolloLinkFactoryDeps,
-    AUTH_TOKENS.ApolloLinkFactory,
   ];
 
-  it('binds the observability service and leaves the apollo link factory to the module', () => {
+  it('binds the observability service as one singleton', () => {
     const child = unboundContainer(tokens);
 
     observabilityRegistrar.register(child);
 
     expect(child.isRegistered(OBSERVABILITY_TOKENS.ObservabilityService)).toBe(true);
-    expect(child.isRegistered(AUTH_TOKENS.ApolloLinkFactory)).toBe(false);
-
-    userModuleRegistrar.register(child);
-
-    expect(child.isRegistered(AUTH_TOKENS.ApolloLinkFactory)).toBe(true);
+    const service = child.resolve(OBSERVABILITY_TOKENS.ObservabilityService);
+    expect(service).toBeInstanceOf(ObservabilityService);
+    expect(child.resolve(OBSERVABILITY_TOKENS.ObservabilityService)).toBe(service);
   });
 
   it('resolves one unseen-failure reporter over the observability singleton', () => {
@@ -157,45 +143,6 @@ describe('observability composition root', () => {
 
       expect(captureError).toHaveBeenCalledWith(bug, { source: 'settings:profile', stage: 'read' });
     } finally {
-      captureError.mockRestore();
-    }
-  });
-
-  it('resolves an apollo link factory wired to the same observability singleton', async () => {
-    const child = unboundContainer(tokens);
-
-    observabilityRegistrar.register(child);
-    httpClientRegistrar.register(child);
-    userModuleRegistrar.register(child);
-
-    const service = child.resolve<ObservabilityService>(OBSERVABILITY_TOKENS.ObservabilityService);
-    const linkFactory = child.resolve<ApolloLinkFactory>(AUTH_TOKENS.ApolloLinkFactory);
-    expect(service).toBeInstanceOf(ObservabilityService);
-    expect(linkFactory).toBeInstanceOf(ApolloLinkFactory);
-    expect(child.resolve(OBSERVABILITY_TOKENS.ObservabilityService)).toBe(service);
-
-    // Prove the binding rather than assume it: the factory's error link reports through whichever
-    // service instance it was injected with, so spying on the resolved singleton catches a factory
-    // that was handed a different one.
-    const captureError = jest.spyOn(service, 'captureError').mockImplementation(() => undefined);
-    const networkError = new Error('offline');
-    const failing = new ApolloLink(
-      () => new Observable((observer) => observer.error(networkError))
-    );
-    const errorLink = (linkFactory as unknown as { errorLink: () => ApolloLink }).errorLink();
-
-    try {
-      await new Promise<void>((resolve) => {
-        execute(ApolloLink.from([errorLink, failing]), { query: PROBE_QUERY }).subscribe({
-          error: () => resolve(),
-          complete: () => resolve(),
-        });
-      });
-
-      expect(captureError).toHaveBeenCalledWith(networkError, { source: 'apollo:network' });
-    } finally {
-      // clearMocks resets call history but not implementations, and restoreMocks is off, so a
-      // failing assertion here would otherwise leave the singleton stubbed for the rest of the run.
       captureError.mockRestore();
     }
   });

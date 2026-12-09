@@ -1,6 +1,7 @@
+import type { Event as SentryEvent } from '@sentry/react';
+
 import SocialCallbackTextScrubber from '@/modules/user/lib/scrubbing/social-callback-text-scrubber';
 import TwoFactorTextScrubber from '@/modules/user/lib/scrubbing/two-factor-text-scrubber';
-import type { SentryEvent } from '@/platform/types/observability/sentry';
 import {
   buildEmail,
   buildOtpauthUri,

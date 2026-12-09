@@ -40,9 +40,14 @@ jest.mock('@/components/layouts/app-layout', () => {
   return { __esModule: true, default: (): JSX.Element => <Outlet /> };
 });
 
-jest.mock('@/platform/lib/theme/mui-theme-shell', () => ({
+jest.mock('@vilnacrm/crm-platform/ui/theme/mui-theme-shell-loader', () => ({
   __esModule: true,
-  default: ({ children }: { children: ReactNode }): JSX.Element => <>{children}</>,
+  default: {
+    load: (): Promise<unknown> =>
+      Promise.resolve({
+        default: ({ children }: { children: ReactNode }): JSX.Element => <>{children}</>,
+      }),
+  },
 }));
 
 jest.mock('@/components/error-boundary/route-error', () => ({

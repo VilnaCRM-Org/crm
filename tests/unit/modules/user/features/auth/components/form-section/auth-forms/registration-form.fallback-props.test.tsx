@@ -1,8 +1,10 @@
 import { render, screen } from '@testing-library/react';
-import type { ReactElement, ReactNode } from 'react';
+import type { ComponentProps, ReactElement, ReactNode } from 'react';
 
-import type { RouteFallbackProps } from '@/platform/components/types/route-fallback';
 import RegistrationForm from '@auth/components/form-section/auth-forms/registration-form';
+import type RouteFallback from '@vilnacrm/crm-platform/ui/route-fallback';
+
+type RouteFallbackProps = ComponentProps<typeof RouteFallback>;
 
 type FormState = {
   view: 'form' | 'success' | 'error';

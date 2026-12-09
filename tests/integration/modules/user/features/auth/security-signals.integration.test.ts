@@ -1,8 +1,6 @@
 import 'reflect-metadata';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import securityEventConfig from '@/platform/lib/security-events/security-event-config';
-import SecurityEventSignal from '@/platform/lib/security-events/security-event-signal';
 import type AuthSecuritySignals from '@auth/utils/auth-security-signals';
 import {
   buildEmail,
@@ -14,10 +12,13 @@ import container from '@tests/utils/shell-container';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
 import securityEventCore from '@vilnacrm/crm-platform/security-events';
 
+const ALERT_WINDOW_MS = 60_000;
+const ALERT_THRESHOLD = 5;
+
 let clock = Date.now();
 
 const leaveEveryEarlierWindow = (): void => {
-  clock += securityEventConfig.windowMs() + 1;
+  clock += ALERT_WINDOW_MS + 1;
   jest.spyOn(Date, 'now').mockReturnValue(clock);
 };
 
@@ -71,15 +72,16 @@ describe('auth security signals (integration)', () => {
 
     expect(report).toHaveBeenCalledTimes(1);
     const [signal, payload] = report.mock.calls[0] ?? [];
-    expect(signal).toBeInstanceOf(SecurityEventSignal);
+    expect(signal).toBeInstanceOf(Error);
+    expect(signal).toHaveProperty('name', 'SecurityEventSignal');
     expect(payload).toEqual({
       event: 'auth_failure',
       category: 'login',
       reason: 'locked',
       severity: 'warning',
       failureCount: 1,
-      windowMs: securityEventConfig.windowMs(),
-      threshold: securityEventConfig.threshold(),
+      windowMs: ALERT_WINDOW_MS,
+      threshold: ALERT_THRESHOLD,
       thresholdCrossed: false,
     });
   });
@@ -148,7 +150,8 @@ describe('auth security signals (integration)', () => {
     });
     expect(report).toHaveBeenCalledTimes(1);
     const [signal, payload] = report.mock.calls[0] ?? [];
-    expect(signal).toBeInstanceOf(SecurityEventSignal);
+    expect(signal).toBeInstanceOf(Error);
+    expect(signal).toHaveProperty('name', 'SecurityEventSignal');
     expect(signal).toHaveProperty('event', 'auth_failure');
     expect(payload).toEqual({
       event: 'auth_failure',
@@ -156,8 +159,8 @@ describe('auth security signals (integration)', () => {
       reason: 'server',
       severity: 'warning',
       failureCount: 1,
-      windowMs: securityEventConfig.windowMs(),
-      threshold: securityEventConfig.threshold(),
+      windowMs: ALERT_WINDOW_MS,
+      threshold: ALERT_THRESHOLD,
       thresholdCrossed: false,
     });
   });

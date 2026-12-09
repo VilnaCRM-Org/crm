@@ -8,7 +8,6 @@ import type {
   TwoFactorSettingsFailureReason,
   TwoFactorSettingsOutcome,
 } from '@/modules/user/features/settings/types/two-factor/outcome';
-import SecurityEventReporter from '@/platform/lib/security-events/security-event-reporter';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import {
   buildCodedError,
@@ -23,6 +22,8 @@ import DeadlineFetchAdapter from '@vilnacrm/crm-platform/https-client/deadline-f
 import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
 import securityEventCore from '@vilnacrm/crm-platform/security-events';
+import SECURITY_EVENT_TOKENS from '@vilnacrm/crm-platform/security-events/tokens';
+import type { SecurityEventRecorder } from '@vilnacrm/crm-platform/security-events/types';
 import sessionStore from '@vilnacrm/crm-platform/session';
 
 import server from '../../../../mocks/server';
@@ -74,14 +75,18 @@ const problem = (status: number): Response =>
 const graphQLError = (error: object): Response =>
   HttpResponse.json({ data: null, errors: [error] });
 
+const reporter = container.resolve<SecurityEventRecorder>(
+  SECURITY_EVENT_TOKENS.SecurityEventReporter
+);
+
 const watchSecuritySignals = (): readonly jest.SpyInstance[] => [
   jest.spyOn(observabilityCore, 'report'),
   jest.spyOn(securityEventCore, 'authFailure'),
   jest.spyOn(securityEventCore, 'unauthorizedResponse'),
   jest.spyOn(securityEventCore, 'boundaryCatch'),
-  jest.spyOn(SecurityEventReporter.prototype, 'authFailure'),
-  jest.spyOn(SecurityEventReporter.prototype, 'unauthorizedResponse'),
-  jest.spyOn(SecurityEventReporter.prototype, 'boundaryCatch'),
+  jest.spyOn(reporter, 'authFailure'),
+  jest.spyOn(reporter, 'unauthorizedResponse'),
+  jest.spyOn(reporter, 'boundaryCatch'),
 ];
 
 const failed = (reason: TwoFactorSettingsFailureReason): object => ({ kind: 'failed', reason });

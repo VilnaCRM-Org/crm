@@ -1,6 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
-import useSpoken from '@/platform/features/notification-outlet/hooks/use-notification-announcement';
 import '@/i18n';
 import useList from '@notifications/hooks/use-notification-history';
 import useLog from '@notifications/hooks/use-notification-recorder';
@@ -14,7 +13,10 @@ import { buildEmail } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
 import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
-import type { NotificationDraft } from '@vilnacrm/crm-platform/notifications/types';
+import type {
+  NotificationDraft,
+  NotificationOutletState,
+} from '@vilnacrm/crm-platform/notifications/types';
 
 type Port = ReturnType<typeof useNotifications>;
 type History = ReturnType<typeof useList>;
@@ -37,7 +39,11 @@ const mount = (report = jest.fn()): { current: Flow } =>
     const port = useNotifications();
     const history = useList(useLog(report), report);
 
-    return { port, history, ...useSpoken() };
+    return {
+      port,
+      history,
+      ...useNotificationOutletStore((state: NotificationOutletState) => state.announcement),
+    };
   }).result;
 
 const unreadBecomes = (flow: { current: Flow }, change: number, from: number): Promise<void> =>

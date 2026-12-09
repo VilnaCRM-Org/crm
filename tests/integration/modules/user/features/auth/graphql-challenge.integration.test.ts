@@ -3,7 +3,6 @@ import { HttpResponse } from 'msw';
 
 import '../../../../setup';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import SecurityEventSignal from '@/platform/lib/security-events/security-event-signal';
 import GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';
 import type { GraphQLSignInRepository } from '@auth/repositories';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
@@ -215,7 +214,8 @@ describe('GraphQL challenge completion through the container (integration)', () 
 
     expect(report).toHaveBeenCalledTimes(1);
     const [signal, payload] = report.mock.calls[0] ?? [];
-    expect(signal).toBeInstanceOf(SecurityEventSignal);
+    expect(signal).toBeInstanceOf(Error);
+    expect(signal).toHaveProperty('name', 'SecurityEventSignal');
     expect(payload).toEqual({
       event: 'auth_failure',
       category: 'login',
