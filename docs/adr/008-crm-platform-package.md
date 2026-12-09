@@ -9,8 +9,10 @@ federated remote from its own repository. The code the shell and that remote bot
 versioned package, `@vilnacrm/crm-platform`, released from its own repository and installed by the
 shell and every remote. The owner chose that home on 2026-12-08: decision O3 in the plan bundle's
 run summary, linked under Links, whose RP-1 to RP-28 decisions this ADR applies (RP-20 to RP-28
-are its readiness rulings). Issue [#419](https://github.com/VilnaCRM-Org/crm/issues/419) tracks
-the work.
+are its readiness rulings). On 2026-12-09 the owner added O5, "the platform follows the module
+shape; package and repository stay", which RP-37 carries out (see "Internal layout"), and RP-34,
+which puts crm#417's flag provider in the platform. Issue
+[#419](https://github.com/VilnaCRM-Org/crm/issues/419) tracks the work.
 
 ## Context and Problem Statement
 
@@ -75,14 +77,16 @@ starts resolving to the installed package.
   1. Epic 2 carves the platform into `src/platform/` inside crm, as a staging folder. Story 2.22
      brings forward the platform halves Epic 3 would otherwise add after the platform has left:
      runtime config, `RemoteLoadError`, the container-provider mapping and the `ui` catalogs.
-     Story 2.23 adds the gate-policy pack and the DI policy split.
-  2. Epic 8 creates `crm-platform` and cuts its first release (Stories 8.1–8.4). Story 8.4 is
-     blocked on an org admin creating the repository.
-  3. Story 8.5 switches crm to the installed release and deletes `src/platform/**`, the platform
-     catalogs included. In the same story crm's catalog generator and `make lint-i18n` read the
-     `error-boundary` and `route-fallback` catalogs from the installed package, so
-     `make i18n-generate` leaves `src/i18n/localization.json` byte-unchanged, and a missing
-     installed catalog fails. Story 3.13 keeps only the remote's catalog split (readiness R7 M-3).
+     Story 2.23 (W22) reshapes the folder to the module shape (RP-37, "Internal layout"), and
+     Story 2.24 (W23) adds the gate-policy pack and the DI policy split.
+  2. Epic 8 creates `crm-platform` and cuts its first release (Stories 8.1–8.4, from W24). Story
+     8.4 is blocked on an org admin creating the repository.
+  3. Story 8.5 (W27) switches crm to the installed release and deletes `src/platform/**`, the
+     platform catalogs included. In the same story crm's catalog generator and `make lint-i18n`
+     read the `error-boundary` and `route-fallback` catalogs from the installed package, through
+     its `exports` map and never a `dist` folder path, so `make i18n-generate` leaves
+     `src/i18n/localization.json` byte-unchanged, and a missing installed catalog fails. Story
+     3.13 keeps only the remote's catalog split (readiness R7 M-3).
   4. Epic 3 federates against the installed package, and Epic 6's `crm-user` installs the platform
      from the `crm-platform` release URL.
 
@@ -102,16 +106,20 @@ starts resolving to the installed package.
     "Package manifest" below).
   - **The published `exports` map (readiness R7 M-2).** It keeps the staging map's keys, every one
     and only those, but never its targets: the map is never copied unchanged. A staging target is a
-    `.ts` source path whose name need not follow its key (`./di` → `di/use-service.ts`,
-    `./error-handling` → `error/…`, `./locale` → `locale-formatter/…`), and the tarball holds
-    `tsc` output, not source.
+    `.ts` source path whose name need not follow its key, and the tarball holds `tsc` output, not
+    source. From Story 2.23 (see "Internal layout") the targets are, for example, `./di` →
+    `hooks/use-service.ts`, `./error-handling` → `lib/error-handling/index.ts`, `./locale` →
+    `lib/locale-formatter/locale-formatter-core.ts` and `./di/types` → `types/di/index.ts`.
+    Before it they were `di/use-service.ts`, `error/index.ts`, `locale-formatter/…` and
+    `di/types/index.ts`.
     - Story 8.1's overlay test compares the overlay's keys with the staging keys, never the
       targets.
     - The Story 8.2 packer (`platform-package`) writes each target from the staging one. A target
       `./<path>.ts`, relative to the platform root, becomes
       `{ "types": "./dist/<path>.d.ts", "default": "./dist/<path>.js" }`, where `tsc`'s per-file
-      output puts it, so `./di` names `./dist/di/use-service.js`. A JSON entry names the copy the
-      packer places in the tarball.
+      output puts it, so `./di` names `./dist/hooks/use-service.js`, and packed paths read
+      `dist/config/…`, `dist/lib/…`, `dist/components/…` and `dist/features/…`. A JSON entry
+      names the copy the packer places in the tarball.
     - The pack fails unless every key of the packed manifest resolves to a file inside the
       tarball, with a must-fail row for a key whose file is missing. The check resolves a key the
       way Node, TypeScript and Jest do, where only a key with exactly one `*` is a pattern
@@ -136,7 +144,8 @@ starts resolving to the installed package.
       by its own pattern, or expanded to one exact entry per matching file where a tool has no
       pattern alias, never by anything broader;
     - every Epic 2 story that adds an `exports` key adds its alias rows in the same change and
-      lists the four configs. There is one such story per wave in W3–W21, so no two collide;
+      lists the four configs. There is one such story per wave in W3–W22, so no two collide;
+      Story 2.23 is alone in W22 and rewrites every target and the renamed keys;
     - the Story 8.1 overlay carries the same per-key map, rebased from `src/platform/` to `src/`,
       with its static entries in its own `tsconfig.paths.json` (see "Extraction"), so a
       self-reference such as `@vilnacrm/crm-platform/di/container` resolves in
@@ -177,8 +186,9 @@ starts resolving to the installed package.
     - **Rows.** A must-fail in-memory row for each rule and each specifier form, `require('x')`
       included, for each alias the widened inside rule bans and for a relative escape outside
       `src/`; corrected rows that stay silent (a relative import inside the folder,
-      `@vilnacrm/crm-platform/errors` from outside); a vacuity guard, under which the walk finds at
-      least one platform file and one outside file; and the real tree passes.
+      `@vilnacrm/crm-platform/errors` from outside, `./api-errors` from Story 2.23); a vacuity
+      guard, under which the walk finds at least one platform file and one outside file; and the
+      real tree passes.
     - The dependency-cruiser rule `platform-is-leaf` still keeps `src/platform/` from importing
       anything else under `src/`, with its must-fail fixture.
   - **Imports inside the platform (standing rule R-1, readiness R8 MISSED-2).** A file under
@@ -227,7 +237,8 @@ starts resolving to the installed package.
     `security-events`, `locale`, `runtime-config`, `env`, `connectivity`, `reliability`,
     `notifications`, `locale-catalog`, `hooks/<hook>`, `ui/<seam>` and `ui/theme`. An area entry
     targets the one file that holds the area's public surface, and its name need not follow the
-    path (`error-handling` → `error/…`, `locale` → `locale-formatter/…`).
+    path (`error-handling` → `lib/error-handling/index.ts`, `locale` →
+    `lib/locale-formatter/…`). Story 2.23 renames `errors` to `api-errors` (RP-37).
   - **Three keys for files that outside importers need (RP-23, round 9 re-check MISSED-B).** Files
     that stay outside the platform import three moved files that no area entry targets, so each
     gets a key:
@@ -247,6 +258,13 @@ starts resolving to the installed package.
       `src/platform/live-region/alternating-mark.ts`. The settings `profile-section-form.tsx` and
       `use-copy-announcement.ts` import it; the platform's `notification-raise-builder.ts` imports
       it relatively.
+
+    The paths in these three bullets are the paths before Story 2.23. From it, `di/types`
+    targets `src/platform/types/di/index.ts`, `module-registrar.ts` and `registrar-source.ts`
+    sit beside it, and `live-region/alternating-mark` targets
+    `src/platform/utils/live-region/alternating-mark.ts`; `config/zod` keeps its target. The
+    keys do not change.
+
   - **Per-file keys (the RP-23 rule).** Any other moved file that a file staying outside the
     platform imports, and that no key targets, gets a key named after its platform path. The story
     that moves the file adds the key, its alias rows (RP-20) and the new specifier of each
@@ -275,6 +293,12 @@ starts resolving to the installed package.
       `ui/theme/focus-ring`, `ui/theme/mui-theme-shell-loader`, `ui/theme/themed-chunk-loader`,
       `ui/theme/types`.
 
+    These are the names the stories add. Story 2.23 renames the confusing ones before Story 8.1
+    freezes the key set (RP-37, "Internal layout"): the three `errors/*` keys become
+    `error-parsing/*`, `error/*` becomes `error-handling/*`, `types/https-client`,
+    `types/security-events` and `types/observability` become `<area>/types`, and `hooks/types`
+    folds into `notifications/types`.
+
     `https-client/tokens.ts` needs no key of its own, because the `https-client` area entry
     targets it. The plan's own new code imports nine more platform files, keyed by the same rule
     (‡ in the table): `observability/pii-scrubber` and `observability/types` (Story 2.7),
@@ -295,8 +319,11 @@ starts resolving to the installed package.
     DI token module or a singleton such as `session-correlation` exists once at run time.
 
   - The `notifications` entry is the shared notification-outlet store (`src/platform/notifications`
-    since Story 2.8). It is not the notifications module, which stays in crm (O2). After Story 8.5 the
-    notifications module imports it as `@vilnacrm/crm-platform/notifications` (RP-2 addendum).
+    since Story 2.8, the `features/notification-outlet/` slice from Story 2.23). It is not the
+    notifications module, which stays in crm (O2). The folder is named `notification-outlet` so it
+    never reads as `src/modules/notifications`; the keys keep the `notifications` name. After
+    Story 8.5 the notifications module imports it as `@vilnacrm/crm-platform/notifications` (RP-2
+    addendum).
   - The bare `@vilnacrm/crm-platform` import is banned by the outside rule of the source-import
     gate (RP-21), so no barrel is shared whole and module-scope work in one area never lands in a
     page that uses another.
@@ -309,7 +336,11 @@ starts resolving to the installed package.
     and `ui/ui-footer/i18n/*.json`, one `*` each, and `runtime-config/remote-path-cases`, a JSON
     fixture table. The footer catalog is the `footer` object Story 2.19 moves out of the auth
     catalog with the footer (readiness G15, R11-4). They ship package files that tools and tests
-    read; federation never shares them (see "Federation").
+    read; federation never shares them (see "Federation"). From Story 2.23 the catalogs sit under
+    `components/<seam>/i18n/` and the fixture table under `config/runtime-config/`; the data keys
+    keep their names. At `e53aec66a` the staging map holds 94 keys; the 98 are the count after
+    Story 2.22, and Story 2.23's renames net one key fewer, so the 98 code keys become 97: one
+    merge and one fold remove two keys, and `./error-parsing/types` is new.
   - The DI area has three entries: `di` is the `useService` bridge, `di/container` is the
     `ContainerProvider` holder and `di/types` is the type-only barrel above. The auth paint path
     and the entry file import the holder only. The two dependency-cruiser rules that keep the
@@ -322,7 +353,9 @@ starts resolving to the installed package.
     (`src/styles/theme.ts:16,20`) and `ui-button/theme.ts` declares (`:52-53`). Story 2.10 turns
     it into the type file `src/platform/ui/theme/types/mui-augmentation.ts`, with the same
     `declare module` blocks for `@mui/material/styles` and `@mui/material/Button` and an
-    `import type` of the moved colour types, and deletes the crm file in the same change.
+    `import type` of the moved colour types, and deletes the crm file in the same change. Story
+    2.23 moves it to `src/platform/types/theme/mui-augmentation.ts` under the unchanged key
+    `./ui/theme/types` (RP-37).
   - Each platform file that relies on it carries one type-only re-export,
     `export type {} from '<relative>/types/mui-augmentation'`. A scratch compile with crm's
     TypeScript 5.9.3 showed that this form applies the augmentation, is dropped from the emitted
@@ -363,7 +396,7 @@ starts resolving to the installed package.
     import nothing from the shell or a module are on it: `assert-result.ts` (no imports),
     `config-block.ts` (one platform-file import, `:1`) and
     `a11y/{expect-no-a11y-violations,apply-a11y-exceptions,axe-config}.ts` (only each other,
-    `@testing-library/react` and `jest-axe`). The Story 8.1 dry run (W23), whose overlay
+    `@testing-library/react` and `jest-axe`). The Story 8.1 dry run (W24), whose overlay
     `tsconfig.json` keeps crm's `tests/**/*` include, therefore type-checks the moved tests that
     import them without waiting for a later wave. Story 8.3's `test-utils.list` copies nothing: it
     is a closed-set check that fails when a helper a platform test imports is not in that declared
@@ -371,7 +404,9 @@ starts resolving to the installed package.
     crm's e2e harness, so it and its test stay in crm (readiness R11-2).
   - The keep-list also carries the listed pre-move path of every platform file, read with
     `git log --follow`, such as `src/modules/user/lib/api-errors/**`, so history from before the
-    Epic 2 moves survives (RP-5).
+    Epic 2 moves survives (RP-5). It holds both the pre-reshape and the post-reshape
+    `src/platform/` paths, so Story 2.23's renames keep their history, plus the platform
+    generators and templates of Story 2.23 (RP-37).
   - It applies a reviewed overlay kept in crm under `scripts/crm-platform/overlay/`.
   - **The moved tests' closure (round-10 census).** A helper, builder, setup file or Jest
     environment that a moved test needs travels with it in the keep-list when it imports nothing
@@ -386,7 +421,8 @@ starts resolving to the installed package.
     that resolves from the shell DI aggregator (`@/config/dependency-injection-config`) uses a
     child container built from the platform registrars only,
     `tests/integration/platform/utils/platform-test-container.ts`, which Story 2.4 creates and
-    Stories 2.5, 2.6, 2.7 and 2.9 extend. Where
+    Stories 2.5, 2.6, 2.7 and 2.9 extend, and which Story 2.23 moves to
+    `tests/integration/platform/helpers/`. Where
     a test checks the shell composition itself (`runtime-di`, `use-service`,
     `runtime.integration`), that half stays in
     crm and the platform half gets its own test. A moved test that reads crm's merged catalog,
@@ -573,6 +609,12 @@ starts resolving to the installed package.
     - That bun accepts crm's URL-installed 0.8.0 as satisfying the `^0.8.0` peer, without nesting
       a second copy under `node_modules/@vilnacrm/crm-platform/`, is UNVERIFIED. Story 8.5 AC 4,
       the nesting check of `lint-crm-platform`, proves it.
+    - **The OpenFeature SDK is a platform dependency (RP-34).** If crm#417 S18.3 lands, its
+      provider factory, evaluation context, per-document latch and `waitForFlag` live behind the
+      platform key `./runtime-config/flags`. `@openfeature/*` is then a platform
+      `peerDependency` that crm installs. It is not a Module Federation share key, the remote
+      neither bundles nor imports it, and the shell bootstraps the provider. M2 counts Module
+      Federation dependencies only, so the SDK does not breach it.
   - **Public.** The repository and its releases are public, because the image build installs
     anonymously (`Dockerfile:38`).
   - **Drift.** Dependabot cannot bump a URL dependency (`docs/ui-toolkit.md:197`). A weekly
@@ -636,13 +678,25 @@ starts resolving to the installed package.
     rewritten to platform-local helpers (see "Extraction").
   - The mutation cache is keyed by path, so the first run after a move is cold. If a shard nears
     the kill switch, `MUTATION_SHARD_TOTAL` rises; `timeout-minutes` and `break` never move.
-- **Gate-policy distribution (AD-15, Story 2.23).** Each crm release attaches
+- **Gate-policy distribution (AD-15, Story 2.24, the old Story 2.23).** Each crm release attaches
   `crm-gate-policies-<version>.tgz` and its sha256 list (the `pack-gate-policies` target).
   - Part (a) holds the files that name no repository path, compared byte for byte:
-    `module-shape.json`, `class-naming-policy.js`, `metrics-policy.json`,
-    `performance-budget.json`, a repository-agnostic `federation-shared.mjs`, `.markdownlint.yaml`,
-    `gate-thresholds.manifest.json`, `browser-support.json`, the rules half of the DI collaborator
-    policy, and the gate-ratchet scripts with the copy checker.
+    `module-shape.json` without its `platform` block, `class-naming-policy.js`,
+    `metrics-policy.json`, `performance-budget.json`, a repository-agnostic
+    `federation-shared.mjs`, `.markdownlint.yaml`, `gate-thresholds.manifest.json`,
+    `browser-support.json`, the rules half of the DI collaborator policy, and the gate-ratchet
+    scripts with the copy checker.
+  - The `platform` block names a repository path (`src/platform` in crm, `src` in the Story 8.1
+    overlay copy, none in `crm-user`), so each repository owns it, as it owns
+    `di-collaborator-paths.js` (RP-37). The packer and the copy checker drop that one key and
+    digest the rest in one canonical form, so every other key and value is still compared
+    exactly. `pack-manifest.json` names the consumer that must carry the block (`crm-platform`)
+    and the one that must not (`crm-user`), and the checker fails on either mismatch. Story 8.1
+    pins the overlay block's value.
+  - The parameterised dependency-cruiser rules and the platform generators are not in the pack:
+    they live in `.dependency-cruiser.js` and `plopfile.ts`, which name repository paths. They
+    reach `crm-platform` through the Story 8.1 keep-list and the Story 8.3 overlay, which runs the
+    rules with the root `src`. `crm-user` has no platform tree and gets neither.
   - Part (b) holds the gate-ratchet snapshot of every file `config/gate-thresholds.manifest.json`
     guards, plus the ESLint snapshot, compared by per-key direction. A copy may equal or tighten a
     threshold, never loosen it.
@@ -678,6 +732,13 @@ starts resolving to the installed package.
   need a module-level home, because settings may not import auth. This grows an allowed-folder list
   by one reviewed word; it is recorded here and named in the pull-request body, and
   `module-shape.test.ts` keeps the single-copy rule.
+  - **The platform root (RP-37, Story 2.23).** The file also gains a `platform` block, `root`
+    (`src/platform` in crm, `src` in the Story 8.1 overlay copy) and `testsRoots`. The same
+    constant drives the platform's shape rules (RP-10). `tests.moduleAllowedFolders` gains
+    `config`, `hooks` and `utils`, which the platform test mirror needs and which give the user
+    module's `hooks/` and `config/` a sanctioned test home. Both are reviewed shape changes, not
+    relaxations, and `module-shape.test.ts` pins the block. Story 8.5 deletes the block from crm,
+    where it would turn vacuous.
 - **Who builds on it.** The shell, the `crm-user` remote of ADR-007 and issue #123's modules.
   - A module that leaves crm depends on the platform and the toolkit, never on another module.
   - The notifications module stays an ordinary crm module under crm's existing module rules
@@ -685,6 +746,169 @@ starts resolving to the installed package.
     may import shell code. It meets the platform-and-toolkit rule only when its own extraction is
     planned, which is out of scope here (RP-2). Once Story 8.5 lands, it imports the outlet store
     as `@vilnacrm/crm-platform/notifications` (RP-2 addendum).
+
+### Internal layout
+
+The owner's decision O5 of 2026-12-09 reads "the platform follows the module shape; package and
+repository stay" (RP-37). The package `@vilnacrm/crm-platform` and the repository
+`VilnaCRM-Org/crm-platform` (O3) do not change. The inside of `src/platform/` does: Story 2.23
+(W22, alone in its wave, after Story 2.22) reshapes it to `config/module-shape.json`, so it reads
+like `src/modules/user`. Stories 2.1 to 2.22 keep their text on the earlier paths, and the plan's
+architecture §4 maps those paths to the ones below. After Story 8.1 this tree is `src/` of
+`crm-platform`.
+
+```text
+src/platform/
+├── package.json        the exports map, the public API; still no "." key
+├── README.md           the key → target table
+├── config/             zod.ts, env/, runtime-config/
+├── lib/                api-errors/, error-handling/, error-reporting/, https-client/,
+│                       resilience/, observability/, security-events/, locale-formatter/,
+│                       locale-catalog/, reliability/, routing/, di/, theme/
+├── utils/              error-parsing/, live-region/
+├── hooks/              use-page-title, use-arrival-focus, use-focus-on-mount, use-service
+├── components/         ui-button/, ui-link/, ui-live-status/, ui-container/, ui-breakpoints/,
+│                       ui-typography/, route-fallback/, error-boundary/, ui-footer/,
+│                       ui-shell-content/, render-with-theme.tsx, types/<component>/
+├── features/
+│   ├── session/                stores/, hooks/, utils/, transformers/, types/
+│   ├── notification-outlet/    stores/, hooks/, utils/, transformers/, components/, types/
+│   └── connectivity/           stores/, utils/, types/
+└── types/              one folder per config, lib or utils area, such as api-errors/,
+                        error-parsing/, https-client/, observability/, di/, runtime-config/,
+                        theme/
+```
+
+Module-level `store/` and `transformers/` are allowed and stay empty, with no placeholder files.
+All 22 folders of today's tree are placed. Tests mirror the tree under
+`tests/unit/platform/` and `tests/integration/platform/`, whose `utils/` becomes `helpers/`.
+
+**Keys and their targets.** The `README.md` table is generated, and
+`platform-specifier.test.ts` holds it equal to the `exports` map.
+
+| Keys                                            | Target from Story 2.23                    |
+| ----------------------------------------------- | ----------------------------------------- |
+| `./config/zod`                                  | `config/zod.ts`                           |
+| `./env`, `./env/raw-env`                        | `config/env/`                             |
+| `./runtime-config` and its members              | `config/runtime-config/`                  |
+| `./api-errors` (was `./errors`)                 | `lib/api-errors/index.ts`                 |
+| `./error-parsing/*` (was `./errors/*`)          | `utils/error-parsing/`                    |
+| `./error-handling` and its members              | `lib/error-handling/`                     |
+| `./error-reporting`, `./resilience`             | `lib/error-reporting/`, `lib/resilience/` |
+| `./https-client` and its members                | `lib/https-client/`                       |
+| `./observability` and its members               | `lib/observability/`                      |
+| `./security-events` and its members             | `lib/security-events/`                    |
+| `./locale`, `./locale-formatter/di`             | `lib/locale-formatter/`                   |
+| `./locale-catalog`                              | `lib/locale-catalog/`                     |
+| `./reliability` and its members                 | `lib/reliability/`                        |
+| `./routes`                                      | `lib/routing/index.ts`                    |
+| `./di/container`                                | `lib/di/container-provider.ts`            |
+| `./di`                                          | `hooks/use-service.ts`                    |
+| `./hooks/<hook>`                                | `hooks/<hook>.ts`                         |
+| `./ui/theme` and its non-type members           | `lib/theme/`                              |
+| `./ui/theme/types`                              | `types/theme/`                            |
+| `./live-region/alternating-mark`                | `utils/live-region/alternating-mark.ts`   |
+| `./ui/<seam>`, `./ui/types`                     | `components/<seam>/`, `components/types/` |
+| `./ui/<seam>/i18n/*.json`                       | `components/<seam>/i18n/`                 |
+| `./<area>/types` of a config, lib, utils one    | `types/<area>/`                           |
+| `./session` and its members                     | `features/session/`                       |
+| `./notifications*`, `./hooks/use-notifications` | `features/notification-outlet/`           |
+| `./ui/notification-outlet`                      | `features/notification-outlet/`           |
+| `./connectivity` and its members                | `features/connectivity/`                  |
+
+A feature's `types` key (`./session/types`, `./notifications/types`, `./connectivity/types`)
+targets its feature's `types/` folder, and a `./ui/<seam>/types` key targets
+`components/types/`, except `./ui/theme/types`, which targets `types/theme/`.
+If crm#417 S18.3 lands, `./runtime-config/flags` (RP-34) targets `config/runtime-config/flags/`.
+
+**Key forms and renames.** A key is a public API name for an area, not a folder path. Its form
+is `./<area>` or `./<area>/<member>`, a type key is always `./<area>/types`, and no key starts
+with `./types/`. The `./ui/*` keys stay, because `ui` is the area name for `components/`. Story
+2.23 makes these renames, the only ones, before Story 8.1 freezes the key set and before Story
+3.1 builds the share map from keys:
+
+- `./errors` → `./api-errors`;
+- `./errors/{di,tokens,abort-error-detector}` →
+  `./error-parsing/{di,tokens,abort-error-detector}`;
+- a new `./error-parsing/types` for the `ErrorParser` and `ParsedError` types the `./errors`
+  barrel used to re-export;
+- `./error/{di,tokens}` → `./error-handling/{di,tokens}`;
+- `./types/https-client` → `./https-client/types`;
+- `./types/security-events` → `./security-events/types`;
+- `./types/observability` and `./observability/types` merge into `./observability/types`;
+- `./hooks/types` folds into `./notifications/types`.
+
+Kept on purpose: the `./notifications*` keys and `./hooks/use-notifications` (about 80
+importer files, and the package prefix already separates them from `src/modules/notifications`), the
+nine `*/di` registrar keys (collapsing them would change the aggregator order and the share-key
+list), `./locale`, `./di`, `./di/container`, `./routes` and `./ui/*`. The set is frozen from Story
+8.1; from 1.0.0 (Story 8.4) a rename or removal is a major release and a share-key change, which
+the Story 8.2 API reports and a major-bump ratchet catch. `platform-specifier.test.ts` gains a
+key-form row (must-fail keys `./types/x` and `./error/x`), a target-shape row (each target's first
+segment is a module-allowed folder, and a `features/<f>/` target's next segment a feature-allowed
+one, must-fail `misc/x.ts`) and the `README.md` table row.
+
+**Boundary differences from a module.** Four are accepted and recorded here:
+
+- an `exports` map instead of an `index.ts` barrel, because keys keep eager and lazy files in
+  separate share keys (ADR-017) and a bare import is banned (RP-21);
+- per-area `di.ts` registrars instead of one `config/di.ts`, because the shell aggregator orders
+  them and the per-area tokens are the injection API; the user module's `features/auth/di.ts`,
+  `features/settings/di.ts` and `lib/apollo/di.ts` are the precedent;
+- features are infrastructure slices without routes, reached only through `exports` keys;
+- module-level `store/` and `transformers/` are empty.
+
+**The same gates as a module.** The intra-module dependency-cruiser rules (`module-allowed-folders`,
+`feature-allowed-folders`, `no-lib-to-features`, `no-cross-feature-imports`,
+`no-feature-internal-imports`, `feature-hooks-file-convention`, `no-components-to-repositories`,
+`no-components-to-store`, `no-store-to-feature-ui`, `tests-module-allowed-folders`,
+`tests-feature-allowed-folders`) are rewritten in place over one capture constant,
+`(src/modules/[^/]+|src/platform)`. The inter-module rules (`no-cross-module-imports`,
+`no-module-internal-imports`, `no-composition-root-cross-module-imports`,
+`no-components-import-modules`) stay on `src/modules` only, so the platform stays a leaf with no
+carve-outs, bounded by Story 2.21's `platform-is-leaf`, `platform-declared-entries-only` and the
+key rule. One platform-only rule, `platform-shared-layers-no-feature-import`, keeps `config`,
+`lib`, `utils`, `hooks`, `components`, `types`, `store` and `transformers` from importing a
+platform feature; it passes on today's graph. That takes the rule count from 54 to 55. Every
+parameterised rule gets a must-fail fixture rooted at the platform, and the platform feature
+globs join `LOGIC_SOURCE_GLOBS` in `config/di-collaborator-policy.js`. Two new generator
+targets, `new-platform-area` and `new-platform-feature`, print the `exports`,
+`tsconfig.paths.json` and aggregator lines, never rewrite them, and `make verify-scaffold`
+round-trips both. Coverage, mutation scope, jscpd, metrics and i18n already cover `src/**`, so
+no threshold moves.
+
+**Why identity-bearing keys are singleton share keys.** Three runtime facts, verified on 2026-12-09,
+decide it:
+
+- `@module-federation/rsbuild-plugin` 2.9.4 deletes `optimization.runtimeChunk`, so a module the
+  shell exposed from its own `remoteEntry` would be a second copy beside the one its chunks
+  already hold;
+- the DI tokens are non-global `Symbol('X')` values, so a token from a second copy never matches
+  a registration made with the first;
+- the `ApiError` and `HttpError` families are checked with `instanceof`, which fails across
+  copies.
+
+So every stateful or identity-bearing key is one `strictVersion` singleton share key that the
+host provides and the remote consumes with `import: false`, never a runtime expose:
+`./session`, `./di/container`, `./di`, `./notifications`, `./connectivity`, `./api-errors`,
+`./https-client/http-error`, `./observability/session-correlation` and every `*/tokens` key.
+Story 3.1 gains a must-fail test for it.
+
+**Layouts not chosen (2026-12-09).**
+
+- **`src/modules/core`, still published as a package.** It gets the module rules for free, but
+  every shell and module edge into it fires `no-cross-module-imports`,
+  `no-module-internal-imports`, `no-composition-root-cross-module-imports` and
+  `no-components-import-modules`. It would need carve-outs in exactly the rules that define a
+  module, and a broad path exemption would admit deep imports and a second bundled copy in the
+  remote. It would also split `AbortErrorDetector` from its registrar.
+- **No package; the shell exposes the shared code.** It reverses O3, runs `crm-user`'s unit,
+  integration and mutation suites on hand-written doubles, and depends on a fetched type archive
+  crm has never emitted and on the unverified path provide (A29). The runtime facts above also
+  rule out a shell expose for any identity-bearing key, and the shell's own folders are not
+  governed by `config/module-shape.json`, so it would not deliver module parity either.
+- **Rename-only in the flat layout.** It fixes the confusing names for much less churn but gives
+  no shape parity. It stays the fallback if the move is declined.
 
 ## Positive Consequences
 
@@ -701,9 +925,13 @@ starts resolving to the installed package.
   release target for the platform.
 - The two inversions still break both cycles: the `ContainerProvider` holder in `di/container`
   replaces `useService`'s static import of the shell aggregator, and the `ApiError` family moves
-  into the `errors` entry, so `instanceof` holds across builds.
-- Share keys and import specifiers never change, so the switch from staging to the installed
-  package touches configuration and pins, not source.
+  into the `api-errors` entry (`errors` until Story 2.23), so `instanceof` holds across builds.
+- The platform reads like a module: the same folder shape, dependency-cruiser rules, generator
+  and must-fail fixtures as `src/modules/user`, so a reader and a gate need no second set of
+  rules (RP-37).
+- Share keys and import specifiers are final from Story 2.23, which makes the one-time renames.
+  After that they never change, so the switch from staging to the installed package touches
+  configuration and pins, not source.
 - `crm-platform` is held to crm's thresholds by copied policies, a no-downgrade ESLint snapshot and
   a named-check verification of every pinned release, so the move removes no check in effect.
 - A values-only remote bump cannot ship a shared-version mismatch past container start (FR-54).
@@ -756,7 +984,16 @@ starts resolving to the installed package.
 - A notification-only runtime setting needs a platform release (RP-2). So does any new runtime flag
   or URL setting, because the platform owns the flag union, the defaults and the schema.
 - The first mutation run after each move is cold; a shard near the kill switch is answered with
-  more shards, never a longer timeout.
+  more shards, never a longer timeout. Story 2.23 moves the whole platform scope at once, so its
+  incremental run is close to a cold run of all of it.
+- Folders and keys diverge on purpose (RP-37): a key names an area, not a folder, so `./di`
+  targets `hooks/use-service.ts`, `./ui/*` targets `components/`, and `./notifications*`
+  targets `features/notification-outlet/`. A reader maps them through the `README.md` table,
+  which the tooling test holds equal to the `exports` map.
+- Story 2.23 is wide: about 233 source files, 165 test files, about 80 importer files of renamed
+  keys (about 109 counted per key) and about 60 gate path strings move in one story. A
+  mis-globbed policy path would weaken a gate silently, which the resolved-ESLint before/after
+  diff and the must-fail fixtures over both roots are there to catch.
 - The platform's `ui` seam stories leave crm's Storybook and its published catalogue. Whether
   `crm-platform` publishes its own catalogue, or crm composes it, is still open (UNVERIFIED).
 

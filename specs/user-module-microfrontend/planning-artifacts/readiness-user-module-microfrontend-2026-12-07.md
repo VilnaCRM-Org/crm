@@ -3,6 +3,7 @@ status: complete
 workflowType: implementation-readiness
 project_name: crm
 date: 2026-12-08
+revised: 2026-12-09
 feature: user-module-microfrontend
 issue: 419
 issueUrl: https://github.com/VilnaCRM-Org/crm/issues/419
@@ -83,6 +84,33 @@ Three new warnings (R11-4 to R11-6) and three carried items are recorded (§2).
 > and a fix pass confirmed the fold. No round-12 review runs. This verdict stays FAIL as the
 > record of round 11; readiness re-runs on the final head (Story 7.5) before the pull request
 > leaves draft.
+
+**Amendment note (2026-12-09).** The owner amended the plan after round 11; no readiness round
+ran on the amendments, so this note records them and changes no verdict.
+
+- **crm#417 alignment (owner decisions OD1–OD6, run summary RP-30–RP-36).** Every rebase onto `main`
+  re-homes a #417 commit until Story 8.5, after which a #417 change to runtime config, env or
+  flags is a `crm-platform` release plus a pin bump (RP-30). PR #420 merges after the #417
+  S18.6 origin switch and its 14-day soak, with no waiver (RP-31). Until D13 the pin is the
+  image's own build-recorded version (RP-32). Promotion is a new `deploy/prod` commit through
+  the canary (RP-33). Flags live in the platform behind `./runtime-config/flags` (RP-34, RP-35).
+  The FR-21 404 on static-web-server is #417's S18.1 decision (RP-36). "DNS switch" is renamed
+  "S18.6 origin switch" across the bundle.
+- **Platform reshape (owner O5, RP-37).** A new Story 2.23 reshapes `src/platform/` to the
+  module shape alone in W22. The gate-policy pack becomes Story 2.24 (W23), Epic 8 moves to
+  W24–W27 and Epic 3 onward moves one wave, for 65 stories in 47 waves. Stories 2.16–2.22 keep
+  their text on today's paths; architecture §4 maps old paths to new. The dependency-cruiser
+  rule count after Story 2.23 is 55.
+- **Not re-checked.** The counts in §1 and §5 (64 stories, 46 waves, 341 acceptance criteria,
+  78 traceability rows) and the wave-collision table are round 11's and were not recounted.
+  Every wave number from W22 on in §1, §5 and the wave-collision list is round 11's and moves one
+  later under RP-37 (Story 2.24 W23, Epic 8 W24–W27, Epic 3 W28–W37); the epics wave list is
+  authoritative. The PRD §7 table was amended by hand for Stories 2.23 and 2.24 from their
+  FRs/NFRs lines. Story 2.24 now settles the `config/module-shape.json` question (architecture
+  §12): the pack drops the repository-owned `platform` block before the digest and checks which
+  consumer must carry it (Story 2.24 AC 8). One point is open for the next round: whether every
+  story that named Story 2.23 or a wave from W22 on was renumbered. Readiness still re-runs on
+  the final head (Story 7.5).
 
 The check read files and ran `grep`, `sed`, `awk` and parse-only `node` scripts over the bundle,
 the tree and installed packages, `prettier --check`, `markdownlint` and
@@ -351,8 +379,8 @@ RP-16 waiver. Unchanged this round.
 | a named version starts in the real image       | AC 5, override boot (MISSED-5)          |
 | retained version 200, unknown version 404      | Story 3.17 AC 4 (inverted per RP-12)    |
 
-If neither T18.1.1 option lands on SWS, PR #420 escalates rather than relaxing FR-21 (Story 3.6,
-RP-14).
+If no option #417 decides before S18.1 (RP-36) lands on SWS, PR #420 escalates rather than
+relaxing FR-21 (Story 3.6, RP-14).
 
 ## 5. Traceability
 
@@ -370,6 +398,8 @@ RP-14).
 - **AD cited.** AD-1 to AD-18 are each cited by at least one story.
 
 ### Counts, waves and dependencies
+
+These are round 11's waves, before RP-37; see the amendment note in §1.
 
 | Epic | Stories | Waves                           |
 | ---- | ------- | ------------------------------- |
@@ -395,6 +425,8 @@ RP-14).
   tarball.
 
 ### Wave collisions
+
+These are round 11's waves, before RP-37; see the amendment note in §1.
 
 - `platform-import-specifiers.{mjs,test.ts}`: 2.4 (W3), 2.10 (W9, the widening), 2.21 (W20) and
   8.5 (W26), each alone in its wave.
@@ -507,7 +539,7 @@ resolver facts.
 | Risk | Handled by                                                                          |
 | ---- | ----------------------------------------------------------------------------------- |
 | G1   | 8.1 tools, peers and configs, 8.3 families, 8.5 AC 3; closure gaps R11-1, R11-2     |
-| G2   | 2.23 AC 7, 3.2 AC 5, 8.5 AC 11 and AC 15: non-vacuity plus crm-platform rows        |
+| G2   | 2.24 AC 7, 3.2 AC 5, 8.5 AC 11 and AC 15: non-vacuity plus crm-platform rows        |
 | G3   | Story 8.5 AC 3: cosign `--certificate-identity` and OIDC issuer                     |
 | G4   | Story 8.5: `lockfile-sanctioned-tarballs.test.ts`; 8.3 copy admits the toolkit pair |
 | G5   | Story 3.6: floors in SWS at merge (AC 14); escalate, never relax FR-21              |
@@ -526,9 +558,9 @@ resolver facts.
   ESLint and Storybook runs, the packed-import check and the per-key API reports first run in the
   companion pull request (Story 8.4). R11-1 and R11-2 must be settled before then.
 - **crm's first release after merge.** Provides the gate-policy pack and the harness image.
-- **crm#417 and PR #418.** Each shared-file story runs the wave-start check (RP-15). Story 3.6
-  waits on #417 T18.1.1 for FR-21 on SWS. PR #420 merges after #417 S18.6 unless the owner waives
-  it (RP-16).
+- **crm#417 and PR #418.** Each shared-file story runs the wave-start check (RP-15, RP-30). Story
+  3.6 waits on #417's S18.1 decision for FR-21 on SWS (RP-14, RP-36). PR #420 merges after #417
+  S18.6 and its soak, with no waiver (RP-31).
 - **Team lead.** Applies the Story 7.1 hand-off after merge, under #417.
 - **Maintainer host.** Runs `git filter-repo` through the pinned installer (Stories 8.1, 6.1).
 - **First CI runs and implementation.** A29, A47, A54, A65, A68, A70, A71, A73, A80, A83, A87–A94
@@ -536,13 +568,12 @@ resolver facts.
 
 **Owner questions.** Non-blocking; each assumption stands until the owner answers (run summary,
 "Owner questions"): Q-A (the names `crm-platform`, `crm-user`, `@vilnacrm/crm-platform`); RP-9
-(start at 1.0.0); RP-16 (go live on the frozen AWS pipeline before the DNS switch); RP-15
-(renumber #418's ADR); RP-14 (how SWS meets FR-21); RP-11 (values pull request owner, retention
-5, `crm-user` previews); the ui-toolkit peer range `^0.8.0` (PRD §9); approval of ADR-007 and
-ADR-008 (Story 7.4). New from R11-2: keep `override-runtime-config.test.ts` in crm, or add
-`@playwright/test` to crm-platform. Answered by the owner on 2026-12-08: RP-18 —
-crm-infrastructure#62 is rewritten in place for Kubernetes as a sub-issue of #417, and crm#430 is
-closed as a duplicate (run summary, RP-18 as amended).
+(start at 1.0.0); RP-15 (renumber #418's ADR); RP-11 (values pull request owner, retention 5,
+`crm-user` previews); the ui-toolkit peer range `^0.8.0` (PRD §9); approval of ADR-007 and ADR-008
+(Story 7.4). RP-16 and RP-14 were answered on 2026-12-09 (RP-31, RP-36). New from R11-2: keep
+`override-runtime-config.test.ts` in crm, or add `@playwright/test` to crm-platform. Answered by the
+owner on 2026-12-08: RP-18 — crm-infrastructure#62 is rewritten in place for Kubernetes as a
+sub-issue of #417, and crm#430 is closed as a duplicate (run summary, RP-18 as amended).
 
 ## 10. BMAD checklist
 

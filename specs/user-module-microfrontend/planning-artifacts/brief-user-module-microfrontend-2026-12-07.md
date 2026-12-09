@@ -4,7 +4,7 @@ workflowType: product-brief
 stepsCompleted: [1, 2, 3, 4, 5, 6]
 project_name: crm
 date: 2026-12-07
-revised: 2026-12-08
+revised: 2026-12-09
 feature: user-module-microfrontend
 issue: 419
 issueUrl: https://github.com/VilnaCRM-Org/crm/issues/419
@@ -155,7 +155,10 @@ Deleting the module from crm (D13) and the Kubernetes serving work of crm-infras
     platform in Epic 2; after Story 8.5 the module imports it as
     `@vilnacrm/crm-platform/notifications` (run summary, RP-2 addendum);
   - the platform layer is carved into `src/platform/`, a staging folder crm never packs or
-    releases, with the DI holder and the `ApiError` family inverted into it (D4, RP-6);
+    releases, with the DI holder and the `ApiError` family inverted into it (D4, RP-6). Story
+    2.23 then reshapes the folder to the module shape of `config/module-shape.json`, with the
+    same gates as a module and a few key renames before the key set freezes; the package and its
+    repository stay (RP-37, owner O5, 2026-12-09);
   - the session core is split between shell and remote (D3);
   - the 3 `coming-soon` settings sub-routes move to the shell (R10).
 - **Platform repository (O3):**
@@ -172,15 +175,16 @@ Deleting the module from crm (D13) and the Kubernetes serving work of crm-infras
 - **Serving from the shell image:**
   - the remote sits under `/remotes/user/<semver>-g<sha7>/`, stamped from a new `SOURCE_SHA`
     build argument (RP-12);
-  - the committed `public/index.html` block carries no `remotes` entry, and Jest supplies
-    fixture pins. crm has no chart before #417 lands, so inside this pull request compose and e2e
-    take the pin from the remote build on disk: exactly one version directory under
-    `dist/remotes/user/`, or the one `APP_CONFIG_REMOTE_USER_ENTRY` names. Several versions with
-    none named always fail the container start. Zero versions write no `remotes` entry until
-    Story 3.6 puts the remote in the image, so the prod lanes stay green; from Story 3.6 on they
-    fail the start. Story 3.7 owns the dev-server pin: `APP_CONFIG_REMOTE_USER_ENTRY`, otherwise
-    the single version the dev remote serves, under the same rule. After #417 the pin comes from
-    the chart values (RP-12);
+  - the committed `public/index.html` block carries no `remotes` entry, and Jest supplies fixture
+    pins. crm has no chart before #417 lands, so inside this pull request compose and e2e take the
+    pin from the remote build on disk: exactly one version directory under `dist/remotes/user/`, or
+    the one `APP_CONFIG_REMOTE_USER_ENTRY` names. Several versions with none named fail the
+    container start unless the build-recorded version names one (RP-32). Zero versions write no
+    `remotes` entry until Story 3.6 puts the remote in the image, so the prod lanes stay green; from
+    Story 3.6 on they fail the start. Story 3.7 owns the dev-server pin:
+    `APP_CONFIG_REMOTE_USER_ENTRY`, otherwise the single version the dev remote serves, under the
+    same rule. After D13 the pin comes from the chart values; until then the render selects the
+    build-recorded version (RP-12, RP-32);
   - the container-start render writes `remotes.user` into `app-runtime-config` with a same-origin
     path validator (D6; at pod start on Kubernetes, RP-11), and fails the start on an unsatisfied
     shared `requiredVersion` (RP-13);
@@ -303,13 +307,17 @@ Deleting the module from crm (D13) and the Kubernetes serving work of crm-infras
 - **#417 (E18) and its plan, PR #418** (both open on 2026-12-08):
   - both plans edit runtime config, env, the sandbox demo session, the entrypoint, the Dockerfile
     serve stage, the seed gate and the lockfile and toolkit verifiers; each Epic 2 story that
-    moves one of them checks #417's state when its wave starts (RP-15);
+    moves one of them checks #417's state when its wave starts (RP-15), and every rebase onto
+    `main` re-homes a #417 commit into this pull request's layout until Story 8.5; from then a
+    #417 change to runtime config, env or flags is a `crm-platform` release plus a pin bump
+    (RP-30);
   - #417 S18.1 retires `serve` and carries the RP-14 serving floors forward (RP-14, RP-15);
-  - #417 T18.1.1 picks how static-web-server answers a missing file with 404; if no option lands,
-    this pull request escalates rather than relaxing the 404 rule (RP-14);
+  - #417 decides, before S18.1 is implemented, how static-web-server answers a missing file with
+    404; if no option lands, this pull request escalates rather than relaxing the 404 rule
+    (RP-14, RP-36);
   - #418's planned "ADR 007" takes the next free number (RP-15);
-  - this pull request merges after the E18 DNS switch (#417 S18.6), unless the owner waives that
-    in it (RP-16).
+  - this pull request merges after the #417 S18.6 origin switch and the end of its soak, with no
+    waiver (RP-16, RP-31).
 - **Team lead:** crm-infrastructure#62, rewritten for Kubernetes and linked as a sub-issue of
   #417, outside this pull request (RP-18):
   - `crm-user` publishes a signed, digest-pinned artifact image holding only

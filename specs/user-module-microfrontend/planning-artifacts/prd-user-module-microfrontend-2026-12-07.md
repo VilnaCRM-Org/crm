@@ -18,7 +18,7 @@ stepsCompleted:
   - step-12-complete
 project_name: crm
 date: 2026-12-07
-revised: 2026-12-08
+revised: 2026-12-09
 feature: user-module-microfrontend
 issue: 419
 issueUrl: https://github.com/VilnaCRM-Org/crm/issues/419
@@ -144,9 +144,10 @@ KPI-6, and the Lighthouse floors (NFR-9) trace KPI-5 and KPI-6 (readiness R7-6).
   e2e row the coverage gate demands; the shell does not change. (FR-18, FR-24, FR-31, FR-44)
 - **J4 — Team lead deploys and rolls back on Kubernetes.** `crm-user` publishes a signed artifact
   image for version `N+1`. A crm values pull request sets `remotes.user.current` to it and keeps
-  `N` in `remotes.user.retained[]`. It is promoted like any crm change: a canary in test, a 2-hour
-  soak, then the `deploy/prod` fast-forward (RP-11). Rollback sets `current` back to the retained
-  `N`. No shell rebuild, no CSP change. (FR-27–FR-30, FR-50, FR-54, FR-55)
+  `N` in `remotes.user.retained[]`. It is promoted like any crm change: a new `deploy/prod`
+  commit through the canary, after `deploy/verify` and `deploy/test-e2e` succeed (RP-11, RP-33).
+  Rollback sets `current` back to the retained `N`. No shell rebuild, no CSP change.
+  (FR-27–FR-30, FR-50, FR-54, FR-55)
 - **J5 — A mismatched remote** never runs. A values bump whose `requiredVersion` the shell does
   not provide, by the versions its own federation manifest records, fails the pod start (FR-54,
   RP-13). In the composed lane the strict
@@ -217,6 +218,23 @@ KPI-6, and the Lighthouse floors (NFR-9) trace KPI-5 and KPI-6 (readiness R7-6).
     98 code keys and 4 data keys, the fourth being the footer catalog pattern
     `./ui/ui-footer/i18n/*.json` (readiness G15, R11-4). Every code key, a type-only barrel
     included, is a code entry (FR-15).
+
+  - **The platform follows the module shape (RP-37, owner O5; Story 2.23, W22).** The package and
+    its repository stay. Story 2.23 reshapes `src/platform/` to `config/module-shape.json`:
+    `config/` (`zod.ts`, `env/`, `runtime-config/`), `lib/<area>/`, `utils/<area>/`, `hooks/`,
+    `components/` with `components/types/`, `types/<area>/`, and `features/` holding the
+    `session`, `notification-outlet` and `connectivity` slices. The intra-module
+    dependency-cruiser rules run over both `src/modules/<m>` and the platform root, plus one
+    platform-only rule, `platform-shared-layers-no-feature-import`, and the platform gets its own
+    generators (FR-34). The `src/platform/<area>` paths this PRD names are the staging paths
+    before Story 2.23; the architecture's §4 translation table maps them. Keys name areas, not
+    folders: type keys are `./<area>/types`, and Story 2.23 makes the only renames before the
+    Story 8.1 key-set freeze: `./errors` → `./api-errors`, `./errors/*` → `./error-parsing/*`,
+    `./error/*` → `./error-handling/*`, `./types/<area>` → `./<area>/types`, and `./hooks/types`
+    folded into `./notifications/types`, with one new key, `./error-parsing/types`. After it the
+    examples above read `config/zod.ts`, `types/di/index.ts` and
+    `utils/live-region/alternating-mark.ts`, and `./di/container` targets
+    `lib/di/container-provider.ts`.
 
   - **Imports inside the platform (readiness R8 MISSED-2, RP-28).** A platform file imports
     another only by a relative path inside `src/platform/` or by `@vilnacrm/crm-platform/<key>`,
@@ -405,16 +423,19 @@ KPI-6, and the Lighthouse floors (NFR-9) trace KPI-5 and KPI-6 (readiness R7-6).
 
   It is implemented on whichever server is live when Story 3.6 lands: `serve.json` before #417
   S18.1, the SWS TOML after it, with S18.1 carrying it forward (RP-14).
-  - **At merge time the floors are in the SWS TOML.** RP-16 merges PR #420 after #417 S18.6, which
-    follows S18.1. A `serve.json` form exists only on the branch before that rebase (RP-14).
+  - **At merge time the floors are in the SWS TOML.** RP-31 merges PR #420 after #417 S18.6 and
+    its soak, which follow S18.1. A `serve.json` form exists only on the branch before that
+    rebase (RP-14).
   - **Under `serve`, the 404 floor also covers `/static/**`.** Today `serve -s`
     (`Dockerfile:174`) rewrites every missing path, `/static/**` included, to a 200 shell. This
     tightens FR-21; it does not relax it (RP-14).
 
   #417 S18.1's own acceptance asks `GET /static/missing.js` for 404 (#418 epics.md:45-90, per the
   k8s map, UNVERIFIED here). On SWS 2.44.x `page-fallback` answers a missing `.js` with 200 HTML,
-  which fails this FR. The fix is #417 T18.1.1's pick; if none lands, #419 escalates instead of
-  relaxing FR-21 (RP-14). Source: B12, RP-14, RP-16; readiness R4-1, R5-1. Verify: e2e, bats, the
+  which fails this FR. The fix is #417's S18.1 decision, taken before S18.1 is implemented, from
+  the three options of RP-36; a miss under `/remotes/` answers 404, never the shell document and
+  never `immutable`. If none lands, #419 escalates instead of relaxing FR-21 (RP-14, RP-36).
+  Source: B12, RP-14, RP-31, RP-36; readiness R4-1, R5-1. Verify: e2e, bats, the
   `security headers` probe on a missing file and on both directory URLs, each with a must-fail
   fixture, against the server that is live.
 
@@ -476,7 +497,8 @@ KPI-6, and the Lighthouse floors (NFR-9) trace KPI-5 and KPI-6 (readiness R7-6).
   - **Inside PR #420.** crm has no chart until #417 lands. Compose, e2e and the contract check take
     the pin from the remote build on disk: exactly one version directory under
     `dist/remotes/user/`, or the one `APP_CONFIG_REMOTE_USER_ENTRY` names. Several versions with
-    none named, or a named version that is absent, always fail the container start (Story 3.2).
+    none named and no build-recorded version, or a named version that is absent, fail the
+    container start (Story 3.2, RP-32).
     - **Before Story 3.6.** The image does not carry the remote yet. Zero versions write no
       `remotes` entry, which the optional schema key allows, so the prod lanes stay green (Story
       3.2; readiness R7 M-1). `APP_CONFIG_REQUIRE=true` still fails a start without the entry
@@ -489,7 +511,8 @@ KPI-6, and the Lighthouse floors (NFR-9) trace KPI-5 and KPI-6 (readiness R7-6).
     several with none named, fail the dev-server start and never fall through to the remote-down
     path, which every user route under `make start` and `make test-e2e ENV=dev` would otherwise
     take (readiness R7-3).
-  - **After #417.** The pin comes from the chart values `remotes.user.current`.
+  - **After D13.** The pin comes from the chart values `remotes.user.current`. Until D13 the
+    chart leaves it unset and the render selects the build-recorded version (RP-32).
 
   KPI-1 holds only after the split (D13, RP-12). Source: D6, D13, RP-12; readiness R7-3, R7 M-1.
   Verify: unit, including a must-fail case for a committed literal; bats on fixture trees for one
@@ -579,8 +602,9 @@ KPI-6, and the Lighthouse floors (NFR-9) trace KPI-5 and KPI-6 (readiness R7-6).
   `MUTATION_SHARD_TOTAL`, never `timeout-minutes` or `break` (RP-10). Source: C9, RP-10. Verify:
   ratchet, mutation shards.
 - **FR-36 — Gate copies stay equal.** A sync check fails when a policy copied to `crm-user` or
-  `crm-platform` differs from crm's (RP-10). Story 2.23 brings the gate-policy pack and the DI
-  policy split forward, because `crm-platform` consumes them at bootstrap (RP-6). Source: AC7,
+  `crm-platform` differs from crm's (RP-10). Story 2.24 (W23) brings the gate-policy pack and the
+  DI policy split forward, because `crm-platform` consumes them at bootstrap (RP-6); it ships
+  `config/module-shape.json` with the platform block of Story 2.23 (RP-37). Source: AC7,
   D11, RP-6, RP-10. Verify: gate + must-fail fixture (mechanism: Q-B).
 - **FR-37 — Remote-failure Playwright spec.** With a seeded session and `/remotes/user/**` aborted,
   404 or 500: `/` renders with header and navigation usable, `/settings` and `/sign-in` show the
@@ -741,7 +765,8 @@ KPI-6, and the Lighthouse floors (NFR-9) trace KPI-5 and KPI-6 (readiness R7-6).
         with a must-fail row, and requires every bare specifier to name an overlay devDependency
         or peer, with must-fail rows for `@apollo/client` and `@playwright/test` (RP-29).
     - **Ambient declarations (RP-26).** `tsc` never emits a hand-written `.d.ts`. Story 2.10 turns
-      the MUI augmentation into the type file `src/platform/ui/theme/types/mui-augmentation.ts`,
+      the MUI augmentation into the type file `src/platform/ui/theme/types/mui-augmentation.ts`
+      (`src/platform/types/theme/mui-augmentation.ts` from Story 2.23, RP-37),
       and each platform file that relies on it carries `export type {} from` that file, which the
       emitted `.d.ts` keeps. crm keeps `src/assets/icons/svg.d.ts`; crm-platform's copy comes from
       the overlay, never `keep.list` (RP-29, R11-5), at `.ambient/svg.d.ts`, a dot-directory crm's
@@ -948,18 +973,17 @@ KPI-6, and the Lighthouse floors (NFR-9) trace KPI-5 and KPI-6 (readiness R7-6).
     FR-30 and FR-54 and writes `remotes.user`.
   - **Versions.** Each build has its own `<semver>-g<sha7>` directory (FR-20, RP-12). A retained
     version answers 200; only an unknown version answers 404 (RP-12, Story 3.17 AC4 inverted).
-  - **Promotion.** A remote bump is a crm values pull request: a canary in test, a 2-hour soak,
-    then the `deploy/prod` fast-forward. #417 K-17's canary rule covers `/remotes/` as well as
-    `/static/`.
+  - **Promotion.** A remote bump is a crm values pull request that reaches production as a new
+    `deploy/prod` commit through the canary, after `deploy/verify` and `deploy/test-e2e` succeed.
+    #417 CRM-NFR-7 covers `/remotes/` as well as `/static/` (RP-33).
   - **Out of scope.** No S3, CloudFront-behaviour, `routing.js`, `deploy_content.py` or buildspec
     work (RP-11).
 
   #419 builds the in-repo halves: the version stamp (FR-20), the render (FR-27–FR-30, FR-54) and
-  the server floors (FR-21). The team lead builds the rest in the Kubernetes issue (FR-50). By
-  default PR #420 merges after the E18 DNS switch (#417 S18.6), so production already runs on
-  Kubernetes when the federated shell reaches it (RP-16). Only if the owner waives RP-16 in the
-  pull request does the shell run before the switch, unchanged on the frozen AWS pipeline: same
-  origin, no AWS change (RP-16). Source: O4, RP-11, RP-12, RP-16, I1, AC3. Verify: the Story 7.1
+  the server floors (FR-21). The team lead builds the rest in the Kubernetes issue (FR-50). PR
+  #420 merges after the #417 S18.6 origin switch and the end of its 14-day soak, so production
+  already runs on Kubernetes when the federated shell reaches it; there is no waiver (RP-16,
+  RP-31). Source: O4, RP-11, RP-12, RP-16, RP-31–RP-33, I1, AC3. Verify: the Story 7.1
   doc review; the doc's acceptance recipes, run in the Kubernetes issue.
 
 ## 6. Non-functional requirements
@@ -1018,9 +1042,9 @@ Values are those in force at `cb7b54f2a`. Each is a **raise-only floor or a zero
 - **NFR-13 — CSP unchanged.** `config/security-headers.json` keeps every directive and source: no
   `'unsafe-eval'`, no new source, no `getPublicPath`, no `FEDERATION_ALLOW_NEW_FUNCTION`. The rule
   covers whichever server config is live: `serve.json` before #417 S18.1, the SWS TOML after it
-  (critique C13, G5; RP-14). At merge time that is the SWS TOML, because RP-16 merges PR #420 after
-  S18.6, which follows S18.1; a `serve.json` form exists only on the branch before that rebase
-  (RP-14). On either server:
+  (critique C13, G5; RP-14). At merge time that is the SWS TOML, because RP-31 merges PR #420 after
+  S18.6 and its soak, which follow S18.1; a `serve.json` form exists only on the branch before
+  that rebase (RP-14). On either server:
   - every response that serves the shell document carries the document headers and the CSP;
   - a missing file under `/static/` or `/remotes/` is a 404 with `no-cache` (FR-21);
   - a directory URL under `/remotes/user/` answers no listing, and `loadPolicy()` refuses a policy
@@ -1121,23 +1145,27 @@ Values are those in force at `cb7b54f2a`. Each is a **raise-only floor or a zero
   FR-54 · RP-14 → FR-21, NFR-13 · RP-15 → FR-39, FR-44 · RP-16 → §4, FR-21, FR-55, NFR-13 ·
   RP-17 → §4 · RP-18 → FR-50 · RP-19 → the story IDs below · RP-20 → FR-1, FR-51, FR-53 ·
   RP-21 → FR-1, FR-51, NFR-17 · RP-22 → FR-1, FR-51, FR-53 · RP-23 → FR-1, FR-15, NFR-17 ·
-  RP-24 → FR-1, FR-30, FR-51, FR-53, FR-54, NFR-15.
+  RP-24 → FR-1, FR-30, FR-51, FR-53, FR-54, NFR-15 · RP-30 → FR-1, FR-27 · RP-31 → §4, FR-21,
+  FR-55, NFR-13 · RP-32 → FR-20, FR-29, FR-55 · RP-33 → FR-55 · RP-34, RP-35 → FR-27 · RP-36 →
+  FR-21 · RP-37 → FR-1, FR-34, FR-35, FR-53.
 
 **Requirement → stories.** Regenerated on 2026-12-08 from the **FRs/NFRs** line of every story in
-the [epics][epics]. A row lists each story whose line names the requirement, and nothing else.
+the [epics][epics], and amended on 2026-12-09 for the new Story 2.23 and the renumbered Story 2.24
+(RP-37). A row lists each story whose line names the requirement, and nothing else.
 Story IDs are the allocated IDs (RP-19). Old Stories 5.1–5.4 are "Moved" stubs: 5.1–5.3 to Story
-8.2, 5.4 to Story 2.23.
+8.2, 5.4 to Story 2.24 (Story 2.23 until the reshape story took that number on 2026-12-09,
+RP-37). Story 2.23 is the platform reshape.
 
 | Requirement | Stories                         | Requirement | Stories                  |
 | ----------- | ------------------------------- | ----------- | ------------------------ |
-| FR-1        | 2.1, 2.5–2.8, 2.10, 8.2         | FR-29       | 3.2, 3.6, 3.7, 3.17      |
+| FR-1        | 2.1, 2.5–2.8, 2.10, 2.23, 8.2   | FR-29       | 3.2, 3.6, 3.7, 3.17      |
 | FR-2        | 2.9, 2.22, 3.9                  | FR-30       | 3.11                     |
 | FR-3        | 2.4                             | FR-31       | 2.22, 3.13               |
 | FR-4        | 1.2, 2.7, 2.8, 2.10–2.12, 2.19  | FR-32       | 3.13                     |
 | FR-5        | 2.2                             | FR-33       | 1.1, 1.2                 |
 | FR-6        | 2.11, 2.12, 2.18, 2.19, 2.21    | FR-34       | 3.16                     |
 | FR-7        | 2.4, 2.20, 3.9, 3.10, 3.12      | FR-35       | 3.16                     |
-| FR-8        | 2.14, 2.20                      | FR-36       | 2.23, 6.2, 6.7, 8.3      |
+| FR-8        | 2.14, 2.20                      | FR-36       | 2.24, 6.2, 6.7, 8.3      |
 | FR-9        | 2.15                            | FR-37       | 3.14                     |
 | FR-10       | 2.15                            | FR-38       | 3.10, 3.16               |
 | FR-11       | 2.16                            | FR-39       | 5.5, 6.4                 |
@@ -1154,38 +1182,38 @@ Story IDs are the allocated IDs (RP-19). Old Stories 5.1–5.4 are "Moved" stubs
 | FR-22       | 3.10                            | FR-50       | 7.1                      |
 | FR-23       | 3.10                            | FR-51       | 7.2, 8.1, 8.2, 8.4, 8.5  |
 | FR-24       | 2.13                            | FR-52       | 7.2, 8.5                 |
-| FR-25       | 3.10                            | FR-53       | 2.23, 8.1–8.4            |
+| FR-25       | 3.10                            | FR-53       | 2.23, 2.24, 8.1–8.4      |
 | FR-26       | 2.22, 3.3, 3.10                 | FR-54       | 3.18                     |
 | FR-27       | 2.22, 3.2                       | FR-55       | 3.6, 3.17, 6.5, 7.1      |
 | FR-28       | 2.22, 3.2, 3.11                 |             |                          |
 
 Story 7.5 traces every NFR ("all NFRs") and is left out of the NFR rows.
 
-| Requirement | Stories                                         |
-| ----------- | ----------------------------------------------- |
-| NFR-1       | 1.1, 2.4, 2.6, 2.12, 2.23, 3.16, 6.2, 8.3, 8.5  |
-| NFR-2       | 1.1, 2.4, 2.6, 2.23, 3.16, 6.2, 8.3             |
-| NFR-3       | 1.1, 1.2, 2.10, 2.11, 8.3                       |
-| NFR-4       | 1.1, 2.3, 2.21, 3.12, 6.1, 8.3                  |
-| NFR-5       | 1.1, 2.4, 2.13, 2.21, 3.12, 6.1, 8.3, 8.5       |
-| NFR-6       | 1.1, 8.3                                        |
-| NFR-7       | 1.1, 1.2, 2.2, 2.10, 2.11, 2.17–2.19, 3.10, 8.3 |
-| NFR-8       | 1.1, 3.16, 8.3                                  |
-| NFR-9       | 3.11, 4.2, 4.3                                  |
-| NFR-10      | 2.3, 3.4, 3.5, 3.13, 4.1                        |
-| NFR-11      | 2.9, 2.14, 2.15, 3.10, 3.11                     |
-| NFR-12      | 2.10, 2.17, 2.18, 3.10, 3.14, 6.4, 8.3          |
-| NFR-13      | 2.22, 3.2, 3.4, 3.6, 3.7, 3.17, 7.1             |
-| NFR-14      | 2.5, 2.14, 3.8, 5.5, 6.5                        |
-| NFR-15      | 2.12, 3.3, 5.5, 6.1, 8.2–8.5                    |
-| NFR-16      | 2.8, 2.15, 2.20, 3.9–3.11, 3.14, 3.18           |
-| NFR-17      | 2.21, 2.22, 3.1, 3.4–3.6, 3.15, 3.18            |
-| NFR-18      | 2.6, 2.7, 3.3, 3.11, 6.5, 8.2                   |
-| NFR-19      | 1.1, 2.12, 2.23, 3.16, 6.2, 6.7, 8.1, 8.3–8.5   |
-| NFR-20      | 8.2, 8.3                                        |
-| NFR-21      | 3.4, 8.3                                        |
-| NFR-22      | 2.1, 3.3, 8.2, 8.5                              |
-| NFR-23      | 6.1, 8.1, 8.4                                   |
+| Requirement | Stories                                             |
+| ----------- | --------------------------------------------------- |
+| NFR-1       | 1.1, 2.4, 2.6, 2.12, 2.24, 3.16, 6.2, 8.3, 8.5      |
+| NFR-2       | 1.1, 2.4, 2.6, 2.24, 3.16, 6.2, 8.3                 |
+| NFR-3       | 1.1, 1.2, 2.10, 2.11, 8.3                           |
+| NFR-4       | 1.1, 2.3, 2.21, 2.23, 3.12, 6.1, 8.3                |
+| NFR-5       | 1.1, 2.4, 2.13, 2.21, 2.23, 3.12, 6.1, 8.3, 8.5     |
+| NFR-6       | 1.1, 8.3                                            |
+| NFR-7       | 1.1, 1.2, 2.2, 2.10, 2.11, 2.17–2.19, 3.10, 8.3     |
+| NFR-8       | 1.1, 3.16, 8.3                                      |
+| NFR-9       | 3.11, 4.2, 4.3                                      |
+| NFR-10      | 2.3, 2.23, 3.4, 3.5, 3.13, 4.1                      |
+| NFR-11      | 2.9, 2.14, 2.15, 3.10, 3.11                         |
+| NFR-12      | 2.10, 2.17, 2.18, 3.10, 3.14, 6.4, 8.3              |
+| NFR-13      | 2.22, 3.2, 3.4, 3.6, 3.7, 3.17, 7.1                 |
+| NFR-14      | 2.5, 2.14, 3.8, 5.5, 6.5                            |
+| NFR-15      | 2.12, 3.3, 5.5, 6.1, 8.2–8.5                        |
+| NFR-16      | 2.8, 2.15, 2.20, 3.9–3.11, 3.14, 3.18               |
+| NFR-17      | 2.21, 2.22, 3.1, 3.4–3.6, 3.15, 3.18                |
+| NFR-18      | 2.6, 2.7, 3.3, 3.11, 6.5, 8.2                       |
+| NFR-19      | 1.1, 2.12, 2.23, 2.24, 3.16, 6.2, 6.7, 8.1, 8.3–8.5 |
+| NFR-20      | 8.2, 8.3                                            |
+| NFR-21      | 3.4, 8.3                                            |
+| NFR-22      | 2.1, 3.3, 8.2, 8.5                                  |
+| NFR-23      | 6.1, 8.1, 8.4                                       |
 
 **Gaps not closable here.**
 
@@ -1194,8 +1222,9 @@ Story 7.5 traces every NFR ("all NFRs") and is left out of the NFR rows.
 2. Production rollback by re-pointing `remotes.user` is proven on the shell image only (FR-28).
    The Kubernetes half is crm-infrastructure#62, a sub-issue of #417 (FR-50, FR-55).
 3. FR-48 is decided only by CI Lighthouse; a failure rewrites §5.3–§5.6.
-4. FR-21 on SWS depends on #417 T18.1.1's pick; if none lands, #419 escalates (RP-14). The floors
-   must be in the SWS TOML at merge time (RP-14, RP-16).
+4. FR-21 on SWS depends on #417's S18.1 decision, taken before S18.1 is implemented; if none
+   lands, #419 escalates (RP-14, RP-36). The floors must be in the SWS TOML at merge time (RP-14,
+   RP-31).
 
 ## 8. Conflicts settled by D1–D14, O1–O4 and RP-1–RP-19
 
@@ -1238,13 +1267,16 @@ builds the installed package's extensionless relative imports, which Story 8.5's
 (FR-51, RP-24). The platform package's folder is closed by O3 (FR-51).
 
 **Open (owner; the RP assumptions stand until answered).** Q-A repository and package names;
-RP-9 the 1.0.0 start; RP-16 going live on the frozen AWS pipeline before the DNS switch; RP-15
-renumbering #418's planned ADR; RP-14 how SWS meets FR-21; RP-11 who opens the values bump, the
+RP-9 the 1.0.0 start; RP-15 renumbering #418's planned ADR; RP-11 who opens the values bump, the
 retention count of 5, and `crm-user` previews.
 
 **Answered (owner, 2026-12-08).** RP-18: crm-infrastructure#62 is rewritten in place for
 Kubernetes and linked as a sub-issue of #417, not closed; crm#430 is closed as a duplicate of it
 (FR-50).
+
+**Answered (owner, 2026-12-09).** RP-16: no, the merge waits for the S18.6 origin switch and its
+soak (RP-31). RP-14: #417 decides it before S18.1 (RP-36). The other 2026-12-09 rulings, RP-30
+and RP-32–RP-35, and the platform reshape, RP-37 (owner O5), are traced below.
 
 **Dependencies.**
 
@@ -1252,9 +1284,9 @@ Kubernetes and linked as a sub-issue of #417, not closed; crm#430 is closed as a
   secrets, branch protection) and `VilnaCRM-Org/crm-user` (FR-41, FR-51).
 - The first `crm-platform` release (Story 8.4) before Story 8.5, Epic 3 and the merge (RP-6).
 - #417 S18.1: the SWS image and TOML renderer, and the retirement of `serve` (T18.1.3, T18.1.4);
-  its T18.1.1 pick for FR-21 (RP-14, RP-15).
-- #417 S18.6, the E18 DNS switch: PR #420 merges after it unless the owner waives that in the pull
-  request (RP-16).
+  its S18.1 decision on FR-21, taken before S18.1 is implemented (RP-14, RP-15, RP-36).
+- #417 S18.6, the origin switch, its 14-day soak and the Terraform destroy (E11, which T18.6.4
+  follows): PR #420 merges after all three, with no waiver (RP-16, RP-31).
 - bootstrap-infrastructure prerequisites for the Kubernetes issue: E6 and E8 admitting an
   artifact-only `crm-user` image, E7 S7.8 init-container ordering, and E3 if CloudFront stays on
   (RP-18). bootstrap-infrastructure PR #311, which carries org ADR-27 and ADR-28, is open and not

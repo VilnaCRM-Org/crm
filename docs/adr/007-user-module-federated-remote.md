@@ -11,8 +11,8 @@ Federation for. Issue [#419](https://github.com/VilnaCRM-Org/crm/issues/419) tra
 BMAD planning and the implementation, which land in one pull request,
 [#420](https://github.com/VilnaCRM-Org/crm/pull/420). @kravalg reviewed the plan on 2026-12-08.
 His decisions O1–O4, and the re-plan decisions RP-1–RP-19 that carry them out, are in the run
-summary of the [plan bundle](../../specs/user-module-microfrontend/planning-artifacts/). This record
-follows them.
+summary of the [plan bundle](../../specs/user-module-microfrontend/planning-artifacts/), as are
+his rulings of 2026-12-09, O5 and RP-30–RP-37. This record follows them.
 
 ## Context and Problem Statement
 
@@ -123,8 +123,8 @@ instead, and this record says so.
 The proposal has six parts. The design is given in full in the
 [plan bundle](../../specs/user-module-microfrontend/planning-artifacts/). The ids below refer to it:
 
-- the decisions D1–D14, the owner decisions O1–O4 and the re-plan decisions RP-1–RP-19 (run
-  summary);
+- the decisions D1–D14, the owner decisions O1–O5, the re-plan decisions RP-1–RP-19 and the
+  owner rulings RP-30–RP-37 (run summary);
 - the requirements FR-1–FR-55 and NFR-1–NFR-23 (PRD);
 - AD-1–AD-18 and M1–M6 (architecture).
 
@@ -209,9 +209,10 @@ the platform's `notifications` entry, and after Story 8.5 the notifications modu
      the schema, and Jest supplies fixture pins.
      - Inside PR #420, crm has no chart yet, so compose and e2e take the pin from the remote build
        on disk: the one version directory under `dist/remotes/user/`, or the one
-       `APP_CONFIG_REMOTE_USER_ENTRY` names. One selection rule picks it (Story 3.2). It fails
-       when several versions exist with none named, or when the named version is absent, so those
-       cases always fail the container start, and it returns no pin for zero versions. Each
+       `APP_CONFIG_REMOTE_USER_ENTRY` names. One selection rule picks it (Story 3.2): a named
+       version first, then the image's own build-recorded version (RP-32). It fails when the
+       named or recorded version is absent, or when several versions exist with neither, so
+       those cases always fail the container start, and it returns no pin for zero versions. Each
        caller decides what no pin means; for the render that depends on the story that is live
        (RP-12 as refined, readiness R7 M-1, R8-3):
        - Before Story 3.6 the image does not carry the remote yet. Zero versions write no
@@ -224,7 +225,9 @@ the platform's `notifications` entry, and after Story 8.5 the notifications modu
        `APP_CONFIG_REMOTE_USER_ENTRY`, otherwise from the single version the dev remote serves,
        through the same selection rule. No pin, or several versions with none named, fail the
        dev-server start instead of falling through to the remote-down path (readiness R7-3).
-     - After crm#417 lands, the pin comes from the chart values (part 5).
+     - Until D13 the chart leaves the variable unset, and the render selects the image's own
+       build-recorded version; retained directories are served, never selected (RP-32). After
+       D13 the pin comes from the chart values (part 5).
      - KPI-1 holds only after the split: then a new remote version is a values change that
        touches no crm source file and no Docker build input. While the remote is still built here
        (D13), a remote change is a crm source change.
@@ -288,22 +291,27 @@ the platform's `notifications` entry, and after Story 8.5 the notifications modu
    - **Which server.** Story 3.6 implements the floors on the server that is live when it lands:
      `serve.json` before crm#417 S18.1, the static-web-server TOML after it, which S18.1 carries
      forward (RP-14).
-     - Under RP-16, PR #420 merges after crm#417 S18.6, which follows S18.1, so at merge time the
-       floors must be in the static-web-server TOML. A `serve.json` form exists only on the branch
-       before that rebase.
+     - Under RP-31, PR #420 merges after crm#417 S18.6 and its soak, which follow S18.1, so at
+       merge time the floors must be in the static-web-server TOML. A `serve.json` form exists
+       only on the branch before that rebase.
      - Under `serve`, the 404 floor also covers `/static/**`, which `serve -s` rewrites to a 200
        HTML page today (`Dockerfile:174`). This tightens FR-21; it does not relax it.
      - On static-web-server 2.44.x, page-fallback answers a missing `.js` with a 200 HTML page,
-       which fails FR-21. crm#417 T18.1.1 picks the fix; if none lands, issue #419 escalates
+       which fails FR-21. crm#417 decides the fix before S18.1 is implemented: the v3
+       missing-asset rule with an org waiver, a server or location without fallback for
+       `/static/` and `/remotes/`, or a prefix-scoped fallback (RP-36). A miss under `/remotes/`
+       answers 404, never the shell and never `immutable`. If none lands, issue #419 escalates
        rather than relaxing FR-21.
-   - **Promotion.** A remote bump is a crm values pull request, promoted like any crm change: a
-     canary in test, a two-hour soak, then the `deploy/prod` fast-forward. The canary rule covers
-     `/remotes/` as well as `/static/` (RP-11).
-   - **While the module is built here (D13).** The crm image carries the remote it builds, at the
-     same path.
+   - **Promotion.** A remote bump is a crm values pull request. It reaches production as a new
+     `deploy/prod` commit through the same canary, after `deploy/verify` and `deploy/test-e2e`
+     succeed. The canary rule covers `/remotes/` as well as `/static/` (RP-11, RP-33).
+   - **While the module is built here (D13).** The crm image carries the remote it builds, at
+     the same path, and records its version at build time. The chart leaves the pin unset; the
+     render selects that recorded version, and retained directories are served, never selected
+     (RP-32).
    - **No AWS work.** No S3, CloudFront behaviour, routing-function, deploy-script or buildspec
-     change (O4, RP-11). PR #420 merges after the E18 DNS switch (crm#417 S18.6), unless @kravalg
-     waives that in the pull request (RP-16). If CloudFront stays in front of the cluster, its
+     change (O4, RP-11). PR #420 merges after the crm#417 S18.6 origin switch and the end of its
+     14-day soak, with no waiver (RP-16, RP-31). If CloudFront stays in front of the cluster, its
      error caching and header forwarding belong to org epic E3 (RP-17).
    - **Who builds it.** The infrastructure work is crm-infrastructure#62, rewritten in place for
      Kubernetes and linked as a sub-issue of crm#417, which the team lead implements outside PR
@@ -316,7 +324,8 @@ the platform's `notifications` entry, and after Story 8.5 the notifications modu
       stay in crm until a notifications module is implemented.
    2. Carve the platform out into `src/platform/` as a staging folder, behind dependency-cruiser
       rules that let the user module import only the platform and the toolkit, and the shell
-      nothing of the module (Epic 2, Stories 2.22 and 2.23).
+      nothing of the module (Epic 2, Stories 2.22 to 2.24). Story 2.23 gives the folder the
+      module shape (ADR-008, RP-37).
    3. Move the platform to `VilnaCRM-Org/crm-platform`, release it there, and switch this
       repository to the installed package (Epic 8, ADR-008, O3). PR #420 cannot merge before that
       first release exists. Epic 3 has no staging-folder fallback, because federating against the
@@ -336,9 +345,9 @@ the platform's `notifications` entry, and after Story 8.5 the notifications modu
         of this repository: repository-agnostic files by digest, and the threshold values as
         extracted gate-ratchet snapshots that a copy may match or tighten, never loosen
         (ADR-008, AD-15).
-   6. Delete the module from this repository in a later pull request, after the E18 DNS switch,
-      crm-infrastructure#62 (Kubernetes serving, a sub-issue of crm#417) and the first admitted
-      `crm-user` release (D13, RP-16).
+   6. Delete the module from this repository in a later pull request, after the S18.6 origin
+      switch, crm-infrastructure#62 (Kubernetes serving, a sub-issue of crm#417) and the first
+      admitted `crm-user` release (D13, RP-16).
 
 When the remote cannot load (AD-6), the route discovery throws a `RemoteLoadError` that reaches
 the route error boundary and renders the existing reload copy. It reloads the document once, and
@@ -415,8 +424,10 @@ one, unknown paths and `/settings` then show the route error, not the 404 page o
   - one init container per retained version, which lengthens pod start (RP-11);
   - org prerequisites: admitting an artifact-only `crm-user` image, and init containers ordered
     before the render init (RP-18);
-  - the FR-21 404 on static-web-server, which crm#417 T18.1.1 decides (RP-14).
-- PR #420 merges only after the E18 DNS switch, unless @kravalg waives that (RP-16).
+  - the FR-21 404 on static-web-server, which crm#417 decides before S18.1 is implemented
+    (RP-14, RP-36).
+- PR #420 merges only after the S18.6 origin switch and the end of its soak, with no waiver
+  (RP-16, RP-31).
 
 ## Pros and Cons of the Options
 

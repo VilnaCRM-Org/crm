@@ -25,9 +25,10 @@ inputDocuments:
 
 **Author:** pm + sm, autonomous run, 2026-12-07, for
 [#419](https://github.com/VilnaCRM-Org/crm/issues/419). Inputs: the [run summary][run-summary]
-(D1–D14, Q-A to Q-G, M1–M6, and the owner review of 2026-12-08: O1–O4 and RP-1–RP-29, which override
-everything else; RP-20–RP-28 are the readiness rulings of rounds 8 to 10, and RP-29 folds round 11
-into the stories), the [PRD][prd]
+(D1–D14, Q-A to Q-G, M1–M6, and the owner review of 2026-12-08: O1–O4, RP-1–RP-29 and the owner
+rulings of 2026-12-09, RP-30–RP-36 (the #417 alignment), O5 and RP-37 (the platform reshape),
+which override everything else; RP-20–RP-28 are the readiness rulings of rounds 8 to 10, and RP-29
+folds round 11 into the stories), the [PRD][prd]
 (FR-1–FR-55, NFR-1–NFR-23, KPI-1–KPI-12), the [architecture][arch] (AD-1–AD-18, §3–§19), the
 [brief][brief] and the [research][research] (R1–R11, B1–B12, file inventories). Requirement ids are
 the PRD's, `§n` is a section of the architecture. Decisions this stage took on the owner's behalf
@@ -42,6 +43,9 @@ are marked `> Assumption:` and indexed at the end.
   (Epic 2, Epic 8, RP-6–RP-10).
 - **O4:** no Module Federation work on the AWS stack. crm's static-web-server pods on Kubernetes
   serve the remote (crm#417, E18; Story 3.6, Story 7.1, RP-11–RP-18).
+- **O5 (2026-12-09):** "the platform follows the module shape; package and repository stay".
+  Story 2.23 reshapes `src/platform/` to `config/module-shape.json` in its own wave, W22, and the
+  rest of the plan moves one wave later (RP-37).
 
 Superseded and amended (run summary, "Superseded and amended decisions"): D7 by RP-11, D14 by
 RP-18; D8 amended by RP-1 and RP-2; D11 also covers crm-platform; D4 holds, but the pipeline runs
@@ -80,7 +84,9 @@ No Jest, tsc, build, Storybook, Playwright, Lighthouse, Stryker or Docker run wa
 - `u/` is `src/modules/user/`; `auth/` is `src/modules/user/features/auth/`; `settings/` is
   `src/modules/user/features/settings/`;
 - `n/` is `src/modules/notifications/`; `p/` is `src/platform/`, the staging folder that Story
-  8.5 deletes;
+  8.5 deletes. Stories 2.1–2.22 name `p/` paths in today's flat layout; Story 2.23 moves them to
+  the module shape, and the translation table in architecture §4 maps each old path to its new
+  one (RP-37). Text written for later stories gives the new path;
 - `cp/` is the root of the `VilnaCRM-Org/crm-platform` repository; `nm/` is
   `node_modules/@vilnacrm/crm-platform/`, the installed package in crm;
 - `@platform/<entry>` abbreviates the import specifier `@vilnacrm/crm-platform/<entry>` in prose
@@ -88,16 +94,17 @@ No Jest, tsc, build, Storybook, Playwright, Lighthouse, Stryker or Docker run wa
 
 ## Overview
 
-Eight epics and 64 stories in 46 waves (RP-19), in the order of the five RP-6 phases. Epic 8 is
-numbered last but runs between Epic 2 and Epic 3:
+Eight epics and 65 stories in 47 waves (RP-19, RP-37), in the order of the five RP-6 phases. Epic 8
+is numbered last but runs between Epic 2 and Epic 3:
 
 1. **Epic 1** extracts notifications into their own crm module, `src/modules/notifications`
    (O1, O2, RP-1–RP-5). They never enter the user module, the remote, `crm-user`'s tree or its
    filtered history.
 2. **Epic 2** (phase A) carves the platform out inside this repository into the staging folder
    `src/platform/`, behind the `@vilnacrm/crm-platform/<entry>` alias. crm never packs or releases
-   it. Stories 2.22 and 2.23 bring forward the platform halves Epic 3 needs and the gate-policy
-   pack (RP-6).
+   it. Story 2.22 brings forward the platform halves Epic 3 needs, Story 2.23 reshapes the staging
+   folder to the module shape (O5, RP-37), and Story 2.24 brings forward the gate-policy pack
+   (RP-6).
 3. **Epic 8** (phases B and C) creates `VilnaCRM-Org/crm-platform` from history, releases 1.0.0,
    and switches crm to the installed package, deleting `src/platform/` (O3, RP-6–RP-10).
 4. **Epic 3** (phase D) federates the module against the installed platform: the shared map,
@@ -106,7 +113,7 @@ numbered last but runs between Epic 2 and Epic 3:
    lanes, and the shared-version check at container start (Story 3.18, RP-13).
 5. **Epic 4** measures the federated build (FR-48) and applies the fallback C decision rule (D10).
 6. **Epic 5** keeps one story: the test-harness image (Story 5.5). Stories 5.1–5.4 moved to
-   Epic 8 and Story 2.23 (RP-6).
+   Epic 8 and Story 2.24 (RP-6).
 7. **Epic 6** (phase E) bootstraps `crm-user` as a companion pull request, or as a ready-to-run
    script plus overlay when the org admin has not created the repository (PRD §4). `crm-user`
    installs the platform from the crm-platform release URL.
@@ -118,8 +125,9 @@ numbered last but runs between Epic 2 and Epic 3:
 the Kubernetes serving issue and the first admitted `crm-user` release (RP-16). No AWS, S3
 or CloudFront change is made, and no crm-infrastructure change is made in this pull request; the
 Kubernetes serving work is handed off through crm-infrastructure#62 (O4, RP-11, RP-18). PR #420, for
-issue #419, cannot merge before the first crm-platform release (RP-6), and merges after the E18
-DNS switch (#417 S18.6) unless the owner waives that in the pull request (RP-16).
+issue #419, cannot merge before the first crm-platform release (RP-6), and merges after the #417
+S18.6 origin switch, the end of its 14-day soak and the Terraform destroy (E11, which T18.6.4
+follows), with no waiver (RP-16, RP-31).
 
 ### UI work: no new component
 
@@ -198,14 +206,18 @@ Full text in [PRD §6][prd]. Every one is a raise-only floor or a zero ceiling.
 From the run summary and architecture, binding on every story:
 
 - D1–D14 as amended, M1–M6 (M6: `src/api/{generated,contracts}` stay in place, admitted for the
-  module by the FR-6 rule and banned for shell files by the FR-7 rule), O1–O4 and RP-1–RP-19;
+  module by the FR-6 rule and banned for shell files by the FR-7 rule), O1–O5 and RP-1–RP-37;
   AD-1–AD-18 and the §19 PRD changes. D7 and D14 are superseded (RP-11, RP-18).
 - **Kubernetes serving (O4):** architecture §13 is retitled "Kubernetes serving (O4,
   RP-11..RP-18)"; AD-17 is the platform repository and its distribution, AD-18 the Kubernetes
   serving. No story edits S3, CloudFront, `routing.js`, `deploy_content.py` or a buildspec.
-- **Order with crm#417 (RP-15):** each story that moves runtime config, env, the sandbox demo
-  session, the entrypoint, the Dockerfile serve stage, the seed gate or the lockfile and toolkit
-  verifiers checks #417 S18.2 and S18.3 at wave start (the "#417 wave-start check" AC).
+- **Order with crm#417 (RP-15, RP-30):** each story that moves runtime config, env, the sandbox
+  demo session, the entrypoint, the Dockerfile serve stage, the seed gate or the lockfile and
+  toolkit verifiers carries the "#417 wave-start check" AC, and every rebase onto, or merge of,
+  `main` applies RP-30's re-home rule. From W27 (Story 8.5) a #417 change to runtime config, env or
+  flags is a crm-platform release plus a pin bump. Before Story 2.23 the re-home target is today's
+  `src/platform/runtime-config/**` and `src/platform/env/**`; from Story 2.23 it is
+  `src/platform/config/runtime-config/**` and `src/platform/config/env/**` (RP-37).
 - **Fallback C (ADR-007 option C):** the shell imports the user module's route registry and DI
   registrar at build time instead of through federation, from source in this PR and from the
   `crm-user` package after the split (architecture §9).
@@ -230,7 +242,7 @@ new component" above).
 
 Every FR maps to at least one story; the first story listed is the one that delivers it.
 
-- FR-1: 2.1, 2.5, 2.6, 2.7, 2.8, 2.10, 2.22, 8.2, 8.4, 8.5
+- FR-1: 2.1, 2.5, 2.6, 2.7, 2.8, 2.10, 2.22, 2.23, 8.2, 8.4, 8.5
 - FR-2: 2.9, 2.22, 3.9
 - FR-3: 2.4
 - FR-4: 2.7, 2.11, 2.19, 1.2 (rule checked by the 2.11 census)
@@ -266,7 +278,7 @@ Every FR maps to at least one story; the first story listed is the one that deli
 - FR-33: 1.1, 1.2
 - FR-34: every story (standing rule R-2), audited by 3.16
 - FR-35: 3.16
-- FR-36: 2.23, 8.3, 6.2, 6.7
+- FR-36: 2.24, 8.3, 6.2, 6.7
 - FR-37: 3.14
 - FR-38: 3.10, 3.16
 - FR-39: 5.5
@@ -283,7 +295,7 @@ Every FR maps to at least one story; the first story listed is the one that deli
 - FR-50: 7.1
 - FR-51: 8.1, 8.2, 8.3, 8.4, 8.5, 7.2
 - FR-52: 8.5, 7.2
-- FR-53: 2.23, 8.1, 8.2, 8.3, 8.4
+- FR-53: 2.23, 2.24, 8.1, 8.2, 8.3, 8.4
 - FR-54: 3.18
 - FR-55: 7.1, 3.6 (floors), 3.17 (per-build version), 6.5 (artifact image)
 
@@ -293,15 +305,15 @@ Every FR maps to at least one story; the first story listed is the one that deli
 - NFR-2: every story; audited by 3.16 (shard count raised there if needed)
 - NFR-3: every story; 1.2, 2.11 shrink duplicated seams
 - NFR-4: every story; 2.3, 2.21 add the import bans
-- NFR-5: 1.1 (rule retired, must-fail probe), 2.21, 3.12 (new rules with fixtures); 2.9 (the two
-  DI-bridge rules retargeted, each with a must-fail and a silent fixture); every move re-points
-  rules (R-2)
+- NFR-5: 1.1 (rule retired, must-fail probe), 2.21, 2.23, 3.12 (new rules with fixtures); 2.9
+  (the two DI-bridge rules retargeted, each with a must-fail and a silent fixture); every move
+  re-points rules (R-2)
 - NFR-6: every story
 - NFR-7: 2.10, 2.11, 2.17, 2.18, 2.19, 3.10
 - NFR-8: every story; audited by 3.16
 - NFR-9: 3.11 (remote and shared-chunk hints), 4.2, 4.3
-- NFR-10: 2.3, 3.4 (both entry budgets on the initial load set, proved on the built shell),
-  3.5, 3.13, 4.1 (raw and gzip per user route)
+- NFR-10: 2.3, 2.23, 3.4 (both entry budgets on the initial load set, proved on the built
+  shell), 3.5, 3.13, 4.1 (raw and gzip per user route)
 - NFR-11: 2.9, 2.14, 2.15, 3.10, 3.11
 - NFR-12: 2.10, 2.17, 2.18, 3.10, 3.14, 6.4
 - NFR-13: 3.4, 3.6 (server-agnostic floors on whichever server is live, RP-14; under `serve`
@@ -333,7 +345,7 @@ All are mapped; their verification is staged, not missing.
 | Epic | Title (short)             | Stories | FRs                                            |
 | ---- | ------------------------- | ------- | ---------------------------------------------- |
 | 1    | Notifications module      | 2       | FR-4, 33                                       |
-| 2    | Platform staged in crm    | 23      | FR-1–13, 15, 16, 24, 26–28, 31, 36, 53         |
+| 2    | Platform staged in crm    | 24      | FR-1–13, 15, 16, 24, 26–28, 31, 36, 53         |
 | 8    | `crm-platform` repository | 5       | FR-1, 36, 46, 51–53                            |
 | 3    | User module federated     | 18      | FR-2, 7, 13–23, 25–32, 34–35, 37–38, 40, 54–55 |
 | 4    | Measure and decide        | 3       | FR-48                                          |
@@ -341,11 +353,11 @@ All are mapped; their verification is staged, not missing.
 | 6    | `crm-user` from history   | 7       | FR-36, 39–45, 55                               |
 | 7    | Kubernetes, ADRs, gate    | 5       | FR-46–52, 55                                   |
 
-Epic 8 runs between Epics 2 and 3 (RP-6). Totals: 64 stories in 46 waves (RP-19). The four
+Epic 8 runs between Epics 2 and 3 (RP-6). Totals: 65 stories in 47 waves (RP-19, RP-37). The four
 "Moved" stubs 5.1–5.4 are not stories. The FRs column is the union of the "FRs/NFRs" lines of the
 epic's stories (revised 2026-12-08, critique finding 13), so it can name a requirement another
-epic delivers: Epic 2 gains FR-16, FR-26–FR-28 and FR-31 from Story 2.22 and FR-53 from Story
-2.23; Epic 7 gains FR-51 and FR-52 from Story 7.2.
+epic delivers: Epic 2 gains FR-16, FR-26–FR-28 and FR-31 from Story 2.22 and FR-53 from Stories
+2.23 and 2.24; Epic 7 gains FR-51 and FR-52 from Story 7.2.
 
 ## Standing rules for every story
 
@@ -399,7 +411,7 @@ These apply to every story below and are not repeated in each "Gates" line.
   platform file moves with it under `tests/**/platform/`; any other test reaches the value through
   an existing key target or the DI token. A tooling test under `tests/unit/tooling/` that imports
   a platform module may use `@/platform/…` until Story 8.5, which re-points it at a key or removes
-  it with its crm-platform counterpart (R-2, Story 2.23 AC 7). **Platform test helpers (round-10
+  it with its crm-platform counterpart (R-2, Story 2.24 AC 7). **Platform test helpers (round-10
   closure census, RP-29):** a test that moves under `tests/**/platform/` imports no crm helper
   whose closure reaches shell or module code. Five such helpers exist: the `@tests/builders`
   barrel (its `user`, `auth`, `credentials` and `notification-record` builders carry module
@@ -545,7 +557,7 @@ history keep-lists) depend on it.
   fixture `scripts/ci/depcruise-rule-fixtures.mjs:366-372`. Once notifications is its own module
   the rule is a strict subset of `no-cross-module-imports` (`.dependency-cruiser.js:250-261`,
   RP-3). `CLAUDE.md:1601` "52 rules" → "51 rules", which
-  `tests/unit/tooling/depcruise-rules.test.ts:65-69` pins.
+  `tests/unit/tooling/depcruise-rules.test.ts` pins (its `CLAUDE.md` rule-count assertion).
 - `.storybook/preview.tsx` and `.storybook/notification-story-decorators.tsx`.
 - Tests that move (39): `tests/{unit,integration,e2e}/modules/user/features/notifications/**` →
   `tests/{unit,integration,e2e}/modules/notifications/features/notifications/**`, except the `di`
@@ -597,7 +609,8 @@ covers the module) and `tests/unit/tooling/modules-layer-import.test.ts` (module
    **When** `make lint-deps` runs on each **Then** `no-cross-module-imports` fails the build both
    times. **And** with `notifications-feature-self-contained` and its fixture deleted together, the
    rule-rot guard still finds the rule set equal to the fixture set, and
-   `depcruise-rules.test.ts:65-69` finds "in 51 rules" in `CLAUDE.md`. Verified by: the two
+   the `CLAUDE.md` rule-count assertion of `depcruise-rules.test.ts` finds "in 51 rules" in
+   `CLAUDE.md`. Verified by: the two
    must-fail probes, run once and recorded in the pull-request note; `depcruise-rules.test.ts`.
 4. (edge) **Given** the registry with id `notifications.notifications` **When** it composes
    **Then** the four contracts keep unique ids, exactly one declares `shell.notifications`, and the
@@ -747,20 +760,27 @@ Story 8.5 deletes it and switches crm to the installed package (O3).
 
 The moves (2.4–2.13) run as a chain because their importer sets overlap; the session and
 composition stories (2.14–2.20) depend on the moved paths; Story 2.21 seals the boundary. Story
-2.22 brings forward the platform halves Epic 3 would otherwise add after the platform has left,
-and Story 2.23 is the old Story 5.4, the gate-policy pack (RP-6).
+2.22 brings forward the platform halves Epic 3 would otherwise add after the platform has left.
+Story 2.23 reshapes the staging folder to the module shape, alone in W22 (O5, RP-37), and Story
+2.24 is the old Story 5.4, the gate-policy pack (RP-6), which ships the reshaped shape.
 
-**#417 wave-start check (RP-15).** crm#417 (plan in PR #418) edits the same runtime config, env,
-sandbox demo session, entrypoint, Dockerfile serve stage, seed gate, and lockfile and toolkit
-verifiers. Each story below that moves one of these files carries this acceptance criterion:
+**#417 wave-start check (RP-15, RP-30).** crm#417 (plan in PR #418) edits the same runtime
+config, env, sandbox demo session, entrypoint, Dockerfile serve stage, seed gate, and lockfile and
+toolkit verifiers. Each story below that moves one of these files carries this acceptance
+criterion:
 
-- **Given** the story's wave starts **When** the implementer reads the state of #417 S18.2 and
-  S18.3 on `main` **Then** if both have landed the move carries their final code, and if not the
-  move carries the current code and a comment on #417 re-targets the affected #417 tasks at the
-  crm-platform and crm-user paths. Verified by: the #417 state and the comment link in the
-  pull-request note.
+- **Given** the story's wave starts, and again on every rebase onto, or merge of, `main` **When**
+  the implementer reads `git log` of `main` since the previous base over the RP-30 paths **Then**
+  RP-30 applies: before W27 (Story 8.5) each #417 commit is re-homed into this pull request's
+  layout, with its `exports` key, alias rows and Story 2.21 rows in the same commit; from W27 a
+  #417 change to runtime config, env or flags is a crm-platform release plus a pin bump, never a
+  file under `src/platform/`. The #417 path-mapping comment (OD6) states both halves.
+  Verified by: the rebase commit list and the comment link in the pull-request note.
 
-Neither plan blocks the other (RP-15).
+The re-home target follows the platform layout of the moment: before Story 2.23 it is today's
+`src/platform/runtime-config/**` and `src/platform/env/**`; from Story 2.23 it is
+`src/platform/config/runtime-config/**` and `src/platform/config/env/**`, with the keys unchanged
+(RP-37). Neither plan blocks the other (RP-15).
 
 **Platform `exports` keys (R-4, RP-20, RP-23).** Every key, its staging target under `p/` and
 the story that adds it with its alias rows. Story 8.1 rebases the targets to `./src/…` and Story
@@ -854,8 +874,20 @@ request-deadline-factory}.ts`; `./reliability/types` † → `reliability/types/
   keys `./runtime-config/remote-path-cases`, `./ui/error-boundary/i18n/*.json`,
   `./ui/route-fallback/i18n/*.json` and `./ui/ui-footer/i18n/*.json` (the footer catalog Story
   2.19 creates, G15).
+- **2.23 (W22, RP-37):** every target moves to the module-shape path (architecture §4 has the
+  key → target table), and eight one-time renames land before Story 8.1 freezes the key set and
+  Story 3.1 writes the share map: `./errors` → `./api-errors`; `./errors/di`,
+  `./errors/tokens` and `./errors/abort-error-detector` → the same members under
+  `./error-parsing/`; `./error/{di,tokens}` → `./error-handling/{di,tokens}`;
+  `./types/https-client` → `./https-client/types`;
+  `./types/security-events` → `./security-events/types`; `./types/observability` and
+  `./observability/types` merge into `./observability/types`; `./hooks/types` folds into
+  `./notifications/types`; and the new type-only key `./error-parsing/types` carries the
+  `ErrorParser` and `ParsedError` types the `./errors` barrel used to re-export. No key starts with
+  `./types/` after it. Every other key keeps its name.
 
-That is 98 code keys and 4 data keys. Every code key is a share key from Story 3.1 (MISSED-6),
+That is 98 code keys and 4 data keys before Story 2.23; Story 2.23 merges two keys into one, folds
+one away and adds one. Every code key is a share key from Story 3.1 (MISSED-6),
 type-only barrels included: they emit an empty module that no remote requests at run time,
 because the compiler erases `import type`. What the larger share scope costs is measured in
 Story 3.4 and Story 4.1 under unchanged budgets (UNVERIFIED until then).
@@ -1258,7 +1290,9 @@ it moves runtime config, env and the sandbox demo session provider.
 **Acceptance criteria:**
 
 1. (positive) **Given** the inline `app-runtime-config` block **When** the app boots **Then**
-   `appConfigSource.load()` reads it and `useFeatureFlag('forgotPassword')` answers as before.
+   `appConfigSource.load()` reads it, the flag union is empty (`FeatureFlag` is `never`, the
+   defaults are `{}`), and an unknown `APP_CONFIG_FLAG_*` stops the render. If #417 S18.3 lands
+   first, the rebase carries `userServiceK8sExposure` as the one flag (RP-30, RP-34).
    Verified by: moved unit tests; `runtime-config-contract.test.ts` four-place flag contract.
 2. (negative) **Given** a malformed block **When** the boot path runs **Then** it throws before
    `createRoot`, and an `APP_CONFIG_FLAG_*` naming an unknown flag still stops the container.
@@ -2483,6 +2517,14 @@ so that a remote outage costs me its pages, never the shell.
 **FRs/NFRs:** FR-9, FR-10 (AD-4); NFR-11, NFR-16. Carries the #417 wave-start check (RP-15): it
 moves the sandbox restore half. If #417 T18.2.6 has removed the sandbox branch, there is no
 restore half to move and the sandbox file list below drops it.
+If #417 T18.2.8 has landed (the `APP_CONFIG_DEMO_LOGIN` and `APP_CONFIG_PREVIEW` runtime
+settings), its two keys go into the platform runtime-config schema
+(`p/config/runtime-config/app-config-schema.ts`; `p/runtime-config/app-config-schema.ts` before
+Story 2.23), whose `z.strictObject` would otherwise reject them; the session restore source
+(`p/features/session/utils/sandbox-demo-restore-source.ts`; `p/session/…` before Story 2.23)
+reads the activation from runtime config; auth keeps only the credential match (in `crm-user`
+after D13); `src/config/env/session-seed-source.ts` stays in crm. A T18.2.8 commit that reaches
+`main` after this story is re-homed the same way on the next rebase (RP-30).
 
 **Files:**
 
@@ -2545,6 +2587,11 @@ restore half to move and the sandbox file list below drops it.
    `/sign-in` with focus on `<main>`. Verified by: `paint-path-graph.test.ts`; unit with a counting
    loader; existing sign-out e2e.
 4. (edge) The #417 wave-start check (Epic 2 intro, RP-15).
+5. (negative, RP-30) **Given** #417 T18.2.8 on `main` **When** this story or a later rebase
+   before W27 carries it **Then** a block holding the two T18.2.8 keys passes the platform
+   schema, a block holding an unknown key still fails it, and the demo sign-in is offered only
+   when `APP_CONFIG_PREVIEW` is true. Verified by: unit on the schema and the restore source;
+   bats for the render.
 
 **Gates:** standing set.
 
@@ -2827,8 +2874,8 @@ so that the boundary cannot regress before the module leaves the repository.
   second copy can be bundled into the remote); fixtures in `scripts/ci/depcruise-rule-fixtures.mjs`,
   overlaps in `alsoFires` and `DOCUMENTED_SUBSET_OVERLAPS` when one co-fires;
 - `CLAUDE.md` ("Architecture gate integrity"): "in 51 rules" → "in 54 rules" (three rules added;
-  Story 1.1 left 51). `tests/unit/tooling/depcruise-rules.test.ts:65-69` pins the live count in
-  `CLAUDE.md` and fails closed otherwise (readiness R7-4);
+  Story 1.1 left 51). `tests/unit/tooling/depcruise-rules.test.ts` pins the live count in
+  `CLAUDE.md` (its rule-count assertion) and fails closed otherwise (readiness R7-4);
 - `scripts/ci/platform-import-specifiers.mjs` and
   `tests/unit/tooling/platform-import-specifiers.test.ts` (Story 2.4) gain the **outside rule**
   and the **key rule** (standing rule R-1, RP-21). Outside rule: a file under `src/**` outside
@@ -2956,6 +3003,20 @@ runtime-config layer.
   makes them share keys (MISSED-6);
 - the unit tests under `tests/unit/platform/{runtime-config,
 reliability,di}/` and `tests/unit/scripts/localization-generator.test.js` (catalog source path).
+- **if #417 S18.3 is on `main` at this wave or a rebase before W27 (RP-30, RP-34):**
+  `flagsEndpoint` joins the runtime-config schema (the `z.strictObject`) with the same `HttpUrl`
+  as the other URL keys, so the three layers still accept one set; `userServiceK8sExposure` joins
+  the `FeatureFlag` union and the defaults in `feature-flag-service.ts`; the provider factory, the
+  latch and `waitForFlag` move to a `flags/` folder of the runtime-config area behind the new key
+  `./runtime-config/flags`, with its token in `./runtime-config/tokens`, its types in
+  `./runtime-config/types` and the alias rows of Story 2.1; `eslint.config.mjs` bans
+  `@openfeature/*` under `src/modules/user/**` with a must-fail fixture in
+  `scripts/ci/eslint-gate-fixtures.mjs`; `tests/unit/tooling/runtime-config-contract.test.ts`
+  covers the new flag in all four places. The folder is `p/runtime-config/` (with
+  `p/runtime-config/flags/`) before Story 2.23 and `p/config/runtime-config/` (with
+  `p/config/runtime-config/flags/`) from it; the keys are the same in both layouts (RP-37). From
+  W27 the same additions are crm-platform releases followed by a crm bump that edits
+  `public/index.html`, `.env.example` and compose (RP-30).
 
 **Acceptance criteria:**
 
@@ -2978,6 +3039,11 @@ reliability,di}/` and `tests/unit/scripts/localization-generator.test.js` (catal
    `./reliability/remote-load-error` resolving to its own file and not through `./reliability`.
    Verified by: `platform-specifier.test.ts`.
 5. (edge) The #417 wave-start check (Epic 2 intro, RP-15).
+6. (negative, RP-34, only when S18.3 has landed) **Given** a fixture module file importing
+   `@openfeature/web-sdk`, and a remote file calling `setProvider` **When** `make lint-eslint`
+   runs **Then** both fail; a module file reading a flag through the platform token passes; a
+   block with `flagsEndpoint` set to a `mailto:` value fails in all three layers. Verified by:
+   `eslint-gate-fixtures.test.ts`; unit; bats.
 
 > Assumption: the shared fixture table is a package export rather than a crm test fixture, so the
 > tests of the render layer in crm and of the browser layer in crm-platform read one set of rows
@@ -2985,7 +3051,230 @@ reliability,di}/` and `tests/unit/scripts/localization-generator.test.js` (catal
 
 **Gates:** standing set.
 
-### Story 2.23: Publish the gate-policy pack and split the DI policy
+### Story 2.23: Reshape the platform staging folder to the module shape
+
+This story was added on 2026-12-09 (owner decision O5, RP-37). The package
+`@vilnacrm/crm-platform` and its repository `VilnaCRM-Org/crm-platform` stay (O3); what changes is
+the inside of `src/platform/`.
+
+As a platform or remote developer,
+I want `src/platform/` laid out like a crm module, under the same shape rules, generator and
+must-fail fixtures as `src/modules/user`,
+so that the package Story 8.1 extracts is governed by one shape, and its key names are final
+before Story 8.1 freezes them and Story 3.1 builds the share map from them.
+
+**Dependency:** dependent on 2.22. Alone in wave W22: it edits `config/di-collaborator-policy.js`,
+the Makefile and `make-target-coverage.tsv`, which Story 2.24 also edits, and it changes
+`config/module-shape.json`, which Story 2.24 packs, so the two never share a wave. It starts from
+a clean tree after Story 2.22 is committed. Stories 2.16–2.22 keep their text and land their
+new platform files at the old paths; this story moves them with their area.
+
+**FRs/NFRs:** FR-1, FR-53 (the shape half: crm-platform inherits the module shape rules, RP-10);
+NFR-4, NFR-5, NFR-10, NFR-19. Carries the #417 wave-start check (RP-15, RP-30): it moves the
+runtime-config and env folders.
+
+**Target layout** (architecture §4 holds the full tree, the key → target table and the
+translation table from the old `p/` paths):
+
+- root: `p/package.json`, the `exports` map and the public API, still with no `"."` key, and
+  `p/README.md`, the key → target table; no `index.ts`;
+- `config/`: `zod.ts`, `env/` and `runtime-config/` (Story 2.22's `remote-path-cases.json`
+  included);
+- `lib/<area>/`: `api-errors` (the class half of `errors/`), `error-handling` (← `error/`),
+  `error-reporting`, `https-client`, `resilience`, `observability`, `security-events`,
+  `locale-formatter`, `locale-catalog`, `reliability` (Story 2.22's `remote-load-error.ts`
+  included), `routing` (← `routes/`), `di` (`container-provider.ts`) and `theme` (← `ui/theme/`
+  and `ui/ui-color-theme/`);
+- `utils/`: `error-parsing` (the `ERROR_UTILS_TOKENS` half of `errors/`, which stays with its
+  registrar and is never split from it) and `live-region`;
+- `hooks/`: `use-page-title.ts`, `use-arrival-focus.ts`, `use-focus-on-mount.ts` and
+  `use-service.ts` (← `di/`);
+- `components/` (← `ui/`, folder names kept, Story 2.19's `ui-footer/` and `ui-shell-content/`
+  included) with `components/types/<component>`, as `u/components/types/` does;
+- `features/`: `session/`, `notification-outlet/` (← `notifications/`,
+  `hooks/use-notifications.ts`, `hooks/types/` and `ui/notification-outlet/`; the folder name
+  never reads as `src/modules/notifications`, and the keys stay `./notifications*`) and
+  `connectivity/`, each using only feature-allowed folders;
+- `types/<area>/` for the lib, config and utils areas; module-level `store/` and `transformers/`
+  are allowed and stay empty, with no placeholder file;
+- tests mirror the tree: `tests/unit/platform/{config,lib/<area>,utils/<area>,hooks}`,
+  `tests/unit/platform/components/<x>` and `tests/unit/platform/features/<f>/<layer>`, and
+  `tests/integration/platform/{lib/<area>,helpers}` (integration `utils/` → `helpers/`, with
+  `platform-test-container.ts`).
+
+All 22 current top-level folders are placed. Four boundary differences from a module are recorded
+in ADR-008: an `exports` map instead of an index barrel; per-area `di.ts` registrars, because the
+shell aggregator orders them and the per-area tokens are the injection API; features that are
+infrastructure slices without routes; and empty module-level `store/` and `transformers/`.
+
+**Files:**
+
+- `config/module-shape.json`: a `platform` block,
+  `{ "root": "src/platform", "testsRoots": ["tests/unit/platform", "tests/integration/platform"] }`,
+  the RP-10 root constant (Story 8.1's overlay copy sets `"src"` and
+  `["tests/unit", "tests/integration"]`); `tests.moduleAllowedFolders` widened by `config`,
+  `hooks` and `utils`, a reviewed shape change that the platform mirror and today's `u/hooks` and
+  `u/config` need, not a relaxation; `module-shape.test.ts` keeps the single-copy rule and pins
+  the block;
+- `.dependency-cruiser.js`:
+  - one capture constant, `MODULE_ROOT = '(src/modules/[^/]+|src/platform)'`, built from
+    `config/module-shape.json`;
+  - eleven intra-module rules rewritten in place, `^${MODULE_ROOT}/…` in `from` and `^$1/…` in
+    `to`: `module-allowed-folders`, `feature-allowed-folders`, `no-lib-to-features`,
+    `no-cross-feature-imports`, `no-feature-internal-imports`, `feature-hooks-file-convention`,
+    `no-components-to-repositories`, `no-components-to-store`, `no-store-to-feature-ui`,
+    `tests-module-allowed-folders` and `tests-feature-allowed-folders`;
+  - `no-cross-module-imports`, `no-module-internal-imports`,
+    `no-composition-root-cross-module-imports` and `no-components-import-modules` stay scoped to
+    `src/modules` only; the platform's outside boundary stays Story 2.21's `platform-is-leaf`,
+    `platform-declared-entries-only` and the key rule;
+  - one new platform-only rule, `platform-shared-layers-no-feature-import`, from
+    `^<root>/(config|lib|utils|hooks|components|types|store|transformers)/` to
+    `^<root>/features/`: platform features are reached only through `exports` keys;
+  - the path constants, rewritten in the commit that moves their area: `DI_COMPOSITION_ROOTS` →
+    `^src/platform/(?:config|lib|utils)/[^/]+/di[.]ts$`; `PLATFORM_SERVICES` → the seven `lib/`
+    service areas plus `utils/error-parsing`; the `from` list of `no-shared-ui-to-http-client` →
+    `lib/{reliability,locale-catalog,routing,theme,di}`, `utils/live-region`, `hooks`,
+    `components` and `features`; the `use-service` rules → `^src/platform/hooks/use-service[.]ts$`;
+    the `ui` and `ui/theme` exemptions → `components/` and `lib/theme/`;
+- `CLAUDE.md` ("Architecture gate integrity"): "in 54 rules" → "in 55 rules";
+  `depcruise-rules.test.ts` pins the count;
+- `scripts/ci/depcruise-rule-fixtures.mjs`: every parameterised rule gains a must-fail row rooted
+  at `src/platform/` and a corrected row, parameterised over both roots as Story 2.21 AC 7 does;
+  the new rule gets a must-fail and a corrected fixture; its co-firing with `no-lib-to-features`
+  and `no-feature-internal-imports` goes into both `alsoFires` and `DOCUMENTED_SUBSET_OVERLAPS`,
+  as two reviewed edits;
+- `config/di-collaborator-policy.js`: the 31 platform strings rewritten; `LOGIC_SOURCE_GLOBS`
+  names the `lib/` service areas plus `utils/error-parsing`, and gains
+  `src/platform/features/*/{stores,utils,transformers}/**`, the user module's feature scope, so
+  the three platform features are gated for the first time. A container-free paint-path
+  singleton the new glob reaches (`session-store.ts`, and any session handler the paint path
+  needs) gets an `EXEMPT_RENDER_PATH_FILES` entry with its reason; any other finding is fixed by
+  injection, not exemption;
+- `eslint.config.mjs` (its 18 platform lines: the env block, the raw-Intl lift for
+  `lib/locale-formatter`, the type-only blocks, the ui-toolkit seams and `import/internal-regex`)
+  and `scripts/ci/eslint-gate-fixtures.mjs`: paths rewritten;
+- `p/package.json` `exports`, `tsconfig.paths.json` and the generated aliases of
+  `rsbuild.config.ts`, `jest.config.ts` and `.storybook/main.ts` (Story 2.1): every target
+  re-pointed, plus the eight renames of "Platform `exports` keys" above; the importers of the
+  renamed keys (about 80 files, about 109 counted per key) rewritten mechanically, and no other
+  importer changes;
+- `tests/unit/tooling/platform-specifier.test.ts` gains three rows, each with must-fail fixtures:
+  - key form: a key is `./<area>` or `./<area>/<member>`, a type key is `./<area>/types`, and no
+    key starts with `./types/` (must-fail keys `./types/x` and `./error/x`);
+  - target shape: every target's first segment is in `module.allowedFolders`, and every
+    `features/<f>/` target's next segment is in `feature.allowedFolders` (must-fail target
+    `misc/x.ts`);
+  - README table: the key → target table in `p/README.md` equals the `exports` map;
+- `plopfile.ts` and new `scripts/templates/platform/`:
+  - `make new-platform-area area=<a> layer=lib|utils|config` emits `<layer>/<a>/index.ts`, an
+    optional `di.ts` and `tokens.ts` (a `ModuleRegistrar`), `types/<a>/index.ts` and the test
+    mirror;
+  - `make new-platform-feature feature=<f>` emits only feature-allowed folders;
+  - both print the `exports` line, the `tsconfig.paths.json` line and the shell aggregator line
+    and never rewrite them, the order-sensitive-line policy `make new-module` follows;
+  - `make verify-scaffold` generates a throwaway area and feature, applies the printed lines to a
+    temporary copy, runs `lint-deps`, `lint-tsc`, `lint-eslint`, `lint-dup`, `lint-metrics` and
+    `platform-specifier.test.ts`, deletes them, and byte-checks that `p/package.json` and
+    `tsconfig.paths.json` are restored;
+  - the Makefile, two rows in `tests/bats/make-target-coverage.tsv` and `docs/scaffolding.md`;
+- the moved tests, and the tooling tests that read platform paths as text, re-pointed (R-2);
+- docs (R-3): `p/README.md` (the key table), `CLAUDE.md` (rule count, paths, the module-shape
+  section), `AGENTS.md`, `.github/copilot-instructions.md`, `CONTRIBUTING.md`, `SECURITY.md`,
+  `docs/{state-architecture,feature-flags,ui-toolkit}.md`, the env and runtime-config READMEs and
+  the architecture skill.
+
+Unchanged: `collectCoverageFrom`, `scripts/ci/mutation-scope.mjs`, `tsconfig.stryker.json`,
+`.jscpd.json`, `lint-metrics` and `lint-i18n` already cover `src/**`. No threshold moves, so the
+gate ratchet stays silent.
+
+**Commit series.** Per-area green commits, never one large commit. Each is green under
+`lint-tsc`, `lint-deps`, `lint-eslint` and the related Jest files, run one at a time at
+`--maxWorkers=2`. Each move is a `git mv` with only import-line edits, so rename detection and
+`git log --follow` survive.
+
+1. The `config/module-shape.json` platform block, the `tests.moduleAllowedFolders` widening and
+   the `module-shape.test.ts` rows. No enforcement yet.
+2. The error tangle: `errors/` → `lib/api-errors/` and `utils/error-parsing/`; `error/` →
+   `lib/error-handling/`; `error-reporting/` → `lib/error-reporting/`; the error types →
+   `types/{api-errors,error-parsing,error-handling,error-reporting}/`. The key renames
+   `./errors` → `./api-errors`, `./errors/*` → `./error-parsing/*` and `./error/*` →
+   `./error-handling/*`, plus the new `./error-parsing/types`. Importers rewritten;
+   `tsconfig.paths.json`, `exports` and the depcruise, DI-policy and ESLint path constants of
+   these areas updated; their tests moved.
+3. One commit per area, each rewriting that area's gate paths and moving its tests to the
+   mirror: `https-client`, `resilience`, `observability` (the two observability type keys
+   merged), `security-events` (`./types/security-events` → `./security-events/types`), the
+   `https-client` types key, `locale-formatter`, `locale-catalog`, `reliability`, `routes` →
+   `lib/routing`, `di/container-provider.ts` → `lib/di`, and `ui/theme` with `ui/ui-color-theme`
+   → `lib/theme`; then `env` and `runtime-config` → `config/`; then `live-region` → `utils/` and
+   `use-service.ts` → `hooks/`; then `ui/*` → `components/*` with `components/types/*`. The
+   integration `utils/` folder becomes `helpers/` in the commit that first moves an integration
+   test.
+4. Feature commits: `session` → `features/session/{stores,hooks,utils,transformers,types}`;
+   `notifications`, `hooks/use-notifications.ts`, `hooks/types/` and `ui/notification-outlet/` →
+   `features/notification-outlet/` (`./hooks/types` folded into `./notifications/types`);
+   `connectivity` → `features/connectivity/`. The platform feature glob joins
+   `LOGIC_SOURCE_GLOBS` here, with its stated exemptions or an injection.
+5. Enforcement: the parameterised rules, `platform-shared-layers-no-feature-import`, the
+   platform-root fixture rows and overlaps, and the three `platform-specifier.test.ts` rows.
+6. Generator: the platform generators and templates, the `verify-scaffold` extension with the
+   byte restore, the bats rows and `docs/scaffolding.md`.
+7. Docs: the list above; `make lint-doc-links` catches a stale relative link.
+
+> Assumption: the incremental mutation run after this story is near-cold for the whole platform
+> scope, because every file moves. If a shard nears the 15-minute kill switch, the shard count
+> is raised, never the timeout (mutation testing scope, CLAUDE.md).
+
+**Acceptance criteria:**
+
+1. (positive) **Given** the reshaped tree **When** `make lint-deps` runs with the eleven
+   parameterised rules and `platform-shared-layers-no-feature-import` **Then** it reports zero
+   violations, and `depcruise-rules.test.ts` finds "in 55 rules" in `CLAUDE.md`. Verified by:
+   `make lint-deps`; CI `dependency cruiser`; unit.
+2. (negative) **Given**, for each parameterised rule, a must-fail fixture rooted at
+   `src/modules/<m>/` and one rooted at `src/platform/`, and for the new rule a platform `lib/`
+   file importing a `features/` file **When** the depcruise fixtures run **Then** each fails its
+   rule and nothing undeclared co-fires, the corrected rows stay silent, and a fixture tree that
+   matches neither root fails the test. Verified by: `depcruise-rules.test.ts`, parameterised over
+   both roots.
+3. (negative) **Given** a fixture `exports` map holding `./types/x`, one holding `./error/x`, one
+   whose target is `misc/x.ts`, one whose target is `features/session/misc/x.ts`, and a
+   `p/README.md` table that lacks a key **When** `platform-specifier.test.ts` runs **Then** the
+   key-form, target-shape and README-table rows each fail naming the key or the target, and the
+   real map passes all three. Verified by: unit must-fail fixtures.
+4. (edge) **Given** `scripts/ci/print-eslint-policy-config.mjs` run before the first move and
+   after the last, for one file of every moved kind (a `lib/` `.ts`, a `config/` `.ts`, a
+   `hooks/use-*.ts`, a component `.tsx`, a feature store, util and transformer, a types file and a
+   story) **When** the two outputs are diffed **Then** no file lost a rule or a selector; the diff
+   is attached to the pull request, and `eslint-policy.test.ts` and the #189 rot guard stay
+   green. Verified by: the attached diff; unit.
+5. (positive) **Given** `LOGIC_SOURCE_GLOBS` with the platform feature glob **When**
+   `di-collaborator-gate.test.ts` and `make lint` run **Then** both pass, the stale-entry and
+   two-layer-agreement checks stay green, and every new `EXEMPT_RENDER_PATH_FILES` entry states
+   its reason. Verified by: unit; gate.
+6. (edge) **Given** this story's diff **When** it is filtered to import lines outside
+   `src/platform/` **Then** the only changed specifiers are the renamed keys, and every other
+   `@vilnacrm/crm-platform/<key>` import is byte-identical. Verified by: the filtered diff in the
+   pull-request note; `platform-import-specifiers.test.ts` (key rule).
+7. (edge, NFR-10) **Given** the production build before and after this story **When**
+   `bundle size` compares them **Then** no entry or chunk changes beyond noise, and every
+   `webpackChunkName` chunk keeps its name. Verified by: CI `bundle size`.
+8. (positive) **Given** `make verify-scaffold` **When** it generates a throwaway platform area and
+   feature, applies the printed lines to a temporary copy and runs the gates **Then** they pass,
+   and after the cleanup `p/package.json` and `tsconfig.paths.json` equal their bytes from before
+   the run; a run that leaves either file changed fails. Verified by: `make verify-scaffold`;
+   bats.
+9. (edge) **Given** a sample moved file, `p/lib/api-errors/api-error.ts` **When**
+   `git log --follow` runs on it **Then** it lists the commits from before the move. Verified by:
+   the command output in the pull-request note.
+10. (edge) The #417 wave-start check (Epic 2 intro, RP-15, RP-30). A #417 file re-homed into
+    `p/runtime-config/` or `p/env/` before this story moves with its area to
+    `p/config/runtime-config/` or `p/config/env/`, and its key is unchanged.
+
+**Gates:** standing set, plus `make verify-scaffold`.
+
+### Story 2.24: Publish the gate-policy pack and split the DI policy
 
 This is the old Story 5.4, moved forward so the pack exists before crm-platform is created
 (RP-6, RP-10).
@@ -2994,7 +3283,8 @@ As a crm-platform or `crm-user` maintainer,
 I want crm to publish one pack of gate policies and a checker that fails when a copy drifts,
 so that both new repositories run the same gates at the same thresholds (AD-15, RP-10).
 
-**Dependency:** dependent on 2.22.
+**Dependency:** dependent on 2.23. It lands in wave W23, one wave after the reshape, so the pack
+carries the reshaped module shape.
 
 **FRs/NFRs:** FR-36, FR-53; NFR-1, NFR-2, NFR-19.
 
@@ -3002,10 +3292,11 @@ so that both new repositories run the same gates at the same thresholds (AD-15, 
 
 - Makefile `pack-gate-policies` (the one target name) builds `crm-gate-policies-<version>.tgz` and
   its sha256 list with two parts:
-  - **(a) byte for byte:** `config/module-shape.json`, `config/class-naming-policy.js`,
-    `config/metrics-policy.json`, `config/performance-budget.json`, `config/browser-support.json`
-    (RP-10), `.markdownlint.yaml`, `config/gate-thresholds.manifest.json`, the rules half of the DI
-    collaborator policy, the path-parameterised builder of the paint-path DI-bridge reach rule
+  - **(a) byte for byte:** `config/module-shape.json` without its `platform` block (below),
+    `config/class-naming-policy.js`, `config/metrics-policy.json`, `config/performance-budget.json`,
+    `config/browser-support.json` (RP-10), `.markdownlint.yaml`,
+    `config/gate-thresholds.manifest.json`, the rules half of the DI collaborator policy, the
+    path-parameterised builder of the paint-path DI-bridge reach rule
     (`no-paint-path-import-di-bridge`, RP-10),
     `scripts/ci/gate-ratchet/{extractors,load-extractors,snapshot,compare,extract-cli}.mjs` and
     `scripts/ci/check-gate-copies.mjs`. Story 3.1 adds `config/federation-shared.mjs` to this list
@@ -3044,6 +3335,24 @@ so that both new repositories run the same gates at the same thresholds (AD-15, 
 `eslint.config.mjs`, `config/docs-policy.json` and `.prettierrc` stay out as files: they name
 repository-specific paths. The ESLint half travels as the resolved-severity snapshot in (b).
 
+After Story 2.23 (RP-37), `config/module-shape.json` carries the `platform` block, whose root is a
+repository path: `src/platform` in crm, `src` in the Story 8.1 overlay copy, and none in
+`crm-user`. Each repository owns the block, as it owns `config/di-collaborator-paths.js`
+(architecture §12). `pack-gate-policies` packs the file without the `platform` key, and
+`check-gate-copies.mjs` drops that key from the local file too, then digests the rest of both in
+one canonical form (keys sorted, no whitespace), so every other key and value is still compared
+exactly. `pack-manifest.json` names the consumer that must carry the block (`crm-platform`) and
+the one that must not (`crm-user`), and the checker fails either mismatch; Story 8.1's AC pins the
+overlay value. The paths half of the DI policy holds the reshaped platform globs,
+`src/platform/features/*/{stores,utils,transformers}/**` included.
+
+The parameterised dependency-cruiser rules and the platform generators are not in the pack: they
+live in `.dependency-cruiser.js` and `plopfile.ts`, which name repository paths and stay out like
+`eslint.config.mjs`. They reach crm-platform through Story 8.1's keep-list and Story 8.3's
+overlay, which runs the rules with the root `src`. `crm-user` gets the packed module shape
+without the block, runs its own module rules (Story 6.2) and gets no platform rule or generator,
+because it has no platform tree.
+
 > Assumption: the DI policy is not repository-agnostic, so a byte copy would fail `crm-user`'s
 > `di-collaborator-gate.test.ts` on stale crm paths; splitting the paths out keeps the rules equal
 > and lets each repository own its own carve-outs.
@@ -3080,6 +3389,11 @@ repository-specific paths. The ESLint half travels as the resolved-severity snap
    non-empty, and the pack's `pack-manifest.json` lists each one with the crm-platform counterpart
    Story 8.3 adds. Verified by: unit, with a must-fail case per test that points one path at a
    missing file.
+8. (negative, RP-37) **Given** `config/module-shape.json` **When** the checker runs **Then** a
+   `crm-platform` copy that differs from the pack only in its `platform` block passes; a copy that
+   differs in any other key or value fails; a `crm-platform` copy with no `platform` block and a
+   `crm-user` copy with one each fail; and `pack-gate-policies` fails when its packed copy still
+   holds a `platform` key. Verified by: unit must-fail fixtures.
 
 **Gates:** standing set, plus `bats testing` and CI `workflow security` (the `autorelease.yml`
 edit).
@@ -3100,6 +3414,13 @@ Every story here starts after Story 8.5. The platform halves (runtime-config sch
 `RemoteLoadError`, the container-provider mapping, the `ui` catalogs) landed in Story 2.22 and ship
 in crm-platform 1.0.0; these stories edit only crm-side code and read the platform from `nm/`.
 
+**A29 spike before Epic 3 (RP-37).** Before Story 3.1 starts, a throwaway spike answers A29: does
+rspack's native `ProvideSharedPlugin` honour a path-request provide into `nm/` the way
+`@module-federation/enhanced` 2.9.4 does? It builds a two-key host against the installed package
+and reads the emitted share-scope data. Its result goes into the pull-request note, and if it is
+no, Story 3.4 starts with the lazy share-anchor module its A29 assumption names. The spike commits
+no code and is not a story.
+
 ### Story 3.1: Declare the shared scope in one map both builds read
 
 As a shell or remote developer,
@@ -3107,7 +3428,8 @@ I want one `config/federation-shared.mjs` with every shared singleton, its versi
 `requiredVersion`,
 so that both builds agree on the shared scope and a mismatch is impossible to configure silently.
 
-**Dependency:** dependent on 8.5 (the installed package; Story 2.21 before it).
+**Dependency:** dependent on 8.5 (the installed package; Story 2.21 before it) and on the A29
+spike (Epic 3 intro).
 
 **FRs/NFRs:** FR-15 (AD-8, AD-9, M1 with its RP-8 path text, Q-C); NFR-17.
 
@@ -3121,7 +3443,7 @@ so that both builds agree on the shared scope and a mismatch is impossible to co
   installed platform (`./node_modules/@vilnacrm/crm-platform` in crm, RP-8); `development` is a
   boolean that adds the one key only development builds request (below). The file holds no
   repository path and reads no file itself, so the gate pack ships it byte for byte: this story
-  adds it to the `pack-gate-policies` list of Story 2.23 (Makefile). The two rsbuild configs call
+  adds it to the `pack-gate-policies` list of Story 2.24 (Makefile). The two rsbuild configs call
   it with crm's inputs through `scripts/rsbuild/federation-shared-inputs.ts`, which reads
   `nm/package.json`, and `crm-user`, which builds only a remote, passes the installed package's
   manifest and no import root;
@@ -3194,6 +3516,14 @@ so that both builds agree on the shared scope and a mismatch is impossible to co
 6. (edge, R2-13) **Given** the module's source text **When** the test reads it **Then** it holds no
    `src/` path literal and no `readFileSync`, and its only export is the factory. Verified by:
    unit.
+7. (negative, RP-37) **Given** the identity-bearing keys `./session`, `./di/container`, `./di`,
+   `./notifications`, `./connectivity`, `./api-errors`, `./https-client/http-error`,
+   `./observability/session-correlation` and every `*/tokens` key **When** the test reads
+   `hostShared` and `remoteShared` **Then** each is a share key on both sides with
+   `singleton: true` and `strictVersion: true`, never a runtime expose; must-fail rows for a map
+   where one of them is missing, is not a singleton or has `strictVersion: false` fail naming the
+   key, and a listed key that is not in the installed `exports` fails too, so a rename cannot drop
+   it silently. Verified by: must-fail table in `federation-shared.test.ts`.
 
 **Gates:** standing set.
 
@@ -3232,28 +3562,42 @@ wave-start check (RP-15): it edits `scripts/render-app-config.js` and the commit
   `scripts/render-app-config.js` takes the pin from the remote build on disk. When
   `APP_CONFIG_REMOTE_USER_ENTRY` is set it must name a version directory that exists under
   `dist/remotes/user/`; when it is unset and `dist/remotes/user/` holds exactly one version
-  directory, its `mf-manifest.json` becomes the pin. Several directories with none named always
-  fail the container start. The selection is one pure function with no flag (MISSED-4),
-  `selectRemoteUserPin({ versions, named })`, added to the existing `module.exports` of
+  directory, its `mf-manifest.json` becomes the pin. Several directories with none named fail the
+  container start unless the build-recorded version (`own`, RP-32) names one of them. The
+  selection is one pure function with no flag (MISSED-4),
+  `selectRemoteUserPin({ versions, named, own })`, added to the existing `module.exports` of
   `scripts/render-app-config.js` (`:170` exports `renderAppConfig` today), so Story 3.7's dev pin
   calls the same rule. It reads no file: each caller passes its own version list (the render's
   call site lists `dist/remotes/user/`, Story 3.7's plugin passes `DevRemoteUserVersionSource`'s
   list). It returns the pin; returns `null` for zero versions; and throws, naming the case, for
-  several versions with none named and for a named version that is not in the list. **What
+  a named or own version that is not in the list and for several versions with neither named nor
+  own. A named version wins over `own`. **What
   `null` means is the call site's decision.** In this story the render's call site, on `null`
   (the folder absent or empty), writes **no** `remotes` entry when `APP_CONFIG_REQUIRE` is
   unset, which the optional schema key allows: the image first carries the remote in Story 3.6
-  (W31), so a start that failed on zero here would turn `make start-prod` and every prod lane red
-  from W27 to W30 (readiness R7 M-1, RP-12 as refined). With `APP_CONFIG_REQUIRE=true` it fails
+  (W32), so a start that failed on zero here would turn `make start-prod` and every prod lane red
+  from W28 to W31 (readiness R7 M-1, RP-12 as refined). With `APP_CONFIG_REQUIRE=true` it fails
   the start (AC 3). From Story 3.6 the call site fails on `null` in every case, and the function
   does not change. Compose (`make start-prod`) and the e2e setup use this rule and never a
-  committed literal. After #417 lands, the pin comes from the chart values
-  (`remotes.user.current`, RP-11) through the same variable;
+  committed literal. After D13 the pin comes from the chart values (`remotes.user.current`,
+  RP-11) through the same variable; until D13 the chart leaves it unset and the render selects
+  the build-recorded version (RP-32);
 - `tests/unit/tooling/runtime-config-contract.test.ts`: the four-place contract is split (RP-2):
   it reads the flag union, the defaults and the schema from the installed package and the committed
   block from crm; bats for the entrypoint (`tests/bats/render_app_config.bats`) and
   `tests/unit/scripts/render-app-config.test.js`, both reading the `remote-path-cases.json` rows
-  from `nm/` to drive the render's own rule (MISSED-5).
+  from `nm/` to drive the render's own rule (MISSED-5);
+- **once #417 S18.1 is on `main` (RP-30):** the render steps are called from
+  `scripts/render-runtime.js`, not from `scripts/docker-entrypoint.sh`, and the render's
+  `main()` takes the served root `/runtime/dist`. `APP_CONFIG_REQUIRE` is parsed once, in
+  `render-runtime.js`, with its `render-runtime: <VAR> is required` and `… is invalid`
+  messages; this story's own parse of the variable is deleted, not kept beside it.
+  `APP_CONFIG_REMOTE_USER_ENTRY` is a same-origin path setting: it stays out of #417's loopback
+  and URL checks and out of `connect-src`. Bats fixtures that set `APP_CONFIG_REQUIRE=true` also
+  set every other variable cluster mode requires, so each fails only for its own reason;
+- this story runs after W27, so a new flag or schema key is a crm-platform release first
+  (`src/config/runtime-config/` in `VilnaCRM-Org/crm-platform`), then a crm bump that edits
+  `public/index.html`, `.env.example` and compose (RP-30).
 
 **Acceptance criteria:**
 
@@ -3281,7 +3625,9 @@ wave-start check (RP-15): it edits `scripts/render-app-config.js` and the commit
    that is absent, each exit non-zero naming the case. Verified by: bats on fixture trees; unit
    rows on `selectRemoteUserPin`, which returns the pin for one version, the named one for two,
    `null` for zero, and throws for two with none named and for a named absent version
-   (MISSED-4).
+   (MISSED-4). **And** two directories with no variable and `own` naming one pin `own`; `own`
+   naming an absent directory exits non-zero naming the build-recorded version; a variable and
+   `own` that disagree pin the variable (RP-32).
 8. (edge, readiness R7 M-1) **Given** a fixture `dist/` with no `remotes/user/` folder, and one
    with an empty folder, and `APP_CONFIG_REQUIRE` unset **When** the container starts **Then** it
    renders, serves, and the rendered block holds no `remotes` key; the same two trees with
@@ -3296,8 +3642,8 @@ wave-start check (RP-15): it edits `scripts/render-app-config.js` and the commit
    reject row of `remote-path-cases.json`, read from `nm/` by the test, gives the same verdict
    from the render's own rule. Verified by: unit in `render-app-config.test.js`; bats.
 
-> Assumption: `APP_CONFIG_REQUIRE` is the #418 CRM-AD-2 switch (UNVERIFIED in crm source); until
-> #417 adds it, this story adds the same name to `render-app-config.js`.
+> Assumption: `APP_CONFIG_REQUIRE` is the #418 CRM-AD-2 switch. Until #417 S18.1 adds it, this
+> story adds the same name to `render-app-config.js`; after S18.1 the one parse is #417's.
 
 **Gates:** standing set, plus `bats testing`.
 
@@ -3499,7 +3845,8 @@ NFR-13, NFR-17, NFR-21.
 > a path-request `import` into `nm/` at `finish_make` as the JS reference does (architecture §7;
 > the Rust source could not be read). AC 4 is the proof on the built artifact. If it fails for the
 > platform keys, this story adds a lazy share-anchor module in the shell that imports every
-> platform entry by its installed path under `nm/`, and the check stays.
+> platform entry by its installed path under `nm/`, and the check stays. The spike in the Epic 3
+> intro answers A29 before Story 3.1 starts (RP-37), so the anchor is known before this story.
 >
 > Assumption: the shell manifest's `shared` list names provide-only entries. If it does not, the
 > script reads the share-scope initialisation data of the emitted shell entry instead; the AC and
@@ -3708,21 +4055,21 @@ check (RP-15): it edits the Dockerfile serve stage and the seed-gate inputs.
 - a missing file under `/static/` or `/remotes/` answers 404 (FR-21 is not relaxed);
 - there is no directory listing;
 - the document headers and the CSP are on every shell response;
-- `immutable` comes only from exact file lists (`/static/**` hashed names and
-  `/remotes/user/<version>/**`), and never applies to an error response.
+- `immutable` comes only from exact file lists: the hashed `/static/` names and, per served
+  version, the files under `/remotes/user/<version>/`. No glob rule carries it, and every error
+  response is `no-cache` (RP-31, RP-36).
 
 They are implemented on whichever server is live when this story lands: `serve.json` before #417
 S18.1, the static-web-server (SWS) TOML after it, with S18.1 carrying them forward. Because PR #420
-merges after #417 S18.6, which follows S18.1 (RP-16), **the floors must be in the SWS TOML at merge
-time**; a `serve.json` implementation exists only on the branch before the rebase onto S18.1, and
-never reaches `main` unless the owner waives RP-16 (RP-14, AC 14). The `404.html` copy, the
+merges after #417 S18.6 and its soak, which follow S18.1 (RP-31), **the floors must be in the SWS
+TOML at merge time**; a `serve.json` implementation exists only on the branch before the rebase
+onto S18.1, and never reaches `main` (RP-14, RP-31, AC 14). The `404.html` copy, the
 `document.sources` entry and the R5-8 JSON-error case belong to the `serve` implementation only.
 Under `serve`, the missing-file floor also covers `/static/**`, which `serve -s` rewrites to 200
 HTML today (`Dockerfile:174`); this tightens FR-21 and relaxes nothing (RP-14). On SWS 2.44.x,
-page-fallback answers a missing `.js` with 200 HTML, which fails FR-21; the choice between the v3
-missing-asset rule (with an org waiver for the pre-release) and a second container without fallback
-belongs to #417 T18.1.1. If neither lands, PR #420 escalates rather than relaxing FR-21 (critique
-G5).
+page-fallback answers a missing `.js` with 200 HTML, which fails FR-21; the remedy is #417's S18.1
+decision, asked for before S18.1 is implemented, from the three options of RP-36. If none lands,
+PR #420 escalates rather than relaxing FR-21 (critique G5).
 
 **Files:**
 
@@ -3733,18 +4080,30 @@ G5).
   the tree the copy takes and the runtime stages serve. A remote built after the copy would never
   reach `dist-production`. `make build-out` and `make start-prod` build these stages, so they need
   no recipe edit; `make build` builds the dev container, not a bundle, and is not edited;
+- **at the rebase onto #417 S18.1:** the `build-remote-user.sh` step and the build-order pin in
+  `performance-serving.test.ts` are re-applied on top of #417's new build and serve stages; the
+  old `RUN` lines at `cb7b54f2a` are not replayed. The `serve`-only commits (the `serve.json`
+  rewrites, `404.html`, the `render-security-headers.js` carry) are dropped, not resolved
+  (RP-14). No #419 test names `generate-serve-config.js` or `/app/config/serve.json` after it;
+- `scripts/build-remote-user.sh` writes `dist/federation/remote-user-version.json`
+  (`{ "version": "<semver>-g<sha7>" }`) for the directory it builds (RP-32). #417's
+  retained-assets and rollback lists never copy that file;
 - `scripts/render-app-config.js`, the render's **call site** of `selectRemoteUserPin` only
   (MISSED-4): from this story the image carries the remote, so on `null` (zero version
   directories) the call site **fails the container start** whatever `APP_CONFIG_REQUIRE` says,
   naming the case (RP-12 as refined, readiness R7 M-1); the Story 3.2 "write no entry on `null`"
   branch of the call site is deleted, not kept behind a flag. `selectRemoteUserPin` itself, its
-  `{ versions, named }` signature and its own unit rows are not edited.
+  `{ versions, named, own }` signature (Story 3.2) and its own unit rows are not edited. The call
+  site passes `own`, read from `dist/federation/remote-user-version.json`, and fails the start,
+  naming the file, when it is missing (RP-32).
   `tests/bats/render_app_config.bats` and `tests/unit/scripts/render-app-config.test.js` turn
   the Story 3.2 AC 8 call-site rows into must-fail rows. Story 3.7 (same wave) imports
   `selectRemoteUserPin` and edits neither file, and the signature it calls does not change;
 - `config/security-headers.json` and `config/security-headers.schema.json`: the four floors as
-  policy keys (`cacheControl` `/remotes/**` → `public, max-age=31536000, immutable`, the missing-
-  file rule for both prefixes, `"directoryListing": false` as `const: false` and required);
+  policy keys (an `immutable` class applied only to the exact files of each served version under
+  `/remotes/user/<version>/`, listed at start from the served tree, never a `/remotes/**` glob;
+  an explicit `no-cache` class on every error response; the missing-file rule for both prefixes;
+  `"directoryListing": false` as `const: false` and required);
   `scripts/security-headers.js` renders them and `loadPolicy()` refuses a policy without any of
   them (floors added, none moved);
 - **`serve` implementation (branch only, before the rebase onto #417 S18.1):** `CMD` drops `serve
@@ -3769,11 +4128,12 @@ G5).
   missing `/remotes/user/<version>/…` file, a missing `/static/js/…` file and the directory URLs
   `/remotes/user/` and `/remotes/user/<version>/`, in both boots (with and without the
   `APP_CONFIG_*` overrides). R6-1: `scripts/ci/check-security-headers.sh` gains the
-  `docker exec … ls /app/dist/remotes/user` step of AC 5, and (MISSED-5) its override boot also
-  sets `APP_CONFIG_REMOTE_USER_ENTRY` to `/remotes/user/<version>/mf-manifest.json` for the
-  version directory that step lists, so the render's named-variable path runs in the real image,
-  which has no `node_modules`; no other CI boot sets that variable, and on Kubernetes the chart
-  always does (RP-11). Also
+  `docker exec … ls` step of AC 5 over the served tree (`/app/dist/remotes/user`, or
+  `/runtime/dist/remotes/user` once #417 S18.1 serves from there), and (MISSED-5) its override
+  boot also sets `APP_CONFIG_REMOTE_USER_ENTRY` to `/remotes/user/<version>/mf-manifest.json` for
+  the version directory that step lists, so the render's named-variable path runs in the real
+  image, which has no `node_modules`; no other CI boot sets that variable, and on Kubernetes the
+  chart sets it only after D13 (RP-32). Also
   `scripts/ci/security-headers-findings.mjs` reports its findings;
   `tests/unit/scripts/check-security-headers.test.ts` gains the must-fail fixture servers of
   AC 2, AC 9 and AC 11;
@@ -3816,9 +4176,12 @@ preloaded-auth-seed-gate}.test.ts`;
    `/settings` still serves the shell. Verified by: CI `security headers`; bats.
 2. (negative, R2-10, RP-14) **Given** `/remotes/user/<version>/missing.js`,
    `/remotes/user/9.9.9/remoteEntry.js` and `/static/js/missing.js` **When** each is fetched from
-   the live server **Then** the **status code** is 404 and no answer carries `immutable`. **And
-   given** a fixture server that answers a missing `.js` with 200 `text/html` (the SWS 2.44.x
-   page-fallback shape) **Then** the probe fails naming the URL and the status. Verified by: bats
+   the live server **Then** the **status code** is 404 and no answer carries `immutable`. Each
+   body is not the shell document: it holds no `app-runtime-config` block (RP-36). **And given**
+   a fixture server that answers a missing `.js` with 200 `text/html` (the SWS 2.44.x
+   page-fallback shape) **Then** the probe fails naming the URL and the status. **And given** a
+   fixture server whose header rule stamps `immutable` on a 404 under `/remotes/` **Then** the
+   probe fails naming the URL and the header. Verified by: bats
    on a real server over a fixture tree; e2e `remote-serving.spec.ts`; the CI probe;
    `check-security-headers.test.ts`.
 3. (edge) **Given** the generated server config (`serve.json`, or the SWS TOML after #417 S18.1)
@@ -3830,14 +4193,15 @@ preloaded-auth-seed-gate}.test.ts`;
    runtime render that drops `rewrites` **When** the schema test and the render test run **Then**
    both fail. Verified by: `security-headers-contract.test.ts`;
    `tests/unit/scripts/security-headers.test.ts`.
-5. (edge, R2-7, R6-1, RP-12) **Given** the image **When** `check-security-headers.sh` lists
-   `/app/dist/remotes/user` with `docker exec` **Then** it holds exactly one directory, the
-   build's version directory: plain `<semver>` (from `u/package.json`) until Story 3.17 (W34)
-   stamps `-g<sha7>`, after which Story 3.17 AC 1 re-runs this probe for the stamped name and the
-   path is unique per published image (readiness R7-1); **and** (MISSED-5) the override boot,
-   with `APP_CONFIG_REMOTE_USER_ENTRY` set to that directory's `mf-manifest.json` path, starts,
-   serves, and renders `remotes.user` equal to it. Verified by: CI `security headers` probe;
-   bats.
+5. (edge, R2-7, R6-1, RP-12, RP-32) **Given** the image **When** `check-security-headers.sh`
+   lists the served `remotes/user` folder with `docker exec` (`/app/dist`, or `/runtime/dist`
+   after #417 S18.1) **Then** it holds the build's version directory, the one
+   `dist/federation/remote-user-version.json` names: plain `<semver>` (from `u/package.json`)
+   until Story 3.17 (W35) stamps `-g<sha7>`, after which Story 3.17 AC 1 re-runs this probe for
+   the stamped name (readiness R7-1). Any other directory is one #417's retained-assets list
+   names. **And** (MISSED-5) the override boot, with `APP_CONFIG_REMOTE_USER_ENTRY` set to the
+   build directory's `mf-manifest.json` path, starts, serves, and renders `remotes.user` equal
+   to it. Verified by: CI `security headers` probe; bats.
 6. (edge, R2-16) **Given** the Dockerfile **When** `performance-serving.test.ts` runs **Then** it
    pins the live server's command byte for byte, and under `serve` a copy that restores `-s`
    fails. Verified by: unit.
@@ -3882,9 +4246,9 @@ preloaded-auth-seed-gate}.test.ts`;
 14. (negative, RP-14, RP-16) **Given** the head that is about to merge **When** the merge check
     reads it **Then** the four floors are in the SWS TOML with their `loadPolicy()` floors and the
     probe of AC 2, 9 and 11 runs against SWS; a head that still serves `serve.json`, or that has
-    not been rebased onto #417 S18.1, does not merge (unless the owner waives RP-16, in which case
-    the `serve` implementation and its `/static/**` floor ship). Verified by: the #417 state and
-    the CI `security headers` run against the merge head, recorded in the pull-request note.
+    not been rebased onto #417 S18.1, does not merge; there is no waiver (RP-31). Verified by:
+    the #417 state and the CI `security headers` run against the merge head, recorded in the
+    pull-request note.
 15. (negative, RP-12 as refined, readiness R7 M-1) **Given** a fixture `dist/` with no
     `remotes/user/` folder, and one with an empty folder, each with `APP_CONFIG_REQUIRE` unset and
     with it `true` **When** the container starts **Then** all four exit non-zero naming "no remote
@@ -3893,6 +4257,18 @@ preloaded-auth-seed-gate}.test.ts`;
     versions; only the call site's handling changed (MISSED-4). Verified by: bats must-fail cases
     on fixture trees; unit rows on the render's call site; CI `e2e testing` and
     `security headers` boot the images.
+16. (negative, RP-32, once #417 T18.1.2 is on `main`) **Given** a fixture `dist/` with two
+    version directories and `dist/federation/remote-user-version.json` naming one, with no
+    variable set **When** the container starts **Then** it pins the named one, serves both
+    with 200, and a file of the other never appears in the preload hints; with the version
+    file removed it exits non-zero naming the file. **And** #417's `release-assets.json` and
+    `release-retained.json` carry `remotes/user/<version>/**`, so the rollback image of a
+    release still starts. Verified by: bats on fixture trees; #417's rollback-image container
+    test.
+17. (negative, RP-32) **Given** #417 T18.1.7's image-size gate (71.25 MB uncompressed) **When**
+    it measures the production and rollback images with the baked and retained remote trees
+    **Then** both pass; an image over the limit escalates, and the limit is not raised.
+    Verified by: #417 `test-image` run on the rebased head.
 
 **Gates:** standing set, plus CI `security testing`, `dockerfile performance`, `bats testing`.
 
@@ -3930,12 +4306,13 @@ NFR-13.
   (validated by the render's own per-segment rule, whose tests the `remote-path-cases.json` rows
   of Story 2.22 drive, MISSED-5; it must name a served version), otherwise the single version
   `DevRemoteUserVersionSource` lists. The choice calls Story 3.2's
-  `selectRemoteUserPin({ versions, named })` with that source's list (MISSED-4): the plugin
-  **throws on `null`**, and the function itself throws for several versions with none named and
-  for a named version that is not served, so each case fails the dev-server start naming it;
-  none falls through to the remote-down path. The plugin passes no flag, and Story 3.6 changes
-  only the render's call site, so the two stories in W31 share no signature edit. The production
-  build never registers the plugin (the container-start render owns that pin);
+  `selectRemoteUserPin({ versions, named, own })` with that source's list and no `own` (MISSED-4,
+  RP-32): the plugin **throws on `null`**, and the function itself throws for several versions
+  with none named and for a named version that is not served, so each case fails the dev-server
+  start naming it; none falls through to the remote-down path. The plugin passes no flag, and
+  Story 3.6 changes only the render's call site, so the two stories in W32 share no signature
+  edit. The production build never registers the plugin (the container-start render owns that
+  pin);
 - new `tests/unit/tooling/dev-remote-proxy.test.ts` (the proxy entry, its target read from the
   environment, no port literal, and the dev-pin cases of AC 4–6) and new
   `tests/bats/dev_remote_user.bats` (the compose service, its bind mount and its port variable)
@@ -4013,7 +4390,12 @@ inverts the seed gate's sandbox half.
   T18.2.6 lands, the seed gate follows it: the sandbox branch is gone and the deployable image
   must **not** carry `404.html`, so this bullet and AC 5–6 are dropped, not ported;
 - `tests/bats/makefile_targets.bats` (row at line 99) gains the remote build command in steps 2
-  and 3; `tests/bats/make-target-coverage.tsv` (line 21) evidence names the remote scan.
+  and 3; `tests/bats/make-target-coverage.tsv` (line 21) evidence names the remote scan;
+- **after #417 T18.2.6 and T18.2.8 are on `main` (RP-30):** the remote scan is re-applied on top
+  of #417's inverted gate, keeping the "scanned no remote file" rule. The only sandbox name
+  either artifact may still carry is the runtime setting name `APP_CONFIG_DEMO_LOGIN` (T18.2.8),
+  in shell or remote files. #417's fixture set gains a `remotes/user/<version>/` tree, so its
+  cases scan a remote file too.
 
 > Assumption (R-18): the MF runtime is bundled into the shell eager entry, and the remote is built
 > with `externalRuntime`, so no runtime copy sits in the remote directory; the scan covers the
@@ -4044,6 +4426,11 @@ check-auth-seed-gate` runs in CI **Then** each step scans at least one remote fi
 7. (edge) The #417 wave-start check (Epic 2 intro, RP-15). After T18.2.6 the remote scan of
    AC 1–4 still runs, and a deployable image that carries `404.html` fails the gate as T18.2.6
    defines it.
+8. (negative, RP-30, after T18.2.8) **Given** a fixture remote file holding the
+   `APP_CONFIG_DEMO_LOGIN` name, and one holding a demo credential **When** the gate scans the
+   deployable build **Then** the first passes and the second fails naming the file; a #417
+   fixture tree without `remotes/user/` fails "scanned no remote file". Verified by: unit
+   fixtures in the gate's test.
 
 **Gates:** standing set, plus CI `security testing` and the `bats` make-target contract.
 
@@ -4162,7 +4549,11 @@ the #417 wave-start check (RP-15): it edits the render script and the entrypoint
   `renderAppConfig()` stays a pure function of its inputs and reads no file, because Story 3.7's
   dev plugin calls it with no served tree on disk. A unit row calls `renderAppConfig()` with an
   `fs` double that throws on any call and still gets the hints;
-- `scripts/docker-entrypoint.sh`; bats and unit tests;
+- `scripts/docker-entrypoint.sh` before #417 S18.1; once S18.1 is on `main`,
+  `scripts/render-runtime.js` calls the render's `main()` with the served root `/runtime/dist`
+  instead (RP-30), in this fixed order: the config block, the preload links, the
+  shared-version check (Story 3.18), then `index_sha256` (#417 T18.8.5) over the finished
+  shell; bats and unit tests;
 - `src/lib/federation/remote-module-loader.ts`: `RemoteModuleLoader` gains `warm(name): void`
   (R4-9). It starts `load(name)`, which registers the remote on first use (Story 3.3), and
   swallows a rejection, so the warm-up never rejects; discovery reports the failure once
@@ -4203,6 +4594,10 @@ the #417 wave-start check (RP-15): it edits the render script and the entrypoint
 7. (negative, R3-11) **Given** a tree with no `federation/initial-load-set.json`, or one naming a
    file the tree lacks **When** the container starts **Then** the entrypoint exits non-zero.
    Verified by: bats.
+8. (edge, RP-30, once #417 S18.1 and T18.8.5 are on `main`) **Given** the rendered shell
+   **When** a test recomputes `index_sha256` from the served `index.html` **Then** it equals
+   the manifest's value, so the preload links and the config block were written before the
+   hash. Verified by: unit; the #417 container test.
 
 > Assumption (RP-11, RP-15): on Kubernetes the render init of #418 CRM-AD-2 runs this logic
 > against `/runtime/dist`, after the init containers copy each pinned remote into
@@ -4228,10 +4623,12 @@ so that KPI-4 stays at zero until the module is deleted.
 - `.dependency-cruiser.js` `shell-no-user-module` (no exemption), its fixture in
   `scripts/ci/depcruise-rule-fixtures.mjs`, `module-boundary-census.test.ts` (KPI-4 list empty);
 - `CLAUDE.md` ("Architecture gate integrity"): "in 53 rules" → "in 54 rules", which
-  `tests/unit/tooling/depcruise-rules.test.ts:65-69` pins (readiness R7-4). The count is the
-  live one at this story's start: Story 1.1 left 51, Story 2.21 made it 54, and Story 8.5 removes
-  `platform-is-leaf` (it runs in crm-platform from then on), leaving 53. If the rule-rot guard
-  reads another count at the wave start, the edit writes that count plus one;
+  `tests/unit/tooling/depcruise-rules.test.ts` pins (its `CLAUDE.md` rule-count assertion,
+  readiness R7-4). The count is the live one at this story's start: Story 1.1 left 51, Story 2.21
+  made it 54, Story 2.23 made it 55 (`platform-shared-layers-no-feature-import`, RP-37), and Story
+  8.5 removes `platform-is-leaf` and that rule (both run in crm-platform from then on), leaving 53.
+  If the rule-rot guard reads another count at the wave start, the edit writes that count plus
+  one;
 - `eslint.config.mjs`: a `no-restricted-imports` entry for `@/api/generated`, `@/api/generated/*`
   and relative paths into `src/api/generated`, in every `src/**` block outside
   `src/modules/user/**` (run summary M6: the generated contract stays at `src/api/` and belongs to
@@ -4440,7 +4837,7 @@ pull-request audit table.
 5. (negative, RP-10) **Given** every crm tooling test that read a platform path before Story 8.5
    **When** the audit runs **Then** each either reads `nm/` with its non-vacuity assertion or was
    removed with its crm-platform counterpart named in the pull-request audit table. Verified by:
-   the audit table; `pack-manifest.json` (Story 2.23 AC 7).
+   the audit table; `pack-manifest.json` (Story 2.24 AC 7).
 
 **Gates:** standing set, plus `make verify-scaffold`.
 
@@ -4453,7 +4850,7 @@ hash, is never served stale, and a retained version stays reachable for rollback
 readiness R2-7, R2-8).
 
 **Dependency:** dependent on 3.5 (the build script) and 3.6 (the served directory and its probe,
-which verify AC 4). It lands in wave W34 beside Story 3.11, after Story 3.8 has edited the
+which verify AC 4). It lands in wave W35 beside Story 3.11, after Story 3.8 has edited the
 seed-gate recipe (R4-2).
 
 **FRs/NFRs:** FR-20, FR-29 (D6, D13; RP-11, RP-12), FR-55; NFR-13. D7 is superseded by RP-11.
@@ -4478,12 +4875,18 @@ version, and a semver-only path would repeat with new content.
     ever built unstamped;
   - the Makefile recipes that call `docker build` on these targets: `check-auth-seed-gate`
     (`:470`), `build-out` (`:483`), `scan-image` (`:538`), `sbom` (`:544`), `publish-image`
-    (`:562`, beside the existing `RELEASE_GIT_SHA`) and `check-security-headers` (`:616`);
+    (`:562`, beside the existing `RELEASE_GIT_SHA`, only while #417 T18.9.5 has not deleted that
+    target) and `check-security-headers` (`:616`);
   - `scripts/ci/docker_perf.sh` `build_image` (`:144-148`) adds `--build-arg SOURCE_SHA=...`,
     the commit of the side being built, for both the head and the base role, and
     `tests/bats/docker_perf.bats` pins it; a base `Dockerfile` that has no such `ARG` only warns;
   - `.github/workflows/sentry-release.yml:39` (`docker build --target build` for source maps)
     adds `--build-arg SOURCE_SHA="$GITHUB_SHA"` through `env`, never `${{ }}` in `run:`;
+  - once #417 T18.4.6 and T18.9.5 are on `main` (RP-30): `publish.yml` passes `SOURCE_SHA` to
+    the org `service-publish.yml`, and the name is the one #417 T18.8.5's `source_sha` reads;
+    #417's new build paths join the AC 6 set: `make test-image` (T18.1.7), the rollback image
+    target (T18.1.2) and `Verify.Dockerfile` (T18.7.1). If the org workflow cannot forward a
+    build argument, the story escalates;
   - every other image-building workflow job goes through one of these make targets, so it needs
     no edit; the AC 6 test proves it;
 - new `tests/unit/tooling/source-sha-build-paths.test.ts`: it collects every `docker build`,
@@ -4500,17 +4903,18 @@ version, and a semver-only path would repeat with new content.
   and Jest supplies fixture pins. Inside PR #420, compose, e2e and the contract check take the pin
   from the remote build on disk, by the rule of Story 3.2 (exactly one version directory under
   `dist/remotes/user/`, or the one `APP_CONFIG_REMOTE_USER_ENTRY` names; several with none named
-  fail the start, and zero fail it from Story 3.6 on). After #417 the pin comes from the chart
-  values. `autorelease.yml` is not edited; `scripts/ci/check-release-version.sh` is not edited.
+  fail the start, and zero fail it from Story 3.6 on). After D13 the pin comes from the chart
+  values; until D13 the render selects the build-recorded version (RP-32). `autorelease.yml` is
+  not edited; `scripts/ci/check-release-version.sh` is not edited.
 
 KPI-1 ("a remote bump changes no crm source file and no Docker build input") holds only after the
 split (D13, RP-12): while the remote is built in crm, a remote change is a crm source change. This
 story provides the per-build path KPI-1 later relies on; it does not claim KPI-1.
 
-> Assumption: on Kubernetes the image build passes the same `SOURCE_SHA` through
-> `service-publish.yml`; that wiring is part of crm-infrastructure#62, a sub-issue of #417
-> (Story 7.1). After the split `crm-user`'s own pipeline stamps the remote, and this stamp is
-> removed with the module in the deletion pull request.
+> Assumption: on Kubernetes the image build passes the same `SOURCE_SHA` through crm's
+> `publish.yml` and the org `service-publish.yml` (bullet above). After the split `crm-user`'s
+> own pipeline stamps the remote, and this stamp is removed with the module in the deletion
+> pull request.
 
 **Acceptance criteria:**
 
@@ -4523,13 +4927,14 @@ story provides the per-build path KPI-1 later relies on; it does not claim KPI-1
 3. (negative, RP-12) **Given** a committed `/remotes/user/<version>/` literal in
    `public/index.html`, a compose file or the e2e setup **When** the contract test runs **Then** it
    fails naming the file. Verified by: unit (Story 3.2 AC 4).
-4. (edge, RP-12, inverted) **Given** a fixture tree holding two version directories, with
-   `APP_CONFIG_REMOTE_USER_ENTRY` naming the current one (the Story 3.2 rule; on Kubernetes the
-   chart's `remotes.user.current` and `retained[]` play these roles) **When** the current version,
-   the retained version and an unknown version are fetched **Then** the current and the retained
-   version answer 200 with the immutable `Cache-Control`, and only the unknown version answers 404
-   (status code). Verified by: bats on a real server over that fixture tree; the Story 3.6 probe
-   for the current version.
+4. (edge, RP-12, RP-32, inverted) **Given** a fixture tree holding two version directories and
+   `dist/federation/remote-user-version.json` naming the current one, with no
+   `APP_CONFIG_REMOTE_USER_ENTRY` (the D13 rule; after D13 the chart's `remotes.user.current`
+   and `retained[]` play these roles) **When** the current version, the retained version and
+   an unknown version are fetched **Then** the current and the retained version answer 200 with
+   the immutable `Cache-Control`, only the unknown version answers 404 (status code) without
+   `immutable`, and the render pins the current one. Verified by: bats on a real server over
+   that fixture tree; the Story 3.6 probe for the current version.
 5. (edge) **Given** `make lint-actionlint`, `make lint-zizmor` and `ci-job-hygiene.test.ts` **When**
    they read the changed workflows **Then** all pass with no new permission. Verified by: gates;
    CI `workflow security`.
@@ -4589,6 +4994,9 @@ edits the render script.
   check. That the rsbuild manifest carries a `version` for every provided key is UNVERIFIED
   (RP-13, A65); AC 5 proves it on the real build; #417's renderer (#418 CRM-AD-2) carries the
   check forward, and crm-infrastructure#62 names it (Story 7.1);
+- once #417 S18.1 is on `main` (RP-30), `scripts/render-runtime.js` runs this check after the
+  config block and the preload links and before `index_sha256` (Story 3.11's order), so a
+  mismatch fails the init before the shell is hashed;
 - `scripts/docker-entrypoint.sh`, `rsbuild.config.ts` and `check-remote-contract.mjs` are not
   edited; the existing entrypoint bats file and a unit test of the comparison.
 
@@ -4636,6 +5044,9 @@ edits the render script.
 > and a version (`dist/ModuleHandler.js:275-283`, `:320-322`), and `dist/ManifestManager.js:112-124`
 > copies `version` as is, so a missing version shows up as a missing key, which AC 3 already
 > fails closed.
+>
+> Optional (RP-35): the start may also fail when a pinned or retained remote's manifest names
+> a flag the shell no longer declares. It is not required for this story to finish.
 
 **Gates:** standing set, plus `bats testing`.
 
@@ -4655,7 +5066,7 @@ so that moving code into the remote can never hide bytes from a budget.
 `bundle-size.yml` filter and `build-input-path-filters.test.ts` it extends), 3.5
 (`scripts/build-remote-user.sh`, `build_remote_user.bats` and the `build-remote-user` row), 3.6
 (the remote inside both image builds), 3.7 and 3.8 (the seed-gate recipe and its bats rows in the
-Makefile files this story edits next). Its wave, W33, follows all five (readiness R6-5).
+Makefile files this story edits next). Its wave, W34, follows all five (readiness R6-5).
 
 **FRs/NFRs:** NFR-10; KPI-6 (no edit to `config/performance-budget.json` or a Lighthouse floor:
 this story adds the remote to the existing budgets and edits neither, readiness R7-6).
@@ -4715,6 +5126,11 @@ scripts/bundle-size-report.mjs --dir dist`; `tests/bats/makefile_targets.bats` r
    without `scripts/build-remote-user.sh`, and a remote-config fixture importing an unlisted
    file **When** `build-input-path-filters.test.ts` runs **Then** each fails naming the file.
    Verified by: unit.
+6. (edge, RP-30) **Given** #417 S18.3's OpenFeature SDK on `main` (T18.3.2) **When** the shell and
+   remote budgets are re-measured on the rebased head **Then** both entry budgets (470 kB raw,
+   165 kB gzip) still pass with no edit to `config/performance-budget.json`; an overrun is fixed
+   at its source (for example by loading the SDK after first render), never by raising a budget.
+   Verified by: CI `bundle size`; `gate ratchet`.
 
 **Gates:** standing set, plus CI `bundle size` and the `bats` make-target contract; `gate ratchet`
 sees no budget change.
@@ -4747,6 +5163,9 @@ budget is edited.
 3. (edge) **Given** run-to-run variance **When** a score is within noise of a floor **Then** it is
    compared by `benchmarkIndex` against a `main` run on the same runner class, never re-run until
    green. Verified by: the table records both runs.
+4. (edge, RP-30) **Given** #417 S18.3's SDK on `main` **When** the table is built **Then** it is
+   built on a head rebased past S18.3, and the mobile floor holds with no floor edited. Verified
+   by: CI `performance testing`; `gate ratchet`.
 
 **Gates:** standing set, plus CI `performance testing` (the series-L assertions are judged here).
 
@@ -4786,7 +5205,7 @@ so that the pull request either proceeds or changes course by a recorded decisio
 
 crm publishes the test-harness image the remote repository tests against (FR-39). Under O3 crm no
 longer builds, versions or releases the platform: Stories 5.1–5.3 moved to crm-platform (Story
-8.2), and Story 5.4 moved forward to Story 2.23 (RP-6). The four stubs keep their ids so older
+8.2), and Story 5.4 moved forward to Story 2.24 (RP-6). The four stubs keep their ids so older
 references resolve; they are not counted as stories. FRs: FR-39.
 
 ### Story 5.1: Build the platform tarball and its API report
@@ -4803,7 +5222,7 @@ Moved to Story 8.2 (O3, RP-6).
 
 ### Story 5.4: Publish the gate-policy pack and check its copies
 
-Moved to Story 2.23 (O3, RP-6).
+Moved to Story 2.24 (O3, RP-6).
 
 ### Story 5.5: Publish the test-harness image the remote tests against
 
@@ -4811,7 +5230,7 @@ As a remote developer,
 I want crm to publish its test-harness image per release,
 so that `crm-user` runs the composed e2e and contract lanes against the real shell (FR-39).
 
-**Dependency:** dependent on 3.16 and 2.23 (the release job that attaches the pack).
+**Dependency:** dependent on 3.16 and 2.24 (the release job that attaches the pack).
 
 **FRs/NFRs:** FR-39, FR-40 (inputs); NFR-14, NFR-15.
 
@@ -4851,7 +5270,7 @@ As the owner,
 I want `scripts/crm-user/bootstrap.sh` to produce the first commit of `crm-user` from this tree,
 so that the new repository starts from the exact code this pull request proved.
 
-**Dependency:** dependent on 4.3, 2.23 (the gate pack) and 8.1 (the shared `git-filter-repo`
+**Dependency:** dependent on 4.3, 2.24 (the gate pack) and 8.1 (the shared `git-filter-repo`
 installer).
 
 **FRs/NFRs:** FR-41 (with M6: `src/api/{generated,contracts}` and `codegen.ts` are kept at the
@@ -4884,6 +5303,9 @@ tests, and the pre-move history `src/modules/user/features/notifications/**` and
 the `src/modules/user` prefix, so a prefix keep-list alone would carry them; the second
 `--invert-paths` pass removes them. The exact `git filter-repo` syntax is UNVERIFIED and pinned
 when the script is written.
+If #417 S18.3 is on `main`, the keep-list also carries T18.3.6's user-service transport gates
+in module code and their caller-listing test, and the copy list carries the `@deployed` rows
+of `tests/e2e/deployed-subset.tsv` that name the moved user-flow specs.
 
 The overlay sits under `scripts/**`, which the root `tsconfig.json` `include` already covers, so
 `make lint-tsc` and ESLint check its TypeScript and JavaScript files; no exclusion is added.
@@ -5000,7 +5422,7 @@ wildcard, so no story edits a shared Makefile), one target per family owned by 6
 `static testing` workflow and the CodeQL and supply-chain workflows, one job per 6.2 family named
 so its check run is `<workflow name> / <job name>`, `tests/bats/crm_user_gates.bats` on a
 bootstrapped tree; the overlay `config/di-collaborator-paths.js` for the module's own paths (the
-Story 2.23 split); `lint-gate-copies` runs `check-gate-copies.mjs --consumer crm-user`;
+Story 2.24 split); `lint-gate-copies` runs `check-gate-copies.mjs --consumer crm-user`;
 `tests/fixtures/gates/<family>/` in the overlay, one must-fail fixture per 6.2 family, and a
 `make gate-fixtures` target that fails unless each family's gate fails on its fixture;
 new crm-side `scripts/crm-user/gate-families.tsv` (the table above: family, owner, `make`
@@ -5092,7 +5514,8 @@ harness's shell manifest by a flag (crm's script is not edited),
 `tests/bats/crm_user_lanes.bats`. Under static-web-server the harness mounts the remote build
 under `/runtime/dist/remotes/user/<version>/` before the render runs (RP-15, #418 CRM-AD-2); under
 `serve` it mounts it at `/app/dist/remotes/user/<version>/`. The version is the build's
-`<semver>-g<sha7>` (RP-12), read from the build output, never a committed literal.
+`<semver>-g<sha7>` (RP-12), read from the build output, never a committed literal. The lanes
+run the `@deployed` rows the keep-list carried, if #417 S18.7 has landed.
 
 **Acceptance criteria:**
 
@@ -5126,7 +5549,9 @@ workflow #418 T18.9.5 moves crm to), an artifact-image `Dockerfile` that holds o
 image build, the seed scan, the version stamp from `SOURCE_SHA`), the overlay `autorelease.yml`
 for the changelog and the GitHub release, `tests/bats/crm_user_release.bats`, and the `release`
 row's must-fail fixture under the overlay `tests/fixtures/gates/release/`, its job named as its
-`gate-families.tsv` row (Story 6.2, readiness R6-2).
+`gate-families.tsv` row (Story 6.2, readiness R6-2). The artifact image ships `.br` and `.gz`
+copies of each remote file, unless #417 confirms that the server's dynamic compression covers
+`/remotes/`.
 
 > Assumption: whether Renovate or the `crm-user` release App opens the crm values pull request
 > that bumps `remotes.user` is an owner question (run summary, RP-11). This story publishes the
@@ -5144,6 +5569,10 @@ row's must-fail fixture under the overlay `tests/fixtures/gates/release/`, its j
    passes. Verified by: `make lint-zizmor`.
 4. (edge, R2-17) **Given** the overlay `autorelease.yml` **When** `ci-job-hygiene.test.ts` and
    `make lint-actionlint` read it **Then** both pass. Verified by: unit; gate.
+5. (edge) **Given** the artifact image **When** its file list is read **Then** each text file
+   under `/remotes/user/<version>/` has a `.br` and a `.gz` copy, or the pull-request note
+   links #417's confirmation that dynamic compression covers `/remotes/`. Verified by: bats on
+   the image file list.
 
 **Gates:** standing set, plus CI `workflow security`.
 
@@ -5255,11 +5684,27 @@ their acceptance recipes:
 - **render:** the #418 CRM-AD-2 render reads the on-disk `mf-manifest.json`, writes `remotes.user`
   and the preload hints (Story 3.11, including the hints Story 4.3 called load-bearing), checks the
   shared `requiredVersion` (Story 3.18, RP-13), and fails the start under `APP_CONFIG_REQUIRE=true`;
-- **server floors:** the four RP-14 floors of Story 3.6 in the SWS TOML; the FR-21 fix is #417
-  T18.1.1's pick (RP-14);
-- **promotion and rollback:** a remote bump is a crm values pull request, promoted as canary in
-  test, a 2-hour soak, then the `deploy/prod` fast-forward; #417 K-17's canary rule covers
-  `/remotes/` as well as `/static/`; rollback keeps the retained versions;
+- **server floors:** the four RP-14 floors of Story 3.6 in the SWS TOML; the FR-21 remedy is
+  #417's S18.1 decision (RP-36), and a miss under `/remotes/` answers 404, never the shell and
+  never `immutable`;
+- **promotion and rollback (RP-33):** a remote bump is a crm values pull request that reaches
+  production as a new `deploy/prod` commit through the canary, after `deploy/verify` and
+  `deploy/test-e2e` succeed; #417 CRM-NFR-7 (T18.4.2) covers `/remotes/` as well as `/static/`;
+  rollback keeps the retained versions; a bare `service-rollback.yml` reset stays a failure
+  mode until the org confirms every promotion and rollback adds a commit; before a rollback,
+  CI runs the RP-13 shared-version check against the remote pin the rollback keeps;
+- **the D13 period (RP-32):** the chart leaves `APP_CONFIG_REMOTE_USER_ENTRY` unset and the
+  render selects the image's own build-recorded version; `remotes.user.current` and
+  `retained[]` apply only after D13;
+- **chart pieces for crm-infrastructure#62**, each named against the #417 task that creates
+  the file: the `deploy/chart` files of T18.4.1, T18.4.2, T18.4.11 and T18.7.7;
+  `remotes.user.current` and `remotes.user.retained[]` in `values.schema.json` and
+  `values-preview.yaml`; a `/remotes/` `PathPrefix` on the canary route and in the 5xx abort
+  metric, with the old `current` in the new `retained[]`; remote init containers ordered
+  before the render init, with a helm-unittest assertion; the `emptyDir` `sizeLimit` as the
+  shell plus (retained + 1) remote trees; the `Verify.Dockerfile` full lane mounting the
+  pinned `crm-user` artifact; and 404, not 403, for a missing `/remotes/` file in the
+  deployed-shell check;
 - **KPI-1** as RP-12 restates it: a remote bump changes no crm source file and no Docker build
   input. It is never met by widening #418's `paths-ignore` (critique G6);
 - **CloudFront:** stays a values switch (org ADR-27, RP-17); error caching and header forwarding
@@ -5295,6 +5740,10 @@ time it lands; #417's planned targets are named in prose (critique G7), because
    a missing file and an unknown version 404 `no-cache`; a directory with no listing; `/sign-in`
    200 with the unchanged CSP and the pinned `remotes.user`; an unsigned or tag-pinned remote image
    rejected at admission. Verified by: review against Story 3.6 and Story 3.17.
+5. (negative, RP-33) **Given** a crm rollback whose kept remote pin needs a shared version the
+   older crm image does not provide **When** the doc's rollback check runs in CI **Then** it
+   fails before the rollback commit, naming the key and the range. Verified by: review of the
+   doc's recipe against Story 3.18's check.
 
 > Assumption: the doc path `docs/infrastructure/user-remote-kubernetes.md` replaces the earlier
 > `user-remote-handoff.md`; no file of that name exists yet.
@@ -5306,9 +5755,9 @@ time it lands; #417's planned targets are named in prose (critique G7), because
 As a reviewer,
 I want ADR-008 to describe option 4 as built: the platform in `crm-platform`, released from there
 and installed by URL,
-so that its entries, versioning and release match Epic 8 and Story 2.23 (O3).
+so that its entries, versioning and release match Epic 8 and Story 2.24 (O3).
 
-**Dependency:** dependent on 8.5 and 2.23.
+**Dependency:** dependent on 8.5 and 2.24.
 
 **FRs/NFRs:** FR-46, FR-51, FR-52.
 
@@ -5416,7 +5865,7 @@ so that the pull request is done by the repository's definition (FR-49).
 
 The platform leaves crm for its own repository, `VilnaCRM-Org/crm-platform`, before the user module
 does (O3, ADR-008 option 4). Epic 8 is numbered last but runs between Epic 2 and Epic 3 (waves
-W23–W26): phase B (Stories 8.1–8.4) creates the repository and its first release, and phase C
+W24–W27): phase B (Stories 8.1–8.4) creates the repository and its first release, and phase C
 (Story 8.5) switches crm to the installed package (RP-6). FRs: FR-1, FR-51–FR-53; AD-17.
 
 Rules for the whole epic:
@@ -5456,7 +5905,7 @@ I want one reviewed script that creates `crm-platform` from crm's history and ap
 overlay,
 so that the platform keeps its blame and history, and nothing but platform code travels (D11).
 
-**Dependency:** dependent on 1.1 (notification paths settled) and 2.23 (the gate pack exists).
+**Dependency:** dependent on 1.1 (notification paths settled) and 2.24 (the gate pack exists).
 
 **FRs/NFRs:** FR-51, FR-53 (D11, AD-17); NFR-19, NFR-23.
 
@@ -5470,13 +5919,16 @@ so that the platform keeps its blame and history, and nothing but platform code 
   `git log --follow --name-only`), so history before the Epic 2 moves survives. Those pre-move
   paths include user-module paths on purpose, for example `src/modules/user/lib/api-errors/**`,
   `src/modules/user/lib/is-api-error.ts` and `src/modules/user/types/api-errors/**`, which Story
-  2.4 moves to `p/errors/` (RP-5). It lists no notifications module or feature path and no path
-  Story 1.2 moved into the notifications module (RP-5, NFR-23). **Closure additions (round-10
+  2.4 moves to `p/errors/` and Story 2.23 to `p/lib/api-errors/` (RP-5, RP-37). It holds both the
+  pre-reshape and the post-reshape `src/platform/` paths, so a file Story 2.23 moved keeps its
+  history across the move, and it lists the platform generator, `plopfile.ts`'s platform half and
+  `scripts/templates/platform/` (Story 2.23). It lists no notifications module or feature path and
+  no path Story 1.2 moved into the notifications module (RP-5, NFR-23). **Closure additions (round-10
   closure census).** It also lists the support files the platform tree needs that live outside
   those folders, each importing nothing from the shell or the module:
   `tests/utils/{assert-result,config-block}.ts` and
   `tests/utils/a11y/{expect-no-a11y-violations,apply-a11y-exceptions,axe-config}.ts` (RP-29: the
-  moved tests import them, so Story 8.1 AC 6 needs them at W23, and Story 8.3's
+  moved tests import them, so Story 8.1 AC 6 needs them at W24, and Story 8.3's
   `test-utils.list` copies nothing; `config-block.ts:1` imports the `./runtime-config` key,
   `assert-result.ts` and `axe-config.ts` import nothing, and the other two import only each
   other, `jest-axe` and `@testing-library/react`),
@@ -5497,11 +5949,18 @@ so that the platform keeps its blame and history, and nothing but platform code 
   Makefile that wildcard-includes `make/*.mk`. Its `exports` **keys** equal `p/package.json`'s keys;
   it never copies the staging targets, which are `.ts` source paths whose names need not follow the
   key (`./di` →
-  `di/use-service.ts`). Story 8.2's packer writes the published targets (readiness R7 M-2,
-  ADR-008 "The published `exports` map");
+  `hooks/use-service.ts` after Story 2.23). Story 8.2's packer writes the published targets
+  (readiness R7 M-2, ADR-008 "The published `exports` map");
+- the overlay `config/module-shape.json`: crm's file with the `platform` block set to
+  `{ "root": "src", "testsRoots": ["tests/unit", "tests/integration"] }` (RP-10, RP-37), so the
+  parameterised rules the Story 8.3 overlay runs and the platform generators the keep-list
+  carries work in crm-platform against `src/`. The gate pack carries this file without the
+  block, which each repository owns (Story 2.24);
 - **the per-key source map, rebased to `src/` (MISSED-1).** New overlay
   `config/source-exports.json` holds `p/package.json`'s key→target map with every target rebased
-  from the platform root to `./src/…`; Epic 2 is complete at W23, so the key set is final. The
+  from the platform root to `./src/…`, taken from the post-reshape targets of Story 2.23
+  (`./src/lib/…`, `./src/components/…`, `./src/features/…`); Epic 2 is complete at W24, so the
+  key set is final and frozen from here (RP-37). The
   overlay `tsconfig.paths.json` carries one static exact entry per key from it (the overlay
   `tsconfig.json` extends it, RP-29), and the overlay
   `jest.config.ts` and `.storybook/main.ts` generate theirs from it at config load, in the forms
@@ -5513,7 +5972,7 @@ so that the platform keeps its blame and history, and nothing but platform code 
 - the overlay `package.json` `devDependencies` (readiness R7-2): **every** tool the Story 8.3 gate
   families and the Story 8.2 build run, each at the range crm's root `package.json` declares, so
   crm-platform resolves crm's installed versions. This story is the only one that writes the
-  file (W23, alone in its wave); Stories 8.2 and 8.3 add no devDependency. By family:
+  file (W24, alone in its wave); Stories 8.2 and 8.3 add no devDependency. By family:
   - coverage and a11y: `jest`, `jest-environment-jsdom`, `ts-jest`, `@types/jest`, `jsdom`,
     `@types/jsdom`, `jest-fail-on-console`, `jest-axe`, `@types/jest-axe`,
     `@testing-library/{react,dom,jest-dom,user-event}`, `msw`, `@faker-js/faker`,
@@ -5609,12 +6068,12 @@ so that the platform keeps its blame and history, and nothing but platform code 
     ships `tsconfig.paths.json` (above), and the scripts stay byte copies;
   - `config/typed-boundary-policy.js`, which the type-file block of the overlay
     `eslint.config.mjs` reads (G14), and crm-platform's own `config/di-collaborator-paths.js` over
-    its `src/` folders, the paths half Story 2.23 split from the packed rules half (as Story 6.2
+    its `src/` folders, the paths half Story 2.24 split from the packed rules half (as Story 6.2
     writes `crm-user`'s);
   - in the overlay `eslint.config.mjs`, the three `uiToolkitSeams` entries at
-    `src/ui/{ui-breakpoints,ui-container,ui-typography}/index.ts(x)` and the `process.env` lift
-    at `src/env/**/*.ts`, the crm-platform paths of the entries Stories 2.5 and 2.10 re-pointed
-    (R10-5);
+    `src/components/{ui-breakpoints,ui-container,ui-typography}/index.ts(x)` and the
+    `process.env` lift at `src/config/env/**/*.ts`, the crm-platform paths of the entries
+    Stories 2.5 and 2.10 re-pointed and Story 2.23 moved (R10-5, RP-37);
   - `.storybook/preview.ts` supplies the global decorators the moved stories relied on (RP-28): a
     `ThemeProvider` over the platform theme with `CssBaseline`, and an `I18nextProvider` over the
     i18next default instance loaded with the platform catalogs; it imports nothing from crm's
@@ -5641,8 +6100,9 @@ so that the platform keeps its blame and history, and nothing but platform code 
    repository: a must-fail case with a seeded `src/modules/user/features/notifications/x.ts` in
    the fixture history, a must-fail case with a seeded `src/modules/notifications/x.ts`, a
    must-fail case with an unlisted `src/modules/user/features/auth/x.ts`, and a positive case
-   whose history holds a pre-move `src/modules/user/lib/api-errors/x.ts` that ends at
-   `src/platform/errors/x.ts`, which passes and keeps its pre-move commits.
+   whose history holds a pre-move `src/modules/user/lib/api-errors/x.ts` that moves to
+   `src/platform/errors/x.ts` and ends at `src/platform/lib/api-errors/x.ts` (Story 2.23), which
+   passes and keeps its pre-move commits.
 3. (negative) **Given** an installer digest that does not match, or no `git-filter-repo` on the
    host **When** the script runs **Then** it exits non-zero before touching any repository.
    Verified by: bats.
@@ -5655,7 +6115,8 @@ so that the platform keeps its blame and history, and nothing but platform code 
    reads, RP-29), `jest.config.ts` and `.storybook/main.ts` each equal that map, plus `@tests/*`
    and `@/platform/*` → `./src/*` in `tsconfig.paths.json` and `jest.config.ts` only (G16);
    **and** the overlay `tsconfig.build.json` holds the G4 settings above, and both tsconfig
-   files include `.ambient/**/*` (R11-5). Verified by: unit, with
+   files include `.ambient/**/*` (R11-5); **and** (RP-37) the overlay `config/module-shape.json`
+   equals crm's except for the `platform` block, whose root is `src`. Verified by: unit, with
    must-fail rows for a `dependencies` entry, a missing key, an extra key, a source-map target
    left at `./src/platform/…`, an overlay config with a missing alias key or a wildcard
    `@vilnacrm/crm-platform/*` entry, an overlay `package.json` with a `"type"` field, and an
@@ -5680,12 +6141,12 @@ so that the platform keeps its blame and history, and nothing but platform code 
 
 6. (edge, RP-26) **Given** the bootstrap dry run **When** `tsc -p tsconfig.json` runs in the
    extracted tree **Then** it type-checks with no file from outside the tree: the MUI
-   augmentation comes from `src/ui/theme/types/mui-augmentation.ts`, the `*.svg` module from the
+   augmentation comes from `src/types/theme/mui-augmentation.ts`, the `*.svg` module from the
    overlay `.ambient/svg.d.ts` (RP-29, R11-5), and the shared `tests/utils/**` helpers from
    `keep.list` (RP-29: Story 8.3 copies nothing). A unit row holds the overlay `tsconfig.json`
    and `tsconfig.paths.json` `include`, `paths` and `typeRoots` to entries with no `..`; **and
    given** a dry run with `mui-augmentation.ts` removed **Then** `tsc` fails on `customColors`
-   in `src/ui/theme/theme.ts` (TS2353 expected); **and given** dry runs that each add one test
+   in `src/lib/theme/theme.ts` (TS2353 expected); **and given** dry runs that each add one test
    under `tests/unit/platform/` importing `@/config/dependency-injection-config` or
    `@/i18n/localization.json` (R11-1) **Then** `tsc` fails with TS2307 naming that file.
    Verified by: the dry run recorded in the pull-request note, with those must-fail runs; unit.
@@ -5735,20 +6196,25 @@ a reviewed diff.
 - **assets (RP-27).** tsc's per-file emit keeps a relative import of a non-code file but never
   copies the file, so `platform-package` copies every non-code file that an emitted `.js` file
   imports relatively to the same relative path under `dist/`; today that is the footer's
-  `vilna-logo.svg` (Story 2.19). crm's rsbuild SVG rule has no `node_modules` exclusion
-  (`@rsbuild/plugin-svgr` `dist/index.js:62-74`), so the shipped SVG compiles in crm after Story
-  8.5;
+  `vilna-logo.svg` (Story 2.19), which Story 2.23 moved to `components/ui-footer/`, so it lands at
+  `dist/components/ui-footer/vilna-logo.svg` (RP-37). crm's rsbuild SVG rule has no
+  `node_modules` exclusion (`@rsbuild/plugin-svgr` `dist/index.js:62-74`), so the shipped SVG
+  compiles in crm after Story 8.5;
 - **the published `exports` targets (readiness R7 M-2).** `platform-package` writes them into the
   packed `package.json`; the overlay's own manifest holds only the keys (Story 8.1 AC 4). It reads
   each source target from the overlay `config/source-exports.json` (Story 8.1, MISSED-1), which
   this story does not edit. Each source target `./src/<rel>.ts` or `./src/<rel>.tsx` (`src/`
   being the platform root after the Story 8.1 rename) becomes
   `{ "types": "./dist/<rel>.d.ts", "default": "./dist/<rel>.js" }`, where tsc's per-file output
-  puts it, so `./di` names `./dist/di/use-service.js`; each of the four data keys
-  (`./runtime-config/remote-path-cases`, `./ui/error-boundary/i18n/*.json`,
-  `./ui/route-fallback/i18n/*.json` and `./ui/ui-footer/i18n/*.json`, Stories 2.19 and 2.22;
-  RP-29, R11-4) maps to the copy the packer places at `./dist/<rel>.json`. A one-`*` pattern key
-  keeps its `*` in both targets;
+  puts it. After Story 2.23 the targets sit under `dist/config/…`, `dist/lib/…`, `dist/utils/…`,
+  `dist/hooks/…`, `dist/components/…` and `dist/features/…`, so `./di` names
+  `./dist/hooks/use-service.js` and `./error-handling` names a `./dist/lib/error-handling/…` file
+  (RP-37); each of the four data keys (`./runtime-config/remote-path-cases`,
+  `./ui/error-boundary/i18n/*.json`, `./ui/route-fallback/i18n/*.json` and
+  `./ui/ui-footer/i18n/*.json`, Stories 2.19 and 2.22; RP-29, R11-4) maps to the copy the packer
+  places at `./dist/<rel>.json`, so the catalogs sit under `dist/components/…` and the cases under
+  `dist/config/runtime-config/`. The keys are unchanged; only the targets follow the folders. A
+  one-`*` pattern key keeps its `*` in both targets;
 - `scripts/check-packed-exports.mjs` and its bats file: it reads the packed manifest out of the
   tarball and fails unless every key's `types` and `default` resolve to a file inside the
   tarball, resolving a pattern key the way Node, TypeScript and Jest do (only a key with exactly
@@ -5782,7 +6248,9 @@ a reviewed diff.
   `api/di-container.api.md`). A code key with no committed report, and a committed report with
   no key, each fail naming it, so a new key cannot ship an unreviewed surface;
 - `scripts/check-platform-version.sh` and its `make` target: the conventional-commit version rule
-  checked against the diff of every API report;
+  checked against the diff of every API report, plus the major-bump ratchet (RP-37): from 1.0.0 a
+  key whose exported symbols narrow, and a key that is renamed or removed from the `exports` map,
+  requires a major release, because every key is also a Module Federation share key;
 - `.github/workflows/autorelease.yml`: creates the release as a draft, attaches the tarball, its
   `.sha256` and its `.sigstore.json` bundle, then publishes it, so every asset exists before the
   release becomes immutable; SLSA build provenance, keyless cosign `--bundle`, and a CycloneDX
@@ -5812,17 +6280,17 @@ a reviewed diff.
    beyond `contents: write` and `id-token: write` in the signing job.
 5. (negative, must-fail, readiness R7 M-2) **Given** the packed tarball **When**
    `check-packed-exports.mjs` runs **Then** every key of the packed manifest resolves to a file
-   inside the tarball (`./di` to `dist/di/use-service.js` and `.d.ts`, `./error-handling` to its
-   `dist/error/…` file, each of the three catalog patterns to its `en` and `uk` JSON, and
-   `./runtime-config/remote-path-cases` to `dist/runtime-config/remote-path-cases.json`); a
-   fixture tarball whose
-   manifest names a missing file, one that keeps a staging `.ts` target, and one with a two-`*`
-   key each fail naming the key. Verified by: bats on fixture tarballs; the real pack in the
+   inside the tarball (`./di` to `dist/hooks/use-service.js` and `.d.ts`, `./error-handling` to
+   its `dist/lib/error-handling/…` file, each of the three catalog patterns to its `en` and `uk`
+   JSON under `dist/components/…`, and `./runtime-config/remote-path-cases` to
+   `dist/config/runtime-config/remote-path-cases.json`; RP-37); a fixture tarball whose manifest
+   names a missing file, one that keeps a staging `.ts` target, and one with a two-`*` key each
+   fail naming the key. Verified by: bats on fixture tarballs; the real pack in the
    Story 8.4 companion pull request.
 6. (negative, must-fail, MISSED-2) **Given** the packed tarball **When** the packed-import check
    runs **Then** every specifier in `dist/**/*.js` and `dist/**/*.d.ts` is relative and reaches a
    file in the tarball, names a `peerDependency`, or is a self-referenced `exports` key; **and
-   given** fixture tarballs whose `dist/di/use-service.js` imports `@/x`, whose `.d.ts` imports
+   given** fixture tarballs whose `dist/hooks/use-service.js` imports `@/x`, whose `.d.ts` imports
    `@/platform/errors`, whose JS imports `./missing.js`, and whose JS imports a package that is
    not a peer (`lodash`) **Then** each fails naming the file and the specifier; a fixture with
    only relative, peer and self-reference specifiers passes. Verified by: bats on fixture
@@ -5841,11 +6309,15 @@ a reviewed diff.
    bats; the real reports in the
    Story 8.4 companion pull request.
 
-9. (negative, must-fail, RP-27) **Given** a fixture tarball whose `dist/…/ui-footer.js` imports
-   `./vilna-logo.svg` with no `vilna-logo.svg` packed, and one that packs only
+9. (negative, must-fail, RP-27) **Given** a fixture tarball whose `dist/components/ui-footer/…`
+   JS file imports `./vilna-logo.svg` with no `vilna-logo.svg` packed, and one that packs only
    `vilna-logo.svg.js` **When** the packed-import check runs **Then** each fails naming the file
    and the specifier; **and** the same tarball with `vilna-logo.svg` at that path passes.
    Verified by: bats on fixture tarballs; the real pack in the Story 8.4 companion pull request.
+10. (negative, must-fail, RP-37) **Given** a base at `1.0.0` and fixture heads that rename one
+    key, remove one key, and narrow one key's exported symbols, each with only a minor bump
+    **When** `check-platform-version` runs **Then** each fails naming the key and the required
+    major; **and** the same heads with a major bump pass. Verified by: bats.
 
 > Resolved (C24, A69): D4 named esbuild per entry; RP-6 and the corrected RP-7 name tsc per-file
 > ESM output and api-extractor, with no esbuild, because esbuild cannot emit `design:paramtypes`
@@ -5864,7 +6336,7 @@ As a platform maintainer,
 I want crm-platform to run the same gates at the same thresholds as crm,
 so that moving platform code out of crm drops no gate in effect (RP-10, critique G1).
 
-**Dependency:** dependent on 8.1 and 2.23. Runs beside 8.2 (wave W24); the two share no file.
+**Dependency:** dependent on 8.1 and 2.24. Runs beside 8.2 (wave W25); the two share no file.
 
 **FRs/NFRs:** FR-53, FR-36; NFR-1–NFR-8, NFR-12, NFR-15, NFR-19, NFR-20, NFR-21.
 
@@ -5887,7 +6359,7 @@ and a job in one gate workflow:
 | depcruise    | `platform-is-leaf`, the paint-path DI-bridge reach rule and the rule-rot guard  |
 | jscpd        | `.jscpd.json` values from the pack snapshot                                     |
 | metrics      | rust-code-analysis with the packed `config/metrics-policy.json`                 |
-| i18n         | locale parity and key resolvability over the `ui/*/i18n` catalogs               |
+| i18n         | locale parity and key resolvability over the `components/*/i18n` catalogs       |
 | a11y         | jest-axe through `expectNoA11yViolations` on every `ui` entry                   |
 | storybook    | the Storybook build of the `ui` entries                                         |
 | markdown     | markdownlint with the packed `.markdownlint.yaml`, and Prettier `--check`       |
@@ -5911,7 +6383,7 @@ and a job in one gate workflow:
   `check-gate-copies.mjs --consumer crm-platform` against the pack pinned to the PR #420 head SHA
   and its digests until crm's first release publishes the pack (RP-10). Story 8.2's
   `lint-platform-api` and `check-platform-version` run as members of this `lint` aggregate; both
-  stories land in W24 and the overlay never runs in crm, so Story 8.2 adds no `pull_request`
+  stories land in W25 and the overlay never runs in crm, so Story 8.2 adds no `pull_request`
   workflow;
 - `.github/workflows/`: one workflow per gate family above, each job named so its check run is
   `<workflow name> / <job name>`, CodeQL with `queries: security-extended`, and the supply-chain
@@ -5920,11 +6392,15 @@ and a job in one gate workflow:
   `<workflow name> / <job name>` row per gate job. It is the one named check-run list: Story 8.5's
   pin verifier reads it (AC 3 there), and the org admin's branch protection in Story 8.4 uses it;
 - `.dependency-cruiser.js` with `platform-is-leaf` and the paint-path DI-bridge reach rule built
-  from the pack's builder, each with its must-fail fixture (Story 2.21 AC 7);
+  from the pack's builder, each with its must-fail fixture (Story 2.21 AC 7); it also runs the
+  eleven intra-module rules Story 2.23 parameterised and `platform-shared-layers-no-feature-import`,
+  in the overlay, with the root `src` that the overlay `config/module-shape.json` sets (Story 8.1,
+  RP-37), each with its must-fail fixture rooted at `src/`;
 - `config/docs-policy.json` for crm-platform's tree, read by crm's `scripts/docs/*.ts` copied
   unchanged: ADR roots `docs/adr/` with its own `README.md` and `template.md`, module-doc roots
-  at each `src/<entry>/`, and `architectureDrift.significantPaths` `src/config/**`,
-  `src/runtime-config/**`, `src/env/**`, `src/di/**`, `.dependency-cruiser.js` and
+  at each `src/<entry>/`, and `architectureDrift.significantPaths` `src/config/**` (which holds
+  `env/` and `runtime-config/` after Story 2.23), `src/lib/di/**`, `src/hooks/use-service.ts`,
+  `config/module-shape.json`, `.dependency-cruiser.js` and
   `config/browser-support.json`, with `significantManifest` `package.json` and `manifestKeys`
   `exports`, `peerDependencies` and `dependencies` (`scripts/docs/adr-drift.ts:72-78` compares
   each listed key). The exact keys are UNVERIFIED until the file is written; the escape hatch
@@ -5941,14 +6417,14 @@ and a job in one gate workflow:
   RP-29): `tests/utils/{assert-result,config-block}.ts` and
   `tests/utils/a11y/{expect-no-a11y-violations,apply-a11y-exceptions,axe-config}.ts`. It is a
   closed-set check with no copy step: Story 8.1's `keep.list` carries those files and the
-  `tests/unit/utils/**` helpers, so Story 8.1 AC 6 type-checks them at W23 and AC 7 walks them.
+  `tests/unit/utils/**` helpers, so Story 8.1 AC 6 type-checks them at W24 and AC 7 walks them.
   `tests/utils/override-runtime-config.ts` is on neither list; it stays in crm with its test
   (R11-2, Story 2.5). The copy step this story adds to `scripts/crm-platform/bootstrap.sh`
-  (Story 8.1, W23) copies the `docs-tooling.list` files unchanged; a unit test in crm fails when
+  (Story 8.1, W24) copies the `docs-tooling.list` files unchanged; a unit test in crm fails when
   a `test-utils.list` file is missing from the tree or from `keep.list`, or an unlisted
   `tests/utils/**` file is imported by a platform test;
 - the crm-platform counterparts of every crm tooling test that reads a platform-bound path as text
-  (the list Story 2.23 AC 7 pins), each with a non-vacuity assertion, and the counterparts Story
+  (the list Story 2.24 AC 7 pins), each with a non-vacuity assertion, and the counterparts Story
   8.5 names for the assertions that leave `platform-specifier.test.ts`;
 - `tests/fixtures/gates/<family>/`: one must-fail fixture per family above, and a
   `make gate-fixtures` target that runs each family's gate on its fixture and fails unless that
@@ -5956,7 +6432,7 @@ and a job in one gate workflow:
 - the Storybook build target for the `ui` entries, with the stories that moved in Epic 2, over the
   `.storybook/` config Story 8.1 writes. This story writes no gate config Story 8.1 lists and
   adds no devDependency: every tool a family above runs is declared by Story 8.1 at crm's range
-  (readiness R7-2), so this story and Story 8.2 never share a file in W24;
+  (readiness R7-2), so this story and Story 8.2 never share a file in W25;
 - new crm unit test `tests/unit/tooling/crm-platform-gate-overlay.test.ts` (AC 5 and AC 6).
 
 **Acceptance criteria:**
@@ -6059,6 +6535,15 @@ wave-start check (RP-15): #418 T20.2.1 and T20.3.1 edit the same lockfile and to
 - new `scripts/ci/release-pin/**`: the ui-toolkit verifier generalised behind an injected policy;
   `scripts/ci/ui-toolkit/**` keeps its policy, and a new crm-platform policy adds the checks below;
   `jest.config.ts` `collectCoverageFrom` gains `scripts/ci/release-pin/**` (an inclusion, R-5);
+- if #417 S20.2 is on `main`, its cosign verification (T20.2.1) moves into
+  `scripts/ci/release-pin/**` with the certificate identity and issuer set per policy, so the
+  crm-platform tarball is verified the same way; #417 T20.3.1's five-location rewrite stays
+  scoped to the `TOOLKIT_PKG`/`TOOLKIT_URL` pair of `check-lockfile-registries.sh`, beside the
+  new `PLATFORM_*` pair (RP-30);
+- `tests/unit/tooling/security-headers-contract.test.ts` (it reads
+  `src/platform/config/env/raw-env.ts`, which is `src/platform/env/raw-env.ts` before Story 2.23)
+  is re-pointed at the installed `@vilnacrm/crm-platform` file under `nm/`, found through the
+  installed `exports` map;
 - new `config/crm-platform-checksums.json`; Makefile `lint-crm-platform` (in the `lint` aggregate
   and `CI_LINT_TARGETS`, `Makefile:262`) and `update-crm-platform`; `make-target-coverage.tsv`;
   bats;
@@ -6089,10 +6574,12 @@ wave-start check (RP-15): #418 T20.2.1 and T20.3.1 edit the same lockfile and to
   `scripts/ci/check-i18n-parity.mjs` and, if it lists catalog roots, `scripts/ci/i18n-key-scan.mjs`
   read the three platform catalogs from the files the installed `exports` keys
   `./ui/{error-boundary,route-fallback,ui-footer}/i18n/*.json` resolve to under `nm/` (Story 2.22),
-  as platform catalogs, merged in the position their `src/platform/` folders held in the walk;
+  resolved through the installed `exports` map and never through a `dist/` folder path, so the
+  Story 2.23 folder names never reach crm (RP-37), as platform catalogs, merged in the position
+  their `src/platform/` folders held in the walk;
   `config/i18n-catalog-policy.json` names them and
   `tests/unit/scripts/localization-generator.test.js` follows. Without this, `make lint-i18n` would
-  fail its freshness check from W26 to W34, or a regeneration would drop the keys the platform
+  fail its freshness check from W27 to W35, or a regeneration would drop the keys the platform
   `ErrorFallback` and `RouteFallback` render;
 - `tsconfig.paths.json`, `rsbuild.config.ts` and `.storybook/main.ts`: the per-key staging
   aliases are removed (MISSED-1): the static exact entries of `tsconfig.paths.json`, the
@@ -6114,8 +6601,21 @@ wave-start check (RP-15): #418 T20.2.1 and T20.3.1 edit the same lockfile and to
   `@/platform/…` and a relative path into `src/platform/` keep failing and a staging folder cannot
   come back; the vacuity guard becomes "at least one file is walked and at least one
   `@vilnacrm/crm-platform/<key>` specifier is checked against the installed map"; `CLAUDE.md` rule
-  counts follow: `platform-is-leaf` leaves crm (it runs in crm-platform), so "in 54 rules" → "in 53
-  rules", which `depcruise-rules.test.ts:65-69` pins (readiness R7-4);
+  counts follow: `platform-is-leaf` leaves crm (it runs in crm-platform), and so does
+  `platform-shared-layers-no-feature-import` (next bullet), so "in 55 rules" → "in 53 rules",
+  which `depcruise-rules.test.ts` pins (its `CLAUDE.md` rule-count assertion; readiness R7-4,
+  RP-37);
+- **the reshape's crm-only scaffolding leaves (RP-37).** With `src/platform/` gone it would turn
+  vacuous, so this story deletes from crm the `platform` block of `config/module-shape.json` (and
+  its `module-shape.test.ts` rows), the platform root of the `MODULE_ROOT` capture constant (the
+  eleven intra-module rules keep their shape over `src/modules`), the platform-only rule
+  `platform-shared-layers-no-feature-import`, the platform-rooted fixture rows in
+  `scripts/ci/depcruise-rule-fixtures.mjs` with their `alsoFires` and
+  `DOCUMENTED_SUBSET_OVERLAPS` entries, the platform feature globs of
+  `config/di-collaborator-policy.js`, and the platform generators (`make new-platform-area`,
+  `make new-platform-feature`, `scripts/templates/platform/`, their `plopfile.ts` half, their
+  `make verify-scaffold` step and their `make-target-coverage.tsv` rows, with `docs/scaffolding.md`
+  following). crm-platform keeps all of it with root `src` (Stories 8.1 and 8.3);
 - `tests/unit/tooling/platform-specifier.test.ts` stays in crm (standing rule R-1) and is split
   (critique finding 8):
   - **stays:** the pack ban of Story 2.1 AC 4 (no Makefile target, `autorelease.yml` or
@@ -6134,8 +6634,10 @@ wave-start check (RP-15): #418 T20.2.1 and T20.3.1 edit the same lockfile and to
     checks over `p/package.json` (Story 2.22 AC 4) become an overlay unit test over
     `cp/package.json`;
 - `eslint.config.mjs` (R-2, R10-5): the three `uiToolkitSeams` entries Story 2.10 re-pointed to
-  `src/platform/ui/` and the `src/platform/env/**/*.ts` glob Story 2.5 added to the `process.env`
-  lift are removed, because their files leave crm; Story 8.1's overlay carries both at
+  `src/platform/ui/` and Story 2.23 moved to `src/platform/components/`, and the
+  `src/platform/config/env/**/*.ts` glob Story 2.5 added to the `process.env` lift
+  (`src/platform/env/**/*.ts` before Story 2.23), are removed, with every other Story 2.23 glob
+  that names `src/platform/`, because their files leave crm; Story 8.1's overlay carries both at
   crm-platform's paths, and the lift keeps `src/config/env/**`;
 - new `.github/workflows/crm-platform-drift.yml` and `make check-crm-platform-drift`: a weekly job
   that reports a newer crm-platform release through `scripts/ci/upsert-audit-issue.sh`, following
@@ -6166,8 +6668,9 @@ wave-start check (RP-15): #418 T20.2.1 and T20.3.1 edit the same lockfile and to
    `@vilnacrm/crm-platform/` is taken against the commit before the switch **Then** no import line
    changed, `make lint-tsc` passes, and the unit and integration suites pass at 100 % coverage,
    resolving the platform through the installed `exports` map; the aggregator's
-   `@vilnacrm/crm-platform/di/types` import (RP-23) resolves to the installed
-   `dist/di/types/index.d.ts`. Verified by: the diff in the pull-request note; gates; CI.
+   `@vilnacrm/crm-platform/di/types` import (RP-23) resolves to the `.d.ts` file the installed
+   `exports` map names for that key (`dist/types/di/index.d.ts` after Story 2.23). Verified by:
+   the diff in the pull-request note; gates; CI.
 6. (edge, RP-8) **Given** the production build **When** a CI check reads the built chunk that
    holds `nm/`'s `error-fallback` and `env` code (and, while #417 T18.2.6 has not landed,
    `session/sandbox-demo-restore-source`) **Then** no
@@ -6200,7 +6703,7 @@ wave-start check (RP-15): #418 T20.2.1 and T20.3.1 edit the same lockfile and to
     in the pull-request note; gate; `localization-generator.test.js`.
 13. (negative, must-fail, readiness R7 M-3, R8-2) **Given** a fixture `nm/` that lacks the file
     the `./ui/route-fallback/i18n/*.json` key resolves to for `uk`
-    (`nm/dist/ui/route-fallback/i18n/uk.json`, Story 8.2's packed target) **When** the
+    (`nm/dist/components/route-fallback/i18n/uk.json`, Story 8.2's packed target) **When** the
     generator and `make lint-i18n` run **Then** both fail naming the missing catalog, and the
     generator writes nothing. Verified by: unit must-fail rows in
     `localization-generator.test.js` and the parity gate's fixtures.
@@ -6214,6 +6717,13 @@ wave-start check (RP-15): #418 T20.2.1 and T20.3.1 edit the same lockfile and to
     fails the key rule against the installed map; a fixture importing `@/platform/errors` fails
     the outside rule; and a fixture tree with no `@vilnacrm/crm-platform/<key>` specifier fails
     the vacuity guard. Verified by: unit.
+16. (negative, RP-37) **Given** the switch **When** `module-shape.test.ts`,
+    `depcruise-rules.test.ts`, `di-collaborator-gate.test.ts` and `make verify-scaffold` run
+    **Then** none names `src/platform`, the rule count is 53, and no platform generator target
+    is left; a fixture copy of `config/module-shape.json` that keeps the `platform` block fails
+    naming it. **And given** a fixture generator that reads a catalog from a `dist/` folder path
+    rather than through the installed `exports` map **Then** the i18n test fails. Verified by:
+    unit; `make verify-scaffold`.
 
 > Assumption (R7 M-2): the Jest 30 resolution above was read in the installed source, not run
 > (no Jest run in planning). If AC 11 fails in this story, the generated mapper is the fallback;
@@ -6243,12 +6753,13 @@ graph LR
 ```
 
 No two stories in one wave edit the same file. The re-plan of 2026-12-08 (RP-19) recounted the
-bundle: **64 stories in 46 waves**. Against the round-5 count (60 stories, 41 waves): Stories
-5.1–5.4 became "Moved" stubs (−4), Stories 2.22, 2.23 and 8.1–8.5 were added (+7), and Story 3.18
-was added (+1). Waves W1–W20 are unchanged; W21–W26 are new (2.22, 2.23, Epic 8); the old Epic 3
-waves W21–W30 are now W27–W36; Story 3.17 moved from the old W26 to W34 beside Story 3.11, and
-Story 3.18 joined W35. The list gives, per wave, the files each story edits and the shared file
-that made a neighbouring story wait.
+bundle at 64 stories in 46 waves. Against the round-5 count (60 stories, 41 waves): Stories
+5.1–5.4 became "Moved" stubs (−4), Stories 2.22, the gate-policy pack and 8.1–8.5 were added
+(+7), and Story 3.18 was added (+1). On 2026-12-09 (O5, RP-37) Story 2.23, the platform reshape,
+was added alone in W22, and every later wave moved one place: the pack is now Story 2.24 at W23,
+Epic 8 runs at W24–W27 (Story 8.1 at W24 to Story 8.5 at W27), and Epic 3 runs at W28–W37. The
+count is **65 stories in 47 waves**. Waves W1–W21 are unchanged. The list gives, per wave, the
+files each story edits and the shared file that made a neighbouring story wait.
 
 - **W1** (1.1, 2.1, 2.3): none shared: 1.1 `.dependency-cruiser.js` and depcruise fixtures, DI
   aggregator, `registry.ts`, i18n policy, `localization-generator.test.js`, `.storybook/preview.tsx`
@@ -6286,15 +6797,23 @@ that made a neighbouring story wait.
 - **W21** (2.22): `p/runtime-config/*`, `p/reliability/remote-load-error.ts`,
   `p/di/container-provider.ts`, `p/ui/*/i18n/`, `p/package.json`, the four alias configs
   (MISSED-1), `platform-specifier.test.ts`, `localization-generator.test.js`
-- **W22** (2.23): Makefile, `autorelease.yml`, `config/di-collaborator-{policy,paths}.js`,
+- **W22** (2.23, alone, RP-37): every file under `src/platform/`, `tests/unit/platform/` and
+  `tests/integration/platform/` (moved), `config/module-shape.json` and `module-shape.test.ts`,
+  `.dependency-cruiser.js` and depcruise fixtures, `depcruise-rules.test.ts`, `CLAUDE.md` (rule
+  count), `config/di-collaborator-policy.js`, `eslint.config.mjs` and `eslint-gate-fixtures.mjs`,
+  `p/package.json`, the four alias configs (MISSED-1), `platform-specifier.test.ts`, about 80
+  importer files of the renamed keys, `plopfile.ts`, `scripts/templates/platform/`, Makefile,
+  `make-target-coverage.tsv`, `docs/scaffolding.md` and the docs of its Files list
+- **W23** (2.24): Makefile, `autorelease.yml`, `config/di-collaborator-{policy,paths}.js`,
   `check-gate-copies.mjs` and its test, the tooling tests of its AC 7, `make-target-coverage.tsv`,
   bats
-- **W23** (8.1): `scripts/crm-platform/{bootstrap.sh,keep.list,overlay/}` (the overlay
+- **W24** (8.1): `scripts/crm-platform/{bootstrap.sh,keep.list,overlay/}` (the overlay
   `package.json` with every gate and build devDependency and every platform peer, R7-2 and
-  MISSED-3; the overlay gate configs; the overlay `config/source-exports.json`, MISSED-1),
-  `scripts/bootstrap/install-git-filter-repo.sh`, Makefile `lint-shell`/zizmor scopes (after 2.23),
+  MISSED-3; the overlay gate configs; the overlay `config/source-exports.json`, MISSED-1; the
+  overlay `config/module-shape.json` with root `src`, RP-37),
+  `scripts/bootstrap/install-git-filter-repo.sh`, Makefile `lint-shell`/zizmor scopes (after 2.24),
   `ci-config-gates.test.ts`, `ci-job-hygiene.test.ts`, `crm_platform_bootstrap.bats`
-- **W24** (8.2, 8.3): none shared, and neither edits the overlay `package.json` or a Story 8.1
+- **W25** (8.2, 8.3): none shared, and neither edits the overlay `package.json` or a Story 8.1
   config (R7-2): 8.2 overlay `make/release.mk`, release workflow, API report, version script,
   `check-packed-exports.mjs` and its bats file; 8.3 overlay `make/gates.mk`, gate workflows,
   overlay depcruise config, overlay `config/docs-policy.json`, the overlay lockfile-check copy
@@ -6302,8 +6821,8 @@ that made a neighbouring story wait.
   `required-checks.list`, `docs-tooling.list`, `test-utils.list` (no copy, RP-29), the
   `docs-tooling.list` copy step of `bootstrap.sh` (after 8.1), its crm unit test and
   `crm-platform-gate-overlay.test.ts`
-- **W25** (8.4): none in crm (externally blocked on the org admin)
-- **W26** (8.5): `package.json`, `bun.lock`, `check-lockfile-registries.sh`,
+- **W26** (8.4): none in crm (externally blocked on the org admin)
+- **W27** (8.5): `package.json`, `bun.lock`, `check-lockfile-registries.sh`,
   `scripts/ci/release-pin/**`, `jest.config.ts`, `tsconfig.paths.json`, `rsbuild.config.ts`,
   `.storybook/main.ts`, deletes `scripts/platform-staging-aliases.ts`, Makefile,
   `make-target-coverage.tsv`, deletes `src/platform/**`, `.dependency-cruiser.js`, `CLAUDE.md`,
@@ -6311,23 +6830,27 @@ that made a neighbouring story wait.
   R10-5), `platform-import-specifiers.{mjs,test.ts}` (key rule at `nm/`, RP-21), the drift workflow,
   ADR-008, and the platform half of the catalog switch (R7 M-3):
   `scripts/localization-generator.js`, `scripts/ci/check-i18n-parity.mjs` (and `i18n-key-scan.mjs`
-  if needed), `config/i18n-catalog-policy.json`, `localization-generator.test.js`
-- **W27** (3.1, 3.2): none shared: 3.1 `config/federation-shared.mjs`,
+  if needed), `config/i18n-catalog-policy.json`, `localization-generator.test.js`; and the
+  reshape's crm-only scaffolding (RP-37): `config/module-shape.json` and `module-shape.test.ts`,
+  depcruise fixtures and `depcruise-rules.test.ts`, `config/di-collaborator-policy.js`,
+  `plopfile.ts`, `scripts/templates/platform/`, `docs/scaffolding.md`,
+  `security-headers-contract.test.ts` (RP-30)
+- **W28** (3.1, 3.2): none shared: 3.1 `config/federation-shared.mjs`,
   `scripts/rsbuild/federation-shared-inputs.ts`, two tests, Makefile `pack-gate-policies` list; 3.2
   `render-app-config.js`, `src/lib/federation/`, `public/index.html`,
   `runtime-config-contract.test.ts`, `render_app_config.bats`, `render-app-config.test.js`
-- **W28** (3.3): `package.json`, `bun.lock`, `remote-module-loader.ts`, `federation-shape.test.ts`
+- **W29** (3.3): `package.json`, `bun.lock`, `remote-module-loader.ts`, `federation-shape.test.ts`
   created
-- **W29** (3.4): `rsbuild.config.ts`, `federation-shape.test.ts`, `auth-runtime-deps.test.ts`,
+- **W30** (3.4): `rsbuild.config.ts`, `federation-shape.test.ts`, `auth-runtime-deps.test.ts`,
   `check-remote-contract.mjs` created, Makefile and its two bats files,
   `.gitignore`/`.dockerignore`, the `e2e testing` workflow, `initial-load-set.js`,
   `initial-load-budget-plugin.ts`, `bundle-size-report.mjs` and its test, `bundle-size.yml` path
   filter, `build-input-path-filters.test.ts`, `initial-load-set.spec.ts`, `playwright.config.ts`,
   `mobile-playwright-lane.test.ts`; opens series L
-- **W30** (3.5): `rsbuild.config.ts`, `federation-shape.test.ts`, Makefile,
+- **W31** (3.5): `rsbuild.config.ts`, `federation-shape.test.ts`, Makefile,
   `make-target-coverage.tsv`, `u/index.ts`, `u/package.json`, `registry.ts`,
   `module-boundary-census.test.ts`, `scripts/rsbuild/bundled-singleton-plugin.ts` and its test
-- **W31** (3.6, 3.7): none shared: 3.6 `Dockerfile`, security-header files (policy, schema,
+- **W32** (3.6, 3.7): none shared: 3.6 `Dockerfile`, security-header files (policy, schema,
   generator, runtime renderer, the live server config, `check-security-headers.{mjs,sh}`,
   `security-headers-findings.mjs` and the test, `SECURITY.md`), `performance-serving.test.ts`,
   `security_headers.bats`, `check-remote-contract.mjs` and its test, `render-app-config.js`,
@@ -6336,15 +6859,15 @@ that made a neighbouring story wait.
   `scripts/rsbuild/dev-remote-{user-version,pin-plugin}.ts`, Makefile `start`,
   `dev-remote-proxy.test.ts`, `dev_remote_user.bats` (the dev pin, R7-3; it imports
   `selectRemoteUserPin` and edits no file of 3.6). 3.6 edits only the render's call site, not
-  the `selectRemoteUserPin({ versions, named })` signature 3.7 calls (MISSED-4)
-- **W32** (3.8, 3.9): none shared: 3.8 Makefile + `makefile_targets.bats` +
+  the `selectRemoteUserPin({ versions, named, own })` signature 3.7 calls (MISSED-4, RP-32)
+- **W33** (3.8, 3.9): none shared: 3.8 Makefile + `makefile_targets.bats` +
   `make-target-coverage.tsv` + `check-auth-seed-gate.mjs`; 3.9 `src/index.tsx`, DI aggregator,
   `remote-registrar-source.ts`; 3.9 opens series D
-- **W33** (3.10, 4.1): none shared: 3.10 `src/routes/*`, `rsbuild.config.ts`,
+- **W34** (3.10, 4.1): none shared: 3.10 `src/routes/*`, `rsbuild.config.ts`,
   `performance-serving.test.ts`; 4.1 Makefile, `makefile_targets.bats`, `make-target-coverage.tsv`,
   `bundle-size-report.mjs` and its test, `bundle-size.yml`, `build-input-path-filters.test.ts`,
   `build-remote-user.sh` and `build_remote_user.bats`; 3.10 closes series D
-- **W34** (3.11, 3.17): none shared: 3.11 `src/index.tsx`, `remote-module-loader.ts`,
+- **W35** (3.11, 3.17): none shared: 3.11 `src/index.tsx`, `remote-module-loader.ts`,
   `render-app-config.js`, `docker-entrypoint.sh`, the entrypoint bats,
   `initial-load-set.spec.ts` (after 3.4, R6-6), closes series L; 3.17 `Dockerfile` (after 3.6),
   Makefile image recipes (after 3.8 and 4.1), `docker-compose.test.yml`, `docker_perf.sh` and
@@ -6352,121 +6875,124 @@ that made a neighbouring story wait.
   `source-sha-build-paths.test.ts` (new), `image-hardening.test.ts`,
   `performance-serving.test.ts` (after 3.10), `build_remote_user.bats` (after 4.1),
   `makefile_targets.bats`
-- **W35** (3.12, 3.13, 3.14, 3.15, 3.18): none shared: 3.12
+- **W36** (3.12, 3.13, 3.14, 3.15, 3.18): none shared: 3.12
   `.dependency-cruiser.js`/`eslint.config.mjs`/census test/`CLAUDE.md` (rule count); 3.13
   `u/index.ts`, i18n policy and
   scripts; 3.14 two e2e specs; 3.15 `check-remote-contract.mjs` and its test, one e2e spec,
   `ci-job-hygiene.test.ts`; 3.18 `render-app-config.js` (after 3.11), the entrypoint bats, the new
   `tests/fixtures/federation/shell-manifest.json` and its unit test
-- **W36** (3.16): the tooling tests every Epic 3 story touched; mutation workflows; the
+- **W37** (3.16): the tooling tests every Epic 3 story touched; mutation workflows; the
   composed-lane spec
-- **W37** (4.2): edits no file
-- **W38** (4.3): edits no file
-- **W39** (7.1): one new doc
-- **W40** (5.5, 7.2): none shared: 5.5 Makefile + `autorelease.yml` or `publish.yml` +
+- **W38** (4.2): edits no file
+- **W39** (4.3): edits no file
+- **W40** (7.1): one new doc
+- **W41** (5.5, 7.2): none shared: 5.5 Makefile + `autorelease.yml` or `publish.yml` +
   `main-verification.test.ts`; 7.2 ADR-008, `docs/adr/README.md`
-- **W41** (6.1): Makefile `lint-shell`/zizmor scopes (shared with 5.5), `ci-job-hygiene.test.ts`
+- **W42** (6.1): Makefile `lint-shell`/zizmor scopes (shared with 5.5), `ci-job-hygiene.test.ts`
   (widened once, for 6.2–6.5 and 6.7), `ci-config-gates.test.ts`
-- **W42** (6.2, 6.3, 6.4, 6.5, 7.4): none shared: each 6.x has its own `make/*.mk` (wildcard
+- **W43** (6.2, 6.3, 6.4, 6.5, 7.4): none shared: each 6.x has its own `make/*.mk` (wildcard
   include), its own overlay workflow, its own bats file and its own
   `tests/fixtures/gates/<family>/` folders, and none edits `ci-job-hygiene.test.ts`; 6.2 alone
   creates `scripts/crm-user/gate-families.tsv` and `crm-user-gate-overlay.test.ts` (R6-2); 7.4
   the ADRs and `docs/adr/README.md` (after 7.2), externally blocked
-- **W43** (6.7): depends on 6.2 (`lint-gate-copies` pin); own `drift.mk`, workflow, bats file and
+- **W44** (6.7): depends on 6.2 (`lint-gate-copies` pin); own `drift.mk`, workflow, bats file and
   `policy-drift` fixture folder
-- **W44** (6.6): depends on every 6.x; one README and `crm-user-gate-overlay.test.ts` (after 6.2:
+- **W45** (6.6): depends on every 6.x; one README and `crm-user-gate-overlay.test.ts` (after 6.2:
   the owner filter is dropped)
-- **W45** (7.3): `CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`, `SECURITY.md`,
+- **W46** (7.3): `CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`, `SECURITY.md`,
   `CONTRIBUTING.md`, READMEs (user, notifications, routes)
-- **W46** (7.5): none (gate run); waits for 7.4's external approval
+- **W47** (7.5): none (gate run); waits for 7.4's external approval
 
 Files more than one story edits, kept to one story per wave: `.dependency-cruiser.js` and
 `scripts/ci/depcruise-rule-fixtures.mjs`; `eslint.config.mjs` and `eslint-policy.test.ts`;
 `tsconfig.paths.json`, `rsbuild.config.ts`, `jest.config.ts` and `.storybook/main.ts` (2.1 in W1;
-the key-adding Epic 2 stories, one per wave in W3–W21; 8.5 in W26; `rsbuild.config.ts` also 3.4 in
-W29, 3.5 in W30, 3.7 in W31 and 3.10 in W33); `performance-serving.test.ts`; `src/index.tsx`; the
+the key-adding Epic 2 stories, one per wave in W3–W22; 8.5 in W27; `rsbuild.config.ts` also 3.4 in
+W30, 3.5 in W31, 3.7 in W32 and 3.10 in W34); `performance-serving.test.ts`; `src/index.tsx`; the
 Makefile, `tests/bats/makefile_targets.bats` and `tests/bats/make-target-coverage.tsv`;
 `autorelease.yml` and `main-verification.test.ts`; `scripts/render-app-config.js`, its unit test and
-the entrypoint bats file `tests/bats/render_app_config.bats` (3.2 in W27, 3.6 in W31, 3.11 in W34,
-3.18 in W35; 3.18's in-file range rows go in the same unit test, MISSED-5);
+the entrypoint bats file `tests/bats/render_app_config.bats` (3.2 in W28, 3.6 in W32, 3.11 in W35,
+3.18 in W36; 3.18's in-file range rows go in the same unit test, MISSED-5);
 `module-boundary-census.test.ts`; `federation-shape.test.ts`; `scripts/ci/check-remote-contract.mjs`
 and its test; `src/routes/registry.ts`; `u/index.ts`; `ci-job-hygiene.test.ts` and
-`ci-config-gates.test.ts` (8.1 in W23, 3.15 in W35, 6.1 in W41); `config/i18n-catalog-policy.json`
-and `localization-generator.test.js` (1.1 in W1, 1.2 in W2, 2.22 in W21, 8.5 in W26, 3.13 in W35);
-`scripts/localization-generator.js` and `scripts/ci/check-i18n-parity.mjs` (8.5 in W26, 3.13 in
-W35); `docs/adr/README.md` and ADR-008 (8.5 in W26, 7.2 in W40, 7.4 in W42); `CLAUDE.md` and
+`ci-config-gates.test.ts` (8.1 in W24, 3.15 in W36, 6.1 in W42); `config/i18n-catalog-policy.json`
+and `localization-generator.test.js` (1.1 in W1, 1.2 in W2, 2.22 in W21, 8.5 in W27, 3.13 in W36);
+`scripts/localization-generator.js` and `scripts/ci/check-i18n-parity.mjs` (8.5 in W27, 3.13 in
+W36); `docs/adr/README.md` and ADR-008 (8.5 in W27, 7.2 in W41, 7.4 in W43); `CLAUDE.md` and
 `AGENTS.md` (the link fixes of standing rule R-3; the depcruise rule count in `CLAUDE.md`: 1.1 in
-W1, 2.21 in W20, 8.5 in W26, 3.12 in W35); `tests/e2e/federation/initial-load-set.spec.ts` (3.4 in
-W29, 3.11 in W34); `tests/unit/tooling/crm-user-gate-overlay.test.ts` (6.2 in W42, 6.6 in W44);
-`scripts/bundle-size-report.mjs`, its test and `.github/workflows/bundle-size.yml` (3.4 in W29, then
-4.1 in W33); the `Dockerfile` (3.6 in W31, 3.17 in W34) and `preloaded-auth-seed-gate.test.ts` (3.6
-in W31 reads it, 3.8 in W32 edits it); `tests/unit/tooling/build-input-path-filters.test.ts` (3.4 in
-W29, then 4.1 in W33); `scripts/build-remote-user.sh` and `tests/bats/build_remote_user.bats` (3.5
-in W30, 4.1 in W33, 3.17 in W34); `src/lib/federation/remote-module-loader.ts` (3.3 in W28, then
-3.11 in W34); `p/di/container-provider.ts` (2.9, then 2.22 in W21; Story 3.9 no longer edits it);
+W1, 2.21 in W20, 2.23 in W22, 8.5 in W27, 3.12 in W36);
+`tests/e2e/federation/initial-load-set.spec.ts` (3.4 in W30, 3.11 in W35);
+`tests/unit/tooling/crm-user-gate-overlay.test.ts` (6.2 in W43, 6.6 in W45);
+`scripts/bundle-size-report.mjs`, its test and `.github/workflows/bundle-size.yml` (3.4 in W30, then
+4.1 in W34); the `Dockerfile` (3.6 in W32, 3.17 in W35) and `preloaded-auth-seed-gate.test.ts` (3.6
+in W32 reads it, 3.8 in W33 edits it); `tests/unit/tooling/build-input-path-filters.test.ts` (3.4 in
+W30, then 4.1 in W34); `scripts/build-remote-user.sh` and `tests/bats/build_remote_user.bats` (3.5
+in W31, 4.1 in W34, 3.17 in W35); `src/lib/federation/remote-module-loader.ts` (3.3 in W29, then
+3.11 in W35); `p/di/container-provider.ts` (2.9, then 2.22 in W21; Story 3.9 no longer edits it);
 `tests/unit/tooling/platform-specifier.test.ts` (2.1 in W1, 2.10 in W9, 2.13 in W12, 2.22 in W21,
-8.5 in W26); `scripts/ci/platform-import-specifiers.mjs` and
+2.23 in W22, 8.5 in W27); `scripts/ci/platform-import-specifiers.mjs` and
 `tests/unit/tooling/platform-import-specifiers.test.ts` (2.4 in W3, 2.10 in W9 for the RP-28
-widening, 2.21 in W20, 8.5 in W26; RP-21); `eslint.config.mjs` (2.3 in W1, 2.4 in W3 for the
+widening, 2.21 in W20, 8.5 in W27; RP-21); `eslint.config.mjs` (2.3 in W1, 2.4 in W3 for the
 `import/internal-regex` only, the R-2 re-points of W4–W19 with 2.5's `process.env` lift in W4 and
-2.10's `uiToolkitSeams` in W9, 8.5 in W26 for the globs that leave with `p/`, 3.12 in W35; RP-22,
-R9-1, R10-5); `scripts/crm-platform/bootstrap.sh` (8.1 in W23, 8.3 in W24);
+2.10's `uiToolkitSeams` in W9, 2.23 in W22 for the reshaped paths, 8.5 in W27 for the globs that
+leave with `p/`, 3.12 in W36; RP-22,
+R9-1, R10-5); `scripts/crm-platform/bootstrap.sh` (8.1 in W24, 8.3 in W25);
 `p/routes/platform-route-paths.ts` (2.10 in W9, 2.13 in W12); the platform test helpers under
 `tests/unit/platform/utils/`: `builders/index.ts` (2.5 in W4, 2.6 in W5, 2.7 in W6, 2.8 in W7, 2.15
 in W14, 2.20 in W19), `create-platform-i18n.ts` (2.8 in W7) and `reset-platform-stores.ts` (2.8 in
 W7, 2.14 in W13). `src/styles/mui-augmentation.d.ts` has one editor, Story 2.10, which deletes it
-(W9). `scripts/crm-platform/keep.list` and every overlay file are Story 8.1's alone (W23).
+(W9). `scripts/crm-platform/keep.list` and every overlay file are Story 8.1's alone (W24).
 
-Round-4 and round-5 collision checks, renumbered. Wave W29 holds Story 3.4 alone. In wave W31 the
+Round-4 and round-5 collision checks, renumbered. Wave W30 holds Story 3.4 alone. In wave W32 the
 security-header files, the probe scripts, `SECURITY.md` and `check-security-headers.test.ts` are
-Story 3.6's only; Story 3.7's two new test files are its own (R4-13). In wave W32 Story 3.8 edits
+Story 3.6's only; Story 3.7's two new test files are its own (R4-13). In wave W33 Story 3.8 edits
 the Makefile, two bats files, the seed script and its tests, and Story 3.9 edits `src/index.tsx`,
-the aggregator and one DI file: no file in common. In wave W33 Story 4.1's edits (the build
+the aggregator and one DI file: no file in common. In wave W34 Story 4.1's edits (the build
 script, its bats file, the path-filter test) touch nothing Story 3.10 edits; 4.1 only reads
-`rsbuild.config.ts`. In wave W34 Story 3.17 and Story 3.11 share no file: 3.11 edits the entrypoint
+`rsbuild.config.ts`. In wave W35 Story 3.17 and Story 3.11 share no file: 3.11 edits the entrypoint
 and its bats file, 3.17 the Dockerfile, the image recipes and the build-script bats file. Story
-3.4 (W29, alone) gains `playwright.config.ts` and `mobile-playwright-lane.test.ts`, which no other
+3.4 (W30, alone) gains `playwright.config.ts` and `mobile-playwright-lane.test.ts`, which no other
 story edits in any wave.
 
-Round-7 collision checks. W31: Story 3.6 now edits `render-app-config.js`, its unit test and
+Round-7 collision checks. W32: Story 3.6 now edits `render-app-config.js`, its unit test and
 `render_app_config.bats` (zero versions fail, R7 M-1); Story 3.7 imports `selectRemoteUserPin`
 and edits none of them, and its new dev-pin files and `rsbuild.remote-user.config.ts` are its
-own. W26 holds Story 8.5 alone, so the platform catalog switch (R7 M-3) collides with nothing. W23
+own. W27 holds Story 8.5 alone, so the platform catalog switch (R7 M-3) collides with nothing. W24
 holds Story 8.1 alone, so the overlay `package.json` and gate configs (R7-2) are written once,
-and neither W24 story edits them. W34: Story 3.11's `initial-load-set.spec.ts` (R6-6) and Story
+and neither W25 story edits them. W35: Story 3.11's `initial-load-set.spec.ts` (R6-6) and Story
 3.17's new build-arg paths (`docker-compose.test.yml`, `docker_perf.sh`, `sentry-release.yml`)
-are disjoint. W35: only Story 3.12 edits `CLAUDE.md`. W42: Story 6.2's `gate-families.tsv` and
-`crm-user-gate-overlay.test.ts` are its own; Story 6.6 (W44) is their only other editor.
+are disjoint. W36: only Story 3.12 edits `CLAUDE.md`. W43: Story 6.2's `gate-families.tsv` and
+`crm-user-gate-overlay.test.ts` are its own; Story 6.6 (W45) is their only other editor.
 
 Round-8 collision checks. The per-key alias (MISSED-1) adds the four configs of Story 2.1 to every
 story that adds an `exports` key: 2.4 (W3), 2.5 (W4), 2.6 (W5), 2.7 (W6), 2.8 (W7), 2.9 (W8), 2.10
 (W9), 2.14 (W13), 2.19 (W18) and 2.22 (W21), plus 2.13 (W12), which retargets `./routes`
 (unconditional since round 9, R10-7). Each of W3–W21 holds one story, so one story per wave holds
-and no two stories edit those configs in one wave; W1 holds Story 2.1 beside 1.1 and 2.3, which edit
+and no two stories edit those configs in one wave; Story 2.23 rewrites every target alone in W22
+(RP-37); W1 holds Story 2.1 beside 1.1 and 2.3, which edit
 none of the four. Story 2.4's ESLint ban (MISSED-2) edits `eslint.config.mjs`,
 `eslint-policy.test.ts` and `eslint-gate-fixtures.mjs` in W3, alone; the other editors of those
-files are 2.3 (W1), 2.21 (W20) and 3.12 (W35). W23: the overlay `config/source-exports.json` and the
-peer devDependencies (MISSED-1, MISSED-3) are Story 8.1's, alone in its wave. W24: Story 8.2's
+files are 2.3 (W1), 2.21 (W20) and 3.12 (W36). W24: the overlay `config/source-exports.json` and the
+peer devDependencies (MISSED-1, MISSED-3) are Story 8.1's, alone in its wave. W25: Story 8.2's
 packed-import check lives in its own `check-packed-exports.mjs`, and Story 8.2 only reads
-`config/source-exports.json`; Story 8.3's lockfile-check copy is its own. W31: Story 3.6 edits only
+`config/source-exports.json`; Story 8.3's lockfile-check copy is its own. W32: Story 3.6 edits only
 the render's call site of `selectRemoteUserPin` and the override boot of `check-security-headers.sh`
-(MISSED-4, MISSED-5); Story 3.7 calls the unchanged `{ versions, named }` signature from its own
-plugin, so the two stories share no file and no signature edit. W35: Story 3.18's range rows join
-`render-app-config.test.js`, which no other W35 story edits. No wave changes. (Round 9 replaces this
-paragraph's sentence on Story 2.4's ESLint ban; see below.)
+(MISSED-4, MISSED-5); Story 3.7 calls the unchanged `{ versions, named, own }` signature from its
+own plugin, so the two stories share no file and no signature edit. W36: Story 3.18's range rows
+join `render-app-config.test.js`, which no other W36 story edits. No wave changes. (Round 9
+replaces this paragraph's sentence on Story 2.4's ESLint ban; see below.)
 
 Round-9 collision checks. R9-1 moves both platform import bans out of ESLint into
-`platform-import-specifiers.{mjs,test.ts}`, whose editors are 2.4 (W3), 2.21 (W20) and 8.5 (W26),
+`platform-import-specifiers.{mjs,test.ts}`, whose editors are 2.4 (W3), 2.21 (W20) and 8.5 (W27),
 each alone in its wave. Story 2.4 now edits `eslint.config.mjs` only for the RP-22
 `import/internal-regex` line and `eslint-policy.test.ts` for its pin, and no longer edits
 `eslint-gate-fixtures.mjs`; Story 2.21 no longer edits `eslint.config.mjs` at all and edits
 `eslint-policy.test.ts` only for the M6 row. The remaining `eslint.config.mjs` editors are 2.3
-(W1), the R-2 re-points of W4–W19 and 3.12 (W35), one per wave. RP-23 adds the four alias configs
+(W1), the R-2 re-points of W4–W19 and 3.12 (W36), one per wave. RP-23 adds the four alias configs
 to Stories 2.13 (W12, now unconditional), 2.15 (W14) and 2.20 (W19), each alone in its wave, and
 the three scaffold templates go to 2.5 (W4), 2.8 (W7) and 2.13 (W12), one template per story. The
 RP-24 edits stay inside stories that already edited those files: Story 2.1 `jest.config.ts` (W1),
-Stories 3.11 and 3.18 `render-app-config.js` (W34, W35), Stories 8.1 and 8.2 their own overlay
-files (W23, W24). No wave changes: **64 stories in 46 waves**.
+Stories 3.11 and 3.18 `render-app-config.js` (W35, W36), Stories 8.1 and 8.2 their own overlay
+files (W24, W25). No wave changes in that round (64 stories in 46 waves before RP-37).
 
 Round-10 collision checks. Every round-10 edit stays inside a story that is alone in its wave or
 inside a file only one story of its wave edits. W4–W20 each hold one story, so the interim edges
@@ -6476,13 +7002,28 @@ inside a file only one story of its wave edits. W4–W20 each hold one story, so
 the MUI augmentation and its deletion (2.10, RP-26), the scrubber stage and `LinkFailure` (2.7),
 the session-grant split (2.15), the footer catalog and the auth catalog (2.19) and the
 `@apollo/client` term of `platform-is-leaf` (2.21) collide with nothing. W21 holds 2.22 alone, so
-its fifth key (R10-2) and its third catalog key (G15) do too. W23 holds 8.1 alone with every
-`keep.list` and overlay addition and the new `crm-platform-closure.test.ts`; in W24 Story 8.2's
+its fifth key (R10-2) and its third catalog key (G15) do too. W24 holds 8.1 alone with every
+`keep.list` and overlay addition and the new `crm-platform-closure.test.ts`; in W25 Story 8.2's
 asset copy and `tsconfig.build.json` call (RP-27, G4) stay in `make/release.mk` and
-`check-packed-exports.mjs`, and Story 8.3's `test-utils.list` names stay in its own list. W26
-holds 8.5 alone with its `eslint.config.mjs` removal. W35: Story 3.12 is the only editor of
+`check-packed-exports.mjs`, and Story 8.3's `test-utils.list` names stay in its own list. W27
+holds 8.5 alone with its `eslint.config.mjs` removal. W36: Story 3.12 is the only editor of
 `eslint.config.mjs` and `eslint-policy.test.ts` in its wave, and the R10-4 block split stays in
-those files. No wave changes: **64 stories in 46 waves**.
+those files. No wave changes in that round (64 stories in 46 waves before RP-37).
+
+RP-37 collision checks (2026-12-09). Story 2.23 is alone in W22, so its edits to
+`.dependency-cruiser.js` and the depcruise fixtures, `eslint.config.mjs` and
+`eslint-gate-fixtures.mjs`, `config/di-collaborator-policy.js`, `config/module-shape.json`, the
+four alias configs, `platform-specifier.test.ts`, the `CLAUDE.md` rule count, the Makefile and
+`make-target-coverage.tsv` collide with nothing; it moves the platform test helpers under
+`tests/unit/platform/utils/` and `tests/integration/platform/utils/` after their last Epic 2
+editor (2.20 in W19). Story 2.24 (W23) edits the Makefile, `make-target-coverage.tsv` and
+`config/di-collaborator-policy.js` one wave later. Added editors: the depcruise rule count in
+`CLAUDE.md` gains 2.23 in W22; `platform-specifier.test.ts` gains 2.23 in W22; the four alias
+configs gain 2.23 in W22; `config/module-shape.json` is edited by 2.23 in W22 and, for the
+platform block's removal, by 8.5 in W27. Every later wave moved by one with its stories. Its
+files are unchanged, except that Stories 8.1 and 8.5 gain the reshape files listed under W24 and
+W27, and the #417 rebase lines (RP-30) add files only inside stories that already edit that area.
+The recount is **65 stories in 47 waves**.
 
 No story verifies itself with a later story's artifact (round-7 additions: Story 3.6 AC 1 and AC 5
 accept the plain `<semver>` directory its own build writes, and Story 3.17 AC 1 re-runs that probe
@@ -6490,8 +7031,8 @@ for the stamped name, R7-1; Story 3.7's dev pin is verified by its own unit rows
 Story 8.5's catalog switch by its own `make i18n-generate` diff): the Story 3.4 summed checks and
 its e2e control read the Story 3.4 build;
 the Story 3.5 bundled-copy check and the Story 3.6 comparison
-and 404 probe read the remote those stories build; Story 3.17 (W34) is verified by the Story 3.6
-probe (W31) and by its own bats tests (R4-2); Story 3.18 reads the shell manifest Story 3.4 emits;
+and 404 probe read the remote those stories build; Story 3.17 (W35) is verified by the Story 3.6
+probe (W32) and by its own bats tests (R4-2); Story 3.18 reads the shell manifest Story 3.4 emits;
 Story 3.11 reads the set file Story 3.4 emits; Stories 2.14, 3.9 and 3.11 rely on the
 `entry-wiring.test.ts` Story 2.9 commits; Story 2.10 AC 5 is a unit assertion committed in Story
 2.10; and Story 8.5 AC 3 reads the crm-platform release Story 8.4 publishes, one wave earlier.
@@ -6506,7 +7047,7 @@ Story 3.11 reads the set file Story 3.4 emits; Stories 2.14, 3.9 and 3.11 rely o
   RP-7). PR #420 cannot merge before it exists (RP-6).
 - **crm's first release after merge:** provides only the gate-policy pack and the harness image
   that Epic 6 consumes; no crm release carries a platform tarball (FR-51, C5). Until it exists,
-  consumers pin the pack to the PR #420 head SHA (Story 2.23).
+  consumers pin the pack to the PR #420 head SHA (Story 2.24).
 - **Team lead:** implements the infrastructure after merge, outside PR #420, from
   crm-infrastructure#62, rewritten for Kubernetes as a sub-issue of #417 (E18), whose requirements
   Story 7.1 writes (RP-18; D14 is superseded). The prerequisites are linked there: E6 and E8
@@ -6515,8 +7056,9 @@ Story 3.11 reads the set file Story 3.4 emits; Stories 2.14, 3.9 and 3.11 rely o
 - **crm#417 and PR #418:** both plans edit the runtime config, env, the sandbox demo session, the
   entrypoint, the Dockerfile serve stage, the seed gate and the lockfile and toolkit verifiers.
   Neither blocks the other; each affected story runs the wave-start check (RP-15). Story 3.6
-  waits on #417 T18.1.1 for how SWS meets FR-21 and escalates rather than relaxing it (RP-14).
-  PR #420 merges after the E18 DNS switch (#417 S18.6) unless the owner waives it (RP-16).
+  waits on #417's S18.1 decision for how SWS meets FR-21 and escalates rather than relaxing it
+  (RP-14, RP-36). PR #420 merges after the #417 S18.6 origin switch and the end of its soak, with
+  no waiver (RP-31).
 - **Owner @kravalg:** confirms the Q-A names (`crm_shell`, `user`, `crm-platform`,
   `@vilnacrm/crm-platform`), the 1.0.0 start (RP-9) and the open RP questions (run summary,
   "Owner questions"), and approves ADR-007 and ADR-008. Story 7.4 is externally blocked on that
@@ -6565,8 +7107,8 @@ round 12.
 | A24 | 2.19  | the module story drops its shell-layout import for story-local `sx` staging       |
 | A25 | 2.21  | the shell-side M6 ban is ESLint's; depcruise `doNotFollow` was rejected           |
 | A26 | 3.8   | the MF runtime is scanned through the shell `dist/` (R-18)                        |
-| A27 | 2.23  | the DI policy splits into rules (packed) and per-repository paths                 |
-| A28 | 2.23  | the gate-ratchet scripts travel in the byte-for-byte half of the pack             |
+| A27 | 2.24  | the DI policy splits into rules (packed) and per-repository paths                 |
+| A28 | 2.24  | the gate-ratchet scripts travel in the byte-for-byte half of the pack             |
 | A29 | 3.4   | UNVERIFIED (RP-8): rspack force-includes a path request under `nm/`; AC 4         |
 | A30 | 3.4   | the shell manifest lists provide-only entries, else the entry's scope data does   |
 | A31 | 2.10  | `ui/notification-outlet` stays platform: notifications stories import it          |
@@ -6599,7 +7141,7 @@ round 12.
 | A58 | 1.1   | the settings e2e helpers move to `tests/e2e/utils/`; 6.1 copies them              |
 | A59 | 2.22  | `remote-path-cases.json` is a package export both repositories read               |
 | A60 | 2.22  | the platform `ui` catalogs are package exports read from `nm/` after 8.5          |
-| A61 | 2.23  | the paint-path DI-bridge rule travels as a path-parameterised builder             |
+| A61 | 2.24  | the paint-path DI-bridge rule travels as a path-parameterised builder             |
 | A62 | 3.2   | UNVERIFIED: `APP_CONFIG_REQUIRE` is #418's switch; 3.2 adds it until then         |
 | A63 | 3.11  | on Kubernetes the #418 render init runs this logic over `/runtime/dist`           |
 | A64 | 3.17  | Kubernetes builds pass `SOURCE_SHA` via `service-publish.yml` (hand-off)          |
@@ -6701,8 +7243,8 @@ Story 2.9 AC 3; Story 7.4 AC 2). Three warnings are accepted, with the reason:
   by RP-12: every image build stamps `<semver>-g<sha7>` from a `SOURCE_SHA` build arg (Story 3.17),
   and compose, e2e and the contract check never read the pin from a committed literal (Story 3.2 AC
   4): inside PR #420 they take it from the single version directory on disk or the one
-  `APP_CONFIG_REMOTE_USER_ENTRY` names (Story 3.2 AC 7), and after #417 from the chart values. A33
-  is superseded; D14 is superseded by RP-18.
+  `APP_CONFIG_REMOTE_USER_ENTRY` names (Story 3.2 AC 7), until D13 from the build-recorded version
+  (RP-32), and after D13 from the chart values. A33 is superseded; D14 is superseded by RP-18.
 - **C11 (architecture §9, PRD NFR-10; readiness R3-1):** "the shared libraries stay in the eager
   entry" contradicts the share plugin: a non-eager shared module is an async chunk that start-up
   awaits, so the two initial-entrypoint budgets would have passed while measuring only the
@@ -6751,7 +7293,8 @@ Story 2.9 AC 3; Story 7.4 AC 2). Three warnings are accepted, with the reason:
   sandbox demo session, the entrypoint, the Dockerfile serve stage, the seed gate, the lockfile
   and toolkit verifiers), and both claim ADR 007. Resolved by the wave-start check (Epic 2 intro;
   Stories 2.5, 2.14, 2.15, 2.22, 3.6, 3.18) and by RP-15: #420 keeps ADR-007 and ADR-008, and
-  #418's planned ADR takes the next free number.
+  #418's planned ADR takes the next free number. From 2026-12-09 the check is a standing rebase
+  rule, split at W27 (RP-30).
 - **C22 (critique C2):** Story 5.5 published through `autorelease.yml`, which #418 T18.9.5 strips
   of GHCR, attestation and cosign. Resolved by RP-15: Story 5.5 publishes through whichever
   pipeline is live, `publish.yml` → `service-publish.yml` after T18.9.5.
@@ -6795,9 +7338,9 @@ Story 2.9 AC 3; Story 7.4 AC 2). Three warnings are accepted, with the reason:
 - **C32 (critique C13):** a rewrite of NFR-13 without `serve.json` would leave no floor if PR #420
   lands before #417 S18.1. Resolved by RP-14: Story 3.6 states server-agnostic floors and
   implements them on whichever server is live.
-- **C33 (RP-6 against Story 3.1 timing):** Story 2.23 moves the pack ahead of Epic 3, but one
+- **C33 (RP-6 against Story 3.1 timing):** Story 2.24 moves the pack ahead of Epic 3, but one
   packed file, `config/federation-shared.mjs`, is created by Story 3.1. Resolved: Story 3.1 adds
-  it to the `pack-gate-policies` list when it creates the file (Story 2.23 Files).
+  it to the `pack-gate-policies` list when it creates the file (Story 2.24 Files).
 - **C34 (RP-4 against the notifications map):** the map's story draft kept the module's test and
   doc ties to the user module; RP-4 removes them. RP-4 is followed (Story 1.1).
 - **C35 (RP-9 against the maps):** the maps start crm-platform at 0.1.0; RP-9 starts it at 1.0.0,
@@ -6865,6 +7408,13 @@ Story 2.9 AC 3; Story 7.4 AC 2). Three warnings are accepted, with the reason:
   the mutation-script and `svg-url-loader.cjs` findings and the 8.1/8.3 keep-list finding (Stories
   8.1, 8.3), and R11-4–R11-6 (Stories 2.15, 2.19, 8.1, 8.2, this list). The recount is unchanged:
   **64 stories in 46 waves**.
+- The owner rulings of 2026-12-09 are applied. RP-30–RP-36, the #417 alignment: the Epic 2
+  wave-start check and the "Order with crm#417" rule (RP-30), Stories 2.5, 2.15, 2.22, 3.2, 3.6,
+  3.8, 3.11, 3.17, 3.18, 4.1, 4.2, 6.1, 6.4, 6.5, 7.1 and 8.5, the overview and the external
+  dependencies (RP-31–RP-36). O5 and RP-37, the platform reshape: new Story 2.23 (W22), the pack
+  renumbered to Story 2.24 (W23), Epic 8 at W24–W27 with its paths updated, Story 3.1 AC 7, the
+  A29 spike before Epic 3, the key list and the wave list. The recount is **65 stories in 47
+  waves**.
 - AD-1–AD-18 are each cited by number in the story that implements them (AD-17: Epic 8; AD-18:
   Stories 3.6, 3.18, 7.1).
 
@@ -6873,7 +7423,7 @@ Story 2.9 AC 3; Story 7.4 AC 2). Three warnings are accepted, with the reason:
   add floors and move none (Story 3.6). The one allowlist growth is the RP-7 lockfile pair (Story
   8.5, R-5). Story 1.1 deletes `notifications-feature-self-contained`, a strict subset of
   `no-cross-module-imports`, with must-fail probes in both directions (RP-3); the gates that leave
-  crm with the platform keep an equal copy in crm-platform (Stories 2.23, 8.3; RP-10).
+  crm with the platform keep an equal copy in crm-platform (Stories 2.24, 8.3; RP-10).
 - `src/modules/user` is not deleted (D13). Infrastructure is a hand-off only: Story 7.1 writes the
   requirements for crm-infrastructure#62 (a sub-issue of #417) and edits no chart, values or
   workflow outside crm's own gates (RP-18; D7 and D14 are superseded).

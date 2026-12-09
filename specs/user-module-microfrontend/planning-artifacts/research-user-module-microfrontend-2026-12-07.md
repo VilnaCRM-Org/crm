@@ -30,7 +30,7 @@ with a decision, the decision wins.
   - §7.6 plans nothing any more: no CloudFront, bucket, `routing.js`, `deploy_content.py` or
     buildspec change. crm's static-web-server pods on Kubernetes serve the remote (RP-11).
   - §7.6 stays as evidence that the frozen AWS pipeline needs no change before the E18 DNS switch
-    (RP-16).
+    (RP-16). RP-31 renames it the S18.6 origin switch and drops the waiver.
   - Also superseded: the §7 opening assumption, an AWS crm-infrastructure hand-off (RP-18, as
     amended: #62 is rewritten in place for Kubernetes as a sub-issue of #417); the CloudFront
     rows of the §7.5 CSP table (RP-17); and B1 and B4 (RP-11).
@@ -39,7 +39,8 @@ with a decision, the decision wins.
     covers `/static/**`, which `serve -s` rewrites to 200 HTML today (`Dockerfile:174`).
   - The committed remote pin in the §7.5 local stacks → RP-12. The committed `public/index.html`
     block carries no `remotes` entry, and Jest supplies fixture pins. Inside PR #420, compose and
-    e2e take the pin from the remote build on disk; after #417, from the chart values.
+    e2e take the pin from the remote build on disk; after #417, from the chart values (RP-32
+    narrows this to after D13; until then the image's own build-recorded version).
 - **Notifications → RP-1, RP-2.** Notifications leave `src/modules/user` for their own crm module,
   `src/modules/notifications`, and stay in crm (O1, O2). This supersedes:
   - §3 and its closing assumption: the route id is `notifications.notifications`, and the module
