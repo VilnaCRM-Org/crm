@@ -74,7 +74,7 @@ make test-mutation    # Stryker; the enforced floor is 100%
   `create*Router` or `import * as` from `react-router` outside `src/routes/routes.tsx`, and a
   route object in `src/routes/**` with an `element` but no `errorElement`. Use
   `<RouteFallback />` for loading and let the composer attach `<RouteError />`; a boundary
-  renders a `RecoverableError` from `src/platform/reliability/` and reports through the
+  renders a `RecoverableError` from `src/platform/lib/reliability/` and reports through the
   `boundaryErrorReporter` prop, never `console.error`. `RouteError` dispatches on status first
   (issue #309): `errorPageStatusDetector` reads a status from a router error response,
   a render-thrown `Response` or a `data()` value — so a guard may throw
@@ -100,7 +100,7 @@ make test-mutation    # Stryker; the enforced floor is 100%
   a lazy `load` with a `webpackChunkName`, and register a new module with one line in
   `src/routes/registry.ts`. Never edit `src/routes/routes.tsx` or the composer.
 - **Dates and numbers go through `LocaleFormatter`**, never raw `toLocale*` or `Intl.*`.
-- **Telemetry goes through `src/platform/observability/`**; never call `@sentry/react` directly.
+- **Telemetry goes through `src/platform/lib/observability/`**; never call `@sentry/react` directly.
 - **Modules and features are generated**, never hand-rolled:
   `make new-module name=<m> feature=<f>` or `make new-feature module=<m> feature=<f>`.
 - **Security headers come from `config/security-headers.json`**: `serve.json` is generated

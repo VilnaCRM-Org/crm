@@ -112,7 +112,7 @@ decisions are recorded in `## User Settings decisions` of the [user module READM
 - The route is always registered and guarded by `ProtectedRoute`; the home page links to it
   (see `src/routes/README.md`).
 - The page registers its catalog through the shared `lazyCatalogLoader`
-  (`src/platform/locale-catalog`) when the route module evaluates,
+  (`src/platform/lib/locale-catalog`) when the route module evaluates,
   before `usePageTitle('settings.title')` runs. The catalog is listed in
   `config/i18n-catalog-policy.json`, so the merged `localization.json` holds no `settings.*` key.
 - The page imports nothing from the auth feature: shared form pieces live in `src/components` and
@@ -625,7 +625,7 @@ least 7 days (owner decision of 2026-11-04): nothing confirms that process exist
 States Figma does not draw follow the card: the skeleton and the load failure render inside the
 card, the skeleton reserves the loaded card's height at each layout, and "Спробувати ще раз" is
 the outlined "Очистити" pill. The card's buttons and focusable headings take the shared
-`focusVisibleRing` (`src/platform/ui/theme/focus-ring.ts`, 2 px `#404142`, offset 2 px, NFR-9);
+`focusVisibleRing` (`src/platform/lib/theme/focus-ring.ts`, 2 px `#404142`, offset 2 px, NFR-9);
 the profile forms' buttons and the page `h1` keep #330's 2 px `#1A1C1E` ring. Text links (the
 resend control and the home "Налаштування" link) use a 2 px `#0074B5` ring and darken to
 `#00588A` on hover.

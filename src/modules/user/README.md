@@ -177,7 +177,7 @@ The module barrel cannot export `authActions` (it would close a `no-circular` cy
 purity), and code outside the module may not import `@auth/stores`. The sign-out action therefore
 reaches protected pages through react-router **outlet context**: the shell's `ProtectedRoute`
 renders `<Outlet context={…} />` typed as `ProtectedOutletContext`
-(`src/platform/routes/types/protected-outlet-context.ts`), and `AppLayout` forwards it. The context
+(`src/platform/types/routing/protected-outlet-context.ts`), and `AppLayout` forwards it. The context
 `ProtectedRoute` builds is a `ProtectedSessionContext`: beside `signOut` it carries `session`, the
 platform `sessionStore` (`@vilnacrm/crm-platform/session`, Story 2.15 of #419), whose `token()`
 reads the in-memory token and whose `rejected(token)` answers a `401` for that token through the
@@ -825,7 +825,7 @@ when the route module evaluates, by the mechanism #315 introduced. The rule list
 `UIPasswordPolicyRules` component owns, so a key resolves wherever the component renders, and the
 close label `ui_notification.close` is a lazy catalog `notifications/components/ui-notification-content`
 owns, since only the bell notice uses it. Every lazy catalog registers through one container-free
-`lazyCatalogLoader` (`src/platform/locale-catalog`) that takes the owner's JSON as a named
+`lazyCatalogLoader` (`src/platform/lib/locale-catalog`) that takes the owner's JSON as a named
 `LocaleCatalogPair`, so the owner keeps its static import and a new catalog adds no class.
 
 **Rejected.** The eager merged catalog (it grows `index.js` on `/sign-in`); reusing #315's lazy
@@ -1295,12 +1295,12 @@ for a stale sign-in shows the re-authentication message, focused, with an outlin
 
 **Figma.** There is no frame for the notice, so it takes the settings card tokens (white, 1 px
 `#E1E7EA` border, 12 px radius) and the story's colours: the link `#0074B5`, the compact kit pill
-(`UIButton variant="outlinedPill" size="small"`) "Закрити сповіщення" with border `#80878A` and
-text `#1B2327`, and the shared `2px #404142` focus ring. Every outlined pill of the 2FA surfaces
-is that declared `UIButton` variant: its look lives in `src/platform/ui/ui-button/theme.ts`, and
-the features add layout (the on view's per-breakpoint height and padding, the footer's top
-margin) and one type override: the on view's two pills (`actionButton`) set their font per
-breakpoint, weight 600 at 18 px on tablet and 500 at 15 px on desktop.
+(`UIButton variant="outlinedPill" size="small"`) "Закрити сповіщення" with border `#80878A` and text
+`#1B2327`, and the shared `2px #404142` focus ring. Every outlined pill of the 2FA surfaces is that
+declared `UIButton` variant: its look lives in `src/platform/components/ui-button/theme.ts`, and the
+features add layout (the on view's per-breakpoint height and padding, the footer's top margin) and
+one type override: the on view's two pills (`actionButton`) set their font per breakpoint, weight
+600 at 18 px on tablet and 500 at 15 px on desktop.
 
 **Behaviour.** A challenge that completed with a recovery code and reported two or fewer remaining
 codes leaves that number in the auth store. The auth route contract declares
@@ -1416,7 +1416,7 @@ rule tests. The keyboard specs start from the heading that holds focus after the
 transition; the challenge climbs with Shift+Tab to reach back-to-main, and the off view starts
 from a click on the section heading. The
 2FA card paints its buttons and focusable headings with the shared `focusVisibleRing`
-(`src/platform/ui/theme/focus-ring.ts`), `2px solid #404142`, offset 2 px, as NFR-9 and the
+(`src/platform/lib/theme/focus-ring.ts`), `2px solid #404142`, offset 2 px, as NFR-9 and the
 architecture's "Focus ring" require; the challenge's own controls keep `#404142` and the mode toggle
 `#0074B5`, and a focused pin cell draws no outline (the keyboard spec pins `outline-style: none`).
 Amended 2026-11-11: until then the card reused #330's settings ring, `2px solid #1A1C1E`, which no

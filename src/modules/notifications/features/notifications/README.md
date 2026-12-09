@@ -76,8 +76,8 @@ Nothing in this module may import from `src/modules/user/`, and the user module 
 from this one; the dependency-cruiser rule `no-cross-module-imports` fails the build on such an
 import in either direction. The feature reaches only shared code outside the module: the port
 (`src/platform/features/notification-outlet`, with its hooks), shared components
-(`ui-app-header`, `ui-notification-outlet`), `src/platform/reliability`,
-`src/platform/locale-catalog`, `@/i18n`, the runtime setting reader
+(`ui-app-header`, `ui-notification-outlet`), `src/platform/lib/reliability`,
+`src/platform/lib/locale-catalog`, `@/i18n`, the runtime setting reader
 (`src/platform/config/runtime-config/app-config-source`) and the route and registrar types.
 The public barrel (`index.ts`) exports types only.
 

@@ -951,7 +951,7 @@ name that matches no declared flag, and a declared flag whose value is not exact
 entry points (issue #362), and the page's two-factor section (issue #331) ship without a flag.
 
 Adding a flag means declaring it in four places — the `FeatureFlag` union
-(`src/platform/config/runtime-config/types/feature-flag.ts`), `FEATURE_FLAG_DEFAULTS`
+(`src/platform/types/runtime-config/feature-flag.ts`), `FEATURE_FLAG_DEFAULTS`
 (`feature-flag-service.ts`), `app-config-schema.ts`, and the committed block in
 `public/index.html` — plus `APP_CONFIG_FLAG_<UPPER_SNAKE_NAME>` in the tracked `.env.example`
 (and your local `.env`) and the `prod` service in `docker-compose.test.yml`.
@@ -963,7 +963,7 @@ Flags default **off**, and the full lifecycle (introduce → roll out → remove
 
 The template is bilingual (uk primary, en fallback), so every user-facing date, number,
 currency amount, percentage, and relative time renders through one locale-aware boundary —
-`src/platform/locale-formatter/` — never through raw `toLocaleString()` /
+`src/platform/lib/locale-formatter/` — never through raw `toLocaleString()` /
 `toLocaleDateString()` / `toLocaleTimeString()` calls or ad-hoc `new Intl.*Format(...)`
 construction at call sites. Scattered call-site construction drifts locales (en-US defaults
 under a uk primary locale), defeats formatter caching, and makes output impossible to pin in
@@ -995,7 +995,7 @@ preset instead of passing one-off options at call sites.
 Enforced by an ESLint `no-restricted-syntax` gate in `eslint.config.mjs`
 (`noRawIntlSelectors`, re-included in every overlapping block that carries the shared
 selector spreads — the type-only-file override forbids all runtime syntax, so it needs no
-Intl selectors — and lifted only inside `src/platform/locale-formatter/`), run by
+Intl selectors — and lifted only inside `src/platform/lib/locale-formatter/`), run by
 `make lint-eslint` and the `static testing`
 workflow. Tests are exempt — they construct `Intl` formatters freely and pin **exact**
 uk/en outputs as fixed contracts (hardcoded literals per the Faker convention, e.g.
@@ -1179,7 +1179,7 @@ on the first action and hands the injected actions class the store instance — 
 
 ### API Error Handling Pattern
 
-The error classes live in the platform staging package (`src/platform/errors/`, issue #419).
+The error classes live in the platform staging package (`src/platform/lib/api-errors/`, issue #419).
 Shell and module code alike import them through the `@vilnacrm/crm-platform/errors` key and
 narrow with `instanceof`:
 
@@ -1192,7 +1192,7 @@ if (error instanceof ApiError) {
 ```
 
 The concrete subclasses come from the same key. The structural guard is a singleton
-instance in `src/platform/errors/is-api-error.ts`, so the call is `apiErrorGuard.is(...)`, not
+instance in `src/platform/lib/api-errors/is-api-error.ts`, so the call is `apiErrorGuard.is(...)`, not
 a bare function:
 
 ```typescript

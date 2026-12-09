@@ -49,7 +49,7 @@ A new flag is added with a default of `false`, so merging it changes nothing tha
 what makes a flag safe to merge before the feature is finished.
 
 1. Add the name to the `FeatureFlag` union in
-   `src/platform/config/runtime-config/types/feature-flag.ts` and to `FEATURE_FLAG_DEFAULTS` in
+   `src/platform/types/runtime-config/feature-flag.ts` and to `FEATURE_FLAG_DEFAULTS` in
    `src/platform/config/runtime-config/feature-flag-service.ts` with the value `false`.
 2. Add the key to the `flags` object in `public/index.html` with the value `false`, and to the
    `flags` shape in `src/platform/config/runtime-config/app-config-schema.ts`.

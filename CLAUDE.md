@@ -2285,6 +2285,18 @@ fails if a second copy ever appears. `make verify-scaffold` (CI check `scaffold`
 throwaway module, runs the static gates against it, then removes it — so the templates cannot
 silently drift from the policy. Full reference: [`docs/scaffolding.md`](docs/scaffolding.md).
 
+The platform staging folder `src/platform` has the same module shape (#419, Story 2.23): `config/`,
+`lib/<area>/`, `utils/<area>/`, `hooks/`, `components/` with `components/types/<component>`,
+`features/<feature>/` (`session`, `notification-outlet`, `connectivity`) and `types/<area>/`, with
+its tests mirrored under `tests/unit/platform` and `tests/integration/platform`. The eleven
+intra-module dependency-cruiser rules run under both roots through one `MODULE_ROOT` capture,
+`platform-shared-layers-no-feature-import` keeps the shared layers off the features, and
+`make new-platform-area area=<a> [layer=lib|utils|config] [di=yes]` and
+`make new-platform-feature feature=<f>` scaffold it, printing the `exports`, `tsconfig.paths.json`,
+README key-table and aggregator lines rather than writing them; `make verify-scaffold` gates both
+generators too. Keys stay area names, not folders (`./ui/*` for `components/`, `./notifications*`
+for `features/notification-outlet/`); `src/platform/README.md` holds the key → target table.
+
 Repeated generation stays DRY under the zero-tolerance jscpd gate because the shared loading
 state machine lives in `src/hooks/use-async-list.ts` and the shared section chrome (heading,
 status copy, polite live region) in `src/components/ui-async-section/`, rather than being
@@ -2298,11 +2310,11 @@ The project uses tsyringe for DI with **per-module / per-infra composition roots
    bindings, plus a co-located **token module** (`tokens.ts`) that declares only its own
    symbols. Registration ownership is decentralized — there is no global token literal, and the
    one global file (`dependency-injection-config.ts`) is a registration-free aggregator (see 2):
-   - Infra: `src/platform/https-client/{di,tokens}.ts` (`HTTP_TOKENS`),
-     `src/platform/observability/{di,tokens}.ts` (`OBSERVABILITY_TOKENS`),
-     `src/platform/error/{di,tokens}.ts` (`ERROR_TOKENS`),
-     `src/platform/error-reporting/{di,tokens}.ts` (`ERROR_REPORTING_TOKENS`),
-     `src/platform/errors/{di,tokens}.ts` (`ERROR_UTILS_TOKENS`, issue #419),
+   - Infra: `src/platform/lib/https-client/{di,tokens}.ts` (`HTTP_TOKENS`),
+     `src/platform/lib/observability/{di,tokens}.ts` (`OBSERVABILITY_TOKENS`),
+     `src/platform/lib/error-handling/{di,tokens}.ts` (`ERROR_TOKENS`),
+     `src/platform/lib/error-reporting/{di,tokens}.ts` (`ERROR_REPORTING_TOKENS`),
+     `src/platform/lib/api-errors/{di,tokens}.ts` (`ERROR_UTILS_TOKENS`, issue #419),
      `src/platform/config/runtime-config/{di,tokens}.ts` (`RUNTIME_TOKENS`).
    - Module: `src/modules/user/config/{di,tokens}.ts` (`AUTH_TOKENS`).
    - Module: `src/modules/notifications/config/{di,tokens}.ts` (`NOTIFICATION_TOKENS`,
@@ -2310,7 +2322,7 @@ The project uses tsyringe for DI with **per-module / per-infra composition roots
      registrar. It is the module composition root, so `.dependency-cruiser.js`
      `DI_COMPOSITION_ROOTS` matches it and `no-di-config-import-outside-composition-root` guards it;
      `no-cross-module-imports` keeps the module and the user module apart in both directions.
-2. Each root is a `ModuleRegistrar` (`src/platform/di/types/module-registrar.ts`) singleton.
+2. Each root is a `ModuleRegistrar` (`src/platform/types/di/module-registrar.ts`) singleton.
    `src/config/dependency-injection-config.ts` is a **thin aggregator** holding **zero**
    `container.register*` calls — it default-exports the registrars as a `ModuleRegistrarSet`.
    `ShellRegistrarSource` (`src/config/shell-registrar-source.ts`) is its one importer: the entry
@@ -2410,9 +2422,9 @@ service/repository/mapper/factory/handler. Two gates enforce it, both inside `ma
 route composer/mapper singletons (`src/routes/route-{composer,mapper}.tsx`, issue #105 — not the
 whole `src/routes/` tree), and the app entrypoint. The root error boundary is **not** on the
 list and needs no entry (issue #116): `UIErrorBoundary`
-(`src/platform/ui/error-boundary/ui-error-boundary.tsx`) receives its reporter by **prop** from
+(`src/platform/components/error-boundary/ui-error-boundary.tsx`) receives its reporter by **prop** from
 `src/index.tsx` — the carve-out that imports `boundaryErrorReporter` — and value-imports only
-`src/platform/reliability/**`, so the class-component-cannot-call-a-hook exemption the old
+`src/platform/lib/reliability/**`, so the class-component-cannot-call-a-hook exemption the old
 `AppErrorBoundary` needed is gone with it; its functional descendants `ErrorFallback` and
 `RouteError` can call `useService` and stay gated too. Both gates read the same carve-out list,
 so they never disagree about which file is exempt. The carve-outs keep their module singletons
@@ -2695,7 +2707,7 @@ starts hiding an `@injectable()` class, or when an allowlisted barrel starts re-
 
 **Scope and carve-outs.** Gated: `src/services/**`, `src/utils/**`, the moved platform areas
 (`src/platform/{errors,https-client,resilience,error,error-reporting,security-events}/**`,
-`src/platform/locale-formatter/**` and `src/platform/observability/**`), the user module's Apollo
+`src/platform/lib/locale-formatter/**` and `src/platform/lib/observability/**`), the user module's Apollo
 link factory and text scrubbers (`src/modules/*/lib/{apollo,scrubbing}/**`),
 `src/modules/*/store/**`, `src/modules/*/transformers/**`, and
 `src/modules/*/features/*/{data-providers,repositories,stores,transformers,utils}/**`.
@@ -2884,7 +2896,7 @@ its own `routes/` folder; a central registry collects the contracts and a
 composer builds the `createBrowserRouter` tree. `src/routes/routes.tsx` is pure
 wiring — it contains no route-array literal and no feature/module page imports.
 
-- **Contract types** — `src/platform/routes/types/{app-route,route-module,shell-slot}.ts`, served
+- **Contract types** — `src/platform/types/routing/{app-route,route-module,shell-slot}.ts`, served
   as `@vilnacrm/crm-platform/routes` (`AppRouteObject`:
   `path`/`index`, lazy `load`, declarative `guard`, `meta`; `RouteModule`: `id` + `routes` + an
   optional `shell.userMenu`, `shell.notifications` and `shell.banner` lazy slot loader). Type-only files
@@ -2969,7 +2981,7 @@ Apollo Server runs in development for local GraphQL API:
 
 - All reusable UI components are prefixed with `UI*` (e.g., `UIButton`, `UITextField`)
 - Components use Material-UI with Emotion for styling
-- Theme configuration in `src/platform/ui/theme/theme.ts`
+- Theme configuration in `src/platform/lib/theme/theme.ts`
 
 ### Localization
 
@@ -2989,48 +3001,46 @@ verified in CI.
   the eager `index.js` every page downloads. Its route chunk imports it instead and registers both
   locales synchronously when the route module evaluates — before the page's `usePageTitle` runs —
   through the one container-free `lazyCatalogLoader` singleton
-  (`src/platform/locale-catalog/lazy-catalog-loader.ts`), whose `register(i18n, catalog)` takes the
-  owner's own statically imported JSON as a named `LocaleCatalogPair` and calls `addResourceBundle`
-  for both locales (on an instance `init` has not run on yet, once it emits `initialized`); the
-  owner keeps the JSON import, so the chunk split does not move, and a new lazy catalog adds no
-  loader class. Ten lazy catalogs exist today: the password-recovery copy
+  (`src/platform/lib/locale-catalog/lazy-catalog-loader.ts`), whose `register(i18n, catalog)` takes
+  the owner's own statically imported JSON as a named `LocaleCatalogPair` and calls
+  `addResourceBundle` for both locales (on an instance `init` has not run on yet, once it emits
+  `initialized`); the owner keeps the JSON import, so the chunk split does not move, and a new lazy
+  catalog adds no loader class. Ten lazy catalogs exist today: the password-recovery copy
   (`password_recovery.*`, `password_reset.*`), owned by
   `src/modules/user/features/auth/routes/recovery-catalog/` and registered by `RecoveryPageLayout`,
   which the `reset-password` and `create-new-password` route modules render; the password-policy
-  copy (`password_policy.*`), owned by `src/modules/user/components/ui-password-policy-rules/` and registered
-  when that component module evaluates; the settings copy (`settings.*`), owned by
+  copy (`password_policy.*`), owned by `src/modules/user/components/ui-password-policy-rules/` and
+  registered when that component module evaluates; the settings copy (`settings.*`), owned by
   `src/modules/user/features/settings/` and registered when the `UserProfile` route module
   evaluates; the notification content copy (`ui_notification.*`), owned by
   `src/modules/notifications/features/notifications/components/ui-notification-content/` and
-  registered when `UINotificationContent`
-  evaluates; the app-shell copy (`app_shell.*`, issue #362), owned by
-  `src/components/ui-app-shell/` and registered when `UIAppShell` (the lazy `ui-app-shell` chunk
-  `AppLayout` loads) evaluates; the coming-soon copy (`coming_soon.*`), owned by
-  `src/components/coming-soon/` and registered when `ComingSoonPage` evaluates; the user-menu
-  copy (`user_menu.*`), owned by `src/modules/user/features/settings/components/user-menu/` and
+  registered when `UINotificationContent` evaluates; the app-shell copy (`app_shell.*`, issue #362),
+  owned by `src/components/ui-app-shell/` and registered when `UIAppShell` (the lazy `ui-app-shell`
+  chunk `AppLayout` loads) evaluates; the coming-soon copy (`coming_soon.*`), owned by
+  `src/components/coming-soon/` and registered when `ComingSoonPage` evaluates; the user-menu copy
+  (`user_menu.*`), owned by `src/modules/user/features/settings/components/user-menu/` and
   registered when the `user-menu` shell slot (`UserMenuSlot`) evaluates; the two-factor challenge
   copy (`two_factor.*`, issue #331), owned by
   `src/modules/user/features/auth/routes/two-factor-catalog/` and registered when the
   `two-factor-challenge` route module evaluates; the low-codes notice copy
   (`recovery_codes_notice.*`), owned by
   `src/modules/user/features/auth/components/recovery-codes-notice/` and registered when the lazy
-  `RecoveryCodesNotice` chunk evaluates; and the notification-centre copy
-  (`notification_center.*`, issue #391), owned by
-  `src/modules/notifications/features/notifications/` and registered when `BellNotifications`
-  (in the `notifications-shell` chunk every protected page loads) evaluates. The two #331 catalogs
-  were 3,749 B of the minified merged catalog (about 0.9 KB gzip) on every page. The recovery keys were
-  3,742 B of the minified merged catalog; moving them took `index.js` from 51,394 B to about 47.9 kB
-  raw, about 3.5 KB less and still about 0.95 KB above the #333 base (46,946 B), so the move alone
-  does not restore the `/sign-in` headroom (that base already scored a median of about 0.8375
-  against the 0.84 mobile floor). Keep a key eager when a page outside those routes renders it
-  (`sign_in.notices.password_reset` stays in the auth catalog); the gate's owner list enforces it.
-  Unit tests opt in per file: `createLocaleI18n` and `tests/i18n/test-i18n.ts` carry the merged
-  catalog only, exactly like an eager page, and tests of the recovery routes and their components
-  use `createRecoveryLocaleI18n` (settings tests `createSettingsLocaleI18n`, notification
-  content tests `createNotificationContentLocaleI18n`, notification-centre
-  tests `createNotificationCenterLocaleI18n`, which also registers the settings catalog the seed
-  copy mirrors, bell tests `createBellLocaleI18n`, shell tests `createAppShellLocaleI18n`, which
-  also registers the user-menu catalog, coming-soon tests `createComingSoonLocaleI18n`, two-factor
+  `RecoveryCodesNotice` chunk evaluates; and the notification-centre copy (`notification_center.*`,
+  issue #391), owned by `src/modules/notifications/features/notifications/` and registered when
+  `BellNotifications` (in the `notifications-shell` chunk every protected page loads) evaluates. The
+  two #331 catalogs were 3,749 B of the minified merged catalog (about 0.9 KB gzip) on every page.
+  The recovery keys were 3,742 B of the minified merged catalog; moving them took `index.js` from
+  51,394 B to about 47.9 kB raw, about 3.5 KB less and still about 0.95 KB above the #333 base
+  (46,946 B), so the move alone does not restore the `/sign-in` headroom (that base already scored a
+  median of about 0.8375 against the 0.84 mobile floor). Keep a key eager when a page outside those
+  routes renders it (`sign_in.notices.password_reset` stays in the auth catalog); the gate's owner
+  list enforces it. Unit tests opt in per file: `createLocaleI18n` and `tests/i18n/test-i18n.ts`
+  carry the merged catalog only, exactly like an eager page, and tests of the recovery routes and
+  their components use `createRecoveryLocaleI18n` (settings tests `createSettingsLocaleI18n`,
+  notification content tests `createNotificationContentLocaleI18n`, notification-centre tests
+  `createNotificationCenterLocaleI18n`, which also registers the settings catalog the seed copy
+  mirrors, bell tests `createBellLocaleI18n`, shell tests `createAppShellLocaleI18n`, which also
+  registers the user-menu catalog, coming-soon tests `createComingSoonLocaleI18n`, two-factor
   challenge tests `createTwoFactorLocaleI18n`, which also registers the recovery catalogs its card
   back control reads, and low-codes notice tests `createCodesNoticeLocaleI18n`), so a lazy key
   leaking into an eager page renders raw in that page's tests too. Storybook's preview and the e2e
@@ -3417,12 +3427,12 @@ override replaces.
 ## Important Patterns
 
 1. **API Error Handling**: Typed API error **classes** live in the platform
-   staging package, `src/platform/errors/` (`ApiError`, `ValidationError`,
+   staging package, `src/platform/lib/api-errors/` (`ApiError`, `ValidationError`,
    `AuthenticationError`, `ConflictError`, `ApiErrorCodes`, with `ErrorParser`),
    imported as `@vilnacrm/crm-platform/errors` (issue #419); their **option
    types** (`ApiErrorOptions`, `ValidationErrorOptions`) stay in
-   `src/platform/errors/types/` (type-only — see pattern 6).
-   - Check with the `apiErrorGuard.is()` singleton (`src/platform/errors/is-api-error.ts`)
+   `src/platform/types/api-errors/` (type-only — see pattern 6).
+   - Check with the `apiErrorGuard.is()` singleton (`src/platform/lib/api-errors/is-api-error.ts`)
 
 2. **Form Validation**: Centralized in the user module (`src/modules/user/lib/validations/`),
    shared by every feature
@@ -3497,7 +3507,7 @@ override replaces.
    `import type` and must not depend on runtime modules. Runtime that once
    co-located under `types/` was relocated accordingly — zod schemas + validators
    to `auth/utils/response-schemas.ts`, the `CREATE_USER` gql document to
-   `auth/repositories/`, and the API error classes to `src/platform/errors/` (pattern 1).
+   `auth/repositories/`, and the API error classes to `src/platform/lib/api-errors/` (pattern 1).
    Satisfy the gate by moving code, never with disable directives.
 
 8. **Test data — Faker builders (issue #101)**: Tests generate arbitrary user/auth domain
@@ -3514,7 +3524,7 @@ override replaces.
    in `AGENTS.md` for the full convention and review guideline.
 
 9. **Observability (issue #115)**: A single DI-managed boundary in
-   `src/platform/observability/` (`@vilnacrm/crm-platform/observability`, issue #419) is the
+   `src/platform/lib/observability/` (`@vilnacrm/crm-platform/observability`, issue #419) is the
    **only** sanctioned path for error capture,
    web-vitals reporting, and identity tagging. It has two layers so the auth paint path stays
    tsyringe- and SDK-free: (a) container-free module singletons (`observabilityCore`,
@@ -3537,7 +3547,7 @@ override replaces.
 
 10. **Locale-aware Intl formatting (issue #155)**: All user-facing dates, numbers,
     currency amounts, percentages, and relative times are formatted through the
-    `LocaleFormatter` boundary in `src/platform/locale-formatter/` — never with raw
+    `LocaleFormatter` boundary in `src/platform/lib/locale-formatter/` — never with raw
     `toLocaleString()` variants or ad-hoc `new Intl.*Format(...)` at call sites. Like
     observability (pattern 9), it has two layers: (a) the container-free
     `localeFormatterCore` singleton (cached `Intl.DateTimeFormat`, `Intl.NumberFormat`
@@ -3553,14 +3563,14 @@ override replaces.
     style, `UAH` with a narrow symbol, `numeric: 'auto'` relative time. An ESLint
     `no-restricted-syntax` gate in `eslint.config.mjs` (the `noRawIntlSelectors`
     array, scoped to `src/**` and lifted only inside
-    `src/platform/locale-formatter/`) fails the build on raw `toLocale*` calls and
+    `src/platform/lib/locale-formatter/`) fails the build on raw `toLocale*` calls and
     `Intl.*` member access; it runs in `make lint-eslint` and the `static testing`
     workflow. Unit and integration tests pin exact uk/en outputs (e.g. `1234.5` →
     `1 234,50 ₴` vs `₴1,234.50`), so locale regressions fail CI. Satisfy the gate by
     routing through the formatter service — never with `eslint-disable`. See the
     "Locale-aware Intl formatting" section in `AGENTS.md` for the full convention.
 
-11. **Client security events (issue #159)**: `src/platform/security-events/` is the **only**
+11. **Client security events (issue #159)**: `src/platform/lib/security-events/` is the **only**
     sanctioned path for emitting a security signal from the client. It mirrors the two-layer
     observability shape: the container-free `securityEventCore` singleton serves the render
     path, and the `@injectable()` `SecurityEventReporter` adapter
@@ -3605,7 +3615,7 @@ override replaces.
     [`SECURITY.md`](SECURITY.md).
 
 14. **Reliability model (issue #116)**: `RecoverableError`
-    (`src/platform/reliability/types/recoverable-error.ts`: `recoverable`, `strategy` of `retry` /
+    (`src/platform/types/reliability/recoverable-error.ts`: `recoverable`, `strategy` of `retry` /
     `reset` / `reload` / `navigate-home` / `none`, an i18n `messageKey` — never a raw
     `error.message` — `severity`, optional `cause`) is what a boundary renders from.
     `recoveryStrategyDetector.classify(error)` tries, in order: a value `recoverableErrorGuard`
@@ -3644,7 +3654,7 @@ override replaces.
     (issue #147); never auto-reload a protected route, because the auth token is memory-only.
 
 15. **Runtime resilience (issue #147)**: every request runs under a `RequestDeadline`
-    (`src/platform/reliability/request-deadline.ts`; the `*Deadline` suffix is "time-bounded abort
+    (`src/platform/lib/reliability/request-deadline.ts`; the `*Deadline` suffix is "time-bounded abort
     scope of one request"): one `AbortController`, a timer for `REACT_APP_REQUEST_TIMEOUT_MS`
     (default 10 000 ms, via `RequestDeadlineFactory`, registered by value under
     `HTTP_TOKENS.RequestDeadlineFactory`), and the caller's abort forwarded into the same signal.
@@ -3661,7 +3671,7 @@ override replaces.
     becomes the timeout). `AbortSignal.any` / `AbortSignal.timeout` are off the Baseline 2023
     floor and are not used.
 
-    Retry lives in `src/platform/resilience/` (`RESILIENCE_TOKENS`): `TransientErrorDetector`
+    Retry lives in `src/platform/lib/resilience/` (`RESILIENCE_TOKENS`): `TransientErrorDetector`
     (status `0`, `408`, `500`, `502`, `503`, `504`; never an `AbortError`, never `429`),
     `ExponentialBackoffStrategy` (`250 · 2^(n−1)` ms, cap 2 s, equal jitter) and
     `RequestRetryService.execute(op, { budgetMs, signal })` — three attempts, recursive because
@@ -3683,7 +3693,7 @@ true` (no caller opts in today; a token issue would be the one safe case). **Nev
     reconnection, and nothing otherwise, so online rendering and the visual baselines are unchanged.
     There is no Figma surface for it; it uses the palette tokens.
 
-    Chunk recovery: `ChunkRetryLoader` (`src/platform/reliability/`) memoizes one dynamic `import()`,
+    Chunk recovery: `ChunkRetryLoader` (`src/platform/lib/reliability/`) memoizes one dynamic `import()`,
     forgets a failure, and re-imports once when `chunkLoadErrorDetector` recognises it; it wraps
     every page loader in `RouteMapper`, the footer loader, the app-shell loader
     (`app-shell-loader.ts`), the user-menu and notifications shell slots (`ShellSlotFactory`), the
@@ -3692,7 +3702,7 @@ true` (no caller opts in today; a token issue would be the one safe case). **Nev
     fails is never rethrown to a route `errorElement`: it renders the shell placeholders, an empty
     user-menu slot or the identity-less menu, and is captured through
     `observabilityCore.captureError` with its `ShellChunkSource`
-    (`src/platform/routes/types/shell-slot.ts`). `ReloadingChunkLoader` — **public routes only** —
+    (`src/platform/types/routing/shell-slot.ts`). `ReloadingChunkLoader` — **public routes only** —
     then asks `ReloadOnceGuard` (a per-key `sessionStorage` flag, refusing when storage throws) and
     calls `pageReloadNavigator.reload()` once, leaving React suspended on the fallback; a second
     miss in the session, and every miss on a protected route, is rethrown to the route
@@ -3700,7 +3710,7 @@ true` (no caller opts in today; a token issue would be the one safe case). **Nev
     pins the guard-dependent choice, `tests/unit/tooling/performance-serving.test.ts` pins that the
     mapper still wraps `route.load` through `React.lazy`.
 
-    Post-load warm-up (issue #309): `PostLoadPrefetcher` (`src/platform/reliability/`),
+    Post-load warm-up (issue #309): `PostLoadPrefetcher` (`src/platform/lib/reliability/`),
     attached once from `src/index.tsx` after `root.render`, loads `errorPageLoader` and the
     error-page font faces (`FontFaceLoader` over `ERROR_PAGE_FONT_FACES`) 2 s after the first
     `pointerdown` or `keydown` after `load` while online, re-arming on the next `online` event

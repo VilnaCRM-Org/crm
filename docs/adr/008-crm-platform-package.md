@@ -213,10 +213,11 @@ starts resolving to the installed package.
     - **Moved Storybook stories (RP-28).** Story 2.10 moves `error-fallback.stories.tsx` and
       `ui-notification-outlet.stories.tsx`, which import `.storybook/` files through `@stories/`
       today (`:4` and `:7`), and rewrites both to import nothing under `.storybook/`. The outlet
-      story uses a decorator local to `src/platform/ui/notification-outlet/` over the platform
+      story uses a decorator local to
+      `src/platform/features/notification-outlet/components/notification-outlet/` over the platform
       outlet store and actions and the i18next default instance, and the fallback story a local
-      no-op. The Story 8.1 overlay's `.storybook/preview` supplies the global decorators they
-      need, with no shell import.
+      no-op. The Story 8.1 overlay's `.storybook/preview` supplies the global decorators they need,
+      with no shell import.
   - **Import classification (RP-22).** The platform's one ESLint edit is a setting. Story 2.4
     changes `import/internal-regex` (`eslint.config.mjs:718`) from `'^@(?:/|stories/)'` to
     `'^@(?:/|stories/|vilnacrm/crm-platform/)'`, so eslint-plugin-import 2.32.0, whose `typeTest`
@@ -246,18 +247,18 @@ starts resolving to the installed package.
       `z.config({ jitless: true })` (`src/config/zod.ts` today), which the CSP needs because
       `script-src` has no `'unsafe-eval'`. The auth and settings `response-schemas.ts` import it;
       the platform's env and runtime-config files import it relatively.
-    - `di/types` (Story 2.5) targets `src/platform/di/types/index.ts`, a type-only barrel.
-      `src/config/types/module-registrar.ts` moves to `src/platform/di/types/module-registrar.ts`,
+    - `di/types` (Story 2.5) targets `src/platform/types/di/index.ts`, a type-only barrel.
+      `src/config/types/module-registrar.ts` moves to `src/platform/types/di/module-registrar.ts`,
       not to `src/platform/config/types/`. Story 2.9 adds `RegistrarSource`
-      (`src/platform/di/types/registrar-source.ts`) to the barrel without changing the target. The
+      (`src/platform/types/di/registrar-source.ts`) to the barrel without changing the target. The
       shell aggregator `src/config/dependency-injection-config.ts`, the shell's registrar sources
       (`src/config/shell-registrar-source.ts`, `src/lib/federation/remote-registrar-source.ts`)
       and the user, auth, settings and notifications `di.ts` files import it; the platform's own
       registrars import it relatively.
     - `live-region/alternating-mark` (Story 2.8) targets
-      `src/platform/live-region/alternating-mark.ts`. The settings `profile-section-form.tsx` and
-      `use-copy-announcement.ts` import it; the platform's `notification-raise-builder.ts` imports
-      it relatively.
+      `src/platform/utils/live-region/alternating-mark.ts`. The settings `profile-section-form.tsx`
+      and `use-copy-announcement.ts` import it; the platform's `notification-raise-builder.ts`
+      imports it relatively.
 
     The paths in these three bullets are the paths before Story 2.23. From it, `di/types`
     targets `src/platform/types/di/index.ts`, `module-registrar.ts` and `registrar-source.ts`
@@ -306,7 +307,7 @@ starts resolving to the installed package.
     `session/use-sign-out` and, only while crm#417 has not removed the sandbox branch,
     `session/sandbox-demo-restore-source` (Story 2.15), `session/use-session-redirect-state`
     (Story 2.20), and `reliability/remote-load-error` (Story 2.22, readiness R10-2). The last is a
-    new file, `src/platform/reliability/remote-load-error.ts`: the shell's Story 3.3 loader
+    new file, `src/platform/lib/reliability/remote-load-error.ts`: the shell's Story 3.3 loader
     imports `RemoteLoadError` from `@vilnacrm/crm-platform/reliability/remote-load-error`, because
     the `reliability` entry targets `chunk-retry-loader.ts`, which does not export it. The key set
     is final at Story 8.1, before Epic 3, so a key Story 3.3 found missing would cost a second
@@ -351,7 +352,7 @@ starts resolving to the installed package.
   - **The MUI augmentation.** `src/styles/mui-augmentation.d.ts` adds `customColors`,
     `customFonts` and the `outlinedPill` button variant, which `theme.ts` passes to `createTheme`
     (`src/styles/theme.ts:16,20`) and `ui-button/theme.ts` declares (`:52-53`). Story 2.10 turns
-    it into the type file `src/platform/ui/theme/types/mui-augmentation.ts`, with the same
+    it into the type file `src/platform/types/theme/mui-augmentation.ts`, with the same
     `declare module` blocks for `@mui/material/styles` and `@mui/material/Button` and an
     `import type` of the moved colour types, and deletes the crm file in the same change. Story
     2.23 moves it to `src/platform/types/theme/mui-augmentation.ts` under the unchanged key

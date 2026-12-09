@@ -444,7 +444,7 @@ sandbox demo marker.
 
 The toolkit `UIContainer` pads 32 px at 1024 and 124 px at 1440, which put the title at x 283 and
 at x 374. Both pages now render inside the shared `UIShellContent`
-(`src/platform/ui/ui-shell-content/`, served as `@vilnacrm/crm-platform/ui/ui-shell-content`),
+(`src/platform/components/ui-shell-content/`, served as `@vilnacrm/crm-platform/ui/ui-shell-content`),
 whose insets are 15 px below 768 px and 12 px from 768 px, where the sidebar appears (OQ-5,
 amended 2026-11-05: tablet metrics apply from 768 to 1439), so the title starts 12 px from the
 sidebar at every width that has one. Figma draws the tablet shell only at 1024 (`377:20163`:

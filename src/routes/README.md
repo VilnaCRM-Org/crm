@@ -161,7 +161,7 @@ is captured with `'app-shell:banner'`; the header, the navigation and the page a
 ## The contract
 
 ```ts
-// src/platform/routes/types/app-route.ts — a discriminated union: exactly one of index | path
+// src/platform/types/routing/app-route.ts — a discriminated union: exactly one of index | path
 interface RouteCommon {
   readonly load: () => Promise<{ default: ComponentType }>; // per-route code split
   readonly guard?: 'protected' | 'public'; // top-level only; resolved by the composer
@@ -223,7 +223,7 @@ the page. `AppLayoutFrame`, which `AppLayout` renders, also forwards `ProtectedR
 context (`ProtectedOutletContext`,
 `{ signOut, session }` as a `ProtectedSessionContext`,
 from
-`src/platform/routes/types/protected-outlet-context.ts`) to the page with
+`src/platform/types/routing/protected-outlet-context.ts`) to the page with
 `<Outlet context={outletContext} />` — a bare `<Outlet />` resets the context to `undefined` in
 react-router 7 — and hands the same `signOut` to the lazy app shell, together with both shell
 slots (`<AppShell signOut={…} userMenu={userMenu} notifications={notifications} />`), whose
