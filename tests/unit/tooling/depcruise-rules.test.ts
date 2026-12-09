@@ -80,6 +80,7 @@ describe('dependency-cruiser rule-rot guard', () => {
     expect(variantNames).toEqual([
       'components-no-direct-injectable-import/feature-data-providers',
       'components-no-direct-injectable-import/feature-transformers',
+      'components-no-direct-injectable-import/module-scrubbers',
       'components-no-direct-injectable-import/module-transformers',
       'components-no-direct-injectable-import/platform-services',
       'module-allowed-folders/widgets',
@@ -89,6 +90,7 @@ describe('dependency-cruiser rule-rot guard', () => {
       'no-di-config-import-outside-composition-root/platform-registrar',
       'no-di-config-import-outside-composition-root/shared-component',
       'no-feature-internal-imports/module-components',
+      'no-feature-ui-to-services/module-scrubbers',
       'no-feature-ui-to-services/platform-services',
       'no-providers-import-feature-internals/platform-ui',
       'no-routes-import-feature-internals/protected-route-guard',

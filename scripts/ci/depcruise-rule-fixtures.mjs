@@ -168,6 +168,14 @@ export const FIXTURES = {
         ),
         'src/platform/lib/error-handling/index.ts': leaf('error'),
       },
+      'module-scrubbers': {
+        'src/modules/orders/features/auth/hooks/use-login.ts': reexport(
+          '../../../lib/scrubbing/two-factor-text-scrubber'
+        ),
+        'src/modules/orders/lib/scrubbing/two-factor-text-scrubber.ts': leaf(
+          'two-factor-text-scrubber'
+        ),
+      },
     },
   },
   'no-apollo-client-outside-data-layer': {
@@ -263,6 +271,14 @@ export const FIXTURES = {
         ),
         'src/modules/user/transformers/user-service-error-transformer.ts': leaf(
           'user-service-error-transformer'
+        ),
+      },
+      'module-scrubbers': {
+        'src/modules/user/components/ui-code-field/index.tsx': reexport(
+          '../../lib/scrubbing/two-factor-text-scrubber'
+        ),
+        'src/modules/user/lib/scrubbing/two-factor-text-scrubber.ts': leaf(
+          'two-factor-text-scrubber'
         ),
       },
     },

@@ -389,7 +389,7 @@ module.exports = {
         path: '^src/modules/[^/]+/features/[^/]+/(components|hooks|routes)/',
       },
       to: {
-        path: ['^src/services/', PLATFORM_SERVICES],
+        path: ['^src/services/', PLATFORM_SERVICES, '^src/modules/[^/]+/lib/scrubbing/'],
       },
     },
     {
@@ -500,6 +500,7 @@ module.exports = {
           '^src/modules/[^/]+/(?:store|transformers)/',
           '(?:-factory|-mapper)[.]tsx?$',
           'error-handler',
+          '^src/modules/[^/]+/lib/scrubbing/',
         ],
         dependencyTypesNot: ['type-only'],
       },
