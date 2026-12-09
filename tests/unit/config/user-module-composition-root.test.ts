@@ -1,7 +1,6 @@
 import 'reflect-metadata';
 import { container, type DependencyContainer } from 'tsyringe';
 
-import sandboxDemoSessionProvider from '@/config/env/sandbox-demo-session-provider';
 import userModuleRegistrar from '@/modules/user/config/di';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import ProfileProvider, {
@@ -90,7 +89,6 @@ const AVATAR_TOKENS = [
 const AUTH_STATE_TOKENS = [
   AUTH_TOKENS.AuthStore,
   AUTH_TOKENS.SessionStore,
-  AUTH_TOKENS.SandboxDemoSessionProvider,
   AUTH_TOKENS.AuthStoreActionsDeps,
   AUTH_TOKENS.SessionLinkDeps,
 ];
@@ -219,7 +217,6 @@ describe('user module composition root', () => {
       'RestAvatarRepository',
       'RestSignOutRepository',
       'RestSocialLinkRepository',
-      'SandboxDemoSessionProvider',
       'SessionLinkDeps',
       'SessionLinkFactory',
       'SessionRenewal',
@@ -381,19 +378,19 @@ describe('user module composition root', () => {
     expect(child.resolve(AUTH_TOKENS.SessionStore)).toBe(sessionStore);
   });
 
-  it('registers the sandbox demo seed by value, out of the store deps', () => {
+  it('registers no sandbox demo token and keeps it out of the store deps', () => {
     const child = registeredContainer();
     child.register(AUTH_TOKENS.AuthRepository, { useValue: {} });
     child.register(AUTH_TOKENS.AuthRequestErrors, { useValue: {} });
     child.register(AUTH_TOKENS.AuthSecuritySignals, { useValue: {} });
 
-    expect(child.resolve(AUTH_TOKENS.SandboxDemoSessionProvider)).toBe(sandboxDemoSessionProvider);
+    expect(Object.keys(AUTH_TOKENS)).not.toContain('SandboxDemoSessionProvider');
     expect(
       Object.keys(child.resolve<AuthStoreActionsDeps>(AUTH_TOKENS.AuthStoreActionsDeps)).sort()
     ).toEqual(['authRequestErrors', 'authState', 'repository', 'securitySignals']);
   });
 
-  it('hands the session link the logout() collaborators and the cleared auth state', () => {
+  it('hands the session link the session-ending collaborators and the cleared auth state', () => {
     const child = registeredContainer();
 
     const deps = child.resolve<SessionLinkDeps>(AUTH_TOKENS.SessionLinkDeps);
@@ -401,8 +398,13 @@ describe('user module composition root', () => {
     expect(deps.authStore).toBe(useAuthStore);
     expect(deps.sessionStore).toBe(sessionStore);
     expect(deps.signedOut).toBe(CLEARED_AUTH_STATE);
-    expect(deps.sandboxDemoSession).toBe(sandboxDemoSessionProvider);
-    expect(Object.keys(deps)).not.toContain('observability');
+    expect(Object.keys(deps).sort()).toEqual([
+      'authStore',
+      'errors',
+      'session',
+      'sessionStore',
+      'signedOut',
+    ]);
     expect(deps.errors).toBe(child.resolve(AUTH_TOKENS.UserServiceErrorTransformer));
   });
 

@@ -29,21 +29,18 @@ describe('auth feature registrar', () => {
     ]);
   });
 
-  it('binds the sign-in provider, sign-out repository, session store and session link', () => {
+  it('binds the sign-in provider, session store and session link', () => {
     const child = container.createChildContainer();
     authFeatureRegistrar.register(child);
     const provider = { refresh: jest.fn() };
-    const signOutRepository = { signOut: jest.fn() };
     const sessionStore = { token: jest.fn(), refreshToken: jest.fn(), establish: jest.fn() };
     const sessionLink = { endSessionFor: jest.fn() };
     child.register(AUTH_TOKENS.GraphQLSignInProvider, { useValue: provider });
-    child.register(AUTH_TOKENS.RestSignOutRepository, { useValue: signOutRepository });
     child.register(AUTH_TOKENS.SessionStore, { useValue: sessionStore });
     child.register(AUTH_TOKENS.SessionLinkFactory, { useValue: sessionLink });
 
     expect(child.resolve(AUTH_TOKENS.SessionTokenProviderDeps)).toEqual({
       provider,
-      signOutRepository,
       sessionStore,
       sessionLink,
     });

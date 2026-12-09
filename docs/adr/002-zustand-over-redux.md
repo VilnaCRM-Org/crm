@@ -98,13 +98,14 @@ categories, and the category decides the primitive:
   (`StoreApi<AuthState>`) and reaches `AuthStoreActions` as `deps.authState` through the
   `AUTH_TOKENS.AuthStoreActionsDeps` factory, so the paint path stays container-free.
 
-**No middleware.** `persist`, `devtools`, `immer` and every other `zustand/*` subpath are
-rejected: the access token is memory-only (a reload clears it, `authActions.logout()` writes
-`CLEARED_AUTH_STATE`), and the rest add bytes the stores do not need. `zustand` is imported only
-from its root specifier. The preloaded-auth-token seed is read once inside the auth store
-initializer, so the seed-gate invariants hold. `useSyncExternalStore` stays banned in `src`:
-Zustand calls it inside `node_modules`. `docs/state-architecture.md` is the contributor guide,
-and `tests/unit/tooling/state-architecture-contract.test.ts` pins these rules.
+**No middleware.** `persist`, `devtools`, `immer` and every other `zustand/*` subpath are rejected:
+the access token is memory-only (a reload clears it, and a sign-out ends it in `sessionStore` while
+the auth store's `SessionEndHandler` writes `CLEARED_AUTH_STATE`), and the rest add bytes the stores
+do not need. `zustand` is imported only from its root specifier. The preloaded-auth-token seed is
+read once, by `SessionSeedSource` before the first render, so the seed-gate invariants hold.
+`useSyncExternalStore` stays banned in `src`: Zustand calls it inside `node_modules`.
+`docs/state-architecture.md` is the contributor guide, and
+`tests/unit/tooling/state-architecture-contract.test.ts` pins these rules.
 
 ## Update history
 

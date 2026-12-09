@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import sandboxDemoSessionProvider from '@/config/env/sandbox-demo-session-provider';
+import sandboxDemoSessionProvider from '@/modules/user/lib/sandbox/sandbox-demo-session-provider';
 import type { SignInDto } from '@/modules/user/types/user/sign-in-dto';
 import type { AuthProviderLoader } from '@auth/stores';
 import authSessionProvider from '@auth/stores/auth-session-provider';

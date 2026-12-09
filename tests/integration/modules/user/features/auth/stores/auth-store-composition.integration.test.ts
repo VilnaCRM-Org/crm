@@ -25,7 +25,6 @@ describe('auth stores composition root integration', () => {
 
     authActions.resetRegistration();
     authActions.clearLoginError();
-    await authActions.logout();
     authActions.reset();
 
     expect(sessionStore.token()).toBeNull();
@@ -36,7 +35,7 @@ describe('auth stores composition root integration', () => {
     });
   });
 
-  it('reports a tokens chunk that fails to load and still clears the session', async () => {
+  it('reports a tokens chunk that fails on sign-out and still clears the session', async () => {
     const failure = new Error('tokens chunk');
 
     try {
@@ -46,13 +45,15 @@ describe('auth stores composition root integration', () => {
         });
         const { default: core } = await import('@vilnacrm/crm-platform/observability');
         const capture = jest.spyOn(core, 'captureError').mockImplementation(() => undefined);
-        const stores = await import('@auth/stores');
+        const { default: adapter } = await import('@auth/data-providers/session-renewal-adapter');
+        const { default: handler } = await import('@/platform/session/session-sign-out-handler');
         const { default: session } = await import('@vilnacrm/crm-platform/session');
+        session.provide(adapter);
         session.establish({ token: buildToken(), refreshToken: buildToken() });
 
-        await expect(stores.authActions.logout()).resolves.toBeUndefined();
+        await expect(handler.run()).resolves.toBeUndefined();
 
-        expect(capture).toHaveBeenCalledWith(failure, { source: 'auth:sign-out-session' });
+        expect(capture).toHaveBeenCalledWith(failure, { source: 'session:sign-out' });
         expect(session.token()).toBeNull();
         expect(session.refreshToken()).toBeNull();
       });

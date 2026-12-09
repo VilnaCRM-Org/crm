@@ -153,6 +153,8 @@ const SHARED_WITH_EAGER_PATH = [
   'src/platform/observability/web-vitals-reporter.ts',
   'src/platform/reliability/chunk-load-error-detector.ts',
   'src/platform/reliability/chunk-retry-loader.ts',
+  'src/platform/session/sandbox-demo-restore-source.ts',
+  'src/platform/session/session-renewal-provider.ts',
   'src/platform/session/session-store.ts',
   'src/platform/session/use-session-state.ts',
   'src/platform/ui/route-fallback/index.tsx',
@@ -419,14 +421,15 @@ describe('performance serving config', () => {
         'src/modules/user/features/auth/components/protected-route/index.tsx',
         'src/modules/user/features/auth/hooks/use-recovery-codes-banner.ts',
         'src/modules/user/features/auth/hooks/use-session-redirect-state.ts',
-        'src/modules/user/features/auth/hooks/use-session-refresh.ts',
-        'src/modules/user/features/auth/stores/session-renewal-loader.ts',
+        'src/modules/user/features/auth/stores/session-end-handler.ts',
         'src/modules/user/features/auth/stores/use-auth-store.ts',
         'src/modules/user/features/auth/stores/use-failure-capture.ts',
-        'src/modules/user/features/auth/stores/use-sign-out.ts',
-        'src/modules/user/features/auth/utils/access-token-expiry-parser.ts',
-        'src/modules/user/features/auth/utils/session-expiry-handler.ts',
+        'src/platform/session/access-token-expiry-parser.ts',
+        'src/platform/session/session-expiry-handler.ts',
+        'src/platform/session/session-sign-out-handler.ts',
+        'src/platform/session/use-session-refresh.ts',
         'src/platform/session/use-session-token.ts',
+        'src/platform/session/use-sign-out.ts',
       ],
     ],
   ])(
@@ -783,10 +786,14 @@ describe('performance serving config', () => {
       String.raw`@/modules/user/config/tokens|@auth/stores)'|containerProvider\.load\(\s*'(shell)'`
   );
 
-  it('recognises the lazy container load of the auth composition root', () => {
-    const compositionRoot = readFile('src/modules/user/features/auth/stores/index.ts');
-    const loads = [...compositionRoot.matchAll(new RegExp(CONTAINER_IMPORT, 'g'))].map(
-      ([, specifier, holder]) => specifier ?? holder
+  it('recognises the lazy container loads of the auth composition root and the renewer', () => {
+    const loads = [
+      'src/modules/user/features/auth/stores/index.ts',
+      'src/modules/user/features/auth/data-providers/session-renewal-adapter.ts',
+    ].flatMap((file) =>
+      [...readFile(file).matchAll(new RegExp(CONTAINER_IMPORT, 'g'))].map(
+        ([, specifier, holder]) => specifier ?? holder
+      )
     );
 
     expect(loads).toContain('shell');

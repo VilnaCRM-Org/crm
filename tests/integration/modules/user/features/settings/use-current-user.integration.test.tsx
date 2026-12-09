@@ -10,8 +10,9 @@ import useCurrentUserOverrideStore from '@/modules/user/features/settings/stores
 import type { UserNode } from '@/modules/user/features/settings/types/user-profile';
 import currentUserSource from '@/modules/user/features/settings/utils/current-user-source';
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
+import sessionRenewalProvider from '@/platform/session/session-renewal-provider';
+import sessionRenewalAdapter from '@auth/data-providers/session-renewal-adapter';
 import authSessionProvider from '@auth/stores/auth-session-provider';
-import sessionRenewalLoader from '@auth/stores/session-renewal-loader';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import {
   buildAvatarUrl,
@@ -30,7 +31,7 @@ import server from '../../../../mocks/server';
 
 const context: ProtectedSessionContext = {
   signOut: () => undefined,
-  session: sessionRenewalLoader,
+  session: sessionStore,
   twoFactorStatus: 'unknown',
   setTwoFactorStatus: () => undefined,
 };
@@ -88,6 +89,7 @@ const annaKoval = (node: UserNode): object => ({
 
 describe('useCurrentUser over the container-free read (integration)', () => {
   beforeEach(() => {
+    sessionStore.provide(sessionRenewalAdapter);
     resetClientStores();
     useAuthStore.setState(CLEARED_AUTH_STATE);
     sessionStore.establish({ token: buildToken(), refreshToken: null });
@@ -100,6 +102,7 @@ describe('useCurrentUser over the container-free read (integration)', () => {
 
   afterAll(() => {
     useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionRenewalProvider.provide(null);
     sessionStore.seed(null);
   });
 

@@ -23,7 +23,6 @@ export interface AuthStateWriter {
 
 export interface AuthActions {
   registerUser: (credentials: SignUpDto, signal?: AbortSignal) => Promise<void>;
-  logout: () => Promise<void>;
   reset: () => void;
   resetRegistration: () => void;
   clearLoginError: () => void;

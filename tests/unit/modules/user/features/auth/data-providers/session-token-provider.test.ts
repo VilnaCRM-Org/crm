@@ -2,39 +2,40 @@ import 'reflect-metadata';
 import type { StoreApi } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 
+import { SandboxDemoRestoreSource } from '@/platform/session/sandbox-demo-restore-source';
+import { SessionRenewalProvider } from '@/platform/session/session-renewal-provider';
 import { SessionStore } from '@/platform/session/session-store';
 import { SIGNED_OUT_SESSION } from '@/platform/session/use-session-state';
 import type GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';
 import SessionTokenProvider from '@auth/data-providers/session-token-provider';
-import type RestSignOutRepository from '@auth/repositories/rest-sign-out-repository';
 import type SessionLinkFactory from '@auth/repositories/session-link-factory';
-import type { SessionRefreshResult } from '@auth/types/session/session-refresh';
 import { buildToken } from '@tests/builders';
-import type { SessionState } from '@vilnacrm/crm-platform/session/types';
+import type { SessionRefreshResult, SessionState } from '@vilnacrm/crm-platform/session/types';
 
 interface Harness {
   readonly session: SessionTokenProvider;
   readonly authStore: StoreApi<SessionState>;
   readonly establish: jest.SpyInstance;
   readonly refresh: jest.Mock;
-  readonly signOut: jest.Mock;
   readonly endSessionFor: jest.Mock;
 }
 
 const harness = (state: Partial<SessionState> = {}): Harness => {
   const authStore = createStore<SessionState>()(() => ({ ...SIGNED_OUT_SESSION, ...state }));
-  const sessionStore = new SessionStore(authStore);
+  const sessionStore = new SessionStore(
+    authStore,
+    new SessionRenewalProvider(),
+    new SandboxDemoRestoreSource({ localStorage })
+  );
   const establish = jest.spyOn(sessionStore, 'establish');
   const refresh = jest.fn();
-  const signOut = jest.fn();
   const endSessionFor = jest.fn();
   const session = new SessionTokenProvider({
     provider: { refresh } as unknown as GraphQLSignInProvider,
-    signOutRepository: { signOut } as unknown as RestSignOutRepository,
     sessionStore,
     sessionLink: { endSessionFor } as unknown as SessionLinkFactory,
   });
-  return { session, authStore, establish, refresh, signOut, endSessionFor };
+  return { session, authStore, establish, refresh, endSessionFor };
 };
 
 const signedIn = (): Partial<SessionState> => ({
@@ -242,32 +243,4 @@ describe('SessionTokenProvider.rejected', () => {
       expect(h.refresh).not.toHaveBeenCalled();
     }
   );
-});
-
-describe('SessionTokenProvider.signOut', () => {
-  it('signs the held access token out on the server', async () => {
-    const token = buildToken();
-    const h = harness({ token });
-    h.signOut.mockResolvedValue(undefined);
-
-    await h.session.signOut();
-
-    expect(h.signOut).toHaveBeenCalledTimes(1);
-    expect(h.signOut).toHaveBeenCalledWith(token);
-  });
-
-  it('settles when the server sign-out fails', async () => {
-    const h = harness({ token: buildToken() });
-    h.signOut.mockRejectedValue(new Error(buildToken()));
-
-    await expect(h.session.signOut()).resolves.toBeUndefined();
-  });
-
-  it('calls nothing when no session is held', async () => {
-    const h = harness();
-
-    await h.session.signOut();
-
-    expect(h.signOut).not.toHaveBeenCalled();
-  });
 });

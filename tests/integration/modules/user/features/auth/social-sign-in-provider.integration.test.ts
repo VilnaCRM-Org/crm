@@ -1,7 +1,6 @@
 import { HttpResponse, delay, http } from 'msw';
 
 import '../../../../setup';
-import sandboxDemoSessionProvider from '@/config/env/sandbox-demo-session-provider';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
 import securityEventConfig from '@/platform/security-events/security-event-config';
@@ -16,6 +15,7 @@ import HTTP_TOKENS from '@vilnacrm/crm-platform/https-client';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
 import type DeadlineFactory from '@vilnacrm/crm-platform/reliability/request-deadline-factory';
 import sessionStore from '@vilnacrm/crm-platform/session';
+import sandboxDemoRestoreSource from '@vilnacrm/crm-platform/session/sandbox-demo-restore-source';
 
 import server from '../../../../mocks/server';
 
@@ -148,7 +148,7 @@ describe('SocialSignInProvider over the container and msw', () => {
   });
 
   it('ends an earlier session, a demo one included, before the social one starts', async () => {
-    const demoSignOut = jest.spyOn(sandboxDemoSessionProvider, 'signOut');
+    const demoForget = jest.spyOn(sandboxDemoRestoreSource, 'forget');
     useAuthStore.setState({ ...CLEARED_AUTH_STATE, twoFactorStatus: 'enabled' });
     sessionStore.establish({
       token: 'demo-token',
@@ -160,7 +160,7 @@ describe('SocialSignInProvider over the container and msw', () => {
 
     await provider.complete('google', PARAMS, new AbortController().signal);
 
-    expect(demoSignOut).toHaveBeenCalledTimes(1);
+    expect(demoForget).toHaveBeenCalledTimes(1);
     expect(useAuthStore.getState()).toMatchObject({ twoFactorStatus: 'disabled' });
     expect(useSessionState.getState()).toMatchObject({ token: accessToken, email: '' });
   });

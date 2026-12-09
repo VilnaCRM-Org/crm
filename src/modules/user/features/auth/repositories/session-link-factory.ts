@@ -34,7 +34,6 @@ export default class SessionLinkFactory {
   }
 
   private endSession(): void {
-    this.deps.sandboxDemoSession.signOut();
     this.deps.sessionStore.end('refused');
     this.deps.authStore.setState(this.deps.signedOut);
   }

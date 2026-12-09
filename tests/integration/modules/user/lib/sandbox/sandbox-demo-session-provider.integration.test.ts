@@ -1,14 +1,16 @@
-import '../setup';
+import '../../../../setup';
 
 import sandboxDemoSessionProvider, {
   SandboxDemoSessionProvider,
-} from '@/config/env/sandbox-demo-session-provider';
-import type { SandboxDemoHost } from '@/config/env/types/sandbox-demo-session';
+} from '@/modules/user/lib/sandbox/sandbox-demo-session-provider';
+import { SandboxDemoRestoreSource } from '@/platform/session/sandbox-demo-restore-source';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import {
   PRELOADED_AUTH_TOKEN_WINDOW_KEY,
   preloadedAuthTokenEnvVar,
 } from '@tests/utils/seed-preloaded-auth-token';
+import sessionStore from '@vilnacrm/crm-platform/session';
+import type { SandboxDemoStorage } from '@vilnacrm/crm-platform/session/types';
 
 const STORAGE_KEY = 'vilnacrm.sandbox-demo-session';
 const demoCredentials = { email: 'demo@vilnacrm.com', password: 'Demo1234' };
@@ -20,7 +22,7 @@ const loadSeededToken = async (): Promise<string | null> => {
   return source.default.read();
 };
 
-const refusingStorage: SandboxDemoHost['localStorage'] = {
+const refusingStorage: SandboxDemoStorage = {
   getItem: () => {
     throw new Error('storage disabled');
   },
@@ -49,32 +51,41 @@ describe('sandbox demo session provider Integration', () => {
     process.env = { ...ORIGINAL_ENV };
   });
 
-  it('keeps a demo sign-in across a reload of the session seed until sign-out', async () => {
+  it('keeps a demo sign-in across a reload of the session seed until it ends', async () => {
     expect(sandboxDemoSessionProvider.signIn(demoCredentials)).not.toBeNull();
     expect(await loadSeededToken()).toBe('sandbox-demo-session-token');
 
-    expect(sandboxDemoSessionProvider.signOut()).toBe(true);
+    sessionStore.end('signed-out');
+
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
     expect(await loadSeededToken()).toBeNull();
   });
 
   it('is active in a production build only on a sandbox S3 website host', () => {
     process.env.NODE_ENV = 'production';
+    const restoreOn = (hostname: string): SandboxDemoRestoreSource =>
+      new SandboxDemoRestoreSource({ location: { hostname }, localStorage });
     const onHost = (hostname: string): SandboxDemoSessionProvider =>
-      new SandboxDemoSessionProvider({ location: { hostname }, localStorage });
+      new SandboxDemoSessionProvider(restoreOn(hostname));
 
     expect(onHost(sandboxHost).signIn(demoCredentials)).not.toBeNull();
-    expect(onHost(sandboxHost).restore()).not.toBeNull();
-    expect(onHost('crm.vilnacrm.com').restore()).toBeNull();
+    expect(restoreOn(sandboxHost).restore()).toBe('sandbox-demo-session-token');
+    expect(restoreOn('crm.vilnacrm.com').restore()).toBeNull();
     expect(onHost('sandbox-crm-x.evil.com').signIn(demoCredentials)).toBeNull();
-    expect(new SandboxDemoSessionProvider({ localStorage }).signIn(demoCredentials)).toBeNull();
+    expect(
+      new SandboxDemoSessionProvider(new SandboxDemoRestoreSource({ localStorage })).signIn(
+        demoCredentials
+      )
+    ).toBeNull();
   });
 
   it('degrades to no persistence when storage refuses every call', () => {
-    const provider = new SandboxDemoSessionProvider({ localStorage: refusingStorage });
+    const restoreSource = new SandboxDemoRestoreSource({ localStorage: refusingStorage });
+    const provider = new SandboxDemoSessionProvider(restoreSource);
 
     expect(provider.signIn(demoCredentials)).not.toBeNull();
-    expect(provider.restore()).toBeNull();
-    expect(provider.signOut()).toBe(false);
+    expect(restoreSource.restore()).toBeNull();
+    expect(restoreSource.forget()).toBe(false);
     expect(provider.signIn({ ...demoCredentials, password: 'Demo12345' })).toBeNull();
   });
 });

@@ -25,7 +25,6 @@ const SHELL_PATHS_THE_MODULE_IMPORTS = [
   'src/components/ui-app-shell/use-shell-layout',
   'src/components/ui-footer',
   'src/components/ui-shell-content',
-  'src/config/env/sandbox-demo-session-provider',
   'src/i18n',
 ];
 

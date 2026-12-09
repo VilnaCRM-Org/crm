@@ -2548,6 +2548,32 @@ restore half to move and the sandbox file list below drops it.
 
 **Gates:** standing set.
 
+**Code facts (2026-12-08+).**
+
+- #417 wave-start check (read on 2026-12-09): S18.2 and S18.3 are still open and `origin/main` is
+  still `cb7b54f2a`, so the sandbox restore half moves with its current code.
+- `refresh` lives on a new `p/session/session-renewal-provider.ts` (`SessionRenewalProvider`,
+  which holds the provided renewer), not on `SessionStore`: a ninth public method would break the
+  class limit of eight in `config/metrics-policy.json`. The store's `provide` and `rejected`
+  delegate to it, and with no renewer both `refresh()` and `rejected()` answer `refused`.
+- Sign-out runs through a new `p/session/session-sign-out-handler.ts` (`SessionSignOutHandler`):
+  the renewer's `signOut(token)`, a captured failure (`source: 'session:sign-out'`), then
+  `end('signed-out')`. `SignOutState` moves to `p/session/types/sign-out-state.ts`, and
+  `p/session/types/sandbox-demo-host.ts` holds the host types of the restore half; both are on the
+  `./session/types` barrel.
+- The restore half (`git mv` of the provider) has `restore()` return the demo token (not a session
+  object), plus `active`, `remember` and `forget`, and reads `NODE_ENV` through
+  `rawEnv.nodeEnv()`; `sessionStore.end` calls `forget()`. The credential half and its types sit in
+  the module's `lib/sandbox/` and `types/sandbox/`, which the #130 gate does not cover, so no new
+  exemption was added. `AUTH_TOKENS.SandboxDemoSessionProvider`, `authActions.logout()`,
+  `SessionTokenProvider.signOut()` and the `signOutRepository` and `sandboxDemoSession` deps had no
+  caller left and are removed.
+- A new auth `stores/session-end-handler.ts` (`SessionEndHandler`), attached by `use-auth-store.ts`,
+  resets the auth flags when a held token ends, because the platform sign-out cannot reach the
+  auth store and `logout()` used to.
+- The session renewal loader's `#130` exemption now names the adapter that replaces it, so the
+  list keeps its size.
+
 ### Story 2.16: Move two-factor status out of the outlet context
 
 As a settings user,

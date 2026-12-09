@@ -1,13 +1,13 @@
 import { inject, injectable } from 'tsyringe';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import type {
-  SessionRefreshFlight,
-  SessionRefreshResult,
-  SessionRefreshTransientOutcome,
-} from '@auth/types/session/session-refresh';
+import type { SessionRefreshFlight } from '@auth/types/session/session-refresh';
 import type { SessionTokenProviderDeps } from '@auth/types/session/session-token-provider-deps';
 import type { ProtectedSession, SessionRejection } from '@vilnacrm/crm-platform/routes';
+import type {
+  SessionRefreshResult,
+  SessionRefreshTransientOutcome,
+} from '@vilnacrm/crm-platform/session/types';
 
 const SUPERSEDED: SessionRefreshTransientOutcome = { kind: 'transient' };
 
@@ -37,12 +37,6 @@ export default class SessionTokenProvider implements ProtectedSession {
     });
     this.inFlight = { refreshToken, request };
     return request;
-  }
-
-  public async signOut(): Promise<void> {
-    const token = this.token();
-    if (token === null) return;
-    await this.deps.signOutRepository.signOut(token).catch(() => undefined);
   }
 
   private async rotate(): Promise<SessionRefreshResult> {

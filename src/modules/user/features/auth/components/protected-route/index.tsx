@@ -3,13 +3,13 @@ import { Navigate, Outlet, useLocation } from 'react-router';
 
 import useRecoveryCodesBanner from '@auth/hooks/use-recovery-codes-banner';
 import useSessionRedirectState from '@auth/hooks/use-session-redirect-state';
-import useSessionRefresh from '@auth/hooks/use-session-refresh';
-import sessionRenewalLoader from '@auth/stores/session-renewal-loader';
 import useAuthStore from '@auth/stores/use-auth-store';
-import useSignOut from '@auth/stores/use-sign-out';
 import type { AuthState, AuthStatePatch } from '@auth/types/auth-store';
 import type { ProtectedSessionContext, TwoFactorStatus } from '@vilnacrm/crm-platform/routes';
+import sessionStore from '@vilnacrm/crm-platform/session';
+import useSessionRefresh from '@vilnacrm/crm-platform/session/use-session-refresh';
 import useSessionToken from '@vilnacrm/crm-platform/session/use-session-token';
+import useSignOut from '@vilnacrm/crm-platform/session/use-sign-out';
 
 const setTwoFactorStatus = (twoFactorStatus: TwoFactorStatus): void => {
   const patch: AuthStatePatch = { twoFactorStatus };
@@ -29,7 +29,7 @@ export default function ProtectedRoute(): JSX.Element {
     twoFactorStatus,
     setTwoFactorStatus,
     banner,
-    session: sessionRenewalLoader,
+    session: sessionStore,
   };
 
   return token ? (

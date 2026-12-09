@@ -1,14 +1,12 @@
 import type { DependencyContainer, InjectionToken } from 'tsyringe';
 
 import type { SignUpDto } from '@/modules/user/types/user/sign-up-dto';
-import type SessionTokenProvider from '@auth/data-providers/session-token-provider';
 import type { AuthError } from '@auth/types/auth-error';
 import type { AuthActions, AuthStateWriter } from '@auth/types/auth-store';
 import containerProvider from '@vilnacrm/crm-platform/di/container';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
 import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
 
-import authSessionProvider from './auth-session-provider';
 import type AuthStoreActions from './auth-store-actions';
 import useAuthState from './use-auth-state';
 import useAuthStore, { CLEARED_AUTH_STATE } from './use-auth-store';
@@ -49,10 +47,6 @@ class DeferredAuthActions implements AuthActions {
 
   private readonly loader = new ChunkRetryLoader(() => this.load());
 
-  private readonly providers = new AuthProviderLoader();
-
-  private readonly tokens = new ChunkRetryLoader(() => import('@/modules/user/config/tokens'));
-
   private readonly loadFailure: AuthError = {
     kind: 'network',
     displayMessage: 'Failed to load the authentication service. Please try again.',
@@ -65,20 +59,6 @@ class DeferredAuthActions implements AuthActions {
       this.state.setState({ registerLoading: false, registerError: error })
     );
     if (actions) await actions.register(credentials, signal);
-  }
-
-  public async logout(): Promise<void> {
-    let session: SessionTokenProvider | null = null;
-    try {
-      const { default: tokens } = await this.tokens.load();
-      session = await this.providers
-        .resolve<SessionTokenProvider>(tokens.SessionTokenProvider)
-        .catch(() => null);
-    } catch (error) {
-      observabilityCore.captureError(error, { source: 'auth:sign-out-session' });
-    }
-    await session?.signOut();
-    authSessionProvider.signOut();
   }
 
   public reset(): void {

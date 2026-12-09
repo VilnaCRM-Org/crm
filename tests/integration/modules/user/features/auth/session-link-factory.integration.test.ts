@@ -4,6 +4,8 @@ import { createStore } from 'zustand/vanilla';
 
 import '../../../../setup';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
+import { SandboxDemoRestoreSource } from '@/platform/session/sandbox-demo-restore-source';
+import { SessionRenewalProvider } from '@/platform/session/session-renewal-provider';
 import { SessionStore } from '@/platform/session/session-store';
 import { SIGNED_OUT_SESSION } from '@/platform/session/use-session-state';
 import SessionLinkFactory from '@auth/repositories/session-link-factory';
@@ -19,16 +21,18 @@ import server, { userServiceGraphql } from '../../../../mocks/server';
 
 const authStore = createStore<AuthState>()(() => ({ ...CLEARED_AUTH_STATE }));
 const sessionState = createStore<SessionState>()(() => ({ ...SIGNED_OUT_SESSION }));
-const sessionStore = new SessionStore(sessionState);
+const sessionStore = new SessionStore(
+  sessionState,
+  new SessionRenewalProvider(),
+  new SandboxDemoRestoreSource({ localStorage })
+);
 const observability = { end: jest.fn(), captureError: jest.fn() };
-const sandboxDemoSession = { signOut: jest.fn() };
 const session = { rejected: jest.fn<Promise<SessionRejection>, [string | null]>() };
 const scope = container.createChildContainer();
 scope.register(AUTH_TOKENS.SessionRenewal, { useValue: session });
 scope.register(AUTH_TOKENS.AuthStore, { useValue: authStore });
 scope.register(AUTH_TOKENS.SessionStore, { useValue: sessionStore });
 scope.register(OBSERVABILITY_TOKENS.ObservabilityService, { useValue: observability });
-scope.register(AUTH_TOKENS.SandboxDemoSessionProvider, { useValue: sandboxDemoSession });
 
 const client = scope.resolve<ApolloClient<NormalizedCacheObject>>(AUTH_TOKENS.ApolloClient);
 
@@ -64,7 +68,6 @@ const sendProfile = (): Promise<unknown> =>
   client.query({ query: PROFILE, fetchPolicy: 'no-cache' }).catch((error: unknown) => error);
 
 describe('SessionLinkFactory over the container Apollo client', () => {
-  const { signOut } = sandboxDemoSession;
   const setState = jest.spyOn(authStore, 'setState');
   const end = jest.spyOn(sessionStore, 'end');
 
@@ -184,7 +187,7 @@ describe('SessionLinkFactory over the container Apollo client', () => {
 
     expect(sessionStore.token()).toBe(later);
     expect(session.rejected).not.toHaveBeenCalled();
-    expect(signOut).not.toHaveBeenCalled();
+    expect(end).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -202,7 +205,6 @@ describe('SessionLinkFactory over the container Apollo client', () => {
 
     expect(sessionStore.token()).toBe(token);
     expect(end).not.toHaveBeenCalled();
-    expect(signOut).not.toHaveBeenCalled();
   });
 
   it.each([429, 503])('keeps the token on a transport %i', async (status) => {

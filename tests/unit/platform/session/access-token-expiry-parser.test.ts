@@ -1,7 +1,8 @@
 import accessTokenExpiryParser, {
   AccessTokenExpiryParser,
-} from '@auth/utils/access-token-expiry-parser';
-import { buildAccessToken, buildToken } from '@tests/builders';
+} from '@/platform/session/access-token-expiry-parser';
+
+import { buildAccessToken, buildToken } from '../utils/builders';
 
 const base64Url = (value: string): string =>
   btoa(value).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

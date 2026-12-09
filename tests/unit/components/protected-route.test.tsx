@@ -3,15 +3,13 @@ import type { JSX } from 'react';
 import { MemoryRouter, Route, Routes, useLocation, useOutletContext } from 'react-router';
 
 import shellRegistrarSource from '@/config/shell-registrar-source';
+import sessionSignOutHandler from '@/platform/session/session-sign-out-handler';
 import ProtectedRoute from '@auth/components/protected-route';
-import { useAuthStore, authActions } from '@auth/stores';
+import { useAuthStore } from '@auth/stores';
 import authSessionProvider from '@auth/stores/auth-session-provider';
-import sessionRenewalLoader from '@auth/stores/session-renewal-loader';
 import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import containerProvider from '@vilnacrm/crm-platform/di/container';
-import observabilityCore from '@vilnacrm/crm-platform/observability';
-import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
 import type {
   ProtectedSessionContext,
   RedirectNavigationState,
@@ -136,14 +134,14 @@ describe('ProtectedRoute', () => {
     const token = buildToken();
     renderWithRouter(token);
 
-    expect(lastContext?.session).toBe(sessionRenewalLoader);
+    expect(lastContext?.session).toBe(sessionStore);
     expect(lastContext?.session.token()).toBe(token);
   });
 
   it('explains an ended session when the refresh behind a rejected token is refused', async () => {
     const token = buildToken();
     renderWithRouter(token);
-    jest.spyOn(sessionRenewalLoader, 'rejected').mockImplementation(() => {
+    jest.spyOn(sessionStore, 'rejected').mockImplementation(() => {
       authSessionProvider.signOut();
       return Promise.resolve('refused');
     });
@@ -157,59 +155,18 @@ describe('ProtectedRoute', () => {
     expect(screen.getByText('notice:session_ended')).toBeInTheDocument();
   });
 
-  it('signs out through the auth store singleton and hands focus to /sign-in', async () => {
-    const logout = jest.spyOn(authActions, 'logout');
+  it('signs out through the platform sign-out handler and hands focus to /sign-in', async () => {
+    const run = jest.spyOn(sessionSignOutHandler, 'run');
     renderWithRouter(buildToken());
 
     await clickSignOut();
 
     expect(await screen.findByText('sign in page from:/')).toBeInTheDocument();
     expect(screen.getByText('focus main:true')).toBeInTheDocument();
-    expect(logout).toHaveBeenCalledTimes(1);
-    expect(logout.mock.contexts[0]).toBe(authActions);
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(run.mock.contexts[0]).toBe(sessionSignOutHandler);
     expect(sessionStore.token()).toBeNull();
     expect(screen.queryByText('dashboard')).not.toBeInTheDocument();
-  });
-
-  it('reports a failed sign-out load and keeps the protected page usable', async () => {
-    const error = new Error(buildToken());
-    const load = jest.spyOn(ChunkRetryLoader.prototype, 'load').mockRejectedValueOnce(error);
-    const captureError = jest
-      .spyOn(observabilityCore, 'captureError')
-      .mockImplementation(() => undefined);
-    const logout = jest.spyOn(authActions, 'logout');
-    renderWithRouter(buildToken());
-
-    await clickSignOut();
-
-    expect(load).toHaveBeenCalledTimes(1);
-    expect(captureError).toHaveBeenCalledTimes(1);
-    expect(captureError).toHaveBeenCalledWith(error, { source: 'auth:sign-out' });
-    expect(logout).not.toHaveBeenCalled();
-    expect(screen.getByText('dashboard')).toBeInTheDocument();
-
-    await clickSignOut();
-
-    expect(await screen.findByText('sign in page from:/')).toBeInTheDocument();
-    expect(screen.getByText('focus main:true')).toBeInTheDocument();
-    expect(logout).toHaveBeenCalledTimes(1);
-    expect(captureError).toHaveBeenCalledTimes(1);
-  });
-
-  it('forgets the sign-out intent after a failed load', async () => {
-    jest.spyOn(ChunkRetryLoader.prototype, 'load').mockRejectedValueOnce(new Error(buildToken()));
-    jest.spyOn(observabilityCore, 'captureError').mockImplementation(() => undefined);
-    renderWithRouter(buildToken());
-
-    await clickSignOut();
-
-    act(() => {
-      resetClientStores();
-    });
-
-    expect(screen.getByText('sign in page from:/')).toBeInTheDocument();
-    expect(screen.getByText('focus main:true')).toBeInTheDocument();
-    expect(screen.getByText('notice:session_ended')).toBeInTheDocument();
   });
 
   it('explains an ended session when the token turns null without a sign-out click', () => {

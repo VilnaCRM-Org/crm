@@ -1037,11 +1037,11 @@ issue #116), `locale-formatter-core`, the `security-event-core` and its
 core/correlation-id/sentry-client/sentry-config/pii-scrubber/pii-text-scrubber/web-vitals leaves,
 the session
 the sign-in submit and the e-mail link redeem end (`auth-session-provider`), the chip's
-current-user read (`current-user-client`, `current-user-source`, issue #362), the outlet session
-renewal (`session-renewal-loader`) and the e-mail link redeem (`email-token-redeem-handler`,
+current-user read (`current-user-client`, `current-user-source`, issue #362), the session renewer
+the auth route contract provides (`session-renewal-adapter`) and the e-mail link redeem (`email-token-redeem-handler`,
 PR #416)) are exempt by
 explicit path in `EXEMPT_RENDER_PATH_FILES`. Hooks such as `use-auth-state` and
-`use-sign-out` sit inside gated directories and are carved out by the
+`use-failure-capture` sit inside gated directories and are carved out by the
 structural `react-hooks` entry in `EXEMPT_PATTERNS` (`src/**/use-*.ts`) — that entry is
 load-bearing, so do not delete it. The validator singletons live in
 `src/modules/user/lib/validations/`, which no `LOGIC_SOURCE_GLOBS` entry matches, so they need no
@@ -1802,7 +1802,8 @@ build goes red. Know them before you touch a config file:
   retried every 15 s until the refresh rotates or is refused, a refused refresh is never retried
   and ends the session (see
   "Session refresh" in `src/modules/user/README.md`)
-- `authActions.logout()` signs the session out on the server first (`POST /api/signout` with the
+- The platform sign-out (`SessionSignOutHandler`, through the renewer the user module provides)
+  signs the session out on the server first (`POST /api/signout` with the
   Bearer token and `credentials: 'include'`, so user-service revokes it and clears its
   `refresh_token` cookie), then clears the local session even when that call fails
 - **Testing/LHCI only**: a token may be preloaded at runtime via

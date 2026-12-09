@@ -123,7 +123,7 @@ loaded container and calls `refresh()`:
   from the new `exp`.
 - **Refused.** Any answer that is not a rotation — `Invalid refresh token.` (`UNAUTHORIZED`,
   `401`), a malformed payload, or no refresh token held — ends the session through
-  `SessionLinkFactory.endSessionFor(token)`, the way `logout()` does, and is never retried:
+  `SessionLinkFactory.endSessionFor(token)`, the way the platform sign-out does, and is never retried:
   user-service treats a second reuse of a refresh token as theft.
 - **Transient.** A network, server, rate-limited or aborted failure, or a container chunk that
   cannot load, keeps the session, and the timer tries again every 15 s until the refresh rotates
@@ -131,7 +131,8 @@ loaded container and calls `refresh()`:
 - **Renewal on a `401`.** A transport `401` on a request sent with the token the store still holds
   does not end the session by itself. The session link, the chip's `currentUserSource` and the
   avatar and social-link providers hand that token to the outlet's `session.rejected(token)`
-  (`sessionRenewalLoader`, which loads `SessionTokenProvider` on demand), which runs the same
+  (the platform `sessionStore`, whose provided `SessionRenewalAdapter` loads `SessionTokenProvider`
+  on demand), which runs the same
   single-flight refresh. `refreshed`: the link sends the operation once more with the new Bearer
   header, `currentUserSource` reads once more and the avatar provider uploads once more; a second
   `401` is not renewed again. A social link start is not resent: after `refreshed` or `transient`
@@ -158,12 +159,13 @@ cycle and break barrel purity), and code outside the module may not import
 react-router **outlet context**: `ProtectedRoute` renders
 `<Outlet context={…} />` typed as `ProtectedOutletContext`
 (`src/platform/routes/types/protected-outlet-context.ts`), and `AppLayout` forwards it. The context
-`ProtectedRoute` builds is a `ProtectedSessionContext`: beside `signOut` and the two-factor state
-it carries `session`, the container-free `sessionRenewalLoader`
-(`@auth/stores/session-renewal-loader.ts`), whose `token()` reads the in-memory token and whose
-`rejected(token)`, which loads `SessionTokenProvider` on demand, answers a `401` for that token: it
-refreshes the session while the store still holds the token and reports `refreshed`, `refused` or
-`transient` (see "Renewal on a `401`"). The shell's current-user read uses it (issue #362).
+`ProtectedRoute` builds is a `ProtectedSessionContext`: beside `signOut` and the two-factor state it
+carries `session`, the platform `sessionStore` (`@vilnacrm/crm-platform/session`, Story 2.15
+of #419), whose `token()` reads the in-memory token and whose `rejected(token)` answers a `401` for
+that token through the renewer the auth route contract provides (`SessionRenewalAdapter`, which
+loads `SessionTokenProvider` on demand): it refreshes the session while the store still holds the
+token and reports `refreshed`, `refused` or `transient` (see "Renewal on a `401`"), and answers
+`refused` while no renewer is provided. The shell's current-user read uses it (issue #362).
 
 The outlet context is the **only seam** through which a non-auth feature reads or writes auth
 state. Besides `signOut` it carries the known two-factor status (`twoFactorStatus`, a
@@ -181,25 +183,21 @@ settings route contract declares them as `shell.userMenu` (a lazy `user-menu` ch
 route composer hands `AppLayout` the loaded component as a prop (see "Shell slots" in
 `src/routes/README.md`). The shell user-menu code stays out of every public page's chunks.
 
-`signOut` comes from the `useSignOut` hook (`stores/use-sign-out.ts`). It loads `@auth/stores` with
-a **dynamic** `import()` through a `ChunkRetryLoader`, so the eager entrypoint does not grow, and
-calls `authActions.logout()` on the singleton. `logout()` first signs the session out on the
-server — it loads the token module through its own `ChunkRetryLoader`, so one stale chunk is retried
-before the server step is skipped, and resolves `SessionTokenProvider`
-(`AUTH_TOKENS.SessionTokenProvider`) from the lazily loaded container, whose `signOut()` has
-`RestSignOutRepository` send `POST /api/signout` with an empty body, the in-memory access token as a
-Bearer header and `credentials: 'include'`, so
-user-service revokes the session and clears its `refresh_token` cookie — and then clears the local
-session through `authSessionProvider.signOut()`. The request runs under the usual request deadline
-and is never retried; a refused, failed or timed-out call, or a container that cannot be loaded,
-still clears the local session, so the user is never kept signed in because the server could not
-be reached. With no token in memory nothing is sent. A final load failure is reported through
-`observabilityCore` with `source: 'auth:sign-out'` and leaves the user on the protected page.
-`useSignOut` holds one re-entry latch for every shell sign-out control (the sidebar or drawer row
-and the chip-menu item): a second activation while a sign-out is pending does nothing, and the
-failure path clears the latch, so any control can retry. This failure is deliberately silent
-(accepted in the approved design: no live region
-on the page), and there is no busy state while the chunk loads; surfacing either is a design-owner
+`signOut` comes from the platform `useSignOut` hook (`@vilnacrm/crm-platform/session/use-sign-out`,
+Story 2.15 of #419), which runs `SessionSignOutHandler`: it hands the in-memory token to the
+provided renewer's `signOut(token)` — `SessionRenewalAdapter` resolves `RestSignOutRepository`
+(`AUTH_TOKENS.RestSignOutRepository`) from the lazily loaded container, which sends
+`POST /api/signout` with an empty body, the access token as a Bearer header and
+`credentials: 'include'`, so user-service revokes the session and clears its `refresh_token` cookie
+— and then calls `sessionStore.end('signed-out')`, which forgets a sandbox demo session, clears the
+observability user and the token; the auth store's `SessionEndHandler` then resets the two-factor,
+pending-session, loading and error flags. The request runs under the usual request deadline and is
+never retried; a refused, failed or timed-out call, or a container that cannot be loaded, is
+reported through `observabilityCore` with `source: 'session:sign-out'` and still clears the local
+session, so the user is never kept signed in because the server could not be reached. With no
+token in memory nothing is sent. `useSignOut` holds one re-entry latch for every shell sign-out
+control (the sidebar or drawer row and the chip-menu item): a second activation while a sign-out is
+pending does nothing. There is no busy state while the request runs; surfacing one is a design-owner
 follow-up. Once the token is cleared, the guard redirects to `/sign-in` with `state.focusMain: true`
 — set only after a sign-out, never for an unauthenticated visit — and `AuthPageLayout` moves focus
 to its `<main>` once, through the same `useArrivalFocus` hook (`src/platform/hooks/use-arrival-focus.ts`)
@@ -743,12 +741,12 @@ row, under the `FORBIDDEN` code.
 **Context.** A token the backend no longer accepts leaves the user on a page whose every call
 fails.
 
-**Decision.** `SessionLinkFactory` adds the Bearer token to every non-anonymous operation and,
-on a transport 401, ends the session exactly as `logout()` does: observability, the sandbox demo
-session and the cleared store. It records the token each request carried on the operation
-context and ends the session only while the store still holds that token, so a late 401 for a
-request sent with an earlier token, or with none, leaves a session begun since, or a sign-out
-already done, alone. Whether a network error is a 401 is asked of #315's
+**Decision.** `SessionLinkFactory` adds the Bearer token to every non-anonymous operation and, on a
+transport 401, ends the session exactly as the platform sign-out does: `sessionStore.end`
+(observability, the sandbox demo session and the token) and the cleared store. It records the token
+each request carried on the operation context and ends the session only while the store still holds
+that token, so a late 401 for a request sent with an earlier token, or with none, leaves a session
+begun since, or a sign-out already done, alone. Whether a network error is a 401 is asked of #315's
 `UserServiceErrorTransformer` (`reason === 'unauthenticated'`), so the link and the settings
 hooks read the status in one place. The settings page hooks do nothing on `session_ended` and rely
 on the link to end a session whose request came back as a transport 401; the chip's
@@ -776,10 +774,10 @@ signed in never ends the session.
 
 **Rejected.** Ending a session on a GraphQL error or on another status (a validation failure is
 not a dead session); a per-feature 401 rule (every feature would repeat it); the green success
-check for the notice (it is not a success); a sign-out class shared by `logout()` and the link
+check for the notice (it is not a success); a sign-out class shared by the sign-out and the link
 (a new `*Handler` module singleton, which the board rules out); injecting the render-path
 `authActions` (the container would import the auth composition root that lazily imports the
-container, a cycle dependency-cruiser's `no-circular` rejects), so `logout()` and the link each
+container, a cycle dependency-cruiser's `no-circular` rejects), so the sign-out and the link each
 run the three steps against the same `CLEARED_AUTH_STATE`.
 
 ### Two-factor authentication has its own page

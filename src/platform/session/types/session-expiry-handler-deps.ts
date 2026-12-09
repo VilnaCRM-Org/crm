@@ -1,5 +1,6 @@
-import type { SessionRefreshKind } from '@auth/types/session/session-refresh';
-import type { AccessTokenExpiryParser } from '@auth/utils/access-token-expiry-parser';
+import type { AccessTokenExpiryParser } from '../access-token-expiry-parser';
+
+import type { SessionRefreshKind } from './session-grant';
 
 export interface SessionRefresher {
   refresh(): Promise<SessionRefreshKind>;

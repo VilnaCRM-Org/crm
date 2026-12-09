@@ -50,7 +50,6 @@ class AuthFeatureRegistrar implements ModuleRegistrar {
     container.register<SessionTokenProviderDeps>(AUTH_TOKENS.SessionTokenProviderDeps, {
       useFactory: (c) => ({
         provider: c.resolve<GraphQLSignInProvider>(AUTH_TOKENS.GraphQLSignInProvider),
-        signOutRepository: c.resolve<RestSignOutRepository>(AUTH_TOKENS.RestSignOutRepository),
         sessionStore: c.resolve<PlatformSession>(AUTH_TOKENS.SessionStore),
         sessionLink: c.resolve<SessionLinkFactory>(AUTH_TOKENS.SessionLinkFactory),
       }),

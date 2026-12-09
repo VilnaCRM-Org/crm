@@ -4,6 +4,7 @@ import '../../../../../setup';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import type RegistrationAPI from '@auth/repositories/registration-api';
 import { useAuthStore, AuthStoreSelectors, authActions } from '@auth/stores';
+import authSessionProvider from '@auth/stores/auth-session-provider';
 import { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import {
   buildClientMutationId,
@@ -61,8 +62,8 @@ describe('Auth Store Integration', () => {
     });
   });
 
-  describe('logout action', () => {
-    it('should clear all auth state on logout', async () => {
+  describe('signing the session out', () => {
+    it('should clear all auth state on sign-out', () => {
       const credentials = buildCredentials();
       const token = buildToken();
       sessionStore.establish({ token, refreshToken: buildToken(), email: credentials.email });
@@ -72,7 +73,7 @@ describe('Auth Store Integration', () => {
         recoveryCodesRemaining: 2,
       });
 
-      await authActions.logout();
+      authSessionProvider.signOut();
 
       const state = useAuthStore.getState();
       expect(sessionStore.token()).toBeNull();
@@ -261,7 +262,7 @@ describe('Auth Store Integration', () => {
   });
 
   describe('selectors', () => {
-    it('should select state values correctly', async () => {
+    it('should select state values correctly', () => {
       const token = buildToken();
       sessionStore.establish({ token, refreshToken: null });
 
@@ -272,7 +273,7 @@ describe('Auth Store Integration', () => {
       expect(AuthStoreSelectors.registerLoading(state)).toBe(false);
       expect(AuthStoreSelectors.registerError(state)).toBeNull();
 
-      await authActions.logout();
+      authSessionProvider.signOut();
       expect(sessionStore.token()).toBeNull();
     });
 

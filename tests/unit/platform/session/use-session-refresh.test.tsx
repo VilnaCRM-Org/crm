@@ -1,12 +1,12 @@
 import { act, renderHook } from '@testing-library/react';
 
-import AUTH_TOKENS from '@/modules/user/config/tokens';
 import useSessionState from '@/platform/session/use-session-state';
-import useSessionRefresh from '@auth/hooks/use-session-refresh';
-import { AuthProviderLoader } from '@auth/stores';
-import type { SessionRefreshResult } from '@auth/types/session/session-refresh';
-import { buildToken } from '@tests/builders';
-import { resetClientStores } from '@tests/utils/reset-client-stores';
+import sessionStore from '@vilnacrm/crm-platform/session';
+import type { SessionRefreshKind } from '@vilnacrm/crm-platform/session/types';
+import useSessionRefresh from '@vilnacrm/crm-platform/session/use-session-refresh';
+
+import { buildToken } from '../utils/builders';
+import resetPlatformStores from '../utils/reset-platform-stores';
 
 const NOW = Date.UTC(2026, 11, 3, 12, 0, 0);
 const MINUTE = 60_000;
@@ -21,7 +21,6 @@ const expiringIn = (ms: number): string =>
   `${base64Url('{"alg":"RS256"}')}.${base64Url(JSON.stringify({ exp: (NOW + ms) / 1000 }))}.sig`;
 
 interface Harness {
-  readonly resolve: jest.SpyInstance;
   readonly refresh: jest.Mock;
   readonly unmount: () => void;
 }
@@ -29,17 +28,15 @@ interface Harness {
 const mount = (
   token: string | null,
   refreshToken: string | null = buildToken(),
-  outcome: SessionRefreshResult = { kind: 'refused' }
+  outcome: SessionRefreshKind = 'refused'
 ): Harness => {
   act(() => {
     useSessionState.setState({ token, refreshToken });
   });
   const refresh = jest.fn().mockResolvedValue(outcome);
-  const resolve = jest
-    .spyOn(AuthProviderLoader.prototype, 'resolve')
-    .mockResolvedValue({ refresh });
+  sessionStore.provide({ refresh, signOut: jest.fn().mockResolvedValue(undefined) });
   const { unmount } = renderHook(() => useSessionRefresh());
-  return { resolve, refresh, unmount };
+  return { refresh, unmount };
 };
 
 const advance = async (ms: number): Promise<void> => {
@@ -50,7 +47,7 @@ const advance = async (ms: number): Promise<void> => {
 
 beforeEach(() => {
   jest.useFakeTimers({ now: NOW });
-  resetClientStores();
+  resetPlatformStores();
 });
 
 afterEach(() => {
@@ -66,9 +63,8 @@ describe('useSessionRefresh scheduling', () => {
     expect(h.refresh).not.toHaveBeenCalled();
 
     await advance(1);
-    expect(h.resolve).toHaveBeenCalledTimes(1);
-    expect(h.resolve).toHaveBeenCalledWith(AUTH_TOKENS.SessionTokenProvider);
     expect(h.refresh).toHaveBeenCalledTimes(1);
+    expect(h.refresh).toHaveBeenCalledWith();
   });
 
   it('falls back to the 900-second TTL when the token carries no readable exp', async () => {
@@ -112,7 +108,7 @@ describe('useSessionRefresh scheduling', () => {
 
     await advance(60 * MINUTE);
 
-    expect(h.resolve).not.toHaveBeenCalled();
+    expect(h.refresh).not.toHaveBeenCalled();
   });
 
   it('reschedules from the new token when the session rotates', async () => {
@@ -138,7 +134,7 @@ describe('useSessionRefresh scheduling', () => {
     });
     await advance(60 * MINUTE);
 
-    expect(h.resolve).not.toHaveBeenCalled();
+    expect(h.refresh).not.toHaveBeenCalled();
   });
 
   it('cancels the pending refresh on unmount', async () => {
@@ -147,13 +143,13 @@ describe('useSessionRefresh scheduling', () => {
     h.unmount();
     await advance(60 * MINUTE);
 
-    expect(h.resolve).not.toHaveBeenCalled();
+    expect(h.refresh).not.toHaveBeenCalled();
   });
 });
 
 describe('useSessionRefresh failures', () => {
   it('retries a transient failure every fifteen seconds until it settles', async () => {
-    const h = mount(expiringIn(MINUTE), buildToken(), { kind: 'transient' });
+    const h = mount(expiringIn(MINUTE), buildToken(), 'transient');
 
     await advance(FLOOR_DELAY);
     expect(h.refresh).toHaveBeenCalledTimes(1);
@@ -164,7 +160,7 @@ describe('useSessionRefresh failures', () => {
     await advance(1);
     expect(h.refresh).toHaveBeenCalledTimes(2);
 
-    h.refresh.mockResolvedValue({ kind: 'refused' });
+    h.refresh.mockResolvedValue('refused');
     await advance(RETRY_DELAY);
     expect(h.refresh).toHaveBeenCalledTimes(3);
 
@@ -172,9 +168,9 @@ describe('useSessionRefresh failures', () => {
     expect(h.refresh).toHaveBeenCalledTimes(3);
   });
 
-  it.each<[string, SessionRefreshResult]>([
-    ['refused', { kind: 'refused' }],
-    ['refreshed', { kind: 'refreshed', token: buildToken(), refreshToken: buildToken() }],
+  it.each<[string, SessionRefreshKind]>([
+    ['refused', 'refused'],
+    ['refreshed', 'refreshed'],
   ])('never retries a %s refresh', async (_label, outcome) => {
     const h = mount(expiringIn(MINUTE), buildToken(), outcome);
 
@@ -183,27 +179,21 @@ describe('useSessionRefresh failures', () => {
     expect(h.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('treats a container that fails to load as transient and retries', async () => {
-    const h = mount(expiringIn(MINUTE));
-    h.resolve.mockRejectedValue(new Error('chunk failed'));
+  it('answers refused and arms no retry while no renewer is provided', async () => {
+    act(() => {
+      useSessionState.setState({ token: expiringIn(MINUTE), refreshToken: buildToken() });
+    });
+    renderHook(() => useSessionRefresh());
 
     await advance(FLOOR_DELAY);
-    expect(h.resolve).toHaveBeenCalledTimes(1);
-
-    await advance(RETRY_DELAY);
-    expect(h.resolve).toHaveBeenCalledTimes(2);
-    expect(h.refresh).not.toHaveBeenCalled();
-
-    h.resolve.mockResolvedValue({ refresh: h.refresh });
-    await advance(RETRY_DELAY);
-    expect(h.refresh).toHaveBeenCalledTimes(1);
-
+    await expect(sessionStore.rejected(sessionStore.token())).resolves.toBe('refused');
     await advance(60 * MINUTE);
-    expect(h.resolve).toHaveBeenCalledTimes(3);
+
+    expect(sessionStore.token()).not.toBeNull();
   });
 
   it('drops the retry when the session ends before it fires', async () => {
-    const h = mount(expiringIn(MINUTE), buildToken(), { kind: 'transient' });
+    const h = mount(expiringIn(MINUTE), buildToken(), 'transient');
     await advance(FLOOR_DELAY);
 
     h.unmount();
@@ -214,16 +204,16 @@ describe('useSessionRefresh failures', () => {
 
   it('arms no retry when the session ended while the refresh was in flight', async () => {
     const h = mount(expiringIn(MINUTE));
-    let settle: (result: SessionRefreshResult) => void = () => undefined;
+    let settle: (result: SessionRefreshKind) => void = () => undefined;
     h.refresh.mockReturnValue(
-      new Promise<SessionRefreshResult>((resolve) => {
+      new Promise<SessionRefreshKind>((resolve) => {
         settle = resolve;
       })
     );
     await advance(FLOOR_DELAY);
 
     h.unmount();
-    settle({ kind: 'transient' });
+    settle('transient');
     await advance(60 * MINUTE);
 
     expect(h.refresh).toHaveBeenCalledTimes(1);

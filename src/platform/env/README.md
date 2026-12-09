@@ -132,9 +132,13 @@ against the wrong artifact.
 
 ## The sandbox demo session (issue #309)
 
-`sandbox-demo-session-provider.ts` (`SandboxDemoSessionProvider`) gives a pull-request sandbox — a
-static S3 website with no backend — a working login. It is **runtime**-gated, unlike the seed
-above: the production bundle carries it, and it is active only when
+The demo login no longer lives in this folder (Story 2.15 of #419): the restore half is
+`src/platform/session/sandbox-demo-restore-source.ts` (`SandboxDemoRestoreSource`, served as
+`@vilnacrm/crm-platform/session/sandbox-demo-restore-source`) and the credential half is
+`src/modules/user/lib/sandbox/sandbox-demo-session-provider.ts` (`SandboxDemoSessionProvider`).
+Together they give a pull-request sandbox — a static S3 website with no backend — a working login.
+They are **runtime**-gated, unlike the seed above: the production bundle carries them, and they are
+active only when
 
 ```ts
 process.env.NODE_ENV !== 'production' || isSandboxHost(location.hostname);
@@ -144,21 +148,20 @@ where a sandbox host starts with `sandbox-crm-`, ends with `.amazonaws.com`, and
 `s3-website` or `s3-website-<region>` label. The check is plain `startsWith` / `endsWith` /
 `split`, so it has no regular expression to backtrack. While active:
 
-- `signIn({ email, password })` returns the demo session for exactly `demo@vilnacrm.com` /
-  `Demo1234` and remembers the demo **email** (never the password or a token) in `localStorage`
-  under `vilnacrm.sandbox-demo-session`;
-- `match({ email, password })` answers the same demo session without remembering anything, so
+- the credential half's `signIn({ email, password })` returns the demo session for exactly
+  `demo@vilnacrm.com` / `Demo1234` and has the restore half remember the demo **email** (never the
+  password or a token) in `localStorage` under `vilnacrm.sandbox-demo-session`;
+- its `match({ email, password })` answers the same demo session without remembering anything, so
   the sign-in can end an earlier session before `signIn` records the demo;
-- `restore()` turns that marker back into the demo session, so `useAuthStore` starts signed in
-  after a reload or a deep link;
-- `signOut()` removes the marker; the auth composition root's `logout` calls it.
+- the restore half's `restore()` turns that marker back into the demo token, which
+  `SessionSeedSource` hands to `sessionStore.seed` after a reload or a deep link;
+- its `forget()` removes the marker; `sessionStore.end` calls it on every sign-out.
 
 Inactive, `match`, `signIn` and `restore` return `null` and nothing is written. Every storage call is
 wrapped, so a browser that refuses storage simply gets no persistence. The location and the
-storage are constructor parameters defaulting to `globalThis`, so tests drive the host without
-touching globals. The auth module's composition root registers the singleton by value under
-`AUTH_TOKENS.SandboxDemoSessionProvider`; the sign-in submit path asks it before resolving the
-sign-in provider: `SignInSubmitProcessor.signInDemo` in
+storage are constructor parameters of the restore half defaulting to `globalThis`, so tests drive
+the host without touching globals. The sign-in submit path asks the credential half before
+resolving the sign-in provider: `SignInSubmitProcessor.signInDemo` in
 `src/modules/user/features/auth/utils/sign-in-submit-processor.ts` short-circuits to the demo
 session unless the sign-in's signal is already aborted. The reviewer instructions are in
 [CONTRIBUTING.md](../../../CONTRIBUTING.md#pull-request-sandboxes-and-the-demo-login).

@@ -2722,8 +2722,8 @@ Three different things are outside the gate, and the distinction matters when yo
   correlation-id / sentry-client / sentry-config / pii-scrubber / pii-text-scrubber / web-vitals
   leaves, the
   session the sign-in submit and the e-mail link redeem end (`auth-session-provider`), the chip's
-  current-user read (`current-user-client`, `current-user-source`, issue #362), the outlet
-  session renewal (`session-renewal-loader`) and the e-mail link redeem
+  current-user read (`current-user-client`, `current-user-source`, issue #362), the session
+  renewer the auth route contract provides (`session-renewal-adapter`) and the e-mail link redeem
   (`email-token-redeem-handler`, PR #416).
 
 Those stay off the container so the auth page paints without tsyringe — **never** eager-import
@@ -3268,28 +3268,29 @@ without a separate build:
 - **A deep-link fallback.** `scripts/spa-fallback-document-plugin.ts` is registered for every
   build and copies the built `index.html` byte for byte to `404.html`, so S3 answers a deep link
   with the SPA shell and the router renders the route.
-- **A host-gated demo login.**
-  [`src/config/env/sandbox-demo-session-provider.ts`](src/config/env/sandbox-demo-session-provider.ts)
-  (`SandboxDemoSessionProvider`) is active only when `NODE_ENV !== 'production'` or the hostname
+- **A host-gated demo login**, in two halves since Story 2.15 of #419. The restore half,
+  [`src/platform/session/sandbox-demo-restore-source.ts`](src/platform/session/sandbox-demo-restore-source.ts)
+  (`SandboxDemoRestoreSource`), is active only when `NODE_ENV !== 'production'` or the hostname
   is a sandbox S3 website: it starts with `sandbox-crm-`, ends with `.amazonaws.com`, and has an
   `s3-website` / `s3-website-<region>` label (plain `startsWith` / `endsWith` / `split`, no
-  regex). While active, `signIn` accepts exactly `demo@vilnacrm.com` / `Demo1234`, `restore`
-  re-creates the demo session, and `signOut` forgets it; inactive, `signIn` and `restore` return
-  `null` and nothing is stored.
+  regex). While active, `restore` returns the demo token for the remembered demo email and
+  `forget` drops the marker; inactive, `restore` returns `null`. The credential half,
+  [`src/modules/user/lib/sandbox/sandbox-demo-session-provider.ts`](src/modules/user/lib/sandbox/sandbox-demo-session-provider.ts)
+  (`SandboxDemoSessionProvider`), accepts exactly `demo@vilnacrm.com` / `Demo1234` while the
+  restore half is active, and `signIn` remembers the demo email through it.
 
-Wiring: `AuthStoreActions.login` receives the provider through `AuthStoreActionsDeps` (registered by
-value under `AUTH_TOKENS.SandboxDemoSessionProvider`) and asks it before the repository — unless the
-login's `AbortSignal` is already aborted, in which case the attempt settles as aborted through the
-repository and no session is published. A match settles like any successful login (`applyLogin`,
-then `loginSettled`) with no network call. On a match the provider writes the demo **email** (never
-the password or a token) to `localStorage` under `vilnacrm.sandbox-demo-session`;
-`SessionSeedSource` calls `restore()` before the first render, so a reload or a deep link stays
-signed in; the auth composition root's `logout` calls `signOut()`. Every storage call is wrapped, so
-unavailable storage just means no persistence. The provider has no dependencies, so neither tsyringe
-nor zod reaches the auth paint path.
+Wiring: the sign-in submit (`SignInSubmitProcessor.signInDemo`) asks the credential half before the
+sign-in provider — unless the sign-in's `AbortSignal` is already aborted — and a match establishes
+the demo session in the platform `sessionStore` with no network call. On a match the provider writes
+the demo **email** (never the password or a token) to `localStorage` under
+`vilnacrm.sandbox-demo-session`; `SessionSeedSource` calls `restore()` before the first render, so a
+reload or a deep link stays signed in; `sessionStore.end` calls `forget()`, so every sign-out drops
+it. Every storage call is wrapped, so unavailable storage just means no persistence. Neither half
+takes a DI dependency, so neither tsyringe nor zod reaches the auth paint path.
 
 **Proof for production.** The demo code now ships, so the guard is behavioural, not
-dead-code elimination: `tests/unit/config/env/sandbox-demo-session-provider.test.ts` pins that a
+dead-code elimination: `tests/unit/platform/session/sandbox-demo-restore-source.test.ts` and
+`tests/unit/modules/user/lib/sandbox/sandbox-demo-session-provider.test.ts` pin that a
 production `NODE_ENV` on the production domain, `localhost`, a host with no location, and
 look-alikes (`sandbox-crm-x.evil.com`, an `amazonaws.com` host without an `s3-website` label, a
 `.amazonaws.com.evil.com` suffix, another bucket's S3 website) signs nobody in and restores
@@ -3428,8 +3429,8 @@ override replaces.
    #362): `AppLayout` reads `signOut` from the outlet context `ProtectedRoute` provides
    (`ProtectedSessionContext`, `{ signOut, session }`, issues #106 and #362) and passes it to
    `UIAppShell`, which renders it in the sidebar, the mobile navigation drawer and the user menu;
-   `AppLayout` still forwards the same context to the page outlet. `session` is the container-free
-   `sessionRenewalLoader`: the header chip's current-user read takes the token from it and hands
+   `AppLayout` still forwards the same context to the page outlet. `session` is the platform
+   `sessionStore`: the header chip's current-user read takes the token from it and hands
    it a token the API rejects (`rejected(token)` refreshes the session and ends it only when the
    refresh is refused), so no protected page loads the DI container for the chip. The sign-out
    redirect carries `state.focusMain`, so `AuthPageLayout` focuses `<main>` of `/sign-in` through

@@ -3,8 +3,9 @@ import { HttpResponse, type JsonBodyType } from 'msw';
 import '../../../../setup';
 import '@tests/utils/shell-container';
 import currentUserSource from '@/modules/user/features/settings/utils/current-user-source';
+import sessionRenewalProvider from '@/platform/session/session-renewal-provider';
 import useSessionState from '@/platform/session/use-session-state';
-import sessionRenewalLoader from '@auth/stores/session-renewal-loader';
+import sessionRenewalAdapter from '@auth/data-providers/session-renewal-adapter';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import { buildToken, buildUserNode } from '@tests/builders';
 import sessionStore from '@vilnacrm/crm-platform/session';
@@ -19,7 +20,7 @@ const answerJson = (body: JsonBodyType, status = 200): ReturnType<typeof answerP
   answerProfileOperation('CurrentUser', { respond: () => HttpResponse.json(body, { status }) });
 
 const read = (): ReturnType<typeof currentUserSource.read> =>
-  currentUserSource.read(sessionRenewalLoader, freshSignal());
+  currentUserSource.read(sessionStore, freshSignal());
 
 describe('currentUserSource over msw (integration)', () => {
   let token: string;
@@ -27,6 +28,7 @@ describe('currentUserSource over msw (integration)', () => {
   beforeEach(() => {
     token = buildToken();
     useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.provide(sessionRenewalAdapter);
     sessionStore.establish({ token, refreshToken: null });
   });
 
@@ -38,6 +40,7 @@ describe('currentUserSource over msw (integration)', () => {
   afterAll(() => {
     useAuthStore.setState(CLEARED_AUTH_STATE);
     sessionStore.seed(null);
+    sessionRenewalProvider.provide(null);
   });
 
   it('reads the signed-in user with the session token and maps the display name', async () => {
@@ -167,7 +170,7 @@ describe('currentUserSource over msw (integration)', () => {
     });
     const controller = new AbortController();
 
-    const reading = currentUserSource.read(sessionRenewalLoader, controller.signal);
+    const reading = currentUserSource.read(sessionStore, controller.signal);
     controller.abort();
 
     await expect(reading).resolves.toEqual({ kind: 'failed', reason: 'unavailable' });
@@ -181,7 +184,7 @@ describe('currentUserSource over msw (integration)', () => {
       return new Response(null, { status: 401 });
     });
 
-    await expect(currentUserSource.read(sessionRenewalLoader, controller.signal)).resolves.toEqual({
+    await expect(currentUserSource.read(sessionStore, controller.signal)).resolves.toEqual({
       kind: 'failed',
       reason: 'unavailable',
     });

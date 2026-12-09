@@ -1,5 +1,6 @@
+import sandboxDemoRestoreSource from '@vilnacrm/crm-platform/session/sandbox-demo-restore-source';
+
 import preloadedAuthTokenSeed from './preloaded-auth-token';
-import sandboxDemoSessionProvider from './sandbox-demo-session-provider';
 import type { SessionRestoreSource, SessionTokenSeed } from './types/session-seed';
 
 export class SessionSeedSource {
@@ -9,10 +10,10 @@ export class SessionSeedSource {
   ) {}
 
   public read(): string | null {
-    return this.demoSession.restore()?.token ?? this.preloadedSeed.read();
+    return this.demoSession.restore() ?? this.preloadedSeed.read();
   }
 }
 
-const sessionSeedSource = new SessionSeedSource(sandboxDemoSessionProvider, preloadedAuthTokenSeed);
+const sessionSeedSource = new SessionSeedSource(sandboxDemoRestoreSource, preloadedAuthTokenSeed);
 
 export default sessionSeedSource;

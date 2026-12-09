@@ -13,8 +13,8 @@ import {
   useNavigationType,
 } from 'react-router';
 
-import sandboxDemoSessionProvider from '@/config/env/sandbox-demo-session-provider';
 import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
+import sandboxDemoSessionProvider from '@/modules/user/lib/sandbox/sandbox-demo-session-provider';
 import ROUTE_PATHS from '@/routes/route-paths';
 import TwoFactorChallenge from '@auth/routes/two-factor';
 import type { AuthProviderLoader } from '@auth/stores';

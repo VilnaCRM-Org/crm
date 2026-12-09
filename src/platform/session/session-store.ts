@@ -1,18 +1,28 @@
 import type { StoreApi } from 'zustand';
 
 import observabilityCore from '../observability/observability-core';
+import type { SessionRejection } from '../routes/types/protected-outlet-context';
 
+import sandboxDemoRestoreSource, {
+  type SandboxDemoRestoreSource,
+} from './sandbox-demo-restore-source';
+import sessionRenewalProvider, { type SessionRenewalProvider } from './session-renewal-provider';
 import type {
   PlatformSession,
   SessionListener,
   SessionUnsubscribe,
 } from './types/platform-session';
 import type { SessionGrant } from './types/session-grant';
+import type { SessionRenewer } from './types/session-renewer';
 import type { SessionState } from './types/session-state';
 import useSessionState, { SIGNED_OUT_SESSION } from './use-session-state';
 
 export class SessionStore implements PlatformSession {
-  constructor(private readonly state: StoreApi<SessionState>) {}
+  constructor(
+    private readonly state: StoreApi<SessionState>,
+    private readonly renewal: SessionRenewalProvider,
+    private readonly demo: SandboxDemoRestoreSource
+  ) {}
 
   public token(): string | null {
     return this.state.getState().token;
@@ -32,6 +42,7 @@ export class SessionStore implements PlatformSession {
   }
 
   public end(): void {
+    this.demo.forget();
     observabilityCore.clearUser();
     this.state.setState(SIGNED_OUT_SESSION, true);
   }
@@ -39,8 +50,20 @@ export class SessionStore implements PlatformSession {
   public seed(token: string | null): void {
     this.state.setState({ ...SIGNED_OUT_SESSION, token }, true);
   }
+
+  public provide(renewer: SessionRenewer): void {
+    this.renewal.provide(renewer);
+  }
+
+  public rejected(token: string | null): Promise<SessionRejection> {
+    return this.renewal.rejected(token, this.token());
+  }
 }
 
-const sessionStore: PlatformSession = new SessionStore(useSessionState);
+const sessionStore: PlatformSession = new SessionStore(
+  useSessionState,
+  sessionRenewalProvider,
+  sandboxDemoRestoreSource
+);
 
 export default sessionStore;

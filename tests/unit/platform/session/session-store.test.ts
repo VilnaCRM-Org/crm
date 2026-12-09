@@ -1,5 +1,7 @@
 import { create, type StoreApi } from 'zustand';
 
+import { SandboxDemoRestoreSource } from '@/platform/session/sandbox-demo-restore-source';
+import { SessionRenewalProvider } from '@/platform/session/session-renewal-provider';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
 import sessionStore, { SessionStore } from '@vilnacrm/crm-platform/session';
@@ -11,7 +13,11 @@ const SIGNED_OUT: SessionState = { token: null, refreshToken: null, email: '' };
 
 const createState = (): StoreApi<SessionState> => create<SessionState>()(() => ({ ...SIGNED_OUT }));
 
-const sessionOver = (state: StoreApi<SessionState>): PlatformSession => new SessionStore(state);
+const sessionOver = (
+  state: StoreApi<SessionState>,
+  renewal: SessionRenewalProvider = new SessionRenewalProvider(),
+  demo: SandboxDemoRestoreSource = new SandboxDemoRestoreSource({ localStorage })
+): PlatformSession => new SessionStore(state, renewal, demo);
 
 describe('SessionStore', () => {
   beforeEach(() => resetPlatformStores());
@@ -104,6 +110,16 @@ describe('SessionStore', () => {
     clearUser.mockRestore();
   });
 
+  it('forgets a remembered sandbox demo session when it ends', () => {
+    const demo = new SandboxDemoRestoreSource({ localStorage });
+    const forget = jest.spyOn(demo, 'forget');
+    const store = sessionOver(createState(), new SessionRenewalProvider(), demo);
+
+    store.end('signed-out');
+
+    expect(forget).toHaveBeenCalledTimes(1);
+  });
+
   it('stops notifying a listener once it unsubscribes', () => {
     const store = sessionOver(createState());
     const listener = jest.fn();
@@ -130,5 +146,58 @@ describe('SessionStore', () => {
 
     expect(sessionStore.token()).toBeNull();
     expect(sessionStore.refreshToken()).toBeNull();
+  });
+});
+
+describe('SessionStore renewal', () => {
+  beforeEach(() => resetPlatformStores());
+
+  const renewing = (kind: 'refreshed' | 'refused' | 'transient'): jest.Mock =>
+    jest.fn().mockResolvedValue(kind);
+
+  it('answers refused for any token while no renewer is provided', async () => {
+    const store = sessionOver(createState());
+    store.establish({ token: 'access', refreshToken: 'refresh' });
+
+    await expect(store.rejected('access')).resolves.toBe('refused');
+    await expect(store.rejected('older')).resolves.toBe('refused');
+  });
+
+  it('answers refused without renewing once the session has ended', async () => {
+    const refresh = renewing('refreshed');
+    const store = sessionOver(createState());
+    store.provide({ refresh, signOut: jest.fn() });
+
+    await expect(store.rejected('access')).resolves.toBe('refused');
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('renews the current token through the provided renewer', async () => {
+    const refresh = renewing('transient');
+    const store = sessionOver(createState());
+    store.provide({ refresh, signOut: jest.fn() });
+    store.establish({ token: 'access', refreshToken: 'refresh' });
+
+    await expect(store.rejected('access')).resolves.toBe('transient');
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers refreshed for a token another refresh already replaced', async () => {
+    const refresh = renewing('refused');
+    const store = sessionOver(createState());
+    store.provide({ refresh, signOut: jest.fn() });
+    store.establish({ token: 'newer', refreshToken: 'refresh' });
+
+    await expect(store.rejected('older')).resolves.toBe('refreshed');
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('provides the renewer to the shared renewal the platform hooks use', async () => {
+    const refresh = renewing('refreshed');
+    const renewal = new SessionRenewalProvider();
+
+    sessionOver(createState(), renewal).provide({ refresh, signOut: jest.fn() });
+
+    await expect(renewal.refresh()).resolves.toBe('refreshed');
   });
 });

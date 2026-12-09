@@ -1,6 +1,7 @@
-import accessTokenExpiryParser from '@auth/utils/access-token-expiry-parser';
-import SessionExpiryHandler from '@auth/utils/session-expiry-handler';
-import { buildAccessToken } from '@tests/builders';
+import accessTokenExpiryParser from '@/platform/session/access-token-expiry-parser';
+import SessionExpiryHandler from '@/platform/session/session-expiry-handler';
+
+import { buildAccessToken } from '../utils/builders';
 
 const FALLBACK_DELAY = 14 * 60_000;
 const RETRY_DELAY = 15_000;

@@ -18,7 +18,6 @@ const AUTH_TOKENS = Object.freeze({
   AuthStore: Symbol('AuthStore'),
   SessionStore: Symbol('SessionStore'),
   AuthStoreActionsDeps: Symbol('AuthStoreActionsDeps'),
-  SandboxDemoSessionProvider: Symbol('SandboxDemoSessionProvider'),
   PasswordRecoveryRepository: Symbol('PasswordRecoveryRepository'),
   PasswordRecoveryTransformer: Symbol('PasswordRecoveryTransformer'),
   UserServiceErrorTransformer: Symbol('UserServiceErrorTransformer'),

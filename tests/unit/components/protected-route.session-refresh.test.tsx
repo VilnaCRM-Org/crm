@@ -2,7 +2,9 @@ import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
+import sessionRenewalProvider from '@/platform/session/session-renewal-provider';
 import ProtectedRoute from '@auth/components/protected-route';
+import sessionRenewalAdapter from '@auth/data-providers/session-renewal-adapter';
 import { AuthProviderLoader } from '@auth/stores';
 import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
@@ -16,6 +18,7 @@ const mountSession = (refreshToken: string | null): jest.Mock => {
   act(() => {
     resetClientStores();
     sessionStore.establish({ token: 'opaque-access-token', refreshToken });
+    sessionStore.provide(sessionRenewalAdapter);
   });
   render(
     <MemoryRouter initialEntries={['/']}>
@@ -39,6 +42,7 @@ describe('ProtectedRoute session refresh', () => {
     act(() => {
       resetClientStores();
     });
+    sessionRenewalProvider.provide(null);
     jest.useRealTimers();
     jest.restoreAllMocks();
   });

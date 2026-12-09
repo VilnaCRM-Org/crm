@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 
-import sessionRenewalLoader from '@auth/stores/session-renewal-loader';
-import accessTokenExpiryParser from '@auth/utils/access-token-expiry-parser';
-import SessionExpiryHandler from '@auth/utils/session-expiry-handler';
-import sessionStore from '@vilnacrm/crm-platform/session';
-import useSessionToken from '@vilnacrm/crm-platform/session/use-session-token';
+import accessTokenExpiryParser from './access-token-expiry-parser';
+import SessionExpiryHandler from './session-expiry-handler';
+import sessionRenewalProvider from './session-renewal-provider';
+import sessionStore from './session-store';
+import useSessionToken from './use-session-token';
 
 export default function useSessionRefresh(): void {
   const token = useSessionToken();
@@ -12,7 +12,7 @@ export default function useSessionRefresh(): void {
   useEffect(() => {
     if (token === null || sessionStore.refreshToken() === null) return undefined;
     const handler = new SessionExpiryHandler({
-      session: sessionRenewalLoader,
+      session: sessionRenewalProvider,
       expiry: accessTokenExpiryParser,
     });
     handler.arm(token);

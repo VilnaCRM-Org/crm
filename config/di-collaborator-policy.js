@@ -237,10 +237,10 @@ const EXEMPT_RENDER_PATH_FILES = [
       'off the container (issue #362).',
   },
   {
-    path: 'src/modules/user/features/auth/stores/session-renewal-loader.ts',
+    path: 'src/modules/user/features/auth/data-providers/session-renewal-adapter.ts',
     reason:
-      'Container-free session the protected outlet context and the refresh timer use: it loads ' +
-      'the session token provider on demand to renew a token the API rejected (PR #416).',
+      'Container-free renewer the user route contract provides to the platform session store: ' +
+      'it loads the session token provider and the sign-out repository on first use (#419).',
   },
   {
     path: 'src/modules/user/features/settings/utils/current-user-client.ts',
