@@ -60,6 +60,7 @@
       "rsbuild.config.ts",
       "config/browser-support.json",
       "src/config/**",
+      "src/platform/**",
       "src/routes/registry.ts",
       "src/routes/route-composer.tsx"
     ],

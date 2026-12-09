@@ -328,7 +328,7 @@ The Playwright, visual, and Lighthouse suites reach the protected `/` route by p
 token (`window.__PRELOADED_AUTH_TOKEN__` or `REACT_APP_LHCI_PRELOADED_AUTH_TOKEN`). Because
 `isAuthenticated` is `!!token`, that seam is an auth bypass if it ever reaches a deployable build,
 so it is compiled out of every build that did not explicitly opt in — see "Preloaded-auth-token seed
-gate" in [`CLAUDE.md`](CLAUDE.md) and [`src/platform/env/README.md`](src/platform/env/README.md) for
+gate" in [`CLAUDE.md`](CLAUDE.md) and [`src/config/env/README.md`](src/config/env/README.md) for
 the three invariants that keep the guard foldable.
 
 Run it locally with `make check-auth-seed-gate`. It builds `--target production`, scans the image's
