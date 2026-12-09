@@ -2161,10 +2161,11 @@ composer wraps every loader in `React.lazy` and attaches a per-route `errorEleme
 (`<RouteError landmark=… />`, issue #116) so a page that throws is caught by its own route, not by
 the root boundary. The route-level `Suspense` boundary lives in
 [`src/components/layouts/root-layout.tsx`](src/components/layouts/root-layout.tsx) and ships a
-**non-null**, deferred fallback ([`<RouteFallback />`](src/platform/ui/route-fallback/index.tsx)): it
-paints nothing for the first 150 ms so fast chunk loads never flash a loader (and avoid the layout
-shift that cost ~0.03 of the mobile Lighthouse budget), then shows a spinner and announces loading
-via a polite live region. `RouteFallback` takes optional `minHeight` and `message` props, so an
+**non-null**, deferred fallback
+([`<RouteFallback />`](src/platform/components/route-fallback/index.tsx)): it paints nothing for
+the first 150 ms so fast chunk loads never flash a loader (and avoid the layout shift that cost
+~0.03 of the mobile Lighthouse budget), then shows a spinner and announces loading via a polite
+live region. `RouteFallback` takes optional `minHeight` and `message` props, so an
 in-page Suspense boundary (the registration form's result chunk) reuses it instead of shipping
 `fallback={null}`. The MUI theme engine is not on the eager path either: `RouteMapper`, the footer
 loader, the app-shell loader and the two shell slots (`ShellSlotFactory`) wrap each lazy
@@ -2186,7 +2187,7 @@ import a page. Three checks fail CI on a regression:
   `src/**`; must-fail fixtures live in `scripts/ci/eslint-gate-fixtures.mjs`. It is syntactic:
   `fallback={<span />}` passes it, so a visually empty fallback stays a review concern.
 - `RouteFallback`
-  ([`tests/unit/platform/ui/route-fallback/route-fallback.test.tsx`](tests/unit/platform/ui/route-fallback/route-fallback.test.tsx))
+  ([`tests/unit/platform/components/route-fallback/route-fallback.test.tsx`](tests/unit/platform/components/route-fallback/route-fallback.test.tsx))
   pins the deferred-paint and live-region behavior.
 
 **Shared auth-form chunk (issue #315).** The password-recovery form sections reuse a different

@@ -529,9 +529,9 @@ const sharedSourceImportPatterns = [
 
 const uiToolkitPackage = '@vilnacrm/ui-toolkit';
 const uiToolkitSeams = [
-  { subpath: 'ui-breakpoints', file: 'src/platform/ui/ui-breakpoints/index.ts' },
-  { subpath: 'ui-container', file: 'src/platform/ui/ui-container/index.tsx' },
-  { subpath: 'ui-typography', file: 'src/platform/ui/ui-typography/index.tsx' },
+  { subpath: 'ui-breakpoints', file: 'src/platform/components/ui-breakpoints/index.ts' },
+  { subpath: 'ui-container', file: 'src/platform/components/ui-container/index.tsx' },
+  { subpath: 'ui-typography', file: 'src/platform/components/ui-typography/index.tsx' },
   {
     subpath: 'ui-skeleton-text',
     file: 'src/modules/user/components/skeletons/ui-skeleton-text/index.tsx',
@@ -592,8 +592,8 @@ const uiToolkitImportPatterns = (seamSubpath) => [
       ...(seamSubpath ? [`!${uiToolkitPackage}/${seamSubpath}`] : []),
     ],
     message:
-      'Import ui-toolkit only through its CRM seam (src/platform/ui/ui-container, ' +
-      'src/platform/ui/ui-typography, skeletons/ui-skeleton-*, ui-back-to-main, ui-checkbox, ' +
+      'Import ui-toolkit only through its CRM seam (src/platform/components/ui-container, ' +
+      'src/platform/components/ui-typography, skeletons/ui-skeleton-*, ui-back-to-main, ui-checkbox, ' +
       'ui-text-link, ui-pin-input, ui-breakpoints, and the trial seams ui-status-badge and ' +
       'ui-outlined-small-button); a subpath the product owner has neither adopted nor put on ' +
       'trial stays forbidden (docs/ui-toolkit.md).',

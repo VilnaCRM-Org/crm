@@ -54,11 +54,11 @@ const ESLINT_FIXTURES = {
   appEntrypointCarveOut: { code: NEW_BEHAVIORAL_CLASS, filePath: 'src/index.tsx' },
   rootErrorBoundary: {
     code: NEW_BEHAVIORAL_CLASS,
-    filePath: 'src/platform/ui/error-boundary/ui-error-boundary.tsx',
+    filePath: 'src/platform/components/error-boundary/ui-error-boundary.tsx',
   },
   errorBoundaryDescendant: {
     code: NEW_BEHAVIORAL_CLASS,
-    filePath: 'src/platform/ui/error-boundary/error-fallback.tsx',
+    filePath: 'src/platform/components/error-boundary/error-fallback.tsx',
   },
   story: { code: NEW_BEHAVIORAL_CLASS, filePath: 'src/components/fixture.stories.tsx' },
   test: { code: NEW_BEHAVIORAL_CLASS, filePath: 'src/components/fixture.test.tsx' },
@@ -226,8 +226,8 @@ const DEPCRUISE_FIXTURES = {
     files: {
       'src/platform/lib/reliability/thing.ts':
         'export default class Thing {\n  public run(): void {}\n}\n',
-      'src/platform/ui/error-boundary/error-fallback.tsx': componentImporting(''),
-      'src/platform/ui/error-boundary/ui-error-boundary.tsx': componentImporting(
+      'src/platform/components/error-boundary/error-fallback.tsx': componentImporting(''),
+      'src/platform/components/error-boundary/ui-error-boundary.tsx': componentImporting(
         "import Thing from '../../lib/reliability/thing';\n" +
           "import Fallback from './error-fallback';"
       ),
@@ -236,7 +236,7 @@ const DEPCRUISE_FIXTURES = {
   rootErrorBoundaryImportsService: {
     files: {
       ...PLATFORM_SERVICE_FILES,
-      'src/platform/ui/error-boundary/ui-error-boundary.tsx': componentImporting(
+      'src/platform/components/error-boundary/ui-error-boundary.tsx': componentImporting(
         "import Thing from '../../lib/error-handling';"
       ),
     },
@@ -244,7 +244,7 @@ const DEPCRUISE_FIXTURES = {
   errorBoundaryDescendant: {
     files: {
       ...PLATFORM_SERVICE_FILES,
-      'src/platform/ui/error-boundary/error-fallback.tsx': componentImporting(
+      'src/platform/components/error-boundary/error-fallback.tsx': componentImporting(
         "import Thing from '../../lib/error-handling';"
       ),
     },

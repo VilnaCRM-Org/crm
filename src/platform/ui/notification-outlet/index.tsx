@@ -1,7 +1,7 @@
 import { type JSX, useLayoutEffect } from 'react';
 
+import UILiveStatus from '../../components/ui-live-status';
 import useNotifications from '../../hooks/use-notifications';
-import UILiveStatus from '../ui-live-status';
 
 import type { UINotificationOutletProps } from './types';
 import useNotificationAnnouncement from './use-notification-announcement';

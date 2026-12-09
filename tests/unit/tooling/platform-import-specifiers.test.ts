@@ -125,7 +125,7 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
     ['@stories/x', '@stories/*'],
     ['@scripts/x', '@scripts/*'],
   ])('fails an import of %s naming the alias %s', (specifier, alias) => {
-    const file = 'src/platform/ui/probe.ts';
+    const file = 'src/platform/components/probe.ts';
     const result = runOn({ [file]: `\nimport x from '${specifier}';\n` });
 
     expect(result.status).toBe(1);
@@ -137,7 +137,7 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
   });
 
   it('fails a relative import that resolves outside src/', () => {
-    const file = 'src/platform/ui/error-boundary/probe.stories.tsx';
+    const file = 'src/platform/components/error-boundary/probe.stories.tsx';
     const specifier = '../../../../.storybook/story-callbacks';
     const result = runOn({ [file]: `\nimport { noop } from '${specifier}';\n` });
 
@@ -159,7 +159,7 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
       compilerOptions: { paths: Record<string, string[]> };
     };
     paths.compilerOptions.paths['@new/*'] = ['./src/new/*'];
-    const file = 'src/platform/ui/probe.ts';
+    const file = 'src/platform/components/probe.ts';
     const result = runOn({
       [PATHS_FILE]: JSON.stringify(paths),
       [file]: "import x from '@new/x';\n",
@@ -174,7 +174,7 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
 
   it('stays silent on an interim edge into src/routes/types and on a platform key', () => {
     const result = runOn({
-      'src/platform/ui/types/ui-app-shell/index.ts':
+      'src/platform/components/types/ui-app-shell/index.ts':
         "import type { ShellSlot } from '../../../../routes/types/shell-slot';\n" +
         "export { ApiError } from '@vilnacrm/crm-platform/api-errors';\n",
     });
@@ -184,7 +184,7 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
 
   it.each([
     [
-      'src/platform/ui/error-boundary/error-fallback.stories.tsx',
+      'src/platform/components/error-boundary/error-fallback.stories.tsx',
       "import { noop } from '@stories/story-callbacks';",
     ],
     [
@@ -310,7 +310,7 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
     }
   );
 
-  it.each(['src/modules/user/probe.ts', 'src/platform/ui/probe.ts', '.storybook/probe.ts'])(
+  it.each(['src/modules/user/probe.ts', 'src/platform/components/probe.ts', '.storybook/probe.ts'])(
     'fails a platform specifier in %s that names no exports key',
     (file) => {
       const specifier = '@vilnacrm/crm-platform/di/container-provider';

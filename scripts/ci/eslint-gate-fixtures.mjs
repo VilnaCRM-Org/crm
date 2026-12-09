@@ -57,8 +57,8 @@ const TB_TYPE_FILE = typedBoundaryPolicy
   .map((entry) => entry.selector);
 
 const UI_TOOLKIT_SEAMS = {
-  container: 'src/platform/ui/ui-container/index.tsx',
-  breakpoints: 'src/platform/ui/ui-breakpoints/index.ts',
+  container: 'src/platform/components/ui-container/index.tsx',
+  breakpoints: 'src/platform/components/ui-breakpoints/index.ts',
   pinInput: 'src/modules/user/components/ui-pin-input/index.tsx',
 };
 

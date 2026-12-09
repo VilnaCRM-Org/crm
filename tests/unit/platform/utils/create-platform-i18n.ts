@@ -1,12 +1,12 @@
 import i18n, { type i18n as I18nType } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
-import errorBoundaryEn from '@/platform/ui/error-boundary/i18n/en.json';
-import errorBoundaryUk from '@/platform/ui/error-boundary/i18n/uk.json';
-import routeFallbackEn from '@/platform/ui/route-fallback/i18n/en.json';
-import routeFallbackUk from '@/platform/ui/route-fallback/i18n/uk.json';
-import footerEn from '@/platform/ui/ui-footer/i18n/en.json';
-import footerUk from '@/platform/ui/ui-footer/i18n/uk.json';
+import errorBoundaryEn from '@/platform/components/error-boundary/i18n/en.json';
+import errorBoundaryUk from '@/platform/components/error-boundary/i18n/uk.json';
+import routeFallbackEn from '@/platform/components/route-fallback/i18n/en.json';
+import routeFallbackUk from '@/platform/components/route-fallback/i18n/uk.json';
+import footerEn from '@/platform/components/ui-footer/i18n/en.json';
+import footerUk from '@/platform/components/ui-footer/i18n/uk.json';
 
 type PlatformLocale = 'en' | 'uk';
 type PlatformTranslation = Record<string, unknown>;

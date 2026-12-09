@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
 
-import type { RouteFallbackProps } from '@/platform/ui/route-fallback/types';
+import type { RouteFallbackProps } from '@/platform/components/types/route-fallback';
 import RegistrationForm from '@auth/components/form-section/auth-forms/registration-form';
 
 type FormState = {

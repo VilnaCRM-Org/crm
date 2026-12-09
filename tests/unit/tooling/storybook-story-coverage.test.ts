@@ -18,7 +18,7 @@ const EXEMPT: Readonly<Record<string, string>> = {
   'src/routes/routes.tsx': 'router construction; the pages it routes to have stories',
   'src/routes/route-composer.tsx': 'route tree builder; renders no UI of its own',
   'src/routes/route-mapper.tsx': 'maps route contracts to lazy elements; renders no UI',
-  'src/platform/ui/render-with-theme.tsx': 'helper function, not a component',
+  'src/platform/components/render-with-theme.tsx': 'helper function, not a component',
   'src/modules/user/components/ui-form/form-provider-bridge.tsx':
     'react-hook-form context pass-through, shown through the UIForm stories',
   'src/components/layouts/protected-route.tsx':

@@ -107,7 +107,7 @@ export const FIXTURES = {
     },
     variants: {
       'platform-ui': {
-        'src/platform/ui/ui-button/index.ts': reexport('../../../modules/user'),
+        'src/platform/components/ui-button/index.ts': reexport('../../../modules/user'),
         'src/modules/user/index.ts': leaf('user'),
       },
     },
@@ -186,7 +186,9 @@ export const FIXTURES = {
     },
     variants: {
       'platform-ui': {
-        'src/platform/ui/ui-button/index.ts': reexport('../../lib/https-client/fetch-https-client'),
+        'src/platform/components/ui-button/index.ts': reexport(
+          '../../lib/https-client/fetch-https-client'
+        ),
         'src/platform/lib/https-client/fetch-https-client.ts': leaf('fetch-https-client'),
       },
     },
@@ -258,17 +260,17 @@ export const FIXTURES = {
   'no-paint-path-import-di-bridge': {
     files: {
       'src/modules/user/features/auth/components/login-form.ts': reexport(
-        '../../../../../platform/ui/ui-button'
+        '../../../../../platform/components/ui-button'
       ),
-      'src/platform/ui/ui-button/index.tsx': reexport('../../hooks/use-service'),
+      'src/platform/components/ui-button/index.tsx': reexport('../../hooks/use-service'),
       'src/platform/hooks/use-service.ts': leaf('use-service'),
     },
     silent: {
       'container-holder': {
         'src/modules/user/features/auth/components/login-form.ts': reexport(
-          '../../../../../platform/ui/ui-button'
+          '../../../../../platform/components/ui-button'
         ),
-        'src/platform/ui/ui-button/index.tsx': reexport('../../lib/di/container-provider'),
+        'src/platform/components/ui-button/index.tsx': reexport('../../lib/di/container-provider'),
         'src/platform/lib/di/container-provider.ts': leaf('container-provider'),
       },
     },
@@ -328,7 +330,7 @@ export const FIXTURES = {
     },
     variants: {
       'platform-ui': {
-        'src/platform/ui/ui-button/index.ts': reexport(
+        'src/platform/components/ui-button/index.ts': reexport(
           '../../../modules/user/features/auth/components/login-form'
         ),
         'src/modules/user/features/auth/components/login-form.ts': leaf('login-form'),

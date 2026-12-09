@@ -356,24 +356,24 @@ describe('platform staging package (Story 2.1)', () => {
     ['@vilnacrm/crm-platform/routes', 'lib/routing/index.ts'],
     ['@vilnacrm/crm-platform/di', 'hooks/use-service.ts'],
     ['@vilnacrm/crm-platform/di/container', 'lib/di/container-provider.ts'],
-    ['@vilnacrm/crm-platform/ui/ui-button', 'ui/ui-button/index.tsx'],
-    ['@vilnacrm/crm-platform/ui/ui-button/phone-media', 'ui/ui-button/phone-media.ts'],
-    ['@vilnacrm/crm-platform/ui/ui-live-status', 'ui/ui-live-status/index.tsx'],
-    ['@vilnacrm/crm-platform/ui/ui-link', 'ui/ui-link/index.tsx'],
-    ['@vilnacrm/crm-platform/ui/route-fallback', 'ui/route-fallback/index.tsx'],
-    ['@vilnacrm/crm-platform/ui/ui-breakpoints', 'ui/ui-breakpoints/index.ts'],
-    ['@vilnacrm/crm-platform/ui/ui-typography', 'ui/ui-typography/index.tsx'],
-    ['@vilnacrm/crm-platform/ui/ui-container', 'ui/ui-container/index.tsx'],
-    ['@vilnacrm/crm-platform/ui/render-with-theme', 'ui/render-with-theme.tsx'],
-    ['@vilnacrm/crm-platform/ui/error-boundary', 'ui/error-boundary/ui-error-boundary.tsx'],
+    ['@vilnacrm/crm-platform/ui/ui-button', 'components/ui-button/index.tsx'],
+    ['@vilnacrm/crm-platform/ui/ui-button/phone-media', 'components/ui-button/phone-media.ts'],
+    ['@vilnacrm/crm-platform/ui/ui-live-status', 'components/ui-live-status/index.tsx'],
+    ['@vilnacrm/crm-platform/ui/ui-link', 'components/ui-link/index.tsx'],
+    ['@vilnacrm/crm-platform/ui/route-fallback', 'components/route-fallback/index.tsx'],
+    ['@vilnacrm/crm-platform/ui/ui-breakpoints', 'components/ui-breakpoints/index.ts'],
+    ['@vilnacrm/crm-platform/ui/ui-typography', 'components/ui-typography/index.tsx'],
+    ['@vilnacrm/crm-platform/ui/ui-container', 'components/ui-container/index.tsx'],
+    ['@vilnacrm/crm-platform/ui/render-with-theme', 'components/render-with-theme.tsx'],
+    ['@vilnacrm/crm-platform/ui/error-boundary', 'components/error-boundary/ui-error-boundary.tsx'],
     [
       '@vilnacrm/crm-platform/ui/error-boundary/error-fallback',
-      'ui/error-boundary/error-fallback.tsx',
+      'components/error-boundary/error-fallback.tsx',
     ],
-    ['@vilnacrm/crm-platform/ui/error-boundary/styles', 'ui/error-boundary/styles.ts'],
-    ['@vilnacrm/crm-platform/ui/error-boundary/types', 'ui/error-boundary/types/index.ts'],
+    ['@vilnacrm/crm-platform/ui/error-boundary/styles', 'components/error-boundary/styles.ts'],
+    ['@vilnacrm/crm-platform/ui/error-boundary/types', 'components/types/error-boundary/index.ts'],
     ['@vilnacrm/crm-platform/ui/notification-outlet', 'ui/notification-outlet/index.tsx'],
-    ['@vilnacrm/crm-platform/ui/types', 'ui/types/index.ts'],
+    ['@vilnacrm/crm-platform/ui/types', 'components/types/index.ts'],
     ['@vilnacrm/crm-platform/ui/theme', 'lib/theme/theme.ts'],
     ['@vilnacrm/crm-platform/ui/theme/colors', 'lib/theme/colors.ts'],
     ['@vilnacrm/crm-platform/ui/theme/focus-ring', 'lib/theme/focus-ring.ts'],
@@ -723,25 +723,28 @@ const counted = (file: string): boolean =>
   !coverageGlobs.some(({ exclude, test }) => exclude && test.test(file));
 
 const STORY_2_10_MOVES: ReadonlyArray<readonly [string, string]> = [
-  ['src/components/ui-button/', 'src/platform/ui/ui-button/'],
-  ['src/components/ui-live-status/', 'src/platform/ui/ui-live-status/'],
-  ['src/components/ui-link/', 'src/platform/ui/ui-link/'],
-  ['src/components/route-fallback/', 'src/platform/ui/route-fallback/'],
-  ['src/components/ui-breakpoints/', 'src/platform/ui/ui-breakpoints/'],
-  ['src/components/ui-typography/', 'src/platform/ui/ui-typography/'],
-  ['src/components/ui-container/', 'src/platform/ui/ui-container/'],
+  ['src/components/ui-button/', 'src/platform/components/ui-button/'],
+  ['src/components/ui-live-status/', 'src/platform/components/ui-live-status/'],
+  ['src/components/ui-link/', 'src/platform/components/ui-link/'],
+  ['src/components/route-fallback/', 'src/platform/components/route-fallback/'],
+  ['src/components/ui-breakpoints/', 'src/platform/components/ui-breakpoints/'],
+  ['src/components/ui-typography/', 'src/platform/components/ui-typography/'],
+  ['src/components/ui-container/', 'src/platform/components/ui-container/'],
   ['src/components/ui-color-theme/index.ts', 'src/platform/lib/theme/color-theme.ts'],
-  ['src/components/render-with-theme.tsx', 'src/platform/ui/render-with-theme.tsx'],
+  ['src/components/render-with-theme.tsx', 'src/platform/components/render-with-theme.tsx'],
   [
     'src/components/error-boundary/ui-error-boundary.tsx',
-    'src/platform/ui/error-boundary/ui-error-boundary.tsx',
+    'src/platform/components/error-boundary/ui-error-boundary.tsx',
   ],
   [
     'src/components/error-boundary/error-fallback.tsx',
-    'src/platform/ui/error-boundary/error-fallback.tsx',
+    'src/platform/components/error-boundary/error-fallback.tsx',
   ],
-  ['src/components/error-boundary/styles.ts', 'src/platform/ui/error-boundary/styles.ts'],
-  ['src/components/types/error-boundary/index.ts', 'src/platform/ui/error-boundary/types/index.ts'],
+  ['src/components/error-boundary/styles.ts', 'src/platform/components/error-boundary/styles.ts'],
+  [
+    'src/components/types/error-boundary/index.ts',
+    'src/platform/components/types/error-boundary/index.ts',
+  ],
   [
     'src/components/ui-notification-outlet/index.tsx',
     'src/platform/ui/notification-outlet/index.tsx',
@@ -750,8 +753,8 @@ const STORY_2_10_MOVES: ReadonlyArray<readonly [string, string]> = [
     'src/hooks/use-notification-announcement.ts',
     'src/platform/ui/notification-outlet/use-notification-announcement.ts',
   ],
-  ['src/components/types/ui-app-shell/', 'src/platform/ui/types/ui-app-shell/'],
-  ['src/components/types/ui-sidebar/', 'src/platform/ui/types/ui-sidebar/'],
+  ['src/components/types/ui-app-shell/', 'src/platform/components/types/ui-app-shell/'],
+  ['src/components/types/ui-sidebar/', 'src/platform/components/types/ui-sidebar/'],
   ['src/providers/mui-theme/', 'src/platform/lib/theme/'],
   ['src/components/types/providers/index.ts', 'src/platform/types/theme/providers.ts'],
   ['src/styles/types/colors.ts', 'src/platform/types/theme/colors.ts'],
@@ -802,8 +805,8 @@ const routePathMismatches = (
 
 const CARRIERS: ReadonlyArray<readonly [string, string]> = [
   ['src/platform/lib/theme/theme.ts', '../../types/theme/mui-augmentation'],
-  ['src/platform/ui/ui-button/theme.ts', '../../types/theme/mui-augmentation'],
-  ['src/platform/ui/ui-button/types/index.ts', '../../../types/theme/mui-augmentation'],
+  ['src/platform/components/ui-button/theme.ts', '../../types/theme/mui-augmentation'],
+  ['src/platform/components/types/ui-button/index.ts', '../../../types/theme/mui-augmentation'],
   ['src/platform/types/theme/index.ts', './mui-augmentation'],
 ];
 
@@ -831,9 +834,13 @@ const crmHelperImports = (file: string, text: string): string[] =>
 
 describe('shell-shared UI seams and theme in the platform (Story 2.10)', () => {
   it('keeps every moved platform UI test off the crm i18n, DI and test helpers', () => {
-    const tests = filesUnder('tests/unit/platform/ui/');
+    const tests = ['components', 'ui'].flatMap((folder) =>
+      filesUnder(`tests/unit/platform/${folder}/`)
+    );
 
-    expect(tests).toContain('tests/unit/platform/ui/error-boundary/error-fallback.test.tsx');
+    expect(tests).toContain(
+      'tests/unit/platform/components/error-boundary/error-fallback.test.tsx'
+    );
     expect(tests.flatMap((file) => crmHelperImports(file, readText(file)))).toEqual([]);
   });
 
@@ -847,7 +854,7 @@ describe('shell-shared UI seams and theme in the platform (Story 2.10)', () => {
     ["import testI18n from '@tests/i18n/test-i18n';"],
     ["import { buildToken } from '@tests/builders';"],
   ])('fails a moved test copy holding %s', (line) => {
-    const file = 'tests/unit/platform/ui/error-boundary/error-fallback.test.tsx';
+    const file = 'tests/unit/platform/components/error-boundary/error-fallback.test.tsx';
 
     expect(crmHelperImports(file, `${line}\n${readText(file)}`)).toHaveLength(1);
   });
@@ -874,23 +881,27 @@ describe('shell-shared UI seams and theme in the platform (Story 2.10)', () => {
     expect(counted('src/platform/lib/theme/focus-ring.ts')).toBe(true);
     expect(counted('src/platform/lib/theme/theme.ts')).toBe(false);
     expect(counted('src/styles/theme.ts')).toBe(false);
-    expect(counted('src/platform/ui/error-boundary/types/index.ts')).toBe(false);
-    expect(counted('src/platform/ui/error-boundary/error-fallback.stories.tsx')).toBe(false);
-    expect(counted('src/platform/ui/error-boundary/error-fallback.tsx')).toBe(true);
+    expect(counted('src/platform/components/types/error-boundary/index.ts')).toBe(false);
+    expect(counted('src/platform/components/error-boundary/error-fallback.stories.tsx')).toBe(
+      false
+    );
+    expect(counted('src/platform/components/error-boundary/error-fallback.tsx')).toBe(true);
   });
 
   it('flags a move into an excluded styles folder', () => {
     expect(
-      coverageLosses([['src/hooks/use-thing.ts', 'src/platform/ui/styles/use-thing.ts']])
-    ).toEqual(['src/hooks/use-thing.ts -> src/platform/ui/styles/use-thing.ts leaves coverage']);
+      coverageLosses([['src/hooks/use-thing.ts', 'src/platform/components/styles/use-thing.ts']])
+    ).toEqual([
+      'src/hooks/use-thing.ts -> src/platform/components/styles/use-thing.ts leaves coverage',
+    ]);
   });
 
   it('keeps every error-boundary import inside the platform', () => {
-    const files = filesUnder('src/platform/ui/error-boundary/').filter((file) =>
+    const files = filesUnder('src/platform/components/error-boundary/').filter((file) =>
       /\.tsx?$/.test(file)
     );
 
-    expect(files).toContain('src/platform/ui/error-boundary/error-fallback.tsx');
+    expect(files).toContain('src/platform/components/error-boundary/error-fallback.tsx');
     expect(files.flatMap((file) => platformLeaks(file, readText(file)))).toEqual([]);
   });
 
@@ -899,7 +910,7 @@ describe('shell-shared UI seams and theme in the platform (Story 2.10)', () => {
     ["import ErrorPage from '@/components/error-page';"],
     ["import ROUTE_PATHS from '@/routes/route-paths';"],
   ])('fails an error-boundary copy holding %s', (line) => {
-    const file = 'src/platform/ui/error-boundary/error-fallback.tsx';
+    const file = 'src/platform/components/error-boundary/error-fallback.tsx';
 
     expect(platformLeaks(file, `${line}\n${readText(file)}`)).toHaveLength(1);
   });
@@ -963,7 +974,7 @@ describe('shell-shared UI seams and theme in the platform (Story 2.10)', () => {
   });
 
   it('imports the platform route paths relatively from ErrorFallback', () => {
-    expect(readText('src/platform/ui/error-boundary/error-fallback.tsx')).toContain(
+    expect(readText('src/platform/components/error-boundary/error-fallback.tsx')).toContain(
       "import PLATFORM_ROUTE_PATHS from '../../lib/routing/platform-route-paths';"
     );
   });
@@ -1001,9 +1012,9 @@ describe('shell-shared UI seams and theme in the platform (Story 2.10)', () => {
 const STORY_2_22_KEYS: PlatformExportMap = {
   './reliability/remote-load-error': './lib/reliability/remote-load-error.ts',
   './runtime-config/remote-path-cases': './config/runtime-config/remote-path-cases.json',
-  './ui/error-boundary/i18n/*.json': './ui/error-boundary/i18n/*.json',
-  './ui/route-fallback/i18n/*.json': './ui/route-fallback/i18n/*.json',
-  './ui/ui-footer/i18n/*.json': './ui/ui-footer/i18n/*.json',
+  './ui/error-boundary/i18n/*.json': './components/error-boundary/i18n/*.json',
+  './ui/route-fallback/i18n/*.json': './components/route-fallback/i18n/*.json',
+  './ui/ui-footer/i18n/*.json': './components/ui-footer/i18n/*.json',
 };
 
 const CATALOG_LOCALES = ['en', 'uk'];
@@ -1102,10 +1113,10 @@ describe('the platform halves of federation (Story 2.22)', () => {
       };
       const key = `${PLATFORM_SPECIFIER}/ui/${seam}/i18n/*.json`;
 
-      expect(paths[key]).toEqual([`./src/platform/ui/${seam}/i18n/*.json`]);
+      expect(paths[key]).toEqual([`./src/platform/components/${seam}/i18n/*.json`]);
       CATALOG_LOCALES.forEach((locale) => {
         const specifier = `${PLATFORM_SPECIFIER}/ui/${seam}/i18n/${locale}.json`;
-        const file = `src/platform/ui/${seam}/i18n/${locale}.json`;
+        const file = `src/platform/components/${seam}/i18n/${locale}.json`;
 
         expect(resolveJest(mapper, specifier)).toBe(`<rootDir>/${file}`);
         expect(aliases[`${specifier}$`]).toBe(join(root, file));

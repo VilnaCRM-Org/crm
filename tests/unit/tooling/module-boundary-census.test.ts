@@ -274,16 +274,16 @@ describe('platform ui and hooks keys serve the shell (issue #419, D4, Story 2.11
 
   describe('on fixture inputs', () => {
     const exportsMap: PlatformExports = {
-      './ui/x': './ui/x/index.tsx',
+      './ui/x': './components/x/index.tsx',
       './hooks/use-y': './hooks/use-y.ts',
-      './ui/types': './ui/types/index.ts',
+      './ui/types': './components/types/index.ts',
       './errors': './errors/index.ts',
     };
     const platform: SourceTree = {
-      'src/platform/ui/x/index.tsx': 'export default 1;\n',
+      'src/platform/components/x/index.tsx': 'export default 1;\n',
       'src/platform/hooks/use-y.ts': 'export default 1;\n',
-      'src/platform/ui/types/index.ts': "export type { Z } from './z';\n",
-      'src/platform/ui/types/z.ts': 'export type Z = 1;\n',
+      'src/platform/components/types/index.ts': "export type { Z } from './z';\n",
+      'src/platform/components/types/z.ts': 'export type Z = 1;\n',
       'src/modules/user/a.tsx':
         "import X from '@vilnacrm/crm-platform/ui/x';\n" +
         "import useY from '@vilnacrm/crm-platform/hooks/use-y';\n" +
@@ -302,8 +302,9 @@ describe('platform ui and hooks keys serve the shell (issue #419, D4, Story 2.11
       const tree = {
         ...platform,
         'src/components/b.stories.tsx': "import X from '@vilnacrm/crm-platform/ui/x';\n",
-        'src/platform/ui/x/use.ts': "import useY from '../../hooks/use-y';\n",
-        'src/components/types/c.ts': "import type { Z } from '../../platform/ui/types/z';\n",
+        'src/platform/components/x/use.ts': "import useY from '../../hooks/use-y';\n",
+        'src/components/types/c.ts':
+          "import type { Z } from '../../platform/components/types/z';\n",
       };
 
       expect(d4Violations(tree, exportsMap)).toEqual([]);
@@ -316,7 +317,10 @@ describe('platform ui and hooks keys serve the shell (issue #419, D4, Story 2.11
     });
 
     it('does not count a story beside the seam as an importer', () => {
-      const tree = { ...platform, 'src/platform/ui/x/x.stories.tsx': "import X from '.';\n" };
+      const tree = {
+        ...platform,
+        'src/platform/components/x/x.stories.tsx': "import X from '.';\n",
+      };
 
       expect(outsideImportersOf(tree, exportsMap, './ui/x')).toEqual([]);
     });
