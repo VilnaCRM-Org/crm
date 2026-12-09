@@ -1,0 +1,11 @@
+import type { {{pascalCase area}}Value } from '../../types/{{area}}';
+
+export class {{pascalCase area}}Provider {
+  public value(): {{pascalCase area}}Value {
+    return { area: '{{area}}' };
+  }
+}
+
+const {{camelCase area}}Provider = new {{pascalCase area}}Provider();
+
+export default {{camelCase area}}Provider;

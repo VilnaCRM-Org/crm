@@ -1,0 +1,17 @@
+import { container } from 'tsyringe';
+
+import {{camelCase area}}Provider from '@/platform/{{layer}}/{{area}}';
+import {{camelCase area}}Registrar from '@/platform/{{layer}}/{{area}}/di';
+import {{constantCase area}}_TOKENS from '@/platform/{{layer}}/{{area}}/tokens';
+
+describe('{{pascalCase area}}Registrar', () => {
+  it('registers the provider under its token', () => {
+    const child = container.createChildContainer();
+
+    {{camelCase area}}Registrar.register(child);
+
+    expect(child.resolve({{constantCase area}}_TOKENS.{{pascalCase area}}Provider)).toBe(
+      {{camelCase area}}Provider
+    );
+  });
+});

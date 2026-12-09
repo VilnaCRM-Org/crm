@@ -144,6 +144,8 @@ lint-ui-toolkit	bats	tests/bats/makefile_targets.bats	Validated as the dev-conta
 update-ui-toolkit	bats	tests/bats/makefile_targets.bats	Validated as the dev-container manifest refresh command, outside the lint aggregate.
 new-module	bats	tests/bats/makefile_targets.bats	Validated as driving `bun x plop module` in the dev container, defaulting the feature name and failing fast without name=.
 new-feature	bats	tests/bats/makefile_targets.bats	Validated as driving `bun x plop feature` in the dev container and failing fast without module= or feature=.
+new-platform-area	bats	tests/bats/makefile_targets.bats	Validated as driving `bun x plop platform-area` in the dev container, defaulting layer=lib and di=no, and failing fast without area=.
+new-platform-feature	bats	tests/bats/makefile_targets.bats	Validated as driving `bun x plop platform-feature` in the dev container and failing fast without feature=.
 verify-scaffold	bats	tests/bats/makefile_targets.bats	Validated as invoking scripts/ci/verify-scaffold.sh with the SCAFFOLD_VERIFY_TARGETS gate list.
 check-browser-support	bats	tests/bats/makefile_targets.bats	Validated as the direct browser-support gate invocation in the lint target table.
 lint-docs	bats	tests/bats/makefile_targets.bats	Validated as the documentation drift aggregate, asserting it runs the ADR and link checks.

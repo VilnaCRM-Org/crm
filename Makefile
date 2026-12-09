@@ -698,6 +698,14 @@ new-feature: ensure-dev ## Scaffold a compliant feature in an existing module: m
 	@[ -n "$(feature)" ] || { printf '❌ feature= is required, e.g. make new-feature module=orders feature=order-detail\n' >&2; exit 1; }
 	$(PLOP) feature "$(module)" "$(feature)"
 
+new-platform-area: ensure-dev ## Scaffold a platform area: make new-platform-area area=feature-flags [layer=lib|utils|config] [di=yes]
+	@[ -n "$(area)" ] || { printf '❌ area= is required, e.g. make new-platform-area area=feature-flags\n' >&2; exit 1; }
+	$(PLOP) platform-area "$(area)" "$(or $(layer),lib)" "$(or $(di),no)"
+
+new-platform-feature: ensure-dev ## Scaffold a platform feature from feature-allowed folders: make new-platform-feature feature=presence
+	@[ -n "$(feature)" ] || { printf '❌ feature= is required, e.g. make new-platform-feature feature=presence\n' >&2; exit 1; }
+	$(PLOP) platform-feature "$(feature)"
+
 verify-scaffold: ensure-dev ## Generate a throwaway module, run the static gates against it, then remove it (issue #108)
 	SCAFFOLD_VERIFY_TARGETS="$(SCAFFOLD_VERIFY_TARGETS)" sh scripts/ci/verify-scaffold.sh
 

@@ -1,0 +1,9 @@
+import { create } from 'zustand';
+
+import type { {{pascalCase feature}}State } from '../types';
+
+const CLEARED_{{constantCase feature}}: {{pascalCase feature}}State = Object.freeze({ ready: false });
+
+const use{{pascalCase feature}}Store = create<{{pascalCase feature}}State>()(() => CLEARED_{{constantCase feature}});
+
+export default use{{pascalCase feature}}Store;
