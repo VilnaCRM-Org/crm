@@ -1,0 +1,46 @@
+{
+  "paint-path-graph": [
+    "src/platform/components/error-boundary/ui-error-boundary.tsx",
+    "src/platform/config/runtime-config/app-config-schema.ts",
+    "src/platform/config/runtime-config/app-config-source.ts",
+    "src/platform/config/runtime-config/app-config.ts",
+    "src/platform/features/notification-outlet/hooks/use-notifications.ts",
+    "src/platform/features/notification-outlet/stores/notification-outlet-actions.ts",
+    "src/platform/features/notification-outlet/stores/use-notification-outlet-store.ts",
+    "src/platform/hooks/use-service.ts",
+    "src/platform/lib/di/container-provider.ts",
+    "src/platform/lib/error-reporting/boundary-error-reporter.ts",
+    "src/platform/lib/observability/observability-core.ts"
+  ],
+  "runtime-config-contract": [
+    "src/platform/config/runtime-config/app-config-schema.ts",
+    "src/platform/types/runtime-config/feature-flag.ts"
+  ],
+  "security-instrumentation": [
+    "src/platform/lib/error-reporting/di.ts",
+    "src/platform/lib/https-client/http-request-config-builder.ts"
+  ],
+  "state-architecture-contract": [
+    "src/platform/features/connectivity/stores/use-connectivity-store.ts",
+    "src/platform/features/session/hooks/use-session-state.ts",
+    "src/platform/features/session/hooks/use-session-token.ts",
+    "src/platform/features/session/stores/session-store.ts",
+    "src/platform/features/session/types/session-state.ts"
+  ],
+  "auth-runtime-deps": ["src/platform/components/ui-button/index.tsx"],
+  "di-collaborator-gate": [
+    "src/platform/lib/api-errors/api-error-codes.ts",
+    "src/platform/lib/api-errors/authentication-error.ts",
+    "src/platform/lib/api-errors/index.ts",
+    "src/platform/package.json",
+    "src/platform/utils/error-parsing/abort-error-detector.ts",
+    "src/platform/utils/error-parsing/error-parser.ts"
+  ],
+  "storybook-provider-story-isolation": [
+    "src/platform/features/notification-outlet/components/notification-outlet/ui-notification-outlet.stories.tsx"
+  ],
+  "storybook-story-coverage": [
+    "src/platform/components/render-with-theme.tsx",
+    "src/platform/lib/theme/mui-theme-shell.tsx"
+  ]
+}

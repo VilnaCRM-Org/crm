@@ -1,0 +1,63 @@
+#!/usr/bin/env bats
+
+load './test_helper.bash'
+
+setup() {
+  OUT="$BATS_TEST_TMPDIR/release"
+  VERSION="$(node -pe "require('$PROJECT_ROOT/package.json').version")"
+  TARBALL="$OUT/crm-gate-policies-$VERSION.tgz"
+  LIST="$OUT/crm-gate-policies-$VERSION.sha256"
+}
+
+workflow_code() {
+  grep -n '' "$PROJECT_ROOT/.github/workflows/autorelease.yml" | grep -vE '^[0-9]+:[[:space:]]*#'
+}
+
+step_code() {
+  workflow_code | awk -v name="$1" '
+    $0 ~ ("^[0-9]+: +- name: " name "$") { inside = 1; print; next }
+    inside && /^[0-9]+: +- name: / { exit }
+    inside { print }
+  '
+}
+
+@test "pack-gate-policies writes the versioned tgz and a sha256 list its files verify against (#419, Story 2.24)" {
+  run make -C "$PROJECT_ROOT" pack-gate-policies GATE_POLICY_NODE=node RELEASE_DIR="$OUT"
+
+  [ "$status" -eq 0 ]
+  [ -f "$TARBALL" ]
+  [ -f "$LIST" ]
+  tar -tzf "$TARBALL" | grep -qx './pack-manifest.json'
+  tar -tzf "$TARBALL" | grep -qx './config/module-shape.json'
+  tar -tzf "$TARBALL" | grep -qx './scripts/ci/check-gate-copies.mjs'
+  grep -qE '^[0-9a-f]{64}  pack-manifest\.json$' "$LIST"
+  grep -qE '^[0-9a-f]{64}  config/di-collaborator-policy\.js$' "$LIST"
+  ! grep -q 'di-collaborator-paths' "$LIST"
+  mkdir "$BATS_TEST_TMPDIR/unpacked"
+  tar -xzf "$TARBALL" -C "$BATS_TEST_TMPDIR/unpacked"
+  (cd "$BATS_TEST_TMPDIR/unpacked" && sha256sum --check --quiet "$LIST")
+  node -e "const s = require('$BATS_TEST_TMPDIR/unpacked/config/module-shape.json'); process.exit('platform' in s ? 1 : 0)"
+}
+
+@test "pack-gate-policies fails and leaves no tgz when the packer fails (#419, Story 2.24)" {
+  run make -C "$PROJECT_ROOT" pack-gate-policies GATE_POLICY_NODE=false RELEASE_DIR="$OUT"
+
+  [ "$status" -ne 0 ]
+  [ ! -e "$TARBALL" ]
+  [ ! -e "$LIST" ]
+}
+
+@test "autorelease packs the gate policies and attaches the tgz and its list to the release (#419, Story 2.24)" {
+  local step
+  step="$(step_code 'Attach the gate-policy pack')"
+  [ -n "$step" ]
+  printf '%s\n' "$step" | grep -qE "^[0-9]+: +if: \\\$\{\{ steps\.changelog\.outputs\.skipped == 'false' \}\}$"
+  printf '%s\n' "$step" | grep -qE '^[0-9]+: +make start-dev$'
+  printf '%s\n' "$step" | grep -qE '^[0-9]+: +make pack-gate-policies$'
+  printf '%s\n' "$step" | grep -qF 'gh release upload "$RELEASE_TAG" "${packs[0]}" "${lists[0]}"'
+  printf '%s\n' "$step" | grep -qF 'RELEASE_TAG: ${{ steps.changelog.outputs.tag }}'
+  local create attach
+  create="$(workflow_code | grep -E 'gh release create' | head -n 1 | cut -d: -f1)"
+  attach="$(printf '%s\n' "$step" | head -n 1 | cut -d: -f1)"
+  [ "$attach" -gt "$create" ]
+}

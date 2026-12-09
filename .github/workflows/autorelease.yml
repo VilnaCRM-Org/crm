@@ -171,6 +171,29 @@ jobs:
             --title "$RELEASE_TAG" \
             --notes-file "$notes"
 
+      - name: Attach the gate-policy pack
+        if: ${{ steps.changelog.outputs.skipped == 'false' }}
+        env:
+          GH_TOKEN: ${{ steps.generate_token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ steps.changelog.outputs.tag }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+
+          make start-dev
+          make pack-gate-policies
+
+          packs=(release/crm-gate-policies-*.tgz)
+          lists=(release/crm-gate-policies-*.sha256)
+          if [ "${#packs[@]}" -ne 1 ] || [ "${#lists[@]}" -ne 1 ]; then
+            echo "::error::expected one gate-policy pack and one sha256 list in release/;" \
+              "the make pack-gate-policies step did not produce them"
+            exit 1
+          fi
+
+          gh release upload "$RELEASE_TAG" "${packs[0]}" "${lists[0]}"
+
       - name: Log in to the GitHub Container Registry
         if: ${{ steps.changelog.outputs.skipped == 'false' }}
         env:

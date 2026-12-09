@@ -37,12 +37,19 @@ const PLATFORM_SERVICES =
 // Issue #130: the scope, carve-outs, and contract/data allowlist shared with the ESLint gate
 // (`noUninjectedCollaboratorSelectors` in eslint.config.mjs). Keeping both layers on one source
 // of truth is what stops the module-graph rule and the import-specifier rule from drifting.
-const DI_COLLABORATOR_POLICY = require('./config/di-collaborator-policy.js');
+const DI_COLLABORATOR_POLICY = require('./config/di-collaborator-policy.js').withPaths(
+  require('./config/di-collaborator-paths.js')
+);
 const {
   PlatformBoundaryRuleBuilder,
   PLATFORM_ROOT,
   PLATFORM_CONSUMERS,
 } = require('./config/platform-boundary-rules.js');
+const { PaintPathBridgeRuleBuilder } = require('./config/paint-path-bridge-rule.js');
+const PAINT_PATH_BRIDGE = new PaintPathBridgeRuleBuilder({
+  paintRoots: ['src/modules/user/features/auth/'],
+  bridgeFile: 'src/platform/hooks/use-service.ts',
+});
 const PLATFORM_BOUNDARY = new PlatformBoundaryRuleBuilder(
   PLATFORM_ROOT,
   require('./src/platform/package.json').exports,
@@ -499,35 +506,14 @@ module.exports = {
           PLATFORM_SERVICES,
           '^src/modules/[^/]+/features/[^/]+/(?:data-providers|repositories|transformers)/',
           '^src/modules/[^/]+/(?:store|transformers)/',
+          '^src/modules/[^/]+/lib/scrubbing/',
           '(?:-factory|-mapper)[.]tsx?$',
           'error-handler',
-          '^src/modules/[^/]+/lib/scrubbing/',
         ],
         dependencyTypesNot: ['type-only'],
       },
     },
-    {
-      name: 'no-paint-path-import-di-bridge',
-      comment:
-        'The auth render path must not REACH the component DI bridge ' +
-        '(@vilnacrm/crm-platform/di) — not directly and not through an intermediate shared ' +
-        'component, hence `reachable`. The ' +
-        'bridge resolves from the loaded composition root, so any path from the auth ' +
-        'feature would pull the whole DI graph into the chunks needed to paint the ' +
-        'authentication page and blow the mobile Lighthouse budget (issues #128, #109). Auth ' +
-        'keeps its sanctioned module singletons instead; this rule is what makes that ' +
-        'carve-out enforced rather than merely documented. Reachability is safe to demand ' +
-        'here because everything auth reaches — including its own lazily loaded pages — is ' +
-        'auth-owned or shared UI, which is held to the same invariant.',
-      severity: 'error',
-      from: {
-        path: '^src/modules/user/features/auth/',
-      },
-      to: {
-        path: '^src/platform/hooks/use-service[.]ts$',
-        reachable: true,
-      },
-    },
+    PAINT_PATH_BRIDGE.rule(),
     {
       name: 'no-eager-shell-import-di-bridge',
       comment:

@@ -2,7 +2,11 @@ import 'reflect-metadata';
 import fs from 'fs';
 import path from 'path';
 
+import PlatformBoundPathGuard from '@tests/unit/utils/platform-bound-path-guard';
+
 const repoRoot = path.resolve(__dirname, '..', '..', '..');
+
+new PlatformBoundPathGuard(repoRoot).verify('storybook-provider-story-isolation');
 const SETTINGS_ROOT = 'src/modules/user/features/settings';
 const NOTIFICATIONS_ROOT = 'src/modules/notifications/features/notifications';
 const SHARED_STATE_STUB_CALLS = [

@@ -219,6 +219,10 @@ RELEASE_IMAGE               = ghcr.io/vilnacrm-org/crm
 RELEASE_DIR                 = ./release
 RELEASE_TARBALL             = $(RELEASE_DIR)/crm-dist-$(RELEASE_VERSION).tar.gz
 RELEASE_DIGEST_FILE         = $(RELEASE_DIR)/image-digest
+GATE_POLICY_NODE            = $(EXEC_DEV_TTYLESS) node
+GATE_POLICY_DIR             = $(RELEASE_DIR)/gate-policies
+GATE_POLICY_TARBALL         = $(RELEASE_DIR)/crm-gate-policies-$(RELEASE_VERSION).tgz
+GATE_POLICY_SHA256          = $(RELEASE_DIR)/crm-gate-policies-$(RELEASE_VERSION).sha256
 RELEASE_GIT_SHA             = $(shell git rev-parse --short=12 HEAD)
 # Locale-parity gate (issue #151). Pure Node over the working tree, so it runs on the host
 # like lint-lockfile and check-env-sync instead of inside the dev container.
@@ -307,6 +311,7 @@ RUN_MEMLAB                  = $(MEMLEAK_RUN_DOCKER)
 .PHONY: lint-commit-message lint-commit-bot-message lint-commit-range
 .PHONY: scan-secrets scan-dependencies scan-image sbom report-dependency-audit
 .PHONY: check-release-version check-release-health release-tarball publish-image
+.PHONY: pack-gate-policies
 .PHONY: test-a11y test-a11y-unit test-a11y-e2e
 all: help
 test: test-unit-all
@@ -557,6 +562,14 @@ release-tarball: build-out ## Pack the production bundle into $(RELEASE_DIR) for
 	mkdir -p $(RELEASE_DIR)
 	tar -czf $(RELEASE_TARBALL) -C ./out .
 	@echo "✅ Release tarball written to $(RELEASE_TARBALL)"
+
+pack-gate-policies: ## Pack the gate policies and their copy checker for crm-platform and crm-user, with a sha256 list (#419, Story 2.24)
+	rm -rf $(GATE_POLICY_DIR) $(GATE_POLICY_TARBALL) $(GATE_POLICY_SHA256)
+	$(GATE_POLICY_NODE) scripts/ci/pack-gate-policies.mjs --root . --out $(GATE_POLICY_DIR)
+	cd $(GATE_POLICY_DIR) && find . -type f | sed 's|^\./||' | LC_ALL=C sort | xargs sha256sum > $(abspath $(GATE_POLICY_SHA256)).tmp
+	tar -czf $(GATE_POLICY_TARBALL) -C $(GATE_POLICY_DIR) .
+	mv $(GATE_POLICY_SHA256).tmp $(GATE_POLICY_SHA256)
+	@echo "✅ Gate-policy pack written to $(GATE_POLICY_TARBALL) with $(GATE_POLICY_SHA256)"
 
 publish-image: ## Build the production image, push it to GHCR under the package.json version and the commit, and record its digest (issues #138, #136)
 	docker build -t $(RELEASE_IMAGE):$(RELEASE_VERSION) -t $(RELEASE_IMAGE):sha-$(RELEASE_GIT_SHA) -f Dockerfile --target production .

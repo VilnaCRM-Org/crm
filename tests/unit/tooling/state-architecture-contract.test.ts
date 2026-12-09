@@ -3,7 +3,11 @@
 import fs from 'fs';
 import path from 'path';
 
+import PlatformBoundPathGuard from '@tests/unit/utils/platform-bound-path-guard';
+
 const projectRoot = path.resolve(__dirname, '..', '..', '..');
+
+new PlatformBoundPathGuard(projectRoot).verify('state-architecture-contract');
 
 const readFile = (relativePath: string): string =>
   fs.readFileSync(path.join(projectRoot, relativePath), 'utf8');

@@ -3,7 +3,11 @@
 import fs from 'fs';
 import path from 'path';
 
+import PlatformBoundPathGuard from '@tests/unit/utils/platform-bound-path-guard';
+
 const repoRoot = path.resolve(__dirname, '..', '..', '..');
+
+new PlatformBoundPathGuard(repoRoot).verify('storybook-story-coverage');
 const srcRoot = path.join(repoRoot, 'src');
 const authRoot = 'src/modules/user/features/auth';
 

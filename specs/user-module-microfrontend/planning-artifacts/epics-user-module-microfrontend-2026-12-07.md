@@ -3574,7 +3574,33 @@ because it has no platform tree.
 **Gates:** standing set, plus `bats testing` and CI `workflow security` (the `autorelease.yml`
 edit).
 
-## Epic 3: The user module loads as a federated remote
+**Code facts (2026-12-10).**
+
+- The rules half keeps every carve-out and target kind: the same 7 exemption kinds and 11 target
+  kinds with the same ids and regex paths. Its file-kind globs went root-free (`src/**/types.ts`
+  became `**/types.ts`); ESLint applies them inside blocks already scoped to `src`, so they match
+  the same files. Two `reason` texts no longer spell out a path.
+- The packer is `scripts/ci/pack-gate-policies.mjs` (`GatePolicyPacker`, crm only). The checker
+  module also holds the shared digest, snapshot, ESLint-severity and scope classes, so the copy in
+  (a) runs on its own. The ESLint snapshot becomes one more ratchet snapshot, keyed
+  `<sample>::<rule>` with direction `min`, so `compareSnapshots` reports a downgrade unchanged.
+  The checker reads a consumer's severities through the ESLint API for the pack's samples, or
+  from `--eslint-snapshot`.
+- The spec gives each entry a `scope` without naming the scopes. Entries are `shared` or `app`
+  (both `lighthouserc` files and the two k6 files), and `crm-platform` skips `app`: a library has
+  no page to audit or load-test. Items are marked `crm` by prefix (the k6 `homepage` and
+  `errorPages` endpoints, the two Jest inclusions), and both consumers skip them.
+- `make pack-gate-policies` runs the packer through `GATE_POLICY_NODE` (the dev container's `node`
+  by default), because the runner installs no dependencies and Bun rejects the node flag the
+  packer passes to `extract-cli.mjs`. The pack is a `.tgz` beside the `release/*.tar.gz` bundle,
+  so the release step's one-tarball check still holds. The attach step adds a lean
+  `make start-dev` to the release job, which keeps its 30-minute timeout; a runner measurement
+  waits for the first release.
+- AC 7 reads one list, `tests/unit/tooling/platform-bound-paths.json`, through
+  `tests/unit/utils/platform-bound-path-guard.ts`. The guard also fails a listed path its test no
+  longer names. Deliberate negatives stay out of the list: hypothetical fixtures, `missing-*`
+  probes and files that must stay absent. Story 8.3 does not name the counterparts, so the pack
+  maps each test to the same path in `crm-platform`, with `src/platform/` mapped to `src/`.
 
 The user module builds from this repository as remote `user` against the **installed**
 crm-platform package (phase D of RP-6; no staging-folder fallback, because federating against the

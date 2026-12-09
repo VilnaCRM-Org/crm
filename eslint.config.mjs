@@ -21,7 +21,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import classNamingPolicy from './config/class-naming-policy.js';
-import diCollaboratorPolicy from './config/di-collaborator-policy.js';
+import diCollaboratorPaths from './config/di-collaborator-paths.js';
+import diCollaboratorRules from './config/di-collaborator-policy.js';
 import typedBoundaryPolicy from './config/typed-boundary-policy.js';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
@@ -261,6 +262,7 @@ const noProcessEnvSelectors = [
 // Consumer-side `.tsx` components are governed by the disjoint issue #128 rule, not this one.
 // The selectors themselves are built in the policy module so the gate test can feed the exact
 // strings ESLint consumes through a real Linter.
+const diCollaboratorPolicy = diCollaboratorRules.withPaths(diCollaboratorPaths);
 const noUninjectedCollaboratorSelectors = diCollaboratorPolicy.collaboratorSelectors();
 
 // Source (issue #155): locale-sensitive rendering must go through the LocaleFormatter

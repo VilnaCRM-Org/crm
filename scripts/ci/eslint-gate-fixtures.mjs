@@ -11,10 +11,12 @@
 // eslint.config.mjs via a native dynamic import() that fails inside Jest's vm context.
 import { ESLint, Linter } from 'eslint';
 import classNamingPolicy from '../../config/class-naming-policy.js';
-import diCollaboratorPolicy from '../../config/di-collaborator-policy.js';
+import diCollaboratorPaths from '../../config/di-collaborator-paths.js';
+import diCollaboratorRules from '../../config/di-collaborator-policy.js';
 import typedBoundaryPolicy from '../../config/typed-boundary-policy.js';
 import flatConfig from '../../eslint.config.mjs';
 
+const diCollaboratorPolicy = diCollaboratorRules.withPaths(diCollaboratorPaths);
 const eslint = new ESLint({ cwd: process.cwd() });
 
 // One virtual probe per load-bearing src override scope. calculateConfigForFile resolves by

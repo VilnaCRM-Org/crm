@@ -1600,6 +1600,22 @@ anti-accidental-erosion visibility gate, not an insider-proof boundary — an au
 workflow or the manifest in the same PR defeats it; CODEOWNERS path rules (issue #141) are the
 complement.
 
+### Gate-policy pack (#419, Story 2.24)
+
+`crm-platform` and `crm-user` run crm's gates at crm's thresholds from one pack, which each crm
+release attaches: `make pack-gate-policies` writes `crm-gate-policies-<version>.tgz` and its sha256
+list into `release/` through [`scripts/ci/pack-gate-policies.mjs`](scripts/ci/pack-gate-policies.mjs).
+Part (a) holds the path-free policy files, compared byte for byte (`config/module-shape.json`
+without its `platform` block). Part (b), in `pack-manifest.json`, holds the gate-ratchet snapshot
+of every file the manifest guards and the resolved ESLint severities, compared by direction, so a
+copy may tighten a value but never loosen it.
+[`scripts/ci/check-gate-copies.mjs`](scripts/ci/check-gate-copies.mjs)`--consumer <name>` is the
+consumer's check. Snapshot entries are scoped `shared`, `app` (skipped by `crm-platform`) or, item
+by item, `crm` (skipped by both). Every tooling test that reads a platform-bound path first checks
+it exists and is not empty, from the one list in
+[`tests/unit/tooling/platform-bound-paths.json`](tests/unit/tooling/platform-bound-paths.json),
+which the pack publishes with each test's `crm-platform` counterpart.
+
 ### Architecture gate integrity (issue #181)
 
 `.dependency-cruiser.js` encodes the barrel/public-API contract, DI composition-root isolation,
@@ -2436,6 +2452,8 @@ enforced by two rules:
   `src/platform/hooks/use-service.ts`; the holder `container-provider.ts` stays reachable.
   It is a `reachable` rule, so routing the bridge through an intermediate shared component
   does not evade it, and the eager composition-root import can never land in the auth chunk.
+  `config/paint-path-bridge-rule.js` builds it from the paint-path roots and the bridge file
+  `.dependency-cruiser.js` passes, so the rule itself travels in the gate-policy pack.
 - `no-eager-shell-import-di-bridge` — `src/index.tsx`, `src/app.tsx`, and `src/routes/**` must
   not **import** the bridge, keeping the container out of the initial bundle. This one is
   deliberately direct-edge: the route registry dynamically imports every page, so demanding
@@ -2687,9 +2705,16 @@ thin template (as `base-api.ts` is — it only forwards an injected `apiErrorFac
 intent and is a review-gate concern the gate cannot see.
 
 **Enforcement — two layers, one policy.** The single source of truth for the scope, the
-carve-outs, and the allowlists is
-[`config/di-collaborator-policy.js`](config/di-collaborator-policy.js). Both layers read it, so
-they cannot drift:
+carve-outs, and the allowlists is one policy in two halves (#419, Story 2.24). The rules half,
+[`config/di-collaborator-policy.js`](config/di-collaborator-policy.js), holds what names no
+repository path: the file-kind carve-outs (root-free globs such as `**/*.tsx`), the library
+allowlist, the allowed-target kinds and the selector and rule builders. The paths half,
+[`config/di-collaborator-paths.js`](config/di-collaborator-paths.js), is what each repository
+owns: the scope globs and regexes, the render-path carve-outs, the composition-root files, the
+target locations and the alias specifiers. `withPaths(paths)` joins them, and fails on a target
+kind the paths half does not locate or a location for an unknown kind; the gate test fails when the
+rules half holds a `src/` or alias string literal. Both layers read the joined policy, so they
+cannot drift:
 
 | Layer              | Where                                         | Sees                     |
 | ------------------ | --------------------------------------------- | ------------------------ |
@@ -2742,7 +2767,7 @@ Three different things are outside the gate, and the distinction matters when yo
 Those stay off the container so the auth page paints without tsyringe — **never** eager-import
 `dependency-injection-config.ts` into the paint path, and never convert one of them into a
 container-resolved class. Adding a new container-free render-path singleton in a gated directory
-means adding it to the policy file.
+means adding it to the paths half of the policy.
 
 **Companion gate:** component-side (`.tsx`) consumption is issue #128
 (`components-no-direct-injectable-import`). The two scopes are disjoint (`.ts` vs `.tsx`), so no

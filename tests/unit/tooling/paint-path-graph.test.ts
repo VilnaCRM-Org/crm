@@ -4,8 +4,11 @@ import fs from 'fs';
 import path from 'path';
 
 import { PLATFORM_SPECIFIER, PlatformStagingAliasReader } from '@scripts/platform-staging-aliases';
+import PlatformBoundPathGuard from '@tests/unit/utils/platform-bound-path-guard';
 
 const projectRoot = path.resolve(__dirname, '..', '..', '..');
+
+new PlatformBoundPathGuard(projectRoot).verify('paint-path-graph');
 const PLATFORM_EXPORTS = new PlatformStagingAliasReader(projectRoot).exportsMap();
 
 const ENTRY = 'src/index.tsx';

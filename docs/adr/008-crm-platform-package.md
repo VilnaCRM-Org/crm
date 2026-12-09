@@ -713,6 +713,15 @@ starts resolving to the installed package.
     update (RP-10).
   - The gates keep reading local files, which is why the policies are copied and pinned rather
     than imported from a package.
+  - In crm, `scripts/ci/pack-gate-policies.mjs` writes `pack-manifest.json` and the part (a)
+    copies, `make pack-gate-policies` packs them with the sha256 list, and `autorelease.yml`
+    attaches both to the release. A consumer runs
+    `node scripts/ci/check-gate-copies.mjs --pack <dir> --consumer <name>`; an unknown consumer
+    fails closed. Each snapshot entry carries a scope: `shared`, `app` (the Lighthouse and k6
+    files, which `crm-platform` skips) or, item by item, `crm` (the k6 `homepage` and
+    `errorPages` endpoints and two crm-only Jest inclusions, which both consumers skip). The
+    paint-path DI-bridge rule travels as `config/paint-path-bridge-rule.js`, a builder that takes
+    the repository's paint-path roots and bridge file.
 - **Notifications and the platform (RP-2, RP-5).**
   - No file of the notifications module (`src/modules/notifications/**`, O2), and no file under
     its pre-move path `src/modules/user/features/notifications/**`, enters the platform or its
@@ -867,16 +876,15 @@ one, must-fail `misc/x.ts`) and the `README.md` table row.
 `(src/modules/[^/]+|src/platform)`. The inter-module rules (`no-cross-module-imports`,
 `no-module-internal-imports`, `no-composition-root-cross-module-imports`,
 `no-components-import-modules`) stay on `src/modules` only, so the platform stays a leaf with no
-carve-outs, bounded by Story 2.21's `platform-is-leaf`, `platform-declared-entries-only` and the
-key rule. One platform-only rule, `platform-shared-layers-no-feature-import`, keeps `config`,
-`lib`, `utils`, `hooks`, `components`, `types`, `store` and `transformers` from importing a
-platform feature; it passes on today's graph. That takes the rule count from 54 to 55. Every
-parameterised rule gets a must-fail fixture rooted at the platform, and the platform feature
-globs join `LOGIC_SOURCE_GLOBS` in `config/di-collaborator-policy.js`. Two new generator
-targets, `new-platform-area` and `new-platform-feature`, print the `exports`,
-`tsconfig.paths.json` and aggregator lines, never rewrite them, and `make verify-scaffold`
-round-trips both. Coverage, mutation scope, jscpd, metrics and i18n already cover `src/**`, so
-no threshold moves.
+carve-outs, bounded by Story 2.21's `platform-is-leaf`, `platform-declared-entries-only` and the key
+rule. One platform-only rule, `platform-shared-layers-no-feature-import`, keeps `config`, `lib`,
+`utils`, `hooks`, `components`, `types`, `store` and `transformers` from importing a platform
+feature; it passes on today's graph. That takes the rule count from 54 to 55. Every parameterised
+rule gets a must-fail fixture rooted at the platform, and the platform feature globs join
+`LOGIC_SOURCE_GLOBS` in `config/di-collaborator-paths.js`. Two new generator targets,
+`new-platform-area` and `new-platform-feature`, print the `exports`, `tsconfig.paths.json` and
+aggregator lines, never rewrite them, and `make verify-scaffold` round-trips both. Coverage,
+mutation scope, jscpd, metrics and i18n already cover `src/**`, so no threshold moves.
 
 **Why identity-bearing keys are singleton share keys.** Three runtime facts, verified on 2026-12-09,
 decide it:

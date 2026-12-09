@@ -5,6 +5,8 @@ import path from 'path';
 
 import * as ts from 'typescript';
 
+import PlatformBoundPathGuard from '@tests/unit/utils/platform-bound-path-guard';
+
 type AllowedTarget = {
   id: string;
   reason: string;
@@ -45,7 +47,20 @@ type ForbiddenRule = {
 
 const projectRoot = path.resolve(__dirname, '..', '..', '..');
 
-const policy = require('../../../config/di-collaborator-policy.js') as DiCollaboratorPolicy;
+new PlatformBoundPathGuard(projectRoot).verify('di-collaborator-gate');
+
+type DiCollaboratorPaths = {
+  ALLOWED_TARGET_LOCATIONS: Record<string, Omit<AllowedTarget, 'id' | 'reason'>>;
+  COMPOSITION_ROOT_FILES: string[];
+};
+
+type DiCollaboratorRules = {
+  withPaths: (paths: DiCollaboratorPaths) => DiCollaboratorPolicy;
+};
+
+const rules = require('../../../config/di-collaborator-policy.js') as DiCollaboratorRules;
+const paths = require('../../../config/di-collaborator-paths.js') as DiCollaboratorPaths;
+const policy = rules.withPaths(paths);
 const depcruise = require('../../../.dependency-cruiser.js') as { forbidden: ForbiddenRule[] };
 
 const rule = depcruise.forbidden.find(
@@ -213,9 +228,11 @@ describe('DI collaborator gate — one policy, two layers (issue #130)', () => {
   it('wires the ESLint gate straight from the same shared policy', () => {
     const config = readFile('eslint.config.mjs');
 
+    expect(config).toContain("import diCollaboratorPaths from './config/di-collaborator-paths.js'");
     expect(config).toContain(
-      "import diCollaboratorPolicy from './config/di-collaborator-policy.js'"
+      "import diCollaboratorRules from './config/di-collaborator-policy.js'"
     );
+    expect(config).toContain('diCollaboratorRules.withPaths(diCollaboratorPaths)');
     expect(config).toContain('diCollaboratorPolicy.LOGIC_SOURCE_GLOBS');
     expect(config).toContain('diCollaboratorPolicy.exemptGlobs()');
     expect(config).toContain('diCollaboratorPolicy.collaboratorSelectors()');
@@ -276,7 +293,7 @@ describe('DI collaborator gate — scope covers every injectable class (issue #1
     );
 
     expect(hookPatterns).toHaveLength(1);
-    expect(carveOutGlobs).toEqual(['src/**/use-*.ts']);
+    expect(carveOutGlobs).toEqual(['**/use-*.ts']);
     expect(gatedHooks).toContain('src/modules/user/features/auth/stores/use-auth-state.ts');
     expect(gatedHooks.filter((file) => !matchesAny(carveOutPaths, file))).toEqual([]);
     expect(gatedHooks.filter(inScope)).toEqual([]);
@@ -688,5 +705,61 @@ describe('DI collaborator gate — the real ESLint selectors compile and match (
     expect(lint("import 'reflect-metadata';\n")).toEqual([]);
     expect(lint("import { v4 as uuidv4 } from 'uuid';\n")).toEqual([]);
     expect(lint("import type { ZodType } from 'zod';\n")).toEqual([]);
+  });
+});
+
+const RULES_HALF = 'config/di-collaborator-policy.js';
+const STRING_LITERAL = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g;
+const REPOSITORY_LITERAL = /(?:^|[^\w.-])src\/|@\/|@auth(?![\w-])/;
+
+const COMMENT = /^[ \t]*\/\*\*[\s\S]*?\*\/|^[ \t]*\/\/.*$/gm;
+
+const repositoryLiterals = (text: string): string[] =>
+  (text.replace(COMMENT, '').match(STRING_LITERAL) ?? []).filter((literal) =>
+    REPOSITORY_LITERAL.test(literal)
+  );
+
+describe('the DI collaborator policy split into rules and paths (#419, Story 2.24)', () => {
+  it('keeps every repository path and alias out of the rules half', () => {
+    expect(repositoryLiterals(readFile(RULES_HALF))).toEqual([]);
+  });
+
+  it.each([
+    ["  globs: ['src/services/**'],\n"],
+    ["const REPOSITORIES = '^@auth/repositories/';\n"],
+    ["const ALIAS = '^@/modules/[^/]+/';\n"],
+    ['const PATH = `^src/platform/lib/`;\n'],
+  ])('fails a rules half that holds %s (must-fail)', (line) => {
+    expect(repositoryLiterals(`${readFile(RULES_HALF)}${line}`)).toHaveLength(1);
+  });
+
+  it('keeps the paths half the one owner of the repository paths and aliases', () => {
+    expect(repositoryLiterals(readFile('config/di-collaborator-paths.js')).length).toBeGreaterThan(
+      50
+    );
+  });
+
+  it('adds the repository composition roots to the file-kind composition-root carve-out', () => {
+    const roots = policy.EXEMPT_PATTERNS.find((pattern) => pattern.id === 'composition-roots');
+
+    expect(roots?.globs).toEqual(['**/di.ts', 'src/config/dependency-injection-config.ts']);
+    expect(roots?.paths).toEqual(['/di[.]ts$', '^src/config/dependency-injection-config\\.ts$']);
+  });
+
+  it('fails a paths half that locates an unknown target kind', () => {
+    const location = { path: 'x', specifier: 'x', sample: 'x', sampleSpecifier: 'x' };
+    const locations = { ...paths.ALLOWED_TARGET_LOCATIONS, 'no-such-kind': location };
+
+    expect(() => rules.withPaths({ ...paths, ALLOWED_TARGET_LOCATIONS: locations })).toThrow(
+      'di-collaborator-paths locates unknown target kinds: no-such-kind'
+    );
+  });
+
+  it('fails a paths half that leaves a target kind without files', () => {
+    const { 'di-tokens': _dropped, ...locations } = paths.ALLOWED_TARGET_LOCATIONS;
+
+    expect(() => rules.withPaths({ ...paths, ALLOWED_TARGET_LOCATIONS: locations })).toThrow(
+      'di-collaborator-paths locates no files for the target kind di-tokens'
+    );
   });
 });

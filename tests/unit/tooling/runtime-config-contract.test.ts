@@ -4,11 +4,14 @@ import fs from 'fs';
 import path from 'path';
 
 import AppConfigSchema from '@/platform/config/runtime-config/app-config-schema';
+import PlatformBoundPathGuard from '@tests/unit/utils/platform-bound-path-guard';
 import featureFlagService from '@vilnacrm/crm-platform/runtime-config/feature-flag-service';
 
 import { FLAG_ENV_PREFIX, renderAppConfig, toCamelCase } from '../../../scripts/render-app-config';
 
 const projectRoot = path.resolve(__dirname, '..', '..', '..');
+
+new PlatformBoundPathGuard(projectRoot).verify('runtime-config-contract');
 
 const readFile = (relativePath: string): string =>
   fs.readFileSync(path.join(projectRoot, relativePath), 'utf8');
