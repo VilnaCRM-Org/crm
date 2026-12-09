@@ -3,7 +3,6 @@ import type { JSX } from 'react';
 import { MemoryRouter, Route, Routes, useLocation, useOutletContext } from 'react-router';
 
 import shellRegistrarSource from '@/config/shell-registrar-source';
-import type { ProtectedSessionContext } from '@/routes/types/protected-outlet-context';
 import ProtectedRoute from '@auth/components/protected-route';
 import { useAuthStore, authActions } from '@auth/stores';
 import authSessionProvider from '@auth/stores/auth-session-provider';
@@ -13,7 +12,10 @@ import { resetClientStores } from '@tests/utils/reset-client-stores';
 import containerProvider from '@vilnacrm/crm-platform/di/container';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
 import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
-import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
+import type {
+  ProtectedSessionContext,
+  RedirectNavigationState,
+} from '@vilnacrm/crm-platform/routes';
 
 function seedToken(token: string | null): void {
   act(() => {

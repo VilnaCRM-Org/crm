@@ -1,6 +1,6 @@
-import ROUTE_PATHS from '@/routes/route-paths';
-import type { RouteModule } from '@/routes/types/route-module';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import containerProvider from '@vilnacrm/crm-platform/di/container';
+import type { RouteModule } from '@vilnacrm/crm-platform/routes';
 
 const settingsRoutes: RouteModule = {
   id: 'user.settings',
@@ -10,7 +10,7 @@ const settingsRoutes: RouteModule = {
   },
   routes: [
     {
-      path: ROUTE_PATHS.settings,
+      path: USER_ROUTE_PATHS.settings,
       guard: 'protected',
       load: () =>
         Promise.all([

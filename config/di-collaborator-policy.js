@@ -303,9 +303,11 @@ const ALLOWED_TARGETS = [
   },
   {
     id: 'route-paths',
-    reason: 'ROUTE_PATHS is a frozen route constant map.',
-    path: '^src/routes/route-paths[.]ts$',
-    specifier: '^@/routes/route-paths$',
+    reason:
+      'ROUTE_PATHS, USER_ROUTE_PATHS and PLATFORM_ROUTE_PATHS are frozen route constant maps.',
+    path: '^src/(?:routes/route-paths|modules/[^/]+/lib/route-paths|platform/routes/index)[.]ts$',
+    specifier:
+      '^(?:@/routes/route-paths|@/modules/[^/]+/lib/route-paths|@vilnacrm/crm-platform/routes)$',
     sample: 'src/routes/route-paths.ts',
     sampleSpecifier: '@/routes/route-paths',
   },

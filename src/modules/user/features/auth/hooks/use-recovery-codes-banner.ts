@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { matchPath, useLocation } from 'react-router';
 
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import useAuthStore from '@auth/stores/use-auth-store';
 import useFailureCapture from '@auth/stores/use-failure-capture';
 import type { AuthState, AuthStatePatch } from '@auth/types/auth-store';
@@ -49,7 +49,7 @@ function lazyNotice(capture: FailureCapture): ComponentType<RecoveryCodesNoticeP
 
 export default function useRecoveryCodesBanner(): ReactNode {
   const remaining = useAuthStore((state: AuthState) => state.recoveryCodesRemaining);
-  const onSettings = matchPath(ROUTE_PATHS.settings, useLocation().pathname) !== null;
+  const onSettings = matchPath(USER_ROUTE_PATHS.settings, useLocation().pathname) !== null;
   const capture = useFailureCapture('auth:recovery-notice-load');
   const [Notice] = useState(() => lazyNotice(capture));
 

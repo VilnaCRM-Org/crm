@@ -5,7 +5,7 @@ import type {
   ProtectedSession,
   ProtectedSessionContext,
   TwoFactorStatus,
-} from '@/routes/types/protected-outlet-context';
+} from '@vilnacrm/crm-platform/routes';
 
 export const inertSession: ProtectedSession = {
   token: () => null,

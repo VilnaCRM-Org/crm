@@ -8,8 +8,7 @@ import comingSoonEn from '@/components/coming-soon/i18n/en.json';
 import comingSoonUk from '@/components/coming-soon/i18n/uk.json';
 import AppLayout from '@/components/layouts/app-layout';
 import UserMenuSlot from '@/modules/user/features/settings/components/user-menu/user-menu-slot';
-import type { ProtectedSessionContext } from '@/routes/types/protected-outlet-context';
-import type { ShellSlotHostProps } from '@/routes/types/shell-slot';
+import type { ProtectedSessionContext, ShellSlotHostProps } from '@vilnacrm/crm-platform/routes';
 
 import addTestCatalog from './add-test-catalog';
 import createAppShellLocaleI18n from './create-app-shell-locale-i18n';

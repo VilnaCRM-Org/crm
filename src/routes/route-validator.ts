@@ -1,6 +1,9 @@
-import type { AppRouteObject } from './types/app-route';
-import type { RouteModule, RouteModuleRegistry } from './types/route-module';
-import type { ShellSlotKey } from './types/shell-slot';
+import type {
+  AppRouteObject,
+  RouteModule,
+  RouteModuleRegistry,
+  ShellSlotKey,
+} from '@vilnacrm/crm-platform/routes';
 
 class RouteValidator {
   public validate({ items: modules }: RouteModuleRegistry): void {

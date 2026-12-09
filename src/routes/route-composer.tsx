@@ -3,17 +3,20 @@ import { type ClientOnErrorFunction, isRouteErrorResponse, type RouteObject } fr
 import RouteError from '@/components/error-boundary/route-error';
 import RootLayout from '@/components/layouts/root-layout';
 import { boundaryErrorReporter } from '@vilnacrm/crm-platform/error-reporting';
+import type {
+  AppRouteObject,
+  ComposedRoutes,
+  RouteModuleRegistry,
+  ShellSlotKey,
+  ShellSlotLoad,
+} from '@vilnacrm/crm-platform/routes';
 import type { FallbackLandmark } from '@vilnacrm/crm-platform/ui/error-boundary/types';
 
 import protectedLayoutLoader from './protected-layout-loader';
 import routeMapper from './route-mapper';
 import ROUTE_PATHS from './route-paths';
 import routeValidator from './route-validator';
-import type { AppRouteObject } from './types/app-route';
-import type { ComposedRoutes } from './types/composed-routes';
 import type { ProtectedShellLoads } from './types/protected-layout';
-import type { RouteModuleRegistry } from './types/route-module';
-import type { ShellSlotKey, ShellSlotLoad } from './types/shell-slot';
 
 class RouteComposer {
   public compose(registry: RouteModuleRegistry): ComposedRoutes {

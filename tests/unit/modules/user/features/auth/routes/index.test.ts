@@ -1,7 +1,7 @@
-import ROUTE_PATHS from '@/routes/route-paths';
-import type { RouteModule } from '@/routes/types/route-module';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import TwoFactorChallenge from '@auth/routes/two-factor';
 import loadIsolated from '@tests/unit/utils/isolated-module';
+import type { RouteModule } from '@vilnacrm/crm-platform/routes';
 
 jest.mock('@auth/assets/chevron-left.svg', () => ({
   __esModule: true,
@@ -26,16 +26,16 @@ describe('auth route contract', () => {
     const { routes } = await loadAuthRoutes();
 
     expect(routes.map((route) => route.path)).toEqual([
-      ROUTE_PATHS.signUp,
-      ROUTE_PATHS.signIn,
-      ROUTE_PATHS.twoFactorChallenge,
-      ROUTE_PATHS.passwordRecovery,
-      ROUTE_PATHS.passwordReset,
-      ROUTE_PATHS.socialCallback,
-      ROUTE_PATHS.socialLinkReturn,
-      ROUTE_PATHS.confirmEmail,
-      ROUTE_PATHS.emailChangeConfirm,
-      ROUTE_PATHS.emailChangeCancel,
+      USER_ROUTE_PATHS.signUp,
+      USER_ROUTE_PATHS.signIn,
+      USER_ROUTE_PATHS.twoFactorChallenge,
+      USER_ROUTE_PATHS.passwordRecovery,
+      USER_ROUTE_PATHS.passwordReset,
+      USER_ROUTE_PATHS.socialCallback,
+      USER_ROUTE_PATHS.socialLinkReturn,
+      USER_ROUTE_PATHS.confirmEmail,
+      USER_ROUTE_PATHS.emailChangeConfirm,
+      USER_ROUTE_PATHS.emailChangeCancel,
     ]);
   });
 
@@ -78,7 +78,7 @@ describe('auth route contract', () => {
 
   it('declares the challenge as a flag-free public route', async () => {
     const { routes } = await loadAuthRoutes();
-    const challenge = routes.find((route) => route.path === ROUTE_PATHS.twoFactorChallenge);
+    const challenge = routes.find((route) => route.path === USER_ROUTE_PATHS.twoFactorChallenge);
 
     expect(challenge).toEqual({
       path: '/sign-in/two-factor',
@@ -91,14 +91,14 @@ describe('auth route contract', () => {
 
   it('lazily loads the two-factor challenge page module', async () => {
     const { routes } = await loadAuthRoutes();
-    const challenge = routes.find((route) => route.path === ROUTE_PATHS.twoFactorChallenge);
+    const challenge = routes.find((route) => route.path === USER_ROUTE_PATHS.twoFactorChallenge);
 
     await expect(challenge?.load()).resolves.toMatchObject({ default: TwoFactorChallenge });
   });
 
   it('loads the social callback page lazily from its own module', async () => {
     const { routes } = await loadAuthRoutes();
-    const route = routes.find((candidate) => candidate.path === ROUTE_PATHS.socialCallback);
+    const route = routes.find((candidate) => candidate.path === USER_ROUTE_PATHS.socialCallback);
     const { default: SocialCallback } = await import('@auth/routes/social-callback');
 
     await expect(route?.load?.()).resolves.toMatchObject({ default: SocialCallback });
@@ -106,20 +106,20 @@ describe('auth route contract', () => {
 
   it('loads the social link return page lazily from its own module', async () => {
     const { routes } = await loadAuthRoutes();
-    const route = routes.find((candidate) => candidate.path === ROUTE_PATHS.socialLinkReturn);
+    const route = routes.find((candidate) => candidate.path === USER_ROUTE_PATHS.socialLinkReturn);
     const { default: SocialLinkReturn } = await import('@auth/routes/social-link-return');
 
     await expect(route?.load?.()).resolves.toMatchObject({ default: SocialLinkReturn });
   });
 
   it.each<[string, () => PageModule]>([
-    [ROUTE_PATHS.confirmEmail, async (): PageModule => import('@auth/routes/confirm-email')],
+    [USER_ROUTE_PATHS.confirmEmail, async (): PageModule => import('@auth/routes/confirm-email')],
     [
-      ROUTE_PATHS.emailChangeConfirm,
+      USER_ROUTE_PATHS.emailChangeConfirm,
       async (): PageModule => import('@auth/routes/email-change-confirm'),
     ],
     [
-      ROUTE_PATHS.emailChangeCancel,
+      USER_ROUTE_PATHS.emailChangeCancel,
       async (): PageModule => import('@auth/routes/email-change-cancel'),
     ],
   ])('loads the %s page lazily from its own module', async (path, importPage) => {

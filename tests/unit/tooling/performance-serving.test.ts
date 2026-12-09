@@ -140,6 +140,7 @@ const shellFilesOf = (files: ReadonlySet<string>): string[] =>
 const PROTECTED_LAYOUT_ROOT = 'src/routes/protected-layout.ts';
 
 const SHARED_WITH_EAGER_PATH = [
+  'src/modules/user/lib/route-paths.ts',
   'src/platform/env/raw-env.ts',
   'src/platform/observability/correlation-id-provider.ts',
   'src/platform/observability/observability-core.ts',
@@ -158,7 +159,6 @@ const SHARED_WITH_EAGER_PATH = [
   'src/platform/ui/theme/mui-theme-shell-loader.ts',
   'src/platform/ui/theme/themed-chunk-loader.ts',
   'src/platform/ui/ui-live-status/index.tsx',
-  'src/routes/route-paths.ts',
 ];
 
 const protectedGraphIn = (files: ReadonlySet<string>): string[] => {

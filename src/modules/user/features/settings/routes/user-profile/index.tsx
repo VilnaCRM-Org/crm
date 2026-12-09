@@ -5,9 +5,9 @@ import { useOutletContext } from 'react-router';
 
 import UIShellContent from '@/components/ui-shell-content';
 import i18n from '@/i18n';
-import type { ProtectedOutletContext } from '@/routes/types/protected-outlet-context';
 import usePageTitle from '@vilnacrm/crm-platform/hooks/use-page-title';
 import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
+import type { ProtectedOutletContext } from '@vilnacrm/crm-platform/routes';
 import UINotificationOutlet from '@vilnacrm/crm-platform/ui/notification-outlet';
 import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
 

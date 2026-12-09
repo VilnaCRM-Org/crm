@@ -1420,9 +1420,10 @@ and [tests/console-gate/README.md](tests/console-gate/README.md).
      bunx playwright test tests/e2e/login.spec.ts
    ```
 
-5. **Every route needs a spec**: adding a key to `src/routes/route-paths.ts` without a row in
-   `tests/e2e/route-coverage.tsv` fails `make check-e2e-route-coverage`, the first step of the
-   `e2e testing` job (issue #169). Name the covering spec, or allowlist the route with a reason.
+5. **Every route needs a spec**: adding a key to `src/routes/route-paths.ts` or
+   `src/modules/user/lib/route-paths.ts` without a row in `tests/e2e/route-coverage.tsv` fails
+   `make check-e2e-route-coverage`, the first step of the `e2e testing` job (issue #169). Name the
+   covering spec, or allowlist the route with a reason.
 
 6. **Flakes are not free**: pull-request runs use `retries: 0`, so an intermittent test is a hard
    red. The scheduled `nightly flake audit` re-runs both suites with retries on and a zero flake

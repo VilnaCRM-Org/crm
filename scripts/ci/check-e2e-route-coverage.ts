@@ -7,8 +7,9 @@ import { pathToFileURL } from 'node:url';
  *
  * The browser-level suites are hand-written and nothing verified they tracked the route
  * table, so a route could ship — and one had — with zero e2e or visual verification and no
- * signal. This gate reconciles `src/routes/route-paths.ts` (the single source of truth)
- * against an explicit manifest naming the covering spec per route.
+ * signal. This gate reconciles the composed route table — the shell's `src/routes/route-paths.ts`
+ * and the user module's `src/modules/user/lib/route-paths.ts` — against an explicit manifest
+ * naming the covering spec per route. A key may live in one of the two sets only.
  *
  * Route path *values* are deliberately never matched against spec text: `/` occurs in every
  * spec, so the `home` row could never fail, and `*` occurs in none, so the `notFound` row
@@ -17,6 +18,9 @@ import { pathToFileURL } from 'node:url';
 
 const MANIFEST_PATH = process.env.ROUTE_COVERAGE_MANIFEST ?? 'tests/e2e/route-coverage.tsv';
 const ROUTE_PATHS_PATH = process.env.ROUTE_PATHS_FILE ?? 'src/routes/route-paths.ts';
+const USER_ROUTE_PATHS_PATH =
+  process.env.USER_ROUTE_PATHS_FILE ?? 'src/modules/user/lib/route-paths.ts';
+const ROUTE_TABLES = `${ROUTE_PATHS_PATH} or ${USER_ROUTE_PATHS_PATH}`;
 const ROUTE_SOURCE_ROOT = process.env.ROUTE_SOURCE_ROOT ?? 'src';
 
 const HEADER = ['route', 'suite', 'spec', 'details'].join('\t');
@@ -32,7 +36,7 @@ const SUITE_ROOTS: Record<string, string> = {
 // key away, but it leaves `ROUTE_PATHS['key']` alone, so bracket access is reachable source.
 const ROUTE_KEY = String.raw`([A-Za-z0-9_$]+)`;
 const REGISTERED_ROUTE = new RegExp(
-  String.raw`\bpath:\s*ROUTE_PATHS(?:\.${ROUTE_KEY}|\[\s*['"]${ROUTE_KEY}['"]\s*\])`,
+  String.raw`\bpath:\s*(?:USER_)?ROUTE_PATHS(?:\.${ROUTE_KEY}|\[\s*['"]${ROUTE_KEY}['"]\s*\])`,
   'g'
 );
 const SOURCE_FILE = /\.tsx?$/;
@@ -54,21 +58,34 @@ function fromRoot(relativePath: string): string {
  * resolving the `.ts` path at compile time (which would need `allowImportingTsExtensions`),
  * while Node's native type stripping loads it at runtime.
  */
-async function loadRouteKeys(): Promise<string[]> {
-  const file = fromRoot(ROUTE_PATHS_PATH);
+async function loadRouteKeys(routePathsPath: string): Promise<string[]> {
+  const file = fromRoot(routePathsPath);
   if (!existsSync(file)) {
-    throw new Error(`Route source of truth "${ROUTE_PATHS_PATH}" not found; refusing to pass.`);
+    throw new Error(`Route source of truth "${routePathsPath}" not found; refusing to pass.`);
   }
 
   const loaded = (await import(pathToFileURL(file).href)) as { default?: unknown };
   const routePaths = loaded.default;
   if (typeof routePaths !== 'object' || routePaths === null) {
-    throw new TypeError(`"${ROUTE_PATHS_PATH}" must default-export an object of route paths.`);
+    throw new TypeError(`"${routePathsPath}" must default-export an object of route paths.`);
   }
+  return Object.keys(routePaths);
+}
 
-  const keys = Object.keys(routePaths);
+/** The shell and user-module keys, failing on an empty table and on a key the two share. */
+async function loadComposedRouteKeys(): Promise<string[]> {
+  const shellKeys = await loadRouteKeys(ROUTE_PATHS_PATH);
+  const userKeys = await loadRouteKeys(USER_ROUTE_PATHS_PATH);
+  const shared = shellKeys.filter((key) => userKeys.includes(key));
+  if (shared.length > 0) {
+    throw new Error(
+      `route "${shared.join('", "')}" is declared in both ${ROUTE_PATHS_PATH} and ` +
+        `${USER_ROUTE_PATHS_PATH}; a key belongs to one table.`
+    );
+  }
+  const keys = [...shellKeys, ...userKeys];
   if (keys.length === 0) {
-    throw new Error(`"${ROUTE_PATHS_PATH}" declares no routes; refusing to pass vacuously.`);
+    throw new Error(`${ROUTE_TABLES} declare no routes; refusing to pass vacuously.`);
   }
   return keys;
 }
@@ -180,7 +197,7 @@ function inventoryProblems(
     .filter((row) => !known.has(row.route))
     .forEach((row) => {
       problems.push(
-        `${MANIFEST_PATH}:${row.line}: route "${row.route}" is not declared in ${ROUTE_PATHS_PATH}.`
+        `${MANIFEST_PATH}:${row.line}: route "${row.route}" is not declared in ${ROUTE_TABLES}.`
       );
     });
 
@@ -212,7 +229,7 @@ function inventoryProblems(
 }
 
 async function main(): Promise<void> {
-  const routeKeys = await loadRouteKeys();
+  const routeKeys = await loadComposedRouteKeys();
   const rows = readManifest();
   const registered = registeredRouteKeys();
   const problems = [
@@ -228,7 +245,8 @@ async function main(): Promise<void> {
   }
 
   process.stdout.write(
-    `route coverage: ${routeKeys.length} route(s) in ${ROUTE_PATHS_PATH}, ` +
+    `route coverage: ${routeKeys.length} route(s) in ${ROUTE_PATHS_PATH} and ` +
+      `${USER_ROUTE_PATHS_PATH}, ` +
       `${rows.length} manifest row(s), every route covered\n`
   );
 }

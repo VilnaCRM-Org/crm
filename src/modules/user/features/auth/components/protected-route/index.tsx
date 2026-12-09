@@ -1,10 +1,6 @@
 import type { JSX } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 
-import type {
-  ProtectedSessionContext,
-  TwoFactorStatus,
-} from '@/routes/types/protected-outlet-context';
 import useRecoveryCodesBanner from '@auth/hooks/use-recovery-codes-banner';
 import useSessionRedirectState from '@auth/hooks/use-session-redirect-state';
 import useSessionRefresh from '@auth/hooks/use-session-refresh';
@@ -13,6 +9,7 @@ import useAuthStore from '@auth/stores/use-auth-store';
 import useAuthToken from '@auth/stores/use-auth-token';
 import useSignOut from '@auth/stores/use-sign-out';
 import type { AuthState, AuthStatePatch } from '@auth/types/auth-store';
+import type { ProtectedSessionContext, TwoFactorStatus } from '@vilnacrm/crm-platform/routes';
 
 const setTwoFactorStatus = (twoFactorStatus: TwoFactorStatus): void => {
   const patch: AuthStatePatch = { twoFactorStatus };

@@ -16,8 +16,6 @@ import * as protectedLayoutChunk from '@/routes/protected-layout';
 import protectedLayoutLoader from '@/routes/protected-layout-loader';
 import ShellSlotFactory from '@/routes/shell-slot-factory';
 import type { ProtectedLayoutModule } from '@/routes/types/protected-layout';
-import type { ProtectedSessionContext } from '@/routes/types/protected-outlet-context';
-import type { ShellSlotProps } from '@/routes/types/shell-slot';
 import ProtectedRoute from '@auth/components/protected-route';
 import { useAuthStore } from '@auth/stores';
 import sessionRenewalLoader from '@auth/stores/session-renewal-loader';
@@ -25,7 +23,11 @@ import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
 import pageReloadNavigator from '@vilnacrm/crm-platform/reliability/page-reload-navigator';
-import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
+import type {
+  ShellSlotProps,
+  ProtectedSessionContext,
+  RedirectNavigationState,
+} from '@vilnacrm/crm-platform/routes';
 
 const chunkFailure = (): Error =>
   Object.assign(new Error('Loading chunk protected-layout failed.'), { name: 'ChunkLoadError' });

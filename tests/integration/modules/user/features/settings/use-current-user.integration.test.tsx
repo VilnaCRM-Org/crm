@@ -10,7 +10,6 @@ import useCurrentUserOverrideStore from '@/modules/user/features/settings/stores
 import type { UserNode } from '@/modules/user/features/settings/types/user-profile';
 import currentUserSource from '@/modules/user/features/settings/utils/current-user-source';
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
-import type { ProtectedSessionContext } from '@/routes/types/protected-outlet-context';
 import authSessionProvider from '@auth/stores/auth-session-provider';
 import sessionRenewalLoader from '@auth/stores/session-renewal-loader';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
@@ -22,6 +21,7 @@ import {
   buildUserNode,
 } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import type { ProtectedSessionContext } from '@vilnacrm/crm-platform/routes';
 
 import { answerProfileOperation } from '../../../../mocks/profile-operations';
 import server from '../../../../mocks/server';

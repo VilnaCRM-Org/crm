@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import ROUTE_PATHS from '@/routes/route-paths';
 import useEmailTokenView from '@auth/hooks/use-email-token-view';
 import useAuthStore from '@auth/stores/use-auth-store';
@@ -42,8 +43,8 @@ const settled = (
   back,
 });
 
-const SIGN_IN = { label: 'email_token.actions.sign_in', to: ROUTE_PATHS.signIn };
-const SETTINGS = { label: 'email_token.actions.settings', to: ROUTE_PATHS.settings };
+const SIGN_IN = { label: 'email_token.actions.sign_in', to: USER_ROUTE_PATHS.signIn };
+const SETTINGS = { label: 'email_token.actions.settings', to: USER_ROUTE_PATHS.settings };
 const HOME = { label: 'email_token.actions.home', to: ROUTE_PATHS.home };
 
 describe('useEmailTokenView', () => {

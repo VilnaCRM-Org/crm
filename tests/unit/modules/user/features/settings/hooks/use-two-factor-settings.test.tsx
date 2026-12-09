@@ -3,13 +3,13 @@ import { StrictMode, type JSX, type ReactNode, useCallback, useState } from 'rea
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router';
 
 import useTwoFactorSettings from '@/modules/user/features/settings/hooks/use-two-factor-settings';
-import type { TwoFactorStatus } from '@/routes/types/protected-outlet-context';
 import {
   buildOtpauthUri,
   buildRecoveryCodeSet,
   buildTotpCode,
   buildTotpSecret,
 } from '@tests/builders';
+import type { TwoFactorStatus } from '@vilnacrm/crm-platform/routes';
 
 import {
   failedOutcome as failed,

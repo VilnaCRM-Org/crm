@@ -334,7 +334,7 @@ describe('platform staging package (Story 2.1)', () => {
     ['@vilnacrm/crm-platform/hooks/use-notifications', 'hooks/use-notifications.ts'],
     ['@vilnacrm/crm-platform/hooks/use-focus-on-mount', 'hooks/use-focus-on-mount.ts'],
     ['@vilnacrm/crm-platform/hooks/types', 'hooks/types/index.ts'],
-    ['@vilnacrm/crm-platform/routes', 'routes/types/navigation-state.ts'],
+    ['@vilnacrm/crm-platform/routes', 'routes/index.ts'],
     ['@vilnacrm/crm-platform/di', 'di/use-service.ts'],
     ['@vilnacrm/crm-platform/di/container', 'di/container-provider.ts'],
     ['@vilnacrm/crm-platform/ui/ui-button', 'ui/ui-button/index.tsx'],
@@ -403,7 +403,7 @@ describe('platform staging package (Story 2.1)', () => {
       'notifications/use-notification-outlet-store.ts',
     ],
     ['@vilnacrm/crm-platform/hooks/use-async-list', null],
-    ['@vilnacrm/crm-platform/routes/types', 'routes/types/navigation-state.ts'],
+    ['@vilnacrm/crm-platform/routes/types', 'routes/index.ts'],
     ['@vilnacrm/crm-platform/di/container', 'di/use-service.ts'],
     ['@vilnacrm/crm-platform/di/use-service', 'di/use-service.ts'],
   ])('never resolves %s as a subpath of a shorter key', (specifier, shorterTarget) => {
@@ -868,9 +868,39 @@ describe('shell-shared UI seams and theme in the platform (Story 2.10)', () => {
     const { default: platform } = await import('@/platform/routes/platform-route-paths');
     const { default: shell } = await import('@/routes/route-paths');
 
-    expect(platform).toEqual({ home: '/' });
-    expect(routePathMismatches(platform, shell)).toEqual([]);
+    expect(platform.home).toBe('/');
+    expect(routePathMismatches({ home: platform.home }, shell)).toEqual([]);
     expect(routePathMismatches({ home: '/start' }, shell)).toEqual(['home: /start differs from /']);
+  });
+
+  it('pins the platform signIn and settings links to USER_ROUTE_PATHS (Story 2.13)', async () => {
+    const { default: platform } = await import('@/platform/routes/platform-route-paths');
+    const { default: shell } = await import('@/routes/route-paths');
+    const { default: user } = await import('@/modules/user/lib/route-paths');
+
+    expect(platform).toEqual({ home: '/', signIn: '/sign-in', settings: '/settings' });
+    expect(routePathMismatches(platform, { ...shell, ...user })).toEqual([]);
+    expect(routePathMismatches({ signIn: '/login' }, user)).toEqual([
+      'signIn: /login differs from /sign-in',
+    ]);
+    expect(routePathMismatches({ settings: '/profile' }, user)).toEqual([
+      'settings: /profile differs from /settings',
+    ]);
+  });
+
+  it('retargets ./routes to the barrel that exports PLATFORM_ROUTE_PATHS (Story 2.13)', () => {
+    const barrel = readText('src/platform/routes/index.ts');
+
+    expect(new PlatformStagingAliasReader(root).exportsMap()['./routes']).toBe('./routes/index.ts');
+    expect(barrel).toContain(
+      "export { default as PLATFORM_ROUTE_PATHS } from './platform-route-paths';"
+    );
+    expect(barrel).toContain("export type * from './types/navigation-state';");
+    expect(barrel).toContain("export type * from './types/protected-outlet-context';");
+  });
+
+  it('keeps the shell route types out of src/routes/types (Story 2.13)', () => {
+    expect(readdirSync(join(root, 'src/routes/types')).sort()).toEqual(['protected-layout.ts']);
   });
 
   it('imports the platform route paths relatively from ErrorFallback', () => {

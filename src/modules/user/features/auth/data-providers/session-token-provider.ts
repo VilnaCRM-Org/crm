@@ -1,13 +1,13 @@
 import { inject, injectable } from 'tsyringe';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import type { ProtectedSession, SessionRejection } from '@/routes/types/protected-outlet-context';
 import type {
   SessionRefreshFlight,
   SessionRefreshResult,
   SessionRefreshTransientOutcome,
 } from '@auth/types/session/session-refresh';
 import type { SessionTokenProviderDeps } from '@auth/types/session/session-token-provider-deps';
+import type { ProtectedSession, SessionRejection } from '@vilnacrm/crm-platform/routes';
 
 const SUPERSEDED: SessionRefreshTransientOutcome = { kind: 'transient' };
 

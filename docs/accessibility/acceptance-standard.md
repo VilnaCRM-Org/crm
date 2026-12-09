@@ -20,18 +20,19 @@ surface and the remaining under-sized controls are tracked as design work.
 
 The component lane calls [`expectNoA11yViolations`][component-helper] over the `UI*` components and
 pages listed in [`tests/unit/a11y/`][unit] and also runs inside `make test-unit-all`. The route lane
-calls [`expectNoAxeViolations`][route-helper] on every route in `src/routes/route-paths.ts` in
-Chromium, Firefox and WebKit, and the keyboard lane uses [`expectTabOrder`][keyboard-helper] to
-assert tab order, `:focus-visible`, a visible focus change and Space/Enter activation, and
-`expectArrowKeyWalk` from the same helper to walk a roving-focus menu with ArrowDown/ArrowUp
-(wrapping), Home and End, each stop focused, `:focus-visible` and visibly changed. Both Playwright
-lanes ride the `accessibility testing` check. Lighthouse keeps its 0.95 desktop / 0.90 mobile
-accessibility scores on `/`, `/sign-in`, `/sign-up`, `/forbidden`, `/server-error`, the catch-all
-404 (`/definitely-not-a-route`), `/password-recovery` and `/password-reset` (with a fixed, non-empty
-dummy value in its `token` query parameter, so the form renders rather than the invalid-link state),
-and the three e-mail link pages `/confirm-email`, `/email-change/confirm` and
-`/email-change/cancel` (each with a fixed dummy `token`, so they audit the invalid-link result a
-cold entry from a stale e-mail shows) as a second signal, not the primary gate.
+calls [`expectNoAxeViolations`][route-helper] on every route in `src/routes/route-paths.ts` and
+`src/modules/user/lib/route-paths.ts` in Chromium, Firefox and WebKit, and the keyboard lane uses
+[`expectTabOrder`][keyboard-helper] to assert tab order, `:focus-visible`, a visible focus change
+and Space/Enter activation, and `expectArrowKeyWalk` from the same helper to walk a roving-focus
+menu with ArrowDown/ArrowUp (wrapping), Home and End, each stop focused, `:focus-visible` and
+visibly changed. Both Playwright lanes ride the `accessibility testing` check. Lighthouse keeps its
+0.95 desktop / 0.90 mobile accessibility scores on `/`, `/sign-in`, `/sign-up`, `/forbidden`,
+`/server-error`, the catch-all 404 (`/definitely-not-a-route`), `/password-recovery` and
+`/password-reset` (with a fixed, non-empty dummy value in its `token` query parameter, so the form
+renders rather than the invalid-link state), and the three e-mail link pages `/confirm-email`,
+`/email-change/confirm` and `/email-change/cancel` (each with a fixed dummy `token`, so they audit
+the invalid-link result a cold entry from a stale e-mail shows) as a second signal, not the primary
+gate.
 
 The **rule set** is one constant, [`WCAG_AA_TAGS`][config] = `wcag2a`, `wcag2aa`, `wcag21a`,
 `wcag21aa`; both axe layers import it and no test re-declares it. `best-practice` rules are

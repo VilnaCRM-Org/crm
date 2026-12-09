@@ -2,9 +2,9 @@ import { useCallback } from 'react';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import useAbortableSubmit from '@/modules/user/hooks/use-abortable-submit';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import type { AbortableSubmit } from '@/modules/user/types/hooks/use-abortable-submit';
 import type { TwoFactorDto } from '@/modules/user/types/user/two-factor-dto';
-import ROUTE_PATHS from '@/routes/route-paths';
 import type GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';
 import type { AuthProviderLoader } from '@auth/stores';
 import useAuthStore from '@auth/stores/use-auth-store';
@@ -66,7 +66,7 @@ async function recordResult(loader: AuthProviderLoader, result: ChallengeResult)
 function leaveFor(result: ChallengeResult, { navigate, from }: ChallengeSubmitHookDeps): void {
   const notice = result.kind === 'failed' ? NOTICE_BY_REASON.get(result.reason) : undefined;
   if (notice === undefined) return;
-  navigate(ROUTE_PATHS.signIn, {
+  navigate(USER_ROUTE_PATHS.signIn, {
     replace: true,
     state: { ...(from === undefined ? {} : { from }), focusMain: true, notice },
   });

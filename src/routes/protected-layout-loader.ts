@@ -1,6 +1,7 @@
 import { lazy, type LazyExoticComponent } from 'react';
 
 import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
+import type { ShellChunkFailureHandler, ShellSlot } from '@vilnacrm/crm-platform/routes';
 
 import type {
   ProtectedLayout,
@@ -9,7 +10,6 @@ import type {
   ProtectedShell,
   ShellSlotRequest,
 } from './types/protected-layout';
-import type { ShellChunkFailureHandler, ShellSlot } from './types/shell-slot';
 
 class ProtectedLayoutLoader {
   public create({ userMenu, notifications, report }: ProtectedShell): ProtectedLayout {

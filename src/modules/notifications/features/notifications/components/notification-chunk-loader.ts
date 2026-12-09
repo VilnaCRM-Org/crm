@@ -1,5 +1,5 @@
-import type { ShellChunkSource } from '@/routes/types/shell-slot';
 import type ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
+import type { ShellChunkSource } from '@vilnacrm/crm-platform/routes';
 
 import type { NotificationChunkModule, NotificationChunkReporter } from '../types/components';
 

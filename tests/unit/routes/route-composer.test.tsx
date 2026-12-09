@@ -3,15 +3,16 @@ import type { ClientOnErrorFunction, RouteObject } from 'react-router';
 
 import RouteError from '@/components/error-boundary/route-error';
 import RootLayout from '@/components/layouts/root-layout';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import protectedLayoutLoader from '@/routes/protected-layout-loader';
 import registry from '@/routes/registry';
 import routeComposer from '@/routes/route-composer';
 import routeMapper from '@/routes/route-mapper';
 import ROUTE_PATHS from '@/routes/route-paths';
 import type { ProtectedLayout, ProtectedShell } from '@/routes/types/protected-layout';
-import type { RouteModule } from '@/routes/types/route-module';
 import { buildToken } from '@tests/builders';
 import { boundaryErrorReporter } from '@vilnacrm/crm-platform/error-reporting';
+import type { RouteModule } from '@vilnacrm/crm-platform/routes';
 
 type ErrorInfoArg = Parameters<ClientOnErrorFunction>[1];
 
@@ -248,16 +249,16 @@ describe('route composer', () => {
       ROUTE_PATHS.forbidden,
       ROUTE_PATHS.serverError,
       ROUTE_PATHS.notFound,
-      ROUTE_PATHS.signUp,
-      ROUTE_PATHS.signIn,
-      ROUTE_PATHS.twoFactorChallenge,
-      ROUTE_PATHS.passwordRecovery,
-      ROUTE_PATHS.passwordReset,
-      ROUTE_PATHS.socialCallback,
-      ROUTE_PATHS.socialLinkReturn,
-      ROUTE_PATHS.confirmEmail,
-      ROUTE_PATHS.emailChangeConfirm,
-      ROUTE_PATHS.emailChangeCancel,
+      USER_ROUTE_PATHS.signUp,
+      USER_ROUTE_PATHS.signIn,
+      USER_ROUTE_PATHS.twoFactorChallenge,
+      USER_ROUTE_PATHS.passwordRecovery,
+      USER_ROUTE_PATHS.passwordReset,
+      USER_ROUTE_PATHS.socialCallback,
+      USER_ROUTE_PATHS.socialLinkReturn,
+      USER_ROUTE_PATHS.confirmEmail,
+      USER_ROUTE_PATHS.emailChangeConfirm,
+      USER_ROUTE_PATHS.emailChangeCancel,
     ]);
   });
 
@@ -274,7 +275,7 @@ describe('route composer', () => {
       ROUTE_PATHS.settingsIntegrations,
       ROUTE_PATHS.settingsWebhooks,
       ROUTE_PATHS.settingsBilling,
-      ROUTE_PATHS.settings,
+      USER_ROUTE_PATHS.settings,
     ]);
   });
 

@@ -10,7 +10,7 @@ import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter, Route, Routes } from 'react-router';
 
 import SignIn from '@/modules/user/features/auth/routes/sign-in';
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import useAuthStore from '@auth/stores/use-auth-store';
 import { buildPendingSessionId, buildToken } from '@tests/builders';
 import renderWithProviders, { testI18n, testTheme } from '@tests/unit/utils/render-with-providers';
@@ -74,7 +74,7 @@ const CHALLENGE_TEXT = 'challenge page';
 
 function renderSignInRoute(): RenderResult {
   const entry = {
-    pathname: ROUTE_PATHS.signIn,
+    pathname: USER_ROUTE_PATHS.signIn,
     state: { from: { pathname: PROTECTED_DESTINATION, search: '?tab=open' } },
   };
   return render(
@@ -82,7 +82,7 @@ function renderSignInRoute(): RenderResult {
       <ThemeProvider theme={testTheme}>
         <I18nextProvider i18n={testI18n}>
           <Routes>
-            <Route path={ROUTE_PATHS.signIn} element={<SignIn />} />
+            <Route path={USER_ROUTE_PATHS.signIn} element={<SignIn />} />
             <Route path={PROTECTED_DESTINATION} element={<p>{DESTINATION_TEXT}</p>} />
           </Routes>
         </I18nextProvider>
@@ -151,13 +151,16 @@ describe('SignIn page', () => {
     const { container } = render(
       <MemoryRouter
         initialEntries={[
-          { pathname: ROUTE_PATHS.signIn, state: { focusMain: true, notice: 'password_reset' } },
+          {
+            pathname: USER_ROUTE_PATHS.signIn,
+            state: { focusMain: true, notice: 'password_reset' },
+          },
         ]}
       >
         <ThemeProvider theme={testTheme}>
           <I18nextProvider i18n={testI18n}>
             <Routes>
-              <Route path={ROUTE_PATHS.signIn} element={<SignIn />} />
+              <Route path={USER_ROUTE_PATHS.signIn} element={<SignIn />} />
             </Routes>
           </I18nextProvider>
         </ThemeProvider>
@@ -197,7 +200,7 @@ describe('SignIn page', () => {
 
     it('moves to the challenge route with the from target when a session appears', async () => {
       const entry = {
-        pathname: ROUTE_PATHS.signIn,
+        pathname: USER_ROUTE_PATHS.signIn,
         state: { from: { pathname: PROTECTED_DESTINATION } },
       };
       render(
@@ -205,8 +208,11 @@ describe('SignIn page', () => {
           <ThemeProvider theme={testTheme}>
             <I18nextProvider i18n={testI18n}>
               <Routes>
-                <Route path={ROUTE_PATHS.signIn} element={<SignIn />} />
-                <Route path={ROUTE_PATHS.twoFactorChallenge} element={<p>{CHALLENGE_TEXT}</p>} />
+                <Route path={USER_ROUTE_PATHS.signIn} element={<SignIn />} />
+                <Route
+                  path={USER_ROUTE_PATHS.twoFactorChallenge}
+                  element={<p>{CHALLENGE_TEXT}</p>}
+                />
               </Routes>
             </I18nextProvider>
           </ThemeProvider>

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import type { TwoFactorStatus } from '@/routes/types/protected-outlet-context';
+import type { TwoFactorStatus } from '@vilnacrm/crm-platform/routes';
 
 export default function useTwoFactorSeed(
   twoFactorEnabled: boolean | null,

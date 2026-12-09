@@ -1,9 +1,7 @@
 import type { ComponentType } from 'react';
 
 import routeValidator from '@/routes/route-validator';
-import type { AppRouteObject } from '@/routes/types/app-route';
-import type { RouteModule } from '@/routes/types/route-module';
-import type { ShellSlotModule } from '@/routes/types/shell-slot';
+import type { AppRouteObject, RouteModule, ShellSlotModule } from '@vilnacrm/crm-platform/routes';
 
 const page = (): Promise<{ default: ComponentType }> =>
   Promise.resolve({ default: (): null => null });

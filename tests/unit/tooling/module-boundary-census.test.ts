@@ -28,9 +28,6 @@ const SHELL_PATHS_THE_MODULE_IMPORTS = [
   'src/config/env/preloaded-auth-token',
   'src/config/env/sandbox-demo-session-provider',
   'src/i18n',
-  'src/routes/route-paths',
-  'src/routes/types/protected-outlet-context',
-  'src/routes/types/route-module',
 ];
 
 const walk = (path: string): string[] =>

@@ -3,7 +3,7 @@ import { Navigate } from 'react-router';
 
 import i18n from '@/i18n';
 import useOnceCallback from '@/modules/user/hooks/use-once-callback';
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import RecoveryPageLayout from '@auth/components/recovery-page-layout';
 import usePostLoginRedirect from '@auth/hooks/use-post-login-redirect';
 import en from '@auth/routes/two-factor-catalog/i18n/en.json';
@@ -39,5 +39,5 @@ export default function TwoFactorChallenge(): JSX.Element | null {
       </RecoveryPageLayout>
     );
   }
-  return arrivedWithSession && signedIn ? null : <Navigate to={ROUTE_PATHS.signIn} replace />;
+  return arrivedWithSession && signedIn ? null : <Navigate to={USER_ROUTE_PATHS.signIn} replace />;
 }

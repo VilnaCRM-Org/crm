@@ -118,7 +118,7 @@ const urlSettings = (): Array<{ envVar: string; key: string }> => {
 
 const isRouteRegistered = (routePathKey: string): boolean =>
   ROUTE_CONTRACTS.map(readFile).some((source) =>
-    new RegExp(`path:\\s*ROUTE_PATHS\\.${routePathKey}\\b`).test(source)
+    new RegExp(`path:\\s*(?:USER_)?ROUTE_PATHS\\.${routePathKey}\\b`).test(source)
   );
 
 const routeCoverageRows = (routePathKey: string): string[][] =>
@@ -269,7 +269,7 @@ describe('runtime configuration contract', () => {
     expect(isRouteRegistered('signIn')).toBe(true);
     expect(isRouteRegistered('notARealRouteKey')).toBe(false);
 
-    expect(readFile(USER_OPTIONS)).toContain('href={ROUTE_PATHS.passwordRecovery}');
+    expect(readFile(USER_OPTIONS)).toContain('href={USER_ROUTE_PATHS.passwordRecovery}');
     expect(isRouteRegistered('passwordRecovery')).toBe(true);
 
     const rows = routeCoverageRows('passwordRecovery');

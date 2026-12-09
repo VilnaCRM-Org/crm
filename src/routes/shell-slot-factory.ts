@@ -1,9 +1,6 @@
 import { createElement, lazy, Suspense, useState } from 'react';
 
 import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
-import muiThemeShellLoader from '@vilnacrm/crm-platform/ui/theme/mui-theme-shell-loader';
-import ThemedChunkLoader from '@vilnacrm/crm-platform/ui/theme/themed-chunk-loader';
-
 import type {
   ShellChunkFailureHandler,
   ShellSlot,
@@ -12,7 +9,9 @@ import type {
   ShellSlotModule,
   ShellSlotProps,
   ShellSlotSource,
-} from './types/shell-slot';
+} from '@vilnacrm/crm-platform/routes';
+import muiThemeShellLoader from '@vilnacrm/crm-platform/ui/theme/mui-theme-shell-loader';
+import ThemedChunkLoader from '@vilnacrm/crm-platform/ui/theme/themed-chunk-loader';
 
 export default class ShellSlotFactory {
   constructor(private readonly report: ShellChunkFailureHandler) {}

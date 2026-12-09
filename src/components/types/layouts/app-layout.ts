@@ -1,4 +1,4 @@
-import type { ShellFailureHandler, ShellSlot } from '@/routes/types/shell-slot';
+import type { ShellFailureHandler, ShellSlot } from '@vilnacrm/crm-platform/routes';
 
 export interface AppLayoutProps {
   readonly userMenu?: ShellSlot | undefined;

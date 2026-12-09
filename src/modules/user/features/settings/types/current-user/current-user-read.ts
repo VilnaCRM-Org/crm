@@ -1,5 +1,5 @@
 import type { UserDisplayName } from '@/modules/user/types/lib/user-display-name';
-import type { ProtectedSession } from '@/routes/types/protected-outlet-context';
+import type { ProtectedSession } from '@vilnacrm/crm-platform/routes';
 
 export type CurrentUserFailureReason = 'session_ended' | 'unavailable';
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import useAuthStore from '@auth/stores/use-auth-store';
 import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
 
@@ -27,7 +27,7 @@ export default function useTwoFactorRedirect(): void {
     const before = previous.current;
     previous.current = pending;
     onPendingChange(before, pending, () =>
-      navigate(ROUTE_PATHS.twoFactorChallenge, { state: from === undefined ? {} : { from } })
+      navigate(USER_ROUTE_PATHS.twoFactorChallenge, { state: from === undefined ? {} : { from } })
     );
   }, [pending, navigate, from]);
 }

@@ -1,5 +1,6 @@
+import type { AppRouteSet } from '@vilnacrm/crm-platform/routes';
+
 import ROUTE_PATHS from './route-paths';
-import type { AppRouteSet } from './types/app-route';
 
 const comingSoonRoutes: AppRouteSet = {
   items: [

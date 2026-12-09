@@ -2,7 +2,7 @@ import MenuItem from '@mui/material/MenuItem';
 import { type JSX, type KeyboardEvent, type MouseEvent, useCallback } from 'react';
 import { useLinkClickHandler } from 'react-router';
 
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
 
 import type { UserMenuLinkProps } from '../../types/components/user-menu';
@@ -18,7 +18,7 @@ function activateOnSpace(event: KeyboardEvent<HTMLAnchorElement>): void {
 }
 
 export default function UserMenuLink({ layout, label, onClose }: UserMenuLinkProps): JSX.Element {
-  const handleLink = useLinkClickHandler<HTMLAnchorElement>(ROUTE_PATHS.settings, {
+  const handleLink = useLinkClickHandler<HTMLAnchorElement>(USER_ROUTE_PATHS.settings, {
     state: FOCUS_ON_ARRIVAL,
   });
   const activate = useCallback(
@@ -32,7 +32,7 @@ export default function UserMenuLink({ layout, label, onClose }: UserMenuLinkPro
   return (
     <MenuItem
       component="a"
-      href={ROUTE_PATHS.settings}
+      href={USER_ROUTE_PATHS.settings}
       disableRipple
       disableGutters
       onClick={activate}

@@ -4,10 +4,10 @@ import type { StoreApi } from 'zustand';
 import type { SandboxDemoSessionProvider } from '@/config/env/sandbox-demo-session-provider';
 import UserServiceErrorTransformer from '@/modules/user/transformers';
 import FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
-import type { SessionRejection } from '@/routes/types/protected-outlet-context';
 import SessionLinkFactory from '@auth/repositories/session-link-factory';
 import type { AuthState } from '@auth/types/auth-store';
 import { buildEmail, buildToken } from '@tests/builders';
+import type { SessionRejection } from '@vilnacrm/crm-platform/routes';
 import type { ObservabilityService } from '@vilnacrm/crm-platform/types/observability';
 
 const operationOf = (name: string): ReturnType<typeof gql> => gql`

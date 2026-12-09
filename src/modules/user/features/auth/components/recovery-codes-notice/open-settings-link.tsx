@@ -2,7 +2,7 @@ import type { JSX, MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLinkClickHandler } from 'react-router';
 
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import type { OpenSettingsLinkProps } from '@auth/types/two-factor/recovery-codes-notice';
 import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
 import UILink from '@vilnacrm/crm-platform/ui/ui-link';
@@ -13,7 +13,7 @@ const FOCUS_ON_ARRIVAL: RedirectNavigationState = { focusMain: true };
 
 export default function OpenSettingsLink({ onDismiss }: OpenSettingsLinkProps): JSX.Element {
   const { t } = useTranslation();
-  const navigate = useLinkClickHandler<HTMLAnchorElement>(ROUTE_PATHS.settings, {
+  const navigate = useLinkClickHandler<HTMLAnchorElement>(USER_ROUTE_PATHS.settings, {
     state: FOCUS_ON_ARRIVAL,
   });
   const handleClick = (event: MouseEvent<HTMLAnchorElement>): void => {
@@ -22,7 +22,7 @@ export default function OpenSettingsLink({ onDismiss }: OpenSettingsLinkProps): 
   };
 
   return (
-    <UILink href={ROUTE_PATHS.settings} onClick={handleClick} sx={styles.link}>
+    <UILink href={USER_ROUTE_PATHS.settings} onClick={handleClick} sx={styles.link}>
       {t('recovery_codes_notice.open_settings')}
     </UILink>
   );

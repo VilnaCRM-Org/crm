@@ -1,5 +1,5 @@
 import type { SignUpDto } from '@/modules/user/types/user/sign-up-dto';
-import type { TwoFactorStatus } from '@/routes/types/protected-outlet-context';
+import type { TwoFactorStatus } from '@vilnacrm/crm-platform/routes';
 
 import type { SafeUserInfo } from './api-responses';
 import type { AuthError } from './auth-error';

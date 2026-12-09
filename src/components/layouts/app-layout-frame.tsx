@@ -3,7 +3,7 @@ import { type ComponentType, type JSX, lazy, Suspense } from 'react';
 import { Outlet, useOutletContext } from 'react-router';
 
 import type { AppLayoutFrameProps } from '@/components/types/layouts/app-layout-frame';
-import type { ProtectedOutletContext } from '@/routes/types/protected-outlet-context';
+import type { ProtectedOutletContext } from '@vilnacrm/crm-platform/routes';
 
 import styles from './app-layout.styles';
 import AppShellPlaceholders from './app-shell-placeholders';

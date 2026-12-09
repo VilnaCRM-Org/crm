@@ -1,10 +1,11 @@
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
+import { PLATFORM_ROUTE_PATHS } from '@vilnacrm/crm-platform/routes';
 import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
 
 class LoginRedirectTarget {
   public resolve(state: unknown): string {
     const from = (state as RedirectNavigationState | null | undefined)?.from;
-    if (!from || !this.isInternalPath(from.pathname)) return ROUTE_PATHS.home;
+    if (!from || !this.isInternalPath(from.pathname)) return PLATFORM_ROUTE_PATHS.home;
     return `${from.pathname}${this.part(from.search)}${this.part(from.hash)}`;
   }
 
@@ -15,7 +16,7 @@ class LoginRedirectTarget {
     if (!pathname.startsWith('/') || pathname.startsWith('//') || pathname.includes('\\')) {
       return false;
     }
-    return pathname !== ROUTE_PATHS.signIn && pathname !== ROUTE_PATHS.twoFactorChallenge;
+    return pathname !== USER_ROUTE_PATHS.signIn && pathname !== USER_ROUTE_PATHS.twoFactorChallenge;
   }
 
   private part(value: unknown): string {

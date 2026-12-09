@@ -7,7 +7,6 @@ import { MemoryRouter } from 'react-router';
 
 import UserProfile from '@/modules/user/features/settings/routes/user-profile';
 import '@tests/utils/shell-container';
-import type { TwoFactorStatus } from '@/routes/types/protected-outlet-context';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import {
   buildEmail,
@@ -24,6 +23,7 @@ import OutcomeNoticeHeader from '@tests/unit/utils/outcome-notice-header';
 import SessionOutlet from '@tests/unit/utils/session-outlet';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
+import type { TwoFactorStatus } from '@vilnacrm/crm-platform/routes';
 
 jest.mock('@/modules/user/features/settings/hooks/use-social-links', () =>
   jest.requireActual('@tests/unit/utils/social-links-stub')

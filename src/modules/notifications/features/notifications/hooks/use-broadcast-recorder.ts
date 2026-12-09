@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 
-import type { ShellChunkFailureHandler } from '@/routes/types/shell-slot';
+import type { ShellChunkFailureHandler } from '@vilnacrm/crm-platform/routes';
 
 import type { BroadcastEventReceiver, BroadcastRecorder } from '../types/broadcast-event';
 

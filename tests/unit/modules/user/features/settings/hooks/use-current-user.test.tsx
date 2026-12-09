@@ -6,12 +6,9 @@ import useCurrentUser from '@/modules/user/features/settings/hooks/use-current-u
 import useCurrentUserOverrideStore from '@/modules/user/features/settings/stores';
 import currentUserSource from '@/modules/user/features/settings/utils/current-user-source';
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
-import type {
-  ProtectedSession,
-  ProtectedSessionContext,
-} from '@/routes/types/protected-outlet-context';
 import { buildAvatarUrl, buildFullName, buildUserIri } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import type { ProtectedSession, ProtectedSessionContext } from '@vilnacrm/crm-platform/routes';
 
 type CurrentUserReadOutcome = Awaited<ReturnType<typeof currentUserSource.read>>;
 

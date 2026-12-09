@@ -6,7 +6,7 @@ import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import TwoFactorFormSection from '@auth/routes/two-factor/two-factor-form-section';
 import useAuthStore from '@auth/stores/use-auth-store';
 import type { ChallengeFailureReason, ChallengeResult } from '@auth/types/two-factor/challenge';
@@ -49,11 +49,11 @@ function mount(): ReturnType<typeof render> {
   return render(
     <I18nextProvider i18n={i18n}>
       <MemoryRouter
-        initialEntries={[{ pathname: ROUTE_PATHS.twoFactorChallenge, state: { from: FROM } }]}
+        initialEntries={[{ pathname: USER_ROUTE_PATHS.twoFactorChallenge, state: { from: FROM } }]}
       >
         <Routes>
           <Route
-            path={ROUTE_PATHS.twoFactorChallenge}
+            path={USER_ROUTE_PATHS.twoFactorChallenge}
             element={
               <main>
                 <TwoFactorFormSection />
@@ -110,7 +110,7 @@ describe('TwoFactorFormSection', () => {
 
     expect(
       await screen.findByText(
-        `landed:${ROUTE_PATHS.signIn}|${JSON.stringify({ from: FROM, focusMain: true })}`
+        `landed:${USER_ROUTE_PATHS.signIn}|${JSON.stringify({ from: FROM, focusMain: true })}`
       )
     ).toBeInTheDocument();
   });
@@ -209,10 +209,10 @@ describe('TwoFactorFormSection', () => {
 
     await enter(buildTotpCode());
 
+    const landing = JSON.stringify({ from: FROM, focusMain: true, notice });
+
     expect(
-      await screen.findByText(
-        `landed:${ROUTE_PATHS.signIn}|${JSON.stringify({ from: FROM, focusMain: true, notice })}`
-      )
+      await screen.findByText(`landed:${USER_ROUTE_PATHS.signIn}|${landing}`)
     ).toBeInTheDocument();
   });
 

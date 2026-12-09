@@ -1,6 +1,7 @@
+import type { RouteModule } from '@vilnacrm/crm-platform/routes';
+
 import comingSoonRoutes from './coming-soon-routes';
 import ROUTE_PATHS from './route-paths';
-import type { RouteModule } from './types/route-module';
 
 const appRoutes: RouteModule = {
   id: 'app.shell',

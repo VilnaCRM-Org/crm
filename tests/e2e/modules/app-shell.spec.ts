@@ -1,5 +1,6 @@
 import type { Locator, Page, Request } from '@playwright/test';
 
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import ROUTE_PATHS from '@/routes/route-paths';
 import { buildCredentials } from '@tests/builders';
 import {
@@ -50,16 +51,16 @@ const SETTINGS_TARGETS: readonly NavigationTarget[] = [
 ];
 
 const PUBLIC_PATHS: readonly string[] = [
-  ROUTE_PATHS.signUp,
-  ROUTE_PATHS.signIn,
+  USER_ROUTE_PATHS.signUp,
+  USER_ROUTE_PATHS.signIn,
   ROUTE_PATHS.forbidden,
   ROUTE_PATHS.serverError,
   '/definitely-not-a-route',
-  ROUTE_PATHS.passwordRecovery,
-  `${ROUTE_PATHS.passwordReset}?token=LighthouseAuditResetToken0000001`,
-  `${ROUTE_PATHS.confirmEmail}?token=LighthouseAuditEmailToken0000001`,
-  `${ROUTE_PATHS.emailChangeConfirm}?token=LighthouseAuditEmailToken0000001`,
-  `${ROUTE_PATHS.emailChangeCancel}?token=LighthouseAuditEmailToken0000001`,
+  USER_ROUTE_PATHS.passwordRecovery,
+  `${USER_ROUTE_PATHS.passwordReset}?token=LighthouseAuditResetToken0000001`,
+  `${USER_ROUTE_PATHS.confirmEmail}?token=LighthouseAuditEmailToken0000001`,
+  `${USER_ROUTE_PATHS.emailChangeConfirm}?token=LighthouseAuditEmailToken0000001`,
+  `${USER_ROUTE_PATHS.emailChangeCancel}?token=LighthouseAuditEmailToken0000001`,
 ];
 
 const SHELL_CHUNK = /ui-app-shell|user-menu|current-user|protected-layout/;
@@ -164,7 +165,7 @@ const tooltipOf = (page: Page, id: string): Locator =>
 
 async function collapseAtShortTablet(page: Page): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await openProtected(page, ROUTE_PATHS.settings);
+  await openProtected(page, USER_ROUTE_PATHS.settings);
   await page.getByRole('button', { name: shellText.collapse, exact: true }).click();
   await expect(page.getByRole('button', { name: shellText.expand, exact: true })).toBeVisible();
   await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
@@ -207,7 +208,7 @@ async function expectSidebarCollapsed(page: Page): Promise<void> {
 }
 
 async function expectSettingsPage(page: Page): Promise<void> {
-  await expect(page).toHaveURL(ROUTE_PATHS.settings);
+  await expect(page).toHaveURL(USER_ROUTE_PATHS.settings);
   await expect(page.getByRole('heading', { level: 1, name: t('settings.heading') })).toBeVisible();
   await expect(page.getByRole('main')).toBeFocused();
 }
@@ -248,7 +249,7 @@ test.describe('App shell on desktop (issue #362)', () => {
   test('keeps visited rows, sub-items and menu links in their label colour over a:visited', async ({
     page,
   }) => {
-    await openProtected(page, ROUTE_PATHS.settings);
+    await openProtected(page, USER_ROUTE_PATHS.settings);
 
     expect(await visitedColourOf(linkOf(page, 'boards'))).toBe(LABEL_COLOUR);
     expect(await visitedColourOf(linkOf(page, 'integrations'))).toBe(LABEL_COLOUR);
@@ -281,7 +282,7 @@ test.describe('App shell on desktop (issue #362)', () => {
     expect(await page.evaluate(() => window.history.length)).toBe(before);
   });
 
-  for (const startPath of [ROUTE_PATHS.home, ROUTE_PATHS.settings]) {
+  for (const startPath of [ROUTE_PATHS.home, USER_ROUTE_PATHS.settings]) {
     test(`signs out from the sidebar on ${startPath} and focuses main of sign-in`, async ({
       page,
     }) => {
@@ -323,7 +324,7 @@ test.describe('App shell on desktop (issue #362)', () => {
 
   for (const target of SETTINGS_TARGETS) {
     test(`opens ${target.path} from its sub-item with that sub-item current`, async ({ page }) => {
-      await openProtected(page, ROUTE_PATHS.settings);
+      await openProtected(page, USER_ROUTE_PATHS.settings);
 
       await linkOf(page, target.id).click();
 
@@ -418,7 +419,7 @@ test.describe('App shell on desktop (issue #362)', () => {
     expect(open.chevronMidY).toBeCloseTo(closed.chevronMidY, 0);
   });
 
-  for (const startPath of [ROUTE_PATHS.settings, ROUTE_PATHS.home]) {
+  for (const startPath of [USER_ROUTE_PATHS.settings, ROUTE_PATHS.home]) {
     test(`closes the drawer on its Settings row on ${startPath} at 375 px`, async ({ page }) => {
       await page.setViewportSize({ width: 375, height: 812 });
       await openProtected(page, startPath);
@@ -436,7 +437,7 @@ test.describe('App shell on desktop (issue #362)', () => {
       await drawerOf(page).getByRole('link', { name: shellText.settings, exact: true }).click();
 
       await expect(drawerOf(page)).toHaveCount(0);
-      await expect(page).toHaveURL(ROUTE_PATHS.settings);
+      await expect(page).toHaveURL(USER_ROUTE_PATHS.settings);
       await expect(page.getByRole('main')).toBeFocused();
       const hiddenAtFocus = await page.evaluate(
         () => (window as Window & { hiddenAtFocus?: boolean[] }).hiddenAtFocus
@@ -477,7 +478,7 @@ test.describe('App shell on desktop (issue #362)', () => {
 
   for (const path of [
     ROUTE_PATHS.home,
-    ROUTE_PATHS.settings,
+    USER_ROUTE_PATHS.settings,
     ROUTE_PATHS.boards,
     ROUTE_PATHS.settingsBilling,
   ]) {
@@ -544,7 +545,7 @@ test.describe('App shell on desktop (issue #362)', () => {
   });
 
   test('reads CurrentUser twice on a cold /settings: the chip and the page', async ({ page }) => {
-    const stub = await openProtected(page, ROUTE_PATHS.settings);
+    const stub = await openProtected(page, USER_ROUTE_PATHS.settings);
 
     await expect(
       page.getByRole('heading', { level: 1, name: t('settings.heading') })
@@ -617,7 +618,7 @@ test.describe('Collapsed rail on a short tablet viewport, 1280x720 (FR-14, OQ-21
   for (const id of ['products', 'orders', 'settings']) {
     test(`paints the ${id} tooltip above the settings page at 1024 px`, async ({ page }) => {
       await page.setViewportSize({ width: 1024, height: 900 });
-      await openProtected(page, ROUTE_PATHS.settings);
+      await openProtected(page, USER_ROUTE_PATHS.settings);
       await page.getByRole('button', { name: shellText.collapse, exact: true }).click();
       await expect(page.getByRole('button', { name: shellText.expand, exact: true })).toBeVisible();
 

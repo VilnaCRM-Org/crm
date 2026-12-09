@@ -14,6 +14,7 @@ import {
 } from 'react-router';
 
 import sandboxDemoSessionProvider from '@/config/env/sandbox-demo-session-provider';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import ROUTE_PATHS from '@/routes/route-paths';
 import TwoFactorChallenge from '@auth/routes/two-factor';
 import type { AuthProviderLoader } from '@auth/stores';
@@ -47,9 +48,9 @@ function Probe(): JSX.Element {
 
 const mount = (state: object | null = null): ReturnType<typeof render> =>
   render(
-    <MemoryRouter initialEntries={[{ pathname: ROUTE_PATHS.twoFactorChallenge, state }]}>
+    <MemoryRouter initialEntries={[{ pathname: USER_ROUTE_PATHS.twoFactorChallenge, state }]}>
       <Routes>
-        <Route path={ROUTE_PATHS.twoFactorChallenge} element={<TwoFactorChallenge />} />
+        <Route path={USER_ROUTE_PATHS.twoFactorChallenge} element={<TwoFactorChallenge />} />
         <Route path="*" element={<Probe />} />
       </Routes>
     </MemoryRouter>
@@ -78,7 +79,9 @@ describe('TwoFactorChallenge page', () => {
     async (state) => {
       mount(state);
 
-      expect(await screen.findByText(`${ROUTE_PATHS.signIn}|null|REPLACE`)).toBeInTheDocument();
+      expect(
+        await screen.findByText(`${USER_ROUTE_PATHS.signIn}|null|REPLACE`)
+      ).toBeInTheDocument();
       expect(mockLoadSection).not.toHaveBeenCalled();
       expect(mockLayout).not.toHaveBeenCalled();
     }
@@ -89,7 +92,7 @@ describe('TwoFactorChallenge page', () => {
 
     mount();
 
-    expect(await screen.findByText(`${ROUTE_PATHS.signIn}|null|REPLACE`)).toBeInTheDocument();
+    expect(await screen.findByText(`${USER_ROUTE_PATHS.signIn}|null|REPLACE`)).toBeInTheDocument();
   });
 
   it('renders nothing and proceeds to the from target when the challenge completes', async () => {
@@ -143,12 +146,15 @@ describe('TwoFactorChallenge page', () => {
     useAuthStore.setState({ pendingSessionId: buildPendingSessionId() });
     const router = createMemoryRouter(
       [
-        { path: ROUTE_PATHS.twoFactorChallenge, element: <TwoFactorChallenge /> },
+        { path: USER_ROUTE_PATHS.twoFactorChallenge, element: <TwoFactorChallenge /> },
         { path: '*', element: <Probe /> },
       ],
       {
         initialEntries: [
-          { pathname: ROUTE_PATHS.twoFactorChallenge, state: { from: { pathname: '/deals' } } },
+          {
+            pathname: USER_ROUTE_PATHS.twoFactorChallenge,
+            state: { from: { pathname: '/deals' } },
+          },
         ],
       }
     );
@@ -170,7 +176,7 @@ describe('TwoFactorChallenge page', () => {
 
     act(() => useAuthStore.setState({ pendingSessionId: null }));
 
-    expect(await screen.findByText(`${ROUTE_PATHS.signIn}|null|REPLACE`)).toBeInTheDocument();
+    expect(await screen.findByText(`${USER_ROUTE_PATHS.signIn}|null|REPLACE`)).toBeInTheDocument();
   });
 
   it('proceeds to the home route when the challenge arrived without a from target', async () => {

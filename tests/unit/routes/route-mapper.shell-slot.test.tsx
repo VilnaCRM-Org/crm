@@ -1,6 +1,6 @@
 import routeMapper from '@/routes/route-mapper';
-import type { ShellChunkSource } from '@/routes/types/shell-slot';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
+import type { ShellChunkSource } from '@vilnacrm/crm-platform/routes';
 
 describe('RouteMapper shell failure reporters', () => {
   let capture: jest.SpyInstance;

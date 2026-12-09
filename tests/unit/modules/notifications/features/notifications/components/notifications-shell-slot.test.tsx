@@ -18,8 +18,6 @@ import type {
   NotificationsShellSlotProps,
 } from '@/modules/notifications/features/notifications';
 import ShellSlotFactory from '@/routes/shell-slot-factory';
-import type { ProtectedSession } from '@/routes/types/protected-outlet-context';
-import type { ShellSlotModule } from '@/routes/types/shell-slot';
 import { InMemoryNotificationRepository, NOTIFICATION_SEED } from '@notifications/repositories';
 import { buildBroadcastResult } from '@tests/builders/broadcast-event';
 import createBellLocaleI18n from '@tests/unit/utils/create-bell-locale-i18n';
@@ -29,6 +27,7 @@ import { clearConfigBlock, writeConfigBlock } from '@tests/utils/config-block';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
 import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
+import type { ShellSlotModule, ProtectedSession } from '@vilnacrm/crm-platform/routes';
 import UINotificationOutlet from '@vilnacrm/crm-platform/ui/notification-outlet';
 import type { ShellLayout } from '@vilnacrm/crm-platform/ui/types';
 

@@ -1,4 +1,4 @@
-import type { TwoFactorStatus } from '@/routes/types/protected-outlet-context';
+import type { TwoFactorStatus } from '@vilnacrm/crm-platform/routes';
 
 export interface RecoveryCode {
   readonly value: string;

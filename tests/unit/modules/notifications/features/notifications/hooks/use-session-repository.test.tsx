@@ -3,9 +3,9 @@ import type { Context, JSX, ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 
 import type { NotificationRepository } from '@/modules/notifications/features/notifications';
-import type { ProtectedSession } from '@/routes/types/protected-outlet-context';
 import useRepo from '@notifications/hooks/use-session-repository';
 import SessionOutlet from '@tests/unit/utils/session-outlet';
+import type { ProtectedSession } from '@vilnacrm/crm-platform/routes';
 
 const contextModule: { readonly NotificationRepositoryContext: Context<NotificationRepository> } =
   jest.requireActual('@notifications/hooks/use-notification-repository');

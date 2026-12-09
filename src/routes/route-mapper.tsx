@@ -6,16 +6,17 @@ import observabilityCore from '@vilnacrm/crm-platform/observability';
 import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
 import ReloadOnceGuard from '@vilnacrm/crm-platform/reliability/reload-once-guard';
 import ReloadingChunkLoader from '@vilnacrm/crm-platform/reliability/reloading-chunk-loader';
-import type { FallbackLandmark } from '@vilnacrm/crm-platform/ui/error-boundary/types';
-import muiThemeShellLoader from '@vilnacrm/crm-platform/ui/theme/mui-theme-shell-loader';
-import ThemedChunkLoader from '@vilnacrm/crm-platform/ui/theme/themed-chunk-loader';
-
-import type { AppRouteObject, PageLoader, PageModule } from './types/app-route';
 import type {
+  AppRouteObject,
+  PageLoader,
+  PageModule,
   ShellChunkFailureHandler,
   ShellChunkSource,
   ShellFailureHandler,
-} from './types/shell-slot';
+} from '@vilnacrm/crm-platform/routes';
+import type { FallbackLandmark } from '@vilnacrm/crm-platform/ui/error-boundary/types';
+import muiThemeShellLoader from '@vilnacrm/crm-platform/ui/theme/mui-theme-shell-loader';
+import ThemedChunkLoader from '@vilnacrm/crm-platform/ui/theme/themed-chunk-loader';
 
 class RouteMapper {
   private readonly reloadGuard = new ReloadOnceGuard();

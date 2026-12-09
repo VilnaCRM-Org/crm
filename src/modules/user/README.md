@@ -156,7 +156,7 @@ cycle and break barrel purity), and code outside the module may not import
 `@auth/stores`. The sign-out action therefore reaches protected pages through
 react-router **outlet context**: `ProtectedRoute` renders
 `<Outlet context={…} />` typed as `ProtectedOutletContext`
-(`src/routes/types/protected-outlet-context.ts`), and `AppLayout` forwards it. The context
+(`src/platform/routes/types/protected-outlet-context.ts`), and `AppLayout` forwards it. The context
 `ProtectedRoute` builds is a `ProtectedSessionContext`: beside `signOut` and the two-factor state
 it carries `session`, the container-free `sessionRenewalLoader`
 (`@auth/stores/session-renewal-loader.ts`), whose `token()` reads the in-memory token and whose
@@ -1524,5 +1524,5 @@ in `specs/social-sign-in/`, transport in [ADR-006](../../../docs/adr/006-social-
 - **Destination.** The page a protected route sent the user from survives the round trip in
   `sessionStorage` and is validated by `loginRedirectTarget` when saved and when read.
 - **2FA.** A `pendingSessionId` answer stores `{ ...CLEARED_AUTH_STATE, pendingSessionId }`, never a
-  token, and replace-navigates to `/sign-in/two-factor` (`ROUTE_PATHS.twoFactorChallenge`) with the
-  saved destination as `state.from`; the challenge route finishes the sign-in.
+  token, and replace-navigates to `/sign-in/two-factor` (`USER_ROUTE_PATHS.twoFactorChallenge`) with
+  the saved destination as `state.from`; the challenge route finishes the sign-in.

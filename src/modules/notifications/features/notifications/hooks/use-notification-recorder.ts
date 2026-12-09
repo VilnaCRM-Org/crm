@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 
-import type { ShellChunkFailureHandler } from '@/routes/types/shell-slot';
 import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
 import type {
   NotificationOutletState,
   NotificationRecordedPatch,
 } from '@vilnacrm/crm-platform/notifications/types';
+import type { ShellChunkFailureHandler } from '@vilnacrm/crm-platform/routes';
 
 import type { NotificationRecordDraftSet } from '../types/notification-record';
 

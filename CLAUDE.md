@@ -678,7 +678,8 @@ the `./locale-catalog` key (Story 2.8).
 The browser-level suites are hand-written, and nothing verified they tracked the route table —
 which is how `notFound` reached production with zero e2e, visual, or Lighthouse coverage.
 `make check-e2e-route-coverage` (first step of the `e2e testing` job, so a miss fails in seconds)
-reconciles every key in `src/routes/route-paths.ts` against
+reconciles every key in `src/routes/route-paths.ts` and the user module's
+`src/modules/user/lib/route-paths.ts` (a key may sit in one of the two only) against
 [`tests/e2e/route-coverage.tsv`](tests/e2e/route-coverage.tsv), which names the spec that
 actually exercises each route.
 
@@ -746,7 +747,8 @@ Two axe-core layers now run in CI, both importing one rule set (`WCAG_AA_TAGS` i
   browser lane. `toHaveNoViolations` is registered in `jest.setup.ts` and
   `tests/mutation/setup.ts`.
 - **Route** — `@axe-core/playwright` through `expectNoAxeViolations(page)` on every route in
-  `src/routes/route-paths.ts` (`tests/e2e/a11y/routes.a11y.spec.ts`), plus an explicit
+  `src/routes/route-paths.ts` and `src/modules/user/lib/route-paths.ts`
+  (`tests/e2e/a11y/routes.a11y.spec.ts`), plus an explicit
   no-positive-`tabindex` assertion, in all three desktop engines.
 - **Keyboard** — `expectTabOrder(page, stops)` in [`tests/utils/a11y/keyboard.ts`](tests/utils/a11y/keyboard.ts)
   asserts each stop is exactly one Tab away, is `:focus-visible`, and (where the focus style is
@@ -2877,7 +2879,8 @@ its own `routes/` folder; a central registry collects the contracts and a
 composer builds the `createBrowserRouter` tree. `src/routes/routes.tsx` is pure
 wiring — it contains no route-array literal and no feature/module page imports.
 
-- **Contract types** — `src/routes/types/{app-route,route-module,shell-slot}.ts` (`AppRouteObject`:
+- **Contract types** — `src/platform/routes/types/{app-route,route-module,shell-slot}.ts`, served
+  as `@vilnacrm/crm-platform/routes` (`AppRouteObject`:
   `path`/`index`, lazy `load`, declarative `guard`, `meta`; `RouteModule`: `id` + `routes` + an
   optional `shell.userMenu` and an optional `shell.notifications` lazy slot loader). Type-only files
   (issue #88). The composer hands the one declared loader of each slot (`routeValidator` rejects a
@@ -3677,13 +3680,13 @@ true` (no caller opts in today; a token issue would be the one safe case). **Nev
     fails is never rethrown to a route `errorElement`: it renders the shell placeholders, an empty
     user-menu slot or the identity-less menu, and is captured through
     `observabilityCore.captureError` with its `ShellChunkSource`
-    (`src/routes/types/shell-slot.ts`). `ReloadingChunkLoader` — **public routes only** — then asks
-    `ReloadOnceGuard` (a per-key `sessionStorage` flag, refusing when storage throws) and calls
-    `pageReloadNavigator.reload()` once, leaving React suspended on the fallback; a second miss in
-    the session, and every miss on a protected route, is rethrown to the route `errorElement`
-    (strategy `reload`, user-initiated). `tests/unit/routes/route-mapper.test.tsx` pins the
-    guard-dependent choice, `tests/unit/tooling/performance-serving.test.ts` pins that the mapper
-    still wraps `route.load` through `React.lazy`.
+    (`src/platform/routes/types/shell-slot.ts`). `ReloadingChunkLoader` — **public routes only** —
+    then asks `ReloadOnceGuard` (a per-key `sessionStorage` flag, refusing when storage throws) and
+    calls `pageReloadNavigator.reload()` once, leaving React suspended on the fallback; a second
+    miss in the session, and every miss on a protected route, is rethrown to the route
+    `errorElement` (strategy `reload`, user-initiated). `tests/unit/routes/route-mapper.test.tsx`
+    pins the guard-dependent choice, `tests/unit/tooling/performance-serving.test.ts` pins that the
+    mapper still wraps `route.load` through `React.lazy`.
 
     Post-load warm-up (issue #309): `PostLoadPrefetcher` (`src/platform/reliability/`),
     attached once from `src/index.tsx` after `root.render`, loads `errorPageLoader` and the

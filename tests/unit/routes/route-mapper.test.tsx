@@ -3,9 +3,9 @@ import { Component, type ReactNode, Suspense } from 'react';
 
 import settingsRoutes from '@/modules/user/features/settings/routes';
 import routeMapper from '@/routes/route-mapper';
-import type { AppRouteObject, PageModule } from '@/routes/types/app-route';
 import { buildToken } from '@tests/builders';
 import pageReloadNavigator from '@vilnacrm/crm-platform/reliability/page-reload-navigator';
+import type { AppRouteObject, PageModule } from '@vilnacrm/crm-platform/routes';
 
 const chunkFailure = (): Error =>
   Object.assign(new Error('Loading chunk 5 failed.'), { name: 'ChunkLoadError' });

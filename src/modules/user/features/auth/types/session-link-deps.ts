@@ -2,8 +2,8 @@ import type { StoreApi } from 'zustand';
 
 import type { SandboxDemoSessionProvider } from '@/config/env/sandbox-demo-session-provider';
 import type UserServiceErrorTransformer from '@/modules/user/transformers';
-import type { RejectableSession } from '@/routes/types/protected-outlet-context';
 import type { AuthState } from '@auth/types/auth-store';
+import type { RejectableSession } from '@vilnacrm/crm-platform/routes';
 import type { ObservabilityService } from '@vilnacrm/crm-platform/types/observability';
 
 export interface SessionLinkDeps {

@@ -135,7 +135,7 @@
         "./src/platform/hooks/use-focus-on-mount.ts"
       ],
       "@vilnacrm/crm-platform/hooks/types": ["./src/platform/hooks/types/index.ts"],
-      "@vilnacrm/crm-platform/routes": ["./src/platform/routes/types/navigation-state.ts"],
+      "@vilnacrm/crm-platform/routes": ["./src/platform/routes/index.ts"],
       "@vilnacrm/crm-platform/di": ["./src/platform/di/use-service.ts"],
       "@vilnacrm/crm-platform/di/container": ["./src/platform/di/container-provider.ts"],
       "@vilnacrm/crm-platform/ui/ui-button": ["./src/platform/ui/ui-button/index.tsx"],

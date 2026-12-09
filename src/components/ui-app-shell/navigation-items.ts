@@ -8,6 +8,7 @@ import { ReactComponent as BillingIcon } from '@/assets/icons/shell/receipt.svg'
 import { ReactComponent as SettingsIcon } from '@/assets/icons/shell/settings-02.svg';
 import { ReactComponent as OrdersIcon } from '@/assets/icons/shell/shopping-bag-01.svg';
 import ROUTE_PATHS from '@/routes/route-paths';
+import { PLATFORM_ROUTE_PATHS } from '@vilnacrm/crm-platform/routes';
 import type { NavigationItemSet } from '@vilnacrm/crm-platform/ui/types';
 
 const navigationItems: NavigationItemSet = {
@@ -44,7 +45,7 @@ const navigationItems: NavigationItemSet = {
     },
     {
       id: 'settings',
-      href: ROUTE_PATHS.settings,
+      href: PLATFORM_ROUTE_PATHS.settings,
       labelKey: 'app_shell.items.settings',
       icon: SettingsIcon,
       children: {

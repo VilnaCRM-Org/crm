@@ -1,5 +1,6 @@
 import type { ConsoleMessage, Locator, Page } from '@playwright/test';
 
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import ROUTE_PATHS from '@/routes/route-paths';
 import { test, expect } from '@tests/e2e/utils/fixtures';
 import { t } from '@tests/e2e/utils/initialize-localization';
@@ -67,7 +68,7 @@ test.describe('Catch-all (404) route E2E Tests (issue #309)', () => {
 
     await expect
       .poll(() => new URL(page.url()).pathname)
-      .toMatch(new RegExp(`^(${ROUTE_PATHS.home}|${ROUTE_PATHS.signIn})$`));
+      .toMatch(new RegExp(`^(${ROUTE_PATHS.home}|${USER_ROUTE_PATHS.signIn})$`));
     await expect(page.locator('h1').filter({ hasText: notFoundTitle })).toHaveCount(0);
   });
 

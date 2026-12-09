@@ -128,9 +128,12 @@ setup() {
 # wired as `make check-e2e-route-coverage`.
 write_route_fixture() {
   ROUTE_SANDBOX="$BATS_TEST_TMPDIR/routes"
-  mkdir -p "$ROUTE_SANDBOX/src/routes" "$ROUTE_SANDBOX/tests/e2e" "$ROUTE_SANDBOX/tests/visual"
+  mkdir -p "$ROUTE_SANDBOX/src/routes" "$ROUTE_SANDBOX/src/modules/user/lib" \
+    "$ROUTE_SANDBOX/tests/e2e" "$ROUTE_SANDBOX/tests/visual"
   printf 'const ROUTE_PATHS = {\n%s} as const;\n\nexport default ROUTE_PATHS;\n' "$1" \
     > "$ROUTE_SANDBOX/src/routes/route-paths.ts"
+  printf 'const USER_ROUTE_PATHS = {\n%s} as const;\n\nexport default USER_ROUTE_PATHS;\n' \
+    "${3:-}" > "$ROUTE_SANDBOX/src/modules/user/lib/route-paths.ts"
   printf 'import "x";\n' > "$ROUTE_SANDBOX/tests/e2e/home.spec.ts"
   printf 'import "x";\n' > "$ROUTE_SANDBOX/tests/visual/home.spec.ts"
   printf '%s\n' "$2" > "$ROUTE_SANDBOX/tests/e2e/route-coverage.tsv"
@@ -196,6 +199,56 @@ home	allowlisted	-	Out of browser scope."
   run_route_gate
   [ "$status" -eq 1 ]
   assert_output_contains 'both allowlisted and covered'
+}
+
+@test "check-e2e-route-coverage.ts covers the user module's route table beside the shell's" {
+  write_route_fixture "  home: '/',
+" "route	suite	spec	details
+home	e2e	tests/e2e/home.spec.ts	Covered.
+signIn	e2e	tests/e2e/home.spec.ts	Covered." "  signIn: '/sign-in',
+"
+
+  run_route_gate
+  [ "$status" -eq 0 ]
+  assert_output_contains '2 route(s) in src/routes/route-paths.ts and src/modules/user/lib/route-paths.ts'
+}
+
+@test "check-e2e-route-coverage.ts fails on a user route with no manifest row" {
+  write_route_fixture "  home: '/',
+" "route	suite	spec	details
+home	e2e	tests/e2e/home.spec.ts	Covered." "  signIn: '/sign-in',
+"
+
+  run_route_gate
+  [ "$status" -eq 1 ]
+  assert_output_contains 'route "signIn" has no row'
+}
+
+@test "check-e2e-route-coverage.ts fails on a key declared in both route tables" {
+  write_route_fixture "  home: '/',
+  signIn: '/sign-in',
+" "route	suite	spec	details
+home	e2e	tests/e2e/home.spec.ts	Covered.
+signIn	e2e	tests/e2e/home.spec.ts	Covered." "  signIn: '/sign-in',
+"
+
+  run_route_gate
+  [ "$status" -eq 1 ]
+  assert_output_contains 'route "signIn" is declared in both src/routes/route-paths.ts and src/modules/user/lib/route-paths.ts'
+}
+
+@test "check-e2e-route-coverage.ts expires an allowlist row a USER_ROUTE_PATHS binding registers" {
+  write_route_fixture "  home: '/',
+" "route	suite	spec	details
+home	e2e	tests/e2e/home.spec.ts	Covered.
+settings	allowlisted	-	Nothing renders it yet." "  settings: '/settings',
+"
+  printf 'export default [{ path: USER_ROUTE_PATHS.settings }];\n' \
+    > "$ROUTE_SANDBOX/src/routes/settings-routes.ts"
+
+  run_route_gate
+  [ "$status" -eq 1 ]
+  assert_output_contains 'is allowlisted in tests/e2e/route-coverage.tsv but src registers'
 }
 
 # An allowlist row is a claim that nothing renders the route. Once a contract binds the key to a

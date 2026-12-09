@@ -3,9 +3,9 @@ import { render, screen } from '@testing-library/react';
 import { Component, type JSX, type ReactNode, Suspense } from 'react';
 
 import routeMapper from '@/routes/route-mapper';
-import type { AppRouteObject } from '@/routes/types/app-route';
 import { buildToken } from '@tests/builders';
 import pageReloadNavigator from '@vilnacrm/crm-platform/reliability/page-reload-navigator';
+import type { AppRouteObject } from '@vilnacrm/crm-platform/routes';
 import { paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
 
 const mockShellLoad = jest.fn();

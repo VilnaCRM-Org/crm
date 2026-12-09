@@ -1,4 +1,4 @@
-import type { ProtectedSession } from '@/routes/types/protected-outlet-context';
+import type { ProtectedSession } from '@vilnacrm/crm-platform/routes';
 
 export interface SocialLinkSessionState {
   readonly token: string | null;

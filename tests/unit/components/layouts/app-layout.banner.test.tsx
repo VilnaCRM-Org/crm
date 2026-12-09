@@ -5,8 +5,8 @@ import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router';
 
 import AppLayout from '@/components/layouts/app-layout';
-import type { ProtectedOutletContext } from '@/routes/types/protected-outlet-context';
 import testI18n from '@tests/i18n/test-i18n';
+import type { ProtectedOutletContext } from '@vilnacrm/crm-platform/routes';
 
 jest.mock('@/components/ui-footer', () => ({
   __esModule: true,

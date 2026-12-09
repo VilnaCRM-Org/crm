@@ -14,7 +14,6 @@ import RegistrationResponseMapper from '@/modules/user/store/registration-respon
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
 import UserServiceErrorTransformer from '@/modules/user/transformers';
 import FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
-import type { RejectableSession } from '@/routes/types/protected-outlet-context';
 import GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';
 import PasswordRecoveryProvider from '@auth/data-providers/password-recovery-provider';
 import authFeatureRegistrar from '@auth/di';
@@ -43,6 +42,7 @@ import type { ModuleRegistrar } from '@vilnacrm/crm-platform/di/types';
 import type AbortErrorDetector from '@vilnacrm/crm-platform/errors/abort-error-detector';
 import ERROR_UTILS_TOKENS from '@vilnacrm/crm-platform/errors/tokens';
 import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';
+import type { RejectableSession } from '@vilnacrm/crm-platform/routes';
 import type { ObservabilityService } from '@vilnacrm/crm-platform/types/observability';
 
 import AUTH_TOKENS from './tokens';

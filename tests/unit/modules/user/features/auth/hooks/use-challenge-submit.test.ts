@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import * as React from 'react';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import useChallengeSubmit from '@auth/hooks/use-challenge-submit';
 import type { AuthProviderLoader } from '@auth/stores';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
@@ -217,7 +217,7 @@ describe('useChallengeSubmit', () => {
     await submit(h.deps);
 
     expect(h.navigate).toHaveBeenCalledTimes(1);
-    expect(h.navigate).toHaveBeenCalledWith(ROUTE_PATHS.signIn, {
+    expect(h.navigate).toHaveBeenCalledWith(USER_ROUTE_PATHS.signIn, {
       replace: true,
       state: { from, focusMain: true, notice },
     });
@@ -251,7 +251,7 @@ describe('useChallengeSubmit', () => {
     });
 
     expect(initial.resolve).not.toHaveBeenCalled();
-    expect(latest.navigate).toHaveBeenCalledWith(ROUTE_PATHS.signIn, {
+    expect(latest.navigate).toHaveBeenCalledWith(USER_ROUTE_PATHS.signIn, {
       replace: true,
       state: { from: latest.deps.from, focusMain: true, notice: 'account_locked' },
     });
@@ -263,7 +263,7 @@ describe('useChallengeSubmit', () => {
 
     await submit(h.deps);
 
-    expect(h.navigate).toHaveBeenCalledWith(ROUTE_PATHS.signIn, {
+    expect(h.navigate).toHaveBeenCalledWith(USER_ROUTE_PATHS.signIn, {
       replace: true,
       state: { focusMain: true, notice: 'account_locked' },
     });
@@ -380,7 +380,7 @@ describe('useChallengeSubmit', () => {
     });
 
     expect(h.navigate).toHaveBeenCalledTimes(1);
-    expect(h.navigate).toHaveBeenCalledWith(ROUTE_PATHS.signIn, {
+    expect(h.navigate).toHaveBeenCalledWith(USER_ROUTE_PATHS.signIn, {
       replace: true,
       state: { focusMain: true, notice: 'two_factor_expired' },
     });
@@ -450,7 +450,7 @@ describe('useChallengeSubmit tables loaded inside the test', () => {
     const { outcome, navigate } = await loaded(failed('server'), null);
 
     expect(outcome).toStrictEqual({ kind: 'failed', reason: 'expired_session' });
-    expect(navigate).toHaveBeenCalledWith(ROUTE_PATHS.signIn, {
+    expect(navigate).toHaveBeenCalledWith(USER_ROUTE_PATHS.signIn, {
       replace: true,
       state: { focusMain: true, notice: 'two_factor_expired' },
     });
@@ -478,7 +478,7 @@ describe('useChallengeSubmit tables loaded inside the test', () => {
       const expected =
         notice === null
           ? []
-          : [[ROUTE_PATHS.signIn, { replace: true, state: { focusMain: true, notice } }]];
+          : [[USER_ROUTE_PATHS.signIn, { replace: true, state: { focusMain: true, notice } }]];
       expect(navigate.mock.calls).toStrictEqual(expected);
     }
   );

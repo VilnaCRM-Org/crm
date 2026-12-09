@@ -2359,6 +2359,23 @@ so that the shell keeps only its own paths and the route-coverage gate reads the
 
 **Gates:** standing set, plus `make check-e2e-route-coverage` and `make verify-scaffold`.
 
+**Code facts (2026-12-08+).**
+
+- The route-coverage gate has no Jest unit test; its fixtures live in `tests/bats/ci_scripts.bats`,
+  so the AC 2 must-fail case and three more (a user-only key, a user key with no row, an allowlist
+  row a `USER_ROUTE_PATHS` binding expires) are Bats cases there. The gate takes a
+  `USER_ROUTE_PATHS_FILE` override beside `ROUTE_PATHS_FILE`, and its vacuity guard now applies to
+  the composed table.
+- `settings` and `signIn` are user keys, so after the split the shell `ROUTE_PATHS` holds neither:
+  the AC 3 rows compare `PLATFORM_ROUTE_PATHS.signIn` and `.settings` with `USER_ROUTE_PATHS` and
+  `.home` with the shell `ROUTE_PATHS`.
+- The #130 policy's `route-paths` carve-out names all three constant maps
+  (`@/routes/route-paths`, `@/modules/user/lib/route-paths`, `@vilnacrm/crm-platform/routes`), so
+  the module's logic classes that read `PLATFORM_ROUTE_PATHS.home` stay inside the gate.
+- `tests/e2e/a11y/routes.a11y.spec.ts` scans the composed map of both tables;
+  `performance-serving.test.ts` lists `src/modules/user/lib/route-paths.ts` among the files the
+  eager and protected graphs share, in place of `src/routes/route-paths.ts`.
+
 ### Story 2.14: Give the shell a platform session store
 
 As an end user,

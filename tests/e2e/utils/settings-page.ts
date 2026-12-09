@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import ROUTE_PATHS from '@/routes/route-paths';
 import { bellOf, sidebarSettingsOf } from '@tests/e2e/utils/app-shell';
 import fillInput from '@tests/e2e/utils/fill-input';
@@ -91,12 +92,12 @@ export async function openSettingsFromHome(page: Page): Promise<void> {
 
 export async function openLoadedSettings(page: Page): Promise<void> {
   await openSettingsFromHome(page);
-  await expect(page).toHaveURL(ROUTE_PATHS.settings);
+  await expect(page).toHaveURL(USER_ROUTE_PATHS.settings);
   await expect(nameField(page)).toHaveValue(PROFILE_NODE.initials);
 }
 
 export async function openLoadedSettingsDirectly(page: Page): Promise<void> {
-  await page.goto(ROUTE_PATHS.settings, { waitUntil: 'domcontentloaded' });
+  await page.goto(USER_ROUTE_PATHS.settings, { waitUntil: 'domcontentloaded' });
   await expect(nameField(page)).toHaveValue(PROFILE_NODE.initials);
 }
 

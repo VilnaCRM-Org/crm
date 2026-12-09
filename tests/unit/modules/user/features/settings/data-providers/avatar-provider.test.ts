@@ -8,10 +8,10 @@ import type { RestAvatarRepository } from '@/modules/user/features/settings/repo
 import { AvatarTransformer } from '@/modules/user/features/settings/transformers';
 import UserServiceErrorTransformer from '@/modules/user/transformers';
 import FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
-import type { SessionRejection } from '@/routes/types/protected-outlet-context';
 import { buildAvatarFile, buildAvatarUrl, buildUserIri } from '@tests/builders';
 import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
 import type * as UnseenFailure from '@vilnacrm/crm-platform/observability/unseen-failure-reporter';
+import type { SessionRejection } from '@vilnacrm/crm-platform/routes';
 
 const { signal } = new AbortController();
 const startToken = 'token-at-start';

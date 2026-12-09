@@ -1,5 +1,5 @@
-import type { RouteModule } from '@/routes/types/route-module';
 import loadIsolated from '@tests/unit/utils/isolated-module';
+import type { RouteModule } from '@vilnacrm/crm-platform/routes';
 
 jest.mock('@/modules/user/features/settings/routes/user-profile', () => ({
   __esModule: true,
@@ -30,7 +30,7 @@ interface LoadedContract {
 const loadContract = (): Promise<LoadedContract> =>
   loadIsolated(async () => ({
     settingsRoutes: (await import('@/modules/user/features/settings/routes')).default,
-    settingsPath: (await import('@/routes/route-paths')).default.settings,
+    settingsPath: (await import('@/modules/user/lib/route-paths')).default.settings,
   }));
 
 describe('settings route contract', () => {

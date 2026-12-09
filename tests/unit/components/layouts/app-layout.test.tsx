@@ -4,9 +4,8 @@ import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter, Outlet, Route, Routes, useNavigate, useOutletContext } from 'react-router';
 
 import AppLayout from '@/components/layouts/app-layout';
-import type { ProtectedOutletContext } from '@/routes/types/protected-outlet-context';
-import type { ShellSlot } from '@/routes/types/shell-slot';
 import testI18n from '@tests/i18n/test-i18n';
+import type { ProtectedOutletContext, ShellSlot } from '@vilnacrm/crm-platform/routes';
 import type { UIAppShellProps } from '@vilnacrm/crm-platform/ui/types';
 
 let mockFooterPending = false;

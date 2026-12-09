@@ -1,3 +1,4 @@
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import registry from '@/routes/registry';
 import ROUTE_PATHS from '@/routes/route-paths';
 
@@ -57,11 +58,11 @@ describe('route registry', () => {
   it('declares the settings page as a protected route', () => {
     const settings = registry.items
       .flatMap((module) => module.routes)
-      .find((route) => route.path === ROUTE_PATHS.settings);
+      .find((route) => route.path === USER_ROUTE_PATHS.settings);
 
     expect(
       registry.items.find((module) => module.id === 'user.settings')?.routes.map(({ path }) => path)
-    ).toEqual([ROUTE_PATHS.settings]);
+    ).toEqual([USER_ROUTE_PATHS.settings]);
     expect(settings?.guard).toBe('protected');
     expect(settings?.meta?.titleKey).toBe('settings.title');
   });
@@ -100,16 +101,16 @@ describe('route registry', () => {
     const auth = registry.items.find((module) => module.id === 'user.auth');
 
     expect(auth?.routes.map((route) => route.path)).toEqual([
-      ROUTE_PATHS.signUp,
-      ROUTE_PATHS.signIn,
-      ROUTE_PATHS.twoFactorChallenge,
-      ROUTE_PATHS.passwordRecovery,
-      ROUTE_PATHS.passwordReset,
-      ROUTE_PATHS.socialCallback,
-      ROUTE_PATHS.socialLinkReturn,
-      ROUTE_PATHS.confirmEmail,
-      ROUTE_PATHS.emailChangeConfirm,
-      ROUTE_PATHS.emailChangeCancel,
+      USER_ROUTE_PATHS.signUp,
+      USER_ROUTE_PATHS.signIn,
+      USER_ROUTE_PATHS.twoFactorChallenge,
+      USER_ROUTE_PATHS.passwordRecovery,
+      USER_ROUTE_PATHS.passwordReset,
+      USER_ROUTE_PATHS.socialCallback,
+      USER_ROUTE_PATHS.socialLinkReturn,
+      USER_ROUTE_PATHS.confirmEmail,
+      USER_ROUTE_PATHS.emailChangeConfirm,
+      USER_ROUTE_PATHS.emailChangeCancel,
     ]);
     expect(auth?.routes.every((route) => route.guard === 'public')).toBe(true);
     expect(auth?.routes.map((route) => route.meta?.titleKey)).toEqual([

@@ -1,6 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import { buildEmail, buildPassword, buildResetToken, seedFaker } from '@tests/builders';
 import fillInput from '@tests/e2e/utils/fill-input';
 import { test, expect } from '@tests/e2e/utils/fixtures';
@@ -38,7 +38,7 @@ test.describe('WCAG 2.1 AA scans of the password recovery states (issue #315)', 
     await answerOperation(page, 'RequestPasswordReset', {
       requestPasswordResetUser: { clientMutationId: 'e2e-client-mutation-id' },
     });
-    await page.goto(ROUTE_PATHS.passwordRecovery, { waitUntil: 'domcontentloaded' });
+    await page.goto(USER_ROUTE_PATHS.passwordRecovery, { waitUntil: 'domcontentloaded' });
     await fillInput(page.locator('#email'), EMAIL);
     await page.getByRole('button', { name: submitLabel }).click();
     await expect(page.getByRole('heading', { level: 1, name: sentTitle })).toBeFocused();
@@ -48,7 +48,7 @@ test.describe('WCAG 2.1 AA scans of the password recovery states (issue #315)', 
   });
 
   test('the invalid-link state has no axe violations outside the allowlist', async ({ page }) => {
-    await page.goto(ROUTE_PATHS.passwordReset, { waitUntil: 'domcontentloaded' });
+    await page.goto(USER_ROUTE_PATHS.passwordReset, { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('heading', { level: 1, name: invalidTitle })).toBeFocused();
     await expect(page.getByRole('contentinfo')).toBeVisible();
 
@@ -59,14 +59,14 @@ test.describe('WCAG 2.1 AA scans of the password recovery states (issue #315)', 
     await answerOperation(page, 'ConfirmPasswordReset', {
       confirmPasswordResetUser: { clientMutationId: 'e2e' },
     });
-    await page.goto(`${ROUTE_PATHS.passwordReset}?token=${buildResetToken()}`, {
+    await page.goto(`${USER_ROUTE_PATHS.passwordReset}?token=${buildResetToken()}`, {
       waitUntil: 'domcontentloaded',
     });
     await expect(page.getByRole('heading', { level: 1, name: resetTitle })).toBeVisible();
     await fillInput(page.getByLabel(newPasswordLabel), NEW_PASSWORD);
     await fillInput(page.getByLabel(confirmLabel), NEW_PASSWORD);
     await page.getByRole('button', { name: submitLabel }).click();
-    await expect(page).toHaveURL(ROUTE_PATHS.signIn);
+    await expect(page).toHaveURL(USER_ROUTE_PATHS.signIn);
     await expect(page.getByRole('status').filter({ hasText: passwordChanged })).toBeVisible();
     await expect(page.getByRole('contentinfo')).toBeVisible();
 

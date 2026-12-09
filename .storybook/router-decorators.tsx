@@ -10,7 +10,7 @@ import {
   type RouteObject,
 } from 'react-router';
 
-import type { ProtectedOutletContext } from '../src/routes/types/protected-outlet-context';
+import type { ProtectedOutletContext } from '@vilnacrm/crm-platform/routes';
 
 import { noop } from './story-callbacks';
 

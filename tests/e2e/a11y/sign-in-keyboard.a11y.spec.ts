@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import { buildCredentials } from '@tests/builders';
 import { test, expect } from '@tests/e2e/utils/fixtures';
 import { t } from '@tests/e2e/utils/initialize-localization';
@@ -23,7 +23,7 @@ const submitLabel: string = t('sign_in.form.submit_button');
 const credentials = buildCredentials();
 
 async function openSignIn(page: Page): Promise<void> {
-  await page.goto(ROUTE_PATHS.signIn, { waitUntil: 'domcontentloaded' });
+  await page.goto(USER_ROUTE_PATHS.signIn, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('form button[type="submit"]')).toBeVisible();
 }
 

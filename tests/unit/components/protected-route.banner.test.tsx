@@ -4,12 +4,12 @@ import type { JSX, ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter, Route, Routes, useOutletContext } from 'react-router';
 
-import type { ProtectedOutletContext } from '@/routes/types/protected-outlet-context';
 import ProtectedRoute from '@auth/components/protected-route';
 import useAuthStore from '@auth/stores/use-auth-store';
 import { buildToken } from '@tests/builders';
 import testI18n from '@tests/i18n/test-i18n';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import type { ProtectedOutletContext } from '@vilnacrm/crm-platform/routes';
 
 jest.mock('@auth/components/recovery-codes-notice', () => ({
   __esModule: true,

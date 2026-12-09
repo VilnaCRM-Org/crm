@@ -1,13 +1,12 @@
 import type { ComponentType } from 'react';
 
 import type { AppLayoutProps } from '@/components/types/layouts/app-layout';
-
 import type {
   ShellChunkFailureHandler,
   ShellSlot,
   ShellSlotLoad,
   ShellSlotSource,
-} from './shell-slot';
+} from '@vilnacrm/crm-platform/routes';
 
 export interface ShellSlotRequest {
   readonly load: ShellSlotLoad;

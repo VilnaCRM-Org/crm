@@ -13,9 +13,9 @@ import {
 } from '@/modules/user/features/settings/transformers';
 import UserServiceErrorTransformer from '@/modules/user/transformers';
 import FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
-import type { SessionRejection } from '@/routes/types/protected-outlet-context';
 import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
 import type * as UnseenFailure from '@vilnacrm/crm-platform/observability/unseen-failure-reporter';
+import type { SessionRejection } from '@vilnacrm/crm-platform/routes';
 
 const { signal } = new AbortController();
 const authorizationUrl = 'https://provider.example/authorize';

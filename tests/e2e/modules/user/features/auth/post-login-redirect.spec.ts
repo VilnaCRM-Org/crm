@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import ROUTE_PATHS from '@/routes/route-paths';
 import { buildCredentials } from '@tests/builders';
 import { test, expect } from '@tests/e2e/utils/fixtures';
@@ -46,7 +47,7 @@ test.describe('Post-login success card and redirect (issues #150, #315)', () => 
   }) => {
     await seedPreloadedAuthToken(page);
     const signIn = await stubSignIn(page, ['session']);
-    await page.goto(ROUTE_PATHS.signIn);
+    await page.goto(USER_ROUTE_PATHS.signIn);
 
     await submitValidLogin(page);
 

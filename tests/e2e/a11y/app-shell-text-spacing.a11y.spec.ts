@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import {
   burgerOf,
   chipOf,
@@ -72,7 +72,7 @@ async function openShell(
   await page.setViewportSize(viewport);
   await seedPreloadedAuthToken(page);
   await stubProfile(page, replies);
-  await page.goto(ROUTE_PATHS.settings, { waitUntil: 'domcontentloaded' });
+  await page.goto(USER_ROUTE_PATHS.settings, { waitUntil: 'domcontentloaded' });
   await expectShellReady(page);
   await expect(chipOf(page)).toHaveAccessibleName(/\S/u);
   await page.evaluate(async () => {

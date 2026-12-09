@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { type JSX, Suspense, useCallback } from 'react';
 
 import ShellSlotFactory from '@/routes/shell-slot-factory';
-import type { ShellSlotLayout, ShellSlotProps } from '@/routes/types/shell-slot';
+import type { ShellSlotLayout, ShellSlotProps } from '@vilnacrm/crm-platform/routes';
 import { paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
 
 const chunkFailure = (): Error =>

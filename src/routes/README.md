@@ -28,7 +28,7 @@ route set discoverable (audit, nav, sitemap).
 | `route-validator.ts`    | Rejects an invalid contract when the router is built (rules below) |
 | `route-mapper.tsx`      | Maps one contract route → a lazy route with an `errorElement`      |
 | `route-composer.tsx`    | Validates, partitions by guard, assembles the tree, `onError`      |
-| `route-paths.ts`        | Canonical URL constants — one key per route, read by the gate      |
+| `route-paths.ts`        | Shell URL constants; the user module's live in its `lib/`          |
 | `routes.tsx`            | Wiring only: `createBrowserRouter(...)` + `onRouteError`           |
 
 `route-validator.ts` throws when two modules share an `id`, when more than one module declares
@@ -152,7 +152,7 @@ declare the same key (`Only one route module may declare shell.<key> (<ids>)`).
 ## The contract
 
 ```ts
-// src/routes/types/app-route.ts — a discriminated union: exactly one of index | path
+// src/platform/routes/types/app-route.ts — a discriminated union: exactly one of index | path
 interface RouteCommon {
   readonly load: () => Promise<{ default: ComponentType }>; // per-route code split
   readonly guard?: 'protected' | 'public'; // top-level only; resolved by the composer
@@ -214,7 +214,7 @@ the page. `AppLayoutFrame`, which `AppLayout` renders, also forwards `ProtectedR
 context (`ProtectedOutletContext`,
 `{ signOut, twoFactorStatus, setTwoFactorStatus, banner, session }` as a `ProtectedSessionContext`,
 from
-`src/routes/types/protected-outlet-context.ts`) to the page with
+`src/platform/routes/types/protected-outlet-context.ts`) to the page with
 `<Outlet context={outletContext} />` — a bare `<Outlet />` resets the context to `undefined` in
 react-router 7 — and hands the same `signOut` to the lazy app shell, together with both shell
 slots (`<AppShell signOut={…} userMenu={userMenu} notifications={notifications} />`), whose
@@ -230,12 +230,12 @@ low-recovery-codes notice after a recovery-code sign-in, and `AppLayout` renders
 
 ## The sign-in challenge route (issue #331)
 
-`ROUTE_PATHS.twoFactorChallenge` (`/sign-in/two-factor`, key `twoFactorChallenge`) is a public route
-owned by the auth feature's route contract (`@auth/routes`), rendered under `RootLayout` and never
-guarded. It is reached only with a pending session from a sign-in that asked for a
-code: a typed URL or a reload has none, so the route replaces itself with `/sign-in` and sends
-nothing. The page lazy-loads its form section behind the `two-factor-form-section` chunk and
-completes back to the destination `ProtectedRoute` preserved in `state.from`.
+`USER_ROUTE_PATHS.twoFactorChallenge` (`/sign-in/two-factor`, key `twoFactorChallenge`) is a public
+route owned by the auth feature's route contract (`@auth/routes`), rendered under `RootLayout` and
+never guarded. It is reached only with a pending session from a sign-in that asked for a code: a
+typed URL or a reload has none, so the route replaces itself with `/sign-in` and sends nothing. The
+page lazy-loads its form section behind the `two-factor-form-section` chunk and completes back to
+the destination `ProtectedRoute` preserved in `state.from`.
 
 ## Errors and fallbacks (issue #116)
 
@@ -295,7 +295,8 @@ DI container. Suspense fallbacks are `<RouteFallback />`, never `null` — see
 2. **New module** — create its `routes/index.ts` contract, then append it (one
    line) to `src/routes/registry.ts`.
 
-3. Add any new URL constant to `route-paths.ts`.
+3. Add any new URL constant to the owner's table: the shell's `route-paths.ts`, or
+   `src/modules/user/lib/route-paths.ts` (`USER_ROUTE_PATHS`) for a user module page.
 
 4. Add the route's browser-coverage rows to `tests/e2e/route-coverage.tsv`
    naming the spec(s) that exercise it. `make check-e2e-route-coverage` (first
@@ -328,7 +329,8 @@ page.
   the validator (duplicate id / unlocatable route), and the registry; per-route
   code splitting is asserted in `tests/unit/tooling/performance-serving.test.ts`.
 - **Route coverage inventory** — `scripts/ci/check-e2e-route-coverage.ts` reads
-  the route **keys** from `route-paths.ts` and reconciles them against
+  the route **keys** from `route-paths.ts` and the user module's `lib/route-paths.ts`,
+  fails on a key both declare, and reconciles them against
   `tests/e2e/route-coverage.tsv` in both directions (missing row, stale row,
   missing spec file, spec outside its suite root, allowlisted-and-covered, and
   an `allowlisted` row for a key some contract already binds to a `path:`).
