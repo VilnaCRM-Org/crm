@@ -58,7 +58,7 @@
     "./connectivity": "./connectivity/use-connectivity-store.ts",
     "./connectivity/browser-connectivity-adapter": "./connectivity/browser-connectivity-adapter.ts",
     "./connectivity/types": "./connectivity/types/index.ts",
-    "./locale-catalog": "./locale-catalog/lazy-catalog-loader.ts",
+    "./locale-catalog": "./lib/locale-catalog/lazy-catalog-loader.ts",
     "./live-region/alternating-mark": "./live-region/alternating-mark.ts",
     "./notifications": "./notifications/use-notification-outlet-store.ts",
     "./notifications/notification-values-adapter": "./notifications/notification-values-adapter.ts",

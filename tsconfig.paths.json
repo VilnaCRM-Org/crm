@@ -125,7 +125,7 @@
       ],
       "@vilnacrm/crm-platform/connectivity/types": ["./src/platform/connectivity/types/index.ts"],
       "@vilnacrm/crm-platform/locale-catalog": [
-        "./src/platform/locale-catalog/lazy-catalog-loader.ts"
+        "./src/platform/lib/locale-catalog/lazy-catalog-loader.ts"
       ],
       "@vilnacrm/crm-platform/live-region/alternating-mark": [
         "./src/platform/live-region/alternating-mark.ts"

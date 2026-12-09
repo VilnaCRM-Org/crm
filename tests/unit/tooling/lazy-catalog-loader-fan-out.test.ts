@@ -12,9 +12,9 @@ const relatedModule = pathToFileURL(
   path.join(projectRoot, 'scripts/ci/mutation-related-tests.mjs')
 );
 
-const LOADER = 'src/platform/locale-catalog/lazy-catalog-loader.ts';
+const LOADER = 'src/platform/lib/locale-catalog/lazy-catalog-loader.ts';
 
-const OWN_SUITE = 'tests/unit/platform/locale-catalog/lazy-catalog-loader.test.ts';
+const OWN_SUITE = 'tests/unit/platform/lib/locale-catalog/lazy-catalog-loader.test.ts';
 
 const CRM_CATALOG_SUITE = 'tests/unit/utils/lazy-catalog-registration.test.ts';
 
