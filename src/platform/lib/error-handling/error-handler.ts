@@ -1,10 +1,10 @@
 import { inject, injectable } from 'tsyringe';
 
-import OBSERVABILITY_TOKENS from '../../observability/tokens';
 import type { ErrorCode } from '../../types/error-handling/error-codes';
 import type { ErrorLogger, UiError } from '../../types/error-handling/error-handler';
 import type ParsedError from '../../types/error-parsing/parsed-error';
 import type { ObservabilityService } from '../../types/observability/observability';
+import OBSERVABILITY_TOKENS from '../observability/tokens';
 
 import { ERROR_CODES } from './error-codes';
 

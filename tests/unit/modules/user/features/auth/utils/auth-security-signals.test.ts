@@ -5,8 +5,8 @@ import AuthSecuritySignals from '@auth/utils/auth-security-signals';
 import { buildEmail, buildPassword, buildPendingSessionId, buildToken } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
+import type { ObservabilityService } from '@vilnacrm/crm-platform/observability/types';
 import securityEventCore from '@vilnacrm/crm-platform/security-events';
-import type { ObservabilityService } from '@vilnacrm/crm-platform/types/observability';
 import type { SecurityEventRecorder } from '@vilnacrm/crm-platform/types/security-events';
 
 const buildRecorder = (): SecurityEventRecorder => ({

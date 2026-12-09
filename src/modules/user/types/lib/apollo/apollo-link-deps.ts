@@ -1,7 +1,7 @@
 import type DeadlineFetchAdapter from '@vilnacrm/crm-platform/https-client/deadline-fetch-adapter';
 import type * as Correlation from '@vilnacrm/crm-platform/observability/correlation-id-provider';
 import type { SessionCorrelation } from '@vilnacrm/crm-platform/observability/session-correlation';
-import type { ObservabilityService } from '@vilnacrm/crm-platform/types/observability';
+import type { ObservabilityService } from '@vilnacrm/crm-platform/observability/types';
 
 export interface ApolloLinkDeps {
   readonly observability: ObservabilityService;

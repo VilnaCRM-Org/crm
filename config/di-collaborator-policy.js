@@ -42,7 +42,7 @@ const LOGIC_SOURCE_GLOBS = [
   'src/platform/lib/error-reporting/**/*.ts',
   'src/platform/security-events/**/*.ts',
   'src/platform/locale-formatter/**/*.ts',
-  'src/platform/observability/**/*.ts',
+  'src/platform/lib/observability/**/*.ts',
   'src/modules/*/lib/apollo/**/*.ts',
   'src/modules/*/lib/scrubbing/**/*.ts',
   'src/modules/*/lib/user-service/**/*.ts',
@@ -59,7 +59,7 @@ const LOGIC_SOURCE_PATHS = [
   '^src/services/',
   '^src/utils/',
   '^src/platform/(?:lib/api-errors|utils/error-parsing|lib/https-client|lib/resilience|' +
-    'lib/error-handling|lib/error-reporting|security-events|locale-formatter|observability)/',
+    'lib/error-handling|lib/error-reporting|security-events|locale-formatter|lib/observability)/',
   '^src/modules/[^/]+/lib/(?:apollo|scrubbing|user-service)/',
   '^src/modules/[^/]+/(?:store|transformers)/',
   '^src/modules/[^/]+/features/[^/]+/(?:data-providers|repositories|stores|transformers|utils)/',
@@ -134,34 +134,34 @@ const EXEMPT_PATTERNS = [
  */
 const EXEMPT_RENDER_PATH_FILES = [
   {
-    path: 'src/platform/observability/observability-core.ts',
+    path: 'src/platform/lib/observability/observability-core.ts',
     reason: 'Container-free observability core; composes the sentry/web-vitals/correlation leaves.',
   },
   {
-    path: 'src/platform/observability/correlation-id-provider.ts',
+    path: 'src/platform/lib/observability/correlation-id-provider.ts',
     reason: 'Container-free correlation-id leaf consumed by the paint path.',
   },
   {
-    path: 'src/platform/observability/sentry-client.ts',
+    path: 'src/platform/lib/observability/sentry-client.ts',
     reason: 'Container-free Sentry boundary; DSN-gated dynamic import of @sentry/react.',
   },
   {
-    path: 'src/platform/observability/sentry-config.ts',
+    path: 'src/platform/lib/observability/sentry-config.ts',
     reason: 'Container-free Sentry configuration leaf.',
   },
   {
-    path: 'src/platform/observability/pii-scrubber.ts',
+    path: 'src/platform/lib/observability/pii-scrubber.ts',
     reason: 'Container-free PII scrubbing leaf used by the Sentry beforeSend hook.',
   },
   {
-    path: 'src/platform/observability/pii-text-scrubber.ts',
+    path: 'src/platform/lib/observability/pii-text-scrubber.ts',
     reason:
       'Container-free free-text half of that scrubber; value-imports and delegates to its ' +
       'TokenTextScrubber sibling for the token and secret patterns and runs the text ' +
       'scrubbers a module registers through PiiScrubber.use() at their stage.',
   },
   {
-    path: 'src/platform/observability/web-vitals-reporter.ts',
+    path: 'src/platform/lib/observability/web-vitals-reporter.ts',
     reason: 'Container-free web-vitals leaf; dynamic import of web-vitals.',
   },
   {

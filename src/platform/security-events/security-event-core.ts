@@ -1,4 +1,4 @@
-import observabilityCore from '../observability/observability-core';
+import observabilityCore from '../lib/observability/observability-core';
 import type {
   AuthFailureCategory,
   AuthFailureReason,

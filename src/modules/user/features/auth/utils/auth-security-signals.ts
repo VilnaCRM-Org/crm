@@ -6,8 +6,8 @@ import type { RegisterResult } from '@auth/types/auth-repository';
 import type { ChallengeResult } from '@auth/types/two-factor/challenge';
 import type { SignInResult } from '@auth/types/two-factor/sign-in';
 import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';
+import type { ObservabilityService } from '@vilnacrm/crm-platform/observability/types';
 import SECURITY_EVENT_TOKENS from '@vilnacrm/crm-platform/security-events/tokens';
-import type { ObservabilityService } from '@vilnacrm/crm-platform/types/observability';
 import type {
   AuthFailureReason,
   SecurityEventRecorder,

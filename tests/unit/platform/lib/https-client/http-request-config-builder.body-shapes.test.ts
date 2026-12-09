@@ -1,6 +1,6 @@
 import HttpRequestConfigBuilder from '@/platform/lib/https-client/http-request-config-builder';
-import correlationIdProvider from '@/platform/observability/correlation-id-provider';
-import sessionCorrelation from '@/platform/observability/session-correlation';
+import correlationIdProvider from '@/platform/lib/observability/correlation-id-provider';
+import sessionCorrelation from '@/platform/lib/observability/session-correlation';
 import type { RequestMethod } from '@/platform/types/https-client/https-client';
 
 import { buildCredentials, buildEmail } from '../../utils/builders';

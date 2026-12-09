@@ -6,8 +6,8 @@ import correlationIdProvider, {
   CorrelationIdProvider,
 } from '@vilnacrm/crm-platform/observability/correlation-id-provider';
 import sessionCorrelation from '@vilnacrm/crm-platform/observability/session-correlation';
+import type { ObservabilityService } from '@vilnacrm/crm-platform/observability/types';
 import RequestDeadlineFactory from '@vilnacrm/crm-platform/reliability/request-deadline-factory';
-import type { ObservabilityService } from '@vilnacrm/crm-platform/types/observability';
 
 const query = gql`
   query {

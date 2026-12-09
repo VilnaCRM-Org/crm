@@ -70,24 +70,23 @@
         "./src/platform/types/security-events/index.ts"
       ],
       "@vilnacrm/crm-platform/observability": [
-        "./src/platform/observability/observability-core.ts"
+        "./src/platform/lib/observability/observability-core.ts"
       ],
-      "@vilnacrm/crm-platform/observability/di": ["./src/platform/observability/di.ts"],
-      "@vilnacrm/crm-platform/observability/tokens": ["./src/platform/observability/tokens.ts"],
+      "@vilnacrm/crm-platform/observability/di": ["./src/platform/lib/observability/di.ts"],
+      "@vilnacrm/crm-platform/observability/tokens": ["./src/platform/lib/observability/tokens.ts"],
       "@vilnacrm/crm-platform/observability/correlation-id-provider": [
-        "./src/platform/observability/correlation-id-provider.ts"
+        "./src/platform/lib/observability/correlation-id-provider.ts"
       ],
       "@vilnacrm/crm-platform/observability/session-correlation": [
-        "./src/platform/observability/session-correlation.ts"
+        "./src/platform/lib/observability/session-correlation.ts"
       ],
       "@vilnacrm/crm-platform/observability/unseen-failure-reporter": [
-        "./src/platform/observability/unseen-failure-reporter.ts"
+        "./src/platform/lib/observability/unseen-failure-reporter.ts"
       ],
       "@vilnacrm/crm-platform/observability/pii-scrubber": [
-        "./src/platform/observability/pii-scrubber.ts"
+        "./src/platform/lib/observability/pii-scrubber.ts"
       ],
-      "@vilnacrm/crm-platform/observability/types": ["./src/platform/observability/types/index.ts"],
-      "@vilnacrm/crm-platform/types/observability": ["./src/platform/types/observability/index.ts"],
+      "@vilnacrm/crm-platform/observability/types": ["./src/platform/types/observability/index.ts"],
       "@vilnacrm/crm-platform/reliability": ["./src/platform/reliability/chunk-retry-loader.ts"],
       "@vilnacrm/crm-platform/reliability/page-reload-navigator": [
         "./src/platform/reliability/page-reload-navigator.ts"

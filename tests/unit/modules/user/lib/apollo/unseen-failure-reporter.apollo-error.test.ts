@@ -2,9 +2,8 @@ import 'reflect-metadata';
 
 import { ApolloError } from '@apollo/client';
 
-import type { LinkFailure } from '@vilnacrm/crm-platform/observability/types';
+import type { LinkFailure, ObservabilityService } from '@vilnacrm/crm-platform/observability/types';
 import UnseenFailureReporter from '@vilnacrm/crm-platform/observability/unseen-failure-reporter';
-import type { ObservabilityService } from '@vilnacrm/crm-platform/types/observability';
 
 const setUp = (): { reporter: UnseenFailureReporter; captureError: jest.Mock } => {
   const captureError = jest.fn();

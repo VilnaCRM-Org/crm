@@ -26,9 +26,9 @@ import container from '@tests/utils/shell-container';
 import DeadlineFetchAdapter from '@vilnacrm/crm-platform/https-client/deadline-fetch-adapter';
 import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
 import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';
+import type { ObservabilityService } from '@vilnacrm/crm-platform/observability/types';
 import UnseenFailureReporter from '@vilnacrm/crm-platform/observability/unseen-failure-reporter';
 import sessionStore from '@vilnacrm/crm-platform/session';
-import type { ObservabilityService } from '@vilnacrm/crm-platform/types/observability';
 
 import {
   answerProfileOperation,

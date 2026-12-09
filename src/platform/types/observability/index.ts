@@ -1,3 +1,4 @@
+export type { LinkFailure, LinkGraphQLErrorList } from './link-failure';
 export type {
   CaptureContext,
   CorrelationIdHeader,
@@ -6,3 +7,4 @@ export type {
   RequestIdHeader,
   WebVitalMetric,
 } from './observability';
+export type { TextScrubber, TextScrubberStage } from './text-scrubber';

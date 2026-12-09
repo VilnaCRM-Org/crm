@@ -2,7 +2,7 @@ import 'reflect-metadata';
 
 import boundaryErrorReporter from '@/platform/lib/error-reporting/boundary-error-reporter';
 import ERROR_REPORTING_TOKENS from '@/platform/lib/error-reporting/tokens';
-import observabilityCore from '@/platform/observability/observability-core';
+import observabilityCore from '@/platform/lib/observability/observability-core';
 import securityEventCore from '@/platform/security-events/security-event-core';
 import SecurityEventSignal from '@/platform/security-events/security-event-signal';
 import type { ErrorReporter } from '@/platform/types/error-reporting';

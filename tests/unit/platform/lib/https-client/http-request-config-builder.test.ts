@@ -1,8 +1,8 @@
 import HttpRequestConfigBuilder from '@/platform/lib/https-client/http-request-config-builder';
 import correlationIdProvider, {
   CorrelationIdProvider,
-} from '@/platform/observability/correlation-id-provider';
-import sessionCorrelation from '@/platform/observability/session-correlation';
+} from '@/platform/lib/observability/correlation-id-provider';
+import sessionCorrelation from '@/platform/lib/observability/session-correlation';
 
 jest.mock('uuid', () => ({ v4: (): string => 'test-request-id' }));
 

@@ -7,7 +7,7 @@ import { ErrorHandler } from '@vilnacrm/crm-platform/error-handling';
 import errorsRegistrar from '@vilnacrm/crm-platform/error-parsing/di';
 import ERROR_UTILS_TOKENS from '@vilnacrm/crm-platform/error-parsing/tokens';
 import type { ErrorParser } from '@vilnacrm/crm-platform/error-parsing/types';
-import type { ObservabilityService } from '@vilnacrm/crm-platform/types/observability';
+import type { ObservabilityService } from '@vilnacrm/crm-platform/observability/types';
 
 const observability: jest.Mocked<ObservabilityService> = {
   init: jest.fn(),
