@@ -3602,6 +3602,8 @@ edit).
   probes and files that must stay absent. Story 8.3 does not name the counterparts, so the pack
   maps each test to the same path in `crm-platform`, with `src/platform/` mapped to `src/`.
 
+## Epic 3: The user module loads as a federated remote
+
 The user module builds from this repository as remote `user` against the **installed**
 crm-platform package (phase D of RP-6; no staging-folder fallback, because federating against the
 staging folder would contradict O3; ADR-007's fallback C is a different fallback and is
