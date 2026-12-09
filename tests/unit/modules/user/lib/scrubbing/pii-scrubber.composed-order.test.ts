@@ -1,8 +1,7 @@
 import type { Event as SentryEvent } from '@sentry/react';
 
 import { buildEmail, buildResetToken, buildToken } from '@tests/builders';
-
-import { buildUserPiiScrubber, itRedactsEachMessage } from './user-scrubbers';
+import { buildUserPiiScrubber, itRedactsEachMessage } from '@tests/utils/user-scrubbers';
 
 describe('PiiScrubber with both user module scrubbers registered (#419, Story 2.7 AC5)', () => {
   const scrubMessage = (message: string): unknown =>

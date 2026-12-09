@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import fs from 'fs';
 import path from 'path';
 
-import PlatformBoundPathGuard from '@tests/unit/utils/platform-bound-path-guard';
+import PlatformBoundPathGuard from '@tests/utils/platform-bound-path-guard';
 
 const repoRoot = path.resolve(__dirname, '..', '..', '..');
 

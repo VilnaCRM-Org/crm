@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import BOUND_PATHS from '../tooling/platform-bound-paths.json';
+import BOUND_PATHS from '../unit/tooling/platform-bound-paths.json';
 
 type BoundTest = keyof typeof BOUND_PATHS;
 

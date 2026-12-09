@@ -1,6 +1,6 @@
 import type { Event as SentryEvent } from '@sentry/react';
 
-import { buildUserPiiScrubber, itRedactsEachMessage } from './user-scrubbers';
+import { buildUserPiiScrubber, itRedactsEachMessage } from '@tests/utils/user-scrubbers';
 
 describe('PiiScrubber social callback redaction (specs/social-sign-in, NFR7)', () => {
   it('redacts the code and state of a callback URL a navigation breadcrumb keeps', () => {
