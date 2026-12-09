@@ -1,5 +1,8 @@
-import rawEnv from '../env/raw-env';
-import type { LanguageSource, LocaleFormatter } from '../types/locale-formatter/locale-formatter';
+import rawEnv from '../../env/raw-env';
+import type {
+  LanguageSource,
+  LocaleFormatter,
+} from '../../types/locale-formatter/locale-formatter';
 
 import { IntlFormatterCache } from './intl-formatter-cache';
 

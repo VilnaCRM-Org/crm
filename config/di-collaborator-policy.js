@@ -41,7 +41,7 @@ const LOGIC_SOURCE_GLOBS = [
   'src/platform/lib/error-handling/**/*.ts',
   'src/platform/lib/error-reporting/**/*.ts',
   'src/platform/lib/security-events/**/*.ts',
-  'src/platform/locale-formatter/**/*.ts',
+  'src/platform/lib/locale-formatter/**/*.ts',
   'src/platform/lib/observability/**/*.ts',
   'src/modules/*/lib/apollo/**/*.ts',
   'src/modules/*/lib/scrubbing/**/*.ts',
@@ -59,7 +59,7 @@ const LOGIC_SOURCE_PATHS = [
   '^src/services/',
   '^src/utils/',
   '^src/platform/(?:lib/api-errors|utils/error-parsing|lib/https-client|lib/resilience|' +
-    'lib/error-handling|lib/error-reporting|lib/security-events|locale-formatter|' +
+    'lib/error-handling|lib/error-reporting|lib/security-events|lib/locale-formatter|' +
     'lib/observability)/',
   '^src/modules/[^/]+/lib/(?:apollo|scrubbing|user-service)/',
   '^src/modules/[^/]+/(?:store|transformers)/',
@@ -182,7 +182,7 @@ const EXEMPT_RENDER_PATH_FILES = [
       'composes the security-event and observability cores off the container (issue #116).',
   },
   {
-    path: 'src/platform/locale-formatter/locale-formatter-core.ts',
+    path: 'src/platform/lib/locale-formatter/locale-formatter-core.ts',
     reason:
       'Container-free Intl formatting core; `src/i18n.js` binds its language source at module ' +
       'load, so it composes the IntlFormatterCache leaf off the container (issue #155).',

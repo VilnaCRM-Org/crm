@@ -65,8 +65,10 @@
         "./src/platform/lib/security-events/tokens.ts"
       ],
       "@vilnacrm/crm-platform/security-events/di": ["./src/platform/lib/security-events/di.ts"],
-      "@vilnacrm/crm-platform/locale": ["./src/platform/locale-formatter/locale-formatter-core.ts"],
-      "@vilnacrm/crm-platform/locale-formatter/di": ["./src/platform/locale-formatter/di.ts"],
+      "@vilnacrm/crm-platform/locale": [
+        "./src/platform/lib/locale-formatter/locale-formatter-core.ts"
+      ],
+      "@vilnacrm/crm-platform/locale-formatter/di": ["./src/platform/lib/locale-formatter/di.ts"],
       "@vilnacrm/crm-platform/https-client/types": ["./src/platform/types/https-client/index.ts"],
       "@vilnacrm/crm-platform/security-events/types": [
         "./src/platform/types/security-events/index.ts"

@@ -1,4 +1,4 @@
-import { IntlFormatterCache } from '@/platform/locale-formatter/intl-formatter-cache';
+import { IntlFormatterCache } from '@/platform/lib/locale-formatter/intl-formatter-cache';
 
 describe('IntlFormatterCache', () => {
   it('returns the same DateTimeFormat instance for a repeated locale and options pair', () => {

@@ -264,7 +264,7 @@ const noProcessEnvSelectors = [
 const noUninjectedCollaboratorSelectors = diCollaboratorPolicy.collaboratorSelectors();
 
 // Source (issue #155): locale-sensitive rendering must go through the LocaleFormatter
-// service (src/platform/locale-formatter/) or the i18next formatters registered in
+// service (src/platform/lib/locale-formatter/) or the i18next formatters registered in
 // src/i18n.js — never ad-hoc `Intl.*` construction or `toLocale*` calls at call sites.
 // The service caches formatter instances and keys the locale off the active i18next
 // language; scattered call-site construction drifts locales and defeats that cache.
@@ -1204,7 +1204,7 @@ export default [
     },
   },
 
-  // Source (issue #155): the `src/platform/locale-formatter/**` service IS the sanctioned
+  // Source (issue #155): the `src/platform/lib/locale-formatter/**` service IS the sanctioned
   // Intl boundary, so the raw-Intl ban is lifted here (and only here). Every other selector
   // — #90, #100, #88, #112 — is re-included (flat config replaces, does not merge). Ordered
   // after the non-React `.ts` block so it wins for the formatter's files; the formatter's
@@ -1212,20 +1212,20 @@ export default [
   // override above.
   //
   // The formatter also lives inside the issue #130 logic scope
-  // (`src/platform/locale-formatter/**`), and this block is ordered after the #130 block, so the
+  // (`src/platform/lib/locale-formatter/**`), and this block is ordered after the #130 block, so the
   // DI collaborator selectors are re-included here too — lifting the Intl ban must not silently
   // lift the collaborator ban with it. The #130 carve-outs (composition root, token module,
   // render-path singletons) are folded into `ignores` from the shared policy so the two blocks
   // cannot drift apart.
   {
-    files: ['src/platform/locale-formatter/**/*.ts'],
+    files: ['src/platform/lib/locale-formatter/**/*.ts'],
     ignores: [
       '**/*.stories.*',
       '**/*.test.*',
       '**/*.spec.*',
       '**/*.d.ts',
-      'src/platform/locale-formatter/**/types.ts',
-      'src/platform/locale-formatter/**/types/**/*.ts',
+      'src/platform/lib/locale-formatter/**/types.ts',
+      'src/platform/lib/locale-formatter/**/types/**/*.ts',
       ...diCollaboratorPolicy.exemptGlobs(),
     ],
     rules: {

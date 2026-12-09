@@ -1,13 +1,13 @@
 import 'reflect-metadata';
 
-import localeFormatterCore from '@/platform/locale-formatter/locale-formatter-core';
-import LOCALE_FORMATTER_TOKENS from '@/platform/locale-formatter/tokens';
+import localeFormatterCore from '@/platform/lib/locale-formatter/locale-formatter-core';
+import LOCALE_FORMATTER_TOKENS from '@/platform/lib/locale-formatter/tokens';
 import type {
   LanguageSource,
   LocaleFormatter,
 } from '@/platform/types/locale-formatter/locale-formatter';
 
-import container from '../helpers/platform-test-container';
+import container from '../../helpers/platform-test-container';
 
 const JANUARY_15_2026_13_45 = new Date(2026, 0, 15, 13, 45);
 

@@ -1,6 +1,6 @@
 import localeFormatterCore, {
   LocaleFormatterCore,
-} from '@/platform/locale-formatter/locale-formatter-core';
+} from '@/platform/lib/locale-formatter/locale-formatter-core';
 
 const JANUARY_15_2026_13_45 = new Date(2026, 0, 15, 13, 45);
 

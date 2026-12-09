@@ -12,9 +12,9 @@ import HttpErrorResponseParser from '@/platform/lib/https-client/http-error-resp
 import HttpRequestConfigBuilder from '@/platform/lib/https-client/http-request-config-builder';
 import HttpResponseProcessor from '@/platform/lib/https-client/http-response-processor';
 import HttpClientFactory from '@/platform/lib/https-client/https-client-factory';
+import LocaleFormatterService from '@/platform/lib/locale-formatter/locale-formatter-service';
+import LOCALE_FORMATTER_TOKENS from '@/platform/lib/locale-formatter/tokens';
 import ObservabilityService from '@/platform/lib/observability/observability-service';
-import LocaleFormatterService from '@/platform/locale-formatter/locale-formatter-service';
-import LOCALE_FORMATTER_TOKENS from '@/platform/locale-formatter/tokens';
 import { ErrorHandler } from '@vilnacrm/crm-platform/error-handling';
 import errorRegistrar from '@vilnacrm/crm-platform/error-handling/di';
 import ERROR_TOKENS from '@vilnacrm/crm-platform/error-handling/tokens';

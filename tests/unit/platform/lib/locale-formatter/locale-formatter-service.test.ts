@@ -1,5 +1,5 @@
-import { LocaleFormatterCore } from '@/platform/locale-formatter/locale-formatter-core';
-import LocaleFormatterService from '@/platform/locale-formatter/locale-formatter-service';
+import { LocaleFormatterCore } from '@/platform/lib/locale-formatter/locale-formatter-core';
+import LocaleFormatterService from '@/platform/lib/locale-formatter/locale-formatter-service';
 
 const createCore = (): LocaleFormatterCore => {
   const core = new LocaleFormatterCore();

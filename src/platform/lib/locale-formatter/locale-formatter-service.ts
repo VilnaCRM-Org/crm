@@ -1,6 +1,6 @@
 import { inject, injectable } from 'tsyringe';
 
-import type { LocaleFormatter } from '../types/locale-formatter/locale-formatter';
+import type { LocaleFormatter } from '../../types/locale-formatter/locale-formatter';
 
 import type { LocaleFormatterCore } from './locale-formatter-core';
 import LOCALE_FORMATTER_TOKENS from './tokens';
