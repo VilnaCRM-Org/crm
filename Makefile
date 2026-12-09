@@ -563,7 +563,7 @@ release-tarball: build-out ## Pack the production bundle into $(RELEASE_DIR) for
 	tar -czf $(RELEASE_TARBALL) -C ./out .
 	@echo "✅ Release tarball written to $(RELEASE_TARBALL)"
 
-pack-gate-policies: ## Pack the gate policies and their copy checker for crm-platform and crm-user, with a sha256 list (#419, Story 2.24)
+pack-gate-policies: ## Pack the gate policies and their copy checker for the extracted repositories, with a sha256 list (#419, Story 2.24)
 	rm -rf $(GATE_POLICY_DIR) $(GATE_POLICY_TARBALL) $(GATE_POLICY_SHA256)
 	$(GATE_POLICY_NODE) scripts/ci/pack-gate-policies.mjs --root . --out $(GATE_POLICY_DIR)
 	cd $(GATE_POLICY_DIR) && find . -type f | sed 's|^\./||' | LC_ALL=C sort | xargs sha256sum > $(abspath $(GATE_POLICY_SHA256)).tmp
