@@ -26,8 +26,15 @@ type AppShellRenderResult = RenderResult & { readonly i18n: I18nType };
 
 const ignoreChunkFailure = (): undefined => undefined;
 
-function BoundUserMenu({ signOut, onAvatar }: ShellSlotHostProps): JSX.Element {
-  return <UserMenuSlot signOut={signOut} onChunkFailure={ignoreChunkFailure} onAvatar={onAvatar} />;
+function BoundUserMenu({ layout, signOut, onAvatar }: ShellSlotHostProps): JSX.Element {
+  return (
+    <UserMenuSlot
+      layout={layout}
+      signOut={signOut}
+      onChunkFailure={ignoreChunkFailure}
+      onAvatar={onAvatar}
+    />
+  );
 }
 
 const renderAppShell = async ({

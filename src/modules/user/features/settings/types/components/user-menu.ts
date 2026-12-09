@@ -12,6 +12,7 @@ export type UserMenuChunkFailureHandler = (source: UserMenuChunkSource, error: u
 export type UserAvatarCopyHandler = (avatar: ReactNode) => void;
 
 export interface UserMenuSlotProps {
+  readonly layout: ShellLayout;
   readonly signOut: SignOutHandler;
   readonly onChunkFailure: UserMenuChunkFailureHandler;
   readonly onAvatar: UserAvatarCopyHandler;
@@ -28,6 +29,7 @@ export interface CurrentUserMenuProps {
 }
 
 export interface UserMenuProps {
+  readonly layout: ShellLayout;
   readonly identity: ChipIdentity | null;
   readonly signOut: SignOutHandler;
   readonly onAvatar?: UserAvatarCopyHandler | undefined;

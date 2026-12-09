@@ -28,7 +28,7 @@ function ReadingMenu({ onIdentity }: CurrentUserMenuProps): JSX.Element {
 
   return (
     <>
-      <UserMenu identity={identity} signOut={noop} />
+      <UserMenu layout="desktop" identity={identity} signOut={noop} />
       <CurrentUserMenu onIdentity={report} />
     </>
   );

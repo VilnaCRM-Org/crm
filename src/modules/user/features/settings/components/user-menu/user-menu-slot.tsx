@@ -30,6 +30,7 @@ function NoCurrentUser(): null {
 }
 
 export default function UserMenuSlot({
+  layout,
   signOut,
   onChunkFailure,
   onAvatar,
@@ -51,7 +52,7 @@ export default function UserMenuSlot({
 
   return (
     <>
-      <UserMenu identity={identity} signOut={signOut} onAvatar={onAvatar} />
+      <UserMenu layout={layout} identity={identity} signOut={signOut} onAvatar={onAvatar} />
       <Suspense fallback={<NoCurrentUser />}>
         <CurrentUserMenu onIdentity={setIdentity} />
       </Suspense>

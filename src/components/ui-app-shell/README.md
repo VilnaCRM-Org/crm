@@ -68,7 +68,9 @@ drawer. Its surfaces are user-agnostic `UI*` components in `src/components/`; no
 ## Layouts
 
 `useShellLayout()` returns `'mobile'` below 768 px, `'tablet'` from 768 to 1439 px and
-`'desktop'` from 1440 px. Tablets get the sidebar as desktops do and phones get a full-screen
+`'desktop'` from 1440 px. The shell hands that value to every slot as its `layout` prop
+(`ShellSlotHostProps`), so a slot never calls the hook: the user menu reads its layout from the
+prop (Story 2.18 of #419). Tablets get the sidebar as desktops do and phones get a full-screen
 drawer; that is a product decision over the Figma frames, which draw a 313 px drawer up to 1023 px
 (owner decision of 2026-11-05, confirmed 2026-11-10; see the
 [PRD amendment](../../../specs/app-shell-navigation/planning-artifacts/prd-app-shell-navigation-2026-10-22.md)).

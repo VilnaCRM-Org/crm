@@ -22,7 +22,6 @@ const SHELL_IMPORTERS_OF_THE_MODULE = [
 const SHELL_PATHS_THE_MODULE_IMPORTS = [
   'src/api/generated/graphql',
   'src/components/layouts/app-layout.styles',
-  'src/components/ui-app-shell/use-shell-layout',
   'src/components/ui-footer',
   'src/components/ui-shell-content',
   'src/i18n',

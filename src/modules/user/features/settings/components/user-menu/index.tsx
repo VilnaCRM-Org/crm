@@ -1,8 +1,6 @@
 import Box from '@mui/material/Box';
 import { type JSX, useId } from 'react';
 
-import useShellLayout from '@/components/ui-app-shell/use-shell-layout';
-
 import useUserMenu from '../../hooks/use-user-menu';
 import type { UserMenuProps } from '../../types/components/user-menu';
 
@@ -12,9 +10,13 @@ import UserChip from './user-chip';
 import UserMenuCard from './user-menu-card';
 import UserMenuItems from './user-menu-items';
 
-export default function UserMenu({ identity, signOut, onAvatar }: UserMenuProps): JSX.Element {
+export default function UserMenu({
+  layout,
+  identity,
+  signOut,
+  onAvatar,
+}: UserMenuProps): JSX.Element {
   useAvatarCopy({ identity, onAvatar });
-  const layout = useShellLayout();
   const menu = useUserMenu({ layout });
   const menuId = useId();
 

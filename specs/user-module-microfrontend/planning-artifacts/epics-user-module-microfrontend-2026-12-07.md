@@ -2747,6 +2747,14 @@ so that it no longer needs the shell's internal layout hook.
 
 **Gates:** standing set.
 
+**Code facts (2026-12-09).**
+
+- `UserMenu` and `UserMenuSlotProps` both take `layout` (`ShellLayout`), and `UserMenuSlot` hands
+  the host's `layout` straight through. Two tests that used to let the menu read the viewport
+  itself (`user-menu/index.test.tsx`, `a11y/user-menu.a11y.test.tsx`) now render it through
+  `tests/unit/utils/shell-hosted-user-menu.tsx`, which derives `layout` with the shell's
+  `useShellLayout` the way `UIAppShell` does, so the viewport-change cases still run.
+
 ### Story 2.19: Serve the footer and content-width seams from the platform
 
 As an end user on the public auth pages and on settings,
