@@ -272,7 +272,7 @@ function instructions(module: string, feature: string, registrar: string, routes
     '',
     '  src/config/dependency-injection-config.ts',
     `    import ${registrar} from '@/modules/${module}/config/di';`,
-    `    const registrars: ModuleRegistrar[] = [/* ... */, ${registrar}];`,
+    `    const shellRegistrars: ModuleRegistrarSet = { items: [/* ... */, ${registrar}] };`,
     '',
     '  src/routes/registry.ts',
     `    import ${routes} from '@/modules/${module}/features/${feature}/routes';`,
