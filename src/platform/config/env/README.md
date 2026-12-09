@@ -68,9 +68,9 @@ _present but malformed_ value fails.
 ## Enforcement
 
 `eslint.config.mjs` bans raw `process.env` reads in non-React application code (`src/**/*.ts`, the
-same scope as the no-free-functions gate #100) via `no-restricted-syntax`. `src/platform/config/env/**` and
-`src/config/env/**` (the two seam files) are the only exemptions. Intentionally **out of this `.ts`
-scope**:
+same scope as the no-free-functions gate #100) via `no-restricted-syntax`.
+`src/platform/config/env/**` and `src/config/env/**` (the two seam files) are the only
+exemptions. Intentionally **out of this `.ts` scope**:
 
 - React components (`.tsx`) reading `NODE_ENV` — e.g. the error boundaries and
   `auth-error-boundary/index.tsx`. `.tsx` is exempt from the non-React `.ts` boundary the ban

@@ -2867,8 +2867,8 @@ it.
 
 **Flag lifecycle** (introduce default-off → roll out per environment → remove) is documented in
 [`docs/feature-flags.md`](docs/feature-flags.md); the module contract is
-[`src/platform/config/runtime-config/README.md`](src/platform/config/runtime-config/README.md). A new flag must be
-declared in four places — the `FeatureFlag` union, `FEATURE_FLAG_DEFAULTS`, `app-config-schema.ts`,
+[`src/platform/config/runtime-config/README.md`](src/platform/config/runtime-config/README.md). A
+new flag must be declared in four places — the `FeatureFlag` union, `FEATURE_FLAG_DEFAULTS`, `app-config-schema.ts`,
 and the committed block in `public/index.html` — and
 `tests/unit/tooling/runtime-config-contract.test.ts` fails the build when those drift apart.
 
