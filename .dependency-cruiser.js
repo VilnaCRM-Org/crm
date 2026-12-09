@@ -429,6 +429,7 @@ module.exports = {
       from: {
         path: [
           '^src/(components|hooks|providers|routes|lib)/',
+          '^src/modules/[^/]+/(?:components|hooks)/',
           '^src/platform/(lib/(?:reliability|locale-catalog|routing|theme|di)|utils/live-region|' +
             'hooks|components|features)/',
         ],

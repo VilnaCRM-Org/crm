@@ -94,6 +94,8 @@ describe('dependency-cruiser rule-rot guard', () => {
       'no-feature-ui-to-services/platform-services',
       'no-providers-import-feature-internals/platform-ui',
       'no-routes-import-feature-internals/protected-route-guard',
+      'no-shared-ui-to-http-client/module-component',
+      'no-shared-ui-to-http-client/module-hook',
       'no-shared-ui-to-http-client/platform-feature',
       'no-shared-ui-to-http-client/platform-theme',
       'no-shared-ui-to-http-client/platform-ui',

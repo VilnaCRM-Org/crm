@@ -209,6 +209,18 @@ export const FIXTURES = {
         ),
         'src/platform/lib/https-client/fetch-https-client.ts': leaf('fetch-https-client'),
       },
+      'module-hook': {
+        'src/modules/user/hooks/use-abortable-submit.ts': reexport(
+          '../../../platform/lib/https-client/http-error-guard'
+        ),
+        'src/platform/lib/https-client/http-error-guard.ts': leaf('http-error-guard'),
+      },
+      'module-component': {
+        'src/modules/user/components/ui-code-field/code-cells.ts': reexport(
+          '../../../../platform/lib/https-client/http-error-guard'
+        ),
+        'src/platform/lib/https-client/http-error-guard.ts': leaf('http-error-guard'),
+      },
     },
   },
   'no-di-config-import-outside-composition-root': {
