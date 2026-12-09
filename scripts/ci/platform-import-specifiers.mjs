@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 
 const PLATFORM_FOLDER = 'src/platform';
-const SOURCE_EXTENSIONS = /\.(?:ts|tsx|js|mjs|cjs)$/;
+const SOURCE_EXTENSIONS = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const PATHS_FILE = 'tsconfig.paths.json';
 const PLATFORM_KEY_PREFIX = '@vilnacrm/crm-platform/';
 const OUTSIDE_SRC = 'a relative path outside src/';
@@ -134,8 +134,7 @@ export class PlatformImportSpecifierValidator {
 
   findingsIn(file, scope) {
     const text = readFileSync(join(this.root, file), 'utf8');
-    const kind = /\.(?:js|mjs|cjs)$/.test(file) ? ts.ScriptKind.JS : ts.ScriptKind.TSX;
-    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind);
+    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
     const findings = [];
     const visit = (node) => {
       const hit = this.classify(node);

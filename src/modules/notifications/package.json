@@ -1,5 +1,11 @@
 {
   "name": "@vilnacrm/notifications",
   "version": "0.0.0",
-  "private": true
+  "private": true,
+  "vilna": {
+    "module": "notifications",
+    "owners": [
+      "@Kravalg"
+    ]
+  }
 }

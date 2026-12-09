@@ -22,7 +22,8 @@ route set discoverable (audit, nav, sitemap).
 | `types/app-route.ts`    | `AppRouteObject` (path/index, lazy `load`, `guard`, `meta`)        |
 | `types/route-module.ts` | `RouteModule` (`id` + `routes`) — a module's contract shape        |
 | `types/shell-slot.ts`   | `RouteModuleShell` (two slot loaders), slot props, `onAvatar`      |
-| `app-routes.ts`         | Shell contract: home, five coming-soon routes, 404, 403, 5xx       |
+| `app-routes.ts`         | Shell contract: home, the coming-soon routes, 404, 403, 5xx        |
+| `coming-soon-routes.ts` | The eight coming-soon routes that `app-routes.ts` spreads in       |
 | `shell-slot-factory.ts` | Wraps a shell slot loader in a lazy, retrying slot component       |
 | `registry.ts`           | Collects every module contract into one list                       |
 | `route-validator.ts`    | Rejects an invalid contract when the router is built (rules below) |
@@ -78,7 +79,7 @@ failure reaches the route `errorElement` and its **Reload the page** button.
 `/settings` (issue #330) and the three `/settings/…` coming-soon routes are registered in every
 environment, with no feature flag. `/settings` is declared by
 `src/modules/user/features/settings/routes/index.ts` and renders the lazy `settings` chunk; the
-three coming-soon routes are shell-owned in `app-routes.ts` (#419).
+three coming-soon routes are shell-owned in `coming-soon-routes.ts` (#419).
 
 ## Coming-soon routes (issue #362)
 
@@ -87,7 +88,7 @@ The eight planned sections (`boards`, `products`, `orders`, `contacts`, `analyti
 all `import(/* webpackChunkName: "coming-soon" */ '@/components/coming-soon')`, so Rspack emits
 one shared chunk. `ComingSoonPage` finds its section from the pathname in the typed
 `comingSoonSections` list, so no contract passes the section down. The five product routes are
-shell-owned in `app-routes.ts` until their modules exist; each then moves to that module's
+shell-owned until their modules exist; each then moves to that module's
 contract with the same path and the same key. All eight live in `coming-soon-routes.ts`, which
 `app-routes.ts` spreads into the `app.shell` contract. The three settings routes are shell-owned too
 (#419), so the user module, which becomes a federated remote, imports no `@/components/coming-soon`

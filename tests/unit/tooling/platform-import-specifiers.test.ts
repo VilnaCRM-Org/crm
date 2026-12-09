@@ -102,6 +102,25 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
     expect(new Set(FORMS.map(([form]) => form)).size).toBe(9);
   });
 
+  it.each([
+    ['src/platform/probe/module.mts', "import x from '@/x';\n", 'import'],
+    ['src/platform/probe/common.cts', "import x = require('@/x');\n", 'import x = require'],
+    [
+      'src/platform/probe/view.jsx',
+      "import x from '@/x';\nexport const V = () => <i>{x}</i>;\n",
+      'import',
+    ],
+    [
+      'src/platform/probe/cast.ts',
+      "export const load = <Promise<unknown>>import('@/x');\n",
+      'import()',
+    ],
+  ])('fails %s, parsed as the script kind its extension names', (file, text, form) => {
+    expect(runOn({ [file]: text }).findings).toEqual([
+      { file, line: 1, form, specifier: '@/x', rule: 'leaf', alias: '@/*' },
+    ]);
+  });
+
   it('reads every alias of the real tsconfig.paths.json', () => {
     expect(REAL_ALIASES).toEqual([
       '@/*',

@@ -10,12 +10,19 @@ Owner: see `.github/CODEOWNERS` (`/src/modules/`).
 
 ## Public API
 
-Code outside this module imports it **only** through the module barrel
+Code under `src/` outside this module imports it **only** through the module barrel
 `@/modules/notifications` (`src/modules/notifications/index.ts`), which exports types only. Deep
 imports fail `no-module-internal-imports` in `make lint-deps`, and `no-cross-module-imports` keeps
 this module and the user module apart in both directions. The two sanctioned exceptions are the
 ones every module has: the DI aggregator imports `config/di.ts`, and the route registry imports
 the route contract `features/notifications/routes/index.ts`.
+
+The Storybook harness in `.storybook/` deep-imports the module for its stories only, and no gate
+covers it: `no-module-internal-imports` starts from `src/`, and ESLint ignores `.storybook/**`.
+`preview.tsx` loads the feature and `ui-notification-content` catalogs,
+`notification-story-decorators.tsx` the repository context and the in-memory repository, and
+`bell-notice-stage.tsx` the `useBellAnchor` hook. Nothing under `src/` may import the module that
+way.
 
 ## Layers
 

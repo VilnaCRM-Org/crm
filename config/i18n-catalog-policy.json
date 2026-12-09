@@ -92,7 +92,9 @@
       "catalog": "modules/notifications/features/notifications/i18n",
       "owners": [
         "modules/notifications/features/notifications/repositories/in-memory-notification-repository.ts",
-        "modules/notifications/features/notifications/components",
+        "modules/notifications/features/notifications/components/bell-notifications.tsx",
+        "modules/notifications/features/notifications/components/bell-outcome-notice.tsx",
+        "modules/notifications/features/notifications/components/notification-history-panel.tsx",
         "modules/notifications/features/notifications/utils/broadcast-event-parser.ts"
       ]
     },

@@ -30,9 +30,8 @@ const DI_COMPOSITION_ROOTS = [
 ];
 const DI_MODULE_COMPOSITION_ROOT = '^src/modules/[^/]+/config/di[.]ts$';
 const PLATFORM_SERVICES =
-  '^src/platform/(?:lib/https-client|lib/resilience|lib/error-handling|lib/error-reporting|' +
-  'utils/error-parsing|lib/security-events|' +
-  'lib/locale-formatter|lib/observability)/';
+  '^src/platform/(?:(?:lib|types)/(?:https-client|resilience|error-handling|error-reporting|' +
+  'security-events|locale-formatter|observability)|(?:utils|types)/error-parsing)/';
 
 // Issue #130: the scope, carve-outs, and contract/data allowlist shared with the ESLint gate
 // (`noUninjectedCollaboratorSelectors` in eslint.config.mjs). Keeping both layers on one source

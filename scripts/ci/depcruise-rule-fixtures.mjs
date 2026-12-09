@@ -6,6 +6,9 @@ const npmPackage = (name, extra = {}) =>
 const manifest = (extra) =>
   `${JSON.stringify({ name: 'fixture', version: '1.0.0', ...extra }, null, 2)}\n`;
 const npmBody = "module.exports = 'subject';\n";
+const typeReexport = (from) =>
+  `import type { Subject } from '${from}';\n\nexport type { Subject };\n`;
+const typeLeaf = "export type Subject = 'subject';\n";
 
 export const FIXTURES = {
   'no-circular': {
@@ -175,6 +178,12 @@ export const FIXTURES = {
         'src/modules/orders/lib/scrubbing/two-factor-text-scrubber.ts': leaf(
           'two-factor-text-scrubber'
         ),
+      },
+      'platform-types': {
+        'src/modules/orders/features/auth/hooks/use-login.ts': typeReexport(
+          '../../../../../platform/types/https-client'
+        ),
+        'src/platform/types/https-client/index.ts': typeLeaf,
       },
     },
   },
@@ -626,9 +635,6 @@ export const FIXTURES = {
   },
 };
 
-const typeReexport = (from) =>
-  `import type { Subject } from '${from}';\n\nexport type { Subject };\n`;
-const typeLeaf = "export type Subject = 'subject';\n";
 const edgeCase = (from, specifier, to, body = reexport) => ({
   [from]: body(specifier),
   [to]:

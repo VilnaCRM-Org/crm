@@ -22,8 +22,8 @@ exact alias per key rather than a `@vilnacrm/crm-platform/*` path pattern:
 
 `tests/unit/tooling/platform-specifier.test.ts` holds all four alias sets equal to the `exports`
 map, and fails when a key is missing, points at another target, is replaced by a wildcard, or
-loses its `$` suffix. It also fails when the Makefile or a release workflow packs, tars or uploads
-this folder.
+loses its `$` suffix. It also fails when the `Makefile`, `.github/workflows/autorelease.yml` or
+`.github/workflows/main-verification.yml` packs, tars or uploads this folder.
 
 Four keys are data, not code (Story 2.22 of #419): `./runtime-config/remote-path-cases`, the
 remote-path fixture table, and the three platform catalogs `./ui/error-boundary/i18n/*.json`,

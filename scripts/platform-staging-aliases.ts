@@ -48,7 +48,7 @@ export class PlatformStagingAliasReader {
     return Object.fromEntries(
       Object.entries(exportsMap).map(([key, target]) => [
         `^${this.escape(this.specifierOf(key)).replace('\\*', '(.*)')}$`,
-        `<rootDir>/${PLATFORM_STAGING_FOLDER}/${this.relative(target).replace('*', '$1')}`,
+        `<rootDir>/${PLATFORM_STAGING_FOLDER}/${this.relative(target).replaceAll('*', '$1')}`,
       ])
     );
   }
