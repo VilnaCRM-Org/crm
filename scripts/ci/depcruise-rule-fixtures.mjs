@@ -359,6 +359,12 @@ export const FIXTURES = {
       'src/modules/user/store/user-slice.ts': reexport('../features/auth/auth-internals'),
       'src/modules/user/features/auth/auth-internals.ts': leaf('auth-internals'),
     },
+    variants: {
+      'module-components': {
+        'src/modules/user/components/x.tsx': reexport('../features/f/components/y'),
+        'src/modules/user/features/f/components/y.tsx': leaf('y'),
+      },
+    },
   },
   'no-components-to-repositories': {
     files: {

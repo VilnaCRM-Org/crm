@@ -609,7 +609,7 @@ module.exports = {
     {
       name: 'no-feature-internal-imports',
       comment:
-        'Module-level shared layers (store, types, lib, hooks, utils, config) must ' +
+        'Module-level shared layers (store, types, lib, hooks, utils, config, components) must ' +
         'import a feature through its public API (feature index barrel), not deep ' +
         'feature-internal files. (lib is additionally blocked from every feature ' +
         'import by no-lib-to-features.) Sibling-feature imports are handled by ' +
@@ -619,7 +619,7 @@ module.exports = {
         'no-composition-root-cross-module-imports.',
       severity: 'error',
       from: {
-        path: '^src/modules/([^/]+)/(?:store|types|lib|hooks|utils|config)/',
+        path: '^src/modules/([^/]+)/(?:store|types|lib|hooks|utils|config|components)/',
         pathNot: [DI_MODULE_COMPOSITION_ROOT],
       },
       to: {
