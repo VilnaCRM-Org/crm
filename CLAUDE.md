@@ -3470,7 +3470,7 @@ override replaces.
 7. **Type-only files (issue #88)**: All TypeScript types live in dedicated
    type-only files — a `types.ts` or, preferably, the per-feature/area **`types/`
    folder** grouped one level by source area (e.g.
-   `@auth/types/auth-forms/login-form-fields`, `@/components/types/ui-form`). Types
+   `@auth/types/auth-forms/login-form-fields`, `src/modules/user/components/types/ui-form`). Types
    are **not** placed in a sibling `<name>.types.ts` next to the component. Those
    files contain **only** type-level constructs (`interface`, `type`,
    `import type`, type re-exports, `declare`) — never runtime `const` / `function` /

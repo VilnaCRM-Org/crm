@@ -25,7 +25,7 @@ type GroupFactory = () => Rspack.OptimizationSplitChunksCacheGroup;
 const BOTH_AUTH_PAGES = ['sign-in-form-section', 'sign-up-form-section'];
 const VENDOR_RESOURCE = '/app/node_modules/react-hook-form/dist/index.esm.mjs';
 const WINDOWS_VENDOR_RESOURCE = 'C:\\app\\node_modules\\react-hook-form\\dist\\index.esm.mjs';
-const APP_RESOURCE = '/app/src/components/ui-form/index.tsx';
+const APP_RESOURCE = '/app/src/modules/user/components/ui-form/index.tsx';
 
 const chunkNamed = (name: string | undefined): Rspack.Chunk => ({ name }) as Rspack.Chunk;
 

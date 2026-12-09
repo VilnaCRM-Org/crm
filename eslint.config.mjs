@@ -560,7 +560,7 @@ const uiToolkitForbiddenPaths = [
     name: uiToolkitPackage,
     message:
       'Never import the ui-toolkit root barrel — it pulls the whole kit (swiper included) into ' +
-      'the bundle. Import the CRM seam under src/components or src/platform/ui instead ' +
+      'the bundle. Import the CRM seam under src/modules/user/components instead ' +
       '(docs/ui-toolkit.md).',
   },
   {
