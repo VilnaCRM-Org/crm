@@ -13,6 +13,10 @@ workflow_code() {
   grep -n '' "$PROJECT_ROOT/.github/workflows/autorelease.yml" | grep -vE '^[0-9]+:[[:space:]]*#'
 }
 
+paths_half_packed() {
+  grep -q 'di-collaborator-paths' "$1"
+}
+
 step_code() {
   workflow_code | awk -v name="$1" '
     $0 ~ ("^[0-9]+: +- name: " name "$") { inside = 1; print; next }
@@ -32,11 +36,25 @@ step_code() {
   tar -tzf "$TARBALL" | grep -qx './scripts/ci/check-gate-copies.mjs'
   grep -qE '^[0-9a-f]{64}  pack-manifest\.json$' "$LIST"
   grep -qE '^[0-9a-f]{64}  config/di-collaborator-policy\.js$' "$LIST"
-  ! grep -q 'di-collaborator-paths' "$LIST"
+  run paths_half_packed "$LIST"
+  [ "$status" -ne 0 ]
   mkdir "$BATS_TEST_TMPDIR/unpacked"
   tar -xzf "$TARBALL" -C "$BATS_TEST_TMPDIR/unpacked"
   (cd "$BATS_TEST_TMPDIR/unpacked" && sha256sum --check --quiet "$LIST")
   node -e "const s = require('$BATS_TEST_TMPDIR/unpacked/config/module-shape.json'); process.exit('platform' in s ? 1 : 0)"
+}
+
+@test "the packed-paths probe finds a list that carries the DI paths half (#419, Story 2.24)" {
+  local packed="$BATS_TEST_TMPDIR/packed.sha256"
+  local clean="$BATS_TEST_TMPDIR/clean.sha256"
+  printf '%064d  config/di-collaborator-policy.js\n%064d  config/di-collaborator-paths.js\n' 0 0 > "$packed"
+  printf '%064d  config/di-collaborator-policy.js\n' 0 > "$clean"
+
+  run paths_half_packed "$packed"
+  [ "$status" -eq 0 ]
+
+  run paths_half_packed "$clean"
+  [ "$status" -ne 0 ]
 }
 
 @test "pack-gate-policies fails and leaves no tgz when the packer fails (#419, Story 2.24)" {
