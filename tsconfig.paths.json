@@ -156,7 +156,7 @@
       ],
       "@vilnacrm/crm-platform/hooks/types": ["./src/platform/hooks/types/index.ts"],
       "@vilnacrm/crm-platform/routes": ["./src/platform/lib/routing/index.ts"],
-      "@vilnacrm/crm-platform/di": ["./src/platform/di/use-service.ts"],
+      "@vilnacrm/crm-platform/di": ["./src/platform/hooks/use-service.ts"],
       "@vilnacrm/crm-platform/di/container": ["./src/platform/lib/di/container-provider.ts"],
       "@vilnacrm/crm-platform/ui/ui-button": ["./src/platform/ui/ui-button/index.tsx"],
       "@vilnacrm/crm-platform/ui/ui-button/phone-media": [

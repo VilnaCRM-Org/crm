@@ -2369,7 +2369,7 @@ export default new AuthStoreSelectors();
 
 A React component (`src/**/*.tsx`) obtains a behavioral collaborator — service, repository,
 mapper, factory, error handler — **only** through the single sanctioned bridge
-[`src/platform/di/use-service.ts`](src/platform/di/use-service.ts), imported as
+[`src/platform/hooks/use-service.ts`](src/platform/hooks/use-service.ts), imported as
 `@vilnacrm/crm-platform/di` (issue #419):
 
 ```typescript
@@ -2420,7 +2420,7 @@ so they never disagree about which file is exempt. The carve-outs keep their mod
 enforced by two rules:
 
 - `no-paint-path-import-di-bridge` — the auth feature must never **reach** the bridge file
-  `src/platform/di/use-service.ts`; the holder `container-provider.ts` stays reachable.
+  `src/platform/hooks/use-service.ts`; the holder `container-provider.ts` stays reachable.
   It is a `reachable` rule, so routing the bridge through an intermediate shared component
   does not evade it, and the eager composition-root import can never land in the auth chunk.
 - `no-eager-shell-import-di-bridge` — `src/index.tsx`, `src/app.tsx`, and `src/routes/**` must

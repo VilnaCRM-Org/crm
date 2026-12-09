@@ -119,7 +119,7 @@ describe('render-path import graph', () => {
     expect(graph.files.has('src/platform/lib/di/container-provider.ts')).toBe(true);
     expect(graph.files.has('src/config/shell-registrar-source.ts')).toBe(true);
     expect(graph.files.has('src/config/dependency-injection-config.ts')).toBe(false);
-    expect(graph.files.has('src/platform/di/use-service.ts')).toBe(false);
+    expect(graph.files.has('src/platform/hooks/use-service.ts')).toBe(false);
   });
 
   it('fails on a platform key the exports map does not declare', () => {
@@ -149,7 +149,8 @@ describe('notifications port import graph (#391)', () => {
   });
 
   it('reaches no DI bridge, composition root or runtime schema', () => {
-    expect(files.filter((file) => file.startsWith('src/platform/di/'))).toEqual([]);
+    expect(files).not.toContain('src/platform/hooks/use-service.ts');
+    expect(files.filter((file) => file.startsWith('src/platform/lib/di/'))).toEqual([]);
     expect(files).not.toContain('src/config/dependency-injection-config.ts');
     expect(files).not.toContain('src/platform/config/runtime-config/app-config.ts');
     expect(files).not.toContain('src/platform/config/runtime-config/app-config-schema.ts');

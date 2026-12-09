@@ -514,7 +514,7 @@ module.exports = {
         path: '^src/modules/user/features/auth/',
       },
       to: {
-        path: '^src/platform/di/use-service[.]ts$',
+        path: '^src/platform/hooks/use-service[.]ts$',
         reachable: true,
       },
     },
@@ -534,7 +534,7 @@ module.exports = {
         path: ['^src/index[.]tsx$', '^src/app[.]tsx$', '^src/routes/'],
       },
       to: {
-        path: '^src/platform/di/use-service[.]ts$',
+        path: '^src/platform/hooks/use-service[.]ts$',
       },
     },
     {

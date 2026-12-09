@@ -354,7 +354,7 @@ describe('platform staging package (Story 2.1)', () => {
     ['@vilnacrm/crm-platform/hooks/use-focus-on-mount', 'hooks/use-focus-on-mount.ts'],
     ['@vilnacrm/crm-platform/hooks/types', 'hooks/types/index.ts'],
     ['@vilnacrm/crm-platform/routes', 'lib/routing/index.ts'],
-    ['@vilnacrm/crm-platform/di', 'di/use-service.ts'],
+    ['@vilnacrm/crm-platform/di', 'hooks/use-service.ts'],
     ['@vilnacrm/crm-platform/di/container', 'lib/di/container-provider.ts'],
     ['@vilnacrm/crm-platform/ui/ui-button', 'ui/ui-button/index.tsx'],
     ['@vilnacrm/crm-platform/ui/ui-button/phone-media', 'ui/ui-button/phone-media.ts'],
@@ -441,8 +441,8 @@ describe('platform staging package (Story 2.1)', () => {
     ],
     ['@vilnacrm/crm-platform/hooks/use-async-list', null],
     ['@vilnacrm/crm-platform/routes/types', 'lib/routing/index.ts'],
-    ['@vilnacrm/crm-platform/di/container', 'di/use-service.ts'],
-    ['@vilnacrm/crm-platform/di/use-service', 'di/use-service.ts'],
+    ['@vilnacrm/crm-platform/di/container', 'hooks/use-service.ts'],
+    ['@vilnacrm/crm-platform/di/use-service', 'hooks/use-service.ts'],
   ])('never resolves %s as a subpath of a shorter key', (specifier, shorterTarget) => {
     const mapper = jestConfig.moduleNameMapper as Record<string, string>;
     const aliases = reader.bundlerAliases(exportsMap);
@@ -482,7 +482,7 @@ describe('platform staging package (Story 2.1)', () => {
       'rsbuild.config.ts: @vilnacrm/crm-platform/di lacks the $ exact-match suffix',
     ]);
     expect(resolveBundler(actual, '@vilnacrm/crm-platform/di/container')).toBe(
-      `${join(root, 'src/platform/di/use-service.ts')}/container`
+      `${join(root, 'src/platform/hooks/use-service.ts')}/container`
     );
   });
 

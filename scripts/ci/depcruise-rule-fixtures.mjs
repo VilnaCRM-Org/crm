@@ -202,7 +202,7 @@ export const FIXTURES = {
         'src/platform/utils/error-parsing/di.ts': leaf('errors-registrar'),
       },
       'platform-bridge': {
-        'src/platform/di/use-service.ts': reexport('../../config/dependency-injection-config'),
+        'src/platform/hooks/use-service.ts': reexport('../../config/dependency-injection-config'),
         'src/config/dependency-injection-config.ts': leaf('registrars'),
       },
       'shared-component': {
@@ -260,8 +260,8 @@ export const FIXTURES = {
       'src/modules/user/features/auth/components/login-form.ts': reexport(
         '../../../../../platform/ui/ui-button'
       ),
-      'src/platform/ui/ui-button/index.tsx': reexport('../../di/use-service'),
-      'src/platform/di/use-service.ts': leaf('use-service'),
+      'src/platform/ui/ui-button/index.tsx': reexport('../../hooks/use-service'),
+      'src/platform/hooks/use-service.ts': leaf('use-service'),
     },
     silent: {
       'container-holder': {
@@ -275,8 +275,8 @@ export const FIXTURES = {
   },
   'no-eager-shell-import-di-bridge': {
     files: {
-      'src/routes/x.ts': reexport('../platform/di/use-service'),
-      'src/platform/di/use-service.ts': leaf('use-service'),
+      'src/routes/x.ts': reexport('../platform/hooks/use-service'),
+      'src/platform/hooks/use-service.ts': leaf('use-service'),
     },
     silent: {
       'container-holder': {
@@ -553,10 +553,10 @@ export const FIXTURES = {
     silent: {
       'di-entry-files': {
         'src/modules/user/x.ts':
-          "import service from '../../platform/di/use-service';\n" +
+          "import service from '../../platform/hooks/use-service';\n" +
           "import holder from '../../platform/lib/di/container-provider';\n\n" +
           'export default [service, holder];\n',
-        'src/platform/di/use-service.ts': leaf('use-service'),
+        'src/platform/hooks/use-service.ts': leaf('use-service'),
         'src/platform/lib/di/container-provider.ts': leaf('container-provider'),
       },
       'di-types-barrel': {

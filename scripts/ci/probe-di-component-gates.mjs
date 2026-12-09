@@ -96,7 +96,7 @@ const PLATFORM_SERVICE_FILES = {
     'export default class Thing {\n  public run(): void {}\n}\n',
 };
 const BRIDGE_FILES = {
-  'src/platform/di/use-service.ts': 'export default function useService(): void {}\n',
+  'src/platform/hooks/use-service.ts': 'export default function useService(): void {}\n',
 };
 const HOLDER_FILES = {
   'src/platform/lib/di/container-provider.ts':
@@ -173,7 +173,7 @@ const DEPCRUISE_FIXTURES = {
     files: {
       ...BRIDGE_FILES,
       'src/modules/user/features/auth/components/widget.tsx': componentImporting(
-        "import useService from '../../../../../platform/di/use-service';"
+        "import useService from '../../../../../platform/hooks/use-service';"
       ),
     },
   },
@@ -181,7 +181,7 @@ const DEPCRUISE_FIXTURES = {
     files: {
       ...BRIDGE_FILES,
       'src/modules/user/components/shared.tsx': componentImporting(
-        "import useService from '../../../platform/di/use-service';"
+        "import useService from '../../../platform/hooks/use-service';"
       ),
       'src/modules/user/features/auth/components/widget.tsx': componentImporting(
         "import Shared from '../../../components/shared';"
@@ -191,7 +191,7 @@ const DEPCRUISE_FIXTURES = {
   eagerShellImportsBridge: {
     files: {
       ...BRIDGE_FILES,
-      'src/app.tsx': componentImporting("import useService from './platform/di/use-service';"),
+      'src/app.tsx': componentImporting("import useService from './platform/hooks/use-service';"),
     },
   },
   authImportsHolder: {
@@ -214,7 +214,7 @@ const DEPCRUISE_FIXTURES = {
     files: {
       ...BRIDGE_FILES,
       'src/pages/dashboard.tsx': componentImporting(
-        "import useService from '../platform/di/use-service';"
+        "import useService from '../platform/hooks/use-service';"
       ),
       'src/routes/routes.tsx':
         "const load = () => import('../pages/dashboard');\n\n" +

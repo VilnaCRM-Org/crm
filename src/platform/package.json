@@ -70,7 +70,7 @@
     "./hooks/use-focus-on-mount": "./hooks/use-focus-on-mount.ts",
     "./hooks/types": "./hooks/types/index.ts",
     "./routes": "./lib/routing/index.ts",
-    "./di": "./di/use-service.ts",
+    "./di": "./hooks/use-service.ts",
     "./di/container": "./lib/di/container-provider.ts",
     "./ui/ui-button": "./ui/ui-button/index.tsx",
     "./ui/ui-button/phone-media": "./ui/ui-button/phone-media.ts",
