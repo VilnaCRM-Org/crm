@@ -110,9 +110,9 @@ None. The mechanism stays in place for the next rollout: the `FeatureFlag` union
 
 `forgotPassword`, the first flag, gated the sign-in "Forgot password?" link. Issue #309 removed
 it by a product decision to show the link in the form before the recovery flow existed, so it
-skipped stage 2. The link points at `ROUTE_PATHS.passwordRecovery`, which #315 registers
-together with `/password-reset`, so the flow ships with no flag in any environment: the test
-stack, the sandboxes and production all render it. Production depends on its user-service
+skipped stage 2. The link points at `USER_ROUTE_PATHS.passwordRecovery`, which #315
+registers together with `/password-reset`, so the flow ships with no flag in any environment: the
+test stack, the sandboxes and production all render it. Production depends on its user-service
 serving the reset mutations; until a release carries them, the flow there answers with the
 retryable transient error rather than a missing page.
 `tests/unit/tooling/runtime-config-contract.test.ts` pins that the link is rendered and the

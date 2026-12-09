@@ -474,7 +474,7 @@ a "Назад" stop.
 **Context.** The planning bundle kept a `forgotPassword` flag `false` by default and enabled it
 in the test stack after the route registration. Issue #309 has since removed that flag: the
 sign-in "Забули пароль?" link renders unconditionally and points at
-`ROUTE_PATHS.passwordRecovery`.
+`USER_ROUTE_PATHS.passwordRecovery`.
 
 **Decision.** The flow ships without a flag; registering the route contract is what makes the
 link land on the recovery page instead of the not-found page.
