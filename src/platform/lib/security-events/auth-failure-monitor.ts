@@ -1,4 +1,4 @@
-import type { AuthFailureWindow } from '../types/security-events/security-event';
+import type { AuthFailureWindow } from '../../types/security-events/security-event';
 
 import securityEventConfig from './security-event-config';
 

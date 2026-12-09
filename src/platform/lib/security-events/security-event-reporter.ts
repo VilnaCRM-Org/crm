@@ -4,7 +4,7 @@ import type {
   AuthFailureCategory,
   AuthFailureReason,
   SecurityEventRecorder,
-} from '../types/security-events/security-event';
+} from '../../types/security-events/security-event';
 
 import type { SecurityEventCore } from './security-event-core';
 import SECURITY_EVENT_TOKENS from './tokens';

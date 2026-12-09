@@ -2,10 +2,10 @@ import 'reflect-metadata';
 
 import { container } from 'tsyringe';
 
-import securityEventRegistrar from '@/platform/security-events/di';
-import securityEventCore from '@/platform/security-events/security-event-core';
-import SecurityEventReporter from '@/platform/security-events/security-event-reporter';
-import SECURITY_EVENT_TOKENS from '@/platform/security-events/tokens';
+import securityEventRegistrar from '@/platform/lib/security-events/di';
+import securityEventCore from '@/platform/lib/security-events/security-event-core';
+import SecurityEventReporter from '@/platform/lib/security-events/security-event-reporter';
+import SECURITY_EVENT_TOKENS from '@/platform/lib/security-events/tokens';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 
 describe('security-events composition root', () => {
@@ -28,7 +28,7 @@ describe('security-events composition root', () => {
   // keep a mutant in it reachable by an assertion (issue #171).
   it('exposes exactly its own two tokens so registration ownership stays local', async () => {
     const tokens = await loadIsolated(
-      async () => (await import('@/platform/security-events/tokens')).default
+      async () => (await import('@/platform/lib/security-events/tokens')).default
     );
 
     expect(Object.keys(tokens)).toEqual(['SecurityEventReporter', 'SecurityEventCore']);

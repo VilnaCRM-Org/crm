@@ -1,4 +1,4 @@
-import SecurityEventSignal from '@/platform/security-events/security-event-signal';
+import SecurityEventSignal from '@/platform/lib/security-events/security-event-signal';
 
 describe('SecurityEventSignal', () => {
   it('carries a stable, groupable name and a namespaced message', () => {

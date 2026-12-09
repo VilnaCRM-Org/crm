@@ -1,4 +1,4 @@
-import type securityEventConfigInstance from '@/platform/security-events/security-event-config';
+import type securityEventConfigInstance from '@/platform/lib/security-events/security-event-config';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 
 const THRESHOLD_VAR = 'REACT_APP_AUTH_FAILURE_ALERT_THRESHOLD';
@@ -8,7 +8,7 @@ const WINDOW_VAR = 'REACT_APP_AUTH_FAILURE_ALERT_WINDOW_MS';
 // test body for a mutant in them to be reachable by an assertion (issue #171).
 const loadConfig = (): Promise<typeof securityEventConfigInstance> =>
   loadIsolated(
-    async () => (await import('@/platform/security-events/security-event-config')).default
+    async () => (await import('@/platform/lib/security-events/security-event-config')).default
   );
 
 describe('SecurityEventConfig', () => {

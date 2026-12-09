@@ -31,14 +31,14 @@ const untilSdkLoaded = async (Sentry: Chain['Sentry'], attempts: number = 50): P
 
 type Chain = {
   Sentry: typeof import('@sentry/react');
-  securityEventCore: typeof import('@/platform/security-events/security-event-core').default;
+  securityEventCore: typeof import('@/platform/lib/security-events/security-event-core').default;
   observabilityCore: typeof import('@/platform/lib/observability/observability-core').default;
   sessionCorrelation: typeof import('@/platform/lib/observability/session-correlation').default;
 };
 
 const loadChain = async (): Promise<Chain> => ({
   Sentry: await import('@sentry/react'),
-  securityEventCore: (await import('@/platform/security-events/security-event-core')).default,
+  securityEventCore: (await import('@/platform/lib/security-events/security-event-core')).default,
   observabilityCore: (await import('@/platform/lib/observability/observability-core')).default,
   sessionCorrelation: (await import('@/platform/lib/observability/session-correlation')).default,
 });

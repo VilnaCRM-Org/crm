@@ -2,13 +2,13 @@ import 'reflect-metadata';
 
 import ErrorReporterClass from '@/platform/lib/error-reporting/observability-error-reporter';
 import ERROR_REPORTING_TOKENS from '@/platform/lib/error-reporting/tokens';
-import { AuthFailureMonitor } from '@/platform/security-events/auth-failure-monitor';
-import securityEventCore from '@/platform/security-events/security-event-core';
-import SECURITY_EVENT_TOKENS from '@/platform/security-events/tokens';
+import { AuthFailureMonitor } from '@/platform/lib/security-events/auth-failure-monitor';
+import securityEventCore from '@/platform/lib/security-events/security-event-core';
+import SECURITY_EVENT_TOKENS from '@/platform/lib/security-events/tokens';
 import type { ErrorReporter } from '@/platform/types/error-reporting';
 import type { SecurityEventRecorder } from '@/platform/types/security-events/security-event';
 
-import container from '../helpers/platform-test-container';
+import container from '../../helpers/platform-test-container';
 
 const resolveRecorder = (): SecurityEventRecorder =>
   container.resolve<SecurityEventRecorder>(SECURITY_EVENT_TOKENS.SecurityEventReporter);

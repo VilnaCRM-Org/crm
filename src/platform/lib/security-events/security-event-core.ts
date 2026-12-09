@@ -1,10 +1,10 @@
-import observabilityCore from '../lib/observability/observability-core';
 import type {
   AuthFailureCategory,
   AuthFailureReason,
   SecurityEventPayload,
   SecurityEventRecorder,
-} from '../types/security-events/security-event';
+} from '../../types/security-events/security-event';
+import observabilityCore from '../observability/observability-core';
 
 import authFailureMonitor from './auth-failure-monitor';
 import SecurityEventSignal from './security-event-signal';

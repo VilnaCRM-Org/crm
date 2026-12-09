@@ -11,7 +11,7 @@ import SECURITY_EVENT_TOKENS from '@vilnacrm/crm-platform/security-events/tokens
 import type {
   AuthFailureReason,
   SecurityEventRecorder,
-} from '@vilnacrm/crm-platform/types/security-events';
+} from '@vilnacrm/crm-platform/security-events/types';
 
 const TOO_MANY_REQUESTS = 429;
 const LOCKED = 423;

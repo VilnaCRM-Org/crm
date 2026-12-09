@@ -1,8 +1,8 @@
 import 'reflect-metadata';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import securityEventConfig from '@/platform/security-events/security-event-config';
-import SecurityEventSignal from '@/platform/security-events/security-event-signal';
+import securityEventConfig from '@/platform/lib/security-events/security-event-config';
+import SecurityEventSignal from '@/platform/lib/security-events/security-event-signal';
 import type AuthSecuritySignals from '@auth/utils/auth-security-signals';
 import {
   buildEmail,

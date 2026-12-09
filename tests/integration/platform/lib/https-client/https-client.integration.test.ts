@@ -13,8 +13,8 @@ import correlationIdProvider from '@/platform/lib/observability/correlation-id-p
 import observabilityCore from '@/platform/lib/observability/observability-core';
 import sessionCorrelation from '@/platform/lib/observability/session-correlation';
 import type RequestRetryService from '@/platform/lib/resilience/request-retry-service';
-import securityEventCore from '@/platform/security-events/security-event-core';
-import SecurityEventSignal from '@/platform/security-events/security-event-signal';
+import securityEventCore from '@/platform/lib/security-events/security-event-core';
+import SecurityEventSignal from '@/platform/lib/security-events/security-event-signal';
 import type { RetryOperation, RetryOptions } from '@/platform/types/resilience/request-retry';
 import { assertInstanceOf } from '@tests/utils/assert-result';
 import RequestDeadlineFactory from '@vilnacrm/crm-platform/reliability/request-deadline-factory';

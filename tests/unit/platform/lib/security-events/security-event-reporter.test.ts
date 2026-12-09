@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
-import securityEventCore from '@/platform/security-events/security-event-core';
-import SecurityEventReporter from '@/platform/security-events/security-event-reporter';
+import securityEventCore from '@/platform/lib/security-events/security-event-core';
+import SecurityEventReporter from '@/platform/lib/security-events/security-event-reporter';
 
 describe('SecurityEventReporter', () => {
   afterEach(() => {

@@ -7,9 +7,9 @@ import errorReportingRegistrar from '@/platform/lib/error-reporting/di';
 import httpClientRegistrar from '@/platform/lib/https-client/di';
 import observabilityRegistrar from '@/platform/lib/observability/di';
 import resilienceRegistrar from '@/platform/lib/resilience/di';
+import securityEventRegistrar from '@/platform/lib/security-events/di';
 import localeFormatterRegistrar from '@/platform/locale-formatter/di';
 import runtimeConfigRegistrar from '@/platform/runtime-config/di';
-import securityEventRegistrar from '@/platform/security-events/di';
 import errorsRegistrar from '@/platform/utils/error-parsing/di';
 import type { RegistrarSource } from '@vilnacrm/crm-platform/di/types';
 

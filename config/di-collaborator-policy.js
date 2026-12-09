@@ -40,7 +40,7 @@ const LOGIC_SOURCE_GLOBS = [
   'src/platform/lib/resilience/**/*.ts',
   'src/platform/lib/error-handling/**/*.ts',
   'src/platform/lib/error-reporting/**/*.ts',
-  'src/platform/security-events/**/*.ts',
+  'src/platform/lib/security-events/**/*.ts',
   'src/platform/locale-formatter/**/*.ts',
   'src/platform/lib/observability/**/*.ts',
   'src/modules/*/lib/apollo/**/*.ts',
@@ -59,7 +59,8 @@ const LOGIC_SOURCE_PATHS = [
   '^src/services/',
   '^src/utils/',
   '^src/platform/(?:lib/api-errors|utils/error-parsing|lib/https-client|lib/resilience|' +
-    'lib/error-handling|lib/error-reporting|security-events|locale-formatter|lib/observability)/',
+    'lib/error-handling|lib/error-reporting|lib/security-events|locale-formatter|' +
+    'lib/observability)/',
   '^src/modules/[^/]+/lib/(?:apollo|scrubbing|user-service)/',
   '^src/modules/[^/]+/(?:store|transformers)/',
   '^src/modules/[^/]+/features/[^/]+/(?:data-providers|repositories|stores|transformers|utils)/',
@@ -165,13 +166,13 @@ const EXEMPT_RENDER_PATH_FILES = [
     reason: 'Container-free web-vitals leaf; dynamic import of web-vitals.',
   },
   {
-    path: 'src/platform/security-events/security-event-core.ts',
+    path: 'src/platform/lib/security-events/security-event-core.ts',
     reason:
       'Container-free security-event core; composes the auth-failure monitor and the signal leaf ' +
       'and reports through observabilityCore, so the auth paint path can record without tsyringe.',
   },
   {
-    path: 'src/platform/security-events/auth-failure-monitor.ts',
+    path: 'src/platform/lib/security-events/auth-failure-monitor.ts',
     reason: 'Container-free rolling-window leaf consumed by the security-event core.',
   },
   {

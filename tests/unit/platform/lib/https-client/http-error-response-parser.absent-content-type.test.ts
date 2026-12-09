@@ -1,6 +1,6 @@
 import { HttpError } from '@/platform/lib/https-client/http-error';
 import HttpErrorResponseParser from '@/platform/lib/https-client/http-error-response-parser';
-import securityEventCore from '@/platform/security-events/security-event-core';
+import securityEventCore from '@/platform/lib/security-events/security-event-core';
 
 interface ErrorCause {
   [key: string]: unknown;

@@ -11,7 +11,7 @@ import ResponseMessages from '@/platform/lib/https-client/response-messages';
 import correlationIdProvider from '@/platform/lib/observability/correlation-id-provider';
 import sessionCorrelation from '@/platform/lib/observability/session-correlation';
 import type RequestRetryService from '@/platform/lib/resilience/request-retry-service';
-import securityEventCore from '@/platform/security-events/security-event-core';
+import securityEventCore from '@/platform/lib/security-events/security-event-core';
 import type { RetryOperation, RetryOptions } from '@/platform/types/resilience/request-retry';
 import RequestDeadlineFactory from '@vilnacrm/crm-platform/reliability/request-deadline-factory';
 

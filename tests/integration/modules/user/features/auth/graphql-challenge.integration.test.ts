@@ -3,7 +3,7 @@ import { HttpResponse } from 'msw';
 
 import '../../../../setup';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import SecurityEventSignal from '@/platform/security-events/security-event-signal';
+import SecurityEventSignal from '@/platform/lib/security-events/security-event-signal';
 import GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';
 import type { GraphQLSignInRepository } from '@auth/repositories';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';

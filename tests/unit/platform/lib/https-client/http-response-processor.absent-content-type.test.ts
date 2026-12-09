@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { HttpError } from '@/platform/lib/https-client/http-error';
 import HttpErrorResponseParser from '@/platform/lib/https-client/http-error-response-parser';
 import HttpResponseProcessor from '@/platform/lib/https-client/http-response-processor';
-import securityEventCore from '@/platform/security-events/security-event-core';
+import securityEventCore from '@/platform/lib/security-events/security-event-core';
 
 const passthrough = z.unknown();
 

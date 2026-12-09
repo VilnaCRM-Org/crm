@@ -6,7 +6,7 @@ import { buildToken } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import type observabilityCoreInstance from '@vilnacrm/crm-platform/observability';
 import type { ObservabilityService } from '@vilnacrm/crm-platform/observability/types';
-import type { SecurityEventRecorder } from '@vilnacrm/crm-platform/types/security-events';
+import type { SecurityEventRecorder } from '@vilnacrm/crm-platform/security-events/types';
 
 const buildRecorder = (): SecurityEventRecorder => ({
   authFailure: jest.fn(),

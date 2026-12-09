@@ -1,4 +1,4 @@
-import type authFailureMonitor from '@/platform/security-events/auth-failure-monitor';
+import type authFailureMonitor from '@/platform/lib/security-events/auth-failure-monitor';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 
 const THRESHOLD_VAR = 'REACT_APP_AUTH_FAILURE_ALERT_THRESHOLD';
@@ -8,7 +8,8 @@ const WINDOW_VAR = 'REACT_APP_AUTH_FAILURE_ALERT_WINDOW_MS';
 // test body to keep a mutant in it reachable by an assertion (issue #171).
 const loadMonitor = (): Promise<typeof authFailureMonitor> =>
   loadIsolated(async () => {
-    const { AuthFailureMonitor } = await import('@/platform/security-events/auth-failure-monitor');
+    const { AuthFailureMonitor } =
+      await import('@/platform/lib/security-events/auth-failure-monitor');
     return new AuthFailureMonitor();
   });
 

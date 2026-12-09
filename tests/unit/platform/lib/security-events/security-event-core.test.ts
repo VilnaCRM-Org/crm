@@ -1,7 +1,7 @@
 import observabilityCore from '@/platform/lib/observability/observability-core';
-import authFailureMonitor from '@/platform/security-events/auth-failure-monitor';
-import { SecurityEventCore } from '@/platform/security-events/security-event-core';
-import SecurityEventSignal from '@/platform/security-events/security-event-signal';
+import authFailureMonitor from '@/platform/lib/security-events/auth-failure-monitor';
+import { SecurityEventCore } from '@/platform/lib/security-events/security-event-core';
+import SecurityEventSignal from '@/platform/lib/security-events/security-event-signal';
 import type { AuthFailureWindow } from '@/platform/types/security-events/security-event';
 
 const quiet: AuthFailureWindow = {

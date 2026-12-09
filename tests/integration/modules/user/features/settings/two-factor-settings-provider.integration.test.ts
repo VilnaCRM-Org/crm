@@ -8,7 +8,7 @@ import type {
   TwoFactorSettingsFailureReason,
   TwoFactorSettingsOutcome,
 } from '@/modules/user/features/settings/types/two-factor/outcome';
-import SecurityEventReporter from '@/platform/security-events/security-event-reporter';
+import SecurityEventReporter from '@/platform/lib/security-events/security-event-reporter';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import {
   buildCodedError,

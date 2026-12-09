@@ -1,4 +1,4 @@
-import type { SecurityEventName } from '../types/security-events/security-event';
+import type { SecurityEventName } from '../../types/security-events/security-event';
 
 export default class SecurityEventSignal extends Error {
   public readonly event: SecurityEventName;

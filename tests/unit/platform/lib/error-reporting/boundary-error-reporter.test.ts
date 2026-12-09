@@ -2,7 +2,7 @@ import boundaryErrorReporter, {
   BoundaryErrorReporter,
 } from '@/platform/lib/error-reporting/boundary-error-reporter';
 import observabilityCore from '@/platform/lib/observability/observability-core';
-import securityEventCore from '@/platform/security-events/security-event-core';
+import securityEventCore from '@/platform/lib/security-events/security-event-core';
 import type { ErrorReporter } from '@/platform/types/error-reporting';
 
 import { buildToken } from '../../utils/builders';
