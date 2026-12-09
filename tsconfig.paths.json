@@ -122,12 +122,14 @@
         "./src/platform/lib/reliability/remote-load-error.ts"
       ],
       "@vilnacrm/crm-platform/connectivity": [
-        "./src/platform/connectivity/use-connectivity-store.ts"
+        "./src/platform/features/connectivity/stores/use-connectivity-store.ts"
       ],
       "@vilnacrm/crm-platform/connectivity/browser-connectivity-adapter": [
-        "./src/platform/connectivity/browser-connectivity-adapter.ts"
+        "./src/platform/features/connectivity/utils/browser-connectivity-adapter.ts"
       ],
-      "@vilnacrm/crm-platform/connectivity/types": ["./src/platform/connectivity/types/index.ts"],
+      "@vilnacrm/crm-platform/connectivity/types": [
+        "./src/platform/features/connectivity/types/index.ts"
+      ],
       "@vilnacrm/crm-platform/locale-catalog": [
         "./src/platform/lib/locale-catalog/lazy-catalog-loader.ts"
       ],

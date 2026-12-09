@@ -3673,14 +3673,15 @@ true` (no caller opts in today; a token issue would be the one safe case). **Nev
     `clientMutationId`, and its Retry button stays user-initiated. Retries are not reported to
     telemetry; only the final failure reaches the observability boundary.
 
-    Offline is client state (ADR-002): `useConnectivityStore` in `src/platform/connectivity/`, seeded
-    and driven by `BrowserConnectivityAdapter.attach(window)` in `src/index.tsx`, read through
-    `useConnectivity()` (`src/hooks/`). `UIForm` disables its submit while offline and mounts
-    `UIOfflineNotice` — an **always-mounted** `role="status"` region inside the `<form>`, after
-    the heading, whose text toggles (a region created and filled in one commit is dropped by
-    screen readers). It shows `offline_notice.offline` while offline, `offline_notice.restored`
-    for five seconds after a reconnection, and nothing otherwise, so online rendering and the
-    visual baselines are unchanged. There is no Figma surface for it; it uses the palette tokens.
+    Offline is client state (ADR-002): `useConnectivityStore` in
+    `src/platform/features/connectivity/`, seeded and driven by
+    `BrowserConnectivityAdapter.attach(window)` in `src/index.tsx`, read through `useConnectivity()`
+    (`src/hooks/`). `UIForm` disables its submit while offline and mounts `UIOfflineNotice` — an
+    **always-mounted** `role="status"` region inside the `<form>`, after the heading, whose text
+    toggles (a region created and filled in one commit is dropped by screen readers). It shows
+    `offline_notice.offline` while offline, `offline_notice.restored` for five seconds after a
+    reconnection, and nothing otherwise, so online rendering and the visual baselines are unchanged.
+    There is no Figma surface for it; it uses the palette tokens.
 
     Chunk recovery: `ChunkRetryLoader` (`src/platform/reliability/`) memoizes one dynamic `import()`,
     forgets a failure, and re-imports once when `chunkLoadErrorDetector` recognises it; it wraps

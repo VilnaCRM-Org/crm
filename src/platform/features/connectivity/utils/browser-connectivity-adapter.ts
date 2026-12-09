@@ -1,6 +1,6 @@
 import type { StoreApi } from 'zustand';
 
-import type { ConnectivityHost, ConnectivityState } from './types/connectivity-state';
+import type { ConnectivityHost, ConnectivityState } from '../types/connectivity-state';
 
 // Binds the browser's online/offline signal to the connectivity store. `attach` reads the current
 // flag first, so a page that boots offline is offline from its first paint, and returns the

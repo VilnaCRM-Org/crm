@@ -1,7 +1,7 @@
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
 
-import resetPlatformStores from '../utils/reset-platform-stores';
+import resetPlatformStores from '../../../utils/reset-platform-stores';
 
 describe('useConnectivityStore', () => {
   beforeEach(() => resetPlatformStores());

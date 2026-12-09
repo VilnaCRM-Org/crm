@@ -1,8 +1,8 @@
-import BrowserConnectivityAdapter from '@/platform/connectivity/browser-connectivity-adapter';
+import Adapter from '@/platform/features/connectivity/utils/browser-connectivity-adapter';
 import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
 import type { ConnectivityHost } from '@vilnacrm/crm-platform/connectivity/types';
 
-import resetPlatformStores from '../utils/reset-platform-stores';
+import resetPlatformStores from '../../../utils/reset-platform-stores';
 
 type FakeHost = ConnectivityHost & {
   navigator: { onLine: boolean };
@@ -37,7 +37,7 @@ describe('BrowserConnectivityAdapter', () => {
     const connectivity = useConnectivityStore;
     const host = createHost(false);
 
-    new BrowserConnectivityAdapter(connectivity).attach(host);
+    new Adapter(connectivity).attach(host);
 
     expect(connectivity.getState()).toEqual({ online: false });
   });
@@ -45,7 +45,7 @@ describe('BrowserConnectivityAdapter', () => {
   it('follows the offline and online events', () => {
     const connectivity = useConnectivityStore;
     const host = createHost(true);
-    new BrowserConnectivityAdapter(connectivity).attach(host);
+    new Adapter(connectivity).attach(host);
 
     host.navigator.onLine = false;
     host.fire('offline');
@@ -63,7 +63,7 @@ describe('BrowserConnectivityAdapter', () => {
     const listener = jest.fn();
     const unsubscribe = connectivity.subscribe(listener);
 
-    new BrowserConnectivityAdapter(connectivity).attach(host);
+    new Adapter(connectivity).attach(host);
     host.fire('online');
     unsubscribe();
 
@@ -74,7 +74,7 @@ describe('BrowserConnectivityAdapter', () => {
   it('trusts the navigator flag over the event name', () => {
     const connectivity = useConnectivityStore;
     const host = createHost(true);
-    new BrowserConnectivityAdapter(connectivity).attach(host);
+    new Adapter(connectivity).attach(host);
 
     host.navigator.onLine = false;
     host.fire('online');
@@ -86,7 +86,7 @@ describe('BrowserConnectivityAdapter', () => {
     const connectivity = useConnectivityStore;
     const host = createHost(true);
 
-    const detach = new BrowserConnectivityAdapter(connectivity).attach(host);
+    const detach = new Adapter(connectivity).attach(host);
     expect(host.listeners('online')).toBe(1);
     expect(host.listeners('offline')).toBe(1);
 
@@ -101,7 +101,7 @@ describe('BrowserConnectivityAdapter', () => {
 
   it('works against the real window in jsdom', () => {
     const connectivity = useConnectivityStore;
-    const detach = new BrowserConnectivityAdapter(connectivity).attach(window);
+    const detach = new Adapter(connectivity).attach(window);
 
     expect(connectivity.getState()).toEqual({ online: window.navigator.onLine });
     detach();

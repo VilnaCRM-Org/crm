@@ -327,12 +327,15 @@ describe('platform staging package (Story 2.1)', () => {
       'lib/reliability/request-deadline-factory.ts',
     ],
     ['@vilnacrm/crm-platform/reliability/types', 'types/reliability/index.ts'],
-    ['@vilnacrm/crm-platform/connectivity', 'connectivity/use-connectivity-store.ts'],
+    [
+      '@vilnacrm/crm-platform/connectivity',
+      'features/connectivity/stores/use-connectivity-store.ts',
+    ],
     [
       '@vilnacrm/crm-platform/connectivity/browser-connectivity-adapter',
-      'connectivity/browser-connectivity-adapter.ts',
+      'features/connectivity/utils/browser-connectivity-adapter.ts',
     ],
-    ['@vilnacrm/crm-platform/connectivity/types', 'connectivity/types/index.ts'],
+    ['@vilnacrm/crm-platform/connectivity/types', 'features/connectivity/types/index.ts'],
     ['@vilnacrm/crm-platform/locale-catalog', 'lib/locale-catalog/lazy-catalog-loader.ts'],
     [
       '@vilnacrm/crm-platform/live-region/alternating-mark',

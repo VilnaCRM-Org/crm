@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import type { ConnectivityState } from './types/connectivity-state';
+import type { ConnectivityState } from '../types/connectivity-state';
 
 const useConnectivityStore = create<ConnectivityState>()(() => ({ online: true }));
 

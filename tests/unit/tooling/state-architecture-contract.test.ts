@@ -18,7 +18,7 @@ const readExisting = (relativePath: string): string => {
 
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx']);
 const AUTH_STORE = 'src/modules/user/features/auth/stores/use-auth-store.ts';
-const CONNECTIVITY_STORE = 'src/platform/connectivity/use-connectivity-store.ts';
+const CONNECTIVITY_STORE = 'src/platform/features/connectivity/stores/use-connectivity-store.ts';
 const SESSION_STATE = 'src/platform/features/session/hooks/use-session-state.ts';
 const SESSION_STORE = 'src/platform/features/session/stores/session-store.ts';
 const SESSION_TOKEN_HOOK = 'src/platform/features/session/hooks/use-session-token.ts';
@@ -26,7 +26,7 @@ const SESSION_FILES = [SESSION_STATE, SESSION_STORE, SESSION_TOKEN_HOOK];
 const RETIRED_FILES = [
   'src/lib/state',
   'src/modules/user/features/auth/stores/auth-var.ts',
-  'src/platform/connectivity/connectivity-state-var.ts',
+  'src/platform/features/connectivity/stores/connectivity-state-var.ts',
 ];
 const ADR = 'docs/adr/002-zustand-over-redux.md';
 const GUIDE = 'docs/state-architecture.md';
