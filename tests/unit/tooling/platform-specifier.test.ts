@@ -371,15 +371,15 @@ describe('platform staging package (Story 2.1)', () => {
     ['@vilnacrm/crm-platform/ui/error-boundary/types', 'ui/error-boundary/types/index.ts'],
     ['@vilnacrm/crm-platform/ui/notification-outlet', 'ui/notification-outlet/index.tsx'],
     ['@vilnacrm/crm-platform/ui/types', 'ui/types/index.ts'],
-    ['@vilnacrm/crm-platform/ui/theme', 'ui/theme/theme.ts'],
-    ['@vilnacrm/crm-platform/ui/theme/colors', 'ui/theme/colors.ts'],
-    ['@vilnacrm/crm-platform/ui/theme/focus-ring', 'ui/theme/focus-ring.ts'],
+    ['@vilnacrm/crm-platform/ui/theme', 'lib/theme/theme.ts'],
+    ['@vilnacrm/crm-platform/ui/theme/colors', 'lib/theme/colors.ts'],
+    ['@vilnacrm/crm-platform/ui/theme/focus-ring', 'lib/theme/focus-ring.ts'],
     [
       '@vilnacrm/crm-platform/ui/theme/mui-theme-shell-loader',
-      'ui/theme/mui-theme-shell-loader.ts',
+      'lib/theme/mui-theme-shell-loader.ts',
     ],
-    ['@vilnacrm/crm-platform/ui/theme/themed-chunk-loader', 'ui/theme/themed-chunk-loader.ts'],
-    ['@vilnacrm/crm-platform/ui/theme/types', 'ui/theme/types/index.ts'],
+    ['@vilnacrm/crm-platform/ui/theme/themed-chunk-loader', 'lib/theme/themed-chunk-loader.ts'],
+    ['@vilnacrm/crm-platform/ui/theme/types', 'types/theme/index.ts'],
     [
       '@vilnacrm/crm-platform/reliability/remote-load-error',
       'lib/reliability/remote-load-error.ts',
@@ -724,7 +724,7 @@ const STORY_2_10_MOVES: ReadonlyArray<readonly [string, string]> = [
   ['src/components/ui-breakpoints/', 'src/platform/ui/ui-breakpoints/'],
   ['src/components/ui-typography/', 'src/platform/ui/ui-typography/'],
   ['src/components/ui-container/', 'src/platform/ui/ui-container/'],
-  ['src/components/ui-color-theme/', 'src/platform/ui/ui-color-theme/'],
+  ['src/components/ui-color-theme/index.ts', 'src/platform/lib/theme/color-theme.ts'],
   ['src/components/render-with-theme.tsx', 'src/platform/ui/render-with-theme.tsx'],
   [
     'src/components/error-boundary/ui-error-boundary.tsx',
@@ -746,12 +746,12 @@ const STORY_2_10_MOVES: ReadonlyArray<readonly [string, string]> = [
   ],
   ['src/components/types/ui-app-shell/', 'src/platform/ui/types/ui-app-shell/'],
   ['src/components/types/ui-sidebar/', 'src/platform/ui/types/ui-sidebar/'],
-  ['src/providers/mui-theme/', 'src/platform/ui/theme/'],
-  ['src/components/types/providers/index.ts', 'src/platform/ui/theme/types/providers.ts'],
-  ['src/styles/types/colors.ts', 'src/platform/ui/theme/types/colors.ts'],
-  ['src/styles/theme.ts', 'src/platform/ui/theme/theme.ts'],
-  ['src/styles/colors.ts', 'src/platform/ui/theme/colors.ts'],
-  ['src/styles/focus-ring.ts', 'src/platform/ui/theme/focus-ring.ts'],
+  ['src/providers/mui-theme/', 'src/platform/lib/theme/'],
+  ['src/components/types/providers/index.ts', 'src/platform/types/theme/providers.ts'],
+  ['src/styles/types/colors.ts', 'src/platform/types/theme/colors.ts'],
+  ['src/styles/theme.ts', 'src/platform/lib/theme/theme.ts'],
+  ['src/styles/colors.ts', 'src/platform/lib/theme/colors.ts'],
+  ['src/styles/focus-ring.ts', 'src/platform/lib/theme/focus-ring.ts'],
 ];
 
 const filesUnder = (path: string): string[] =>
@@ -795,10 +795,10 @@ const routePathMismatches = (
     .map(([key, path]) => `${key}: ${path} differs from ${String(shell[key])}`);
 
 const CARRIERS: ReadonlyArray<readonly [string, string]> = [
-  ['src/platform/ui/theme/theme.ts', './types/mui-augmentation'],
-  ['src/platform/ui/ui-button/theme.ts', '../theme/types/mui-augmentation'],
-  ['src/platform/ui/ui-button/types/index.ts', '../../theme/types/mui-augmentation'],
-  ['src/platform/ui/theme/types/index.ts', './mui-augmentation'],
+  ['src/platform/lib/theme/theme.ts', '../../types/theme/mui-augmentation'],
+  ['src/platform/ui/ui-button/theme.ts', '../../types/theme/mui-augmentation'],
+  ['src/platform/ui/ui-button/types/index.ts', '../../../types/theme/mui-augmentation'],
+  ['src/platform/types/theme/index.ts', './mui-augmentation'],
 ];
 
 const carrierErrors = (file: string, text: string, specifier: string): string[] =>
@@ -864,9 +864,9 @@ describe('shell-shared UI seams and theme in the platform (Story 2.10)', () => {
 
   it('counts the moved colour and focus-ring modules and keeps theme.ts excluded', () => {
     expect(counted('src/styles/colors.ts')).toBe(false);
-    expect(counted('src/platform/ui/theme/colors.ts')).toBe(true);
-    expect(counted('src/platform/ui/theme/focus-ring.ts')).toBe(true);
-    expect(counted('src/platform/ui/theme/theme.ts')).toBe(false);
+    expect(counted('src/platform/lib/theme/colors.ts')).toBe(true);
+    expect(counted('src/platform/lib/theme/focus-ring.ts')).toBe(true);
+    expect(counted('src/platform/lib/theme/theme.ts')).toBe(false);
     expect(counted('src/styles/theme.ts')).toBe(false);
     expect(counted('src/platform/ui/error-boundary/types/index.ts')).toBe(false);
     expect(counted('src/platform/ui/error-boundary/error-fallback.stories.tsx')).toBe(false);
@@ -964,7 +964,7 @@ describe('shell-shared UI seams and theme in the platform (Story 2.10)', () => {
 
   it('replaces the hand-written MUI augmentation .d.ts with a platform type file', () => {
     expect(() => readText('src/styles/mui-augmentation.d.ts')).toThrow(/ENOENT/);
-    expect(readText('src/platform/ui/theme/types/mui-augmentation.ts')).toContain(
+    expect(readText('src/platform/types/theme/mui-augmentation.ts')).toContain(
       "declare module '@mui/material/Button' {"
     );
   });

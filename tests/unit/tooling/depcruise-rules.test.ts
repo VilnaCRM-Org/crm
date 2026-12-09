@@ -53,8 +53,6 @@ const DOCUMENTED_VARIANT_OVERLAPS: Record<string, string[]> = {
   'no-components-import-modules/platform-ui': ['platform-is-leaf'],
   'no-di-config-import-outside-composition-root/platform-bridge': ['platform-is-leaf'],
   'no-providers-import-feature-internals/platform-ui': [
-    'no-components-import-feature-internals',
-    'no-components-import-modules',
     'no-module-internal-imports',
     'platform-is-leaf',
   ],

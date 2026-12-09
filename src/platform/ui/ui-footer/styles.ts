@@ -1,4 +1,4 @@
-import { paletteColors } from '../theme/colors';
+import { paletteColors } from '../../lib/theme/colors';
 import breakpointsTheme from '../ui-breakpoints';
 
 export default {

@@ -1,6 +1,6 @@
 import type { PaletteColor } from '@mui/material';
 
-import colorTheme from '@/platform/ui/ui-color-theme';
+import colorTheme from '@/platform/lib/theme/color-theme';
 
 /**
  * The brand palette is a fixed design contract, so the expected values are literals rather than

@@ -1,6 +1,6 @@
 import type { ButtonProps } from '@mui/material/Button';
 
-export type {} from '../../theme/types/mui-augmentation';
+export type {} from '../../../types/theme/mui-augmentation';
 
 export interface ButtonLinkLocation {
   pathname?: string;

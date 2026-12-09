@@ -1,4 +1,4 @@
-import type { customColors, paletteColors } from '../colors';
+import type { customColors, paletteColors } from '../../lib/theme/colors';
 
 export type CustomColors = typeof customColors;
 

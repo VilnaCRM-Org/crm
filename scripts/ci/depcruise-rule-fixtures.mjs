@@ -308,19 +308,14 @@ export const FIXTURES = {
     },
     variants: {
       'platform-ui': {
-        'src/platform/ui/theme/mui-theme-shell.ts': reexport(
+        'src/platform/lib/theme/mui-theme-shell.ts': reexport(
           '../../../modules/user/features/auth/components/login-form'
         ),
         'src/modules/user/features/auth/components/login-form.ts': leaf('login-form'),
       },
     },
     variantAlsoFires: {
-      'platform-ui': [
-        'no-components-import-feature-internals',
-        'no-components-import-modules',
-        'no-module-internal-imports',
-        'platform-is-leaf',
-      ],
+      'platform-ui': ['no-module-internal-imports', 'platform-is-leaf'],
     },
   },
   'no-components-import-feature-internals': {

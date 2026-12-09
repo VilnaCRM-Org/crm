@@ -573,7 +573,7 @@ const uiToolkitForbiddenPaths = [
     name: `${uiToolkitPackage}/ui-color-theme`,
     message:
       'Never import the ui-toolkit colour theme — it is the website palette; CRM keeps its own ' +
-      'theme in src/platform/ui/theme (docs/ui-toolkit.md).',
+      'theme in src/platform/lib/theme (docs/ui-toolkit.md).',
   },
   {
     name: `${uiToolkitPackage}/ui-breakpoints`,

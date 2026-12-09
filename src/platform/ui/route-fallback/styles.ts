@@ -1,6 +1,6 @@
 import { keyframes } from '@emotion/react';
 
-import { paletteColors } from '../theme/colors';
+import { paletteColors } from '../../lib/theme/colors';
 
 const spin = keyframes`
   to {

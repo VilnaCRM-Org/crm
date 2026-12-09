@@ -1,6 +1,6 @@
 import type { CSSObject } from '@emotion/react';
 
-import { customColors, paletteColors } from '../theme/colors';
+import { customColors, paletteColors } from '../../lib/theme/colors';
 
 import type { ErrorFallbackStyleSheet } from './types';
 

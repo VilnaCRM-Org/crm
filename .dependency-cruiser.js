@@ -559,7 +559,7 @@ module.exports = {
         'The providers shell layer must not import from feature internals. ' +
         'Providers are composition roots and must stay decoupled from feature logic.',
       severity: 'error',
-      from: { path: ['^src/providers/', '^src/platform/ui/theme/'] },
+      from: { path: ['^src/providers/', '^src/platform/lib/theme/'] },
       to: { path: '^src/modules/[^/]+/features/' },
     },
     {

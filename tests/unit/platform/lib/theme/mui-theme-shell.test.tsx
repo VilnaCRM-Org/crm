@@ -2,7 +2,7 @@ import { useTheme } from '@mui/material/styles';
 import { render, screen } from '@testing-library/react';
 import type { JSX } from 'react';
 
-import MuiThemeShell from '@/platform/ui/theme/mui-theme-shell';
+import MuiThemeShell from '@/platform/lib/theme/mui-theme-shell';
 import { paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
 
 function PrimaryColor(): JSX.Element {

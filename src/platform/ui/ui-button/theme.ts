@@ -1,13 +1,13 @@
 import { circularProgressClasses } from '@mui/material/CircularProgress';
 import { createTheme } from '@mui/material/styles';
 
-import { customColors, paletteColors } from '../theme/colors';
-import { focusVisibleRing } from '../theme/focus-ring';
+import { customColors, paletteColors } from '../../lib/theme/colors';
+import { focusVisibleRing } from '../../lib/theme/focus-ring';
 import breakpointsTheme from '../ui-breakpoints';
 
 import UI_BUTTON_PHONE_MEDIA from './phone-media';
 
-export type {} from '../theme/types/mui-augmentation';
+export type {} from '../../types/theme/mui-augmentation';
 
 const { lg } = breakpointsTheme.breakpoints.values;
 

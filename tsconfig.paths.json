@@ -196,16 +196,16 @@
         "./src/platform/ui/notification-outlet/index.tsx"
       ],
       "@vilnacrm/crm-platform/ui/types": ["./src/platform/ui/types/index.ts"],
-      "@vilnacrm/crm-platform/ui/theme": ["./src/platform/ui/theme/theme.ts"],
-      "@vilnacrm/crm-platform/ui/theme/colors": ["./src/platform/ui/theme/colors.ts"],
-      "@vilnacrm/crm-platform/ui/theme/focus-ring": ["./src/platform/ui/theme/focus-ring.ts"],
+      "@vilnacrm/crm-platform/ui/theme": ["./src/platform/lib/theme/theme.ts"],
+      "@vilnacrm/crm-platform/ui/theme/colors": ["./src/platform/lib/theme/colors.ts"],
+      "@vilnacrm/crm-platform/ui/theme/focus-ring": ["./src/platform/lib/theme/focus-ring.ts"],
       "@vilnacrm/crm-platform/ui/theme/mui-theme-shell-loader": [
-        "./src/platform/ui/theme/mui-theme-shell-loader.ts"
+        "./src/platform/lib/theme/mui-theme-shell-loader.ts"
       ],
       "@vilnacrm/crm-platform/ui/theme/themed-chunk-loader": [
-        "./src/platform/ui/theme/themed-chunk-loader.ts"
+        "./src/platform/lib/theme/themed-chunk-loader.ts"
       ],
-      "@vilnacrm/crm-platform/ui/theme/types": ["./src/platform/ui/theme/types/index.ts"],
+      "@vilnacrm/crm-platform/ui/theme/types": ["./src/platform/types/theme/index.ts"],
       "@vilnacrm/crm-platform/session": ["./src/platform/session/session-store.ts"],
       "@vilnacrm/crm-platform/session/use-session-token": [
         "./src/platform/session/use-session-token.ts"

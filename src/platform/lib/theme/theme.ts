@@ -2,7 +2,7 @@ import { createTheme } from '@mui/material/styles';
 
 import { customColors, paletteColors } from './colors';
 
-export type {} from './types/mui-augmentation';
+export type {} from '../../types/theme/mui-augmentation';
 
 export default createTheme({
   palette: {

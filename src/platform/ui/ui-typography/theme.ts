@@ -1,7 +1,7 @@
 import type { Theme } from '@mui/material/styles';
 import { createTheme, CSSProperties } from '@mui/material/styles';
 
-import colorTheme from '../ui-color-theme';
+import colorTheme from '../../lib/theme/color-theme';
 
 const hStyles: CSSProperties = {
   color: colorTheme.palette.darkPrimary.main,

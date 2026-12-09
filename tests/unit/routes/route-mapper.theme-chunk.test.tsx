@@ -61,8 +61,8 @@ describe('route mapper MUI theme chunk', () => {
 
   it('renders every page inside the application theme', async () => {
     const { default: MuiThemeShell } = jest.requireActual<
-      typeof import('@/platform/ui/theme/mui-theme-shell')
-    >('@/platform/ui/theme/mui-theme-shell');
+      typeof import('@/platform/lib/theme/mui-theme-shell')
+    >('@/platform/lib/theme/mui-theme-shell');
     mockShellLoad.mockResolvedValue({ default: MuiThemeShell });
 
     mount({

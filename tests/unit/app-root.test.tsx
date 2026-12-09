@@ -40,7 +40,7 @@ jest.mock('@/components/layouts/app-layout', () => {
   return { __esModule: true, default: (): JSX.Element => <Outlet /> };
 });
 
-jest.mock('@/platform/ui/theme/mui-theme-shell', () => ({
+jest.mock('@/platform/lib/theme/mui-theme-shell', () => ({
   __esModule: true,
   default: ({ children }: { children: ReactNode }): JSX.Element => <>{children}</>,
 }));

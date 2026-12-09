@@ -1,5 +1,5 @@
-import { paletteColors } from '../../theme/colors';
-import theme from '../../theme/theme';
+import { paletteColors } from '../../../lib/theme/colors';
+import theme from '../../../lib/theme/theme';
 import breakpointsTheme from '../../ui-breakpoints';
 
 const centeredFlex = {

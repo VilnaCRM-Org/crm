@@ -1,4 +1,4 @@
-import MuiThemeShell from '@/platform/ui/theme/mui-theme-shell';
+import MuiThemeShell from '@/platform/lib/theme/mui-theme-shell';
 import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
 import muiThemeShellLoader from '@vilnacrm/crm-platform/ui/theme/mui-theme-shell-loader';
 

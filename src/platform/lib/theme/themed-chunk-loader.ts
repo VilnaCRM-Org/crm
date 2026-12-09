@@ -1,8 +1,7 @@
 import { createElement, type ReactElement } from 'react';
 
 import type { ModuleLoader } from '../../types/reliability';
-
-import type { ComponentModule, MuiThemeShellModule } from './types/providers';
+import type { ComponentModule, MuiThemeShellModule } from '../../types/theme/providers';
 
 export default class ThemedChunkLoader<TProps extends object = Record<never, never>> {
   constructor(

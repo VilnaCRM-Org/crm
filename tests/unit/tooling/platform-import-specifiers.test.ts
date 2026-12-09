@@ -247,13 +247,13 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
 
   it.each([
     ['src/modules/user/probe.ts', '@/platform', '@/platform'],
-    ['src/modules/user/probe.ts', '@/platform/ui/theme', '@/platform/*'],
+    ['src/modules/user/probe.ts', '@/platform/lib/theme', '@/platform/*'],
     ['src/modules/user/probe.ts', '@vilnacrm/crm-platform', '@vilnacrm/crm-platform'],
     ['src/modules/user/probe.ts', '../../platform/errors', 'a relative path into src/platform/'],
     ['src/routes/probe.ts', '../platform', 'a relative path into src/platform/'],
     ['src/routes/probe.ts', '../platform/x', 'a relative path into src/platform/'],
-    ['.storybook/preview.ts', '../src/platform/ui/theme', 'a relative path into src/platform/'],
-    ['.storybook/decorators.tsx', '@/platform/ui/theme', '@/platform/*'],
+    ['.storybook/preview.ts', '../src/platform/lib/theme', 'a relative path into src/platform/'],
+    ['.storybook/decorators.tsx', '@/platform/lib/theme', '@/platform/*'],
   ])('fails %s importing %s as %s', (file, specifier, alias) => {
     const result = runOn({
       'src/platform/lib/api-errors/index.ts': 'export {};\n',

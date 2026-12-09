@@ -153,12 +153,12 @@ const SHARED_WITH_EAGER_PATH = [
   'src/platform/lib/reliability/chunk-load-error-detector.ts',
   'src/platform/lib/reliability/chunk-retry-loader.ts',
   'src/platform/lib/routing/platform-route-paths.ts',
+  'src/platform/lib/theme/mui-theme-shell-loader.ts',
+  'src/platform/lib/theme/themed-chunk-loader.ts',
   'src/platform/session/sandbox-demo-restore-source.ts',
   'src/platform/session/session-renewal-provider.ts',
   'src/platform/session/session-store.ts',
   'src/platform/session/use-session-state.ts',
-  'src/platform/ui/theme/mui-theme-shell-loader.ts',
-  'src/platform/ui/theme/themed-chunk-loader.ts',
 ];
 
 const protectedGraphIn = (files: ReadonlySet<string>): string[] => {
@@ -359,7 +359,7 @@ describe('performance serving config', () => {
     expect(readFile('src/components/error-boundary/error-page-loader.ts')).toMatch(
       /import\(\s*\/\* webpackChunkName: "error-page" \*\/\s*'@\/components\/error-page'\)/
     );
-    expect(readFile('src/platform/ui/theme/mui-theme-shell-loader.ts')).toContain(
+    expect(readFile('src/platform/lib/theme/mui-theme-shell-loader.ts')).toContain(
       'webpackChunkName: "mui-theme"'
     );
   });
