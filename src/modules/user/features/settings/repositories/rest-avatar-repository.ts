@@ -18,7 +18,7 @@ export default class RestAvatarRepository {
   constructor(
     @inject(HTTP_TOKENS.HttpsClient) private readonly httpsClient: HttpsClient,
     @inject(AUTH_TOKENS.UserServiceApiUrl) private readonly apiUrl: UserServiceApiUrl,
-    @inject(AUTH_TOKENS.AuthStore) private readonly session: SocialLinkSession
+    @inject(AUTH_TOKENS.SessionStore) private readonly session: SocialLinkSession
   ) {}
 
   public upload(
@@ -45,7 +45,7 @@ export default class RestAvatarRepository {
   }
 
   private headers(): RequestHeaders {
-    const { token } = this.session.getState();
+    const token = this.session.token();
     return { items: token === null ? [] : [{ name: 'Authorization', value: `Bearer ${token}` }] };
   }
 }

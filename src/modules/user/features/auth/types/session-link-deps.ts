@@ -1,16 +1,14 @@
-import type { StoreApi } from 'zustand';
-
 import type { SandboxDemoSessionProvider } from '@/config/env/sandbox-demo-session-provider';
 import type UserServiceErrorTransformer from '@/modules/user/transformers';
-import type { AuthState } from '@auth/types/auth-store';
+import type { AuthState, AuthStateWriter } from '@auth/types/auth-store';
 import type { RejectableSession } from '@vilnacrm/crm-platform/routes';
-import type { ObservabilityService } from '@vilnacrm/crm-platform/types/observability';
+import type { PlatformSession } from '@vilnacrm/crm-platform/session/types';
 
 export interface SessionLinkDeps {
-  readonly authStore: StoreApi<AuthState>;
+  readonly authStore: AuthStateWriter;
+  readonly sessionStore: PlatformSession;
   readonly signedOut: AuthState;
   readonly sandboxDemoSession: SandboxDemoSessionProvider;
-  readonly observability: ObservabilityService;
   readonly errors: UserServiceErrorTransformer;
   readonly session: RejectableSession;
 }

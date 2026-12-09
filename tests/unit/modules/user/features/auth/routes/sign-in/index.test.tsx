@@ -16,6 +16,8 @@ import { buildPendingSessionId, buildToken } from '@tests/builders';
 import renderWithProviders, { testI18n, testTheme } from '@tests/unit/utils/render-with-providers';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import seedSessionToken from '@tests/utils/seed-session-token';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 jest.mock('@auth/components/form-section/auth-forms/use-login-submitter', () => ({
   __esModule: true,
@@ -121,7 +123,7 @@ describe('SignIn page', () => {
       ).toBeInTheDocument();
       expect(screen.queryByText(DESTINATION_TEXT)).not.toBeInTheDocument();
 
-      act(() => useAuthStore.setState({ token: buildToken() }));
+      act(() => seedSessionToken(buildToken()));
 
       expect(await screen.findByRole('heading', { level: 2, name: 'Welcome back!' })).toHaveFocus();
       expect(screen.queryByText(DESTINATION_TEXT)).not.toBeInTheDocument();
@@ -135,7 +137,7 @@ describe('SignIn page', () => {
     });
 
     it('stays on the sign-in page when it mounts with a token already present', async () => {
-      useAuthStore.setState({ token: buildToken() });
+      seedSessionToken(buildToken());
 
       renderSignInRoute();
 
@@ -223,7 +225,7 @@ describe('SignIn page', () => {
       act(() => useAuthStore.setState({ pendingSessionId: buildPendingSessionId() }));
 
       expect(await screen.findByText(CHALLENGE_TEXT)).toBeInTheDocument();
-      expect(useAuthStore.getState().token).toBeNull();
+      expect(sessionStore.token()).toBeNull();
     });
   });
 });

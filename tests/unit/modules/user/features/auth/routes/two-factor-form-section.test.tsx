@@ -20,6 +20,7 @@ import createTwoFactorLocaleI18n from '@tests/unit/utils/create-two-factor-local
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 const completeChallenge = jest.fn();
 const challengeSettled = jest.fn();
@@ -135,7 +136,7 @@ describe('TwoFactorFormSection', () => {
 
     await enter(code);
 
-    await waitFor(() => expect(useAuthStore.getState().token).toBe(token));
+    await waitFor(() => expect(sessionStore.token()).toBe(token));
     expect(completeChallenge).toHaveBeenCalledTimes(1);
     expect(completeChallenge).toHaveBeenCalledWith(
       { twoFactorCode: code, pendingSessionId },
@@ -418,7 +419,7 @@ describe('TwoFactorFormSection', () => {
 
       await submitRecovery(code);
 
-      await waitFor(() => expect(useAuthStore.getState().token).toBe(token));
+      await waitFor(() => expect(sessionStore.token()).toBe(token));
       expect(completeChallenge.mock.calls[0]?.[0]).toEqual({
         twoFactorCode: code,
         pendingSessionId,

@@ -6,6 +6,7 @@ import '@/styles/fonts.css';
 import errorPageLoader from '@/components/error-boundary/error-page-loader';
 import ERROR_PAGE_FONT_FACES from '@/components/error-page/config/error-page-fonts';
 import type { ErrorPageModule } from '@/components/types/error-page';
+import sessionSeedSource from '@/config/env/session-seed-source';
 import shellRegistrarSource from '@/config/shell-registrar-source';
 import AppProviders from '@/providers/app-providers';
 import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
@@ -18,6 +19,7 @@ import pageReloadNavigator from '@vilnacrm/crm-platform/reliability/page-reload-
 import PostLoadPrefetcher from '@vilnacrm/crm-platform/reliability/post-load-prefetcher';
 import type { RecoverableError } from '@vilnacrm/crm-platform/reliability/types';
 import appConfigSource from '@vilnacrm/crm-platform/runtime-config';
+import sessionStore from '@vilnacrm/crm-platform/session';
 import UIErrorBoundary from '@vilnacrm/crm-platform/ui/error-boundary';
 import ErrorFallback from '@vilnacrm/crm-platform/ui/error-boundary/error-fallback';
 import muiThemeShellLoader from '@vilnacrm/crm-platform/ui/theme/mui-theme-shell-loader';
@@ -37,6 +39,7 @@ observabilityCore.init();
 muiThemeShellLoader.load().catch(() => undefined);
 new ConnectivityAdapter(useConnectivityStore).attach(window);
 containerProvider.use('shell', shellRegistrarSource);
+sessionStore.seed(sessionSeedSource.read());
 
 const BOOTSTRAP_RECOVERY: RecoverableError = {
   recoverable: true,

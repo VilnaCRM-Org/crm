@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
 import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
-import { useAuthToken } from '@auth/stores';
 import type { EmailTokenAction } from '@auth/types/email-token/email-token-action';
 import type { EmailTokenOutcome } from '@auth/types/email-token/outcome';
 import type {
@@ -13,6 +12,7 @@ import type {
 } from '@auth/types/email-token/view';
 import type { RecoveryResultViewAction } from '@auth/types/password-recovery/components';
 import { PLATFORM_ROUTE_PATHS } from '@vilnacrm/crm-platform/routes';
+import useSessionToken from '@vilnacrm/crm-platform/session/use-session-token';
 
 const PENDING_KEYS: Readonly<Record<EmailTokenAction, string>> = {
   confirm_email: 'email_token.confirm_email.pending',
@@ -172,7 +172,7 @@ export default function useEmailTokenView(
   { outcome, retry }: EmailTokenRun
 ): EmailTokenView {
   const { t } = useTranslation();
-  const signedIn = useAuthToken() !== null;
+  const signedIn = useSessionToken() !== null;
   const found = outcome === null ? undefined : rowOf(action, stateOf(outcome));
   if (found === undefined) return { status: 'pending', message: t(PENDING_KEYS[action]) };
   const row = (signedIn ? found.signedIn : undefined) ?? found;

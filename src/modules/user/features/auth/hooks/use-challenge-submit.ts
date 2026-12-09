@@ -18,6 +18,7 @@ import type {
 import type { ChallengeSubmitHookDeps } from '@auth/types/two-factor/challenge-view';
 import type AuthSecuritySignals from '@auth/utils/auth-security-signals';
 import type { ArrivalNotice } from '@vilnacrm/crm-platform/routes';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 const LOAD_FAILURE: ChallengeFailedOutcome = { kind: 'failed', reason: 'network' };
 
@@ -33,13 +34,16 @@ const NOTICE_BY_REASON = new Map<ChallengeFailureReason, ArrivalNotice>([
 function completedPatch(outcome: ChallengeCompletedOutcome): AuthStatePatch {
   const { recoveryCodesRemaining: remaining } = outcome;
   return {
-    token: outcome.token,
-    refreshToken: outcome.refreshToken,
     twoFactorStatus: 'enabled',
     pendingSessionId: null,
     recoveryCodesRemaining:
       remaining !== null && KEPT_CODE_COUNTS.has(remaining) ? remaining : null,
   };
+}
+
+function complete(outcome: ChallengeCompletedOutcome): void {
+  useAuthStore.setState(completedPatch(outcome));
+  sessionStore.establish({ token: outcome.token, refreshToken: outcome.refreshToken });
 }
 
 async function resolveResult(
@@ -79,7 +83,7 @@ async function runChallenge(
 ): Promise<ChallengeResult> {
   const result = await resolveResult(deps.loader, dto, signal);
   if (signal.aborted) return result;
-  if (result.kind === 'completed') useAuthStore.setState(completedPatch(result));
+  if (result.kind === 'completed') complete(result);
   await recordResult(deps.loader, result);
   if (!signal.aborted) leaveFor(result, deps);
   return result;

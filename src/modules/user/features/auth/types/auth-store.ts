@@ -5,9 +5,6 @@ import type { SafeUserInfo } from './api-responses';
 import type { AuthError } from './auth-error';
 
 export interface AuthState {
-  email: string;
-  token: string | null;
-  refreshToken: string | null;
   user: SafeUserInfo | null;
   loginLoading: boolean;
   loginError: AuthError | null;

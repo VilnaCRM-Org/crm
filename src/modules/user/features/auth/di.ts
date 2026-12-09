@@ -20,6 +20,7 @@ import type { SocialSignInDeps } from '@auth/types/social-sign-in/social-sign-in
 import type AuthSecuritySignals from '@auth/utils/auth-security-signals';
 import type { ModuleRegistrar } from '@vilnacrm/crm-platform/di/types';
 import type { RejectableSession, SessionRejection } from '@vilnacrm/crm-platform/routes';
+import type { PlatformSession } from '@vilnacrm/crm-platform/session/types';
 
 // The social sign-in and session bindings (specs/social-sign-in,
 // specs/user-service-v292-wiring).
@@ -37,6 +38,7 @@ class AuthFeatureRegistrar implements ModuleRegistrar {
         authState: c.resolve<StoreApi<AuthState>>(AUTH_TOKENS.AuthStore),
         securitySignals: c.resolve<AuthSecuritySignals>(AUTH_TOKENS.AuthSecuritySignals),
         session: c.resolve<EarlierSession>(AUTH_TOKENS.AuthSession),
+        sessionStore: c.resolve<PlatformSession>(AUTH_TOKENS.SessionStore),
         signedOut: CLEARED_AUTH_STATE,
       }),
     });
@@ -49,7 +51,7 @@ class AuthFeatureRegistrar implements ModuleRegistrar {
       useFactory: (c) => ({
         provider: c.resolve<GraphQLSignInProvider>(AUTH_TOKENS.GraphQLSignInProvider),
         signOutRepository: c.resolve<RestSignOutRepository>(AUTH_TOKENS.RestSignOutRepository),
-        authStore: c.resolve<StoreApi<AuthState>>(AUTH_TOKENS.AuthStore),
+        sessionStore: c.resolve<PlatformSession>(AUTH_TOKENS.SessionStore),
         sessionLink: c.resolve<SessionLinkFactory>(AUTH_TOKENS.SessionLinkFactory),
       }),
     });

@@ -90,6 +90,9 @@
     "./ui/theme/focus-ring": "./ui/theme/focus-ring.ts",
     "./ui/theme/mui-theme-shell-loader": "./ui/theme/mui-theme-shell-loader.ts",
     "./ui/theme/themed-chunk-loader": "./ui/theme/themed-chunk-loader.ts",
-    "./ui/theme/types": "./ui/theme/types/index.ts"
+    "./ui/theme/types": "./ui/theme/types/index.ts",
+    "./session": "./session/session-store.ts",
+    "./session/use-session-token": "./session/use-session-token.ts",
+    "./session/types": "./session/types/index.ts"
   }
 }

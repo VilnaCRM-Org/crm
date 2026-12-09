@@ -10,6 +10,7 @@ import en from '@auth/routes/two-factor-catalog/i18n/en.json';
 import uk from '@auth/routes/two-factor-catalog/i18n/uk.json';
 import useAuthStore from '@auth/stores/use-auth-store';
 import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
+import useSessionToken from '@vilnacrm/crm-platform/session/use-session-token';
 
 import TwoFactorFormSectionLoader from './form-section-loader';
 
@@ -28,7 +29,7 @@ function useProceedWhenSignedIn(): void {
 
 export default function TwoFactorChallenge(): JSX.Element | null {
   const pending = useAuthStore((state) => state.pendingSessionId !== null);
-  const signedIn = useAuthStore((state) => state.token !== null);
+  const signedIn = useSessionToken() !== null;
   const [arrivedWithSession] = useState(pending);
   useProceedWhenSignedIn();
 

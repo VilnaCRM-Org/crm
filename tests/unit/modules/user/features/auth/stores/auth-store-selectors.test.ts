@@ -2,9 +2,6 @@ import AuthStoreSelectors from '@auth/stores/auth-store-selectors';
 import type { AuthState } from '@auth/types/auth-store';
 
 const base: AuthState = {
-  email: 'a@b.c',
-  token: 't',
-  refreshToken: 'r',
   user: { email: 'a@b.c' },
   loginLoading: true,
   loginError: { kind: 'unknown', displayMessage: 'x', retryable: true },
@@ -16,28 +13,22 @@ const base: AuthState = {
 };
 
 describe('AuthStoreSelectors', () => {
-  it('keeps its nine public methods and gains none for the two-factor status', () => {
+  it('keeps its six public methods and gains none for the session or the two-factor status', () => {
     const methods = Object.getOwnPropertyNames(Object.getPrototypeOf(AuthStoreSelectors)).filter(
       (name) => name !== 'constructor'
     );
 
     expect(methods.sort()).toEqual([
-      'email',
-      'isAuthenticated',
       'loginError',
       'loginLoading',
       'registerError',
       'registerLoading',
       'registerRetryable',
       'registerUser',
-      'token',
     ]);
   });
 
   it('reads scalar state', () => {
-    expect(AuthStoreSelectors.email(base)).toBe('a@b.c');
-    expect(AuthStoreSelectors.token(base)).toBe('t');
-    expect(AuthStoreSelectors.isAuthenticated(base)).toBe(true);
     expect(AuthStoreSelectors.loginLoading(base)).toBe(true);
     expect(AuthStoreSelectors.registerLoading(base)).toBe(false);
   });
@@ -49,9 +40,8 @@ describe('AuthStoreSelectors', () => {
     expect(AuthStoreSelectors.registerRetryable(base)).toBe(false);
   });
 
-  it('handles null token and null register error', () => {
-    const state: AuthState = { ...base, token: null, registerError: null };
-    expect(AuthStoreSelectors.isAuthenticated(state)).toBe(false);
+  it('handles a null register error', () => {
+    const state: AuthState = { ...base, registerError: null };
     expect(AuthStoreSelectors.registerError(state)).toBeNull();
     expect(AuthStoreSelectors.registerRetryable(state)).toBeUndefined();
   });

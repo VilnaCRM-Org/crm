@@ -84,6 +84,13 @@ describe('src/index.tsx gains calls, never a branch (R4-9)', () => {
     expect(entrySource).toContain("containerProvider.use('shell', shellRegistrarSource);");
   });
 
+  it('seeds the platform session store with one call before the first render (Story 2.14)', () => {
+    const seed = 'sessionStore.seed(sessionSeedSource.read());';
+
+    expect(entrySource.split(seed)).toHaveLength(2);
+    expect(entrySource.indexOf(seed)).toBeLessThan(entrySource.indexOf('root.render('));
+  });
+
   it.each([
     ['an arrow function', 'functions', 'const probe = (): void => undefined;'],
     ['a catch clause', 'catchClauses', 'try {\n  root.unmount();\n} catch {\n  root.unmount();\n}'],

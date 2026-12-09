@@ -22,8 +22,10 @@ import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i
 import OutcomeNoticeHeader from '@tests/unit/utils/outcome-notice-header';
 import SessionOutlet from '@tests/unit/utils/session-outlet';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import seedSessionToken from '@tests/utils/seed-session-token';
 import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
 import type { TwoFactorStatus } from '@vilnacrm/crm-platform/routes';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 jest.mock('@/modules/user/features/settings/hooks/use-social-links', () =>
   jest.requireActual('@tests/unit/utils/social-links-stub')
@@ -162,7 +164,7 @@ describe('settings page save outcomes (page)', () => {
 
   beforeEach(() => {
     resetClientStores();
-    useAuthStore.setState({ ...CLEARED_AUTH_STATE, token: buildToken() });
+    seedSessionToken(buildToken());
     useConnectivityStore.setState({ online: true });
   });
 
@@ -262,7 +264,7 @@ describe('settings page save outcomes (page)', () => {
   ])('shows %s on the code field and keeps the session', async (_name, error, message) => {
     await mount();
     await editEmail();
-    const { token } = useAuthStore.getState();
+    const token = sessionStore.token();
 
     await submitEmailWith(() => graphQLError(error));
 
@@ -270,7 +272,7 @@ describe('settings page save outcomes (page)', () => {
     await waitFor(() => expect(field(CODE)).toHaveFocus());
     expect(field(CODE)).toHaveAttribute('aria-invalid', 'true');
     expect(field(EMAIL)).toHaveValue(NEW_EMAIL);
-    expect(useAuthStore.getState().token).toBe(token);
+    expect(sessionStore.token()).toBe(token);
     expect(screen.queryByText(GENERIC)).not.toBeInTheDocument();
   });
 
@@ -427,7 +429,7 @@ describe('settings page save outcomes (page)', () => {
     const signOut = jest.fn();
     await mount({ signOut });
     await editEmail(TAKEN_EMAIL);
-    const { token } = useAuthStore.getState();
+    const token = sessionStore.token();
 
     await submitEmailWith(() =>
       graphQLError({
@@ -444,7 +446,7 @@ describe('settings page save outcomes (page)', () => {
     ).toBeVisible();
     expect(screen.queryByText(GENERIC)).not.toBeInTheDocument();
     expect(field(EMAIL)).toHaveValue(TAKEN_EMAIL);
-    expect(useAuthStore.getState().token).toBe(token);
+    expect(sessionStore.token()).toBe(token);
     expect(signOut).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole('button', { name: 'Увійти знову' }));
@@ -455,7 +457,7 @@ describe('settings page save outcomes (page)', () => {
   it('shows the generic notice for "Access Denied." and keeps the session', async () => {
     await mount();
     await editName();
-    const { token } = useAuthStore.getState();
+    const token = sessionStore.token();
 
     await submitWith(() =>
       graphQLError({ message: 'Access Denied.', extensions: { code: 'FORBIDDEN', status: 403 } })
@@ -465,7 +467,7 @@ describe('settings page save outcomes (page)', () => {
     expect(screen.queryByRole('button', { name: RETRY })).not.toBeInTheDocument();
     await waitFor(() => expect(saveButton()).toHaveFocus());
     expect(field(NAME)).toHaveValue(NEW_NAME);
-    expect(useAuthStore.getState().token).toBe(token);
+    expect(sessionStore.token()).toBe(token);
   });
 
   it('shows the rate-limit notice without an action for an HTTP 429', async () => {
@@ -592,7 +594,7 @@ describe('settings page save outcomes (page)', () => {
         })
     );
 
-    await waitFor(() => expect(useAuthStore.getState().token).toBeNull());
+    await waitFor(() => expect(sessionStore.token()).toBeNull());
     expect(screen.queryByRole('button', { name: 'Закрити сповіщення' })).not.toBeInTheDocument();
     expect(screen.queryByText(GENERIC)).not.toBeInTheDocument();
     expect(screen.queryAllByRole('alert').filter((node) => node.textContent !== '')).toEqual([]);

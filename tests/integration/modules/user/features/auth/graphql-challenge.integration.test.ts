@@ -16,6 +16,7 @@ import type AuthSecuritySignals from '@auth/utils/auth-security-signals';
 import { buildPendingSessionId, buildToken, buildTotpCode } from '@tests/builders';
 import container from '@tests/utils/shell-container';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 import server from '../../../../mocks/server';
 import { answerChallenge } from '../../../../mocks/sign-in-operations';
@@ -45,7 +46,8 @@ describe('GraphQL challenge completion through the container (integration)', () 
   let write: jest.SpyInstance;
 
   beforeEach(() => {
-    useAuthStore.setState({ ...CLEARED_AUTH_STATE, token: seededToken });
+    useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.establish({ token: seededToken, refreshToken: null });
     write = jest.spyOn(client.cache, 'write');
   });
 
@@ -56,6 +58,7 @@ describe('GraphQL challenge completion through the container (integration)', () 
 
   afterAll(() => {
     useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.seed(null);
   });
 
   it('completes with both tokens and the remaining-code count, caches nothing', async () => {
@@ -105,7 +108,7 @@ describe('GraphQL challenge completion through the container (integration)', () 
     expect(result).toEqual(failedWith('expired_session'));
     expect(answered).toHaveLength(1);
     expect(answered[0]?.authorization).toBeNull();
-    expect(useAuthStore.getState().token).toBe(seededToken);
+    expect(sessionStore.token()).toBe(seededToken);
   });
 
   it.each<[string, () => Response, ChallengeFailureReason]>([

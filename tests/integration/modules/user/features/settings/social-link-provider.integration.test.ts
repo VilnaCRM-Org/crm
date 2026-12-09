@@ -13,6 +13,7 @@ import { resetClientStores } from '@tests/utils/reset-client-stores';
 import container from '@tests/utils/shell-container';
 import DeadlineFetchAdapter from '@vilnacrm/crm-platform/https-client/deadline-fetch-adapter';
 import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 import server, { userServiceGraphql } from '../../../../mocks/server';
 
@@ -118,7 +119,8 @@ describe('SocialLinkProvider over the container clients (integration)', () => {
 
   beforeEach(() => {
     resetClientStores();
-    useAuthStore.setState({ ...CLEARED_AUTH_STATE, token });
+    useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.establish({ token, refreshToken: null });
   });
 
   afterEach(() => {
@@ -128,6 +130,7 @@ describe('SocialLinkProvider over the container clients (integration)', () => {
 
   afterAll(() => {
     useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.seed(null);
   });
 
   it('resolves one singleton of the provider class', () => {
@@ -191,7 +194,7 @@ describe('SocialLinkProvider over the container clients (integration)', () => {
         kind: 'failed',
         reason: 'session_ended',
       });
-      expect(useAuthStore.getState().token).toBeNull();
+      expect(sessionStore.token()).toBeNull();
     });
   });
 
@@ -239,22 +242,24 @@ describe('SocialLinkProvider over the container clients (integration)', () => {
       answerStart(() => problem(401, { detail: 'Authentication required.' }));
 
       await expect(start()).resolves.toEqual({ kind: 'aborted' });
-      expect(useAuthStore.getState().token).toBeNull();
+      expect(sessionStore.token()).toBeNull();
     });
 
     it('keeps a newer session when a 401 arrives for the token it replaced', async () => {
       const newer = buildToken();
       answerStart(() => {
-        useAuthStore.setState({ ...CLEARED_AUTH_STATE, token: newer });
+        useAuthStore.setState(CLEARED_AUTH_STATE);
+        sessionStore.establish({ token: newer, refreshToken: null });
         return problem(401, { detail: 'Authentication required.' });
       });
 
       await expect(start()).resolves.toEqual(failed('unavailable'));
-      expect(useAuthStore.getState().token).toBe(newer);
+      expect(sessionStore.token()).toBe(newer);
     });
 
     it('sends no Authorization header once the session has no token', async () => {
       useAuthStore.setState(CLEARED_AUTH_STATE);
+      sessionStore.seed(null);
       const started = answerStart(() => HttpResponse.json({ authorization_url: authorizationUrl }));
 
       await start();
@@ -379,7 +384,7 @@ describe('SocialLinkProvider over the container clients (integration)', () => {
       answerUnlink(unauthorized);
 
       await expect(unlink()).resolves.toEqual({ kind: 'aborted' });
-      expect(useAuthStore.getState().token).toBeNull();
+      expect(sessionStore.token()).toBeNull();
     });
 
     it('answers a deadline as unavailable', async () => {

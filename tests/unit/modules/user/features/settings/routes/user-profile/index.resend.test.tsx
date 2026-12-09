@@ -22,7 +22,9 @@ import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i
 import OutcomeNoticeHeader from '@tests/unit/utils/outcome-notice-header';
 import SessionOutlet from '@tests/unit/utils/session-outlet';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import seedSessionToken from '@tests/utils/seed-session-token';
 import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 jest.mock('@/modules/user/features/settings/hooks/use-social-links', () =>
   jest.requireActual('@tests/unit/utils/social-links-stub')
@@ -83,7 +85,7 @@ describe('settings page e-mail resend (page)', () => {
 
   beforeEach(() => {
     resetClientStores();
-    useAuthStore.setState({ ...CLEARED_AUTH_STATE, token: buildToken() });
+    seedSessionToken(buildToken());
     useConnectivityStore.setState({ online: true });
   });
 
@@ -221,7 +223,7 @@ describe('settings page e-mail resend (page)', () => {
 
     await userEvent.click(resendLink());
 
-    await waitFor(() => expect(useAuthStore.getState().token).toBeNull());
+    await waitFor(() => expect(sessionStore.token()).toBeNull());
     expect(screen.queryByText(FAILED)).not.toBeInTheDocument();
     expect(screen.queryAllByRole('alert').filter((node) => node.textContent !== '')).toEqual([]);
   });

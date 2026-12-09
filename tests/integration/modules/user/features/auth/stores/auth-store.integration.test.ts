@@ -4,6 +4,7 @@ import '../../../../../setup';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import type RegistrationAPI from '@auth/repositories/registration-api';
 import { useAuthStore, AuthStoreSelectors, authActions } from '@auth/stores';
+import { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import {
   buildClientMutationId,
   buildCredentials,
@@ -16,6 +17,7 @@ import {
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import { PRELOADED_AUTH_TOKEN_WINDOW_KEY } from '@tests/utils/seed-preloaded-auth-token';
 import container from '@tests/utils/shell-container';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 import server, { GRAPHQL_URL } from '../../../../../mocks/server';
 
@@ -51,8 +53,7 @@ describe('Auth Store Integration', () => {
     it('should have correct initial state', () => {
       const state = useAuthStore.getState();
 
-      expect(state.email).toBe('');
-      expect(state.token).toBeNull();
+      expect(sessionStore.token()).toBeNull();
       expect(state.loginLoading).toBe(false);
       expect(state.loginError).toBeNull();
       expect(state.registerLoading).toBe(false);
@@ -64,10 +65,8 @@ describe('Auth Store Integration', () => {
     it('should clear all auth state on logout', async () => {
       const credentials = buildCredentials();
       const token = buildToken();
+      sessionStore.establish({ token, refreshToken: buildToken(), email: credentials.email });
       useAuthStore.setState({
-        email: credentials.email,
-        token,
-        refreshToken: buildToken(),
         twoFactorStatus: 'enabled',
         pendingSessionId: buildPendingSessionId(),
         recoveryCodesRemaining: 2,
@@ -76,9 +75,8 @@ describe('Auth Store Integration', () => {
       await authActions.logout();
 
       const state = useAuthStore.getState();
-      expect(state.token).toBeNull();
-      expect(state.refreshToken).toBeNull();
-      expect(state.email).toBe('');
+      expect(sessionStore.token()).toBeNull();
+      expect(sessionStore.refreshToken()).toBeNull();
       expect(state.loginError).toBeNull();
       expect(state.loginLoading).toBe(false);
       expect(state.registerError).toBeNull();
@@ -264,22 +262,18 @@ describe('Auth Store Integration', () => {
 
   describe('selectors', () => {
     it('should select state values correctly', async () => {
-      const credentials = buildCredentials();
       const token = buildToken();
-      useAuthStore.setState({ email: credentials.email, token });
+      sessionStore.establish({ token, refreshToken: null });
 
       const state = useAuthStore.getState();
-      expect(AuthStoreSelectors.email(state)).toBe(credentials.email);
-      expect(AuthStoreSelectors.token(state)).toBe(token);
+      expect(sessionStore.token()).toBe(token);
       expect(AuthStoreSelectors.loginLoading(state)).toBe(false);
       expect(AuthStoreSelectors.loginError(state)).toBeNull();
       expect(AuthStoreSelectors.registerLoading(state)).toBe(false);
       expect(AuthStoreSelectors.registerError(state)).toBeNull();
-      expect(AuthStoreSelectors.isAuthenticated(state)).toBe(true);
 
       await authActions.logout();
-      const loggedOut = useAuthStore.getState();
-      expect(AuthStoreSelectors.isAuthenticated(loggedOut)).toBe(false);
+      expect(sessionStore.token()).toBeNull();
     });
 
     it('should select registerUser from state', async () => {
@@ -309,9 +303,10 @@ describe('Auth Store Integration', () => {
     });
 
     it('resetRegistration clears registration fields; retryable selector reads it', async () => {
+      const token = buildToken();
+      sessionStore.establish({ token, refreshToken: null });
       useAuthStore.setState({
-        token: 'keep-me',
-        email: 'keep@me.com',
+        twoFactorStatus: 'enabled',
         user: { fullName: 'X', email: 'x@y.com' },
         registerError: { kind: 'unknown', displayMessage: 'oops', retryable: true },
         registerLoading: true,
@@ -322,23 +317,24 @@ describe('Auth Store Integration', () => {
       authActions.resetRegistration();
 
       const state = useAuthStore.getState();
-      expect(state.token).toBe('keep-me');
-      expect(state.email).toBe('keep@me.com');
+      expect(sessionStore.token()).toBe(token);
+      expect(state.twoFactorStatus).toBe('enabled');
       expect(state.user).toBeNull();
       expect(state.registerError).toBeNull();
       expect(state.registerLoading).toBe(false);
       expect(AuthStoreSelectors.registerRetryable(state)).toBeUndefined();
     });
 
-    it('seeds token from preloaded auth when the store module is re-evaluated', async () => {
-      const token = buildToken();
+    it('leaves the re-evaluated barrel unseeded even with an env token preset', async () => {
       const originalEnv = process.env.REACT_APP_LHCI_PRELOADED_AUTH_TOKEN;
-      process.env.REACT_APP_LHCI_PRELOADED_AUTH_TOKEN = token;
+      process.env.REACT_APP_LHCI_PRELOADED_AUTH_TOKEN = buildToken();
 
       try {
         await jest.isolateModulesAsync(async () => {
           const mod = await import('@auth/stores');
-          expect(mod.useAuthStore.getState().token).toBe(token);
+          const { default: session } = await import('@vilnacrm/crm-platform/session');
+          expect(mod.useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
+          expect(session.token()).toBeNull();
         });
       } finally {
         if (originalEnv === undefined) {
@@ -349,64 +345,18 @@ describe('Auth Store Integration', () => {
       }
     });
 
-    it('seeds token from window when window token is present', async () => {
-      const token = buildToken();
-
+    it('leaves the re-evaluated barrel unseeded even with a window token preset', async () => {
       await jest.isolateModulesAsync(async () => {
-        window[PRELOADED_AUTH_TOKEN_WINDOW_KEY] = token;
+        window[PRELOADED_AUTH_TOKEN_WINDOW_KEY] = buildToken();
         try {
           const mod = await import('@auth/stores');
-          expect(mod.useAuthStore.getState().token).toBe(token);
+          const { default: session } = await import('@vilnacrm/crm-platform/session');
+          expect(mod.useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
+          expect(session.token()).toBeNull();
         } finally {
           delete window[PRELOADED_AUTH_TOKEN_WINDOW_KEY];
         }
       });
-    });
-
-    it('trims whitespace from env token', async () => {
-      const token = buildToken();
-      const originalEnv = process.env.REACT_APP_LHCI_PRELOADED_AUTH_TOKEN;
-      process.env.REACT_APP_LHCI_PRELOADED_AUTH_TOKEN = `  ${token}  `;
-
-      try {
-        await jest.isolateModulesAsync(async () => {
-          const mod = await import('@auth/stores');
-          expect(mod.useAuthStore.getState().token).toBe(token);
-        });
-      } finally {
-        if (originalEnv === undefined) {
-          delete process.env.REACT_APP_LHCI_PRELOADED_AUTH_TOKEN;
-        } else {
-          process.env.REACT_APP_LHCI_PRELOADED_AUTH_TOKEN = originalEnv;
-        }
-      }
-    });
-
-    // The singleton behind the @auth/stores barrel — not a hand-built instance — is what
-    // ProtectedRoute actually reads, so the production gate has to hold on this path too.
-    it('leaves the re-evaluated store unauthenticated in a production build', async () => {
-      const originalNodeEnv = process.env.NODE_ENV;
-      const originalEnv = process.env.REACT_APP_LHCI_PRELOADED_AUTH_TOKEN;
-      process.env.NODE_ENV = 'production';
-      process.env.REACT_APP_LHCI_PRELOADED_AUTH_TOKEN = buildToken();
-      window[PRELOADED_AUTH_TOKEN_WINDOW_KEY] = buildToken();
-
-      try {
-        await jest.isolateModulesAsync(async () => {
-          const mod = await import('@auth/stores');
-
-          expect(mod.useAuthStore.getState().token).toBeNull();
-          expect(AuthStoreSelectors.isAuthenticated(mod.useAuthStore.getState())).toBe(false);
-        });
-      } finally {
-        process.env.NODE_ENV = originalNodeEnv;
-        delete window[PRELOADED_AUTH_TOKEN_WINDOW_KEY];
-        if (originalEnv === undefined) {
-          delete process.env.REACT_APP_LHCI_PRELOADED_AUTH_TOKEN;
-        } else {
-          process.env.REACT_APP_LHCI_PRELOADED_AUTH_TOKEN = originalEnv;
-        }
-      }
     });
   });
 });

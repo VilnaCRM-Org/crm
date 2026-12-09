@@ -899,6 +899,19 @@ describe('shell-shared UI seams and theme in the platform (Story 2.10)', () => {
     expect(barrel).toContain("export type * from './types/protected-outlet-context';");
   });
 
+  it('serves the platform session store, its token hook and its types (Story 2.14)', () => {
+    const exportsMap = new PlatformStagingAliasReader(root).exportsMap();
+    const sessionKeys = Object.keys(exportsMap).filter((key) => key.startsWith('./session'));
+
+    expect(Object.fromEntries(sessionKeys.map((key) => [key, exportsMap[key]]))).toEqual({
+      './session': './session/session-store.ts',
+      './session/use-session-token': './session/use-session-token.ts',
+      './session/types': './session/types/index.ts',
+    });
+    expect(readText('src/platform/session/types/index.ts')).toMatch(/^export type \{/m);
+    expect(readText('src/platform/session/types/index.ts')).not.toMatch(/^export (?!type)/m);
+  });
+
   it('keeps the shell route types out of src/routes/types (Story 2.13)', () => {
     expect(readdirSync(join(root, 'src/routes/types')).sort()).toEqual(['protected-layout.ts']);
   });

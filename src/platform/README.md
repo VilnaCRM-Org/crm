@@ -24,3 +24,12 @@ exact alias per key rather than a `@vilnacrm/crm-platform/*` path pattern:
 map, and fails when a key is missing, points at another target, is replaced by a wildcard, or
 loses its `$` suffix. It also fails when the Makefile or a release workflow packs, tars or uploads
 this folder.
+
+## Session
+
+`./session` serves the shell-owned `sessionStore` (Story 2.14 of #419): the access token, the
+refresh token and the e-mail in one Zustand store, with `token`, `refreshToken`, `subscribe`,
+`establish`, `end` and `seed`. `./session/use-session-token` is the React hook over it and
+`./session/types` the type-only barrel. `src/index.tsx` seeds it once before the first render with
+`sessionStore.seed(sessionSeedSource.read())`; the seed source and the preloaded-token seam stay in
+the shell (`src/config/env/`), so nothing in this folder can read the seed.

@@ -1,17 +1,17 @@
 import sandboxDemoSessionProvider from '@/config/env/sandbox-demo-session-provider';
 import type { EarlierSession } from '@auth/types/earlier-session';
-import observabilityCore from '@vilnacrm/crm-platform/observability';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 import useAuthStore, { CLEARED_AUTH_STATE } from './use-auth-store';
 
 class AuthSessionProvider implements EarlierSession {
   public token(): string | null {
-    return useAuthStore.getState().token;
+    return sessionStore.token();
   }
 
   public signOut(): void {
-    observabilityCore.clearUser();
     sandboxDemoSessionProvider.signOut();
+    sessionStore.end('signed-out');
     useAuthStore.setState(CLEARED_AUTH_STATE);
   }
 }

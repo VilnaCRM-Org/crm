@@ -55,7 +55,7 @@ describe('RestSocialLinkRepository', () => {
     const repository = new RestSocialLinkRepository(
       { post } as unknown as HttpsClient,
       { resolve: (path: string): string => path } as unknown as UserServiceApiUrl,
-      { getState: (): { token: string | null } => ({ token }) }
+      { token: (): string | null => token }
     );
 
     await repository.start('google', signal);

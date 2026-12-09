@@ -3,10 +3,12 @@ import type { StoreApi } from 'zustand';
 import type { AuthState } from '@auth/types/auth-store';
 import type { EarlierSession } from '@auth/types/earlier-session';
 import type AuthSecuritySignals from '@auth/utils/auth-security-signals';
+import type { PlatformSession } from '@vilnacrm/crm-platform/session/types';
 
 export interface SocialSignInDeps {
   readonly authState: StoreApi<AuthState>;
   readonly securitySignals: AuthSecuritySignals;
   readonly session: EarlierSession;
+  readonly sessionStore: PlatformSession;
   readonly signedOut: AuthState;
 }

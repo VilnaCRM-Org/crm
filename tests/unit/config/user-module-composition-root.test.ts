@@ -34,6 +34,7 @@ import HTTP_TOKENS from '@vilnacrm/crm-platform/https-client';
 import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';
 import type { RejectableSession } from '@vilnacrm/crm-platform/routes';
 import runtimeConfigRegistrar from '@vilnacrm/crm-platform/runtime-config/di';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 const GRAPHQL_CLIENT_TOKENS = [AUTH_TOKENS.GraphQLUrl, AUTH_TOKENS.ApolloClient];
 const ERROR_FACTORY_TOKENS = [AUTH_TOKENS.ApiStatusErrorFactory, AUTH_TOKENS.ApiErrorFactory];
@@ -88,6 +89,7 @@ const AVATAR_TOKENS = [
 ];
 const AUTH_STATE_TOKENS = [
   AUTH_TOKENS.AuthStore,
+  AUTH_TOKENS.SessionStore,
   AUTH_TOKENS.SandboxDemoSessionProvider,
   AUTH_TOKENS.AuthStoreActionsDeps,
   AUTH_TOKENS.SessionLinkDeps,
@@ -221,6 +223,7 @@ describe('user module composition root', () => {
       'SessionLinkDeps',
       'SessionLinkFactory',
       'SessionRenewal',
+      'SessionStore',
       'SessionTokenProvider',
       'SessionTokenProviderDeps',
       'SocialLinkProvider',
@@ -372,6 +375,12 @@ describe('user module composition root', () => {
     expect(child.resolve(AUTH_TOKENS.AuthStore)).toBe(useAuthStore);
   });
 
+  it('binds the platform session singleton by value, not by construction', () => {
+    const child = registeredContainer();
+
+    expect(child.resolve(AUTH_TOKENS.SessionStore)).toBe(sessionStore);
+  });
+
   it('registers the sandbox demo seed by value, out of the store deps', () => {
     const child = registeredContainer();
     child.register(AUTH_TOKENS.AuthRepository, { useValue: {} });
@@ -386,15 +395,14 @@ describe('user module composition root', () => {
 
   it('hands the session link the logout() collaborators and the cleared auth state', () => {
     const child = registeredContainer();
-    const observability = { clearUser: jest.fn() };
-    child.register(OBSERVABILITY_TOKENS.ObservabilityService, { useValue: observability });
 
     const deps = child.resolve<SessionLinkDeps>(AUTH_TOKENS.SessionLinkDeps);
 
     expect(deps.authStore).toBe(useAuthStore);
+    expect(deps.sessionStore).toBe(sessionStore);
     expect(deps.signedOut).toBe(CLEARED_AUTH_STATE);
     expect(deps.sandboxDemoSession).toBe(sandboxDemoSessionProvider);
-    expect(deps.observability).toBe(observability);
+    expect(Object.keys(deps)).not.toContain('observability');
     expect(deps.errors).toBe(child.resolve(AUTH_TOKENS.UserServiceErrorTransformer));
   });
 

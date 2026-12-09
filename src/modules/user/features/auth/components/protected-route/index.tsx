@@ -6,10 +6,10 @@ import useSessionRedirectState from '@auth/hooks/use-session-redirect-state';
 import useSessionRefresh from '@auth/hooks/use-session-refresh';
 import sessionRenewalLoader from '@auth/stores/session-renewal-loader';
 import useAuthStore from '@auth/stores/use-auth-store';
-import useAuthToken from '@auth/stores/use-auth-token';
 import useSignOut from '@auth/stores/use-sign-out';
 import type { AuthState, AuthStatePatch } from '@auth/types/auth-store';
 import type { ProtectedSessionContext, TwoFactorStatus } from '@vilnacrm/crm-platform/routes';
+import useSessionToken from '@vilnacrm/crm-platform/session/use-session-token';
 
 const setTwoFactorStatus = (twoFactorStatus: TwoFactorStatus): void => {
   const patch: AuthStatePatch = { twoFactorStatus };
@@ -17,7 +17,7 @@ const setTwoFactorStatus = (twoFactorStatus: TwoFactorStatus): void => {
 };
 
 export default function ProtectedRoute(): JSX.Element {
-  const token = useAuthToken();
+  const token = useSessionToken();
   const twoFactorStatus = useAuthStore((state: AuthState) => state.twoFactorStatus);
   const location = useLocation();
   const { signedOut, signOut } = useSignOut();

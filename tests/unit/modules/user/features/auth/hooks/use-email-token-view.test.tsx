@@ -5,12 +5,12 @@ import { I18nextProvider } from 'react-i18next';
 import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import ROUTE_PATHS from '@/routes/route-paths';
 import useEmailTokenView from '@auth/hooks/use-email-token-view';
-import useAuthStore from '@auth/stores/use-auth-store';
 import type { EmailTokenAction } from '@auth/types/email-token/email-token-action';
 import type { EmailTokenFailureReason, EmailTokenOutcome } from '@auth/types/email-token/outcome';
 import { buildToken } from '@tests/builders';
 import createEmailTokenLocaleI18n from '@tests/unit/utils/create-email-token-locale-i18n';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import seedSessionToken from '@tests/utils/seed-session-token';
 
 const i18n = createEmailTokenLocaleI18n('en');
 const t = i18n.t.bind(i18n);
@@ -187,7 +187,7 @@ describe('useEmailTokenView', () => {
 
   describe('when signed in', () => {
     beforeEach(() => {
-      useAuthStore.setState({ token: buildToken() });
+      seedSessionToken(buildToken());
     });
 
     it('points a confirmed e-mail at the app', () => {

@@ -8,6 +8,7 @@ import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import { buildToken } from '@tests/builders';
 import container from '@tests/utils/shell-container';
 import type { RejectableSession } from '@vilnacrm/crm-platform/routes';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 import server from '../../../../../mocks/server';
 import { answerRefresh } from '../../../../../mocks/sign-in-operations';
@@ -25,7 +26,8 @@ const refused = (): Response =>
 
 const seedSession = (): string => {
   const token = buildToken();
-  useAuthStore.setState({ ...CLEARED_AUTH_STATE, token, refreshToken: buildToken() });
+  useAuthStore.setState(CLEARED_AUTH_STATE);
+  sessionStore.establish({ token, refreshToken: buildToken() });
   return token;
 };
 
@@ -34,6 +36,7 @@ describe('sessionRenewalLoader over the container (integration)', () => {
     server.resetHandlers();
     jest.restoreAllMocks();
     useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.seed(null);
   });
 
   it('refreshes the session behind a rejected current token', async () => {
@@ -93,6 +96,7 @@ describe('sessionRenewalLoader over the container (integration)', () => {
 
     expect(answered).toHaveLength(0);
     expect(useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
+    expect(sessionStore.token()).toBeNull();
   });
 
   it('answers refused when no session is held', async () => {

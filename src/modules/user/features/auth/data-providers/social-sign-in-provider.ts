@@ -65,11 +65,10 @@ export default class SocialSignInProvider {
     if (completion.twoFactorEnabled) {
       this.deps.authState.setState({ ...signedOut, pendingSessionId: completion.pendingSessionId });
     } else {
-      this.deps.authState.setState({
-        ...signedOut,
+      this.deps.authState.setState({ ...signedOut, twoFactorStatus: 'disabled' });
+      this.deps.sessionStore.establish({
         token: completion.accessToken,
         refreshToken: completion.refreshToken,
-        twoFactorStatus: 'disabled',
       });
       this.deps.securitySignals.signedIn();
     }
@@ -77,8 +76,21 @@ export default class SocialSignInProvider {
   }
 
   private onSessionChange(notify: VoidFunction): VoidFunction {
-    return this.deps.authState.subscribe((now, before) => {
-      if (now.token !== before.token || now.pendingSessionId !== before.pendingSessionId) notify();
+    const stopSession = this.onTokenChange(notify);
+    const stopPending = this.deps.authState.subscribe((now, before) => {
+      if (now.pendingSessionId !== before.pendingSessionId) notify();
+    });
+    return (): void => {
+      stopSession();
+      stopPending();
+    };
+  }
+
+  private onTokenChange(notify: VoidFunction): VoidFunction {
+    const { sessionStore } = this.deps;
+    const token = sessionStore.token();
+    return sessionStore.subscribe(() => {
+      if (sessionStore.token() !== token) notify();
     });
   }
 

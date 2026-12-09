@@ -1,6 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
 
-import authStoreSelectors from '@auth/stores/auth-store-selectors';
 import useAuthState from '@auth/stores/use-auth-state';
 import type useAuthStoreHook from '@auth/stores/use-auth-store';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
@@ -16,9 +15,6 @@ const DEMO_STORAGE_KEY = 'vilnacrm.sandbox-demo-session';
 const DEMO_EMAIL = 'demo@vilnacrm.com';
 
 const CLEARED: AuthState = {
-  email: '',
-  token: null,
-  refreshToken: null,
   user: null,
   loginLoading: false,
   loginError: null,
@@ -64,19 +60,26 @@ describe('useAuthStore', () => {
     expect(fresh.default.getState()).toEqual(CLEARED);
   });
 
+  it('holds no session slice: token, refresh token and e-mail live in the platform session', () => {
+    expect(Object.keys(useAuthStore.getState())).not.toContain('token');
+    expect(Object.keys(useAuthStore.getState())).not.toContain('refreshToken');
+    expect(Object.keys(useAuthStore.getState())).not.toContain('email');
+  });
+
   it('merges partial writes and returns to the cleared state when it is written back', () => {
     const email = buildEmail();
-    const token = buildToken();
     useAuthStore.setState({
-      email,
-      token,
       user: { email, fullName: buildFullName() },
       loginLoading: true,
       loginError: { kind: 'server', displayMessage: 'Down', retryable: true },
       registerLoading: true,
       registerError: { kind: 'conflict', displayMessage: 'Taken', retryable: false },
     });
-    expect(useAuthStore.getState()).toMatchObject({ email, token, loginLoading: true });
+    expect(useAuthStore.getState()).toMatchObject({
+      user: { email },
+      loginLoading: true,
+      registerLoading: true,
+    });
 
     useAuthStore.setState(CLEARED_AUTH_STATE);
 
@@ -84,30 +87,15 @@ describe('useAuthStore', () => {
   });
 
   it('re-renders a useAuthState consumer when the store changes', () => {
-    const email = buildEmail();
     const { result } = renderHook(() => useAuthState());
-    expect(result.current.email).toBe('');
+    expect(result.current.loginLoading).toBe(false);
 
-    act(() => useAuthStore.setState({ email }));
+    act(() => useAuthStore.setState({ loginLoading: true }));
 
-    expect(result.current.email).toBe(email);
+    expect(result.current.loginLoading).toBe(true);
   });
 
-  it('restores a remembered sandbox demo session ahead of the preloaded seed', async () => {
-    window[PRELOADED_AUTH_TOKEN_WINDOW_KEY] = buildToken();
-    localStorage.setItem(DEMO_STORAGE_KEY, DEMO_EMAIL);
-
-    const fresh = await loadFresh();
-
-    expect(fresh.default.getState()).toEqual({
-      ...CLEARED,
-      email: DEMO_EMAIL,
-      token: 'sandbox-demo-session-token',
-    });
-  });
-
-  it('restores no demo session in a production build served off a sandbox host', async () => {
-    process.env.NODE_ENV = 'production';
+  it('does not restore a remembered sandbox demo session when the module loads', async () => {
     localStorage.setItem(DEMO_STORAGE_KEY, DEMO_EMAIL);
 
     const fresh = await loadFresh();
@@ -115,55 +103,40 @@ describe('useAuthStore', () => {
     expect(fresh.default.getState()).toEqual(CLEARED);
   });
 
-  it('seeds only the token from the window when the module loads', async () => {
-    const token = buildToken();
-    window[PRELOADED_AUTH_TOKEN_WINDOW_KEY] = ` ${token} `;
+  it('does not read the preloaded window seed when the module loads', async () => {
+    window[PRELOADED_AUTH_TOKEN_WINDOW_KEY] = ` ${buildToken()} `;
 
     const fresh = await loadFresh();
 
-    expect(fresh.default.getState()).toEqual({ ...CLEARED, token });
+    expect(fresh.default.getState()).toEqual(CLEARED);
   });
 
-  it('stays unauthenticated in a production build even when both sources are preset', async () => {
-    process.env.NODE_ENV = 'production';
-    window[PRELOADED_AUTH_TOKEN_WINDOW_KEY] = buildToken();
-    process.env[ENV_KEY] = buildToken();
-
-    const state = (await loadFresh()).default.getState();
-
-    expect(state.token).toBeNull();
-    expect(authStoreSelectors.isAuthenticated(state)).toBe(false);
-  });
-
-  it('still seeds a production build that opted in, as the test image does', async () => {
-    const token = buildToken();
+  it('does not read the env seed even in a production build that opted in', async () => {
     process.env.NODE_ENV = 'production';
     process.env[OPT_IN_KEY] = 'true';
-    process.env[ENV_KEY] = token;
+    process.env[ENV_KEY] = buildToken();
 
-    const state = (await loadFresh()).default.getState();
+    const fresh = await loadFresh();
 
-    expect(state.token).toBe(token);
-    expect(authStoreSelectors.isAuthenticated(state)).toBe(true);
+    expect(fresh.default.getState()).toEqual(CLEARED);
   });
 
   describe('two-factor status', () => {
-    it('starts as unknown, with or without a seeded token', async () => {
+    it('starts as unknown, with or without a preset seed', async () => {
       expect((await loadFresh()).default.getState().twoFactorStatus).toBe('unknown');
 
       window[PRELOADED_AUTH_TOKEN_WINDOW_KEY] = buildToken();
       const seeded = (await loadFresh()).default.getState();
 
-      expect(seeded.token).not.toBeNull();
       expect(seeded.twoFactorStatus).toBe('unknown');
     });
 
-    it('returns to unknown with the token when the cleared state is written back', () => {
-      useAuthStore.setState({ token: buildToken(), twoFactorStatus: 'enabled' });
+    it('returns to unknown when the cleared state is written back', () => {
+      useAuthStore.setState({ twoFactorStatus: 'enabled' });
 
       useAuthStore.setState(CLEARED_AUTH_STATE);
 
-      expect(useAuthStore.getState()).toMatchObject({ token: null, twoFactorStatus: 'unknown' });
+      expect(useAuthStore.getState()).toEqual(CLEARED);
     });
 
     it('returns to unknown through the reset helper', () => {
@@ -175,19 +148,19 @@ describe('useAuthStore', () => {
     });
 
     it('merges a status patch without touching the other fields', () => {
-      const email = buildEmail();
-      useAuthStore.setState({ email });
+      const user = { email: buildEmail() };
+      useAuthStore.setState({ user });
 
       useAuthStore.setState({ twoFactorStatus: 'enabled' });
 
-      expect(useAuthStore.getState()).toEqual({ ...CLEARED, email, twoFactorStatus: 'enabled' });
+      expect(useAuthStore.getState()).toEqual({ ...CLEARED, user, twoFactorStatus: 'enabled' });
     });
   });
 
   it('starts without a pending session and clears one with the rest of the state', async () => {
     expect((await loadFresh()).default.getState().pendingSessionId).toBeNull();
 
-    useAuthStore.setState({ pendingSessionId: buildPendingSessionId(), email: buildEmail() });
+    useAuthStore.setState({ pendingSessionId: buildPendingSessionId(), loginLoading: true });
     useAuthStore.setState(CLEARED_AUTH_STATE);
 
     expect(useAuthStore.getState().pendingSessionId).toBeNull();
@@ -196,7 +169,7 @@ describe('useAuthStore', () => {
   it('starts with no recovery-code count and clears one with the rest of the state', async () => {
     expect((await loadFresh()).default.getState().recoveryCodesRemaining).toBeNull();
 
-    useAuthStore.setState({ recoveryCodesRemaining: 1, email: buildEmail() });
+    useAuthStore.setState({ recoveryCodesRemaining: 1, loginLoading: true });
     expect(useAuthStore.getState().recoveryCodesRemaining).toBe(1);
     useAuthStore.setState(CLEARED_AUTH_STATE);
 
@@ -212,7 +185,7 @@ describe('useAuthStore', () => {
   });
 
   it('restores the initial state through the reset helper', () => {
-    useAuthStore.setState({ email: buildEmail(), loginLoading: true });
+    useAuthStore.setState({ user: { email: buildEmail() }, loginLoading: true });
 
     resetClientStores();
 

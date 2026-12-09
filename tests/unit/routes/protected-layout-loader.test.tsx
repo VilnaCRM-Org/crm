@@ -17,7 +17,6 @@ import protectedLayoutLoader from '@/routes/protected-layout-loader';
 import ShellSlotFactory from '@/routes/shell-slot-factory';
 import type { ProtectedLayoutModule } from '@/routes/types/protected-layout';
 import ProtectedRoute from '@auth/components/protected-route';
-import { useAuthStore } from '@auth/stores';
 import sessionRenewalLoader from '@auth/stores/session-renewal-loader';
 import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
@@ -28,6 +27,7 @@ import type {
   ProtectedSessionContext,
   RedirectNavigationState,
 } from '@vilnacrm/crm-platform/routes';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 const chunkFailure = (): Error =>
   Object.assign(new Error('Loading chunk protected-layout failed.'), { name: 'ChunkLoadError' });
@@ -35,7 +35,7 @@ const chunkFailure = (): Error =>
 function seedToken(token: string | null): void {
   act(() => {
     resetClientStores();
-    useAuthStore.setState({ token });
+    sessionStore.seed(token);
   });
 }
 

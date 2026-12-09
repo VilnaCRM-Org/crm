@@ -1,5 +1,5 @@
-import useAuthStore from '@auth/stores/use-auth-store';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 export default function seedSessionToken(token: string): void {
-  useAuthStore.setState({ token });
+  sessionStore.establish({ token, refreshToken: null });
 }

@@ -91,8 +91,10 @@ categories, and the category decides the primitive:
 - **Client/UI state** — a Zustand store created with `create<State>()(…)` in a
   `use-*-store.ts` hook file (`useConnectivityStore` in `src/platform/connectivity/`), read
   through a selector and written with `setState(patch)`. No logic lives in the store.
-- **Session state** — `useAuthStore` in `src/modules/user/features/auth/stores/`, read through
-  `useAuthState` / `useAuthToken`. It is registered by value under `AUTH_TOKENS.AuthStore`
+- **Session state** — the platform `sessionStore` (`src/platform/session/`) holds the token, the
+  refresh token and the e-mail, read through `useSessionToken`; `useAuthStore` in
+  `src/modules/user/features/auth/stores/`, read through `useAuthState`, keeps the two-factor,
+  loading and error flags. The auth store is registered by value under `AUTH_TOKENS.AuthStore`
   (`StoreApi<AuthState>`) and reaches `AuthStoreActions` as `deps.authState` through the
   `AUTH_TOKENS.AuthStoreActionsDeps` factory, so the paint path stays container-free.
 

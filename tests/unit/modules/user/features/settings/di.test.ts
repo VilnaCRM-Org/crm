@@ -60,7 +60,7 @@ describe('user settings registrar', () => {
     userSettingsRegistrar.register(child);
     child.register(AUTH_TOKENS.ApolloClient, { useValue: {} });
     child.register(AUTH_TOKENS.UserServiceErrorTransformer, { useValue: {} });
-    child.register(AUTH_TOKENS.AuthStore, { useValue: {} });
+    child.register(AUTH_TOKENS.SessionStore, { useValue: { token: jest.fn() } });
     child.register(AUTH_TOKENS.SessionTokenProvider, { useValue: session });
     child.register(HTTP_TOKENS.HttpsClient, { useValue: {} });
     child.register(RUNTIME_TOKENS.AppConfig, { useValue: {} });
@@ -83,7 +83,7 @@ describe('user settings registrar', () => {
     userSettingsRegistrar.register(child);
     child.register(AUTH_TOKENS.ApolloClient, { useValue: {} });
     child.register(AUTH_TOKENS.UserServiceErrorTransformer, { useValue: {} });
-    child.register(AUTH_TOKENS.AuthStore, { useValue: {} });
+    child.register(AUTH_TOKENS.SessionStore, { useValue: { token: jest.fn() } });
     child.register(AUTH_TOKENS.SessionTokenProvider, { useValue: session });
     child.register(HTTP_TOKENS.HttpsClient, { useValue: {} });
     child.register(RUNTIME_TOKENS.AppConfig, { useValue: {} });

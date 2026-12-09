@@ -23,6 +23,8 @@ import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import signInSubmitProcessor from '@auth/utils/sign-in-submit-processor';
 import { buildEmail, buildPassword, buildPendingSessionId, buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import seedSessionToken from '@tests/utils/seed-session-token';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 const mockLoadSection = jest.fn();
 const mockLayout = jest.fn();
@@ -39,6 +41,11 @@ jest.mock('@auth/components/recovery-page-layout', () => ({
     return <main>{children}</main>;
   },
 }));
+
+const completeChallenge = (): void => {
+  useAuthStore.setState({ pendingSessionId: null });
+  seedSessionToken(buildToken());
+};
 
 function Probe(): JSX.Element {
   const { pathname, search, state } = useLocation();
@@ -88,7 +95,7 @@ describe('TwoFactorChallenge page', () => {
   );
 
   it('sends a signed-in visitor without a session to sign-in as well', async () => {
-    useAuthStore.setState({ token: buildToken() });
+    seedSessionToken(buildToken());
 
     mount();
 
@@ -101,7 +108,7 @@ describe('TwoFactorChallenge page', () => {
     mount({ from });
     await screen.findByText('challenge section');
 
-    act(() => useAuthStore.setState({ pendingSessionId: null, token: buildToken() }));
+    act(() => completeChallenge());
 
     const landed = await screen.findByText(/^\/deals\?tab=open\|/);
     expect(landed).toHaveTextContent('{"focusMain":true}');
@@ -109,7 +116,8 @@ describe('TwoFactorChallenge page', () => {
   });
 
   it('proceeds home after a sign-in challenge issued while an earlier token was held', async () => {
-    useAuthStore.setState({ token: buildToken(), twoFactorStatus: 'enabled' });
+    seedSessionToken(buildToken());
+    useAuthStore.setState({ twoFactorStatus: 'enabled' });
     const pendingSessionId = buildPendingSessionId();
     const login = jest.fn().mockResolvedValue({
       ok: true,
@@ -122,20 +130,18 @@ describe('TwoFactorChallenge page', () => {
         store: useAuthStore,
         demoSession: sandboxDemoSessionProvider,
         session: authSessionProvider,
+        sessionStore,
         signedOut: CLEARED_AUTH_STATE,
       },
       { email: buildEmail(), password: buildPassword() },
       new AbortController().signal
     );
-    expect(useAuthStore.getState()).toMatchObject({
-      token: null,
-      twoFactorStatus: 'unknown',
-      pendingSessionId,
-    });
+    expect(useAuthStore.getState()).toMatchObject({ twoFactorStatus: 'unknown', pendingSessionId });
+    expect(sessionStore.token()).toBeNull();
     mount();
     await screen.findByText('challenge section');
 
-    act(() => useAuthStore.setState({ pendingSessionId: null, token: buildToken() }));
+    act(() => completeChallenge());
 
     expect(
       await screen.findByText(`${ROUTE_PATHS.home}|{"focusMain":true}|REPLACE`)
@@ -163,7 +169,7 @@ describe('TwoFactorChallenge page', () => {
     render(<RouterProvider router={router} />);
     await screen.findByText('challenge section');
 
-    act(() => useAuthStore.setState({ pendingSessionId: null, token: buildToken() }));
+    act(() => completeChallenge());
 
     expect(await screen.findByText('/deals|{"focusMain":true}|REPLACE')).toBeInTheDocument();
     expect(visited).toEqual(['/deals']);
@@ -184,7 +190,7 @@ describe('TwoFactorChallenge page', () => {
     mount();
     await screen.findByText('challenge section');
 
-    act(() => useAuthStore.setState({ pendingSessionId: null, token: buildToken() }));
+    act(() => completeChallenge());
 
     expect(
       await screen.findByText(`${ROUTE_PATHS.home}|{"focusMain":true}|REPLACE`)

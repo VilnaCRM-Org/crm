@@ -41,9 +41,9 @@ import AuthSecuritySignals from '@auth/utils/auth-security-signals';
 import type { ModuleRegistrar } from '@vilnacrm/crm-platform/di/types';
 import type AbortErrorDetector from '@vilnacrm/crm-platform/errors/abort-error-detector';
 import ERROR_UTILS_TOKENS from '@vilnacrm/crm-platform/errors/tokens';
-import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';
 import type { RejectableSession } from '@vilnacrm/crm-platform/routes';
-import type { ObservabilityService } from '@vilnacrm/crm-platform/types/observability';
+import sessionStore from '@vilnacrm/crm-platform/session';
+import type { PlatformSession } from '@vilnacrm/crm-platform/session/types';
 
 import AUTH_TOKENS from './tokens';
 
@@ -65,6 +65,7 @@ class UserModuleRegistrar implements ModuleRegistrar {
   // actions inject it instead of value-importing it (issue #130).
   private registerAuthState(container: DependencyContainer): void {
     container.register(AUTH_TOKENS.AuthStore, { useValue: useAuthStore });
+    container.register<PlatformSession>(AUTH_TOKENS.SessionStore, { useValue: sessionStore });
     container.register(AUTH_TOKENS.SandboxDemoSessionProvider, {
       useValue: sandboxDemoSessionProvider,
     });
@@ -82,11 +83,11 @@ class UserModuleRegistrar implements ModuleRegistrar {
     container.register<SessionLinkDeps>(AUTH_TOKENS.SessionLinkDeps, {
       useFactory: (c) => ({
         authStore: c.resolve<StoreApi<AuthState>>(AUTH_TOKENS.AuthStore),
+        sessionStore: c.resolve<PlatformSession>(AUTH_TOKENS.SessionStore),
         signedOut: CLEARED_AUTH_STATE,
         sandboxDemoSession: c.resolve<SandboxDemoSessionProvider>(
           AUTH_TOKENS.SandboxDemoSessionProvider
         ),
-        observability: c.resolve<ObservabilityService>(OBSERVABILITY_TOKENS.ObservabilityService),
         errors: c.resolve<UserServiceErrorTransformer>(AUTH_TOKENS.UserServiceErrorTransformer),
         session: c.resolve<RejectableSession>(AUTH_TOKENS.SessionRenewal),
       }),

@@ -4,7 +4,6 @@ import sandboxDemoSessionProvider, {
   SandboxDemoSessionProvider,
 } from '@/config/env/sandbox-demo-session-provider';
 import type { SandboxDemoHost } from '@/config/env/types/sandbox-demo-session';
-import type { AuthState } from '@auth/types/auth-store';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import {
   PRELOADED_AUTH_TOKEN_WINDOW_KEY,
@@ -15,10 +14,10 @@ const STORAGE_KEY = 'vilnacrm.sandbox-demo-session';
 const demoCredentials = { email: 'demo@vilnacrm.com', password: 'Demo1234' };
 const sandboxHost = 'sandbox-crm-prod-main.s3-website.eu-central-1.amazonaws.com';
 
-const loadAuthState = async (): Promise<AuthState> => {
-  const store = await loadIsolated(() => import('@auth/stores/use-auth-store'));
+const loadSeededToken = async (): Promise<string | null> => {
+  const source = await loadIsolated(() => import('@/config/env/session-seed-source'));
 
-  return store.default.getState();
+  return source.default.read();
 };
 
 const refusingStorage: SandboxDemoHost['localStorage'] = {
@@ -50,12 +49,12 @@ describe('sandbox demo session provider Integration', () => {
     process.env = { ...ORIGINAL_ENV };
   });
 
-  it('keeps a demo sign-in across a reload of the auth store until sign-out', async () => {
+  it('keeps a demo sign-in across a reload of the session seed until sign-out', async () => {
     expect(sandboxDemoSessionProvider.signIn(demoCredentials)).not.toBeNull();
-    expect(await loadAuthState()).toMatchObject({ email: demoCredentials.email });
+    expect(await loadSeededToken()).toBe('sandbox-demo-session-token');
 
     expect(sandboxDemoSessionProvider.signOut()).toBe(true);
-    expect(await loadAuthState()).toMatchObject({ email: '', token: null });
+    expect(await loadSeededToken()).toBeNull();
   });
 
   it('is active in a production build only on a sandbox S3 website host', () => {

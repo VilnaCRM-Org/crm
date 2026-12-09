@@ -3,9 +3,11 @@ import '@tests/utils/shell-container';
 
 import { act, renderHook } from '@testing-library/react';
 
-import { useAuthStore, authActions, useAuthState, useAuthToken } from '@auth/stores';
+import * as authStores from '@auth/stores';
+import { useAuthStore, authActions, useAuthState } from '@auth/stores';
 import { buildToken, buildUser } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 import server from '../../../../../mocks/server';
 
@@ -26,8 +28,8 @@ describe('auth stores composition root integration', () => {
     await authActions.logout();
     authActions.reset();
 
+    expect(sessionStore.token()).toBeNull();
     expect(useAuthStore.getState()).toMatchObject({
-      token: null,
       user: null,
       loginError: null,
       registerError: null,
@@ -45,12 +47,14 @@ describe('auth stores composition root integration', () => {
         const { default: core } = await import('@vilnacrm/crm-platform/observability');
         const capture = jest.spyOn(core, 'captureError').mockImplementation(() => undefined);
         const stores = await import('@auth/stores');
-        stores.useAuthStore.setState({ token: buildToken(), refreshToken: buildToken() });
+        const { default: session } = await import('@vilnacrm/crm-platform/session');
+        session.establish({ token: buildToken(), refreshToken: buildToken() });
 
         await expect(stores.authActions.logout()).resolves.toBeUndefined();
 
         expect(capture).toHaveBeenCalledWith(failure, { source: 'auth:sign-out-session' });
-        expect(stores.useAuthStore.getState()).toMatchObject({ token: null, refreshToken: null });
+        expect(session.token()).toBeNull();
+        expect(session.refreshToken()).toBeNull();
       });
     } finally {
       jest.dontMock('@/modules/user/config/tokens');
@@ -59,11 +63,10 @@ describe('auth stores composition root integration', () => {
 
   it('exposes the reactive auth-state hook through the composition root', () => {
     const { result } = renderHook(() => useAuthState());
-    expect(result.current.token).toBeNull();
+    expect(result.current.twoFactorStatus).toBe('unknown');
   });
 
-  it('exposes the token slice hook through the composition root', () => {
-    const { result } = renderHook(() => useAuthToken());
-    expect(result.current).toBeNull();
+  it('exposes no token slice hook: the session token belongs to the platform session', () => {
+    expect(Object.keys(authStores)).not.toContain('useAuthToken');
   });
 });

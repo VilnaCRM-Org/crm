@@ -13,6 +13,7 @@ import { buildEmail, buildPassword } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 const LOAD_FAILURE: AuthError = {
   kind: 'network',
@@ -105,7 +106,7 @@ describe('useSignInSubmit', () => {
     expect(result.current).toBe(first);
   });
 
-  it('hands the loader, store, both sessions, dto and signal to the processor', async () => {
+  it('hands the loader, store, the sessions, dto and signal to the processor', async () => {
     const s = stubs();
     const run = jest.spyOn(signInSubmitProcessor, 'run');
     const credentials = dto();
@@ -120,6 +121,7 @@ describe('useSignInSubmit', () => {
         store: useAuthStore,
         demoSession: sandboxDemoSessionProvider,
         session: authSessionProvider,
+        sessionStore,
         signedOut: CLEARED_AUTH_STATE,
       },
       credentials,

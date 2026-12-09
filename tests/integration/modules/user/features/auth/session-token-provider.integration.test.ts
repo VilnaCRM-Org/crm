@@ -9,6 +9,7 @@ import { AuthProviderLoader, authActions } from '@auth/stores';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import { buildToken } from '@tests/builders';
 import container from '@tests/utils/shell-container';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 import server from '../../../../mocks/server';
 import { answerRefresh, answerSignOut } from '../../../../mocks/sign-in-operations';
@@ -31,14 +32,20 @@ const refusedRefresh = (): Response =>
 
 const seedSession = (): { token: string; refreshToken: string } => {
   const seeded = { token: buildToken(), refreshToken: buildToken() };
-  useAuthStore.setState({ ...CLEARED_AUTH_STATE, ...seeded });
+  sessionStore.establish(seeded);
   return seeded;
 };
+
+const held = (): { token: string | null; refreshToken: string | null } => ({
+  token: sessionStore.token(),
+  refreshToken: sessionStore.refreshToken(),
+});
 
 describe('session refresh through the container (integration)', () => {
   afterEach(() => {
     server.resetHandlers();
     useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.seed(null);
   });
 
   it('resolves the provider and the sign-out repository as singletons', () => {
@@ -64,7 +71,7 @@ describe('session refresh through the container (integration)', () => {
         authorization: null,
       },
     ]);
-    expect(useAuthStore.getState()).toMatchObject(next);
+    expect(held()).toMatchObject(next);
   });
 
   it('sends one refresh for two concurrent triggers', async () => {
@@ -101,7 +108,7 @@ describe('session refresh through the container (integration)', () => {
       { refreshToken: old.refreshToken, clientMutationId: expect.any(String) },
       { refreshToken: replaced.refreshToken, clientMutationId: expect.any(String) },
     ]);
-    expect(useAuthStore.getState()).toMatchObject(pairs[1] ?? {});
+    expect(held()).toMatchObject(pairs[1] ?? {});
   });
 
   it('ends the session when user-service refuses the refresh token', async () => {
@@ -110,7 +117,7 @@ describe('session refresh through the container (integration)', () => {
 
     await expect(session.refresh()).resolves.toEqual({ kind: 'refused' });
 
-    expect(useAuthStore.getState()).toMatchObject({ token: null, refreshToken: null });
+    expect(held()).toMatchObject({ token: null, refreshToken: null });
   });
 
   it('ends the session when user-service answers a rotation without tokens', async () => {
@@ -119,30 +126,30 @@ describe('session refresh through the container (integration)', () => {
 
     await expect(session.refresh()).resolves.toEqual({ kind: 'refused' });
 
-    expect(useAuthStore.getState().token).toBeNull();
+    expect(sessionStore.token()).toBeNull();
   });
 
   it('answers transient for a session signed out while its refresh was in flight', async () => {
     seedSession();
     const next = { token: buildToken(), refreshToken: buildToken() };
     answerRefresh(() => {
-      useAuthStore.setState(CLEARED_AUTH_STATE);
+      sessionStore.seed(null);
       return rotated(next.token, next.refreshToken);
     });
 
     await expect(session.refresh()).resolves.toEqual({ kind: 'transient' });
 
-    expect(useAuthStore.getState()).toMatchObject({ token: null, refreshToken: null });
+    expect(held()).toMatchObject({ token: null, refreshToken: null });
   });
 
   it('ends a session that holds no refresh token without calling user-service', async () => {
-    useAuthStore.setState({ ...CLEARED_AUTH_STATE, token: buildToken() });
+    sessionStore.establish({ token: buildToken(), refreshToken: null });
     const answered = answerRefresh(() => rotated(buildToken(), buildToken()));
 
     await expect(session.refresh()).resolves.toEqual({ kind: 'refused' });
 
     expect(answered).toHaveLength(0);
-    expect(useAuthStore.getState().token).toBeNull();
+    expect(sessionStore.token()).toBeNull();
   });
 
   it('resolves null from the repository when the server answers no data and no error', async () => {
@@ -161,7 +168,7 @@ describe('session refresh through the container (integration)', () => {
 
     await expect(session.refresh()).resolves.toEqual({ kind: 'transient' });
 
-    expect(useAuthStore.getState()).toMatchObject(seeded);
+    expect(held()).toMatchObject(seeded);
   });
 
   it('keeps the session on a network failure', async () => {
@@ -170,7 +177,7 @@ describe('session refresh through the container (integration)', () => {
 
     await expect(session.refresh()).resolves.toEqual({ kind: 'transient' });
 
-    expect(useAuthStore.getState()).toMatchObject(seeded);
+    expect(held()).toMatchObject(seeded);
   });
 });
 
@@ -178,6 +185,7 @@ describe('server sign-out through the container (integration)', () => {
   afterEach(() => {
     server.resetHandlers();
     useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.seed(null);
   });
 
   it('posts an empty body with the bearer token and the session cookie, then clears', async () => {
@@ -189,7 +197,7 @@ describe('server sign-out through the container (integration)', () => {
     expect(answered).toEqual([
       { authorization: `Bearer ${token}`, credentials: 'include', body: '{}' },
     ]);
-    expect(useAuthStore.getState()).toMatchObject({ token: null, refreshToken: null });
+    expect(held()).toMatchObject({ token: null, refreshToken: null });
   });
 
   it.each([
@@ -203,7 +211,7 @@ describe('server sign-out through the container (integration)', () => {
     await expect(authActions.logout()).resolves.toBeUndefined();
 
     expect(answered).toHaveLength(1);
-    expect(useAuthStore.getState()).toMatchObject({ token: null, refreshToken: null });
+    expect(held()).toMatchObject({ token: null, refreshToken: null });
   });
 
   it('still clears the local session when the container cannot be loaded', async () => {
@@ -217,7 +225,7 @@ describe('server sign-out through the container (integration)', () => {
 
     expect(resolve).toHaveBeenCalledWith(AUTH_TOKENS.SessionTokenProvider);
     expect(answered).toHaveLength(0);
-    expect(useAuthStore.getState()).toMatchObject({ token: null, refreshToken: null });
+    expect(held()).toMatchObject({ token: null, refreshToken: null });
     resolve.mockRestore();
   });
 

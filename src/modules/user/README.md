@@ -103,10 +103,11 @@ free-for-all.
 
 ## Session refresh (user-service v2.9.2)
 
-`signInUser` and `completeTwoFactorUser` return a `refreshToken` beside the `accessToken`. Both
-are written to `useAuthStore` together (`AuthSessionTokens`,
-`@auth/types/session/session-tokens.ts`) and cleared together. The sign-in form sends
-`rememberMe` from its checkbox (`false` when unchecked).
+`signInUser` and `completeTwoFactorUser` return a `refreshToken` beside the `accessToken`. Both are
+handed to the platform `sessionStore` together through `sessionStore.establish`
+(`AuthSessionTokens`, `@auth/types/session/session-tokens.ts`; the store is
+`@vilnacrm/crm-platform/session`, Story 2.14 of #419) and cleared together by `sessionStore.end`.
+The sign-in form sends `rememberMe` from its checkbox (`false` when unchecked).
 
 `ProtectedRoute` mounts `useSessionRefresh`, which arms one timer while both tokens are in memory:
 it fires one minute before the access token's JWT `exp`, never later than 840 s (the 900 s TTL
@@ -1023,20 +1024,19 @@ resolvers stay.
 operation types (they would drift from the contract); a stateful mock (every refusal is exercised
 by `page.route` stubs and msw handlers, where CI runs it).
 
-### The token and the pending session stay in memory, in `useAuthStore`
+### The token and the pending session stay in memory, in the session store and `useAuthStore`
 
 **Context.** A pending session id is a credential for one challenge, and the access token must
 not outlive the tab. The auth paint path stays free of tsyringe, Apollo and zod.
 
-**Decision.** `pendingSessionId`, `twoFactorStatus` and `recoveryCodesRemaining` live in the
-Zustand store `useAuthStore` beside the token, never inside it, and hooks write them with
-`setState`; the store gains no action and no `persist` middleware. A reload, a logout and arrival
-on `/sign-in` clear the pending session, and a challenge answer to sign-in clears any token the
-store still held, so completing the challenge is always the null-to-token change the post-login
-redirect waits for. The refresh token user-service returns with the access token is kept in the
-same store, in memory only, and is cleared with it; the id never appears in a URL or in
-`history.state`. See
-[`docs/state-architecture.md`](../../../docs/state-architecture.md).
+**Decision.** `pendingSessionId`, `twoFactorStatus` and `recoveryCodesRemaining` live in the Zustand
+store `useAuthStore`; the token lives apart from them in the platform `sessionStore` (Story 2.14
+of #419). Hooks write them with `setState`; the store gains no action and no `persist` middleware. A
+reload, a logout and arrival on `/sign-in` clear the pending session, and a challenge answer to
+sign-in ends any session still held, so completing the challenge is always the null-to-token change
+the post-login redirect waits for. The refresh token user-service returns with the access token is
+kept in the session store with it, in memory only, and is cleared with it; the id never appears in a
+URL or in `history.state`. See [`docs/state-architecture.md`](../../../docs/state-architecture.md).
 
 **Rejected.** Persisting either value (a stolen tab or a stray log would replay a session);
 carrying the id in the URL or router state (it would reach history and referrers); a challenge

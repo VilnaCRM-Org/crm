@@ -9,6 +9,7 @@ import useAuthStore from '@auth/stores/use-auth-store';
 import { buildToken } from '@tests/builders';
 import testI18n from '@tests/i18n/test-i18n';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import seedSessionToken from '@tests/utils/seed-session-token';
 import type { ProtectedOutletContext } from '@vilnacrm/crm-platform/routes';
 
 jest.mock('@auth/components/recovery-codes-notice', () => ({
@@ -37,7 +38,8 @@ function ContextProbe(): JSX.Element {
 const mount = (remaining: number | null): void => {
   act(() => {
     resetClientStores();
-    useAuthStore.setState({ token: buildToken(), recoveryCodesRemaining: remaining });
+    seedSessionToken(buildToken());
+    useAuthStore.setState({ recoveryCodesRemaining: remaining });
   });
   render(
     <I18nextProvider i18n={testI18n}>

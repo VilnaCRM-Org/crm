@@ -2444,6 +2444,33 @@ step (critique C1).
 
 **Gates:** standing set, plus the CI seed gate.
 
+**Code facts (2026-12-08+).**
+
+- #417 wave-start check (read on 2026-12-09): S18.2 and S18.3 are still open and `origin/main` is
+  still `cb7b54f2a`, so `SessionSeedSource.read()` keeps the demo-restore case. Its collaborators
+  arrive through the constructor, typed by the new type-only `src/config/env/types/session-seed.ts`.
+- `p/session/types/` holds `session-state.ts`, `session-grant.ts`, `session-end.ts` and
+  `platform-session.ts`. `establish` and `end` need `SessionGrant` and `SessionEnd` now, so those
+  two files land here; Story 2.15 adds `session-renewer.ts` and the refresh outcome types.
+- The Zustand store lives in a new hook file, `p/session/use-session-state.ts` (with
+  `SIGNED_OUT_SESSION`), which `session-store.ts` wraps and `use-session-token.ts` reads. The
+  platform reset helper resets it through `sessionStore.seed(null)`.
+- `SessionStore` also has `refreshToken()`: `useSessionRefresh` reads it inside its effect and
+  `SessionTokenProvider` reads it to rotate. `sessionStore` is exported as a `PlatformSession`, whose
+  `end(reason)` the class implements without reading the reason. `establish` keeps the current
+  e-mail when a grant carries none, so a refresh or a completed challenge keeps it.
+- The auth store drops `token`, `refreshToken` and `email` outright, and `AuthStoreSelectors` drops
+  `email`, `token` and `isAuthenticated`. Every writer now calls the session store: sign-in submit
+  (the sandbox match included), challenge completion, social sign-in and the refresh call
+  `establish`; the sign-out paths and the session link call `end`. Social sign-in's supersede watch
+  subscribes to both stores. The challenge path no longer keeps the e-mail, which had no reader.
+- New DI token `AUTH_TOKENS.SessionStore`, bound by value in the user composition root, reaches
+  `SessionTokenProvider`, `SessionLinkFactory`, `SocialSignInProvider` and the two settings REST
+  repositories. `SessionLinkDeps` loses `observability`, because `end` clears the observability user.
+- `session-store.ts` and `use-session-state.ts` are now shared by the eager entry and the protected
+  layout (AD-4), so `performance-serving.test.ts` lists them as shared infrastructure. The module
+  no longer imports `src/config/env/preloaded-auth-token`, so the boundary census drops that row.
+
 ### Story 2.15: Let the remote plug in its renewer; move the expiry timer and sign-out
 
 As an end user,

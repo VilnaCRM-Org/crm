@@ -12,7 +12,6 @@ import authSessionProvider from './auth-session-provider';
 import type AuthStoreActions from './auth-store-actions';
 import useAuthState from './use-auth-state';
 import useAuthStore, { CLEARED_AUTH_STATE } from './use-auth-store';
-import useAuthToken from './use-auth-token';
 
 export class AuthProviderLoader {
   public async resolve<T>(token: InjectionToken<T>): Promise<T> {
@@ -119,5 +118,5 @@ class DeferredAuthActions implements AuthActions {
 export const authActions: AuthActions = new DeferredAuthActions();
 
 export { default as AuthStoreSelectors } from './auth-store-selectors';
-export { useAuthState, useAuthStore, useAuthToken };
+export { useAuthState, useAuthStore };
 export type { AuthState } from '@auth/types/auth-store';

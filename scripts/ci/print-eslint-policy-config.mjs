@@ -17,7 +17,7 @@ const SAMPLES = [
   'src/platform/https-client/fetch-https-client.ts', // non-hook logic .ts — no-static gate (#100)
   'src/modules/user/features/auth/components/auth-switcher/index.tsx', // component
   'src/modules/user/types/user/sign-in-dto.ts', // type-only file — type-purity gate (#88)
-  'src/modules/user/features/auth/stores/use-auth-token.ts', // hook — must stay EXEMPT from #100
+  'src/modules/user/features/auth/stores/use-auth-state.ts', // hook — must stay EXEMPT from #100
   'tests/e2e/modules/back-to-main.spec.ts', // Playwright spec — test-liveness gates (#167, #118, #144)
   'src/routes/route-composer.tsx', // route shell carve-out — TB-1 route block (#332)
   'src/platform/locale-formatter/locale-formatter-core.ts', // sanctioned Intl boundary (#155, #332)

@@ -16,11 +16,12 @@ import type {
   ProtectedSessionContext,
   RedirectNavigationState,
 } from '@vilnacrm/crm-platform/routes';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 function seedToken(token: string | null): void {
   act(() => {
     resetClientStores();
-    useAuthStore.setState({ token });
+    sessionStore.seed(token);
   });
 }
 
@@ -166,7 +167,7 @@ describe('ProtectedRoute', () => {
     expect(screen.getByText('focus main:true')).toBeInTheDocument();
     expect(logout).toHaveBeenCalledTimes(1);
     expect(logout.mock.contexts[0]).toBe(authActions);
-    expect(useAuthStore.getState().token).toBeNull();
+    expect(sessionStore.token()).toBeNull();
     expect(screen.queryByText('dashboard')).not.toBeInTheDocument();
   });
 
@@ -276,7 +277,7 @@ describe('ProtectedRoute', () => {
       });
 
       expect(useAuthStore.getState()).toEqual({ ...before, twoFactorStatus: 'enabled' });
-      expect(useAuthStore.getState().token).toBe(token);
+      expect(sessionStore.token()).toBe(token);
     });
 
     it('forgets the status with the token when the session ends', () => {

@@ -1,10 +1,10 @@
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import { AuthProviderLoader } from '@auth/stores';
 import sessionRenewalLoader from '@auth/stores/session-renewal-loader';
-import useAuthStore from '@auth/stores/use-auth-store';
 import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 const resolving = (provider: object): jest.SpyInstance =>
   jest.spyOn(AuthProviderLoader.prototype, 'resolve').mockResolvedValue(provider);
@@ -15,9 +15,9 @@ describe('sessionRenewalLoader', () => {
     jest.restoreAllMocks();
   });
 
-  it('reads the token the auth store holds now', () => {
+  it('reads the token the platform session holds now', () => {
     const token = buildToken();
-    useAuthStore.setState({ token });
+    sessionStore.establish({ token, refreshToken: null });
 
     expect(sessionRenewalLoader.token()).toBe(token);
   });

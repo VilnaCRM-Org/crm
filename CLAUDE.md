@@ -14,7 +14,8 @@ This template is used for all VilnaCRM microservices.
 - **State Management**: three categories with one primitive each (ADR-002, issues #110, #334) —
   server state behind repositories over Apollo Client / `HttpsClient`, client/UI state in
   Zustand stores (`create`, no middleware) read through selectors, and the in-memory session
-  token in `useAuthStore`; see `docs/state-architecture.md`
+  token in the platform `sessionStore` (`@vilnacrm/crm-platform/session`); see
+  `docs/state-architecture.md`
 - **Routing**: React Router v7 (the `react-router` package; `react-router-dom` was folded into it)
 - **DI Container**: tsyringe with reflect-metadata decorators
 - **i18n**: i18next v26 + react-i18next v17 (main language: uk, fallback: en)
@@ -2348,18 +2349,17 @@ Auth state pattern (`src/modules/user/features/auth/stores/`):
 // no-static convention (issue #100) does not apply and the paint path stays container-free (no
 // tsyringe in the auth chunk). React reads it through selectors; writers hold it as an
 // `AuthStateWriter`, whose `setState` takes an `AuthStatePatch`. The DI graph receives it by value
-// as `AUTH_TOKENS.AuthStore`.
+// as `AUTH_TOKENS.AuthStore`. The session itself (token, refresh token, email) lives in the
+// platform `sessionStore` (`@vilnacrm/crm-platform/session`, Story 2.14 of #419), which
+// `src/index.tsx` seeds with `sessionStore.seed(sessionSeedSource.read())` before the first render.
 export const CLEARED_AUTH_STATE: AuthState = {/* cleared fields */};
-const useAuthStore = create<AuthState>()(() => ({
-  ...CLEARED_AUTH_STATE,
-  token: preloadedAuthTokenSeed.read(),
-}));
+const useAuthStore = create<AuthState>()(() => CLEARED_AUTH_STATE);
 export default useAuthStore;
 
 // auth-store-selectors.ts — selectors grouped in a class, exported as a singleton (no free functions)
 class AuthStoreSelectors {
-  public email(s: AuthState): string {
-    return s.email;
+  public loginLoading(s: AuthState): boolean {
+    return s.loginLoading;
   }
 }
 export default new AuthStoreSelectors();
@@ -2415,7 +2415,7 @@ list and needs no entry (issue #116): `UIErrorBoundary`
 `AppErrorBoundary` needed is gone with it; its functional descendants `ErrorFallback` and
 `RouteError` can call `useService` and stay gated too. Both gates read the same carve-out list,
 so they never disagree about which file is exempt. The carve-outs keep their module singletons
-(`formValidators`, `useAuthToken`, `use-auth-store`, `auth-store-selectors`, `routeComposer`,
+(`formValidators`, `use-auth-store`, `auth-store-selectors`, `routeComposer`,
 `boundaryErrorReporter`) — do not migrate them onto `useService`. The carve-out is itself
 enforced by two rules:
 
@@ -2707,7 +2707,7 @@ Three different things are outside the gate, and the distinction matters when yo
   singletons in `src/modules/user/lib/validations/` need no policy entry despite being
   container-free: no `LOGIC_SOURCE_GLOBS` entry matches them.
 - **In scope but exempted by file kind** in `EXEMPT_PATTERNS`: React components (`.tsx`),
-  tests/stories/`.d.ts`, type-only files, hooks (`use-*.ts` — `use-auth-token` sits inside the
+  tests/stories/`.d.ts`, type-only files, hooks (`use-*.ts` — `use-auth-state` sits inside the
   gated `stores/` folder), composition roots (`di.ts` — they must value-import every concrete
   class to register it), token modules, and index barrels.
 - **In scope but exempted by explicit path** in `EXEMPT_RENDER_PATH_FILES`: the
@@ -3200,8 +3200,10 @@ turn the seed back on.
 
 ### Preloaded-auth-token seed gate (issue #158)
 
-`isAuthenticated` is `!!token`, so anything that presets the auth token presets an
-authenticated session. The Playwright, visual, and Lighthouse suites need exactly that — they
+A non-null session token is a signed-in session, so anything that presets the token presets an
+authenticated session. The only reader of the seam is `src/config/env/session-seed-source.ts`,
+whose `read()` `src/index.tsx` hands to the platform `sessionStore.seed` before the first render
+(Story 2.14 of #419). The Playwright, visual, and Lighthouse suites need exactly that — they
 run against a production build and must reach the protected `/` route without a real login —
 so the seed seam cannot simply be deleted. It is instead **compiled out of every build that
 did not explicitly opt in**.
@@ -3275,16 +3277,16 @@ without a separate build:
   re-creates the demo session, and `signOut` forgets it; inactive, `signIn` and `restore` return
   `null` and nothing is stored.
 
-Wiring: `AuthStoreActions.login` receives the provider through `AuthStoreActionsDeps`
-(registered by value under `AUTH_TOKENS.SandboxDemoSessionProvider`) and asks it before the
-repository — unless the login's `AbortSignal` is already aborted, in which case the attempt
-settles as aborted through the repository and no session is published. A match settles like any
-successful login (`applyLogin`, then `loginSettled`) with no network call. On a match the
-provider writes the demo **email** (never the password or a token) to `localStorage` under
-`vilnacrm.sandbox-demo-session`; `useAuthStore` calls `restore()` when it is created, so a reload
-or a deep link stays signed in; the auth composition root's `logout` calls `signOut()`. Every
-storage call is wrapped, so unavailable storage just means no persistence. The provider has no
-dependencies, so neither tsyringe nor zod reaches the auth paint path.
+Wiring: `AuthStoreActions.login` receives the provider through `AuthStoreActionsDeps` (registered by
+value under `AUTH_TOKENS.SandboxDemoSessionProvider`) and asks it before the repository — unless the
+login's `AbortSignal` is already aborted, in which case the attempt settles as aborted through the
+repository and no session is published. A match settles like any successful login (`applyLogin`,
+then `loginSettled`) with no network call. On a match the provider writes the demo **email** (never
+the password or a token) to `localStorage` under `vilnacrm.sandbox-demo-session`;
+`SessionSeedSource` calls `restore()` before the first render, so a reload or a deep link stays
+signed in; the auth composition root's `logout` calls `signOut()`. Every storage call is wrapped, so
+unavailable storage just means no persistence. The provider has no dependencies, so neither tsyringe
+nor zod reaches the auth paint path.
 
 **Proof for production.** The demo code now ships, so the guard is behavioural, not
 dead-code elimination: `tests/unit/config/env/sandbox-demo-session-provider.test.ts` pins that a

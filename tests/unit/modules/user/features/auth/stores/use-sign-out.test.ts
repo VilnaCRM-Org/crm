@@ -1,12 +1,13 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
 import { authActions } from '@auth/stores';
-import useAuthStore from '@auth/stores/use-auth-store';
 import useSignOut from '@auth/stores/use-sign-out';
 import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import seedSessionToken from '@tests/utils/seed-session-token';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
 import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 const settlePendingPromises = (): Promise<void> =>
   new Promise((resolve) => {
@@ -26,9 +27,9 @@ describe('useSignOut', () => {
     expect(result.current.signedOut).toBe(false);
   });
 
-  it('marks the sign-out at once and logs out on the auth store singleton', async () => {
+  it('marks the sign-out at once and logs out on the auth actions singleton', async () => {
     const token = buildToken();
-    useAuthStore.setState({ token });
+    seedSessionToken(token);
     const logout = jest.spyOn(authActions, 'logout');
     const { result } = renderHook(() => useSignOut());
 
@@ -39,13 +40,13 @@ describe('useSignOut', () => {
     expect(result.current.signedOut).toBe(true);
     await waitFor(() => expect(logout).toHaveBeenCalledTimes(1));
     expect(logout.mock.contexts[0]).toBe(authActions);
-    expect(useAuthStore.getState().token).toBeNull();
+    expect(sessionStore.token()).toBeNull();
     expect(result.current.signedOut).toBe(true);
   });
 
   it('clears the sign-out and reports the error when the auth store cannot load', async () => {
     const token = buildToken();
-    useAuthStore.setState({ token });
+    seedSessionToken(token);
     const error = new Error(buildToken());
     jest.spyOn(ChunkRetryLoader.prototype, 'load').mockRejectedValueOnce(error);
     const captureError = jest
@@ -63,11 +64,11 @@ describe('useSignOut', () => {
     expect(captureError).toHaveBeenCalledWith(error, { source: 'auth:sign-out' });
     expect(result.current.signedOut).toBe(false);
     expect(logout).not.toHaveBeenCalled();
-    expect(useAuthStore.getState().token).toBe(token);
+    expect(sessionStore.token()).toBe(token);
   });
 
   it('logs out once for activations repeated while the sign-out is pending', async () => {
-    useAuthStore.setState({ token: buildToken() });
+    seedSessionToken(buildToken());
     const logout = jest.spyOn(authActions, 'logout');
     const { result } = renderHook(() => useSignOut());
     const { signOut } = result.current;
@@ -85,7 +86,7 @@ describe('useSignOut', () => {
   });
 
   it('accepts a new sign-out once a failed chunk load has cleared the pending one', async () => {
-    useAuthStore.setState({ token: buildToken() });
+    seedSessionToken(buildToken());
     jest.spyOn(ChunkRetryLoader.prototype, 'load').mockRejectedValueOnce(new Error(buildToken()));
     jest.spyOn(observabilityCore, 'captureError').mockImplementation(() => undefined);
     const logout = jest.spyOn(authActions, 'logout');
@@ -101,6 +102,6 @@ describe('useSignOut', () => {
 
     expect(result.current.signedOut).toBe(true);
     await waitFor(() => expect(logout).toHaveBeenCalledTimes(1));
-    expect(useAuthStore.getState().token).toBeNull();
+    expect(sessionStore.token()).toBeNull();
   });
 });

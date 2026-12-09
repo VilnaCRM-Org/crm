@@ -6,6 +6,7 @@ import AUTH_TOKENS from '@/modules/user/config/tokens';
 import UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
 import securityEventConfig from '@/platform/security-events/security-event-config';
 import SecurityEventSignal from '@/platform/security-events/security-event-signal';
+import useSessionState from '@/platform/session/use-session-state';
 import SocialSignInProvider from '@auth/data-providers/social-sign-in-provider';
 import { AuthProviderLoader, useAuthStore } from '@auth/stores';
 import { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
@@ -14,6 +15,7 @@ import container from '@tests/utils/shell-container';
 import HTTP_TOKENS from '@vilnacrm/crm-platform/https-client';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
 import type DeadlineFactory from '@vilnacrm/crm-platform/reliability/request-deadline-factory';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 import server from '../../../../mocks/server';
 
@@ -83,6 +85,7 @@ describe('SocialSignInProvider over the container and msw', () => {
 
   beforeEach(async () => {
     useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.seed(null);
     provider = await new AuthProviderLoader().resolve<SocialSignInProvider>(
       AUTH_TOKENS.SocialSignInProvider
     );
@@ -123,11 +126,11 @@ describe('SocialSignInProvider over the container and msw', () => {
       provider.complete('google', PARAMS, new AbortController().signal)
     ).resolves.toEqual({ kind: 'signed-in' });
     expect(useAuthStore.getState()).toMatchObject({
-      token: accessToken,
-      refreshToken,
       twoFactorStatus: 'disabled',
       pendingSessionId: null,
     });
+    expect(sessionStore.token()).toBe(accessToken);
+    expect(sessionStore.refreshToken()).toBe(refreshToken);
     expect(seen).toEqual([
       { provider: 'google', search: '?code=code-1&state=state-1', credentials: 'include' },
     ]);
@@ -140,16 +143,17 @@ describe('SocialSignInProvider over the container and msw', () => {
     await expect(
       provider.complete('google', PARAMS, new AbortController().signal)
     ).resolves.toEqual({ kind: 'two-factor', pendingSessionId });
-    expect(useAuthStore.getState()).toMatchObject({ token: null, pendingSessionId });
+    expect(useAuthStore.getState()).toMatchObject({ pendingSessionId });
+    expect(sessionStore.token()).toBeNull();
   });
 
   it('ends an earlier session, a demo one included, before the social one starts', async () => {
     const demoSignOut = jest.spyOn(sandboxDemoSessionProvider, 'signOut');
-    useAuthStore.setState({
-      ...CLEARED_AUTH_STATE,
+    useAuthStore.setState({ ...CLEARED_AUTH_STATE, twoFactorStatus: 'enabled' });
+    sessionStore.establish({
       token: 'demo-token',
+      refreshToken: null,
       email: 'demo@vilnacrm.com',
-      twoFactorStatus: 'enabled',
     });
     const accessToken = buildToken();
     answer(() => signedIn(accessToken));
@@ -157,11 +161,8 @@ describe('SocialSignInProvider over the container and msw', () => {
     await provider.complete('google', PARAMS, new AbortController().signal);
 
     expect(demoSignOut).toHaveBeenCalledTimes(1);
-    expect(useAuthStore.getState()).toMatchObject({
-      token: accessToken,
-      email: '',
-      twoFactorStatus: 'disabled',
-    });
+    expect(useAuthStore.getState()).toMatchObject({ twoFactorStatus: 'disabled' });
+    expect(useSessionState.getState()).toMatchObject({ token: accessToken, email: '' });
   });
 
   it.each([
@@ -182,7 +183,7 @@ describe('SocialSignInProvider over the container and msw', () => {
         provider.complete('google', PARAMS, new AbortController().signal)
       ).resolves.toEqual({ kind: 'failed', error: kind });
       expect(seen).toHaveLength(1);
-      expect(useAuthStore.getState().token).toBeNull();
+      expect(sessionStore.token()).toBeNull();
     }
   );
 
@@ -230,7 +231,7 @@ describe('SocialSignInProvider over the container and msw', () => {
     await expect(
       provider.complete('google', PARAMS, new AbortController().signal)
     ).resolves.toEqual({ kind: 'failed', error: 'generic' });
-    expect(useAuthStore.getState().token).toBeNull();
+    expect(sessionStore.token()).toBeNull();
   });
 
   it('maps a dropped connection to unavailable and records a network failure', async () => {
@@ -270,32 +271,47 @@ describe('SocialSignInProvider over the container and msw', () => {
     expect(seen).toHaveLength(1);
   });
 
-  it.each([
-    ['session', { token: 'newer-token' }],
-    ['2FA challenge', { pendingSessionId: 'newer-pending' }],
-  ])('keeps a newer %s that started while the completion ran', async (_label, newer) => {
+  it('keeps a newer session that started while the completion ran', async () => {
     answer(() => {
-      useAuthStore.setState(newer);
+      sessionStore.establish({ token: 'newer-token', refreshToken: null });
       return signedIn(buildToken());
     });
 
     await expect(
       provider.complete('google', PARAMS, new AbortController().signal)
     ).resolves.toEqual({ kind: 'aborted' });
-    expect(useAuthStore.getState()).toMatchObject({ ...CLEARED_AUTH_STATE, ...newer });
+    expect(useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
+    expect(sessionStore.token()).toBe('newer-token');
+  });
+
+  it('keeps a newer 2FA challenge that started while the completion ran', async () => {
+    answer(() => {
+      useAuthStore.setState({ pendingSessionId: 'newer-pending' });
+      return signedIn(buildToken());
+    });
+
+    await expect(
+      provider.complete('google', PARAMS, new AbortController().signal)
+    ).resolves.toEqual({ kind: 'aborted' });
+    expect(useAuthStore.getState()).toEqual({
+      ...CLEARED_AUTH_STATE,
+      pendingSessionId: 'newer-pending',
+    });
+    expect(sessionStore.token()).toBeNull();
   });
 
   it('stays signed out when the user signed out while the completion ran', async () => {
-    useAuthStore.setState({ token: buildToken() });
+    sessionStore.establish({ token: buildToken(), refreshToken: null });
     answer(() => {
-      useAuthStore.setState({ token: null });
+      sessionStore.seed(null);
       return signedIn(buildToken());
     });
 
     await expect(
       provider.complete('google', PARAMS, new AbortController().signal)
     ).resolves.toEqual({ kind: 'aborted' });
-    expect(useAuthStore.getState()).toMatchObject(CLEARED_AUTH_STATE);
+    expect(useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
+    expect(sessionStore.token()).toBeNull();
   });
 
   it('signs in although another part of the store changed while the completion ran', async () => {
@@ -308,7 +324,20 @@ describe('SocialSignInProvider over the container and msw', () => {
     await expect(
       provider.complete('google', PARAMS, new AbortController().signal)
     ).resolves.toEqual({ kind: 'signed-in' });
-    expect(useAuthStore.getState().token).toBe(accessToken);
+    expect(sessionStore.token()).toBe(accessToken);
+  });
+
+  it('signs in although the session store re-seeded the same signed-out token', async () => {
+    const accessToken = buildToken();
+    answer(() => {
+      sessionStore.seed(null);
+      return signedIn(accessToken);
+    });
+
+    await expect(
+      provider.complete('google', PARAMS, new AbortController().signal)
+    ).resolves.toEqual({ kind: 'signed-in' });
+    expect(sessionStore.token()).toBe(accessToken);
   });
 
   it('settles as aborted, changing nothing, when its page goes mid-request', async () => {
@@ -323,7 +352,8 @@ describe('SocialSignInProvider over the container and msw', () => {
     await expect(provider.complete('google', PARAMS, controller.signal)).resolves.toEqual({
       kind: 'aborted',
     });
-    expect(useAuthStore.getState()).toMatchObject(CLEARED_AUTH_STATE);
+    expect(useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
+    expect(sessionStore.token()).toBeNull();
     expect(reported).not.toHaveBeenCalled();
   });
 
@@ -336,6 +366,6 @@ describe('SocialSignInProvider over the container and msw', () => {
       kind: 'aborted',
     });
     expect(seen).toHaveLength(0);
-    expect(useAuthStore.getState().token).toBeNull();
+    expect(sessionStore.token()).toBeNull();
   });
 });

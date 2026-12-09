@@ -8,9 +8,21 @@ const projectRoot = path.resolve(__dirname, '..', '..', '..');
 const readFile = (relativePath: string): string =>
   fs.readFileSync(path.join(projectRoot, relativePath), 'utf8');
 
+const readExisting = (relativePath: string): string => {
+  const absolute = path.join(projectRoot, relativePath);
+  const text = fs.existsSync(absolute) ? fs.readFileSync(absolute, 'utf8') : '';
+  if (text.trim() === '')
+    throw new Error(`state contract reads a missing or empty file: ${relativePath}`);
+  return text;
+};
+
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx']);
 const AUTH_STORE = 'src/modules/user/features/auth/stores/use-auth-store.ts';
 const CONNECTIVITY_STORE = 'src/platform/connectivity/use-connectivity-store.ts';
+const SESSION_STATE = 'src/platform/session/use-session-state.ts';
+const SESSION_STORE = 'src/platform/session/session-store.ts';
+const SESSION_TOKEN_HOOK = 'src/platform/session/use-session-token.ts';
+const SESSION_FILES = [SESSION_STATE, SESSION_STORE, SESSION_TOKEN_HOOK];
 const RETIRED_FILES = [
   'src/lib/state',
   'src/modules/user/features/auth/stores/auth-var.ts',
@@ -46,13 +58,38 @@ describe('frontend state architecture contract (issues #110, #334, ADR-002)', ()
   it('imports zustand only from its root specifier, so no middleware subpath can appear', () => {
     const importers = sourceFilesMatching(/from\s+['"]zustand['"]/);
 
-    expect(importers).toEqual(expect.arrayContaining([AUTH_STORE, CONNECTIVITY_STORE]));
+    expect(importers).toEqual(
+      expect.arrayContaining([AUTH_STORE, CONNECTIVITY_STORE, SESSION_STATE])
+    );
     expect(sourceFilesMatching(/['"]zustand\//)).toEqual([]);
   });
 
-  it('creates both stores with create<State>() and no middleware', () => {
+  it('creates every store with create<State>() and no middleware', () => {
     expect(readFile(AUTH_STORE)).toContain('create<AuthState>()(');
     expect(readFile(CONNECTIVITY_STORE)).toContain('create<ConnectivityState>()(');
+    expect(readExisting(SESSION_STATE)).toContain('create<SessionState>()(');
+  });
+
+  it('reads only platform session files that exist and are non-empty (Story 2.14)', () => {
+    expect(SESSION_FILES.map((file) => readExisting(file).length > 0)).toEqual([true, true, true]);
+  });
+
+  it('names a platform session file it reads that is missing (must-fail)', () => {
+    expect(() => readExisting('src/platform/session/missing-session-store.ts')).toThrow(
+      'state contract reads a missing or empty file: src/platform/session/missing-session-store.ts'
+    );
+  });
+
+  it('keeps the session slice in the platform session store, not in the auth store', () => {
+    const sessionState = readExisting('src/platform/session/types/session-state.ts');
+    const authState = readFile('src/modules/user/features/auth/types/auth-store.ts');
+
+    ['token', 'refreshToken', 'email'].forEach((field) => {
+      expect(sessionState).toContain(`readonly ${field}:`);
+      expect(authState).not.toMatch(new RegExp(`^\\s+${field}:`, 'm'));
+    });
+    expect(readExisting(SESSION_STORE)).toContain('public establish(grant: SessionGrant): void');
+    expect(readExisting(SESSION_TOKEN_HOOK)).toContain('useSessionState(');
   });
 
   it('subscribes React to a store nowhere in src, since zustand owns the bridge', () => {

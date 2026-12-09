@@ -20,7 +20,7 @@ export default class SessionTokenProvider implements ProtectedSession {
   ) {}
 
   public token(): string | null {
-    return this.deps.authStore.getState().token;
+    return this.deps.sessionStore.token();
   }
 
   public async rejected(token: string | null): Promise<SessionRejection> {
@@ -30,7 +30,7 @@ export default class SessionTokenProvider implements ProtectedSession {
   }
 
   public refresh(): Promise<SessionRefreshResult> {
-    const { refreshToken } = this.deps.authStore.getState();
+    const refreshToken = this.deps.sessionStore.refreshToken();
     if (this.inFlight?.refreshToken === refreshToken) return this.inFlight.request;
     const request = this.rotate().finally(() => {
       if (this.inFlight?.request === request) this.inFlight = null;
@@ -40,26 +40,27 @@ export default class SessionTokenProvider implements ProtectedSession {
   }
 
   public async signOut(): Promise<void> {
-    const { token } = this.deps.authStore.getState();
+    const token = this.token();
     if (token === null) return;
     await this.deps.signOutRepository.signOut(token).catch(() => undefined);
   }
 
   private async rotate(): Promise<SessionRefreshResult> {
-    const { token, refreshToken } = this.deps.authStore.getState();
+    const token = this.token();
+    const refreshToken = this.deps.sessionStore.refreshToken();
     if (refreshToken === null) {
       this.deps.sessionLink.endSessionFor(token);
       return { kind: 'refused' };
     }
     const result = await this.deps.provider.refresh(refreshToken);
-    if (this.deps.authStore.getState().refreshToken !== refreshToken) return SUPERSEDED;
+    if (this.deps.sessionStore.refreshToken() !== refreshToken) return SUPERSEDED;
     this.settle(result, token);
     return result;
   }
 
   private settle(result: SessionRefreshResult, token: string | null): void {
     if (result.kind === 'refreshed') {
-      this.deps.authStore.setState({ token: result.token, refreshToken: result.refreshToken });
+      this.deps.sessionStore.establish({ token: result.token, refreshToken: result.refreshToken });
     } else if (result.kind === 'refused') {
       this.deps.sessionLink.endSessionFor(token);
     }

@@ -10,6 +10,7 @@ import GraphQLSignInTransformer from '@auth/transformers/graphql-sign-in-transfo
 import type { SignInResult } from '@auth/types/two-factor/sign-in';
 import { buildEmail, buildPassword, buildPendingSessionId, buildToken } from '@tests/builders';
 import container from '@tests/utils/shell-container';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 import server, { userServiceGraphql } from '../../../../mocks/server';
 import { answerSignIn } from '../../../../mocks/sign-in-operations';
@@ -40,7 +41,8 @@ describe('GraphQL sign-in through the container (integration)', () => {
   let write: jest.SpyInstance;
 
   beforeEach(() => {
-    useAuthStore.setState({ ...CLEARED_AUTH_STATE, token: seededToken });
+    useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.establish({ token: seededToken, refreshToken: null });
     write = jest.spyOn(client.cache, 'write');
   });
 
@@ -51,6 +53,7 @@ describe('GraphQL sign-in through the container (integration)', () => {
 
   afterAll(() => {
     useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.seed(null);
   });
 
   it('resolves the three classes as singletons', () => {
@@ -150,7 +153,7 @@ describe('GraphQL sign-in through the container (integration)', () => {
 
     expect(answered).toHaveLength(1);
     expect(answered[0]?.authorization).toBeNull();
-    expect(useAuthStore.getState().token).toBe(seededToken);
+    expect(sessionStore.token()).toBe(seededToken);
   });
 
   it.each<[string, () => Response]>([

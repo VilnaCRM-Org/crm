@@ -274,7 +274,7 @@ describe('DI collaborator gate — scope covers every injectable class (issue #1
 
     expect(hookPatterns).toHaveLength(1);
     expect(carveOutGlobs).toEqual(['src/**/use-*.ts']);
-    expect(gatedHooks).toContain('src/modules/user/features/auth/stores/use-auth-token.ts');
+    expect(gatedHooks).toContain('src/modules/user/features/auth/stores/use-auth-state.ts');
     expect(gatedHooks.filter((file) => !matchesAny(carveOutPaths, file))).toEqual([]);
     expect(gatedHooks.filter(inScope)).toEqual([]);
   });

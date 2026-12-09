@@ -3,9 +3,10 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import ProtectedRoute from '@auth/components/protected-route';
-import { AuthProviderLoader, useAuthStore } from '@auth/stores';
+import { AuthProviderLoader } from '@auth/stores';
 import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 const FALLBACK_DELAY = 14 * 60_000;
 
@@ -14,7 +15,7 @@ const mountSession = (refreshToken: string | null): jest.Mock => {
   jest.spyOn(AuthProviderLoader.prototype, 'resolve').mockResolvedValue({ refresh });
   act(() => {
     resetClientStores();
-    useAuthStore.setState({ token: 'opaque-access-token', refreshToken });
+    sessionStore.establish({ token: 'opaque-access-token', refreshToken });
   });
   render(
     <MemoryRouter initialEntries={['/']}>

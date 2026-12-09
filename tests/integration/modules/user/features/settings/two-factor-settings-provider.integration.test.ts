@@ -23,6 +23,7 @@ import DeadlineFetchAdapter from '@vilnacrm/crm-platform/https-client/deadline-f
 import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
 import securityEventCore from '@vilnacrm/crm-platform/security-events';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 import server from '../../../../mocks/server';
 import {
@@ -89,7 +90,8 @@ describe('TwoFactorSettingsProvider over the container client (integration)', ()
   const token = buildToken();
 
   beforeEach(() => {
-    useAuthStore.setState({ ...CLEARED_AUTH_STATE, token });
+    useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.establish({ token, refreshToken: null });
   });
 
   afterEach(() => {
@@ -99,6 +101,7 @@ describe('TwoFactorSettingsProvider over the container client (integration)', ()
 
   afterAll(() => {
     useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.seed(null);
   });
 
   it('resolves one singleton of the provider class', () => {
@@ -168,7 +171,7 @@ describe('TwoFactorSettingsProvider over the container client (integration)', ()
       answerTwoFactorSettings(operation, (): Response => problem(401));
 
       await expect(run(operation)).resolves.toEqual(failed('session_ended'));
-      expect(useAuthStore.getState().token).toBeNull();
+      expect(sessionStore.token()).toBeNull();
     });
 
     it.each([
@@ -181,7 +184,7 @@ describe('TwoFactorSettingsProvider over the container client (integration)', ()
       answerTwoFactorSettings(operation, (): Response => graphQLError(error));
 
       await expect(run(operation)).resolves.toEqual(failed('session_ended'));
-      expect(useAuthStore.getState().token).toBe(token);
+      expect(sessionStore.token()).toBe(token);
     });
 
     it.each([
@@ -199,7 +202,7 @@ describe('TwoFactorSettingsProvider over the container client (integration)', ()
 
       await expect(run(operation)).resolves.toEqual(failed(reason));
       expect(answered).toHaveLength(1);
-      expect(useAuthStore.getState().token).toBe(token);
+      expect(sessionStore.token()).toBe(token);
     });
 
     it('answers a deadline as a network failure', async () => {

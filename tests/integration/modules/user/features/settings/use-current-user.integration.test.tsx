@@ -22,6 +22,8 @@ import {
 } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import type { ProtectedSessionContext } from '@vilnacrm/crm-platform/routes';
+import sessionStore from '@vilnacrm/crm-platform/session';
+import useSessionToken from '@vilnacrm/crm-platform/session/use-session-token';
 
 import { answerProfileOperation } from '../../../../mocks/profile-operations';
 import server from '../../../../mocks/server';
@@ -44,7 +46,7 @@ const wrapper = ({ children }: { children: ReactNode }): JSX.Element => (
 );
 
 function TokenGuard(): JSX.Element | null {
-  const token = useAuthStore((state) => state.token);
+  const token = useSessionToken();
 
   return token === null ? null : <Outlet context={context} />;
 }
@@ -87,7 +89,8 @@ const annaKoval = (node: UserNode): object => ({
 describe('useCurrentUser over the container-free read (integration)', () => {
   beforeEach(() => {
     resetClientStores();
-    useAuthStore.setState({ ...CLEARED_AUTH_STATE, token: buildToken() });
+    useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.establish({ token: buildToken(), refreshToken: null });
   });
 
   afterEach(() => {
@@ -97,6 +100,7 @@ describe('useCurrentUser over the container-free read (integration)', () => {
 
   afterAll(() => {
     useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.seed(null);
   });
 
   it('starts name-less and pending, then shows the monogram and display name', async () => {
@@ -109,7 +113,7 @@ describe('useCurrentUser over the container-free read (integration)', () => {
     expect(hook.current.identity).toBeNull();
     await waitFor(() => expect(hook.current.status).toBe('ready'));
     expect(hook.current.identity).toEqual(annaKoval(node));
-    expect(answered[0]?.authorization).toBe(`Bearer ${useAuthStore.getState().token}`);
+    expect(answered[0]?.authorization).toBe(`Bearer ${sessionStore.token()}`);
   });
 
   it('turns a three-word full name into first name, last name and their initials', async () => {
@@ -236,7 +240,7 @@ describe('useCurrentUser over the container-free read (integration)', () => {
     });
     act(() => hook.current.go('/settings'));
     await waitFor(() => expect(ended).toHaveLength(1));
-    await waitFor(() => expect(useAuthStore.getState().token).toBeNull());
+    await waitFor(() => expect(sessionStore.token()).toBeNull());
 
     await waitFor(() => expect(hook.current.status).toBe('pending'));
     expect(hook.current.identity).toBeNull();
@@ -264,7 +268,7 @@ describe('useCurrentUser over the container-free read (integration)', () => {
     act(() => authSessionProvider.signOut());
     const afterSignOut = rendered.length;
     answerWith(nameB);
-    act(() => useAuthStore.setState({ token: buildToken() }));
+    act(() => sessionStore.establish({ token: buildToken(), refreshToken: null }));
     await waitFor(() => expect(result.current.identity?.displayName).toBe(displayNameB));
 
     expect(rendered.slice(afterSignOut)).not.toContain(displayNameA);

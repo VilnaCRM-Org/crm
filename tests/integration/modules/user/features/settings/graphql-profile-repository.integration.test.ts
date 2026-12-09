@@ -17,6 +17,7 @@ import {
   buildFullName,
 } from '@tests/builders';
 import container from '@tests/utils/shell-container';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 import { answerProfileOperation } from '../../../../mocks/profile-operations';
 import server from '../../../../mocks/server';
@@ -45,7 +46,8 @@ describe('GraphQLProfileRepository and GraphQLProfileTransformer integration', (
   const write = jest.spyOn(client.cache, 'write');
 
   beforeEach(() => {
-    useAuthStore.setState({ ...CLEARED_AUTH_STATE, token });
+    useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.establish({ token, refreshToken: null });
     write.mockClear();
   });
 
@@ -56,6 +58,7 @@ describe('GraphQLProfileRepository and GraphQLProfileTransformer integration', (
   afterAll(() => {
     write.mockRestore();
     useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.seed(null);
   });
 
   it('resolves both classes as singletons', () => {

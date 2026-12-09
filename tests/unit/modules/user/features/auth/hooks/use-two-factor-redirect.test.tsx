@@ -5,8 +5,9 @@ import { type Location, MemoryRouter, useLocation, useNavigate } from 'react-rou
 import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import useTwoFactorRedirect from '@auth/hooks/use-two-factor-redirect';
 import useAuthStore from '@auth/stores/use-auth-store';
-import { buildEmail, buildPendingSessionId } from '@tests/builders';
+import { buildPendingSessionId } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 interface WrapperProps {
   readonly children: ReactNode;
@@ -69,7 +70,7 @@ describe('useTwoFactorRedirect', () => {
     expect(result.current.pathname).toBe(USER_ROUTE_PATHS.twoFactorChallenge);
     expect(result.current.state).toEqual({ from });
     expect(JSON.stringify(result.current)).not.toContain(pendingSessionId);
-    expect(useAuthStore.getState().token).toBeNull();
+    expect(sessionStore.token()).toBeNull();
   });
 
   it('navigates with an empty state when there is no from target', () => {
@@ -102,7 +103,7 @@ describe('useTwoFactorRedirect', () => {
     act(() => useAuthStore.setState({ pendingSessionId }));
     const key = result.current.key;
 
-    act(() => useAuthStore.setState({ email: buildEmail() }));
+    act(() => useAuthStore.setState({ loginLoading: true }));
 
     expect(result.current.key).toBe(key);
   });

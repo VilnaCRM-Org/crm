@@ -5,6 +5,7 @@
  * @jest-environment @stryker-mutator/jest-runner/jest-env/node
  */
 import type useAuthStore from '@auth/stores/use-auth-store';
+import { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import { buildToken } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 
@@ -14,7 +15,7 @@ const SEED_TOKEN = buildToken();
 const loadFresh = (): Promise<typeof useAuthStore> =>
   loadIsolated(async () => (await import('@auth/stores/use-auth-store')).default);
 
-describe('useAuthStore seed token without a window global', () => {
+describe('useAuthStore without a window global', () => {
   const originalEnvToken = process.env[ENV_KEY];
 
   afterEach(() => {
@@ -26,19 +27,19 @@ describe('useAuthStore seed token without a window global', () => {
     expect(typeof globalThis.window).toBe('undefined');
   });
 
-  it('falls back to the env seed token when window is not declared', async () => {
+  it('ignores the env seed token and starts cleared when window is not declared', async () => {
     process.env[ENV_KEY] = SEED_TOKEN;
 
     const fresh = await loadFresh();
 
-    expect(fresh.getState().token).toBe(SEED_TOKEN);
+    expect(fresh.getState()).toEqual(CLEARED_AUTH_STATE);
   });
 
-  it('reads no token when window is not declared and no env token is set', async () => {
+  it('starts cleared when window is not declared and no env token is set', async () => {
     delete process.env[ENV_KEY];
 
     const fresh = await loadFresh();
 
-    expect(fresh.getState().token).toBeNull();
+    expect(fresh.getState()).toEqual(CLEARED_AUTH_STATE);
   });
 });

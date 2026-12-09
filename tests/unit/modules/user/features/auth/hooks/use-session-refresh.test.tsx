@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
+import useSessionState from '@/platform/session/use-session-state';
 import useSessionRefresh from '@auth/hooks/use-session-refresh';
 import { AuthProviderLoader } from '@auth/stores';
-import useAuthStore from '@auth/stores/use-auth-store';
 import type { SessionRefreshResult } from '@auth/types/session/session-refresh';
 import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
@@ -32,7 +32,7 @@ const mount = (
   outcome: SessionRefreshResult = { kind: 'refused' }
 ): Harness => {
   act(() => {
-    useAuthStore.setState({ token, refreshToken });
+    useSessionState.setState({ token, refreshToken });
   });
   const refresh = jest.fn().mockResolvedValue(outcome);
   const resolve = jest
@@ -120,7 +120,7 @@ describe('useSessionRefresh scheduling', () => {
     await advance(2 * MINUTE);
 
     act(() => {
-      useAuthStore.setState({ token: expiringIn(12 * MINUTE), refreshToken: buildToken() });
+      useSessionState.setState({ token: expiringIn(12 * MINUTE), refreshToken: buildToken() });
     });
 
     await advance(4 * MINUTE);
@@ -134,7 +134,7 @@ describe('useSessionRefresh scheduling', () => {
     const h = mount(expiringIn(5 * MINUTE));
 
     act(() => {
-      useAuthStore.setState({ token: null, refreshToken: null });
+      useSessionState.setState({ token: null, refreshToken: null });
     });
     await advance(60 * MINUTE);
 

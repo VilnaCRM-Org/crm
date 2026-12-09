@@ -25,7 +25,7 @@ import { execFileSync } from 'node:child_process';
 const LOGIC_TS = 'src/platform/https-client/fetch-https-client.ts'; // non-hook logic .ts
 const COMPONENT_TSX = 'src/modules/user/features/auth/components/auth-switcher/index.tsx';
 const TYPE_ONLY_TS = 'src/modules/user/types/user/sign-in-dto.ts';
-const HOOK_TS = 'src/modules/user/features/auth/stores/use-auth-token.ts';
+const HOOK_TS = 'src/modules/user/features/auth/stores/use-auth-state.ts';
 const PLAYWRIGHT_SPEC = 'tests/e2e/modules/back-to-main.spec.ts';
 const ROUTE_SHELL_TSX = 'src/routes/routes.tsx';
 const CONTAINER_SEAM_TSX = 'src/platform/ui/ui-container/index.tsx';

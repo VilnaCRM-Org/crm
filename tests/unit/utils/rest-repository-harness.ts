@@ -21,7 +21,7 @@ const restRepositoryHarness = <R>(
 ): RestRepositoryHarness<R> => {
   const post = jest.fn().mockResolvedValue(answer);
   const resolve = jest.fn((path: string) => `https://api.example${path}`);
-  const session: SocialLinkSession = { getState: () => ({ token }) };
+  const session: SocialLinkSession = { token: () => token };
   return {
     repository: new Repository(
       { post } as unknown as HttpsClient,

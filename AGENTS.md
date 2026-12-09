@@ -1040,8 +1040,8 @@ the sign-in submit and the e-mail link redeem end (`auth-session-provider`), the
 current-user read (`current-user-client`, `current-user-source`, issue #362), the outlet session
 renewal (`session-renewal-loader`) and the e-mail link redeem (`email-token-redeem-handler`,
 PR #416)) are exempt by
-explicit path in `EXEMPT_RENDER_PATH_FILES`. Hooks such as `use-auth-token` and
-`use-auth-state` sit inside gated directories and are carved out by the
+explicit path in `EXEMPT_RENDER_PATH_FILES`. Hooks such as `use-auth-state` and
+`use-sign-out` sit inside gated directories and are carved out by the
 structural `react-hooks` entry in `EXEMPT_PATTERNS` (`src/**/use-*.ts`) — that entry is
 load-bearing, so do not delete it. The validator singletons live in
 `src/modules/user/lib/validations/`, which no `LOGIC_SOURCE_GLOBS` entry matches, so they need no
@@ -1794,10 +1794,11 @@ build goes red. Know them before you touch a config file:
 
 ### API Authentication
 
-- Access and refresh tokens are stored only in the in-memory auth store (`useAuthStore`, read
-  through `useAuthToken`); neither is persisted to `localStorage`, cookies, or disk (ADR-002).
-  The session is refreshed with `refreshTokenUser` shortly before the 900 s access token
-  expires — one flight per held refresh token, rotating both tokens; a transient failure is
+- Access and refresh tokens are stored only in the in-memory platform session store
+  (`sessionStore` from `@vilnacrm/crm-platform/session`, read through `useSessionToken`);
+  neither is persisted to `localStorage`, cookies, or disk (ADR-002). The session is refreshed
+  with `refreshTokenUser` shortly before the 900 s access token expires — one flight per held
+  refresh token, rotating both tokens; a transient failure is
   retried every 15 s until the refresh rotates or is refused, a refused refresh is never retried
   and ends the session (see
   "Session refresh" in `src/modules/user/README.md`)

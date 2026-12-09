@@ -3,12 +3,11 @@ import type { SessionRefreshKind } from '@auth/types/session/session-refresh';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
 import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
 import type { ProtectedSession, SessionRejection } from '@vilnacrm/crm-platform/routes';
-
-import useAuthStore from './use-auth-store';
+import sessionStore from '@vilnacrm/crm-platform/session';
 
 class SessionRenewalLoader implements ProtectedSession {
   public token(): string | null {
-    return useAuthStore.getState().token;
+    return sessionStore.token();
   }
 
   public async rejected(token: string | null): Promise<SessionRejection> {

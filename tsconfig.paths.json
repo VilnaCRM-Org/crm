@@ -174,7 +174,12 @@
       "@vilnacrm/crm-platform/ui/theme/themed-chunk-loader": [
         "./src/platform/ui/theme/themed-chunk-loader.ts"
       ],
-      "@vilnacrm/crm-platform/ui/theme/types": ["./src/platform/ui/theme/types/index.ts"]
+      "@vilnacrm/crm-platform/ui/theme/types": ["./src/platform/ui/theme/types/index.ts"],
+      "@vilnacrm/crm-platform/session": ["./src/platform/session/session-store.ts"],
+      "@vilnacrm/crm-platform/session/use-session-token": [
+        "./src/platform/session/use-session-token.ts"
+      ],
+      "@vilnacrm/crm-platform/session/types": ["./src/platform/session/types/index.ts"]
     }
   }
 }
