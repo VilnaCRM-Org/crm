@@ -3,7 +3,7 @@
 import fs from 'fs';
 import path from 'path';
 
-import AppConfigSchema from '@/platform/runtime-config/app-config-schema';
+import AppConfigSchema from '@/platform/config/runtime-config/app-config-schema';
 import featureFlagService from '@vilnacrm/crm-platform/runtime-config/feature-flag-service';
 
 import { FLAG_ENV_PREFIX, renderAppConfig, toCamelCase } from '../../../scripts/render-app-config';
@@ -17,8 +17,8 @@ const SHELL = 'public/index.html';
 const ROUTE_COVERAGE = 'tests/e2e/route-coverage.tsv';
 const USER_OPTIONS =
   'src/modules/user/features/auth/components/form-section/components/user-options/index.tsx';
-const SCHEMA = 'src/platform/runtime-config/app-config-schema.ts';
-const UNION = 'src/platform/runtime-config/types/feature-flag.ts';
+const SCHEMA = 'src/platform/config/runtime-config/app-config-schema.ts';
+const UNION = 'src/platform/types/runtime-config/feature-flag.ts';
 const RENDERER = 'scripts/render-app-config.js';
 const NON_URL_SETTINGS = ['flags', 'remotes'];
 const DOCS = 'docs/feature-flags.md';

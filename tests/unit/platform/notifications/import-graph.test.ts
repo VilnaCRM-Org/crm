@@ -61,7 +61,7 @@ describe('src/platform/notifications import graph', () => {
       ["import { x } from '@auth/stores';"],
       ["import { x } from '../hooks/use-x';"],
       ["import core from '../observability/observability-core';"],
-      ["import env from '@/platform/env';"],
+      ["import env from '@/platform/config/env';"],
     ])('flags %s', (line) => {
       const flagged = readSpecifiers(line).filter((specifier) => escapes(file, specifier));
 

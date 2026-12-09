@@ -1,14 +1,14 @@
 import { clearConfigBlock, writeConfigBlock } from '@tests/utils/config-block';
 import cases from '@vilnacrm/crm-platform/runtime-config/remote-path-cases';
 
-import { buildAppConfigValues, buildHttpUrl } from '../utils/builders';
+import { buildAppConfigValues, buildHttpUrl } from '../../utils/builders';
 
-type AppConfigModule = typeof import('@/platform/runtime-config/app-config');
+type AppConfigModule = typeof import('@/platform/config/runtime-config/app-config');
 
 function loadAppConfig(): Promise<AppConfigModule> {
   jest.resetModules();
 
-  return import('@/platform/runtime-config/app-config');
+  return import('@/platform/config/runtime-config/app-config');
 }
 
 describe('appConfig', () => {

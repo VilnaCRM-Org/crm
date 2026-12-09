@@ -232,7 +232,7 @@ const noNewBehavioralClassInComponentSelectors = [
 
 // Source (issue #112): non-React application code must not read `process.env` directly —
 // import the validated, typed configuration from `@vilnacrm/crm-platform/env` (or the paint-safe
-// `@vilnacrm/crm-platform/env/raw-env`) instead. The `src/platform/env/**` module and the two seam
+// `@vilnacrm/crm-platform/env/raw-env`) instead. The `src/platform/config/env/**` module and the two seam
 // files left in `src/config/env/` are the only places that touch `process.env`; they are
 // exempted by the override below. Re-included in the non-React `.ts` block because flat config
 // replaces (does not merge) `no-restricted-syntax`.
@@ -1170,14 +1170,14 @@ export default [
     },
   },
 
-  // Source (issue #112): the `src/platform/env/**` module and the two seam files left in
+  // Source (issue #112): the `src/platform/config/env/**` module and the two seam files left in
   // `src/config/env/` ARE the sanctioned boundary that reads `process.env`, so the process.env
   // ban is lifted here. The #90/#88/#100/#155
   // selectors are re-included (flat config replaces, does not merge). Ordered after the
   // non-React `.ts` block so it wins for env files; env type-only files stay governed by
   // the override above.
   {
-    files: ['src/config/env/**/*.ts', 'src/platform/env/**/*.ts'],
+    files: ['src/config/env/**/*.ts', 'src/platform/config/env/**/*.ts'],
     ignores: [
       '**/*.stories.*',
       '**/*.test.*',
@@ -1185,8 +1185,8 @@ export default [
       '**/*.d.ts',
       'src/config/env/**/types.ts',
       'src/config/env/**/types/**/*.ts',
-      'src/platform/env/**/types.ts',
-      'src/platform/env/**/types/**/*.ts',
+      'src/platform/config/env/**/types.ts',
+      'src/platform/config/env/**/types/**/*.ts',
     ],
     rules: {
       'no-restricted-syntax': [

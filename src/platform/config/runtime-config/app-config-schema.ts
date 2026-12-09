@@ -1,4 +1,4 @@
-import { z } from '../config/zod';
+import { z } from '../zod';
 
 import appConfigValueGuard from './app-config-value-guard';
 

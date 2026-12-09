@@ -19,21 +19,23 @@
       "@vilnacrm/crm-platform/error-parsing/di": ["./src/platform/utils/error-parsing/di.ts"],
       "@vilnacrm/crm-platform/error-parsing/types": ["./src/platform/types/error-parsing/index.ts"],
       "@vilnacrm/crm-platform/runtime-config": [
-        "./src/platform/runtime-config/app-config-source.ts"
+        "./src/platform/config/runtime-config/app-config-source.ts"
       ],
-      "@vilnacrm/crm-platform/runtime-config/di": ["./src/platform/runtime-config/di.ts"],
-      "@vilnacrm/crm-platform/runtime-config/tokens": ["./src/platform/runtime-config/tokens.ts"],
+      "@vilnacrm/crm-platform/runtime-config/di": ["./src/platform/config/runtime-config/di.ts"],
+      "@vilnacrm/crm-platform/runtime-config/tokens": [
+        "./src/platform/config/runtime-config/tokens.ts"
+      ],
       "@vilnacrm/crm-platform/runtime-config/feature-flag-service": [
-        "./src/platform/runtime-config/feature-flag-service.ts"
+        "./src/platform/config/runtime-config/feature-flag-service.ts"
       ],
       "@vilnacrm/crm-platform/runtime-config/types": [
-        "./src/platform/runtime-config/types/index.ts"
+        "./src/platform/types/runtime-config/index.ts"
       ],
       "@vilnacrm/crm-platform/runtime-config/remote-path-cases": [
-        "./src/platform/runtime-config/remote-path-cases.json"
+        "./src/platform/config/runtime-config/remote-path-cases.json"
       ],
-      "@vilnacrm/crm-platform/env": ["./src/platform/env/index.ts"],
-      "@vilnacrm/crm-platform/env/raw-env": ["./src/platform/env/raw-env.ts"],
+      "@vilnacrm/crm-platform/env": ["./src/platform/config/env/index.ts"],
+      "@vilnacrm/crm-platform/env/raw-env": ["./src/platform/config/env/raw-env.ts"],
       "@vilnacrm/crm-platform/config/zod": ["./src/platform/config/zod.ts"],
       "@vilnacrm/crm-platform/di/types": ["./src/platform/types/di/index.ts"],
       "@vilnacrm/crm-platform/https-client": ["./src/platform/lib/https-client/tokens.ts"],

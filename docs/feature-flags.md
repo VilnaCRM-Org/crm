@@ -12,7 +12,7 @@ planned removal date; a flag that outlives its rollout becomes an untested code 
 Flags live in the `flags` object of the runtime configuration block in the HTML shell. The
 production container renders that block from `APP_CONFIG_FLAG_*` environment variables at
 start-up, so the same image behaves differently per environment. See
-`src/platform/runtime-config/README.md` for the mechanism.
+`src/platform/config/runtime-config/README.md` for the mechanism.
 
 A React component or hook reads a flag through `useFeatureFlag(name)` from
 `@/hooks/use-feature-flag`, the container-free bridge; `name` is a member of the `FeatureFlag`
@@ -49,10 +49,10 @@ A new flag is added with a default of `false`, so merging it changes nothing tha
 what makes a flag safe to merge before the feature is finished.
 
 1. Add the name to the `FeatureFlag` union in
-   `src/platform/runtime-config/types/feature-flag.ts` and to `FEATURE_FLAG_DEFAULTS` in
-   `src/platform/runtime-config/feature-flag-service.ts` with the value `false`.
+   `src/platform/config/runtime-config/types/feature-flag.ts` and to `FEATURE_FLAG_DEFAULTS` in
+   `src/platform/config/runtime-config/feature-flag-service.ts` with the value `false`.
 2. Add the key to the `flags` object in `public/index.html` with the value `false`, and to the
-   `flags` shape in `src/platform/runtime-config/app-config-schema.ts`.
+   `flags` shape in `src/platform/config/runtime-config/app-config-schema.ts`.
 3. Declare `APP_CONFIG_FLAG_<UPPER_SNAKE_NAME>` (empty) in the tracked `.env.example` (and in
    your local `.env`), and pass it through the `prod` service in `docker-compose.test.yml`.
 4. Gate the code with `useFeatureFlag(...)` / `isEnabled(...)`.

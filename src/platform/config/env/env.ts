@@ -1,8 +1,8 @@
-import { z } from '../config/zod';
+import type { Env } from '../../types/env/env';
+import { z } from '../zod';
 
 import EnvSchema from './env-schema';
 import rawEnv from './raw-env';
-import type { Env } from './types/env';
 
 class EnvConfig {
   private readonly values: Env;

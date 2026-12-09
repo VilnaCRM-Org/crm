@@ -2,6 +2,7 @@ import 'reflect-metadata';
 
 import { container, type DependencyContainer } from 'tsyringe';
 
+import runtimeConfigRegistrar from '@/platform/config/runtime-config/di';
 import errorRegistrar from '@/platform/lib/error-handling/di';
 import errorReportingRegistrar from '@/platform/lib/error-reporting/di';
 import httpClientRegistrar from '@/platform/lib/https-client/di';
@@ -9,7 +10,6 @@ import localeFormatterRegistrar from '@/platform/lib/locale-formatter/di';
 import observabilityRegistrar from '@/platform/lib/observability/di';
 import resilienceRegistrar from '@/platform/lib/resilience/di';
 import securityEventRegistrar from '@/platform/lib/security-events/di';
-import runtimeConfigRegistrar from '@/platform/runtime-config/di';
 import errorsRegistrar from '@/platform/utils/error-parsing/di';
 import type { RegistrarSource } from '@vilnacrm/crm-platform/di/types';
 

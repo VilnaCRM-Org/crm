@@ -1,11 +1,12 @@
-import appConfigValueGuard from './app-config-value-guard';
 import type {
   AppConfigParse,
   AppConfigUrlKey,
   AppConfigValues,
   RemoteName,
-} from './types/app-config';
-import type { FeatureFlag } from './types/feature-flag';
+} from '../../types/runtime-config/app-config';
+import type { FeatureFlag } from '../../types/runtime-config/feature-flag';
+
+import appConfigValueGuard from './app-config-value-guard';
 
 export const APP_CONFIG_ELEMENT_ID = 'app-runtime-config';
 

@@ -140,7 +140,7 @@ const shellFilesOf = (files: ReadonlySet<string>): string[] =>
 const PROTECTED_LAYOUT_ROOT = 'src/routes/protected-layout.ts';
 
 const SHARED_WITH_EAGER_PATH = [
-  'src/platform/env/raw-env.ts',
+  'src/platform/config/env/raw-env.ts',
   'src/platform/lib/observability/correlation-id-provider.ts',
   'src/platform/lib/observability/observability-core.ts',
   'src/platform/lib/observability/pii-scrubber.ts',
@@ -995,7 +995,11 @@ describe('the notification chunks of the bell (issue #391)', () => {
       / -> .*dependency-injection-config$/,
     ],
     ['Apollo', 'src/modules/user/lib/apollo/apollo-link-factory.ts', / -> @apollo\//],
-    ['zod', 'src/platform/runtime-config/app-config-schema.ts', / -> (?:\.\.\/config\/)?zod$/],
+    [
+      'zod',
+      'src/platform/config/runtime-config/app-config-schema.ts',
+      / -> (?:\.\.\/config\/)?zod$/,
+    ],
   ])('finds an import of %s', (_label, file, edge) => {
     expect(heavyEdgesOf(file)).toContainEqual(expect.stringMatching(edge));
   });

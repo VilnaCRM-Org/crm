@@ -77,7 +77,7 @@ import in either direction. The feature reaches only shared code outside the mod
 (`src/platform/notifications`, the hooks in `src/platform/hooks/`), shared components
 (`ui-app-header`, `ui-notification-outlet`), `src/platform/reliability`,
 `src/platform/locale-catalog`, `@/i18n`, the runtime setting reader
-(`src/platform/runtime-config/app-config-source`) and the route and registrar types.
+(`src/platform/config/runtime-config/app-config-source`) and the route and registrar types.
 The public barrel (`index.ts`) exports types only.
 
 ## The token and the hook seam

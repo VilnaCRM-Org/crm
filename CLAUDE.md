@@ -2302,7 +2302,7 @@ The project uses tsyringe for DI with **per-module / per-infra composition roots
      `src/platform/error/{di,tokens}.ts` (`ERROR_TOKENS`),
      `src/platform/error-reporting/{di,tokens}.ts` (`ERROR_REPORTING_TOKENS`),
      `src/platform/errors/{di,tokens}.ts` (`ERROR_UTILS_TOKENS`, issue #419),
-     `src/platform/runtime-config/{di,tokens}.ts` (`RUNTIME_TOKENS`).
+     `src/platform/config/runtime-config/{di,tokens}.ts` (`RUNTIME_TOKENS`).
    - Module: `src/modules/user/config/{di,tokens}.ts` (`AUTH_TOKENS`).
    - Module: `src/modules/notifications/config/{di,tokens}.ts` (`NOTIFICATION_TOKENS`,
      `NotificationsRegistrar`, issues #391, #419), applied by the aggregator after the user module
@@ -2867,7 +2867,7 @@ it.
 
 **Flag lifecycle** (introduce default-off → roll out per environment → remove) is documented in
 [`docs/feature-flags.md`](docs/feature-flags.md); the module contract is
-[`src/platform/runtime-config/README.md`](src/platform/runtime-config/README.md). A new flag must be
+[`src/platform/config/runtime-config/README.md`](src/platform/config/runtime-config/README.md). A new flag must be
 declared in four places — the `FeatureFlag` union, `FEATURE_FLAG_DEFAULTS`, `app-config-schema.ts`,
 and the committed block in `public/index.html` — and
 `tests/unit/tooling/runtime-config-contract.test.ts` fails the build when those drift apart.

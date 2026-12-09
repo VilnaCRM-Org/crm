@@ -1,4 +1,4 @@
-import type { RemoteName } from './types/app-config';
+import type { RemoteName } from '../../types/runtime-config/app-config';
 
 const MANIFEST_SUFFIX = '/mf-manifest.json';
 const VERSION_NUMBER = /^\d+$/;

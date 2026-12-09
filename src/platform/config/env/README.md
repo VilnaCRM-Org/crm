@@ -68,7 +68,7 @@ _present but malformed_ value fails.
 ## Enforcement
 
 `eslint.config.mjs` bans raw `process.env` reads in non-React application code (`src/**/*.ts`, the
-same scope as the no-free-functions gate #100) via `no-restricted-syntax`. `src/platform/env/**` and
+same scope as the no-free-functions gate #100) via `no-restricted-syntax`. `src/platform/config/env/**` and
 `src/config/env/**` (the two seam files) are the only exemptions. Intentionally **out of this `.ts`
 scope**:
 
@@ -95,7 +95,7 @@ longer declares the template's keys, or when a contract pin in it differs. A sep
 
 The preloaded-auth-token seed (issue #158), the session seed reader and the sandbox demo session
 (issue #309) are crm source, not platform source. Their invariants and gates are described in
-[`src/config/env/README.md`](../../config/env/README.md).
+[`src/config/env/README.md`](../../../config/env/README.md).
 
 ## Adding a variable
 

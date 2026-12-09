@@ -368,7 +368,7 @@ deployment never starts serving. No feature flag is declared today, so any non-e
 `APP_CONFIG_FLAG_*` variable fails the start — an environment that still sets
 `APP_CONFIG_FLAG_FORGOT_PASSWORD` from the removed `forgotPassword` flag must unset it.
 Build-time `REACT_APP_*` values remain as defaults.
-See [runtime configuration](src/platform/runtime-config/README.md) and
+See [runtime configuration](src/platform/config/runtime-config/README.md) and
 [feature flags](docs/feature-flags.md).
 
 ### Load Testing with K6
@@ -448,7 +448,7 @@ In-repository documentation:
 - [Contributing guide](CONTRIBUTING.md)
 - [Feature flags — lifecycle and rollout](docs/feature-flags.md)
 - [Where does my state go? — server, client and session state](docs/state-architecture.md)
-- [Runtime configuration (`@vilnacrm/crm-platform/runtime-config`)](src/platform/runtime-config/README.md)
+- [Runtime configuration (`@vilnacrm/crm-platform/runtime-config`)](src/platform/config/runtime-config/README.md)
 - [Operational runbooks — what each automated tracking issue means and how it closes](docs/runbooks/README.md)
 - [Branch protection and repository rulesets](docs/governance/branch-protection.md)
 

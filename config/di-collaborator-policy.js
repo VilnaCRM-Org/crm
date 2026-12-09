@@ -298,9 +298,9 @@ const ALLOWED_TARGETS = [
   {
     id: 'typed-env',
     reason: 'The validated environment (issue #112) is frozen configuration data.',
-    path: '^src/platform/env/',
+    path: '^src/platform/config/env/',
     specifier: '^@vilnacrm/crm-platform/env(?:/raw-env)?$',
-    sample: 'src/platform/env/env.ts',
+    sample: 'src/platform/config/env/env.ts',
     sampleSpecifier: '@vilnacrm/crm-platform/env',
   },
   {

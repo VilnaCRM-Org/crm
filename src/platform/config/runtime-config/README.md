@@ -114,7 +114,7 @@ It is empty by default.
 by default: while it is absent no stream is opened. While it names notification-service, each
 protected page keeps one server-sent-events stream open: the GraphQL subscription `events` on
 `/api/graphql` of that origin, for broadcast events only
-([ADR-004](../../../docs/adr/004-notification-service-graphql-only.md)). The named service must
+([ADR-004](../../../../docs/adr/004-notification-service-graphql-only.md)). The named service must
 serve that subscription (notification-service ADR 0021). A service on another origin must list the
 CRM's origin in its `CORS_ALLOWED_ORIGINS`; unset, it sends no CORS header and the browser cannot
 read the stream. When the request fails (no CORS header, an answer other than 200 such as a 503, a
@@ -126,7 +126,7 @@ itself, at a delay the user agent chooses. A service that accepts the stream and
 subscription with a GraphQL error result (a non-empty `errors` and no `data.events`) is a refusal,
 not a failure: the page closes the stream, never retries it, and reports it once as
 `app-shell:notifications-subscription` (a `BroadcastRefusalSignal`; see
-[Broadcast events](../../modules/notifications/features/notifications/README.md#broadcast-events)).
+[Broadcast events](../../../modules/notifications/features/notifications/README.md#broadcast-events)).
 A service that serves `/api/graphql` but whose schema has no `events` subscription answers with
 such an error result (a document error); when its error has no token-shaped `extensions.code`
 (letters, digits, `_`, `.` and `-`, at most 64 characters), it is reported with the code

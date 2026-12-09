@@ -68,7 +68,7 @@ describe('preloaded-auth-token seed gate (issue #158)', () => {
   });
 
   it('names a file it reads that is missing', () => {
-    const moved = 'src/platform/env/preloaded-auth-token.ts';
+    const moved = 'src/platform/config/env/preloaded-auth-token.ts';
 
     expect(missingOrEmpty([...READ_FILES, moved])).toEqual([moved]);
   });

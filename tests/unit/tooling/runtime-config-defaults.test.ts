@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import AppConfigSchema from '@/platform/runtime-config/app-config-schema';
+import AppConfigSchema from '@/platform/config/runtime-config/app-config-schema';
 import { APP_CONFIG_ELEMENT_ID } from '@vilnacrm/crm-platform/runtime-config';
 import featureFlagService from '@vilnacrm/crm-platform/runtime-config/feature-flag-service';
 

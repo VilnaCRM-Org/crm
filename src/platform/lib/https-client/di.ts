@@ -1,6 +1,6 @@
 import type { DependencyContainer } from 'tsyringe';
 
-import { env } from '../../env';
+import { env } from '../../config/env';
 import type { ModuleRegistrar } from '../../types/di';
 import type { HttpsClientDeps } from '../../types/https-client/https-client-deps';
 import RequestDeadlineFactory from '../reliability/request-deadline-factory';

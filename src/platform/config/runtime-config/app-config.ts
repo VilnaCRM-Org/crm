@@ -1,8 +1,8 @@
-import { z } from '../config/zod';
+import type { AppConfigReader, AppConfigValues } from '../../types/runtime-config/app-config';
+import { z } from '../zod';
 
 import AppConfigSchema from './app-config-schema';
 import appConfigSource from './app-config-source';
-import type { AppConfigReader, AppConfigValues } from './types/app-config';
 
 export class AppConfig implements AppConfigReader {
   private readonly values: AppConfigValues;

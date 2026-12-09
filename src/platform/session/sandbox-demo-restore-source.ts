@@ -1,4 +1,4 @@
-import rawEnv from '../env/raw-env';
+import rawEnv from '../config/env/raw-env';
 
 import type { SandboxDemoHost } from './types/sandbox-demo-host';
 

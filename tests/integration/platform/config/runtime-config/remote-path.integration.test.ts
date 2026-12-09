@@ -1,8 +1,8 @@
-import '../../setup';
+import '../../../setup';
 import { clearConfigBlock, writeConfigBlock } from '@tests/utils/config-block';
 import cases from '@vilnacrm/crm-platform/runtime-config/remote-path-cases';
 
-type AppConfigModule = typeof import('@/platform/runtime-config/app-config');
+type AppConfigModule = typeof import('@/platform/config/runtime-config/app-config');
 type SourceModule = typeof import('@vilnacrm/crm-platform/runtime-config');
 
 interface ConfigLayers {
@@ -14,7 +14,7 @@ const loadLayers = async (block: unknown): Promise<ConfigLayers> => {
   writeConfigBlock(JSON.stringify(block));
   jest.resetModules();
   const { default: source } = await import('@vilnacrm/crm-platform/runtime-config');
-  const appConfig = import('@/platform/runtime-config/app-config');
+  const appConfig = import('@/platform/config/runtime-config/app-config');
   appConfig.catch(() => undefined);
   return { appConfig, source };
 };

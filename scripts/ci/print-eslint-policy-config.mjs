@@ -21,7 +21,7 @@ const SAMPLES = [
   'tests/e2e/modules/back-to-main.spec.ts', // Playwright spec — test-liveness gates (#167, #118, #144)
   'src/routes/route-composer.tsx', // route shell carve-out — TB-1 route block (#332)
   'src/platform/lib/locale-formatter/locale-formatter-core.ts', // sanctioned Intl boundary (#155, #332)
-  'src/platform/env/raw-env.ts', // process.env boundary (#112, #332)
+  'src/platform/config/env/raw-env.ts', // process.env boundary (#112, #332)
   'src/modules/user/lib/apollo/apollo-link-factory.ts', // restricted-library adapter (#130, #332)
 ];
 

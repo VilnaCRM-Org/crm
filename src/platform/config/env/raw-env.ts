@@ -1,4 +1,4 @@
-import type { AuthFailureAlertEnv, RawEnvSnapshot } from './types/env';
+import type { AuthFailureAlertEnv, RawEnvSnapshot } from '../../types/env/env';
 
 class RawEnv {
   public mainLanguage(): string {

@@ -111,7 +111,7 @@ describe('render-path import graph', () => {
       true
     );
     expect(graph.files.has('src/platform/lib/observability/observability-core.ts')).toBe(true);
-    expect(graph.files.has('src/platform/runtime-config/app-config-source.ts')).toBe(true);
+    expect(graph.files.has('src/platform/config/runtime-config/app-config-source.ts')).toBe(true);
     expect(graph.files.size).toBeGreaterThan(10);
   });
 
@@ -151,7 +151,7 @@ describe('notifications port import graph (#391)', () => {
   it('reaches no DI bridge, composition root or runtime schema', () => {
     expect(files.filter((file) => file.startsWith('src/platform/di/'))).toEqual([]);
     expect(files).not.toContain('src/config/dependency-injection-config.ts');
-    expect(files).not.toContain('src/platform/runtime-config/app-config.ts');
-    expect(files).not.toContain('src/platform/runtime-config/app-config-schema.ts');
+    expect(files).not.toContain('src/platform/config/runtime-config/app-config.ts');
+    expect(files).not.toContain('src/platform/config/runtime-config/app-config-schema.ts');
   });
 });

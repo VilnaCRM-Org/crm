@@ -1,7 +1,7 @@
 # Seed and sandbox session files (`src/config/env/`)
 
 The build-time environment layer is the platform package's
-[`@vilnacrm/crm-platform/env`](../../platform/env/README.md). This folder holds what stays in crm
+[`@vilnacrm/crm-platform/env`](../../platform/config/env/README.md). This folder holds what stays in crm
 when that package leaves (#419): the preloaded-auth-token seed seam
 (`preloaded-auth-token.ts`, `types/preloaded-auth-token.ts`) and `session-seed-source.ts`, the
 reader `src/index.tsx` hands to the platform `sessionStore.seed`. The seed is shell source by

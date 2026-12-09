@@ -951,7 +951,7 @@ name that matches no declared flag, and a declared flag whose value is not exact
 entry points (issue #362), and the page's two-factor section (issue #331) ship without a flag.
 
 Adding a flag means declaring it in four places — the `FeatureFlag` union
-(`src/platform/runtime-config/types/feature-flag.ts`), `FEATURE_FLAG_DEFAULTS`
+(`src/platform/config/runtime-config/types/feature-flag.ts`), `FEATURE_FLAG_DEFAULTS`
 (`feature-flag-service.ts`), `app-config-schema.ts`, and the committed block in
 `public/index.html` — plus `APP_CONFIG_FLAG_<UPPER_SNAKE_NAME>` in the tracked `.env.example`
 (and your local `.env`) and the `prod` service in `docker-compose.test.yml`.

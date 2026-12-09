@@ -3,7 +3,7 @@ import { APP_CONFIG_ELEMENT_ID } from '@vilnacrm/crm-platform/runtime-config';
 import cases from '@vilnacrm/crm-platform/runtime-config/remote-path-cases';
 import type { AppConfigValues } from '@vilnacrm/crm-platform/runtime-config/types';
 
-import { buildAppConfigValues, buildHttpUrl } from '../utils/builders';
+import { buildAppConfigValues, buildHttpUrl } from '../../utils/builders';
 
 type AppConfigSourceModule = typeof import('@vilnacrm/crm-platform/runtime-config');
 type AppConfigSourceSingleton = AppConfigSourceModule['default'];

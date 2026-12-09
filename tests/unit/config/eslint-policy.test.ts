@@ -163,7 +163,7 @@ const CLASS_NAMING_MESSAGES = [
 
 const ROUTE_COMPOSER_TSX = 'src/routes/route-composer.tsx';
 const LOCALE_FORMATTER_TS = 'src/platform/lib/locale-formatter/locale-formatter-core.ts';
-const ENV_TS = 'src/platform/env/raw-env.ts';
+const ENV_TS = 'src/platform/config/env/raw-env.ts';
 const RESTRICTED_ADAPTER_TS = 'src/modules/user/lib/apollo/apollo-link-factory.ts';
 
 // One distinctive fragment per TB-1 entry (issue #332). The code array's fragments appear on

@@ -269,8 +269,8 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
   it('fails a require() of the platform in a .js file outside it', () => {
     const file = 'src/legacy/probe.js';
     const result = runOn({
-      'src/platform/env/index.ts': 'export {};\n',
-      [file]: "const env = require('@/platform/env');\n",
+      'src/platform/config/env/index.ts': 'export {};\n',
+      [file]: "const env = require('@/platform/config/env');\n",
     });
 
     expect(result.findings).toEqual([
@@ -278,7 +278,7 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
         file,
         line: 1,
         form: 'require()',
-        specifier: '@/platform/env',
+        specifier: '@/platform/config/env',
         rule: 'outside',
         alias: '@/platform/*',
       },

@@ -246,16 +246,16 @@ describe('platform staging package (Story 2.1)', () => {
     ],
     ['@vilnacrm/crm-platform/error-parsing/di', 'utils/error-parsing/di.ts'],
     ['@vilnacrm/crm-platform/error-parsing/types', 'types/error-parsing/index.ts'],
-    ['@vilnacrm/crm-platform/runtime-config', 'runtime-config/app-config-source.ts'],
-    ['@vilnacrm/crm-platform/runtime-config/di', 'runtime-config/di.ts'],
-    ['@vilnacrm/crm-platform/runtime-config/tokens', 'runtime-config/tokens.ts'],
+    ['@vilnacrm/crm-platform/runtime-config', 'config/runtime-config/app-config-source.ts'],
+    ['@vilnacrm/crm-platform/runtime-config/di', 'config/runtime-config/di.ts'],
+    ['@vilnacrm/crm-platform/runtime-config/tokens', 'config/runtime-config/tokens.ts'],
     [
       '@vilnacrm/crm-platform/runtime-config/feature-flag-service',
-      'runtime-config/feature-flag-service.ts',
+      'config/runtime-config/feature-flag-service.ts',
     ],
-    ['@vilnacrm/crm-platform/runtime-config/types', 'runtime-config/types/index.ts'],
-    ['@vilnacrm/crm-platform/env', 'env/index.ts'],
-    ['@vilnacrm/crm-platform/env/raw-env', 'env/raw-env.ts'],
+    ['@vilnacrm/crm-platform/runtime-config/types', 'types/runtime-config/index.ts'],
+    ['@vilnacrm/crm-platform/env', 'config/env/index.ts'],
+    ['@vilnacrm/crm-platform/env/raw-env', 'config/env/raw-env.ts'],
     ['@vilnacrm/crm-platform/config/zod', 'config/zod.ts'],
     ['@vilnacrm/crm-platform/di/types', 'types/di/index.ts'],
     ['@vilnacrm/crm-platform/https-client', 'lib/https-client/tokens.ts'],
@@ -386,7 +386,7 @@ describe('platform staging package (Story 2.1)', () => {
     ],
     [
       '@vilnacrm/crm-platform/runtime-config/remote-path-cases',
-      'runtime-config/remote-path-cases.json',
+      'config/runtime-config/remote-path-cases.json',
     ],
   ])('maps %s to its own staging target in every config (Story 2.4)', (specifier, target) => {
     const { paths } = JSON.parse(readText('tsconfig.paths.json')).compilerOptions as {
@@ -402,9 +402,12 @@ describe('platform staging package (Story 2.1)', () => {
   });
 
   it.each([
-    ['@vilnacrm/crm-platform/runtime-config/types', 'runtime-config/app-config-source.ts'],
+    ['@vilnacrm/crm-platform/runtime-config/types', 'config/runtime-config/app-config-source.ts'],
     ['@vilnacrm/crm-platform/di/types', null],
-    ['@vilnacrm/crm-platform/runtime-config/app-config', 'runtime-config/app-config-source.ts'],
+    [
+      '@vilnacrm/crm-platform/runtime-config/app-config',
+      'config/runtime-config/app-config-source.ts',
+    ],
     ['@vilnacrm/crm-platform/di', null],
     ['@vilnacrm/crm-platform/https-client/fetch-https-client', 'lib/https-client/tokens.ts'],
     ['@vilnacrm/crm-platform/resilience/tokens', 'lib/resilience/request-retry-service.ts'],
@@ -994,7 +997,7 @@ describe('shell-shared UI seams and theme in the platform (Story 2.10)', () => {
 
 const STORY_2_22_KEYS: PlatformExportMap = {
   './reliability/remote-load-error': './lib/reliability/remote-load-error.ts',
-  './runtime-config/remote-path-cases': './runtime-config/remote-path-cases.json',
+  './runtime-config/remote-path-cases': './config/runtime-config/remote-path-cases.json',
   './ui/error-boundary/i18n/*.json': './ui/error-boundary/i18n/*.json',
   './ui/route-fallback/i18n/*.json': './ui/route-fallback/i18n/*.json',
   './ui/ui-footer/i18n/*.json': './ui/ui-footer/i18n/*.json',

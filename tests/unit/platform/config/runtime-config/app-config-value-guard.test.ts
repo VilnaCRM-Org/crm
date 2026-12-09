@@ -1,6 +1,6 @@
 import appConfigValueGuard, {
   AppConfigValueGuard,
-} from '@/platform/runtime-config/app-config-value-guard';
+} from '@/platform/config/runtime-config/app-config-value-guard';
 import cases from '@vilnacrm/crm-platform/runtime-config/remote-path-cases';
 
 describe('AppConfigValueGuard', () => {

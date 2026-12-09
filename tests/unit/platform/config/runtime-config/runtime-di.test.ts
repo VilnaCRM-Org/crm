@@ -1,8 +1,8 @@
-import appConfig from '@/platform/runtime-config/app-config';
-import featureFlagService from '@/platform/runtime-config/feature-flag-service';
-import RUNTIME_TOKENS from '@/platform/runtime-config/tokens';
+import appConfig from '@/platform/config/runtime-config/app-config';
+import featureFlagService from '@/platform/config/runtime-config/feature-flag-service';
+import RUNTIME_TOKENS from '@/platform/config/runtime-config/tokens';
 
-import container from '../../../integration/platform/helpers/platform-test-container';
+import container from '../../../../integration/platform/helpers/platform-test-container';
 
 describe('runtime configuration tokens in the platform container', () => {
   it('resolves RUNTIME_TOKENS.AppConfig to the app-config module singleton', () => {
