@@ -1,13 +1,6 @@
 // @jest-environment @stryker-mutator/jest-runner/jest-env/node
 
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
@@ -17,6 +10,14 @@ import {
   PlatformStagingAliasReader,
   type PlatformExportMap,
 } from '@scripts/platform-staging-aliases';
+import { CATALOG_LOCALES, exportTargetErrors } from '@tests/unit/utils/platform-export-targets';
+import {
+  keyFormErrors,
+  platformAreas,
+  readmeTable,
+  readmeTableErrors,
+  targetShapeErrors,
+} from '@tests/unit/utils/platform-key-shape';
 
 import jestConfig from '../../../jest.config';
 
@@ -77,7 +78,7 @@ const expectedJest = (exportsMap: PlatformExportMap): Record<string, string> =>
   Object.fromEntries(
     Object.entries(exportsMap).map(([key, target]) => [
       `^${escapeRegExp(`${PLATFORM_SPECIFIER}/${relative(key)}`).replace('\\*', '(.*)')}$`,
-      `<rootDir>/src/platform/${relative(target).replace('*', '$1')}`,
+      `<rootDir>/src/platform/${relative(target).replaceAll('*', '$1')}`,
     ])
   );
 
@@ -1032,42 +1033,6 @@ const STORY_2_22_KEYS: PlatformExportMap = {
   './ui/ui-footer/i18n/*.json': './components/ui-footer/i18n/*.json',
 };
 
-const CATALOG_LOCALES = ['en', 'uk'];
-
-const leafKeys = (value: unknown, prefix = ''): string[] =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? Object.entries(value).flatMap(([key, child]) =>
-        leafKeys(child, prefix ? `${prefix}.${key}` : key)
-      )
-    : [prefix];
-
-const parseObject = (path: string): unknown => {
-  const parsed = JSON.parse(readFileSync(path, 'utf8')) as unknown;
-  return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? parsed : null;
-};
-
-const catalogErrors = (folder: string, key: string, target: string): string[] => {
-  const [head = ''] = relative(target).split('*');
-  const catalogs = CATALOG_LOCALES.map((locale) =>
-    parseObject(join(folder, 'src/platform', `${head}${locale}.json`))
-  );
-  if (catalogs.some((catalog) => catalog === null)) {
-    return [`${key}: a catalog is not a JSON object`];
-  }
-  const [en = [], uk = []] = catalogs.map((catalog) => leafKeys(catalog).sort());
-  return isDeepStrictEqual(en, uk) ? [] : [`${key}: en and uk key sets differ`];
-};
-
-const exportTargetErrors = (folder: string, exportsMap: PlatformExportMap): string[] =>
-  Object.entries(exportsMap).flatMap(([key, target]) => {
-    const stars = key.split('*').length - 1;
-    if (stars > 1) return [`${key}: holds ${stars} * where a pattern key may hold one`];
-    if (stars === 1) return catalogErrors(folder, key, target);
-    return existsSync(join(folder, 'src/platform', relative(target)))
-      ? []
-      : [`${key}: ${target} does not exist`];
-  });
-
 const catalogFixture = (files: Readonly<Record<string, string>>): string => {
   const folder = mkdtempSync(join(tmpdir(), 'platform-exports-'));
   Object.entries(files).forEach(([file, text]) => {
@@ -1139,88 +1104,6 @@ describe('the platform halves of federation (Story 2.22)', () => {
     }
   );
 });
-
-const moduleShape = JSON.parse(readText('config/module-shape.json')) as {
-  readonly module: { readonly allowedFolders: readonly string[] };
-  readonly feature: { readonly allowedFolders: readonly string[] };
-};
-const AREA_LAYERS = ['config', 'lib', 'utils', 'features'];
-const LAYER_AREAS = ['config', 'hooks'];
-const KEPT_AREA_NAMES = ['ui', 'locale', 'routes', 'notifications'];
-const KEY_SEGMENT = /^[a-z0-9-]+$/;
-
-const childFolders = (path: string): string[] =>
-  existsSync(join(root, path))
-    ? readdirSync(join(root, path), { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => entry.name)
-    : [];
-
-const platformAreas = (): ReadonlySet<string> =>
-  new Set([
-    ...AREA_LAYERS.flatMap((layer) => childFolders(`src/platform/${layer}`)),
-    ...LAYER_AREAS,
-    ...KEPT_AREA_NAMES,
-  ]);
-
-const memberError = (key: string, area: string, member: readonly string[]): string | null => {
-  const typesAt = member.indexOf('types');
-  const lastAt = member.length - 1;
-  if (typesAt !== -1 && (typesAt !== lastAt || typesAt > (area === 'ui' ? 1 : 0))) {
-    return `${key}: a type key is ./<area>/types`;
-  }
-  const bad = member.find(
-    (segment, at) => !KEY_SEGMENT.test(segment) && !(at === lastAt && segment === '*.json')
-  );
-  return bad === undefined ? null : `${key}: ${bad} is not a member segment`;
-};
-
-const keyFormErrors = (keys: readonly string[], areas: ReadonlySet<string>): string[] =>
-  keys.flatMap((key) => {
-    const [prefix, area = '', ...member] = key.split('/');
-    const error =
-      prefix === '.' && areas.has(area)
-        ? memberError(key, area, member)
-        : `${key}: ${area} is not a platform area`;
-    return error === null ? [] : [error];
-  });
-
-const targetShapeErrors = (targets: readonly string[]): string[] =>
-  targets.flatMap((target) => {
-    const [prefix, first = '', , layer = ''] = target.split('/');
-    if (prefix !== '.' || !moduleShape.module.allowedFolders.includes(first)) {
-      return [`${target}: ${first} is not a module-allowed folder`];
-    }
-    return first === 'features' && !moduleShape.feature.allowedFolders.includes(layer)
-      ? [`${target}: ${layer} is not a feature-allowed folder`]
-      : [];
-  });
-
-const TABLE_HEADING = /^### `([^`]+)`$/;
-const TABLE_ROW = /^\| `(\.\/[^`]+)`\s*\| `([^`]+)`\s*\|$/;
-
-const readmeTable = (text: string): Record<string, string> => {
-  let folder = '';
-  const rows: [string, string][] = [];
-  text.split('\n').forEach((line) => {
-    folder = TABLE_HEADING.exec(line)?.[1] ?? folder;
-    const row = TABLE_ROW.exec(line);
-    if (row?.[1] !== undefined && row[2] !== undefined) rows.push([row[1], `./${folder}${row[2]}`]);
-  });
-  return Object.fromEntries(rows);
-};
-
-const readmeTableErrors = (text: string, exportsMap: PlatformExportMap): string[] => {
-  const table = readmeTable(text);
-  const keys = [...new Set([...Object.keys(exportsMap), ...Object.keys(table)])].sort();
-  return keys.flatMap((key) => {
-    if (table[key] === exportsMap[key]) return [];
-    if (table[key] === undefined) return [`${key} has no README row`];
-    return exportsMap[key] === undefined
-      ? [`${key} is in the README but not an exports key`]
-      : [`${key}: the README names ${table[key]}, the exports map ${exportsMap[key]}`];
-  });
-};
 
 describe('the platform module shape (Story 2.23)', () => {
   const exportsMap = new PlatformStagingAliasReader(root).exportsMap();

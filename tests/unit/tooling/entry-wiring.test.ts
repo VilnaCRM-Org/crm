@@ -43,20 +43,29 @@ const LOGICAL_OPERATORS = new Set([
   ts.SyntaxKind.QuestionQuestionEqualsToken,
 ]);
 
-const fieldOf = (node: ts.Node): ShapeField | null => {
-  if (FUNCTION_KINDS.has(node.kind)) return 'functions';
-  if (ts.isCatchClause(node)) return 'catchClauses';
-  if (ts.isIfStatement(node)) return 'ifStatements';
-  if (ts.isConditionalExpression(node)) return 'conditionals';
-  if (ts.isBinaryExpression(node) && LOGICAL_OPERATORS.has(node.operatorToken.kind)) {
-    return 'logicalExpressions';
-  }
-  if ('questionDotToken' in node && node.questionDotToken !== undefined) return 'optionalChains';
-  if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
-    return 'dynamicImports';
-  }
-  return null;
-};
+const FIELD_MATCHERS: ReadonlyArray<readonly [ShapeField, (node: ts.Node) => boolean]> = [
+  ['functions', (node): boolean => FUNCTION_KINDS.has(node.kind)],
+  ['catchClauses', ts.isCatchClause],
+  ['ifStatements', ts.isIfStatement],
+  ['conditionals', ts.isConditionalExpression],
+  [
+    'logicalExpressions',
+    (node): boolean =>
+      ts.isBinaryExpression(node) && LOGICAL_OPERATORS.has(node.operatorToken.kind),
+  ],
+  [
+    'optionalChains',
+    (node): boolean => 'questionDotToken' in node && node.questionDotToken !== undefined,
+  ],
+  [
+    'dynamicImports',
+    (node): boolean =>
+      ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword,
+  ],
+];
+
+const fieldOf = (node: ts.Node): ShapeField | null =>
+  FIELD_MATCHERS.find(([, matches]) => matches(node))?.[0] ?? null;
 
 const shapeOf = (source: string): EntryShape => {
   const counts: Record<ShapeField, number> = { ...SHAPE_AT_BASE };

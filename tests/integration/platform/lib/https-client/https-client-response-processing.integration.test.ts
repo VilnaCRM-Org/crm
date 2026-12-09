@@ -34,6 +34,20 @@ const createClient = (): FetchHttpsClient =>
 // passthrough schema and keep these focused on status/content-type/error handling.
 const passthrough = z.unknown();
 
+const jsonMockResponse = (payload: Record<string, unknown>): Response =>
+  ({
+    ok: true,
+    status: 200,
+    headers: new Headers({ 'content-type': 'application/json' }),
+    clone() {
+      return {
+        text: jest.fn().mockResolvedValue(JSON.stringify(payload)),
+        json: jest.fn().mockResolvedValue(payload),
+      };
+    },
+    json: jest.fn().mockResolvedValue(payload),
+  }) as unknown as Response;
+
 describe('FetchHttpsClient Response Processing Coverage', () => {
   let client: FetchHttpsClient;
   const originalFetch = global.fetch;
@@ -318,20 +332,7 @@ describe('FetchHttpsClient Response Processing Coverage', () => {
 
   describe('HTTP methods', () => {
     it('should handle POST requests', async () => {
-      const mockResponse = {
-        ok: true,
-        status: 200,
-        headers: new Headers({ 'content-type': 'application/json' }),
-        clone() {
-          return {
-            text: jest.fn().mockResolvedValue('{"success":true}'),
-            json: jest.fn().mockResolvedValue({ success: true }),
-          };
-        },
-        json: jest.fn().mockResolvedValue({ success: true }),
-      } as unknown as Response;
-
-      global.fetch = jest.fn().mockResolvedValue(mockResponse);
+      global.fetch = jest.fn().mockResolvedValue(jsonMockResponse({ success: true }));
 
       const result = await client.post('/test', { data: 'test' }, { schema: passthrough });
 
@@ -339,20 +340,7 @@ describe('FetchHttpsClient Response Processing Coverage', () => {
     });
 
     it('should handle PUT requests', async () => {
-      const mockResponse = {
-        ok: true,
-        status: 200,
-        headers: new Headers({ 'content-type': 'application/json' }),
-        clone() {
-          return {
-            text: jest.fn().mockResolvedValue('{"updated":true}'),
-            json: jest.fn().mockResolvedValue({ updated: true }),
-          };
-        },
-        json: jest.fn().mockResolvedValue({ updated: true }),
-      } as unknown as Response;
-
-      global.fetch = jest.fn().mockResolvedValue(mockResponse);
+      global.fetch = jest.fn().mockResolvedValue(jsonMockResponse({ updated: true }));
 
       const result = await client.put('/test', { data: 'test' }, { schema: passthrough });
 
@@ -360,20 +348,7 @@ describe('FetchHttpsClient Response Processing Coverage', () => {
     });
 
     it('should handle PATCH requests', async () => {
-      const mockResponse = {
-        ok: true,
-        status: 200,
-        headers: new Headers({ 'content-type': 'application/json' }),
-        clone() {
-          return {
-            text: jest.fn().mockResolvedValue('{"patched":true}'),
-            json: jest.fn().mockResolvedValue({ patched: true }),
-          };
-        },
-        json: jest.fn().mockResolvedValue({ patched: true }),
-      } as unknown as Response;
-
-      global.fetch = jest.fn().mockResolvedValue(mockResponse);
+      global.fetch = jest.fn().mockResolvedValue(jsonMockResponse({ patched: true }));
 
       const result = await client.patch('/test', { data: 'test' }, { schema: passthrough });
 
@@ -381,20 +356,7 @@ describe('FetchHttpsClient Response Processing Coverage', () => {
     });
 
     it('should handle DELETE requests with body', async () => {
-      const mockResponse = {
-        ok: true,
-        status: 200,
-        headers: new Headers({ 'content-type': 'application/json' }),
-        clone() {
-          return {
-            text: jest.fn().mockResolvedValue('{"deleted":true}'),
-            json: jest.fn().mockResolvedValue({ deleted: true }),
-          };
-        },
-        json: jest.fn().mockResolvedValue({ deleted: true }),
-      } as unknown as Response;
-
-      global.fetch = jest.fn().mockResolvedValue(mockResponse);
+      global.fetch = jest.fn().mockResolvedValue(jsonMockResponse({ deleted: true }));
 
       const result = await client.delete('/test', { id: 123 }, { schema: passthrough });
 

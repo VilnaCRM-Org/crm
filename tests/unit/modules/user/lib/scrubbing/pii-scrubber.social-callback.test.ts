@@ -1,6 +1,6 @@
 import type { Event as SentryEvent } from '@sentry/react';
 
-import { buildUserPiiScrubber } from './user-scrubbers';
+import { buildUserPiiScrubber, itRedactsEachMessage } from './user-scrubbers';
 
 describe('PiiScrubber social callback redaction (specs/social-sign-in, NFR7)', () => {
   const scrubMessage = (message: string): unknown =>
@@ -32,7 +32,7 @@ describe('PiiScrubber social callback redaction (specs/social-sign-in, NFR7)', (
     });
   });
 
-  it.each([
+  itRedactsEachMessage('redacts the values with %s', [
     ['state first', '/cb?state=s-1&code=c-1', '/cb?state=[redacted]&code=[redacted]'],
     ['a fragment', '/cb?code=c-1#top', '/cb?code=[redacted]#top'],
     ['whitespace', 'saw code=c-1 then', 'saw code=[redacted] then'],
@@ -44,18 +44,14 @@ describe('PiiScrubber social callback redaction (specs/social-sign-in, NFR7)', (
       'next=%2Fauth%2Fcallback%2Fgoogle%3Fcode%3D[redacted]%26state%3D[redacted]%23x',
     ],
     ['a lower-case percent-encoded code', '%3fcode%3dc-1', '%3fcode%3d[redacted]'],
-  ])('redacts the values with %s', (_name, input, expected) => {
-    expect(scrubMessage(input)).toEqual({ message: expected });
-  });
+  ]);
 
-  it.each([
+  itRedactsEachMessage('keeps %s', [
     ['an error_code query value', '/x?error_code=state_expired', '/x?error_code=state_expired'],
     ['a key that only ends in code', 'zipcode=12345', 'zipcode=12345'],
     ['a key that only ends in state', '/x?restate=1', '/x?restate=1'],
     ['an encoded key that only ends in code', '%3Fpostcode%3D1', '%3Fpostcode%3D1'],
-  ])('keeps %s', (_name, input, expected) => {
-    expect(scrubMessage(input)).toEqual({ message: expected });
-  });
+  ]);
 
   it('redacts the result and provider of a relay URL in a breadcrumb and the request', () => {
     const event = {

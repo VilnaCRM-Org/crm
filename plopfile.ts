@@ -546,6 +546,47 @@ async function finalize(
   }
 }
 
+function guardFreshKeys(root: string, entries: PlatformEntries): void {
+  const manifest = JSON.parse(readFileSync(join(root, PLATFORM_ROOT, 'package.json'), 'utf8')) as {
+    exports: Record<string, string>;
+  };
+  const taken = Object.keys(entries).filter((key) => key in manifest.exports);
+  if (taken.length > 0) {
+    throw new Error(`Refusing to generate: these platform keys already exist: ${taken.join(', ')}`);
+  }
+}
+
+// plop's `add` fails on the first existing destination, and the actions before it have
+// already written. Refuse the whole run up front instead — this also covers the mirrored
+// tests/ roots, which a previous aborted run can leave behind without a src/ counterpart.
+function guardDestinations(root: string, paths: string[]): void {
+  const taken = paths.filter((path) => existsSync(join(root, path)));
+  if (taken.length > 0) {
+    throw new Error(
+      `Refusing to generate: these paths already exist:\n  ${taken.join('\n  ')}\n` +
+        'Remove them (or pick another name) and generate again.'
+    );
+  }
+}
+
+function guardOwner(owner: string): void {
+  if (!/^@[\w./-]+$/.test(owner ?? '')) {
+    throw new Error(
+      `CODEOWNERS owner "${owner}" must be an @user or @org/team handle. ` +
+        'Pass owner=@handle, or add a `*` owner line to .github/CODEOWNERS.'
+    );
+  }
+}
+
+function guardPlatformAreaAnswers(layer: string, di: string): void {
+  if (!PLATFORM_LAYERS.includes(layer) || !['yes', 'no'].includes(di)) {
+    throw new Error(
+      `layer must be one of ${PLATFORM_LAYERS.join(', ')} and di yes or no, ` +
+        `not "${layer}" and "${di}"`
+    );
+  }
+}
+
 export default function plopfile(plop: NodePlopAPI): void {
   const root = plop.getPlopfilePath();
   const shape = loadModuleShape(root);
@@ -571,45 +612,9 @@ export default function plopfile(plop: NodePlopAPI): void {
         `${camel(data.feature)}Routes`
       );
 
-  const guardFreshKeys = (entries: PlatformEntries): void => {
-    const manifest = JSON.parse(
-      readFileSync(join(root, PLATFORM_ROOT, 'package.json'), 'utf8')
-    ) as {
-      exports: Record<string, string>;
-    };
-    const taken = Object.keys(entries).filter((key) => key in manifest.exports);
-    if (taken.length > 0) {
-      throw new Error(
-        `Refusing to generate: these platform keys already exist: ${taken.join(', ')}`
-      );
-    }
-  };
-
   const guardNames = (data: TemplateData): void => {
     assertName(shape, 'Module name', data.module);
     assertName(shape, 'Feature name', data.feature);
-  };
-
-  // plop's `add` fails on the first existing destination, and the actions before it have
-  // already written. Refuse the whole run up front instead — this also covers the mirrored
-  // tests/ roots, which a previous aborted run can leave behind without a src/ counterpart.
-  const guardDestinations = (paths: string[]): void => {
-    const taken = paths.filter((path) => existsSync(join(root, path)));
-    if (taken.length > 0) {
-      throw new Error(
-        `Refusing to generate: these paths already exist:\n  ${taken.join('\n  ')}\n` +
-          'Remove them (or pick another name) and generate again.'
-      );
-    }
-  };
-
-  const guardOwner = (owner: string): void => {
-    if (!/^@[\w./-]+$/.test(owner ?? '')) {
-      throw new Error(
-        `CODEOWNERS owner "${owner}" must be an @user or @org/team handle. ` +
-          'Pass owner=@handle, or add a `*` owner line to .github/CODEOWNERS.'
-      );
-    }
   };
 
   plop.setGenerator('module', {
@@ -635,7 +640,7 @@ export default function plopfile(plop: NodePlopAPI): void {
         ...modulePaths(shape, data.module, data.feature),
         ...featurePaths(shape, data.module, data.feature),
       ];
-      guardDestinations([
+      guardDestinations(root, [
         ...paths,
         `tests/unit/modules/${data.module}`,
         `tests/e2e/modules/${data.module}`,
@@ -691,7 +696,7 @@ export default function plopfile(plop: NodePlopAPI): void {
         tokens: readFileSync(tokensPath, 'utf8'),
         di: readFileSync(diPath, 'utf8'),
       };
-      guardDestinations([
+      guardDestinations(root, [
         ...paths,
         `tests/unit/modules/${data.module}/features/${data.feature}`,
         `tests/e2e/modules/${data.module}/features/${data.feature}`,
@@ -736,12 +741,7 @@ export default function plopfile(plop: NodePlopAPI): void {
     actions: (answers) => {
       const data = answers as unknown as RenderData & { area: string; layer: string; di: string };
       assertName(shape, 'Area name', data.area);
-      if (!PLATFORM_LAYERS.includes(data.layer) || !['yes', 'no'].includes(data.di)) {
-        throw new Error(
-          `layer must be one of ${PLATFORM_LAYERS.join(', ')} and di yes or no, ` +
-            `not "${data.layer}" and "${data.di}"`
-        );
-      }
+      guardPlatformAreaAnswers(data.layer, data.di);
       const registrar = data.di === 'yes';
       const files = [...PLATFORM_AREA_FILES, ...(registrar ? PLATFORM_REGISTRAR_FILES : [])];
       const paths = files.map((file) => fillTokens(file.path, data));
@@ -751,8 +751,8 @@ export default function plopfile(plop: NodePlopAPI): void {
         `${PLATFORM_ROOT}/types/${data.area}`,
         `${PLATFORM_UNIT_ROOT}/${data.layer}/${data.area}`,
       ];
-      guardDestinations(roots);
-      guardFreshKeys(entries);
+      guardDestinations(root, roots);
+      guardFreshKeys(root, entries);
       const undo: Undo = { roots, files: {} };
       const line: PlatformRegistrarLine = {
         name: `${camel(data.area)}Registrar`,
@@ -778,8 +778,8 @@ export default function plopfile(plop: NodePlopAPI): void {
         `${PLATFORM_ROOT}/features/${data.feature}`,
         `${PLATFORM_UNIT_ROOT}/features/${data.feature}`,
       ];
-      guardDestinations(roots);
-      guardFreshKeys(entries);
+      guardDestinations(root, roots);
+      guardFreshKeys(root, entries);
       const undo: Undo = { roots, files: {} };
       return [
         guarded(ctx, undo, () => writeGenerated(ctx, PLATFORM_FEATURE_FILES, data)),

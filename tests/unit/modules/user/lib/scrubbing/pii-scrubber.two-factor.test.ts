@@ -14,7 +14,7 @@ import {
 import { PiiScrubber } from '@vilnacrm/crm-platform/observability/pii-scrubber';
 import type { TextScrubber } from '@vilnacrm/crm-platform/observability/types';
 
-import { buildUserPiiScrubber } from './user-scrubbers';
+import { buildUserPiiScrubber, itRedactsEachMessage } from './user-scrubbers';
 
 const LABELLED_URI = 'scan "otpauth://totp/VilnaCRM:a@b.c?secret=ABC" next';
 
@@ -86,7 +86,7 @@ describe('PiiScrubber two-factor redaction (#331)', () => {
   describe('otpauth URIs in free text', () => {
     const vector = 'otpauth://totp/VilnaCRM%3Aa%40b.c?secret=ABC&issuer=VilnaCRM';
 
-    it.each([
+    itRedactsEachMessage('redacts the @-free URI up to %s and keeps the text after it', [
       ['the end of the string', vector, '[redacted]'],
       ['a space', `${vector} next`, '[redacted] next'],
       ['a double quote', `"${vector}" next`, '"[redacted]" next'],
@@ -100,9 +100,7 @@ describe('PiiScrubber two-factor redaction (#331)', () => {
         `${vector.replaceAll('/', String.raw`\/`)} next`,
         '[redacted] next',
       ],
-    ])('redacts the @-free URI up to %s and keeps the text after it', (_name, input, expected) => {
-      expect(scrubMessage(input)).toEqual({ message: expected });
-    });
+    ]);
 
     it('is the only pattern that catches the @-free vector (must-fail without it)', () => {
       const others = (
@@ -137,7 +135,7 @@ describe('PiiScrubber two-factor redaction (#331)', () => {
   });
 
   describe('labelled two-factor values in free text', () => {
-    it.each([
+    itRedactsEachMessage('redacts the value after %s', [
       ['an = label', 'pendingSessionId=01JAQZ8M3K5N7P9R2T4V6X8Z0B', 'pendingSessionId=[redacted]'],
       ['a : label', 'twoFactorCode:123456', 'twoFactorCode:[redacted]'],
       ['a : label and a space', 'recoveryCode: AB12-CD34', 'recoveryCode: [redacted]'],
@@ -151,9 +149,7 @@ describe('PiiScrubber two-factor redaction (#331)', () => {
         'retry twoFactorCode=123456 and pendingSessionId=01JB&step=2',
         'retry twoFactorCode=[redacted] and pendingSessionId=[redacted]&step=2',
       ],
-    ])('redacts the value after %s', (_name, input, expected) => {
-      expect(scrubMessage(input)).toEqual({ message: expected });
-    });
+    ]);
 
     it('redacts a generated pending session id, TOTP code and recovery code', () => {
       const pendingSessionId = buildPendingSessionId();
@@ -255,7 +251,7 @@ describe('PiiScrubber two-factor redaction (#331)', () => {
       expect(scrubMessage(message)).toEqual({ message });
     });
 
-    it.each([
+    itRedactsEachMessage('redacts every code of a comma-separated list with %s', [
       ['no spaces', 'recoveryCodes=AB12-CD34,EF56-GH78', 'recoveryCodes=[redacted],[redacted]'],
       [
         'a space after each comma',
@@ -277,9 +273,7 @@ describe('PiiScrubber two-factor redaction (#331)', () => {
         'recoveryCodes=AB12-CD34,EF56-GH78&step=2',
         'recoveryCodes=[redacted],[redacted]&step=2',
       ],
-    ])('redacts every code of a comma-separated list with %s', (_name, input, expected) => {
-      expect(scrubMessage(input)).toEqual({ message: expected });
-    });
+    ]);
 
     it('leaves no generated code of a free-text list behind', () => {
       const codes = Array.from({ length: 8 }, () => buildRecoveryCode());
@@ -297,7 +291,7 @@ describe('PiiScrubber two-factor redaction (#331)', () => {
   });
 
   describe('quoted and escaped two-factor values', () => {
-    it.each([
+    itRedactsEachMessage('redacts %s', [
       ['a single-quoted code', "twoFactorCode: '123456' next", "twoFactorCode: '[redacted]' next"],
       [
         'a single-quoted session id',
@@ -360,9 +354,7 @@ describe('PiiScrubber two-factor redaction (#331)', () => {
         'recoveryCodes=AB12-CD34,EF56-GH78,step=2',
         'recoveryCodes=[redacted],[redacted],step=2',
       ],
-    ])('redacts %s', (_name, input, expected) => {
-      expect(scrubMessage(input)).toEqual({ message: expected });
-    });
+    ]);
 
     it('leaves no generated code of a quoted list behind', () => {
       const codes = Array.from({ length: 8 }, () => buildRecoveryCode());

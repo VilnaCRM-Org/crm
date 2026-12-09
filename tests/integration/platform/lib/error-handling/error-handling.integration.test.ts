@@ -74,41 +74,39 @@ describe('ApiError classes', () => {
     });
   });
 
-  describe('AuthenticationError', () => {
-    it('should create AuthenticationError with default message', () => {
-      const error = new AuthenticationError();
+  describe.each([
+    {
+      className: 'AuthenticationError',
+      create: (message?: string): ApiError => new AuthenticationError(message),
+      defaultMessage: 'Invalid credentials',
+      customMessage: 'Custom auth message',
+      code: ApiErrorCodes.AUTH,
+      status: 401,
+    },
+    {
+      className: 'ConflictError',
+      create: (message?: string): ApiError => new ConflictError(message),
+      defaultMessage: 'Resource already exists',
+      customMessage: 'User already registered',
+      code: ApiErrorCodes.CONFLICT,
+      status: 409,
+    },
+  ])('$className', ({ className, create, defaultMessage, customMessage, code, status }) => {
+    it(`should create ${className} with default message`, () => {
+      const error = create();
 
-      expect(error.message).toBe('Invalid credentials');
-      expect(error.code).toBe(ApiErrorCodes.AUTH);
-      expect(error.status).toBe(401);
+      expect(error.message).toBe(defaultMessage);
+      expect(error.code).toBe(code);
+      expect(error.status).toBe(status);
       expect(error instanceof ApiError).toBe(true);
     });
 
-    it('should create AuthenticationError with custom message', () => {
-      const error = new AuthenticationError('Custom auth message');
+    it(`should create ${className} with custom message`, () => {
+      const error = create(customMessage);
 
-      expect(error.message).toBe('Custom auth message');
-      expect(error.code).toBe(ApiErrorCodes.AUTH);
-      expect(error.status).toBe(401);
-    });
-  });
-
-  describe('ConflictError', () => {
-    it('should create ConflictError with default message', () => {
-      const error = new ConflictError();
-
-      expect(error.message).toBe('Resource already exists');
-      expect(error.code).toBe(ApiErrorCodes.CONFLICT);
-      expect(error.status).toBe(409);
-      expect(error instanceof ApiError).toBe(true);
-    });
-
-    it('should create ConflictError with custom message', () => {
-      const error = new ConflictError('User already registered');
-
-      expect(error.message).toBe('User already registered');
-      expect(error.code).toBe(ApiErrorCodes.CONFLICT);
-      expect(error.status).toBe(409);
+      expect(error.message).toBe(customMessage);
+      expect(error.code).toBe(code);
+      expect(error.status).toBe(status);
     });
   });
 

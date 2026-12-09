@@ -2,7 +2,7 @@ import type { Event as SentryEvent } from '@sentry/react';
 
 import { buildEmail, buildResetToken, buildToken } from '@tests/builders';
 
-import { buildUserPiiScrubber } from './user-scrubbers';
+import { buildUserPiiScrubber, itRedactsEachMessage } from './user-scrubbers';
 
 describe('PiiScrubber with both user module scrubbers registered (#419, Story 2.7 AC5)', () => {
   const scrubMessage = (message: string): unknown =>
@@ -16,7 +16,7 @@ describe('PiiScrubber with both user module scrubbers registered (#419, Story 2.
     });
   });
 
-  it.each([
+  itRedactsEachMessage('redacts a reset token in a message ending at %s', [
     [
       'a fragment',
       'https://app/password-reset?token=abc#frag',
@@ -30,19 +30,15 @@ describe('PiiScrubber with both user module scrubbers registered (#419, Story 2.
       'next=%2Fpassword-reset%3Ftoken%3Dabc%26x%3D1',
       'next=%2Fpassword-reset%3Ftoken%3D[redacted]%26x%3D1',
     ],
-  ])('redacts a reset token in a message ending at %s', (_name, input, expected) => {
-    expect(scrubMessage(input)).toEqual({ message: expected });
-  });
+  ]);
 
-  it.each([
+  itRedactsEachMessage('redacts %s inside serialized text', [
     ['a JSON token value', '{"token":"abc","x":1}', '{"token":"[redacted]","x":1}'],
     ['a JSON new password value', '{"newPassword":"Secret1"}', '{"newPassword":"[redacted]"}'],
     ['a JSON access token value', '{"access_token":"abc"}', '{"access_token":"[redacted]"}'],
     ['a hyphenated JSON token key', '{"x-reset-token":"abc"}', '{"x-reset-token":"[redacted]"}'],
     ['a JSON secret key', '{"secret_key":"abc"}', '{"secret_key":"[redacted]"}'],
-  ])('redacts %s inside serialized text', (_name, input, expected) => {
-    expect(scrubMessage(input)).toEqual({ message: expected });
-  });
+  ]);
 
   it('keeps an empty JSON token value and unrelated JSON keys', () => {
     expect(scrubMessage('{"token":"","tokenless":1,"name":"abc"}')).toEqual({
