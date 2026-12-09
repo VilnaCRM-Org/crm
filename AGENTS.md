@@ -1180,11 +1180,11 @@ on the first action and hands the injected actions class the store instance — 
 ### API Error Handling Pattern
 
 The error classes live in the platform staging package (`src/platform/lib/api-errors/`, issue #419).
-Shell and module code alike import them through the `@vilnacrm/crm-platform/errors` key and
+Shell and module code alike import them through the `@vilnacrm/crm-platform/api-errors` key and
 narrow with `instanceof`:
 
 ```typescript
-import { ApiError } from '@vilnacrm/crm-platform/errors';
+import { ApiError } from '@vilnacrm/crm-platform/api-errors';
 
 if (error instanceof ApiError) {
   console.error(error.code, error.status, error.message);
@@ -1196,8 +1196,8 @@ instance in `src/platform/lib/api-errors/is-api-error.ts`, so the call is `apiEr
 a bare function:
 
 ```typescript
-import { ValidationError } from '@vilnacrm/crm-platform/errors';
-import apiErrorGuard from '@/platform/errors/is-api-error';
+import { ValidationError } from '@vilnacrm/crm-platform/api-errors';
+import apiErrorGuard from '@/platform/lib/api-errors/is-api-error';
 
 if (error instanceof ValidationError) {
   console.error('validation failed', error.status);

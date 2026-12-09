@@ -2594,9 +2594,9 @@ class Service {}
 // GOOD — domain noun + recognized pattern suffix; the role is self-evident
 class ApiErrorFactory {} // repositories/api-error-factory.ts
 class EmailValidator {} // user/lib/validations/email.ts
-class ApiErrorGuard {} // platform/errors/is-api-error.ts
+class ApiErrorGuard {} // platform/lib/api-errors/is-api-error.ts
 class RegistrationResponseMapper {} // store/registration-response-mapper.ts
-class FetchHttpsClient {} // platform/https-client/fetch-https-client.ts
+class FetchHttpsClient {} // platform/lib/https-client/fetch-https-client.ts
 ```
 
 **Before creating or renaming a class, an agent MUST:**
@@ -2656,18 +2656,18 @@ exactly the allowed carve-outs.
 
 **Allowed value imports inside a logic class:**
 
-| Carve-out            | Examples                                                             |
-| -------------------- | -------------------------------------------------------------------- |
-| `import type`        | any annotation-only import (issue #88)                               |
-| `extends` base class | `BaseAPI` — inheritance cannot be injected                           |
-| DI mechanism         | `tsyringe`, `reflect-metadata`                                       |
-| DI tokens            | `**/tokens.ts`                                                       |
-| Config data          | `@vilnacrm/crm-platform/env`, `@/routes/route-paths`                 |
-| Error classes        | `@vilnacrm/crm-platform/errors`, `http-error` (thrown, `instanceof`) |
-| Constant maps        | `response-messages`, `error-codes`                                   |
-| Data contracts       | `**/response-schemas.ts` (zod), `*-mutation.ts` / `*-query.ts`       |
-| Public barrels       | `@/modules/<m>`, `@auth` — the only cross-boundary path (issue #107) |
-| Pure leaf libraries  | `uuid`                                                               |
+| Carve-out            | Examples                                                                 |
+| -------------------- | ------------------------------------------------------------------------ |
+| `import type`        | any annotation-only import (issue #88)                                   |
+| `extends` base class | `BaseAPI` — inheritance cannot be injected                               |
+| DI mechanism         | `tsyringe`, `reflect-metadata`                                           |
+| DI tokens            | `**/tokens.ts`                                                           |
+| Config data          | `@vilnacrm/crm-platform/env`, `@/routes/route-paths`                     |
+| Error classes        | `@vilnacrm/crm-platform/api-errors`, `http-error` (thrown, `instanceof`) |
+| Constant maps        | `response-messages`, `error-codes`                                       |
+| Data contracts       | `**/response-schemas.ts` (zod), `*-mutation.ts` / `*-query.ts`           |
+| Public barrels       | `@/modules/<m>`, `@auth` — the only cross-boundary path (issue #107)     |
+| Pure leaf libraries  | `uuid`                                                                   |
 
 **Third-party policy — position (A), adapter + token.** A behavioral library is wrapped behind an
 `@injectable()` adapter and a token rather than called from a feature class: Apollo through
@@ -3429,7 +3429,7 @@ override replaces.
 1. **API Error Handling**: Typed API error **classes** live in the platform
    staging package, `src/platform/lib/api-errors/` (`ApiError`, `ValidationError`,
    `AuthenticationError`, `ConflictError`, `ApiErrorCodes`, with `ErrorParser`),
-   imported as `@vilnacrm/crm-platform/errors` (issue #419); their **option
+   imported as `@vilnacrm/crm-platform/api-errors` (issue #419); their **option
    types** (`ApiErrorOptions`, `ValidationErrorOptions`) stay in
    `src/platform/types/api-errors/` (type-only — see pattern 6).
    - Check with the `apiErrorGuard.is()` singleton (`src/platform/lib/api-errors/is-api-error.ts`)
