@@ -16,7 +16,7 @@ describe('focusVisibleRing', () => {
   it('paints a 2px solid #404142 outline offset by 2px under :focus-visible', async () => {
     const ring = await loadRing();
 
-    expect(ring).toEqual({
+    expect(ring).toStrictEqual({
       '&:focus-visible': { outline: '2px solid #404142', outlineOffset: '2px' },
     });
   });
@@ -33,7 +33,7 @@ describe('paletteColors.border.strong', () => {
   it('is #80878A beside the unchanged default border', async () => {
     const { border } = await loadPalette();
 
-    expect(border).toEqual({ default: '#EAECEE', strong: '#80878A' });
+    expect(border).toStrictEqual({ default: '#EAECEE', strong: '#80878A' });
   });
 
   it('holds 3.65:1 on white and 3.53:1 on #FBFBFB', async () => {

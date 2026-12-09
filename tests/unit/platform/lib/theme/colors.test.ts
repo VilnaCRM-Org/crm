@@ -95,3 +95,65 @@ describe('shell tokens', () => {
     });
   });
 });
+
+describe('the whole colour token set', () => {
+  it('pins every palette token exactly', async () => {
+    const { paletteColors } = await loadColors();
+
+    expect(paletteColors).toStrictEqual({
+      primary: {
+        main: '#1EAEFF',
+        hover: '#00A3FF',
+        active: '#0399ED',
+        linkHover: '#297FFF',
+        linkText: '#0074B5',
+        linkTextHover: '#00588A',
+      },
+      secondary: { main: '#FFC01E' },
+      error: { main: '#DC3939', text: '#D63333' },
+      success: { main: '#4CAF50', text: '#2E7D32' },
+      warning: { main: '#FF9800' },
+      info: { main: '#2196F3' },
+      border: { default: '#EAECEE', strong: '#80878A' },
+      background: { default: '#FFFFFF', paper: '#F4F5F6', subtle: '#E1E7EA' },
+      shadow: { subtle: '#E7E7E77D' },
+      grey: { 50: '#969B9D' },
+    });
+  });
+
+  it('pins every custom token exactly', async () => {
+    const { customColors } = await loadColors();
+
+    expect(customColors).toStrictEqual({
+      social: { icon: '#1B2327' },
+      brand: { blue: '#1EAEFF', darkPrimary: '#1B2327' },
+      decorative: {
+        divider: '#57595B',
+        curve: '#00A3FF',
+        diamond: '#01A6FF',
+        dot: '#0B315E',
+        dotGrid: '#E1E7EA',
+      },
+      text: {
+        primary: '#404142',
+        secondary: '#969B9D',
+        dark: '#1A1C1E',
+        muted: '#57595B',
+        heading: '#000000',
+      },
+      surface: { page: '#FBFBFB', brandTint: '#E8F7FF' },
+      digitShadow: { primary: '#0E87CC', dark: '#999999', secondary: '#CC9300' },
+      shadow: { card: 'rgba(55, 64, 78, 0.07)' },
+      checkbox: { main: '#D0D4D8' },
+      shell: {
+        currentTint: 'rgba(30, 174, 255, 0.1)',
+        cardShadow: '0 8px 27px rgba(49, 59, 67, 0.05)',
+        popoverShadow: '0 8px 27px rgba(49, 59, 67, 0.14)',
+        handleShadow: '0 4px 5px rgba(33, 39, 46, 0.12)',
+        tooltipShadow: '0 6px 17px rgba(37, 42, 49, 0.07)',
+        tooltipText: '#191B1E',
+        scrim: 'rgba(54, 79, 93, 0.05)',
+      },
+    });
+  });
+});

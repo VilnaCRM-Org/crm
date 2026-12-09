@@ -46,18 +46,10 @@ export const paletteColors = {
 export const customColors = {
   social: {
     icon: '#1B2327',
-    iconHover: '#333333',
   },
   brand: {
     blue: '#1EAEFF',
-    yellow: '#FFC01E',
     darkPrimary: '#1B2327',
-  },
-  status: {
-    online: '#4CAF50',
-    offline: '#9E9E9E',
-    busy: '#F44336',
-    away: '#FF9800',
   },
   decorative: {
     divider: '#57595B',
