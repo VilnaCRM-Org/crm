@@ -1,5 +1,4 @@
 import ROUTE_PATHS from '@/routes/route-paths';
-import type { PageModule } from '@/routes/types/app-route';
 import type { RouteModule } from '@/routes/types/route-module';
 import containerProvider from '@vilnacrm/crm-platform/di/container';
 
@@ -13,13 +12,11 @@ const settingsRoutes: RouteModule = {
     {
       path: ROUTE_PATHS.settings,
       guard: 'protected',
-      load: async (): Promise<PageModule> => {
-        const [, page] = await Promise.all([
+      load: () =>
+        Promise.all([
           containerProvider.load('shell'),
           import(/* webpackChunkName: "settings" */ './user-profile'),
-        ]);
-        return page;
-      },
+        ]).then(([, page]) => page),
       meta: { titleKey: 'settings.title' },
     },
   ],

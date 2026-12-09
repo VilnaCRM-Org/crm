@@ -79,7 +79,6 @@ const SHELL_PATHS_THE_MODULE_IMPORTS = [
   'src/providers/mui-theme/mui-theme-shell-loader',
   'src/providers/mui-theme/themed-chunk-loader',
   'src/routes/route-paths',
-  'src/routes/types/app-route',
   'src/routes/types/protected-outlet-context',
   'src/routes/types/route-module',
   'src/styles/colors',
