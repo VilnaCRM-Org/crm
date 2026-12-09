@@ -334,7 +334,10 @@ describe('platform staging package (Story 2.1)', () => {
     ],
     ['@vilnacrm/crm-platform/connectivity/types', 'connectivity/types/index.ts'],
     ['@vilnacrm/crm-platform/locale-catalog', 'lib/locale-catalog/lazy-catalog-loader.ts'],
-    ['@vilnacrm/crm-platform/live-region/alternating-mark', 'live-region/alternating-mark.ts'],
+    [
+      '@vilnacrm/crm-platform/live-region/alternating-mark',
+      'utils/live-region/alternating-mark.ts',
+    ],
     ['@vilnacrm/crm-platform/notifications', 'notifications/use-notification-outlet-store.ts'],
     [
       '@vilnacrm/crm-platform/notifications/notification-values-adapter',

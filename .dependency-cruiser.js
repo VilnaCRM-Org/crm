@@ -421,7 +421,7 @@ module.exports = {
       from: {
         path: [
           '^src/(components|hooks|providers|routes|lib)/',
-          '^src/platform/(lib/reliability|connectivity|live-region|lib/locale-catalog|' +
+          '^src/platform/(lib/reliability|connectivity|utils/live-region|lib/locale-catalog|' +
             'notifications|hooks|lib/routing|ui)/',
         ],
       },

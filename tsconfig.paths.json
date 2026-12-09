@@ -132,7 +132,7 @@
         "./src/platform/lib/locale-catalog/lazy-catalog-loader.ts"
       ],
       "@vilnacrm/crm-platform/live-region/alternating-mark": [
-        "./src/platform/live-region/alternating-mark.ts"
+        "./src/platform/utils/live-region/alternating-mark.ts"
       ],
       "@vilnacrm/crm-platform/notifications": [
         "./src/platform/notifications/use-notification-outlet-store.ts"

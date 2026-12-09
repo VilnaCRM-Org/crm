@@ -3,7 +3,7 @@ import { join, relative, resolve } from 'path';
 
 const PLATFORM_ROOT = resolve(__dirname, '../../../../src/platform');
 const NOTIFICATIONS_ROOT = join(PLATFORM_ROOT, 'notifications');
-const LEAF_ROOTS = [NOTIFICATIONS_ROOT, join(PLATFORM_ROOT, 'live-region')];
+const LEAF_ROOTS = [NOTIFICATIONS_ROOT, join(PLATFORM_ROOT, 'utils/live-region')];
 const FORBIDDEN_ALIAS = /^(@\/|@auth(\/|$)|@vilnacrm\/crm-platform(?!\/live-region\/))/;
 const SPECIFIER_PATTERNS = [
   /\b(?:import|export)\b[^'"`;]*?\bfrom\s*['"]([^'"]+)['"]/g,
@@ -73,7 +73,7 @@ describe('src/platform/notifications import graph', () => {
       ["import type { RefObject } from 'react';"],
       ["import ALTERNATING_MARK from '@vilnacrm/crm-platform/live-region/alternating-mark';"],
       ["import type { A } from './types/a';"],
-      ["import ALTERNATING_MARK from '../live-region/alternating-mark';"],
+      ["import ALTERNATING_MARK from '../utils/live-region/alternating-mark';"],
     ])('passes %s', (line) => {
       const flagged = readSpecifiers(line).filter((specifier) => escapes(file, specifier));
 

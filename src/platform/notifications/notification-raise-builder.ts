@@ -1,4 +1,4 @@
-import ALTERNATING_MARK from '../live-region/alternating-mark';
+import ALTERNATING_MARK from '../utils/live-region/alternating-mark';
 
 import type { NotificationDraftSet } from './types/notification-draft';
 import type { NotificationKind } from './types/notification-kind';
