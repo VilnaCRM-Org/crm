@@ -283,7 +283,7 @@ module.exports = {
       comment: 'Shared UI components must not depend on feature modules.',
       severity: 'error',
       from: {
-        path: '^src/components/',
+        path: ['^src/components/', '^src/platform/ui/'],
       },
       to: {
         path: '^src/modules/',
@@ -548,7 +548,7 @@ module.exports = {
         'The providers shell layer must not import from feature internals. ' +
         'Providers are composition roots and must stay decoupled from feature logic.',
       severity: 'error',
-      from: { path: '^src/providers/' },
+      from: { path: ['^src/providers/', '^src/platform/ui/theme/'] },
       to: { path: '^src/modules/[^/]+/features/' },
     },
     {
@@ -557,7 +557,7 @@ module.exports = {
         'Shared components must not import from feature internals. ' +
         'Extract shared logic to src/hooks, src/services, or src/utils instead.',
       severity: 'error',
-      from: { path: '^src/components/' },
+      from: { path: ['^src/components/', '^src/platform/ui/'] },
       to: { path: '^src/modules/[^/]+/features/' },
     },
     {

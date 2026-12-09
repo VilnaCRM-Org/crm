@@ -105,6 +105,12 @@ export const FIXTURES = {
       'src/components/ui-button/index.ts': reexport('../../modules/user'),
       'src/modules/user/index.ts': leaf('user'),
     },
+    variants: {
+      'platform-ui': {
+        'src/platform/ui/ui-button/index.ts': reexport('../../../modules/user'),
+        'src/modules/user/index.ts': leaf('user'),
+      },
+    },
   },
   'no-repository-internal-imports': {
     files: {
@@ -293,6 +299,21 @@ export const FIXTURES = {
       ),
       'src/modules/user/features/auth/components/login-form.ts': leaf('login-form'),
     },
+    variants: {
+      'platform-ui': {
+        'src/platform/ui/theme/mui-theme-shell.ts': reexport(
+          '../../../modules/user/features/auth/components/login-form'
+        ),
+        'src/modules/user/features/auth/components/login-form.ts': leaf('login-form'),
+      },
+    },
+    variantAlsoFires: {
+      'platform-ui': [
+        'no-components-import-feature-internals',
+        'no-components-import-modules',
+        'no-module-internal-imports',
+      ],
+    },
   },
   'no-components-import-feature-internals': {
     alsoFires: ['no-components-import-modules', 'no-module-internal-imports'],
@@ -301,6 +322,17 @@ export const FIXTURES = {
         '../../modules/user/features/auth/components/login-form'
       ),
       'src/modules/user/features/auth/components/login-form.ts': leaf('login-form'),
+    },
+    variants: {
+      'platform-ui': {
+        'src/platform/ui/ui-button/index.ts': reexport(
+          '../../../modules/user/features/auth/components/login-form'
+        ),
+        'src/modules/user/features/auth/components/login-form.ts': leaf('login-form'),
+      },
+    },
+    variantAlsoFires: {
+      'platform-ui': ['no-components-import-modules', 'no-module-internal-imports'],
     },
   },
   'no-routes-import-feature-internals': {

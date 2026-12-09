@@ -88,8 +88,20 @@ report.expected = Object.fromEntries(
     [qualify(name), ...(fixture.alsoFires ?? []).map(qualify)].sort(),
   ])
 );
+const variantAlsoFiresOf = (name) => {
+  const [rule, variant] = name.split('/');
+  return FIXTURES[rule].variantAlsoFires?.[variant] ?? [];
+};
 report.variantExpected = Object.fromEntries(
-  variants.map(([name]) => [name, [qualify(name.slice(0, name.indexOf('/')))]])
+  variants.map(([name]) => [
+    name,
+    [qualify(name.slice(0, name.indexOf('/'))), ...variantAlsoFiresOf(name).map(qualify)].sort(),
+  ])
+);
+report.variantAlsoFires = Object.fromEntries(
+  variants
+    .filter(([name]) => variantAlsoFiresOf(name).length > 0)
+    .map(([name]) => [name, variantAlsoFiresOf(name)])
 );
 report.alsoFires = Object.fromEntries(
   Object.entries(FIXTURES)

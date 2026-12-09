@@ -18,6 +18,7 @@ const report = JSON.parse(
   variantExpected: Record<string, string[]>;
   silentFired: Record<string, string[]>;
   alsoFires: Record<string, string[]>;
+  variantAlsoFires: Record<string, string[]>;
 };
 
 const DOCUMENTED_SUBSET_OVERLAPS: Record<string, string[]> = {
@@ -35,6 +36,18 @@ const DOCUMENTED_SUBSET_OVERLAPS: Record<string, string[]> = {
   'no-store-to-feature-ui': ['injectable-classes-no-value-imports', 'no-feature-internal-imports'],
 };
 
+const DOCUMENTED_VARIANT_OVERLAPS: Record<string, string[]> = {
+  'no-components-import-feature-internals/platform-ui': [
+    'no-components-import-modules',
+    'no-module-internal-imports',
+  ],
+  'no-providers-import-feature-internals/platform-ui': [
+    'no-components-import-feature-internals',
+    'no-components-import-modules',
+    'no-module-internal-imports',
+  ],
+};
+
 const fixtureNames = Object.keys(report.expected).sort();
 const variantNames = Object.keys(report.variantExpected).sort();
 const silentNames = Object.keys(report.silentFired).sort();
@@ -44,9 +57,12 @@ describe('dependency-cruiser rule-rot guard', () => {
     expect(report.fired[name]).toEqual(report.expected[name]);
   });
 
-  it.each(variantNames)('%s fires its rule alone on the path alternative it pins', (name) => {
-    expect(report.variantFired[name]).toEqual(report.variantExpected[name]);
-  });
+  it.each(variantNames)(
+    '%s fires its rule and its documented overlaps alone on the path it pins',
+    (name) => {
+      expect(report.variantFired[name]).toEqual(report.variantExpected[name]);
+    }
+  );
 
   it('pins every path alternative the variants add (#330, #419)', () => {
     expect(variantNames).toEqual([
@@ -55,10 +71,13 @@ describe('dependency-cruiser rule-rot guard', () => {
       'components-no-direct-injectable-import/module-transformers',
       'components-no-direct-injectable-import/platform-services',
       'module-allowed-folders/widgets',
+      'no-components-import-feature-internals/platform-ui',
+      'no-components-import-modules/platform-ui',
       'no-di-config-import-outside-composition-root/platform-bridge',
       'no-di-config-import-outside-composition-root/platform-registrar',
       'no-di-config-import-outside-composition-root/shared-component',
       'no-feature-ui-to-services/platform-services',
+      'no-providers-import-feature-internals/platform-ui',
       'no-shared-ui-to-http-client/platform-ui',
     ]);
   });
@@ -82,6 +101,10 @@ describe('dependency-cruiser rule-rot guard', () => {
 
   it('only the documented strict-subset rules are allowed to co-fire', () => {
     expect(report.alsoFires).toEqual(DOCUMENTED_SUBSET_OVERLAPS);
+  });
+
+  it('only the documented variants co-fire the wider rules (#419)', () => {
+    expect(report.variantAlsoFires).toEqual(DOCUMENTED_VARIANT_OVERLAPS);
   });
 
   it('CLAUDE.md names the live rule count, so the documented scope cannot drift', () => {
