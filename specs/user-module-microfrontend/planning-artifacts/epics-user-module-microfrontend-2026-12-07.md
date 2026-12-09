@@ -3149,6 +3149,28 @@ reliability,di}/` and `tests/unit/scripts/localization-generator.test.js` (catal
 
 **Gates:** standing set.
 
+**Code facts (2026-12-09).**
+
+- `AppConfigSource` already held ten functions, the metrics limit. `isHttpUrl` and the new
+  remote-path rule therefore live in `p/runtime-config/app-config-value-guard.ts`
+  (`AppConfigValueGuard`), which the zod schema and `appConfigSource.remotePath` share.
+  `isRecord` stays private in the source, because a public `Record` predicate fails TB-1.
+- No single version pattern is used. A pattern with an optional prerelease that cannot end in a
+  dot nests a quantifier, and `security/detect-unsafe-regex` failed it. The version is split on
+  the first `-` and on `.`, and each segment is tested on its own (`/^\d+$/`,
+  `/^[0-9A-Za-z-]+$/`).
+- `remote-path-cases.json` holds `remote`, three `valid` paths and eighteen `invalid` rows of
+  `{ reason, value }`. No type is exported for it: TypeScript types the JSON import, and a named
+  type would need a cast.
+- `AppConfig.freeze` also freezes `remotes`. `runtime-config-contract.test.ts` keeps `remotes`
+  out of the URL settings it holds the renderer to, because Story 3.2 writes it.
+- The four data keys are not code. Two tests that walk every `exports` key now skip a target
+  that is not `.ts` or `.tsx`: the census rule that every `./ui/*` key has a shell importer, and
+  the DI gate's injectable-entry check. The specifier validator's key rule matches a one-`*` key
+  by its prefix and suffix, so `…/i18n/en.json` passes and `…/i18n/en.yaml` fails.
+- The `./ui/*` key count in `platform-specifier.test.ts` counts code keys (23).
+- S18.3 was still open on 2026-12-09, so AC 6 (`flagsEndpoint`, OpenFeature) did not apply.
+
 ### Story 2.23: Reshape the platform staging folder to the module shape
 
 This story was added on 2026-12-09 (owner decision O5, RP-37). The package

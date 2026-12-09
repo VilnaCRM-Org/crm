@@ -2844,8 +2844,11 @@ and callback (ADR-006), the social link start, and the profile-photo upload — 
 `REACT_APP_MOCKOON_URL`; its origin also widens the CSP `connect-src` and `img-src`), `graphqlUrl`
 (`APP_CONFIG_GRAPHQL_URL`, injected into `GraphQLUrl`, falling back to `REACT_APP_GRAPHQL_URL`),
 `notificationEventsUrl` (`APP_CONFIG_NOTIFICATION_EVENTS_URL`, the origin of notification-service,
-empty by default: the bell then opens no stream; broadcast events only, issue #391), and
-`flags.<name>` (`APP_CONFIG_FLAG_<UPPER_SNAKE_NAME>`). Languages stay build-time — `src/i18n.js`
+empty by default: the bell then opens no stream; broadcast events only, issue #391),
+`flags.<name>` (`APP_CONFIG_FLAG_<UPPER_SNAKE_NAME>`), and `remotes.user`, the user remote's
+`/remotes/user/<version>/mf-manifest.json` path, optional and checked by one rule in every layer
+against the rows of `@vilnacrm/crm-platform/runtime-config/remote-path-cases` (Story 2.22 of #419;
+the container renderer writes it from Story 3.2). Languages stay build-time — `src/i18n.js`
 initializes i18next at module evaluation and `src/config/i18n-config.js` is `require`d by node
 tooling without a TypeScript loader, so that is an i18n boot-path restructuring, not a config
 change.

@@ -26,6 +26,9 @@
       "@vilnacrm/crm-platform/runtime-config/types": [
         "./src/platform/runtime-config/types/index.ts"
       ],
+      "@vilnacrm/crm-platform/runtime-config/remote-path-cases": [
+        "./src/platform/runtime-config/remote-path-cases.json"
+      ],
       "@vilnacrm/crm-platform/env": ["./src/platform/env/index.ts"],
       "@vilnacrm/crm-platform/env/raw-env": ["./src/platform/env/raw-env.ts"],
       "@vilnacrm/crm-platform/config/zod": ["./src/platform/config/zod.ts"],
@@ -101,6 +104,9 @@
         "./src/platform/reliability/request-deadline-factory.ts"
       ],
       "@vilnacrm/crm-platform/reliability/types": ["./src/platform/reliability/types/index.ts"],
+      "@vilnacrm/crm-platform/reliability/remote-load-error": [
+        "./src/platform/reliability/remote-load-error.ts"
+      ],
       "@vilnacrm/crm-platform/connectivity": [
         "./src/platform/connectivity/use-connectivity-store.ts"
       ],
@@ -145,10 +151,16 @@
       "@vilnacrm/crm-platform/ui/ui-live-status": ["./src/platform/ui/ui-live-status/index.tsx"],
       "@vilnacrm/crm-platform/ui/ui-link": ["./src/platform/ui/ui-link/index.tsx"],
       "@vilnacrm/crm-platform/ui/route-fallback": ["./src/platform/ui/route-fallback/index.tsx"],
+      "@vilnacrm/crm-platform/ui/route-fallback/i18n/*.json": [
+        "./src/platform/ui/route-fallback/i18n/*.json"
+      ],
       "@vilnacrm/crm-platform/ui/ui-breakpoints": ["./src/platform/ui/ui-breakpoints/index.ts"],
       "@vilnacrm/crm-platform/ui/ui-typography": ["./src/platform/ui/ui-typography/index.tsx"],
       "@vilnacrm/crm-platform/ui/ui-container": ["./src/platform/ui/ui-container/index.tsx"],
       "@vilnacrm/crm-platform/ui/ui-footer": ["./src/platform/ui/ui-footer/index.tsx"],
+      "@vilnacrm/crm-platform/ui/ui-footer/i18n/*.json": [
+        "./src/platform/ui/ui-footer/i18n/*.json"
+      ],
       "@vilnacrm/crm-platform/ui/ui-shell-content": [
         "./src/platform/ui/ui-shell-content/index.tsx"
       ],
@@ -164,6 +176,9 @@
       ],
       "@vilnacrm/crm-platform/ui/error-boundary/types": [
         "./src/platform/ui/error-boundary/types/index.ts"
+      ],
+      "@vilnacrm/crm-platform/ui/error-boundary/i18n/*.json": [
+        "./src/platform/ui/error-boundary/i18n/*.json"
       ],
       "@vilnacrm/crm-platform/ui/notification-outlet": [
         "./src/platform/ui/notification-outlet/index.tsx"

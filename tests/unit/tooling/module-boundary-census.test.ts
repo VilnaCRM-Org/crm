@@ -244,9 +244,12 @@ const outsideImportersOf = (
     .sort();
 };
 
+const CODE_TARGET = /\.tsx?$/;
+
 const d4Violations = (tree: SourceTree, exportsMap: PlatformExports): string[] =>
   Object.keys(exportsMap)
     .filter((key) => key.startsWith('./hooks/') || key.startsWith('./ui/'))
+    .filter((key) => CODE_TARGET.test(exportsMap[key] ?? ''))
     .filter((key) => outsideImportersOf(tree, exportsMap, key).length === 0)
     .map((key) => `${key} has no importer outside the user module`);
 
@@ -304,6 +307,12 @@ describe('platform ui and hooks keys serve the shell (issue #419, D4, Story 2.11
       };
 
       expect(d4Violations(tree, exportsMap)).toEqual([]);
+    });
+
+    it('leaves a data key out, as no file imports a catalog it serves (Story 2.22)', () => {
+      const withCatalog = { ...exportsMap, './ui/x/i18n/*.json': './ui/x/i18n/*.json' };
+
+      expect(d4Violations(platform, withCatalog)).toEqual(d4Violations(platform, exportsMap));
     });
 
     it('does not count a story beside the seam as an importer', () => {

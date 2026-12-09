@@ -1,4 +1,10 @@
-import type { AppConfigParse, AppConfigUrlKey, AppConfigValues } from './types/app-config';
+import appConfigValueGuard from './app-config-value-guard';
+import type {
+  AppConfigParse,
+  AppConfigUrlKey,
+  AppConfigValues,
+  RemoteName,
+} from './types/app-config';
 import type { FeatureFlag } from './types/feature-flag';
 
 export const APP_CONFIG_ELEMENT_ID = 'app-runtime-config';
@@ -31,7 +37,16 @@ class AppConfigSource {
   public url(key: AppConfigUrlKey): string | undefined {
     const value = this.text(key);
 
-    return value !== undefined && this.isHttpUrl(value) ? value : undefined;
+    return value !== undefined && appConfigValueGuard.isHttpUrl(value) ? value : undefined;
+  }
+
+  public remotePath(name: RemoteName): string | undefined {
+    const remotes = this.raw().remotes;
+    const value = this.isRecord(remotes) ? remotes[name] : undefined;
+
+    return typeof value === 'string' && appConfigValueGuard.isRemotePath(value, name)
+      ? value
+      : undefined;
   }
 
   public flag(name: FeatureFlag): boolean | undefined {
@@ -74,16 +89,6 @@ class AppConfigSource {
 
   private isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
-  }
-
-  private isHttpUrl(value: string): boolean {
-    try {
-      const { protocol } = new URL(value);
-
-      return protocol === 'http:' || protocol === 'https:';
-    } catch {
-      return false;
-    }
   }
 }
 

@@ -531,7 +531,9 @@ describe('DI collaborator gate — platform entries a logic class may import (#4
   const entries = Object.entries(
     (JSON.parse(readFile('src/platform/package.json')) as { exports: Record<string, string> })
       .exports
-  ).map(([key, target]) => ({ key: key.slice(2), file: `src/platform/${target.slice(2)}` }));
+  )
+    .filter(([, target]) => /\.tsx?$/.test(target))
+    .map(([key, target]) => ({ key: key.slice(2), file: `src/platform/${target.slice(2)}` }));
 
   const resolveRelative = (from: string, specifier: string): string | null =>
     ['.ts', '.tsx', '/index.ts', '/index.tsx']

@@ -1,6 +1,13 @@
 // @jest-environment @stryker-mutator/jest-runner/jest-env/node
 
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
@@ -364,6 +371,11 @@ describe('platform staging package (Story 2.1)', () => {
     ],
     ['@vilnacrm/crm-platform/ui/theme/themed-chunk-loader', 'ui/theme/themed-chunk-loader.ts'],
     ['@vilnacrm/crm-platform/ui/theme/types', 'ui/theme/types/index.ts'],
+    ['@vilnacrm/crm-platform/reliability/remote-load-error', 'reliability/remote-load-error.ts'],
+    [
+      '@vilnacrm/crm-platform/runtime-config/remote-path-cases',
+      'runtime-config/remote-path-cases.json',
+    ],
   ])('maps %s to its own staging target in every config (Story 2.4)', (specifier, target) => {
     const { paths } = JSON.parse(readText('tsconfig.paths.json')).compilerOptions as {
       readonly paths: Record<string, string[]>;
@@ -394,6 +406,7 @@ describe('platform staging package (Story 2.1)', () => {
     ['@vilnacrm/crm-platform/observability/sentry-client', 'observability/observability-core.ts'],
     ['@vilnacrm/crm-platform/hooks/use-page-title', null],
     ['@vilnacrm/crm-platform/reliability/types', 'reliability/chunk-retry-loader.ts'],
+    ['@vilnacrm/crm-platform/reliability/remote-load-error', 'reliability/chunk-retry-loader.ts'],
     [
       '@vilnacrm/crm-platform/reliability/chunk-load-error-detector',
       'reliability/chunk-retry-loader.ts',
@@ -815,10 +828,12 @@ describe('shell-shared UI seams and theme in the platform (Story 2.10)', () => {
     expect(crmHelperImports(file, `${line}\n${readText(file)}`)).toHaveLength(1);
   });
 
-  it('serves twenty-three ./ui/* keys, the Story 2.19 footer and content seams included', () => {
+  it('serves twenty-three ./ui/* code keys, the Story 2.19 seams included', () => {
     const keys = Object.keys(new PlatformStagingAliasReader(root).exportsMap());
 
-    expect(keys.filter((key) => key.startsWith('./ui/'))).toHaveLength(23);
+    expect(keys.filter((key) => key.startsWith('./ui/') && !key.endsWith('.json'))).toHaveLength(
+      23
+    );
     expect(keys).toEqual(expect.arrayContaining(['./ui/ui-footer', './ui/ui-shell-content']));
   });
 
@@ -955,4 +970,120 @@ describe('shell-shared UI seams and theme in the platform (Story 2.10)', () => {
       ]);
     });
   });
+});
+
+const STORY_2_22_KEYS: PlatformExportMap = {
+  './reliability/remote-load-error': './reliability/remote-load-error.ts',
+  './runtime-config/remote-path-cases': './runtime-config/remote-path-cases.json',
+  './ui/error-boundary/i18n/*.json': './ui/error-boundary/i18n/*.json',
+  './ui/route-fallback/i18n/*.json': './ui/route-fallback/i18n/*.json',
+  './ui/ui-footer/i18n/*.json': './ui/ui-footer/i18n/*.json',
+};
+
+const CATALOG_LOCALES = ['en', 'uk'];
+
+const leafKeys = (value: unknown, prefix = ''): string[] =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? Object.entries(value).flatMap(([key, child]) =>
+        leafKeys(child, prefix ? `${prefix}.${key}` : key)
+      )
+    : [prefix];
+
+const parseObject = (path: string): unknown => {
+  const parsed = JSON.parse(readFileSync(path, 'utf8')) as unknown;
+  return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? parsed : null;
+};
+
+const catalogErrors = (folder: string, key: string, target: string): string[] => {
+  const [head = ''] = relative(target).split('*');
+  const catalogs = CATALOG_LOCALES.map((locale) =>
+    parseObject(join(folder, 'src/platform', `${head}${locale}.json`))
+  );
+  if (catalogs.some((catalog) => catalog === null)) {
+    return [`${key}: a catalog is not a JSON object`];
+  }
+  const [en = [], uk = []] = catalogs.map((catalog) => leafKeys(catalog).sort());
+  return isDeepStrictEqual(en, uk) ? [] : [`${key}: en and uk key sets differ`];
+};
+
+const exportTargetErrors = (folder: string, exportsMap: PlatformExportMap): string[] =>
+  Object.entries(exportsMap).flatMap(([key, target]) => {
+    const stars = key.split('*').length - 1;
+    if (stars > 1) return [`${key}: holds ${stars} * where a pattern key may hold one`];
+    if (stars === 1) return catalogErrors(folder, key, target);
+    return existsSync(join(folder, 'src/platform', relative(target)))
+      ? []
+      : [`${key}: ${target} does not exist`];
+  });
+
+const catalogFixture = (files: Readonly<Record<string, string>>): string => {
+  const folder = mkdtempSync(join(tmpdir(), 'platform-exports-'));
+  Object.entries(files).forEach(([file, text]) => {
+    mkdirSync(join(folder, 'src/platform', file, '..'), { recursive: true });
+    writeFileSync(join(folder, 'src/platform', file), text);
+  });
+  return folder;
+};
+
+describe('the platform halves of federation (Story 2.22)', () => {
+  const reader = new PlatformStagingAliasReader(root);
+  const exportsMap = reader.exportsMap();
+
+  it('serves the code key, the remote-path table and the three platform catalogs', () => {
+    expect(exportsMap).toEqual(expect.objectContaining(STORY_2_22_KEYS));
+  });
+
+  it('resolves every exports target to a file, each catalog to equal en and uk keys', () => {
+    expect(exportTargetErrors(root, exportsMap)).toEqual([]);
+  });
+
+  it('fails a copy whose key holds two *, naming the key', () => {
+    const folder = catalogFixture({ 'ui/ui-footer/i18n/en.json': '{}' });
+
+    expect(exportTargetErrors(folder, { './ui/*/i18n/*.json': './ui/*/i18n/*.json' })).toEqual([
+      './ui/*/i18n/*.json: holds 2 * where a pattern key may hold one',
+    ]);
+  });
+
+  it('fails a copy whose catalogs disagree, or whose target is missing', () => {
+    const folder = catalogFixture({
+      'ui/ui-footer/i18n/en.json': '{"footer":{"privacy":"Privacy","extra":"x"}}',
+      'ui/ui-footer/i18n/uk.json': '{"footer":{"privacy":"Конфіденційність"}}',
+      'ui/route-fallback/i18n/en.json': '[]',
+      'ui/route-fallback/i18n/uk.json': '{}',
+    });
+
+    expect(
+      exportTargetErrors(folder, {
+        './ui/ui-footer/i18n/*.json': './ui/ui-footer/i18n/*.json',
+        './ui/route-fallback/i18n/*.json': './ui/route-fallback/i18n/*.json',
+        './reliability/remote-load-error': './reliability/remote-load-error.ts',
+      })
+    ).toEqual([
+      './ui/ui-footer/i18n/*.json: en and uk key sets differ',
+      './ui/route-fallback/i18n/*.json: a catalog is not a JSON object',
+      './reliability/remote-load-error: ./reliability/remote-load-error.ts does not exist',
+    ]);
+  });
+
+  it.each(['error-boundary', 'route-fallback', 'ui-footer'])(
+    'expands the %s catalog key to its en and uk files for jest and the bundlers',
+    (seam) => {
+      const mapper = jestConfig.moduleNameMapper as Record<string, string>;
+      const aliases = reader.bundlerAliases(exportsMap);
+      const { paths } = JSON.parse(readText('tsconfig.paths.json')).compilerOptions as {
+        readonly paths: Record<string, string[]>;
+      };
+      const key = `${PLATFORM_SPECIFIER}/ui/${seam}/i18n/*.json`;
+
+      expect(paths[key]).toEqual([`./src/platform/ui/${seam}/i18n/*.json`]);
+      CATALOG_LOCALES.forEach((locale) => {
+        const specifier = `${PLATFORM_SPECIFIER}/ui/${seam}/i18n/${locale}.json`;
+        const file = `src/platform/ui/${seam}/i18n/${locale}.json`;
+
+        expect(resolveJest(mapper, specifier)).toBe(`<rootDir>/${file}`);
+        expect(aliases[`${specifier}$`]).toBe(join(root, file));
+      });
+    }
+  );
 });

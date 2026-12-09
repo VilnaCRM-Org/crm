@@ -3,12 +3,14 @@ import 'reflect-metadata';
 import type { DependencyContainer } from 'tsyringe';
 
 import { ContainerProvider } from '@/platform/di/container-provider';
+import recoveryStrategyDetector from '@/platform/reliability/recovery-strategy-detector';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import type {
   ModuleRegistrar,
   ModuleRegistrarSet,
   RegistrarSource,
 } from '@vilnacrm/crm-platform/di/types';
+import RemoteLoadError from '@vilnacrm/crm-platform/reliability/remote-load-error';
 
 interface CountingSource extends RegistrarSource {
   readonly calls: () => number;
@@ -74,9 +76,26 @@ describe('ContainerProvider', () => {
     provider.use('user', rejectingSource(failure));
 
     const [shell, user] = await Promise.allSettled([provider.load('shell'), provider.load('user')]);
+    const reason = user.status === 'rejected' ? (user.reason as unknown) : null;
 
     expect(shell.status).toBe('fulfilled');
-    expect(user).toEqual({ status: 'rejected', reason: failure });
+    expect(reason).toBeInstanceOf(RemoteLoadError);
+    expect(reason).toMatchObject({
+      name: 'RemoteLoadError',
+      message: 'Remote user failed to load',
+      remote: 'user',
+      cause: failure,
+    });
+    expect(recoveryStrategyDetector.classify(reason)).toBe(reason);
+    expect(recoveryStrategyDetector.classify(reason).strategy).toBe('reload');
+  });
+
+  it('leaves a failed shell source error as it was thrown', async () => {
+    const provider = new ContainerProvider();
+    const failure = new Error('shell registrar failed');
+    provider.use('shell', rejectingSource(failure));
+
+    await expect(provider.load('shell')).rejects.toBe(failure);
   });
 
   it('forgets a failed load so the next load runs the source again', async () => {

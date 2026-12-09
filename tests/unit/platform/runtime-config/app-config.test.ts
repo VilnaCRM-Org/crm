@@ -1,4 +1,5 @@
 import { clearConfigBlock, writeConfigBlock } from '@tests/utils/config-block';
+import cases from '@vilnacrm/crm-platform/runtime-config/remote-path-cases';
 
 import { buildAppConfigValues, buildHttpUrl } from '../utils/builders';
 
@@ -55,6 +56,52 @@ describe('appConfig', () => {
     expect(Object.isFrozen(flags)).toBe(true);
     expect(Reflect.set(flags as object, 'probeFlag', true)).toBe(false);
     expect(appConfig.get().flags).toEqual({});
+  });
+
+  it.each(cases.valid)('accepts and freezes the user manifest path %s', async (user) => {
+    writeConfigBlock(JSON.stringify({ remotes: { user } }));
+
+    const { default: appConfig } = await loadAppConfig();
+    const remotes = appConfig.get().remotes;
+
+    expect(remotes).toEqual({ user });
+    expect(Object.isFrozen(remotes)).toBe(true);
+    expect(Reflect.set(remotes as object, 'user', '/elsewhere')).toBe(false);
+  });
+
+  it.each(cases.invalid.map(({ reason, value }) => [reason, value]))(
+    'fails fast on a user manifest path with %s (%s)',
+    async (_reason, user) => {
+      writeConfigBlock(JSON.stringify({ remotes: { user } }));
+
+      const error = await loadAppConfig().then(
+        () => null,
+        (thrown: unknown) => thrown as Error
+      );
+
+      expect(error?.message).toMatch(/^Invalid runtime configuration/);
+      expect(error?.message).toContain('Expected /remotes/user/<version>/mf-manifest.json');
+      expect(error?.message).toContain('remotes.user');
+    }
+  );
+
+  it('fails fast and names a remote the build does not know', async () => {
+    writeConfigBlock(
+      JSON.stringify({ remotes: { user: cases.valid[0], notifications: cases.valid[0] } })
+    );
+
+    await expect(loadAppConfig()).rejects.toThrow(
+      /Invalid runtime configuration[\s\S]*notifications/
+    );
+  });
+
+  it('reads a block with no remotes as valid, with no remotes key', async () => {
+    writeConfigBlock(JSON.stringify({ flags: {} }));
+
+    const { default: appConfig } = await loadAppConfig();
+
+    expect(appConfig.get()).toEqual({ flags: {} });
+    expect('remotes' in appConfig.get()).toBe(false);
   });
 
   it('fails fast and names the field when a URL is malformed', async () => {

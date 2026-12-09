@@ -1,5 +1,6 @@
 import { clearConfigBlock, writeConfigBlock } from '@tests/utils/config-block';
 import { APP_CONFIG_ELEMENT_ID } from '@vilnacrm/crm-platform/runtime-config';
+import cases from '@vilnacrm/crm-platform/runtime-config/remote-path-cases';
 import type { AppConfigValues } from '@vilnacrm/crm-platform/runtime-config/types';
 
 import { buildAppConfigValues, buildHttpUrl } from '../utils/builders';
@@ -262,6 +263,40 @@ describe('appConfigSource', () => {
       const source = await loadSource();
 
       expect(source.flag('probeFlag' as never)).toBeUndefined();
+    });
+  });
+
+  describe('remotePath', () => {
+    it.each(cases.valid)('returns the manifest path %s unchanged', async (user) => {
+      writeConfigBlock(JSON.stringify({ remotes: { user } }));
+
+      const source = await loadSource();
+
+      expect(source.remotePath('user')).toBe(user);
+    });
+
+    it.each(cases.invalid.map(({ reason, value }) => [reason, value]))(
+      'reports a path with %s as absent (%s)',
+      async (_reason, user) => {
+        writeConfigBlock(JSON.stringify({ remotes: { user } }));
+
+        const source = await loadSource();
+
+        expect(source.remotePath('user')).toBeUndefined();
+      }
+    );
+
+    it.each([
+      ['no remotes', {}],
+      ['remotes as an array', { remotes: [] }],
+      ['remotes as null', { remotes: null }],
+      ['a non-string path', { remotes: { user: 1 } }],
+    ])('reports the path as absent for %s', async (_case, block) => {
+      writeConfigBlock(JSON.stringify(block));
+
+      const source = await loadSource();
+
+      expect(source.remotePath('user')).toBeUndefined();
     });
   });
 });

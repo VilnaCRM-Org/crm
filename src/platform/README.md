@@ -25,6 +25,16 @@ map, and fails when a key is missing, points at another target, is replaced by a
 loses its `$` suffix. It also fails when the Makefile or a release workflow packs, tars or uploads
 this folder.
 
+Four keys are data, not code (Story 2.22 of #419): `./runtime-config/remote-path-cases`, the
+remote-path fixture table, and the three platform catalogs `./ui/error-boundary/i18n/*.json`,
+`./ui/route-fallback/i18n/*.json` and `./ui/ui-footer/i18n/*.json`. A catalog key holds exactly one
+`*`, the only form Node, TypeScript and the Jest resolver read as a pattern: `tsconfig.paths.json`
+and Jest keep the one `*`, and rspack and Storybook get one exact alias per `en` and `uk` file. The
+same test fails a key with two `*` and a catalog whose `en` and `uk` key sets differ. The code key
+`./reliability/remote-load-error` serves `RemoteLoadError`, which `containerProvider.load` throws
+when a named source other than `shell` fails, so a remote that does not load is recovered with a
+reload (`error_boundary.chunk_load`).
+
 ## Session
 
 `./session` serves the shell-owned `sessionStore` (Story 2.14 of #419): the access token, the

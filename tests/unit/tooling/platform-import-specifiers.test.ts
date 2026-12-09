@@ -334,6 +334,22 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
     }
   );
 
+  it('matches a one-* exports key by its prefix and suffix (Story 2.22)', () => {
+    const result = runOn({
+      'src/platform/errors/index.ts': 'export {};\n',
+      'src/modules/user/probe.ts':
+        "import en from '@vilnacrm/crm-platform/ui/ui-footer/i18n/en.json';\n" +
+        "import uk from '@vilnacrm/crm-platform/ui/ui-footer/i18n/uk.json';\n" +
+        "import yaml from '@vilnacrm/crm-platform/ui/ui-footer/i18n/en.yaml';\n" +
+        "import bare from '@vilnacrm/crm-platform/ui/ui-footer/i18n/.json';\n",
+    });
+
+    expect(result.findings.map(({ line, specifier, rule }) => [line, specifier, rule])).toEqual([
+      [3, '@vilnacrm/crm-platform/ui/ui-footer/i18n/en.yaml', 'key'],
+      [4, '@vilnacrm/crm-platform/ui/ui-footer/i18n/.json', 'key'],
+    ]);
+  });
+
   it('stays silent on declared platform keys used from outside, .storybook included', () => {
     const result = runOn({
       'src/platform/errors/index.ts': 'export {};\n',

@@ -161,6 +161,24 @@ i18next at module evaluation and is CommonJS, and `src/config/i18n-config.js` is
 node tooling without a TypeScript loader, so making the language runtime-configurable is a
 restructuring of the i18n boot path rather than a config change. Tracked separately.
 
+## Remote manifest paths
+
+`remotes.user` is the path of the user remote's federation manifest,
+`/remotes/user/<version>/mf-manifest.json`. It is optional: a block with no `remotes` is valid, and
+the schema rejects any other remote name. Both layers check the value against one rule in
+`app-config-value-guard.ts` (`AppConfigValueGuard.isRemotePath`): the path splits on `/` into
+exactly an empty root, `remotes`, the remote name, a version and `mf-manifest.json`, so an absolute
+or protocol-relative URL, another prefix, a `..` segment, a query, a fragment, a double slash and a
+missing version all fail. The version is three dot-separated numbers with an optional prerelease of
+dot-separated identifiers (`0.3.0-gabc1234`, `1.2.3-rc.1`), checked one segment at a time, so no
+pattern nests a quantifier and `latest` never matches. `appConfigSource.remotePath('user')` returns
+the path unchanged or `undefined`; `appConfig` fails fast on an invalid one.
+
+The accepted and rejected rows live in one table, `remote-path-cases.json`, served as
+`@vilnacrm/crm-platform/runtime-config/remote-path-cases`, so the tests of the renderer that writes
+the setting at container start (Story 3.2 of #419) and those of the remote read the same rows as
+the tests here. Nothing reads the table at run time.
+
 ## Feature flags
 
 `featureFlagService` (`@vilnacrm/crm-platform/runtime-config/feature-flag-service`) is a

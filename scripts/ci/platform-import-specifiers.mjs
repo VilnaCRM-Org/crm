@@ -29,9 +29,12 @@ export class PlatformImportSpecifierValidator {
   readKeys() {
     try {
       const { exports } = JSON.parse(readFileSync(join(this.root, EXPORTS_FILE), 'utf8'));
-      return new Set(Object.keys(exports).map((key) => `${PLATFORM_KEY_PREFIX}${key.slice(2)}`));
+      return Object.keys(exports).map((key) => {
+        const [head, ...tail] = `${PLATFORM_KEY_PREFIX}${key.slice(2)}`.split('*');
+        return tail.length === 1 ? { head, tail: tail[0] } : { head, tail: null };
+      });
     } catch {
-      return new Set();
+      return [];
     }
   }
 
@@ -67,7 +70,15 @@ export class PlatformImportSpecifierValidator {
   }
 
   keyOf(specifier) {
-    const named = specifier.startsWith(PLATFORM_KEY_PREFIX) && !this.keys.has(specifier);
+    const named =
+      specifier.startsWith(PLATFORM_KEY_PREFIX) &&
+      !this.keys.some(({ head, tail }) =>
+        tail === null
+          ? specifier === head
+          : specifier.length > head.length + tail.length &&
+            specifier.startsWith(head) &&
+            specifier.endsWith(tail)
+      );
     return named ? NOT_A_KEY : null;
   }
 

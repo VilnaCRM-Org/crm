@@ -20,6 +20,7 @@ const USER_OPTIONS =
 const SCHEMA = 'src/platform/runtime-config/app-config-schema.ts';
 const UNION = 'src/platform/runtime-config/types/feature-flag.ts';
 const RENDERER = 'scripts/render-app-config.js';
+const NON_URL_SETTINGS = ['flags', 'remotes'];
 const DOCS = 'docs/feature-flags.md';
 const ENTRY = 'src/index.tsx';
 const ROUTE_CONTRACTS = [
@@ -180,7 +181,7 @@ describe('runtime configuration contract', () => {
     const settings = urlSettings();
     const declared = appConfigEnvKeys('.env.example');
     const schemaKeys = Object.keys(AppConfigSchema.shape)
-      .filter((key) => key !== 'flags')
+      .filter((key) => !NON_URL_SETTINGS.includes(key))
       .sort();
 
     expect(settings.length).toBeGreaterThan(0);

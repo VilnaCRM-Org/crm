@@ -1,6 +1,10 @@
 import type { DependencyContainer } from 'tsyringe';
 
-import type { RegistrarSource } from './types/registrar-source';
+import RemoteLoadError from '../reliability/remote-load-error';
+
+import type { ModuleRegistrarSet, RegistrarSource } from './types/registrar-source';
+
+const SHELL_SOURCE = 'shell';
 
 export class ContainerProvider {
   private readonly sources = new Map<string, RegistrarSource>();
@@ -34,11 +38,18 @@ export class ContainerProvider {
   private async apply(name: string): Promise<DependencyContainer> {
     const source = this.sources.get(name);
     if (source === undefined) throw new Error(`no registrar source named ${name}`);
-    const registrars = await source.load();
+    const registrars = await this.registrars(name, source);
     const { container } = await import('tsyringe');
     registrars.items.forEach((registrar) => registrar.register(container));
     this.loaded = container;
     return container;
+  }
+
+  private registrars(name: string, source: RegistrarSource): Promise<ModuleRegistrarSet> {
+    if (name === SHELL_SOURCE) return source.load();
+    return source.load().catch((cause: unknown) => {
+      throw new RemoteLoadError(name, cause);
+    });
   }
 }
 

@@ -37,8 +37,9 @@ export class AppConfig implements AppConfigReader {
   // to actually honour the readonly contract its interface advertises.
   private freeze(values: AppConfigValues): AppConfigValues {
     const flags = values.flags === undefined ? {} : { flags: Object.freeze(values.flags) };
+    const remotes = values.remotes === undefined ? {} : { remotes: Object.freeze(values.remotes) };
 
-    return Object.freeze({ ...values, ...flags });
+    return Object.freeze({ ...values, ...flags, ...remotes });
   }
 }
 
