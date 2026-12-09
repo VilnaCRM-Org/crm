@@ -2,9 +2,9 @@
 // re-wrapped in a real Response, which the plain Stryker jsdom environment does not provide.
 import 'reflect-metadata';
 
-import DeadlineFetchAdapter from '@/platform/https-client/deadline-fetch-adapter';
-import { HttpError } from '@/platform/https-client/http-error';
-import ResponseMessages from '@/platform/https-client/response-messages';
+import DeadlineFetchAdapter from '@/platform/lib/https-client/deadline-fetch-adapter';
+import { HttpError } from '@/platform/lib/https-client/http-error';
+import ResponseMessages from '@/platform/lib/https-client/response-messages';
 import RequestDeadlineFactory from '@vilnacrm/crm-platform/reliability/request-deadline-factory';
 
 const TIMEOUT_MS = 500;

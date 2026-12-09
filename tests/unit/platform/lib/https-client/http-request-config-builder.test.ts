@@ -1,4 +1,4 @@
-import HttpRequestConfigBuilder from '@/platform/https-client/http-request-config-builder';
+import HttpRequestConfigBuilder from '@/platform/lib/https-client/http-request-config-builder';
 import correlationIdProvider, {
   CorrelationIdProvider,
 } from '@/platform/observability/correlation-id-provider';

@@ -22,7 +22,7 @@ const DI_COMPOSITION_ROOTS = [
 ];
 const DI_MODULE_COMPOSITION_ROOT = '^src/modules/[^/]+/config/di[.]ts$';
 const PLATFORM_SERVICES =
-  '^src/platform/(?:https-client|resilience|lib/error-handling|lib/error-reporting|' +
+  '^src/platform/(?:lib/https-client|resilience|lib/error-handling|lib/error-reporting|' +
   'utils/error-parsing|security-events|' +
   'locale-formatter|observability)/';
 
@@ -356,7 +356,7 @@ module.exports = {
         path: '^src/modules/[^/]+/features/[^/]+/(?!repositories/).+',
       },
       to: {
-        path: '^src/platform/https-client/',
+        path: '^src/platform/lib/https-client/',
       },
     },
     {
@@ -368,7 +368,7 @@ module.exports = {
         path: '^src/modules/[^/]+/store/',
       },
       to: {
-        path: '^src/platform/https-client/',
+        path: '^src/platform/lib/https-client/',
       },
     },
     {
@@ -426,8 +426,8 @@ module.exports = {
         ],
       },
       to: {
-        path: '^src/platform/https-client/',
-        pathNot: '^src/platform/https-client/http-error\\.ts$',
+        path: '^src/platform/lib/https-client/',
+        pathNot: '^src/platform/lib/https-client/http-error\\.ts$',
         dependencyTypesNot: ['type-only'],
       },
     },

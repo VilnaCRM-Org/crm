@@ -4,7 +4,7 @@ import type UserServiceApiUrl from '@/modules/user/lib/user-service/user-service
 import RestSocialSignInRepository from '@auth/repositories/rest-social-sign-in-repository';
 import { SocialCallbackPayloadSchema } from '@auth/utils/response-schemas';
 import { buildToken } from '@tests/builders';
-import type { HttpsClient } from '@vilnacrm/crm-platform/types/https-client';
+import type { HttpsClient } from '@vilnacrm/crm-platform/https-client/types';
 
 const API_ORIGIN = 'https://user-service.example';
 

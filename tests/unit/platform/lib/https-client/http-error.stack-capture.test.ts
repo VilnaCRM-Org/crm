@@ -1,4 +1,4 @@
-import { HttpError } from '@/platform/https-client/http-error';
+import { HttpError } from '@/platform/lib/https-client/http-error';
 
 describe('HttpError stack capture', () => {
   afterEach(() => {

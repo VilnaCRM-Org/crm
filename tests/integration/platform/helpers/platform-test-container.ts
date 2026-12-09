@@ -2,9 +2,9 @@ import 'reflect-metadata';
 
 import { container, type DependencyContainer } from 'tsyringe';
 
-import httpClientRegistrar from '@/platform/https-client/di';
 import errorRegistrar from '@/platform/lib/error-handling/di';
 import errorReportingRegistrar from '@/platform/lib/error-reporting/di';
+import httpClientRegistrar from '@/platform/lib/https-client/di';
 import localeFormatterRegistrar from '@/platform/locale-formatter/di';
 import observabilityRegistrar from '@/platform/observability/di';
 import resilienceRegistrar from '@/platform/resilience/di';

@@ -1,11 +1,11 @@
 import { inject, injectable } from 'tsyringe';
 
-import SECURITY_EVENT_TOKENS from '../security-events/tokens';
+import SECURITY_EVENT_TOKENS from '../../security-events/tokens';
 import type {
   ExtractedBody,
   JsonWithMessage,
-} from '../types/https-client/http-error-response-parser';
-import type { SecurityEventRecorder } from '../types/security-events/security-event';
+} from '../../types/https-client/http-error-response-parser';
+import type { SecurityEventRecorder } from '../../types/security-events/security-event';
 
 import { HttpError } from './http-error';
 

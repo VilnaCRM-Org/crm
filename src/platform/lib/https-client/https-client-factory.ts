@@ -1,6 +1,6 @@
 import { injectable } from 'tsyringe';
 
-import type { HttpsClient } from '../types/https-client/https-client';
+import type { HttpsClient } from '../../types/https-client/https-client';
 
 @injectable()
 export default class HttpClientFactory {

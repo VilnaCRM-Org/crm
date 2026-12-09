@@ -1,4 +1,4 @@
-import type { HttpErrorJson, HttpErrorParams } from '../types/https-client/http-error';
+import type { HttpErrorJson, HttpErrorParams } from '../../types/https-client/http-error';
 
 export class HttpError extends Error {
   public readonly status: number;

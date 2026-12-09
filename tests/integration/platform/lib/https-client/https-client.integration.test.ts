@@ -2,13 +2,13 @@ import { ReadableStream } from 'node:stream/web';
 
 import { z } from 'zod';
 
-import FetchHttpsClient from '@/platform/https-client/fetch-https-client';
-import { HttpError } from '@/platform/https-client/http-error';
-import HttpErrorGuard from '@/platform/https-client/http-error-guard';
-import HttpErrorResponseParser from '@/platform/https-client/http-error-response-parser';
-import HttpRequestConfigBuilder from '@/platform/https-client/http-request-config-builder';
-import HttpResponseProcessor from '@/platform/https-client/http-response-processor';
-import ResponseMessages from '@/platform/https-client/response-messages';
+import FetchHttpsClient from '@/platform/lib/https-client/fetch-https-client';
+import { HttpError } from '@/platform/lib/https-client/http-error';
+import HttpErrorGuard from '@/platform/lib/https-client/http-error-guard';
+import HttpErrorResponseParser from '@/platform/lib/https-client/http-error-response-parser';
+import HttpRequestConfigBuilder from '@/platform/lib/https-client/http-request-config-builder';
+import HttpResponseProcessor from '@/platform/lib/https-client/http-response-processor';
+import ResponseMessages from '@/platform/lib/https-client/response-messages';
 import correlationIdProvider from '@/platform/observability/correlation-id-provider';
 import observabilityCore from '@/platform/observability/observability-core';
 import sessionCorrelation from '@/platform/observability/session-correlation';

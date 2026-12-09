@@ -1,5 +1,5 @@
-import { HttpError } from '@/platform/https-client/http-error';
-import HttpErrorResponseParser from '@/platform/https-client/http-error-response-parser';
+import { HttpError } from '@/platform/lib/https-client/http-error';
+import HttpErrorResponseParser from '@/platform/lib/https-client/http-error-response-parser';
 import securityEventCore from '@/platform/security-events/security-event-core';
 
 interface ErrorCause {

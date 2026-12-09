@@ -1,5 +1,5 @@
-import { HttpError } from '@/platform/https-client/http-error';
-import HttpErrorGuard from '@/platform/https-client/http-error-guard';
+import { HttpError } from '@/platform/lib/https-client/http-error';
+import HttpErrorGuard from '@/platform/lib/https-client/http-error-guard';
 
 class GatewayTimeoutError extends HttpError {
   constructor() {

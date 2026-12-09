@@ -44,7 +44,7 @@ describe('client security instrumentation (#159)', () => {
   });
 
   it('attaches the session correlation header to both transports', () => {
-    expect(readFile('src/platform/https-client/http-request-config-builder.ts')).toContain(
+    expect(readFile('src/platform/lib/https-client/http-request-config-builder.ts')).toContain(
       'nextHeaders[this.sessionCorrelation.header] = this.sessionCorrelation.id();'
     );
     expect(readFile('src/modules/user/lib/apollo/apollo-link-factory.ts')).toContain(

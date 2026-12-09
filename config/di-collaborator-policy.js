@@ -36,7 +36,7 @@ const LOGIC_SOURCE_GLOBS = [
   'src/utils/**/*.ts',
   'src/platform/lib/api-errors/**/*.ts',
   'src/platform/utils/error-parsing/**/*.ts',
-  'src/platform/https-client/**/*.ts',
+  'src/platform/lib/https-client/**/*.ts',
   'src/platform/resilience/**/*.ts',
   'src/platform/lib/error-handling/**/*.ts',
   'src/platform/lib/error-reporting/**/*.ts',
@@ -58,7 +58,7 @@ const LOGIC_SOURCE_GLOBS = [
 const LOGIC_SOURCE_PATHS = [
   '^src/services/',
   '^src/utils/',
-  '^src/platform/(?:lib/api-errors|utils/error-parsing|https-client|resilience|' +
+  '^src/platform/(?:lib/api-errors|utils/error-parsing|lib/https-client|resilience|' +
     'lib/error-handling|lib/error-reporting|security-events|locale-formatter|observability)/',
   '^src/modules/[^/]+/lib/(?:apollo|scrubbing|user-service)/',
   '^src/modules/[^/]+/(?:store|transformers)/',
@@ -291,7 +291,7 @@ const ALLOWED_TARGETS = [
     reason: 'DI token modules are frozen Symbol maps — data, and the injection mechanism itself.',
     path: '/tokens[.]ts$',
     specifier: '(?:^|/)tokens$|^@vilnacrm/crm-platform/https-client$',
-    sample: 'src/platform/https-client/tokens.ts',
+    sample: 'src/platform/lib/https-client/tokens.ts',
     sampleSpecifier: './tokens',
   },
   {
@@ -325,21 +325,21 @@ const ALLOWED_TARGETS = [
   {
     id: 'transport-error-class',
     reason: 'HttpError is a transport error class matched with `instanceof`.',
-    path: '^src/platform/https-client/http-error[.]ts$',
+    path: '^src/platform/lib/https-client/http-error[.]ts$',
     specifier: '^[.][.]?/(?:[^/]+/)*http-error$|^@vilnacrm/crm-platform/https-client/http-error$',
-    sample: 'src/platform/https-client/http-error.ts',
+    sample: 'src/platform/lib/https-client/http-error.ts',
     sampleSpecifier: './http-error',
   },
   {
     id: 'message-constants',
     reason: 'Response and error message/code maps are frozen constant data.',
     path: [
-      '^src/platform/https-client/response-messages[.]ts$',
+      '^src/platform/lib/https-client/response-messages[.]ts$',
       '^src/platform/lib/error-handling/error-codes[.]ts$',
       '^src/modules/user/transformers/error-codes[.]ts$',
     ],
     specifier: '^[.][.]?/(?:[^/]+/)*(?:response-messages|error-codes)$',
-    sample: 'src/platform/https-client/response-messages.ts',
+    sample: 'src/platform/lib/https-client/response-messages.ts',
     sampleSpecifier: './response-messages',
   },
   {

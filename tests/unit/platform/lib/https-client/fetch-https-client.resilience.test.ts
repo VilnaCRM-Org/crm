@@ -4,9 +4,9 @@ import 'reflect-metadata';
 
 import { z } from 'zod';
 
-import type FetchHttpsClient from '@/platform/https-client/fetch-https-client';
-import type { HttpError } from '@/platform/https-client/http-error';
-import ResponseMessages from '@/platform/https-client/response-messages';
+import type FetchHttpsClient from '@/platform/lib/https-client/fetch-https-client';
+import type { HttpError } from '@/platform/lib/https-client/http-error';
+import ResponseMessages from '@/platform/lib/https-client/response-messages';
 import ExponentialBackoffStrategy from '@/platform/resilience/exponential-backoff-strategy';
 import RequestRetryService from '@/platform/resilience/request-retry-service';
 import TransientErrorDetector from '@/platform/resilience/transient-error-detector';
@@ -66,12 +66,14 @@ const createTransport = (
   retries: RequestRetryService = createRetries()
 ): Promise<IsolatedTransport> =>
   loadIsolated(async () => {
-    const { default: Client } = await import('@/platform/https-client/fetch-https-client');
-    const { HttpError: TransportError } = await import('@/platform/https-client/http-error');
+    const { default: Client } = await import('@/platform/lib/https-client/fetch-https-client');
+    const { HttpError: TransportError } = await import('@/platform/lib/https-client/http-error');
     const { default: Builder } =
-      await import('@/platform/https-client/http-request-config-builder');
-    const { default: Processor } = await import('@/platform/https-client/http-response-processor');
-    const { default: Parser } = await import('@/platform/https-client/http-error-response-parser');
+      await import('@/platform/lib/https-client/http-request-config-builder');
+    const { default: Processor } =
+      await import('@/platform/lib/https-client/http-response-processor');
+    const { default: Parser } =
+      await import('@/platform/lib/https-client/http-error-response-parser');
     const { default: correlationIds } =
       await import('@/platform/observability/correlation-id-provider');
     const { default: session } = await import('@/platform/observability/session-correlation');

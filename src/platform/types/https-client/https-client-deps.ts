@@ -1,5 +1,5 @@
-import type HttpRequestConfigBuilder from '../../https-client/http-request-config-builder';
-import type HttpResponseProcessor from '../../https-client/http-response-processor';
+import type HttpRequestConfigBuilder from '../../lib/https-client/http-request-config-builder';
+import type HttpResponseProcessor from '../../lib/https-client/http-response-processor';
 import type RequestDeadlineFactory from '../../reliability/request-deadline-factory';
 import type RequestRetryService from '../../resilience/request-retry-service';
 

@@ -14,7 +14,7 @@ import { ESLint } from 'eslint';
 // including the hook EXEMPTION so a config edit that accidentally applies the no-static gate
 // (issue #100) to hooks also goes red.
 const SAMPLES = [
-  'src/platform/https-client/fetch-https-client.ts', // non-hook logic .ts — no-static gate (#100)
+  'src/platform/lib/https-client/fetch-https-client.ts', // non-hook logic .ts — no-static gate (#100)
   'src/modules/user/features/auth/components/auth-switcher/index.tsx', // component
   'src/modules/user/types/user/sign-in-dto.ts', // type-only file — type-purity gate (#88)
   'src/modules/user/features/auth/stores/use-auth-state.ts', // hook — must stay EXEMPT from #100

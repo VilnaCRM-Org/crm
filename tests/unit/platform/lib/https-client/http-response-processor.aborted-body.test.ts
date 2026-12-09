@@ -2,10 +2,10 @@
 
 import { z } from 'zod';
 
-import { HttpError } from '@/platform/https-client/http-error';
-import HttpErrorResponseParser from '@/platform/https-client/http-error-response-parser';
-import HttpResponseProcessor from '@/platform/https-client/http-response-processor';
-import ResponseMessages from '@/platform/https-client/response-messages';
+import { HttpError } from '@/platform/lib/https-client/http-error';
+import HttpErrorResponseParser from '@/platform/lib/https-client/http-error-response-parser';
+import HttpResponseProcessor from '@/platform/lib/https-client/http-response-processor';
+import ResponseMessages from '@/platform/lib/https-client/response-messages';
 import securityEventCore from '@/platform/security-events/security-event-core';
 
 const passthrough = z.unknown();

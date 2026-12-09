@@ -6,7 +6,7 @@ import AUTH_TOKENS from '@/modules/user/config/tokens';
 import { SocialLinkProvider } from '@/modules/user/features/settings/data-providers';
 import type { SocialLinkFailureKind } from '@/modules/user/features/settings/types/social-link';
 import UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
-import FetchHttpsClient from '@/platform/https-client/fetch-https-client';
+import FetchHttpsClient from '@/platform/lib/https-client/fetch-https-client';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import { buildAppConfigReader, buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';

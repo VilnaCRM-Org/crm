@@ -142,16 +142,16 @@ export const FIXTURES = {
     alsoFires: ['injectable-classes-no-value-imports', 'platform-declared-entries-only'],
     files: {
       'src/modules/user/features/auth/stores/auth-store.ts': reexport(
-        '../../../../../platform/https-client'
+        '../../../../../platform/lib/https-client'
       ),
-      'src/platform/https-client/index.ts': leaf('https-client'),
+      'src/platform/lib/https-client/index.ts': leaf('https-client'),
     },
   },
   'no-store-direct-http-client': {
     alsoFires: ['injectable-classes-no-value-imports', 'platform-declared-entries-only'],
     files: {
-      'src/modules/user/store/user-slice.ts': reexport('../../../platform/https-client'),
-      'src/platform/https-client/index.ts': leaf('https-client'),
+      'src/modules/user/store/user-slice.ts': reexport('../../../platform/lib/https-client'),
+      'src/platform/lib/https-client/index.ts': leaf('https-client'),
     },
   },
   'no-feature-ui-to-services': {
@@ -181,13 +181,13 @@ export const FIXTURES = {
   'no-shared-ui-to-http-client': {
     alsoFires: ['platform-declared-entries-only'],
     files: {
-      'src/hooks/use-users.ts': reexport('../platform/https-client/fetch-https-client'),
-      'src/platform/https-client/fetch-https-client.ts': leaf('fetch-https-client'),
+      'src/hooks/use-users.ts': reexport('../platform/lib/https-client/fetch-https-client'),
+      'src/platform/lib/https-client/fetch-https-client.ts': leaf('fetch-https-client'),
     },
     variants: {
       'platform-ui': {
-        'src/platform/ui/ui-button/index.ts': reexport('../../https-client/fetch-https-client'),
-        'src/platform/https-client/fetch-https-client.ts': leaf('fetch-https-client'),
+        'src/platform/ui/ui-button/index.ts': reexport('../../lib/https-client/fetch-https-client'),
+        'src/platform/lib/https-client/fetch-https-client.ts': leaf('fetch-https-client'),
       },
     },
   },

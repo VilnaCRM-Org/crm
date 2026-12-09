@@ -1,12 +1,12 @@
-import '../../setup';
+import '../../../setup';
 
 import { z } from 'zod';
 
-import FetchHttpsClient from '@/platform/https-client/fetch-https-client';
-import { HttpError } from '@/platform/https-client/http-error';
-import HttpErrorResponseParser from '@/platform/https-client/http-error-response-parser';
-import HttpRequestConfigBuilder from '@/platform/https-client/http-request-config-builder';
-import HttpResponseProcessor from '@/platform/https-client/http-response-processor';
+import FetchHttpsClient from '@/platform/lib/https-client/fetch-https-client';
+import { HttpError } from '@/platform/lib/https-client/http-error';
+import HttpErrorResponseParser from '@/platform/lib/https-client/http-error-response-parser';
+import HttpRequestConfigBuilder from '@/platform/lib/https-client/http-request-config-builder';
+import HttpResponseProcessor from '@/platform/lib/https-client/http-response-processor';
 import correlationIdProvider from '@/platform/observability/correlation-id-provider';
 import sessionCorrelation from '@/platform/observability/session-correlation';
 import type RequestRetryService from '@/platform/resilience/request-retry-service';
@@ -291,27 +291,27 @@ describe('FetchHttpsClient Response Processing Coverage', () => {
 
     it('loads HTTP helpers when reflected constructor types are unavailable', () => {
       for (const mockPath of [
-        '@/platform/https-client/http-request-config-builder',
-        '@/platform/https-client/http-response-processor',
+        '@/platform/lib/https-client/http-request-config-builder',
+        '@/platform/lib/https-client/http-response-processor',
       ]) {
         jest.isolateModules(() => {
           jest.doMock(mockPath, () => ({ __esModule: true, default: undefined }));
 
-          expect(require('@/platform/https-client/fetch-https-client')).toBeDefined();
+          expect(require('@/platform/lib/https-client/fetch-https-client')).toBeDefined();
 
           jest.dontMock(mockPath);
         });
       }
 
       jest.isolateModules(() => {
-        jest.doMock('@/platform/https-client/http-error-response-parser', () => ({
+        jest.doMock('@/platform/lib/https-client/http-error-response-parser', () => ({
           __esModule: true,
           default: undefined,
         }));
 
-        expect(require('@/platform/https-client/http-response-processor')).toBeDefined();
+        expect(require('@/platform/lib/https-client/http-response-processor')).toBeDefined();
 
-        jest.dontMock('@/platform/https-client/http-error-response-parser');
+        jest.dontMock('@/platform/lib/https-client/http-error-response-parser');
       });
     });
   });

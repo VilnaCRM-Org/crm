@@ -4,7 +4,7 @@ import AUTH_TOKENS from '@/modules/user/config/tokens';
 import type UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
 import { SignOutResponseSchema } from '@auth/utils/response-schemas';
 import HTTP_TOKENS from '@vilnacrm/crm-platform/https-client';
-import type { HttpsClient } from '@vilnacrm/crm-platform/types/https-client';
+import type { HttpsClient } from '@vilnacrm/crm-platform/https-client/types';
 
 @injectable()
 export default class RestSignOutRepository {

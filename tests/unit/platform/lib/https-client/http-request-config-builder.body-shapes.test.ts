@@ -1,9 +1,9 @@
-import HttpRequestConfigBuilder from '@/platform/https-client/http-request-config-builder';
+import HttpRequestConfigBuilder from '@/platform/lib/https-client/http-request-config-builder';
 import correlationIdProvider from '@/platform/observability/correlation-id-provider';
 import sessionCorrelation from '@/platform/observability/session-correlation';
 import type { RequestMethod } from '@/platform/types/https-client/https-client';
 
-import { buildCredentials, buildEmail } from '../utils/builders';
+import { buildCredentials, buildEmail } from '../../utils/builders';
 
 jest.mock('uuid', () => ({ v4: (): string => 'test-request-id' }));
 

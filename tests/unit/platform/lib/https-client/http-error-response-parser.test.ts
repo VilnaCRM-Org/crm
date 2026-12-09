@@ -1,7 +1,7 @@
 /** @jest-environment @stryker-mutator/jest-runner/jest-env/jsdom */
 
-import { HttpError } from '@/platform/https-client/http-error';
-import HttpErrorResponseParser from '@/platform/https-client/http-error-response-parser';
+import { HttpError } from '@/platform/lib/https-client/http-error';
+import HttpErrorResponseParser from '@/platform/lib/https-client/http-error-response-parser';
 import securityEventCore from '@/platform/security-events/security-event-core';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 
@@ -41,7 +41,7 @@ describe('HttpErrorResponseParser', () => {
     // to keep a mutant in it reachable by an assertion (issue #171).
     it('pins the security-relevant status set at module scope', async () => {
       const isolated = await loadIsolated(async () => ({
-        Parser: (await import('@/platform/https-client/http-error-response-parser')).default,
+        Parser: (await import('@/platform/lib/https-client/http-error-response-parser')).default,
         core: (await import('@/platform/security-events/security-event-core')).default,
       }));
       const emit = jest.spyOn(isolated.core, 'unauthorizedResponse').mockImplementation();

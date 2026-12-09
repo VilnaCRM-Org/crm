@@ -2,10 +2,10 @@
 
 import { z } from 'zod';
 
-import { HttpError } from '@/platform/https-client/http-error';
-import HttpErrorResponseParser from '@/platform/https-client/http-error-response-parser';
-import HttpResponseProcessor from '@/platform/https-client/http-response-processor';
-import ResponseMessages from '@/platform/https-client/response-messages';
+import { HttpError } from '@/platform/lib/https-client/http-error';
+import HttpErrorResponseParser from '@/platform/lib/https-client/http-error-response-parser';
+import HttpResponseProcessor from '@/platform/lib/https-client/http-response-processor';
+import ResponseMessages from '@/platform/lib/https-client/response-messages';
 import securityEventCore from '@/platform/security-events/security-event-core';
 
 const passthrough = z.unknown();
@@ -130,16 +130,16 @@ describe('HttpResponseProcessor', () => {
     let loaded: typeof HttpResponseProcessor | undefined;
 
     jest.isolateModules(() => {
-      jest.doMock('@/platform/https-client/http-error-response-parser', () => ({
+      jest.doMock('@/platform/lib/https-client/http-error-response-parser', () => ({
         __esModule: true,
         default: undefined,
       }));
 
-      ({ default: loaded } = require('@/platform/https-client/http-response-processor') as {
+      ({ default: loaded } = require('@/platform/lib/https-client/http-response-processor') as {
         default: typeof HttpResponseProcessor;
       });
 
-      jest.dontMock('@/platform/https-client/http-error-response-parser');
+      jest.dontMock('@/platform/lib/https-client/http-error-response-parser');
     });
 
     expect(loaded).toBeDefined();

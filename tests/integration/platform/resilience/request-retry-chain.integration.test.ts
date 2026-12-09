@@ -2,10 +2,10 @@ import { delay, http, HttpResponse } from 'msw';
 import { z } from 'zod';
 
 import '../../setup';
-import DeadlineFetchAdapter from '@/platform/https-client/deadline-fetch-adapter';
-import { HttpError } from '@/platform/https-client/http-error';
-import ResponseMessages from '@/platform/https-client/response-messages';
-import HTTP_TOKENS from '@/platform/https-client/tokens';
+import DeadlineFetchAdapter from '@/platform/lib/https-client/deadline-fetch-adapter';
+import { HttpError } from '@/platform/lib/https-client/http-error';
+import ResponseMessages from '@/platform/lib/https-client/response-messages';
+import HTTP_TOKENS from '@/platform/lib/https-client/tokens';
 import type RequestRetryService from '@/platform/resilience/request-retry-service';
 import RESILIENCE_TOKENS from '@/platform/resilience/tokens';
 import type TransientErrorDetector from '@/platform/resilience/transient-error-detector';

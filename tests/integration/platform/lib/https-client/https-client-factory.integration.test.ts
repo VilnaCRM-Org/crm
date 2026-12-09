@@ -1,8 +1,8 @@
-import HttpClientFactory from '@/platform/https-client/https-client-factory';
-import HTTP_TOKENS from '@/platform/https-client/tokens';
+import HttpClientFactory from '@/platform/lib/https-client/https-client-factory';
+import HTTP_TOKENS from '@/platform/lib/https-client/tokens';
 import type { HttpsClient } from '@/platform/types/https-client/https-client';
 
-import container from '../helpers/platform-test-container';
+import container from '../../helpers/platform-test-container';
 
 class StubHttpsClient implements HttpsClient {
   public async get<T>(_url: string): Promise<T | undefined> {

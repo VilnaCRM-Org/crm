@@ -4,12 +4,12 @@ import 'reflect-metadata';
 
 import { z } from 'zod';
 
-import FetchHttpsClient from '@/platform/https-client/fetch-https-client';
-import { HttpError } from '@/platform/https-client/http-error';
-import HttpErrorResponseParser from '@/platform/https-client/http-error-response-parser';
-import HttpRequestConfigBuilder from '@/platform/https-client/http-request-config-builder';
-import HttpResponseProcessor from '@/platform/https-client/http-response-processor';
-import ResponseMessages from '@/platform/https-client/response-messages';
+import FetchHttpsClient from '@/platform/lib/https-client/fetch-https-client';
+import { HttpError } from '@/platform/lib/https-client/http-error';
+import HttpErrorResponseParser from '@/platform/lib/https-client/http-error-response-parser';
+import HttpRequestConfigBuilder from '@/platform/lib/https-client/http-request-config-builder';
+import HttpResponseProcessor from '@/platform/lib/https-client/http-response-processor';
+import ResponseMessages from '@/platform/lib/https-client/response-messages';
 import correlationIdProvider from '@/platform/observability/correlation-id-provider';
 import sessionCorrelation from '@/platform/observability/session-correlation';
 import type RequestRetryService from '@/platform/resilience/request-retry-service';
@@ -796,13 +796,13 @@ describe('FetchHttpsClient', () => {
 
     it('loads when reflected helper constructor types are unavailable', () => {
       for (const mockPath of [
-        '@/platform/https-client/http-request-config-builder',
-        '@/platform/https-client/http-response-processor',
+        '@/platform/lib/https-client/http-request-config-builder',
+        '@/platform/lib/https-client/http-response-processor',
       ]) {
         jest.isolateModules(() => {
           jest.doMock(mockPath, () => ({ __esModule: true, default: undefined }));
 
-          expect(require('@/platform/https-client/fetch-https-client')).toBeDefined();
+          expect(require('@/platform/lib/https-client/fetch-https-client')).toBeDefined();
 
           jest.dontMock(mockPath);
         });

@@ -1,4 +1,4 @@
-import { HttpError } from '@/platform/https-client/http-error';
+import { HttpError } from '@/platform/lib/https-client/http-error';
 import type TransientErrorDetector from '@/platform/resilience/transient-error-detector';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 

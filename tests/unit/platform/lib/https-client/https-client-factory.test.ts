@@ -1,4 +1,4 @@
-import HttpClientFactory from '@/platform/https-client/https-client-factory';
+import HttpClientFactory from '@/platform/lib/https-client/https-client-factory';
 import type { HttpsClient } from '@/platform/types/https-client/https-client';
 
 interface MockClientOptions {

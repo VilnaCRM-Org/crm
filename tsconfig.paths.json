@@ -36,17 +36,17 @@
       "@vilnacrm/crm-platform/env/raw-env": ["./src/platform/env/raw-env.ts"],
       "@vilnacrm/crm-platform/config/zod": ["./src/platform/config/zod.ts"],
       "@vilnacrm/crm-platform/di/types": ["./src/platform/di/types/index.ts"],
-      "@vilnacrm/crm-platform/https-client": ["./src/platform/https-client/tokens.ts"],
+      "@vilnacrm/crm-platform/https-client": ["./src/platform/lib/https-client/tokens.ts"],
       "@vilnacrm/crm-platform/https-client/http-error": [
-        "./src/platform/https-client/http-error.ts"
+        "./src/platform/lib/https-client/http-error.ts"
       ],
       "@vilnacrm/crm-platform/https-client/http-error-guard": [
-        "./src/platform/https-client/http-error-guard.ts"
+        "./src/platform/lib/https-client/http-error-guard.ts"
       ],
       "@vilnacrm/crm-platform/https-client/deadline-fetch-adapter": [
-        "./src/platform/https-client/deadline-fetch-adapter.ts"
+        "./src/platform/lib/https-client/deadline-fetch-adapter.ts"
       ],
-      "@vilnacrm/crm-platform/https-client/di": ["./src/platform/https-client/di.ts"],
+      "@vilnacrm/crm-platform/https-client/di": ["./src/platform/lib/https-client/di.ts"],
       "@vilnacrm/crm-platform/resilience": ["./src/platform/resilience/request-retry-service.ts"],
       "@vilnacrm/crm-platform/resilience/di": ["./src/platform/resilience/di.ts"],
       "@vilnacrm/crm-platform/error-handling": ["./src/platform/lib/error-handling/index.ts"],
@@ -63,7 +63,7 @@
       "@vilnacrm/crm-platform/security-events/di": ["./src/platform/security-events/di.ts"],
       "@vilnacrm/crm-platform/locale": ["./src/platform/locale-formatter/locale-formatter-core.ts"],
       "@vilnacrm/crm-platform/locale-formatter/di": ["./src/platform/locale-formatter/di.ts"],
-      "@vilnacrm/crm-platform/types/https-client": ["./src/platform/types/https-client/index.ts"],
+      "@vilnacrm/crm-platform/https-client/types": ["./src/platform/types/https-client/index.ts"],
       "@vilnacrm/crm-platform/types/security-events": [
         "./src/platform/types/security-events/index.ts"
       ],

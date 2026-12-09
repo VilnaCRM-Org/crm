@@ -4,7 +4,7 @@ import AUTH_TOKENS from '@/modules/user/config/tokens';
 import type UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
 import type { SocialLinkProviderId } from '@/modules/user/types/social-link/social-link-callback';
 import HTTP_TOKENS from '@vilnacrm/crm-platform/https-client';
-import type { HttpsClient, RequestHeaders } from '@vilnacrm/crm-platform/types/https-client';
+import type { HttpsClient, RequestHeaders } from '@vilnacrm/crm-platform/https-client/types';
 
 import type { SocialLinkSession } from '../types/social-link/session';
 import type { SocialLinkStartResult } from '../types/social-link/start-result';
