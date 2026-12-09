@@ -1,10 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
 
-import NotificationOutletActions from '@/platform/notifications/notification-outlet-actions';
 import useLog from '@notifications/hooks/use-notification-recorder';
 import { buildNotificationDraft, buildNotificationDraftSet } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
+import OutletActions from '@vilnacrm/crm-platform/notifications/notification-outlet-actions';
 
 const mockRepository = {
   record: jest.fn(),
@@ -20,7 +20,7 @@ jest.mock('@notifications/hooks/use-notification-repository', () => ({
 }));
 
 const RAISED_AT = 1_790_000_000_000;
-const actions = new NotificationOutletActions(useNotificationOutletStore, () => RAISED_AT);
+const actions = new OutletActions(useNotificationOutletStore, () => RAISED_AT);
 const identity = (key: string): string => key;
 const REPORT_SOURCE = 'app-shell:notifications-record';
 

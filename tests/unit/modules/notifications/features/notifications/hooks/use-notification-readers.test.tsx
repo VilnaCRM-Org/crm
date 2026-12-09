@@ -1,14 +1,14 @@
 import { act, renderHook } from '@testing-library/react';
 import { createRef } from 'react';
 
-import NotificationOutletActions from '@/platform/notifications/notification-outlet-actions';
 import useNotificationFocus from '@notifications/hooks/use-notification-focus';
 import useShownNotifications from '@notifications/hooks/use-shown-notifications';
 import { buildNotificationDraftSet } from '@tests/builders/notification-draft';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
+import OutletActions from '@vilnacrm/crm-platform/notifications/notification-outlet-actions';
 
-const actions = new NotificationOutletActions(useNotificationOutletStore, () => 5);
+const actions = new OutletActions(useNotificationOutletStore, () => 5);
 const identity = (key: string): string => key;
 
 describe('notification reader hooks', () => {

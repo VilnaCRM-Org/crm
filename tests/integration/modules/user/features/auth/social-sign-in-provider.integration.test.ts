@@ -4,7 +4,6 @@ import '../../../../setup';
 import container from '@/config/dependency-injection-config';
 import sandboxDemoSessionProvider from '@/config/env/sandbox-demo-session-provider';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import type RequestDeadlineFactory from '@/platform/reliability/request-deadline-factory';
 import securityEventConfig from '@/platform/security-events/security-event-config';
 import SecurityEventSignal from '@/platform/security-events/security-event-signal';
 import UserServiceApiUrl from '@/utils/user-service-api-url';
@@ -14,6 +13,7 @@ import { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import { buildAppConfigReader, buildToken, buildUserId } from '@tests/builders';
 import HTTP_TOKENS from '@vilnacrm/crm-platform/https-client';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
+import type DeadlineFactory from '@vilnacrm/crm-platform/reliability/request-deadline-factory';
 
 import server from '../../../../mocks/server';
 
@@ -247,7 +247,7 @@ describe('SocialSignInProvider over the container and msw', () => {
     const reported = reportedEvents();
     jest
       .spyOn(
-        container.resolve<RequestDeadlineFactory>(HTTP_TOKENS.RequestDeadlineFactory),
+        container.resolve<DeadlineFactory>(HTTP_TOKENS.RequestDeadlineFactory),
         'defaultTimeoutMs'
       )
       .mockReturnValue(20);

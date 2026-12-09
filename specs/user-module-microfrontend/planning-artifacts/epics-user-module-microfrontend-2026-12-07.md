@@ -1731,9 +1731,10 @@ so that chunk recovery, offline state and the outlet store stay single instances
 - `tests/integration/lib/reliability/chunk-retry-loader.integration.test.ts` also existed and moves
   to `tests/integration/platform/reliability/` (R-1 mirror).
 - Four key specifiers make a single-default import line longer than the 100-column `max-len`, which
-  Prettier cannot wrap: in `src` and `.storybook` those imports bind shorter local names
-  (`OutletActions`, `valuesAdapter`, `strategyDetector`, `ConnectivityAdapter`), and the tests import
-  the same files through `@/platform/...`.
+  Prettier cannot wrap, so those imports bind shorter local names (`OutletActions`, `valuesAdapter`,
+  `strategyDetector`, `ConnectivityAdapter`, and `DeadlineFactory` for a type import) in `src`,
+  `.storybook` and the crm tests alike. A crm test imports a platform file through `@/platform/...`
+  only when no key names that file.
 - `tests/unit/tooling/lazy-catalog-loader-fan-out.test.ts` pinned the loader's related tests to its
   own suite alone. The crm half `tests/unit/utils/lazy-catalog-registration.test.ts` this story
   requires reaches the loader through `./locale-catalog`, so the pinned set is now those two suites;
