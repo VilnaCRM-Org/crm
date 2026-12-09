@@ -1139,3 +1139,137 @@ describe('the platform halves of federation (Story 2.22)', () => {
     }
   );
 });
+
+const moduleShape = JSON.parse(readText('config/module-shape.json')) as {
+  readonly module: { readonly allowedFolders: readonly string[] };
+  readonly feature: { readonly allowedFolders: readonly string[] };
+};
+const AREA_LAYERS = ['config', 'lib', 'utils', 'features'];
+const LAYER_AREAS = ['config', 'hooks'];
+const KEPT_AREA_NAMES = ['ui', 'locale', 'routes', 'notifications'];
+const KEY_SEGMENT = /^[a-z0-9-]+$/;
+
+const childFolders = (path: string): string[] =>
+  existsSync(join(root, path))
+    ? readdirSync(join(root, path), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+    : [];
+
+const platformAreas = (): ReadonlySet<string> =>
+  new Set([
+    ...AREA_LAYERS.flatMap((layer) => childFolders(`src/platform/${layer}`)),
+    ...LAYER_AREAS,
+    ...KEPT_AREA_NAMES,
+  ]);
+
+const memberError = (key: string, area: string, member: readonly string[]): string | null => {
+  const typesAt = member.indexOf('types');
+  const lastAt = member.length - 1;
+  if (typesAt !== -1 && (typesAt !== lastAt || typesAt > (area === 'ui' ? 1 : 0))) {
+    return `${key}: a type key is ./<area>/types`;
+  }
+  const bad = member.find(
+    (segment, at) => !KEY_SEGMENT.test(segment) && !(at === lastAt && segment === '*.json')
+  );
+  return bad === undefined ? null : `${key}: ${bad} is not a member segment`;
+};
+
+const keyFormErrors = (keys: readonly string[], areas: ReadonlySet<string>): string[] =>
+  keys.flatMap((key) => {
+    const [prefix, area = '', ...member] = key.split('/');
+    const error =
+      prefix === '.' && areas.has(area)
+        ? memberError(key, area, member)
+        : `${key}: ${area} is not a platform area`;
+    return error === null ? [] : [error];
+  });
+
+const targetShapeErrors = (targets: readonly string[]): string[] =>
+  targets.flatMap((target) => {
+    const [prefix, first = '', , layer = ''] = target.split('/');
+    if (prefix !== '.' || !moduleShape.module.allowedFolders.includes(first)) {
+      return [`${target}: ${first} is not a module-allowed folder`];
+    }
+    return first === 'features' && !moduleShape.feature.allowedFolders.includes(layer)
+      ? [`${target}: ${layer} is not a feature-allowed folder`]
+      : [];
+  });
+
+const TABLE_HEADING = /^### `([^`]+)`$/;
+const TABLE_ROW = /^\| `(\.\/[^`]+)`\s*\| `([^`]+)`\s*\|$/;
+
+const readmeTable = (text: string): Record<string, string> => {
+  let folder = '';
+  const rows: [string, string][] = [];
+  text.split('\n').forEach((line) => {
+    folder = TABLE_HEADING.exec(line)?.[1] ?? folder;
+    const row = TABLE_ROW.exec(line);
+    if (row?.[1] !== undefined && row[2] !== undefined) rows.push([row[1], `./${folder}${row[2]}`]);
+  });
+  return Object.fromEntries(rows);
+};
+
+const readmeTableErrors = (text: string, exportsMap: PlatformExportMap): string[] => {
+  const table = readmeTable(text);
+  const keys = [...new Set([...Object.keys(exportsMap), ...Object.keys(table)])].sort();
+  return keys.flatMap((key) => {
+    if (table[key] === exportsMap[key]) return [];
+    if (table[key] === undefined) return [`${key} has no README row`];
+    return exportsMap[key] === undefined
+      ? [`${key} is in the README but not an exports key`]
+      : [`${key}: the README names ${table[key]}, the exports map ${exportsMap[key]}`];
+  });
+};
+
+describe('the platform module shape (Story 2.23)', () => {
+  const exportsMap = new PlatformStagingAliasReader(root).exportsMap();
+  const readme = readText('src/platform/README.md');
+
+  it('names every key ./<area> or ./<area>/<member>, with one ./<area>/types per area', () => {
+    expect(keyFormErrors(Object.keys(exportsMap), platformAreas())).toEqual([]);
+  });
+
+  it.each([
+    ['./types/x', './types/x: types is not a platform area'],
+    ['./error/x', './error/x: error is not a platform area'],
+    ['./session/types/x', './session/types/x: a type key is ./<area>/types'],
+    ['./session/X', './session/X: X is not a member segment'],
+  ])('fails the key %s (must-fail)', (key, error) => {
+    expect(keyFormErrors([key], platformAreas())).toEqual([error]);
+  });
+
+  it('points every target into a module-allowed folder and a feature-allowed layer', () => {
+    expect(targetShapeErrors(Object.values(exportsMap))).toEqual([]);
+  });
+
+  it.each([
+    ['./misc/x.ts', './misc/x.ts: misc is not a module-allowed folder'],
+    [
+      './features/session/misc/x.ts',
+      './features/session/misc/x.ts: misc is not a feature-allowed folder',
+    ],
+  ])('fails the target %s (must-fail)', (target, error) => {
+    expect(targetShapeErrors([target])).toEqual([error]);
+  });
+
+  it('keeps the README key table equal to the exports map', () => {
+    expect(Object.keys(readmeTable(readme))).toHaveLength(Object.keys(exportsMap).length);
+    expect(readmeTableErrors(readme, exportsMap)).toEqual([]);
+  });
+
+  it('fails a README table that lacks a key, adds one or names another target (must-fail)', () => {
+    const lacking = readme.replace(/^\| `\.\/session` .*\n/m, '');
+    const extra = `${readme}\n### \`hooks/\`\n\n| \`./hooks/use-x\` | \`use-x.ts\` |\n`;
+    const moved = readme.replace('| `./session/use-sign-out` ', '| `./session/use-sign-in` ');
+
+    expect(readmeTableErrors(lacking, exportsMap)).toEqual(['./session has no README row']);
+    expect(readmeTableErrors(extra, exportsMap)).toEqual([
+      './hooks/use-x is in the README but not an exports key',
+    ]);
+    expect(readmeTableErrors(moved, exportsMap)).toEqual([
+      './session/use-sign-in is in the README but not an exports key',
+      './session/use-sign-out has no README row',
+    ]);
+  });
+});
