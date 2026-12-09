@@ -9,9 +9,9 @@ import useDisclose from '@notifications/hooks/use-bell-disclosure';
 import useViews from '@notifications/hooks/use-bell-notice-views';
 import createI18n from '@tests/unit/utils/create-notification-center-locale-i18n';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import type { NotificationsPort } from '@vilnacrm/crm-platform/hooks/types';
 import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
 import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
+import type { NotificationsPort } from '@vilnacrm/crm-platform/notifications/types';
 
 jest.mock('@vilnacrm/crm-platform/hooks/use-notifications', () => ({
   __esModule: true,

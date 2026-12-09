@@ -188,7 +188,8 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
       "import { noop } from '@stories/story-callbacks';",
     ],
     [
-      'src/platform/ui/notification-outlet/ui-notification-outlet.stories.tsx',
+      'src/platform/features/notification-outlet/components/notification-outlet/' +
+        'ui-notification-outlet.stories.tsx',
       "import { withRaisedNotifications } from '@stories/notification-story-decorators';",
     ],
   ])('fails a copy of %s that brings back its .storybook import', (file, oldImport) => {

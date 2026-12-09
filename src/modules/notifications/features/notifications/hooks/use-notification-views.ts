@@ -2,9 +2,9 @@ import type { TFunction } from 'i18next';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { NotificationViewsOptions } from '@vilnacrm/crm-platform/hooks/types';
 import valuesAdapter from '@vilnacrm/crm-platform/notifications/notification-values-adapter';
 import type {
+  NotificationViewsOptions,
   NotificationMessageKey,
   NotificationView,
   NotificationViewSet,

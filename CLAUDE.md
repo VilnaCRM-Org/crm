@@ -2929,15 +2929,16 @@ Deep-importing a feature page from the shell fails
 `src/routes/**`, fails the issue-#116 ESLint selectors (see pattern 14).
 
 **Notifications (issues #330, #391)** — a page raises outcomes through one port, never through a
-renderer: `useNotifications()` (`src/platform/hooks/use-notifications.ts`, typed by
-`NotificationsPort` in `src/platform/hooks/types/notifications-port.ts`) returns `raise`, `dismiss`,
-`dismissAll`, `publishFocus` and `clear`, bound to the container-free Zustand outlet store
-(`useNotificationOutletStore` in
-`src/platform/notifications/`); the read hook beside it is `useNotificationAnnouncement`, and the
-notifications module keeps the readers only it uses (`useShownNotifications`,
-`useNotificationViews`, `useRetiringNotificationViews`, `useNotificationFocus`,
-`useNotificationFocusReturn`, #419). The page mounts
-`UINotificationOutlet` (`src/platform/ui/notification-outlet/`), which publishes its
+renderer: `useNotifications()`
+(`src/platform/features/notification-outlet/hooks/use-notifications.ts`, typed by
+`NotificationsPort` in `src/platform/features/notification-outlet/types/notifications-port.ts`)
+returns `raise`, `dismiss`, `dismissAll`, `publishFocus` and `clear`, bound to the container-free
+Zustand outlet store (`useNotificationOutletStore` in `src/platform/features/notification-outlet/`);
+the read hook beside it is `useNotificationAnnouncement`, and the notifications module keeps the
+readers only it uses (`useShownNotifications`, `useNotificationViews`,
+`useRetiringNotificationViews`, `useNotificationFocus`, `useNotificationFocusReturn`, #419). The
+page mounts `UINotificationOutlet`
+(`src/platform/features/notification-outlet/components/notification-outlet/`), which publishes its
 `returnFocusRef` and `fallbackFocusRef` (the settings `<h1 tabindex="-1">`), clears the store on
 unmount, and holds the two always-mounted `UILiveStatus` regions, a polite one for success texts and
 an assertive one (`politeness="assertive"`) for error texts, both with the alternating mark so an

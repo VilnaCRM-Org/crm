@@ -135,26 +135,27 @@
         "./src/platform/utils/live-region/alternating-mark.ts"
       ],
       "@vilnacrm/crm-platform/notifications": [
-        "./src/platform/notifications/use-notification-outlet-store.ts"
+        "./src/platform/features/notification-outlet/stores/use-notification-outlet-store.ts"
       ],
       "@vilnacrm/crm-platform/notifications/notification-values-adapter": [
-        "./src/platform/notifications/notification-values-adapter.ts"
+        "./src/platform/features/notification-outlet/utils/notification-values-adapter.ts"
       ],
       "@vilnacrm/crm-platform/notifications/notification-outlet-actions": [
-        "./src/platform/notifications/notification-outlet-actions.ts"
+        "./src/platform/features/notification-outlet/stores/notification-outlet-actions.ts"
       ],
-      "@vilnacrm/crm-platform/notifications/types": ["./src/platform/notifications/types/index.ts"],
+      "@vilnacrm/crm-platform/notifications/types": [
+        "./src/platform/features/notification-outlet/types/index.ts"
+      ],
       "@vilnacrm/crm-platform/hooks/use-page-title": ["./src/platform/hooks/use-page-title.ts"],
       "@vilnacrm/crm-platform/hooks/use-arrival-focus": [
         "./src/platform/hooks/use-arrival-focus.ts"
       ],
       "@vilnacrm/crm-platform/hooks/use-notifications": [
-        "./src/platform/hooks/use-notifications.ts"
+        "./src/platform/features/notification-outlet/hooks/use-notifications.ts"
       ],
       "@vilnacrm/crm-platform/hooks/use-focus-on-mount": [
         "./src/platform/hooks/use-focus-on-mount.ts"
       ],
-      "@vilnacrm/crm-platform/hooks/types": ["./src/platform/hooks/types/index.ts"],
       "@vilnacrm/crm-platform/routes": ["./src/platform/lib/routing/index.ts"],
       "@vilnacrm/crm-platform/di": ["./src/platform/hooks/use-service.ts"],
       "@vilnacrm/crm-platform/di/container": ["./src/platform/lib/di/container-provider.ts"],
@@ -207,7 +208,7 @@
         "./src/platform/components/error-boundary/i18n/*.json"
       ],
       "@vilnacrm/crm-platform/ui/notification-outlet": [
-        "./src/platform/ui/notification-outlet/index.tsx"
+        "./src/platform/features/notification-outlet/components/notification-outlet/index.tsx"
       ],
       "@vilnacrm/crm-platform/ui/types": ["./src/platform/components/types/index.ts"],
       "@vilnacrm/crm-platform/ui/theme": ["./src/platform/lib/theme/theme.ts"],

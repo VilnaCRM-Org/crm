@@ -65,7 +65,8 @@ describe('stories that stub a Data provider or the current-user answer in shared
       `${SETTINGS_ROOT}/components/user-menu/user-menu-slot.stories.tsx`,
       `${SETTINGS_ROOT}/components/user-profile-settings/user-profile-settings.stories.tsx`,
       `${SETTINGS_ROOT}/routes/user-profile/user-profile.stories.tsx`,
-      'src/platform/ui/notification-outlet/ui-notification-outlet.stories.tsx',
+      'src/platform/features/notification-outlet/components/notification-outlet/' +
+        'ui-notification-outlet.stories.tsx',
     ]);
   });
 

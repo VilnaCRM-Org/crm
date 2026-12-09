@@ -212,6 +212,19 @@ const EXEMPT_RENDER_PATH_FILES = [
       'provider and the observability core off the container (#419).',
   },
   {
+    path: 'src/platform/features/notification-outlet/stores/notification-outlet-actions.ts',
+    reason:
+      'Container-free state transitions of the notification outlet store; a page raises an ' +
+      'outcome through useNotifications without loading the DI container, so it composes the ' +
+      'raise builder and the cleared state off the container (#391, #419).',
+  },
+  {
+    path: 'src/platform/features/notification-outlet/utils/notification-raise-builder.ts',
+    reason:
+      'Container-free leaf of those outlet actions; reads the live-region alternating mark ' +
+      'constant off the container (#391, #419).',
+  },
+  {
     path: 'src/modules/user/features/auth/stores/auth-store-selectors.ts',
     reason: 'Container-free selector singleton consumed directly by auth components.',
   },

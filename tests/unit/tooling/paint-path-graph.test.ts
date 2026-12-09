@@ -136,14 +136,22 @@ describe('render-path import graph', () => {
 });
 
 describe('notifications port import graph (#391)', () => {
-  const graph = walkStaticGraph('src/platform/hooks/use-notifications.ts');
+  const graph = walkStaticGraph(
+    'src/platform/features/notification-outlet/hooks/use-notifications.ts'
+  );
   const files = [...graph.files];
 
   it('reaches the outlet store and its actions', () => {
-    expect(graph.files.has('src/platform/notifications/use-notification-outlet-store.ts')).toBe(
-      true
-    );
-    expect(graph.files.has('src/platform/notifications/notification-outlet-actions.ts')).toBe(true);
+    expect(
+      graph.files.has(
+        'src/platform/features/notification-outlet/stores/use-notification-outlet-store.ts'
+      )
+    ).toBe(true);
+    expect(
+      graph.files.has(
+        'src/platform/features/notification-outlet/stores/notification-outlet-actions.ts'
+      )
+    ).toBe(true);
   });
 
   it.each(FORBIDDEN)('never statically imports %s', (packageName) => {

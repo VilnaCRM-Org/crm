@@ -1,7 +1,7 @@
 import { type JSX, useCallback } from 'react';
 
-import type { NotificationViewsOptions } from '@vilnacrm/crm-platform/hooks/types';
 import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
+import type { NotificationViewsOptions } from '@vilnacrm/crm-platform/notifications/types';
 
 import useBellNoticeViews from '../hooks/use-bell-notice-views';
 import useNotificationFocus from '../hooks/use-notification-focus';

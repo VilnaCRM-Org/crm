@@ -338,21 +338,26 @@ describe('platform staging package (Story 2.1)', () => {
       '@vilnacrm/crm-platform/live-region/alternating-mark',
       'utils/live-region/alternating-mark.ts',
     ],
-    ['@vilnacrm/crm-platform/notifications', 'notifications/use-notification-outlet-store.ts'],
+    [
+      '@vilnacrm/crm-platform/notifications',
+      'features/notification-outlet/stores/use-notification-outlet-store.ts',
+    ],
     [
       '@vilnacrm/crm-platform/notifications/notification-values-adapter',
-      'notifications/notification-values-adapter.ts',
+      'features/notification-outlet/utils/notification-values-adapter.ts',
     ],
     [
       '@vilnacrm/crm-platform/notifications/notification-outlet-actions',
-      'notifications/notification-outlet-actions.ts',
+      'features/notification-outlet/stores/notification-outlet-actions.ts',
     ],
-    ['@vilnacrm/crm-platform/notifications/types', 'notifications/types/index.ts'],
+    ['@vilnacrm/crm-platform/notifications/types', 'features/notification-outlet/types/index.ts'],
     ['@vilnacrm/crm-platform/hooks/use-page-title', 'hooks/use-page-title.ts'],
     ['@vilnacrm/crm-platform/hooks/use-arrival-focus', 'hooks/use-arrival-focus.ts'],
-    ['@vilnacrm/crm-platform/hooks/use-notifications', 'hooks/use-notifications.ts'],
+    [
+      '@vilnacrm/crm-platform/hooks/use-notifications',
+      'features/notification-outlet/hooks/use-notifications.ts',
+    ],
     ['@vilnacrm/crm-platform/hooks/use-focus-on-mount', 'hooks/use-focus-on-mount.ts'],
-    ['@vilnacrm/crm-platform/hooks/types', 'hooks/types/index.ts'],
     ['@vilnacrm/crm-platform/routes', 'lib/routing/index.ts'],
     ['@vilnacrm/crm-platform/di', 'hooks/use-service.ts'],
     ['@vilnacrm/crm-platform/di/container', 'lib/di/container-provider.ts'],
@@ -372,7 +377,10 @@ describe('platform staging package (Story 2.1)', () => {
     ],
     ['@vilnacrm/crm-platform/ui/error-boundary/styles', 'components/error-boundary/styles.ts'],
     ['@vilnacrm/crm-platform/ui/error-boundary/types', 'components/types/error-boundary/index.ts'],
-    ['@vilnacrm/crm-platform/ui/notification-outlet', 'ui/notification-outlet/index.tsx'],
+    [
+      '@vilnacrm/crm-platform/ui/notification-outlet',
+      'features/notification-outlet/components/notification-outlet/index.tsx',
+    ],
     ['@vilnacrm/crm-platform/ui/types', 'components/types/index.ts'],
     ['@vilnacrm/crm-platform/ui/theme', 'lib/theme/theme.ts'],
     ['@vilnacrm/crm-platform/ui/theme/colors', 'lib/theme/colors.ts'],
@@ -437,7 +445,7 @@ describe('platform staging package (Story 2.1)', () => {
     ],
     [
       '@vilnacrm/crm-platform/notifications/types',
-      'notifications/use-notification-outlet-store.ts',
+      'features/notification-outlet/stores/use-notification-outlet-store.ts',
     ],
     ['@vilnacrm/crm-platform/hooks/use-async-list', null],
     ['@vilnacrm/crm-platform/routes/types', 'lib/routing/index.ts'],
@@ -747,11 +755,11 @@ const STORY_2_10_MOVES: ReadonlyArray<readonly [string, string]> = [
   ],
   [
     'src/components/ui-notification-outlet/index.tsx',
-    'src/platform/ui/notification-outlet/index.tsx',
+    'src/platform/features/notification-outlet/components/notification-outlet/index.tsx',
   ],
   [
     'src/hooks/use-notification-announcement.ts',
-    'src/platform/ui/notification-outlet/use-notification-announcement.ts',
+    'src/platform/features/notification-outlet/hooks/use-notification-announcement.ts',
   ],
   ['src/components/types/ui-app-shell/', 'src/platform/components/types/ui-app-shell/'],
   ['src/components/types/ui-sidebar/', 'src/platform/components/types/ui-sidebar/'],
@@ -834,7 +842,7 @@ const crmHelperImports = (file: string, text: string): string[] =>
 
 describe('shell-shared UI seams and theme in the platform (Story 2.10)', () => {
   it('keeps every moved platform UI test off the crm i18n, DI and test helpers', () => {
-    const tests = ['components', 'ui'].flatMap((folder) =>
+    const tests = ['components', 'features/notification-outlet/components'].flatMap((folder) =>
       filesUnder(`tests/unit/platform/${folder}/`)
     );
 

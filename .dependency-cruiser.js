@@ -294,7 +294,7 @@ module.exports = {
       comment: 'Shared UI components must not depend on feature modules.',
       severity: 'error',
       from: {
-        path: ['^src/components/', '^src/platform/(?:components|ui)/'],
+        path: ['^src/components/', '^src/platform/(?:components|features/[^/]+/components)/'],
       },
       to: {
         path: '^src/modules/',
@@ -422,7 +422,7 @@ module.exports = {
         path: [
           '^src/(components|hooks|providers|routes|lib)/',
           '^src/platform/(lib/reliability|connectivity|utils/live-region|lib/locale-catalog|' +
-            'notifications|hooks|lib/routing|components|ui)/',
+            'features/notification-outlet|hooks|lib/routing|components)/',
         ],
       },
       to: {
@@ -568,7 +568,9 @@ module.exports = {
         'Shared components must not import from feature internals. ' +
         'Extract shared logic to src/hooks, src/services, or src/utils instead.',
       severity: 'error',
-      from: { path: ['^src/components/', '^src/platform/(?:components|ui)/'] },
+      from: {
+        path: ['^src/components/', '^src/platform/(?:components|features/[^/]+/components)/'],
+      },
       to: { path: '^src/modules/[^/]+/features/' },
     },
     {

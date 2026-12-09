@@ -45,15 +45,15 @@ below the Save that sent the outcome (B) and a merged card under the header bell
 
 **Decision.** The bell variant (C) won (owner decision 2026-11-23). Outcomes are raised through the
 notifications port, `useNotifications()` in `src/hooks/`, over the container-free outlet store in
-`src/platform/notifications/`, and a page never names a renderer. The outcome shows in the merged card
-under the header bell (`BellOutcomeNotice`, chunk `notifications-notice`), and opening the bell
-hides it. The card's edge is neutral for every kind: `border.strong` (`#80878A`), 3.65:1 on white
-and 3.53:1 on the page `#FBFBFB`, above the 3:1 floor modelled on WCAG 1.4.11 and pinned by
+`src/platform/features/notification-outlet/`, and a page never names a renderer. The outcome shows
+in the merged card under the header bell (`BellOutcomeNotice`, chunk `notifications-notice`), and
+opening the bell hides it. The card's edge is neutral for every kind: `border.strong` (`#80878A`),
+3.65:1 on white and 3.53:1 on the page `#FBFBFB`, above the 3:1 floor modelled on WCAG 1.4.11 and
+pinned by
 `tests/unit/modules/notifications/features/notifications/components/ui-bell-notice/styles.test.ts`
-and
-`tests/e2e/modules/notifications/features/notifications/bell-notice-edge.spec.ts`. Only the status icon
-keeps its colour (`success.text` `#2E7D32`, `error.main` `#DC3939`), and its shape differs per
-kind, so the status never rests on colour alone.
+and `tests/e2e/modules/notifications/features/notifications/bell-notice-edge.spec.ts`. Only the
+status icon keeps its colour (`success.text` `#2E7D32`, `error.main` `#DC3939`), and its shape
+differs per kind, so the status never rests on colour alone.
 
 The outlet's two always-mounted regions (polite for success texts, assertive for error texts)
 announce each outcome, no outcome has a timer, at most three are shown, and the notifications
