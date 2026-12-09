@@ -1,4 +1,4 @@
-import type { ProtectedSession } from '../../routes/types/protected-outlet-context';
+import type { ProtectedSession } from '../../types/routing/protected-outlet-context';
 
 import type { SessionEnd } from './session-end';
 import type { SessionGrant } from './session-grant';

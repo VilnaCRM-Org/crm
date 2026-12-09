@@ -3,7 +3,7 @@ import { type JSX, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import useFocusOnMount from '../../hooks/use-focus-on-mount';
-import PLATFORM_ROUTE_PATHS from '../../routes/platform-route-paths';
+import PLATFORM_ROUTE_PATHS from '../../lib/routing/platform-route-paths';
 
 import errorFallbackStyles from './styles';
 import type { ErrorDiagnosticsProps, ErrorFallbackProps, RecoveryActionsProps } from './types';

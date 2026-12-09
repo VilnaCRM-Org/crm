@@ -350,7 +350,7 @@ describe('platform staging package (Story 2.1)', () => {
     ['@vilnacrm/crm-platform/hooks/use-notifications', 'hooks/use-notifications.ts'],
     ['@vilnacrm/crm-platform/hooks/use-focus-on-mount', 'hooks/use-focus-on-mount.ts'],
     ['@vilnacrm/crm-platform/hooks/types', 'hooks/types/index.ts'],
-    ['@vilnacrm/crm-platform/routes', 'routes/index.ts'],
+    ['@vilnacrm/crm-platform/routes', 'lib/routing/index.ts'],
     ['@vilnacrm/crm-platform/di', 'di/use-service.ts'],
     ['@vilnacrm/crm-platform/di/container', 'di/container-provider.ts'],
     ['@vilnacrm/crm-platform/ui/ui-button', 'ui/ui-button/index.tsx'],
@@ -434,7 +434,7 @@ describe('platform staging package (Story 2.1)', () => {
       'notifications/use-notification-outlet-store.ts',
     ],
     ['@vilnacrm/crm-platform/hooks/use-async-list', null],
-    ['@vilnacrm/crm-platform/routes/types', 'routes/index.ts'],
+    ['@vilnacrm/crm-platform/routes/types', 'lib/routing/index.ts'],
     ['@vilnacrm/crm-platform/di/container', 'di/use-service.ts'],
     ['@vilnacrm/crm-platform/di/use-service', 'di/use-service.ts'],
   ])('never resolves %s as a subpath of a shorter key', (specifier, shorterTarget) => {
@@ -899,7 +899,7 @@ describe('shell-shared UI seams and theme in the platform (Story 2.10)', () => {
   });
 
   it('pins the platform home path to the shell ROUTE_PATHS.home', async () => {
-    const { default: platform } = await import('@/platform/routes/platform-route-paths');
+    const { default: platform } = await import('@/platform/lib/routing/platform-route-paths');
     const { default: shell } = await import('@/routes/route-paths');
 
     expect(platform.home).toBe('/');
@@ -908,7 +908,7 @@ describe('shell-shared UI seams and theme in the platform (Story 2.10)', () => {
   });
 
   it('pins the platform signIn and settings links to USER_ROUTE_PATHS (Story 2.13)', async () => {
-    const { default: platform } = await import('@/platform/routes/platform-route-paths');
+    const { default: platform } = await import('@/platform/lib/routing/platform-route-paths');
     const { default: shell } = await import('@/routes/route-paths');
     const { default: user } = await import('@/modules/user/lib/route-paths');
 
@@ -923,14 +923,16 @@ describe('shell-shared UI seams and theme in the platform (Story 2.10)', () => {
   });
 
   it('retargets ./routes to the barrel that exports PLATFORM_ROUTE_PATHS (Story 2.13)', () => {
-    const barrel = readText('src/platform/routes/index.ts');
+    const barrel = readText('src/platform/lib/routing/index.ts');
 
-    expect(new PlatformStagingAliasReader(root).exportsMap()['./routes']).toBe('./routes/index.ts');
+    expect(new PlatformStagingAliasReader(root).exportsMap()['./routes']).toBe(
+      './lib/routing/index.ts'
+    );
     expect(barrel).toContain(
       "export { default as PLATFORM_ROUTE_PATHS } from './platform-route-paths';"
     );
-    expect(barrel).toContain("export type * from './types/navigation-state';");
-    expect(barrel).toContain("export type * from './types/protected-outlet-context';");
+    expect(barrel).toContain("export type * from '../../types/routing/navigation-state';");
+    expect(barrel).toContain("export type * from '../../types/routing/protected-outlet-context';");
   });
 
   it('serves the platform session store, hooks and types (Stories 2.14, 2.15, 2.20)', () => {
@@ -956,7 +958,7 @@ describe('shell-shared UI seams and theme in the platform (Story 2.10)', () => {
 
   it('imports the platform route paths relatively from ErrorFallback', () => {
     expect(readText('src/platform/ui/error-boundary/error-fallback.tsx')).toContain(
-      "import PLATFORM_ROUTE_PATHS from '../../routes/platform-route-paths';"
+      "import PLATFORM_ROUTE_PATHS from '../../lib/routing/platform-route-paths';"
     );
   });
 

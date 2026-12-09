@@ -1,4 +1,4 @@
-import type { SessionRejection } from '../routes/types/protected-outlet-context';
+import type { SessionRejection } from '../types/routing/protected-outlet-context';
 
 import type { SessionRefreshKind } from './types/session-grant';
 import type { SessionRenewer } from './types/session-renewer';

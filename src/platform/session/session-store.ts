@@ -1,7 +1,7 @@
 import type { StoreApi } from 'zustand';
 
 import observabilityCore from '../lib/observability/observability-core';
-import type { SessionRejection } from '../routes/types/protected-outlet-context';
+import type { SessionRejection } from '../types/routing/protected-outlet-context';
 
 import sandboxDemoRestoreSource, {
   type SandboxDemoRestoreSource,

@@ -152,7 +152,7 @@ const SHARED_WITH_EAGER_PATH = [
   'src/platform/lib/observability/web-vitals-reporter.ts',
   'src/platform/lib/reliability/chunk-load-error-detector.ts',
   'src/platform/lib/reliability/chunk-retry-loader.ts',
-  'src/platform/routes/platform-route-paths.ts',
+  'src/platform/lib/routing/platform-route-paths.ts',
   'src/platform/session/sandbox-demo-restore-source.ts',
   'src/platform/session/session-renewal-provider.ts',
   'src/platform/session/session-store.ts',
@@ -421,7 +421,7 @@ describe('performance serving config', () => {
       "import ProtectedRoute from '@/components/layouts/protected-route';",
       [
         'src/components/layouts/protected-route.tsx',
-        'src/platform/routes/index.ts',
+        'src/platform/lib/routing/index.ts',
         'src/platform/session/access-token-expiry-parser.ts',
         'src/platform/session/session-expiry-handler.ts',
         'src/platform/session/session-sign-out-handler.ts',

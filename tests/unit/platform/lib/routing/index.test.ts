@@ -17,7 +17,7 @@ describe('platform routes barrel', () => {
     const [barrel, paths] = await loadIsolated(async () =>
       Promise.all([
         import('@vilnacrm/crm-platform/routes'),
-        import('@/platform/routes/platform-route-paths'),
+        import('@/platform/lib/routing/platform-route-paths'),
       ])
     );
 

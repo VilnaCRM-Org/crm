@@ -69,7 +69,7 @@
     "./hooks/use-notifications": "./hooks/use-notifications.ts",
     "./hooks/use-focus-on-mount": "./hooks/use-focus-on-mount.ts",
     "./hooks/types": "./hooks/types/index.ts",
-    "./routes": "./routes/index.ts",
+    "./routes": "./lib/routing/index.ts",
     "./di": "./di/use-service.ts",
     "./di/container": "./di/container-provider.ts",
     "./ui/ui-button": "./ui/ui-button/index.tsx",

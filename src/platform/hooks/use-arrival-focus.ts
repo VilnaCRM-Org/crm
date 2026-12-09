@@ -9,7 +9,7 @@ import {
   useNavigationType,
 } from 'react-router';
 
-import type { RedirectNavigationState } from '../routes/types/navigation-state';
+import type { RedirectNavigationState } from '../types/routing/navigation-state';
 
 const INITIAL_LOCATION_KEY = 'default';
 
