@@ -3156,11 +3156,15 @@ reliability,di}/` and `tests/unit/scripts/localization-generator.test.js` (catal
   (`AppConfigValueGuard`), which the zod schema and `appConfigSource.remotePath` share.
   `isRecord` stays private in the source, because a public `Record` predicate fails TB-1.
 - No single version pattern is used. A pattern with an optional prerelease that cannot end in a
-  dot nests a quantifier, and `security/detect-unsafe-regex` failed it. The version is split on
-  the first `-` and on `.`, and each segment is tested on its own (`/^\d+$/`,
-  `/^[0-9A-Za-z-]+$/`).
-- `remote-path-cases.json` holds `remote`, three `valid` paths and eighteen `invalid` rows of
-  `{ reason, value }`. No type is exported for it: TypeScript types the JSON import, and a named
+  dot nests a quantifier, and `security/detect-unsafe-regex` failed it. The path must start with
+  `/remotes/<name>/` and end with `/mf-manifest.json`; the version between them splits on every
+  `-`, its first part must be three numbers and each later part dot-separated letters and digits,
+  each segment tested on its own (`/^\d+$/`, `/^[0-9A-Za-z]+$/`). The review of 2026-12-09
+  replaced a first version that sliced at the first `-` and defaulted a missing segment to `''`:
+  two of its mutants were equivalent and five were not killed by the table.
+- `remote-path-cases.json` holds `remote`, five `valid` paths and twenty-seven `invalid` rows of
+  `{ reason, value }`, enough to kill every level-1 regex, logic and method mutant of the guard
+  (each applied by hand on 2026-12-09). No type is exported for it: TypeScript types the JSON import, and a named
   type would need a cast.
 - `AppConfig.freeze` also freezes `remotes`. `runtime-config-contract.test.ts` keeps `remotes`
   out of the URL settings it holds the renderer to, because Story 3.2 writes it.

@@ -3,7 +3,9 @@
   "valid": [
     "/remotes/user/0.3.0-gabc1234/mf-manifest.json",
     "/remotes/user/1.2.3-rc.1/mf-manifest.json",
-    "/remotes/user/1.0.0/mf-manifest.json"
+    "/remotes/user/1.0.0/mf-manifest.json",
+    "/remotes/user/10.20.30-rc.1/mf-manifest.json",
+    "/remotes/user/2.0.0-beta-2.1/mf-manifest.json"
   ],
   "invalid": [
     {
@@ -14,24 +16,105 @@
       "reason": "protocol-relative URL",
       "value": "//cdn.example.com/remotes/user/1.0.0/mf-manifest.json"
     },
-    { "reason": "another prefix", "value": "/static/user/1.0.0/mf-manifest.json" },
-    { "reason": "another remote", "value": "/remotes/notifications/1.0.0/mf-manifest.json" },
-    { "reason": "parent segment", "value": "/remotes/user/../mf-manifest.json" },
+    {
+      "reason": "another prefix",
+      "value": "/static/user/1.0.0/mf-manifest.json"
+    },
+    {
+      "reason": "another remote",
+      "value": "/remotes/notifications/1.0.0/mf-manifest.json"
+    },
+    {
+      "reason": "parent segment",
+      "value": "/remotes/user/../mf-manifest.json"
+    },
     {
       "reason": "parent segment after the version",
       "value": "/remotes/user/1.0.0/../mf-manifest.json"
     },
-    { "reason": "query", "value": "/remotes/user/1.0.0/mf-manifest.json?v=2" },
-    { "reason": "fragment", "value": "/remotes/user/1.0.0/mf-manifest.json#top" },
-    { "reason": "latest instead of a version", "value": "/remotes/user/latest/mf-manifest.json" },
-    { "reason": "double slash", "value": "/remotes/user//1.0.0/mf-manifest.json" },
-    { "reason": "missing version", "value": "/remotes/user/mf-manifest.json" },
-    { "reason": "relative path", "value": "remotes/user/1.0.0/mf-manifest.json" },
-    { "reason": "another file", "value": "/remotes/user/1.0.0/remoteEntry.js" },
-    { "reason": "trailing slash", "value": "/remotes/user/1.0.0/mf-manifest.json/" },
-    { "reason": "prerelease ending in a dot", "value": "/remotes/user/1.0.0-rc./mf-manifest.json" },
-    { "reason": "empty prerelease", "value": "/remotes/user/1.0.0-/mf-manifest.json" },
-    { "reason": "two-part version", "value": "/remotes/user/1.0/mf-manifest.json" },
-    { "reason": "empty", "value": "" }
+    {
+      "reason": "query",
+      "value": "/remotes/user/1.0.0/mf-manifest.json?v=2"
+    },
+    {
+      "reason": "fragment",
+      "value": "/remotes/user/1.0.0/mf-manifest.json#top"
+    },
+    {
+      "reason": "latest instead of a version",
+      "value": "/remotes/user/latest/mf-manifest.json"
+    },
+    {
+      "reason": "double slash",
+      "value": "/remotes/user//1.0.0/mf-manifest.json"
+    },
+    {
+      "reason": "missing version",
+      "value": "/remotes/user/mf-manifest.json"
+    },
+    {
+      "reason": "relative path",
+      "value": "remotes/user/1.0.0/mf-manifest.json"
+    },
+    {
+      "reason": "another file",
+      "value": "/remotes/user/1.0.0/remoteEntry.js"
+    },
+    {
+      "reason": "trailing slash",
+      "value": "/remotes/user/1.0.0/mf-manifest.json/"
+    },
+    {
+      "reason": "prerelease ending in a dot",
+      "value": "/remotes/user/1.0.0-rc./mf-manifest.json"
+    },
+    {
+      "reason": "empty prerelease",
+      "value": "/remotes/user/1.0.0-/mf-manifest.json"
+    },
+    {
+      "reason": "two-part version",
+      "value": "/remotes/user/1.0/mf-manifest.json"
+    },
+    {
+      "reason": "empty",
+      "value": ""
+    },
+    {
+      "reason": "a letter for a version number",
+      "value": "/remotes/user/1.x.0/mf-manifest.json"
+    },
+    {
+      "reason": "a v prefix",
+      "value": "/remotes/user/v1.0.0/mf-manifest.json"
+    },
+    {
+      "reason": "a letter after the last number",
+      "value": "/remotes/user/1.0.0x/mf-manifest.json"
+    },
+    {
+      "reason": "a v prefix before a valid prerelease",
+      "value": "/remotes/user/v1.0.0-rc.1/mf-manifest.json"
+    },
+    {
+      "reason": "an underscore in the prerelease",
+      "value": "/remotes/user/1.0.0-rc_1/mf-manifest.json"
+    },
+    {
+      "reason": "four-part version",
+      "value": "/remotes/user/1.0.0.0/mf-manifest.json"
+    },
+    {
+      "reason": "a prefix and remote only",
+      "value": "/remotes/user"
+    },
+    {
+      "reason": "another remote of the same length",
+      "value": "/remotes/uber/1.0.0/mf-manifest.json"
+    },
+    {
+      "reason": "another manifest name of the same length",
+      "value": "/remotes/user/1.0.0/mf-manifest.yaml"
+    }
   ]
 }

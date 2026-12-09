@@ -166,12 +166,14 @@ restructuring of the i18n boot path rather than a config change. Tracked separat
 `remotes.user` is the path of the user remote's federation manifest,
 `/remotes/user/<version>/mf-manifest.json`. It is optional: a block with no `remotes` is valid, and
 the schema rejects any other remote name. Both layers check the value against one rule in
-`app-config-value-guard.ts` (`AppConfigValueGuard.isRemotePath`): the path splits on `/` into
-exactly an empty root, `remotes`, the remote name, a version and `mf-manifest.json`, so an absolute
-or protocol-relative URL, another prefix, a `..` segment, a query, a fragment, a double slash and a
-missing version all fail. The version is three dot-separated numbers with an optional prerelease of
-dot-separated identifiers (`0.3.0-gabc1234`, `1.2.3-rc.1`), checked one segment at a time, so no
-pattern nests a quantifier and `latest` never matches. `appConfigSource.remotePath('user')` returns
+`app-config-value-guard.ts` (`AppConfigValueGuard.isRemotePath`): the path starts with
+`/remotes/<name>/`, ends with `/mf-manifest.json`, and holds only a version between them, so an
+absolute or protocol-relative URL, another prefix or remote, a `..` segment, a query, a fragment,
+a double slash and a missing version all fail. The version splits on `-`: its first part is
+exactly three dot-separated numbers, and every later part is dot-separated letters and digits, so
+`0.3.0-gabc1234`, `1.2.3-rc.1` and `2.0.0-beta-2.1` pass while `latest`, `v1.0.0`, `1.x.0`,
+`1.0.0.0` and `1.0.0-rc_1` fail. Each segment is tested by its own anchored pattern, so no pattern
+nests a quantifier. `appConfigSource.remotePath('user')` returns
 the path unchanged or `undefined`; `appConfig` fails fast on an invalid one.
 
 The accepted and rejected rows live in one table, `remote-path-cases.json`, served as

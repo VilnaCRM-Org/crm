@@ -1,9 +1,8 @@
 import type { RemoteName } from './types/app-config';
 
-const REMOTES_SEGMENT = 'remotes';
-const MANIFEST_FILE = 'mf-manifest.json';
+const MANIFEST_SUFFIX = '/mf-manifest.json';
 const VERSION_NUMBER = /^\d+$/;
-const PRERELEASE_IDENTIFIER = /^[0-9A-Za-z-]+$/;
+const PRERELEASE_IDENTIFIER = /^[0-9A-Za-z]+$/;
 const VERSION_NUMBERS = 3;
 
 export class AppConfigValueGuard {
@@ -18,28 +17,31 @@ export class AppConfigValueGuard {
   }
 
   public isRemotePath(value: string, remote: RemoteName): boolean {
-    const [root, prefix, name, version = '', file, ...rest] = value.split('/');
+    const prefix = `/remotes/${remote}/`;
 
     return (
-      root === '' &&
-      prefix === REMOTES_SEGMENT &&
-      name === remote &&
-      this.isVersion(version) &&
-      file === MANIFEST_FILE &&
-      rest.length === 0
+      value.startsWith(prefix) &&
+      value.endsWith(MANIFEST_SUFFIX) &&
+      this.isVersion(value.slice(prefix.length, value.length - MANIFEST_SUFFIX.length))
     );
   }
 
   private isVersion(version: string): boolean {
-    const dash = version.indexOf('-');
-    const numbers = (dash < 0 ? version : version.slice(0, dash)).split('.');
-    const prerelease = dash < 0 ? [] : version.slice(dash + 1).split('.');
+    return version
+      .split('-')
+      .every((part, index) => (index === 0 ? this.isCore(part) : this.isPrerelease(part)));
+  }
+
+  private isCore(part: string): boolean {
+    const numbers = part.split('.');
 
     return (
-      numbers.length === VERSION_NUMBERS &&
-      numbers.every((part) => VERSION_NUMBER.test(part)) &&
-      prerelease.every((part) => PRERELEASE_IDENTIFIER.test(part))
+      numbers.length === VERSION_NUMBERS && numbers.every((number) => VERSION_NUMBER.test(number))
     );
+  }
+
+  private isPrerelease(part: string): boolean {
+    return part.split('.').every((identifier) => PRERELEASE_IDENTIFIER.test(identifier));
   }
 }
 
