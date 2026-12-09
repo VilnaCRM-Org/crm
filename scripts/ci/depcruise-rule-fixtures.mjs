@@ -191,6 +191,16 @@ export const FIXTURES = {
         ),
         'src/platform/lib/https-client/fetch-https-client.ts': leaf('fetch-https-client'),
       },
+      'platform-theme': {
+        'src/platform/lib/theme/theme.ts': reexport('../https-client/fetch-https-client'),
+        'src/platform/lib/https-client/fetch-https-client.ts': leaf('fetch-https-client'),
+      },
+      'platform-feature': {
+        'src/platform/features/session/hooks/use-session-token.ts': reexport(
+          '../../../lib/https-client/fetch-https-client'
+        ),
+        'src/platform/lib/https-client/fetch-https-client.ts': leaf('fetch-https-client'),
+      },
     },
   },
   'no-di-config-import-outside-composition-root': {
