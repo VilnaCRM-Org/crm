@@ -1,7 +1,7 @@
-import RequestRetryService from '@/platform/resilience/request-retry-service';
+import RequestRetryService from '@/platform/lib/resilience/request-retry-service';
 import type { RetryAttempt } from '@/platform/types/resilience/request-retry';
 
-import { buildToken } from '../utils/builders';
+import { buildToken } from '../../utils/builders';
 
 const transient = (): Error => Object.assign(new Error('unavailable'), { status: 503 });
 const permanent = (): Error => Object.assign(new Error('bad request'), { status: 400 });

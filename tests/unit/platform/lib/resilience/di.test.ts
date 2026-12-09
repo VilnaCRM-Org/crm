@@ -2,11 +2,11 @@ import 'reflect-metadata';
 
 import { container } from 'tsyringe';
 
-import resilienceRegistrar from '@/platform/resilience/di';
-import ExponentialBackoffStrategy from '@/platform/resilience/exponential-backoff-strategy';
-import RequestRetryService from '@/platform/resilience/request-retry-service';
-import RESILIENCE_TOKENS from '@/platform/resilience/tokens';
-import TransientErrorDetector from '@/platform/resilience/transient-error-detector';
+import resilienceRegistrar from '@/platform/lib/resilience/di';
+import ExponentialBackoffStrategy from '@/platform/lib/resilience/exponential-backoff-strategy';
+import RequestRetryService from '@/platform/lib/resilience/request-retry-service';
+import RESILIENCE_TOKENS from '@/platform/lib/resilience/tokens';
+import TransientErrorDetector from '@/platform/lib/resilience/transient-error-detector';
 
 describe('resilience registrar', () => {
   const scope = container.createChildContainer();

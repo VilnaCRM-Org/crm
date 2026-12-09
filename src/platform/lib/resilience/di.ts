@@ -1,6 +1,6 @@
 import type { DependencyContainer } from 'tsyringe';
 
-import type { ModuleRegistrar } from '../di/types';
+import type { ModuleRegistrar } from '../../di/types';
 
 import ExponentialBackoffStrategy from './exponential-backoff-strategy';
 import RequestRetryService from './request-retry-service';

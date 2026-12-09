@@ -37,7 +37,7 @@ const LOGIC_SOURCE_GLOBS = [
   'src/platform/lib/api-errors/**/*.ts',
   'src/platform/utils/error-parsing/**/*.ts',
   'src/platform/lib/https-client/**/*.ts',
-  'src/platform/resilience/**/*.ts',
+  'src/platform/lib/resilience/**/*.ts',
   'src/platform/lib/error-handling/**/*.ts',
   'src/platform/lib/error-reporting/**/*.ts',
   'src/platform/security-events/**/*.ts',
@@ -58,7 +58,7 @@ const LOGIC_SOURCE_GLOBS = [
 const LOGIC_SOURCE_PATHS = [
   '^src/services/',
   '^src/utils/',
-  '^src/platform/(?:lib/api-errors|utils/error-parsing|lib/https-client|resilience|' +
+  '^src/platform/(?:lib/api-errors|utils/error-parsing|lib/https-client|lib/resilience|' +
     'lib/error-handling|lib/error-reporting|security-events|locale-formatter|observability)/',
   '^src/modules/[^/]+/lib/(?:apollo|scrubbing|user-service)/',
   '^src/modules/[^/]+/(?:store|transformers)/',

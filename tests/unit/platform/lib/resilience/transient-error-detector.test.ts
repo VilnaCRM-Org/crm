@@ -1,16 +1,16 @@
 import { HttpError } from '@/platform/lib/https-client/http-error';
-import type TransientErrorDetector from '@/platform/resilience/transient-error-detector';
+import type TransientErrorDetector from '@/platform/lib/resilience/transient-error-detector';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 
-import { buildToken } from '../utils/builders';
+import { buildToken } from '../../utils/builders';
 
-type DetectorModule = typeof import('@/platform/resilience/transient-error-detector');
+type DetectorModule = typeof import('@/platform/lib/resilience/transient-error-detector');
 
 // The status table is a module-level literal, so the module is loaded inside each test to keep a
 // mutant in it reachable by an assertion (issue #171).
 const loadDetector = async (): Promise<TransientErrorDetector> => {
   const { default: Detector } = await loadIsolated<DetectorModule>(
-    () => import('@/platform/resilience/transient-error-detector')
+    () => import('@/platform/lib/resilience/transient-error-detector')
   );
   return new Detector();
 };

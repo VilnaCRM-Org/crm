@@ -47,8 +47,10 @@
         "./src/platform/lib/https-client/deadline-fetch-adapter.ts"
       ],
       "@vilnacrm/crm-platform/https-client/di": ["./src/platform/lib/https-client/di.ts"],
-      "@vilnacrm/crm-platform/resilience": ["./src/platform/resilience/request-retry-service.ts"],
-      "@vilnacrm/crm-platform/resilience/di": ["./src/platform/resilience/di.ts"],
+      "@vilnacrm/crm-platform/resilience": [
+        "./src/platform/lib/resilience/request-retry-service.ts"
+      ],
+      "@vilnacrm/crm-platform/resilience/di": ["./src/platform/lib/resilience/di.ts"],
       "@vilnacrm/crm-platform/error-handling": ["./src/platform/lib/error-handling/index.ts"],
       "@vilnacrm/crm-platform/error-handling/tokens": [
         "./src/platform/lib/error-handling/tokens.ts"

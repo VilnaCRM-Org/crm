@@ -3,9 +3,9 @@ import type { DependencyContainer } from 'tsyringe';
 import type { ModuleRegistrar } from '../../di/types';
 import { env } from '../../env';
 import RequestDeadlineFactory from '../../reliability/request-deadline-factory';
-import type RequestRetryService from '../../resilience/request-retry-service';
-import RESILIENCE_TOKENS from '../../resilience/tokens';
 import type { HttpsClientDeps } from '../../types/https-client/https-client-deps';
+import type RequestRetryService from '../resilience/request-retry-service';
+import RESILIENCE_TOKENS from '../resilience/tokens';
 
 import DeadlineFetchAdapter from './deadline-fetch-adapter';
 import FetchHttpsClient from './fetch-https-client';

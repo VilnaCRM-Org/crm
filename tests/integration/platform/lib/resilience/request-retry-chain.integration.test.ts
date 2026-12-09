@@ -1,20 +1,20 @@
 import { delay, http, HttpResponse } from 'msw';
 import { z } from 'zod';
 
-import '../../setup';
+import '../../../setup';
 import DeadlineFetchAdapter from '@/platform/lib/https-client/deadline-fetch-adapter';
 import { HttpError } from '@/platform/lib/https-client/http-error';
 import ResponseMessages from '@/platform/lib/https-client/response-messages';
 import HTTP_TOKENS from '@/platform/lib/https-client/tokens';
-import type RequestRetryService from '@/platform/resilience/request-retry-service';
-import RESILIENCE_TOKENS from '@/platform/resilience/tokens';
-import type TransientErrorDetector from '@/platform/resilience/transient-error-detector';
+import type RequestRetryService from '@/platform/lib/resilience/request-retry-service';
+import RESILIENCE_TOKENS from '@/platform/lib/resilience/tokens';
+import type TransientErrorDetector from '@/platform/lib/resilience/transient-error-detector';
 import type { HttpsClient } from '@/platform/types/https-client/https-client';
 import { assertInstanceOf } from '@tests/utils/assert-result';
 import RequestDeadlineFactory from '@vilnacrm/crm-platform/reliability/request-deadline-factory';
 
-import server from '../../mocks/server';
-import container from '../helpers/platform-test-container';
+import server from '../../../mocks/server';
+import container from '../../helpers/platform-test-container';
 
 const RESOURCE_URL = 'http://localhost:8080/api/resource';
 const schema = z.object({ ok: z.boolean() });

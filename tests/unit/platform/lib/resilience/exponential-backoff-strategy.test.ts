@@ -1,13 +1,13 @@
-import type ExponentialBackoffStrategy from '@/platform/resilience/exponential-backoff-strategy';
+import type BackoffStrategy from '@/platform/lib/resilience/exponential-backoff-strategy';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 
-type StrategyModule = typeof import('@/platform/resilience/exponential-backoff-strategy');
+type StrategyModule = typeof import('@/platform/lib/resilience/exponential-backoff-strategy');
 
 // The base and cap are module-level literals, so the module is loaded inside each test to keep a
 // mutant in them reachable by an assertion (issue #171).
-const loadStrategy = async (): Promise<ExponentialBackoffStrategy> => {
+const loadStrategy = async (): Promise<BackoffStrategy> => {
   const { default: Strategy } = await loadIsolated<StrategyModule>(
-    () => import('@/platform/resilience/exponential-backoff-strategy')
+    () => import('@/platform/lib/resilience/exponential-backoff-strategy')
   );
   return new Strategy();
 };

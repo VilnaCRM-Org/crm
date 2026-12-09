@@ -1,6 +1,6 @@
 import { inject, injectable } from 'tsyringe';
 
-import type { RetryOperation, RetryOptions, RetryRun } from '../types/resilience/request-retry';
+import type { RetryOperation, RetryOptions, RetryRun } from '../../types/resilience/request-retry';
 
 import type ExponentialBackoffStrategy from './exponential-backoff-strategy';
 import RESILIENCE_TOKENS from './tokens';
