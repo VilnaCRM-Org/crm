@@ -167,7 +167,8 @@ loads `SessionTokenProvider` on demand): it refreshes the session while the stor
 token and reports `refreshed`, `refused` or `transient` (see "Renewal on a `401`"), and answers
 `refused` while no renewer is provided. The shell's current-user read uses it (issue #362).
 
-The outlet context carries `signOut`, the optional `banner` and `session` only. The known
+The outlet context carries `signOut` and `session` only; the recovery-codes banner reaches the shell
+through the `shell.banner` slot (Story 2.17 of #419). The known
 two-factor status (`TwoFactorStatus`: `'enabled'`, `'disabled'` or `'unknown'`) lives in the
 module's own `twoFactorStatusStore` (`src/modules/user/lib/two-factor/`, Story 2.16 of #419): the
 sign-in, challenge and social sign-in paths record it, settings reads and records it through
@@ -1283,13 +1284,14 @@ margin) and one type override: the on view's two pills (`actionButton`) set thei
 breakpoint, weight 600 at 18 px on tablet and 500 at 15 px on desktop.
 
 **Behaviour.** A challenge that completed with a recovery code and reported two or fewer remaining
-codes leaves that number in the auth store. `ProtectedRoute` reads it through
-`useRecoveryCodesBanner` and puts the lazily loaded `RecoveryCodesNotice` into the outlet context as
-`banner`; `AppLayout` renders it first inside `<main>`, so a page without one keeps exactly the DOM
-it had. The hook builds its loader and the lazy component once per mount in a `useState`
+codes leaves that number in the auth store. The auth route contract declares
+`RecoveryCodesBanner` (`auth/components/recovery-codes-banner/`) as its `shell.banner` slot; it reads
+the count and renders the lazily loaded `RecoveryCodesNotice`, and `AppLayout` renders the slot
+first inside `<main>`, so a page without a count keeps exactly the DOM it had. The slot builds its
+loader and the lazy component once per mount in a `useState`
 initializer: a `ThemedChunkLoader` over a `ChunkRetryLoader` for the `recovery-codes-notice` chunk
 and `muiThemeShellLoader`, behind the non-null `RouteFallback`. No module exports a loader or a
-module-level instance (FR-37); a `ProtectedRoute` remount builds a new loader, and the bundler's
+module-level instance (FR-37); a remount of the slot builds a new loader, and the bundler's
 module cache serves a chunk that already loaded. With no count the chunk is never requested, and a
 chunk that cannot load renders nothing rather than breaking the page. The notice is a polite
 `role="status"` region that mounts empty, is filled in an effect and never takes focus; the count

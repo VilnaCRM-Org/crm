@@ -3,6 +3,7 @@ import { lazy, type LazyExoticComponent } from 'react';
 import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
 import type { ShellChunkFailureHandler, ShellSlot } from '@vilnacrm/crm-platform/routes';
 
+import protectedBannerLoader from './protected-banner-loader';
 import type {
   ProtectedLayout,
   ProtectedLayoutExport,
@@ -12,7 +13,7 @@ import type {
 } from './types/protected-layout';
 
 class ProtectedLayoutLoader {
-  public create({ userMenu, notifications, report }: ProtectedShell): ProtectedLayout {
+  public create({ userMenu, notifications, banner, report }: ProtectedShell): ProtectedLayout {
     const chunk = new ChunkRetryLoader<ProtectedLayoutModule>(
       () => import(/* webpackChunkName: "protected-layout" */ './protected-layout')
     );
@@ -33,6 +34,9 @@ class ProtectedLayoutLoader {
               source: 'app-shell:notifications',
             }),
           }),
+      ...(banner === undefined
+        ? {}
+        : { banner: protectedBannerLoader.create(chunk, report, banner) }),
     };
   }
 

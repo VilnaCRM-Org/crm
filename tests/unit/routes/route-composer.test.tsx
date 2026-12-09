@@ -32,11 +32,16 @@ function NotificationsSlot(): null {
   return null;
 }
 
-const stubLayout = ({ userMenu, notifications }: ProtectedShell): ProtectedLayout => ({
+function BannerSlot(): null {
+  return null;
+}
+
+const stubLayout = ({ userMenu, notifications, banner }: ProtectedShell): ProtectedLayout => ({
   ProtectedRoute,
   AppLayout,
   ...(userMenu === undefined ? {} : { userMenu: UserMenuSlot }),
   ...(notifications === undefined ? {} : { notifications: NotificationsSlot }),
+  ...(banner === undefined ? {} : { banner: BannerSlot }),
 });
 
 let createLayout: jest.SpyInstance<ProtectedLayout, [ProtectedShell]>;
@@ -151,6 +156,7 @@ describe('route composer', () => {
     expect(createLayout).toHaveBeenCalledWith({
       userMenu: shellOf('user.settings')?.userMenu,
       notifications: shellOf('notifications.notifications')?.notifications,
+      banner: shellOf('user.auth')?.banner,
       report: slotReporter,
     });
     expect(reporterFor).toHaveBeenCalledWith('app-shell:load');
@@ -164,7 +170,38 @@ describe('route composer', () => {
     const { layout } = protectedBranchOf(tree);
     const { props } = layout.element as ReactElement<Record<string, unknown>>;
 
-    expect(Object.keys(props).sort()).toEqual(['notifications', 'onShellFailure', 'userMenu']);
+    expect(Object.keys(props).sort()).toEqual([
+      'banner',
+      'notifications',
+      'onShellFailure',
+      'userMenu',
+    ]);
+  });
+
+  it('hands the layout loader and AppLayout the banner the auth contract declares', () => {
+    const bannerLoad = shellOf('user.auth')?.banner;
+
+    const tree = routeComposer.compose(registry).items;
+    const { layout } = protectedBranchOf(tree);
+    const { props } = layout.element as ReactElement<{ banner: unknown }>;
+
+    expect(bannerLoad).toEqual(expect.any(Function));
+    expect(createLayout).toHaveBeenCalledWith(expect.objectContaining({ banner: bannerLoad }));
+    expect(props.banner).toBe(BannerSlot);
+  });
+
+  it('gives AppLayout no banner when no module declares shell.banner', () => {
+    const tree = routeComposer.compose({
+      items: registry.items.map(({ shell, ...module }) => ({
+        ...module,
+        ...(shell === undefined ? {} : { shell: { ...shell, banner: undefined } }),
+      })),
+    }).items;
+    const { layout } = protectedBranchOf(tree);
+    const { props } = layout.element as ReactElement<{ banner: unknown }>;
+
+    expect(createLayout).toHaveBeenCalledWith(expect.objectContaining({ banner: undefined }));
+    expect(props.banner).toBeUndefined();
   });
 
   it('gives AppLayout no slot when no module declares shell.userMenu', () => {
@@ -175,6 +212,7 @@ describe('route composer', () => {
     expect(createLayout).toHaveBeenCalledWith({
       userMenu: undefined,
       notifications: shellOf('notifications.notifications')?.notifications,
+      banner: shellOf('user.auth')?.banner,
       report: expect.any(Function) as unknown,
     });
     expect(props.userMenu).toBeUndefined();
@@ -201,6 +239,7 @@ describe('route composer', () => {
     expect(createLayout).toHaveBeenCalledWith({
       userMenu: shellOf('user.settings')?.userMenu,
       notifications: notificationsLoad,
+      banner: shellOf('user.auth')?.banner,
       report: expect.any(Function) as unknown,
     });
     expect(props.userMenu).toBe(UserMenuSlot);

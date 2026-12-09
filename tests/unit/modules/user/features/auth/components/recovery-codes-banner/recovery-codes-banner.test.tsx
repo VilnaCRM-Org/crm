@@ -5,7 +5,7 @@ import type { JSX, ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter, useNavigate } from 'react-router';
 
-import useRecoveryCodesBanner from '@auth/hooks/use-recovery-codes-banner';
+import RecoveryCodesBanner from '@auth/components/recovery-codes-banner';
 import useAuthStore from '@auth/stores/use-auth-store';
 import testI18n from '@tests/i18n/test-i18n';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
@@ -39,7 +39,11 @@ function ShellStub({ children }: { children: ReactNode }): JSX.Element {
 
 function Probe(): JSX.Element {
   navigate = useNavigate();
-  return <section aria-label="banner">{useRecoveryCodesBanner()}</section>;
+  return (
+    <section aria-label="banner">
+      <RecoveryCodesBanner />
+    </section>
+  );
 }
 
 const mount = (remaining: number | null, path = '/'): ReturnType<typeof render> => {
@@ -56,7 +60,7 @@ const mount = (remaining: number | null, path = '/'): ReturnType<typeof render> 
   );
 };
 
-describe('useRecoveryCodesBanner', () => {
+describe('RecoveryCodesBanner', () => {
   beforeEach(() => {
     mockLoad.mockReset();
     mockLoad.mockResolvedValue({ default: ShellStub });

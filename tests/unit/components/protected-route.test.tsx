@@ -172,10 +172,10 @@ describe('ProtectedRoute', () => {
   });
 
   describe('the outlet context', () => {
-    it('hands the page only the sign-out, the banner and the session', () => {
+    it('hands the page only the sign-out and the session', () => {
       renderWithRouter(buildToken());
 
-      expect(Object.keys(lastContext ?? {})).toEqual(['signOut', 'banner', 'session']);
+      expect(Object.keys(lastContext ?? {})).toEqual(['signOut', 'session']);
     });
 
     it('keeps the signOut member beside the session', () => {

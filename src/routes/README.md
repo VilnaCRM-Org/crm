@@ -99,12 +99,13 @@ and those pages never wait on the remote.
 ## Shell slots (issue #362)
 
 A module may put one piece of its UI into the app shell without the shell importing the module.
-`RouteModule.shell` is an optional `RouteModuleShell` with two slot keys (`ShellSlotKey`):
-`userMenu` and `notifications`. Each is a loader of a component that takes the shell `layout`
-(`ShellSlotLayout`: `mobile`, `tablet` or `desktop`), `signOut`, an `onChunkFailure` callback and an
-`onAvatar` callback (`ShellSlotProps`). The settings contract declares `userMenu`
-(`webpackChunkName: "user-menu"`) and the notifications contract (`notifications.notifications`) declares
-`notifications` (`webpackChunkName: "notifications-shell"`), which enables the bell on every
+`RouteModule.shell` is an optional `RouteModuleShell` with three slot keys (`ShellSlotKey`):
+`userMenu`, `notifications` and `banner`. The first two are each a loader of a component that
+takes the shell `layout` (`ShellSlotLayout`: `mobile`, `tablet` or `desktop`), `signOut`, an
+`onChunkFailure` callback and an `onAvatar` callback (`ShellSlotProps`). The settings contract
+declares `userMenu` (`webpackChunkName: "user-menu"`) and the notifications contract
+(`notifications.notifications`) declares `notifications`
+(`webpackChunkName: "notifications-shell"`), which enables the bell on every
 protected page; without a declaring contract the header keeps its disabled bell. `RouteComposer`
 finds, per key, the one module that declares it and passes both loaders to
 `protectedLayoutLoader.create`, which hands `AppLayout` one slot per declared key, each built by
@@ -112,6 +113,14 @@ finds, per key, the one module that declares it and passes both loaders to
 like a page chunk (one re-import, the MUI theme shell loaded in parallel), reporting through
 `routeMapper.slotFailureReporter()`. `RouteValidator` rejects a registry in which two modules
 declare the same key (`Only one route module may declare shell.<key> (<ids>)`).
+
+The `banner` key (Story 2.17 of #419) is a loader of a component that takes no props
+(`ShellBannerLoad`). The auth contract declares it (`webpackChunkName: "recovery-codes-banner"`)
+for the recovery-codes notice. `protectedLayoutLoader.create` hands `AppLayout` a banner built by
+`ShellSlotFactory.banner(load)` through `protectedBannerLoader`, wrapped like the other slots, and
+`AppLayoutFrame` renders it first inside `<main>`, above the page. Without a declaring contract
+nothing renders there, so the layout does not move. A twice-failed banner chunk renders nothing and
+is captured with `'app-shell:banner'`; the header, the navigation and the page are untouched.
 
 - **The avatar copy (`onAvatar`):** the host (`UIAppShell`) renders the slot with
   `ShellSlotHostProps` — the shell `layout`, `signOut` and `onAvatar`, its own state setter — and
@@ -212,7 +221,7 @@ chunk loads. The chunk comes through a `ChunkRetryLoader`
 empty component: a missing footer never reaches the `AppLayout` `errorElement` and never replaces
 the page. `AppLayoutFrame`, which `AppLayout` renders, also forwards `ProtectedRoute`'s outlet
 context (`ProtectedOutletContext`,
-`{ signOut, banner, session }` as a `ProtectedSessionContext`,
+`{ signOut, session }` as a `ProtectedSessionContext`,
 from
 `src/platform/routes/types/protected-outlet-context.ts`) to the page with
 `<Outlet context={outletContext} />` — a bare `<Outlet />` resets the context to `undefined` in

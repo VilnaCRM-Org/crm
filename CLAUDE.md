@@ -2882,7 +2882,7 @@ wiring — it contains no route-array literal and no feature/module page imports
 - **Contract types** — `src/platform/routes/types/{app-route,route-module,shell-slot}.ts`, served
   as `@vilnacrm/crm-platform/routes` (`AppRouteObject`:
   `path`/`index`, lazy `load`, declarative `guard`, `meta`; `RouteModule`: `id` + `routes` + an
-  optional `shell.userMenu` and an optional `shell.notifications` lazy slot loader). Type-only files
+  optional `shell.userMenu`, `shell.notifications` and `shell.banner` lazy slot loader). Type-only files
   (issue #88). The composer hands the one declared loader of each slot (`routeValidator` rejects a
   second) to
   `protectedLayoutLoader.create`, which wraps it through `ShellSlotFactory`, and passes the slot

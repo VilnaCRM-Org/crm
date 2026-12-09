@@ -35,7 +35,11 @@ function StubNotifications(): JSX.Element {
   return <button type="button">Сповіщення</button>;
 }
 
-type ShellSlots = Pick<AppLayoutProps, 'userMenu' | 'notifications'>;
+function StubBanner(): JSX.Element {
+  return <UITypography role="status">Банер, який передає слот shell.banner</UITypography>;
+}
+
+type ShellSlots = Pick<AppLayoutProps, 'userMenu' | 'notifications' | 'banner'>;
 
 type ShellState = 'loaded' | 'pending' | 'failed';
 
@@ -54,9 +58,12 @@ interface AppLayoutStoryProps {
   shell?: ShellState;
 }
 
-function layoutFor(shell: ShellState, { userMenu, notifications }: ShellSlots): JSX.Element {
+function layoutFor(
+  shell: ShellState,
+  { userMenu, notifications, banner }: ShellSlots
+): JSX.Element {
   if (shell === 'loaded') {
-    return <AppLayout userMenu={userMenu} notifications={notifications} />;
+    return <AppLayout userMenu={userMenu} notifications={notifications} banner={banner} />;
   }
 
   return (
@@ -64,6 +71,7 @@ function layoutFor(shell: ShellState, { userMenu, notifications }: ShellSlots): 
       shellLoader={shell === 'pending' ? pendingShell : failedShell}
       userMenu={userMenu}
       notifications={notifications}
+      banner={banner}
       onShellFailure={noop}
     />
   );
@@ -80,21 +88,13 @@ function AppLayoutStory({
       key={[shell, withUserMenu, withNotifications, withBanner].join('-')}
       routes={[
         {
-          element: (
-            <Outlet
-              context={{
-                ...storySignOut,
-                banner: withBanner ? (
-                  <UITypography role="status">Банер, який передає ProtectedRoute</UITypography>
-                ) : undefined,
-              }}
-            />
-          ),
+          element: <Outlet context={storySignOut} />,
           children: [
             {
               element: layoutFor(shell, {
                 userMenu: withUserMenu ? StubUserMenu : undefined,
                 notifications: withNotifications ? StubNotifications : undefined,
+                banner: withBanner ? StubBanner : undefined,
               }),
               children: [{ index: true, element: <PlaceholderPage /> }],
             },

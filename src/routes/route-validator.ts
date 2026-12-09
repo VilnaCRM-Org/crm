@@ -10,6 +10,7 @@ class RouteValidator {
     this.assertUniqueIds(modules);
     this.assertOneSlot(modules, 'userMenu');
     this.assertOneSlot(modules, 'notifications');
+    this.assertOneSlot(modules, 'banner');
     modules.forEach((module) => module.routes.forEach((route) => this.assertRoute(route, false)));
   }
 

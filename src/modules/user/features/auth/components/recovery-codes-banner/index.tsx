@@ -1,12 +1,4 @@
-import {
-  type ComponentType,
-  createElement,
-  lazy,
-  type ReactNode,
-  Suspense,
-  useEffect,
-  useState,
-} from 'react';
+import { type ComponentType, type JSX, lazy, Suspense, useEffect, useState } from 'react';
 import { matchPath, useLocation } from 'react-router';
 
 import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
@@ -47,7 +39,7 @@ function lazyNotice(capture: FailureCapture): ComponentType<RecoveryCodesNoticeP
   );
 }
 
-export default function useRecoveryCodesBanner(): ReactNode {
+export default function RecoveryCodesBanner(): JSX.Element | null {
   const remaining = useAuthStore((state: AuthState) => state.recoveryCodesRemaining);
   const onSettings = matchPath(USER_ROUTE_PATHS.settings, useLocation().pathname) !== null;
   const capture = useFailureCapture('auth:recovery-notice-load');
@@ -57,10 +49,10 @@ export default function useRecoveryCodesBanner(): ReactNode {
     if (onSettings && remaining !== null) dismiss();
   });
 
-  if (remaining === null || onSettings) return undefined;
-  return createElement(
-    Suspense,
-    { fallback: createElement(RouteFallback, { minHeight: '5.125rem' }) },
-    createElement(Notice, { count: remaining, onDismiss: dismiss })
+  if (remaining === null || onSettings) return null;
+  return (
+    <Suspense fallback={<RouteFallback minHeight="5.125rem" />}>
+      <Notice count={remaining} onDismiss={dismiss} />
+    </Suspense>
   );
 }

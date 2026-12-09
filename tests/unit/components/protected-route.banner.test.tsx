@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 import { act, render, screen } from '@testing-library/react';
-import type { JSX, ReactNode } from 'react';
+import type { JSX } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter, Route, Routes, useOutletContext } from 'react-router';
 
@@ -10,29 +10,11 @@ import { buildToken } from '@tests/builders';
 import testI18n from '@tests/i18n/test-i18n';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import seedSessionToken from '@tests/utils/seed-session-token';
-import type { ProtectedOutletContext } from '@vilnacrm/crm-platform/routes';
-
-jest.mock('@auth/components/recovery-codes-notice', () => ({
-  __esModule: true,
-  default: ({ count }: { count: number }): JSX.Element => <p>notice for {count}</p>,
-}));
-
-jest.mock('@vilnacrm/crm-platform/ui/theme/mui-theme-shell-loader', () => ({
-  __esModule: true,
-  default: {
-    load: (): Promise<unknown> =>
-      Promise.resolve({ default: ({ children }: { children: ReactNode }): ReactNode => children }),
-  },
-}));
+import type { ProtectedSessionContext } from '@vilnacrm/crm-platform/routes';
 
 function ContextProbe(): JSX.Element {
-  const { banner } = useOutletContext<ProtectedOutletContext>();
-  return (
-    <section aria-label="page">
-      <p>banner given:{String(banner !== undefined)}</p>
-      {banner}
-    </section>
-  );
+  const context = useOutletContext<ProtectedSessionContext>();
+  return <p>context keys:{Object.keys(context).sort().join(',')}</p>;
 }
 
 const mount = (remaining: number | null): void => {
@@ -54,23 +36,14 @@ const mount = (remaining: number | null): void => {
   );
 };
 
-describe('ProtectedRoute banner', () => {
-  it('puts no banner in the outlet context without a reported count', () => {
-    mount(null);
+describe('ProtectedRoute and the recovery-codes banner', () => {
+  it.each([null, 0, 2])(
+    'puts only signOut and session in the outlet context for a count of %p',
+    (remaining) => {
+      mount(remaining);
 
-    expect(screen.getByText('banner given:false')).toBeInTheDocument();
-  });
-
-  it('puts the lazily loaded notice into the outlet context for a reported count', async () => {
-    mount(2);
-
-    expect(screen.getByText('banner given:true')).toBeInTheDocument();
-    expect(await screen.findByText('notice for 2')).toBeInTheDocument();
-  });
-
-  it('puts the notice in for zero remaining codes too', async () => {
-    mount(0);
-
-    expect(await screen.findByText('notice for 0')).toBeInTheDocument();
-  });
+      expect(screen.getByText('context keys:session,signOut')).toBeInTheDocument();
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    }
+  );
 });

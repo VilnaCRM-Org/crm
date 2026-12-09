@@ -1,8 +1,5 @@
-import type { ReactNode } from 'react';
-
 export interface ProtectedOutletContext {
   readonly signOut: () => void;
-  readonly banner?: ReactNode | undefined;
 }
 
 export type SignOutContext = Pick<ProtectedOutletContext, 'signOut'>;

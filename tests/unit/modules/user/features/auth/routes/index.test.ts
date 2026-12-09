@@ -1,4 +1,5 @@
 import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
+import RecoveryCodesBanner from '@auth/components/recovery-codes-banner';
 import TwoFactorChallenge from '@auth/routes/two-factor';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import type { RouteModule } from '@vilnacrm/crm-platform/routes';
@@ -20,6 +21,13 @@ const loadAuthRoutes = (): Promise<RouteModule> =>
 describe('auth route contract', () => {
   it('is registered under the auth module id', async () => {
     expect((await loadAuthRoutes()).id).toBe('user.auth');
+  });
+
+  it('declares only the recovery-codes banner as its shell slot', async () => {
+    const { shell } = await loadAuthRoutes();
+
+    expect(Object.keys(shell ?? {})).toEqual(['banner']);
+    await expect(shell?.banner?.()).resolves.toMatchObject({ default: RecoveryCodesBanner });
   });
 
   it('declares the sign-in, sign-up, recovery, social and e-mail token routes', async () => {

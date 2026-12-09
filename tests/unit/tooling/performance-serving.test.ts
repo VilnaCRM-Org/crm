@@ -140,7 +140,6 @@ const shellFilesOf = (files: ReadonlySet<string>): string[] =>
 const PROTECTED_LAYOUT_ROOT = 'src/routes/protected-layout.ts';
 
 const SHARED_WITH_EAGER_PATH = [
-  'src/modules/user/lib/route-paths.ts',
   'src/platform/env/raw-env.ts',
   'src/platform/observability/correlation-id-provider.ts',
   'src/platform/observability/observability-core.ts',
@@ -157,12 +156,8 @@ const SHARED_WITH_EAGER_PATH = [
   'src/platform/session/session-renewal-provider.ts',
   'src/platform/session/session-store.ts',
   'src/platform/session/use-session-state.ts',
-  'src/platform/ui/route-fallback/index.tsx',
-  'src/platform/ui/route-fallback/styles.ts',
-  'src/platform/ui/theme/colors.ts',
   'src/platform/ui/theme/mui-theme-shell-loader.ts',
   'src/platform/ui/theme/themed-chunk-loader.ts',
-  'src/platform/ui/ui-live-status/index.tsx',
 ];
 
 const protectedGraphIn = (files: ReadonlySet<string>): string[] => {
@@ -349,7 +344,7 @@ describe('performance serving config', () => {
     expect(readFile('src/routes/route-mapper.tsx')).toContain('new ThemedChunkLoader(');
     expect(readFile('src/components/layouts/footer-loader.ts')).toContain('new ThemedChunkLoader(');
     expect(readFile('src/routes/shell-slot-factory.ts')).toContain(
-      'new ThemedChunkLoader<ShellSlotProps>('
+      'new ThemedChunkLoader<TProps>('
     );
     expect(readFile('src/components/error-boundary/error-page-loader.ts')).toContain(
       'new ThemedChunkLoader<ErrorPageProps>('
@@ -419,11 +414,7 @@ describe('performance serving config', () => {
       "import ProtectedRoute from '@auth/components/protected-route';",
       [
         'src/modules/user/features/auth/components/protected-route/index.tsx',
-        'src/modules/user/features/auth/hooks/use-recovery-codes-banner.ts',
         'src/modules/user/features/auth/hooks/use-session-redirect-state.ts',
-        'src/modules/user/features/auth/stores/session-end-handler.ts',
-        'src/modules/user/features/auth/stores/use-auth-store.ts',
-        'src/modules/user/features/auth/stores/use-failure-capture.ts',
         'src/platform/session/access-token-expiry-parser.ts',
         'src/platform/session/session-expiry-handler.ts',
         'src/platform/session/session-sign-out-handler.ts',
@@ -650,7 +641,7 @@ describe('performance serving config', () => {
       'modules/user/features/auth/routes/sign-in/index.tsx',
       'modules/user/features/auth/components/sign-in-notice/index.tsx',
       'modules/user/features/auth/components/protected-route/index.tsx',
-      'modules/user/features/auth/hooks/use-recovery-codes-banner.ts',
+      'modules/user/features/auth/components/recovery-codes-banner/index.tsx',
       'modules/user/features/auth/hooks/use-two-factor-redirect.ts',
       'components/ui-form/index.tsx',
     ];
@@ -693,17 +684,25 @@ describe('performance serving config', () => {
         .two_factor_expired
     ).toBe('The sign-in confirmation has expired. Please sign in again.');
     expect(files.has('src/routes/protected-layout-loader.ts')).toBe(true);
-    expect(files.has('src/modules/user/features/auth/hooks/use-recovery-codes-banner.ts')).toBe(
-      false
-    );
+    expect(
+      files.has('src/modules/user/features/auth/components/recovery-codes-banner/index.tsx')
+    ).toBe(false);
     expect([...files].filter((file) => lazyOnly.some((folder) => file.startsWith(folder)))).toEqual(
       []
     );
     expect(catalogEdges).toEqual([]);
-    expect(readFile('src/modules/user/features/auth/hooks/use-recovery-codes-banner.ts')).toMatch(
+    expect(
+      readFile('src/modules/user/features/auth/components/recovery-codes-banner/index.tsx')
+    ).toMatch(
       new RegExp(
         String.raw`import\(\s*/\* webpackChunkName: "recovery-codes-notice" \*/\s*` +
           String.raw`'@auth/components/recovery-codes-notice'\s*\)`
+      )
+    );
+    expect(readFile('src/modules/user/features/auth/routes/index.ts')).toMatch(
+      new RegExp(
+        String.raw`banner: \(\) =>\s*import\(/\* webpackChunkName: "recovery-codes-banner" \*/ ` +
+          String.raw`'\.\./components/recovery-codes-banner'\)`
       )
     );
     expect(readFile('src/modules/user/features/auth/routes/two-factor/index.tsx')).toContain(

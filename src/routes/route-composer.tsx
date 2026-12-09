@@ -7,8 +7,8 @@ import type {
   AppRouteObject,
   ComposedRoutes,
   RouteModuleRegistry,
+  RouteModuleShell,
   ShellSlotKey,
-  ShellSlotLoad,
 } from '@vilnacrm/crm-platform/routes';
 import type { FallbackLandmark } from '@vilnacrm/crm-platform/ui/error-boundary/types';
 
@@ -31,6 +31,7 @@ class RouteComposer {
           children: this.children(routes, {
             userMenu: this.shellLoad(registry, 'userMenu'),
             notifications: this.shellLoad(registry, 'notifications'),
+            banner: this.shellLoad(registry, 'banner'),
           }),
         },
       ],
@@ -61,7 +62,10 @@ class RouteComposer {
     return new Error(String(error));
   }
 
-  private shellLoad(registry: RouteModuleRegistry, key: ShellSlotKey): ShellSlotLoad | undefined {
+  private shellLoad<TKey extends ShellSlotKey>(
+    registry: RouteModuleRegistry,
+    key: TKey
+  ): RouteModuleShell[TKey] {
     for (const { shell } of registry.items) {
       const load = shell?.[key];
       if (load !== undefined) return load;
@@ -77,7 +81,7 @@ class RouteComposer {
 
   private protectedBranch(
     routes: readonly AppRouteObject[],
-    { userMenu, notifications }: ProtectedShellLoads
+    { userMenu, notifications, banner }: ProtectedShellLoads
   ): RouteObject[] {
     if (routes.length === 0) {
       return [];
@@ -86,6 +90,7 @@ class RouteComposer {
     const layout = protectedLayoutLoader.create({
       userMenu,
       notifications,
+      banner,
       report: routeMapper.slotFailureReporter(),
     });
     const { ProtectedRoute, AppLayout } = layout;
@@ -99,6 +104,7 @@ class RouteComposer {
               <AppLayout
                 userMenu={layout.userMenu}
                 notifications={layout.notifications}
+                banner={layout.banner}
                 onShellFailure={routeMapper.chunkFailureReporter('app-shell:load')}
               />
             ),

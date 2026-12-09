@@ -2702,6 +2702,24 @@ so that moving its owner into the remote changes nothing I see.
 
 **Gates:** standing set.
 
+**Code facts (2026-12-09).**
+
+- The auth route contract (`u/features/auth/routes/index.ts`), not the settings one, declares
+  `shell.banner`: the count lives in the auth store and `no-cross-feature-imports` bars settings
+  from reaching auth internals. The hook moved (`git mv`) into the slot component
+  `u/features/auth/components/recovery-codes-banner/index.tsx` (chunk `recovery-codes-banner`),
+  which keeps the nested lazy `recovery-codes-notice` chunk and its `RouteFallback`.
+- The banner slot takes no props (`ShellBannerLoad`, `ShellBannerModule`, `ShellBanner`), and
+  `ShellSlotFactory.banner(load)` builds it beside `create`. `protectedBannerLoader`
+  (`src/routes/protected-banner-loader.ts`) wraps it in the `protected-layout` chunk, because a
+  third slot in `protected-layout-loader.ts` passes the six-closure file limit.
+- The two social routes moved to `u/features/auth/routes/social-routes.ts` (an `AppRouteSet`),
+  because the banner loader made eleven functions in the auth contract file against the limit of
+  ten.
+- `ProtectedOutletContext` drops `banner`, so the outlet context is `{ signOut, session }`, and the
+  protected-layout graph no longer reaches `use-auth-store`, `use-failure-capture`,
+  `session-end-handler`, `route-fallback`, `ui-live-status`, `colors` or the user route paths.
+
 ### Story 2.18: Let the user menu read its layout from its slot props
 
 As a signed-in user,

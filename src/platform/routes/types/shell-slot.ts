@@ -4,6 +4,7 @@ import type { SignOutContext } from './protected-outlet-context';
 
 export type ShellChunkSource =
   | 'app-shell:load'
+  | 'app-shell:banner'
   | 'app-shell:user-menu'
   | 'app-shell:current-user'
   | 'app-shell:notifications'
@@ -24,7 +25,7 @@ export type ShellSlotLayout = 'mobile' | 'tablet' | 'desktop';
 
 export type ShellSlotSource = 'app-shell:user-menu' | 'app-shell:notifications';
 
-export type ShellSlotKey = 'userMenu' | 'notifications';
+export type ShellSlotKey = 'userMenu' | 'notifications' | 'banner';
 
 export interface ShellSlotHostProps extends SignOutContext {
   readonly layout: ShellSlotLayout;
@@ -41,9 +42,18 @@ export interface ShellSlotModule {
 
 export type ShellSlotLoad = () => Promise<ShellSlotModule>;
 
+export interface ShellBannerModule {
+  readonly default: ComponentType;
+}
+
+export type ShellBannerLoad = () => Promise<ShellBannerModule>;
+
+export type ShellBanner = ComponentType;
+
 export interface RouteModuleShell {
   readonly userMenu?: ShellSlotLoad | undefined;
   readonly notifications?: ShellSlotLoad | undefined;
+  readonly banner?: ShellBannerLoad | undefined;
 }
 
 export type ShellSlot = ComponentType<ShellSlotHostProps>;

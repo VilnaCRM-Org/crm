@@ -4,10 +4,16 @@ import sessionRenewalAdapter from '@auth/data-providers/session-renewal-adapter'
 import type { RouteModule } from '@vilnacrm/crm-platform/routes';
 import sessionStore from '@vilnacrm/crm-platform/session';
 
+import socialRoutes from './social-routes';
+
 sessionStore.provide(sessionRenewalAdapter);
 
 const authRoutes: RouteModule = {
   id: 'user.auth',
+  shell: {
+    banner: () =>
+      import(/* webpackChunkName: "recovery-codes-banner" */ '../components/recovery-codes-banner'),
+  },
   routes: [
     {
       path: USER_ROUTE_PATHS.signUp,
@@ -39,18 +45,7 @@ const authRoutes: RouteModule = {
       load: () => import(/* webpackChunkName: "create-new-password" */ './create-new-password'),
       meta: { titleKey: 'password_reset.title' },
     },
-    {
-      path: USER_ROUTE_PATHS.socialCallback,
-      guard: 'public',
-      load: () => import(/* webpackChunkName: "social-callback" */ './social-callback'),
-      meta: { titleKey: 'auth.social.callback_title' },
-    },
-    {
-      path: USER_ROUTE_PATHS.socialLinkReturn,
-      guard: 'public',
-      load: () => import(/* webpackChunkName: "social-link-return" */ './social-link-return'),
-      meta: { titleKey: 'auth.social.link_title' },
-    },
+    ...socialRoutes.items,
     {
       path: USER_ROUTE_PATHS.confirmEmail,
       guard: 'public',

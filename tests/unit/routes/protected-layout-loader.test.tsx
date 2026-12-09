@@ -240,6 +240,52 @@ describe('ProtectedLayoutLoader', () => {
     expect(layout).not.toHaveProperty('userMenu');
   });
 
+  it('returns no banner slot when no module declares one', () => {
+    const layout = protectedLayoutLoader.create({ banner: undefined, report: jest.fn() });
+
+    expect(layout).not.toHaveProperty('banner');
+  });
+
+  it('builds the banner slot from the chunk', async () => {
+    function LoadedBanner(): JSX.Element {
+      return <p>banner copy</p>;
+    }
+    const report = jest.fn();
+    const { banner: Banner } = protectedLayoutLoader.create({
+      banner: () => Promise.resolve({ default: LoadedBanner }),
+      report,
+    });
+    if (Banner === undefined) throw new Error('expected a banner slot');
+
+    render(
+      <Suspense fallback={<p>pending</p>}>
+        <Banner />
+      </Suspense>
+    );
+
+    expect(await screen.findByText('banner copy')).toBeInTheDocument();
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it('reports a banner chunk that fails with the banner source', async () => {
+    const report = jest.fn();
+    const failure = new Error(buildToken());
+    const { banner: Banner } = protectedLayoutLoader.create({
+      banner: () => Promise.reject(failure),
+      report,
+    });
+    if (Banner === undefined) throw new Error('expected a banner slot');
+
+    render(
+      <Suspense fallback={<p>pending</p>}>
+        <Banner />
+      </Suspense>
+    );
+
+    await waitFor(() => expect(report).toHaveBeenCalledWith('app-shell:banner', failure));
+    expect(report).toHaveBeenCalledTimes(1);
+  });
+
   it('builds the user-menu slot from the chunk and reports its failures', async () => {
     const report = jest.fn();
     const signOut = jest.fn();

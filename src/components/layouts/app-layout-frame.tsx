@@ -31,6 +31,7 @@ export default function AppLayoutFrame({
   shellLoader,
   userMenu,
   notifications,
+  banner: Banner,
   onShellFailure,
 }: AppLayoutFrameProps): JSX.Element {
   const focusOnArrival = useFrameFocus();
@@ -47,7 +48,7 @@ export default function AppLayoutFrame({
         />
       </Suspense>
       <Main ref={focusOnArrival} tabIndex={-1}>
-        {outletContext.banner}
+        {Banner === undefined ? null : <Banner />}
         <Outlet context={outletContext} />
       </Main>
       <FooterArea>
