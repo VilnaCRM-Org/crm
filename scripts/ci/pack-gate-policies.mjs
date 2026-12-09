@@ -57,8 +57,17 @@ export const CRM_PACK_DEFINITION = {
     root: 'src/platform/',
     counterpartRoot: 'src/',
   },
+  eslintSampleScopes: [
+    { prefix: 'src/routes/', scope: 'crm' },
+    { prefix: 'src/modules/', scope: 'app' },
+    { prefix: 'tests/e2e/', scope: 'app' },
+  ],
   consumers: {
-    'crm-platform': { skipScopes: ['crm', 'app'], platformBlock: 'required' },
+    'crm-platform': {
+      skipScopes: ['crm', 'app'],
+      platformBlock: 'required',
+      sampleRoots: { 'src/platform/': 'src/' },
+    },
     'crm-user': { skipScopes: ['crm'], platformBlock: 'forbidden' },
   },
 };
@@ -105,12 +114,31 @@ export class GatePolicyPacker {
         sha256: this.digest.of(path.join(this.root, copy.path), copy.form),
       })),
       snapshots: this.snapshots(),
-      eslint: {
-        samples: Object.keys(this.eslintConfigs),
-        snapshot: new EslintSeverityReader().snapshotOf(this.eslintConfigs),
-      },
+      eslint: this.eslintSection(),
       platformBoundTests: this.platformBoundTests(),
     };
+  }
+
+  eslintSection() {
+    const snapshot = new EslintSeverityReader().snapshotOf(this.eslintConfigs);
+    const samples = Object.keys(this.eslintConfigs).map((id) => this.eslintSample(id));
+    const scopeOf = Object.fromEntries(samples.map(({ id, scope }) => [id, scope]));
+    const numeric = Object.keys(snapshot.numeric).map((key) => [
+      key,
+      scopeOf[key.slice(0, key.indexOf('::'))],
+    ]);
+    return { samples, snapshot, scopes: { numeric: Object.fromEntries(numeric), items: {} } };
+  }
+
+  eslintSample(id) {
+    const rule = (this.definition.eslintSampleScopes ?? []).find(({ prefix }) =>
+      id.startsWith(prefix)
+    );
+    const paths = Object.entries(this.definition.consumers).map(([name, consumer]) => {
+      const root = Object.keys(consumer.sampleRoots ?? {}).find((prefix) => id.startsWith(prefix));
+      return [name, root ? `${consumer.sampleRoots[root]}${id.slice(root.length)}` : id];
+    });
+    return { id, scope: rule?.scope ?? 'shared', paths: Object.fromEntries(paths) };
   }
 
   platformBoundTests() {

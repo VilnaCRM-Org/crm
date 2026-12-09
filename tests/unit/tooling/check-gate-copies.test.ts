@@ -322,7 +322,19 @@ describe('check-gate-copies over a fixture pack (#419, Story 2.24)', () => {
       name: 'fixture-gate-policies',
       version: '1.2.3',
       consumers: DEFINITION.consumers,
-      eslint: { samples: ['src/a.ts'] },
+      eslint: {
+        samples: [
+          {
+            id: 'src/a.ts',
+            scope: 'shared',
+            paths: { 'crm-platform': 'src/a.ts', 'crm-user': 'src/a.ts' },
+          },
+        ],
+        scopes: {
+          numeric: { 'src/a.ts::no-eval': 'shared', 'src/a.ts::eqeqeq': 'shared' },
+          items: {},
+        },
+      },
     });
     expect(
       manifest.snapshots.map(({ path, scope }: { path: string; scope: string }) => [path, scope])
@@ -376,6 +388,50 @@ describe('check-gate-copies over the crm pack (#419, Story 2.24)', () => {
       findings: [],
       error: undefined,
     });
+  });
+
+  const platformTree = (): string => {
+    const root = tempDir('crm-platform-tree');
+    cpSync(join(repo, 'scripts/crm-platform/overlay'), root, { recursive: true });
+    [
+      'class-naming-policy.js',
+      'di-collaborator-policy.js',
+      'typed-boundary-policy.js',
+      'paint-path-bridge-rule.js',
+    ].forEach((file) => cpSync(join(repo, 'config', file), join(root, 'config', file)));
+    mkdirSync(join(root, 'scripts/ci'), { recursive: true });
+    ['mutation-scope.mjs', 'mutation-related-tests.mjs'].forEach((file) =>
+      cpSync(join(repo, 'scripts/ci', file), join(root, 'scripts/ci', file))
+    );
+    symlinkSync(join(repo, 'src/platform'), join(root, 'src'));
+    symlinkSync(join(repo, 'node_modules'), join(root, 'node_modules'));
+    return root;
+  };
+
+  it('scopes each ESLint sample and maps it to the path each consumer holds it at', () => {
+    const manifest = JSON.parse(readFileSync(join(crmPack, 'pack-manifest.json'), 'utf8'));
+    const byId = Object.fromEntries(
+      manifest.eslint.samples.map((sample: { id: string }) => [sample.id, sample])
+    );
+
+    expect(byId['src/platform/lib/https-client/fetch-https-client.ts']).toEqual({
+      id: 'src/platform/lib/https-client/fetch-https-client.ts',
+      scope: 'shared',
+      paths: {
+        'crm-platform': 'src/lib/https-client/fetch-https-client.ts',
+        'crm-user': 'src/platform/lib/https-client/fetch-https-client.ts',
+      },
+    });
+    expect(byId['src/routes/route-composer.tsx'].scope).toBe('crm');
+    expect(byId['tests/e2e/modules/back-to-main.spec.ts'].scope).toBe('app');
+    expect(byId['src/modules/user/types/user/sign-in-dto.ts'].scope).toBe('app');
+  });
+
+  it('checks a crm-platform-shaped tree against the crm pack with no false ESLint finding', () => {
+    const run = check(platformTree(), 'crm-platform', { pack: crmPack, eslint: null });
+
+    expect(run.error).toBeUndefined();
+    expect(run.findings.filter(({ file }) => file === 'eslint.config.mjs')).toEqual([]);
   });
 
   it('lists each platform-bound tooling test with its crm-platform counterpart (AC 7)', () => {

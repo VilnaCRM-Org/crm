@@ -1611,8 +1611,10 @@ of every file the manifest guards and the resolved ESLint severities, compared b
 copy may tighten a value but never loosen it.
 [`scripts/ci/check-gate-copies.mjs`](scripts/ci/check-gate-copies.mjs)`--consumer <name>` is the
 consumer's check. Snapshot entries are scoped `shared`, `app` (skipped by `crm-platform`) or, item
-by item, `crm` (skipped by both). Every tooling test that reads a platform-bound path first checks
-it exists and is not empty, from the one list in
+by item, `crm` (skipped by both). The ESLint severity samples carry the same scopes (`src/routes/`
+`crm`, `src/modules/` and `tests/e2e/` `app`) and the path each consumer holds them at, so
+`crm-platform` resolves a `src/platform/` sample at `src/`. Every tooling test that reads a
+platform-bound path first checks it exists and is not empty, from the one list in
 [`tests/unit/tooling/platform-bound-paths.json`](tests/unit/tooling/platform-bound-paths.json),
 which the pack publishes with each test's `crm-platform` counterpart.
 

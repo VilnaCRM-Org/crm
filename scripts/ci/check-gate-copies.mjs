@@ -92,7 +92,7 @@ export class EslintSeverityReader {
     const { ESLint } = await import(pathToFileURL(require.resolve('eslint')).href);
     const eslint = new ESLint({ cwd: root });
     const entries = await Promise.all(
-      samples.map(async (sample) => [sample, await eslint.calculateConfigForFile(sample)])
+      samples.map(async ({ id, file }) => [id, await eslint.calculateConfigForFile(file)])
     );
     return Object.fromEntries(entries);
   }
@@ -123,6 +123,7 @@ export class GateCopyChecker {
   constructor({ packDir, root, consumer, eslintConfigs = null }) {
     this.pack = JSON.parse(readFileSync(path.join(packDir, PACK_MANIFEST), 'utf8'));
     this.root = root;
+    this.consumerName = consumer;
     this.consumer = this.pack.consumers?.[consumer];
     if (!this.consumer) {
       const known = Object.keys(this.pack.consumers ?? {}).join(', ');
@@ -179,7 +180,10 @@ export class GateCopyChecker {
   async eslintFindings() {
     const { eslint } = this.pack;
     const reader = new EslintSeverityReader();
-    const configs = this.eslintConfigs ?? (await reader.configsIn(this.root, eslint.samples));
+    const samples = eslint.samples
+      .filter(({ scope }) => this.filter.keeps(scope))
+      .map(({ id, paths }) => ({ id, file: paths?.[this.consumerName] ?? id }));
+    const configs = this.eslintConfigs ?? (await reader.configsIn(this.root, samples));
     return this.compare(ESLINT_ENTRY, eslint, reader.snapshotOf(configs));
   }
 
