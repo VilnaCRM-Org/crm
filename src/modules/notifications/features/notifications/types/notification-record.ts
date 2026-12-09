@@ -1,8 +1,8 @@
 import type {
   NotificationMessageKey,
   NotificationMessageValues,
-} from '@/lib/notifications/types/notification-draft';
-import type { NotificationKind } from '@/lib/notifications/types/notification-kind';
+  NotificationKind,
+} from '@vilnacrm/crm-platform/notifications/types';
 
 export interface NotificationRecord {
   readonly id: string;

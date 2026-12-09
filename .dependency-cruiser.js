@@ -408,7 +408,11 @@ module.exports = {
         'no-store-direct-http-client; the thrown HttpError class stays importable for instanceof.',
       severity: 'error',
       from: {
-        path: '^src/(components|hooks|providers|routes|lib)/',
+        path: [
+          '^src/(components|hooks|providers|routes|lib)/',
+          '^src/platform/(reliability|connectivity|live-region|locale-catalog|notifications|' +
+            'hooks|routes)/',
+        ],
       },
       to: {
         path: '^src/platform/https-client/',
@@ -458,10 +462,10 @@ module.exports = {
         'container-free-by-design surfaces: the auth render path (Lighthouse budget), the ' +
         'route composer and mapper (issue #105 — not the whole route shell), and the app ' +
         'entrypoint. The root error boundary needs none (issue #116): UIErrorBoundary ' +
-        'receives its reporter by prop from the entrypoint and value-imports only src/lib, so ' +
-        'it and its functional descendants stay gated. This is the consumer side; the ' +
-        'producer side (one injectable importing another) is not owned here, so the two ' +
-        'never flag the same edge.',
+        'receives its reporter by prop from the entrypoint and value-imports only platform ' +
+        'reliability, so it and its functional descendants stay gated. This is the consumer ' +
+        'side; the producer side (one injectable importing another) is not owned here, so the ' +
+        'two never flag the same edge.',
       severity: 'error',
       from: {
         path: '^src/.+[.]tsx$',

@@ -3,7 +3,7 @@ import { type RefObject, useMemo } from 'react';
 import type {
   NotificationView,
   NotificationViewSet,
-} from '@/lib/notifications/types/notification-view';
+} from '@vilnacrm/crm-platform/notifications/types';
 
 import useNotificationFocusReturn from './use-notification-focus-return';
 

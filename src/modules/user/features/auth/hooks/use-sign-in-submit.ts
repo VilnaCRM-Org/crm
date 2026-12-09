@@ -1,7 +1,6 @@
 import { useState } from 'react';
 
 import sandboxDemoSessionProvider from '@/config/env/sandbox-demo-session-provider';
-import ChunkRetryLoader from '@/lib/reliability/chunk-retry-loader';
 import type { SignInDto } from '@/modules/user/types/user/sign-in-dto';
 import type { AuthProviderLoader } from '@auth/stores';
 import authSessionProvider from '@auth/stores/auth-session-provider';
@@ -9,6 +8,7 @@ import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import type { AuthError } from '@auth/types/auth-error';
 import type { AuthStatePatch } from '@auth/types/auth-store';
 import type { SignInRun } from '@auth/types/sign-in/sign-in-run';
+import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
 
 const LOAD_FAILURE: AuthError = {
   kind: 'network',

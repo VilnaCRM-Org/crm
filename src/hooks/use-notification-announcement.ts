@@ -1,8 +1,8 @@
+import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
 import type {
   NotificationAnnouncement,
   NotificationOutletState,
-} from '@/lib/notifications/types/notification-outlet-state';
-import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
+} from '@vilnacrm/crm-platform/notifications/types';
 
 export default function useNotificationAnnouncement(): NotificationAnnouncement {
   return useNotificationOutletStore((state: NotificationOutletState) => state.announcement);

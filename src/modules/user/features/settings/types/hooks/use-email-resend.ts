@@ -1,4 +1,4 @@
-import type { NotificationDraftSet } from '@/lib/notifications/types/notification-draft';
+import type { NotificationDraftSet } from '@vilnacrm/crm-platform/notifications/types';
 
 import type { UserEntityAdoption } from './use-profile-load';
 

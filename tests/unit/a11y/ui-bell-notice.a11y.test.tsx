@@ -2,13 +2,13 @@ import { render } from '@testing-library/react';
 import type { JSX } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
-import type {
-  NotificationView,
-  NotificationViewSet,
-} from '@/lib/notifications/types/notification-view';
 import UIBellNotice from '@notifications/components/ui-bell-notice';
 import createContentI18n from '@tests/unit/utils/create-notification-content-locale-i18n';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
+import type {
+  NotificationView,
+  NotificationViewSet,
+} from '@vilnacrm/crm-platform/notifications/types';
 
 const retry = { label: 'Повторити', onActivate: jest.fn() };
 

@@ -221,7 +221,7 @@ const EXEMPT_RENDER_PATH_FILES = [
   {
     path: 'src/modules/user/features/auth/utils/load-registration-notification.ts',
     reason:
-      'Container-free lazy loader composing the src/lib/reliability ChunkRetryLoader off the ' +
+      'Container-free lazy loader composing the platform reliability ChunkRetryLoader off the ' +
       'container (issue #147).',
   },
   {

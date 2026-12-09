@@ -3,7 +3,7 @@ import { type JSX, type KeyboardEvent, type MouseEvent, useCallback } from 'reac
 import { useLinkClickHandler } from 'react-router';
 
 import ROUTE_PATHS from '@/routes/route-paths';
-import type { RedirectNavigationState } from '@/routes/types/navigation-state';
+import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
 
 import type { UserMenuLinkProps } from '../../types/components/user-menu';
 

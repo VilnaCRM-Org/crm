@@ -2,10 +2,10 @@ import { render } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
-import type { NotificationView } from '@/lib/notifications/types/notification-view';
 import UINotificationContent from '@notifications/components/ui-notification-content';
 import createContentI18n from '@tests/unit/utils/create-notification-content-locale-i18n';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
+import type { NotificationView } from '@vilnacrm/crm-platform/notifications/types';
 
 const wrapper = ({ children }: { children: ReactNode }): JSX.Element => (
   <I18nextProvider i18n={createContentI18n('uk')}>

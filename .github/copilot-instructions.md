@@ -74,7 +74,7 @@ make test-mutation    # Stryker; the enforced floor is 100%
   `create*Router` or `import * as` from `react-router` outside `src/routes/routes.tsx`, and a
   route object in `src/routes/**` with an `element` but no `errorElement`. Use
   `<RouteFallback />` for loading and let the composer attach `<RouteError />`; a boundary
-  renders a `RecoverableError` from `src/lib/reliability/` and reports through the
+  renders a `RecoverableError` from `src/platform/reliability/` and reports through the
   `boundaryErrorReporter` prop, never `console.error`. `RouteError` dispatches on status first
   (issue #309): `errorPageStatusDetector` reads a status from a router error response,
   a render-thrown `Response` or a `data()` value — so a guard may throw

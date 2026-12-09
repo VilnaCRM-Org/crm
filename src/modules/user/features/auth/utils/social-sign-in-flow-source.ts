@@ -1,6 +1,6 @@
 import ROUTE_PATHS from '@/routes/route-paths';
-import type { RedirectNavigationState } from '@/routes/types/navigation-state';
 import loginRedirectTarget from '@auth/utils/login-redirect-target';
+import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
 
 const DESTINATION_KEY = 'crm.socialSignIn.destination';
 const PARSE_BASE = 'http://destination.invalid';

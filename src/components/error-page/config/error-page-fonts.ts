@@ -1,4 +1,4 @@
-import type { FontFaceQueries } from '@/lib/reliability/types/font-face-source';
+import type { FontFaceQueries } from '@vilnacrm/crm-platform/reliability/types';
 
 const ERROR_PAGE_FONT_FACES: FontFaceQueries = {
   items: [

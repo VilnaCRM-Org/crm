@@ -8,8 +8,8 @@ import { I18nextProvider } from 'react-i18next';
 
 import UIErrorBoundary from '@/components/error-boundary/ui-error-boundary';
 import type { ErrorFallbackProps } from '@/components/types/error-boundary';
-import pageReloadNavigator from '@/lib/reliability/page-reload-navigator';
 import type { ErrorReporter } from '@vilnacrm/crm-platform/error-reporting';
+import pageReloadNavigator from '@vilnacrm/crm-platform/reliability/page-reload-navigator';
 
 import createLocaleI18n from '../../utils/create-locale-i18n';
 import renderWithProviders from '../../utils/render-with-providers';

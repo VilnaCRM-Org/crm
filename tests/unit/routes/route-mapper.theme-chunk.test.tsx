@@ -2,11 +2,11 @@ import { useTheme } from '@mui/material/styles';
 import { render, screen } from '@testing-library/react';
 import { Component, type JSX, type ReactNode, Suspense } from 'react';
 
-import pageReloadNavigator from '@/lib/reliability/page-reload-navigator';
 import routeMapper from '@/routes/route-mapper';
 import type { AppRouteObject } from '@/routes/types/app-route';
 import { paletteColors } from '@/styles/colors';
 import { buildToken } from '@tests/builders';
+import pageReloadNavigator from '@vilnacrm/crm-platform/reliability/page-reload-navigator';
 
 const mockShellLoad = jest.fn();
 

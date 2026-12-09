@@ -669,7 +669,9 @@ The loader stays scored: production still registers through it at module load, a
 covers all seven mutants and kills each one, as applying every mutant by hand confirmed.
 `tests/unit/tooling/lazy-catalog-loader-fan-out.test.ts` asks
 `scripts/ci/mutation-related-tests.mjs` for the loader's related test files, the set Stryker
-re-runs, and fails unless it is that suite alone.
+re-runs, and fails unless it is those two suites alone: the platform suite and the crm
+`tests/unit/utils/lazy-catalog-registration.test.ts`, which registers the crm catalogs through
+the `./locale-catalog` key (Story 2.8).
 
 ### Route coverage inventory (issue #169)
 
@@ -2402,7 +2404,7 @@ whole `src/routes/` tree), and the app entrypoint. The root error boundary is **
 list and needs no entry (issue #116): `UIErrorBoundary`
 (`src/components/error-boundary/ui-error-boundary.tsx`) receives its reporter by **prop** from
 `src/index.tsx` — the carve-out that imports `boundaryErrorReporter` — and value-imports only
-`src/lib/reliability/**`, so the class-component-cannot-call-a-hook exemption the old
+`src/platform/reliability/**`, so the class-component-cannot-call-a-hook exemption the old
 `AppErrorBoundary` needed is gone with it; its functional descendants `ErrorFallback` and
 `RouteError` can call `useService` and stay gated too. Both gates read the same carve-out list,
 so they never disagree about which file is exempt. The carve-outs keep their module singletons
@@ -2913,10 +2915,11 @@ Deep-importing a feature page from the shell fails
 `src/routes/**`, fails the issue-#116 ESLint selectors (see pattern 14).
 
 **Notifications (issues #330, #391)** — a page raises outcomes through one port, never through a
-renderer: `useNotifications()` (`src/hooks/use-notifications.ts`, typed by `NotificationsPort` in
-`src/hooks/types/notifications-port.ts`) returns `raise`, `dismiss`, `dismissAll`, `publishFocus`
-and `clear`, bound to the container-free Zustand outlet store (`useNotificationOutletStore` in
-`src/lib/notifications/`); the read hook beside it is `useNotificationAnnouncement`, and the
+renderer: `useNotifications()` (`src/platform/hooks/use-notifications.ts`, typed by
+`NotificationsPort` in `src/platform/hooks/types/notifications-port.ts`) returns `raise`, `dismiss`,
+`dismissAll`, `publishFocus` and `clear`, bound to the container-free Zustand outlet store
+(`useNotificationOutletStore` in
+`src/platform/notifications/`); the read hook beside it is `useNotificationAnnouncement`, and the
 notifications module keeps the readers only it uses (`useShownNotifications`,
 `useNotificationViews`, `useRetiringNotificationViews`, `useNotificationFocus`,
 `useNotificationFocusReturn`, #419). The page mounts
@@ -2971,7 +2974,7 @@ verified in CI.
   the eager `index.js` every page downloads. Its route chunk imports it instead and registers both
   locales synchronously when the route module evaluates — before the page's `usePageTitle` runs —
   through the one container-free `lazyCatalogLoader` singleton
-  (`src/lib/locale-catalog/lazy-catalog-loader.ts`), whose `register(i18n, catalog)` takes the
+  (`src/platform/locale-catalog/lazy-catalog-loader.ts`), whose `register(i18n, catalog)` takes the
   owner's own statically imported JSON as a named `LocaleCatalogPair` and calls `addResourceBundle`
   for both locales; the owner keeps the JSON import, so the chunk split does not move, and a new
   lazy catalog adds no loader class. Ten lazy catalogs exist today: the password-recovery copy
@@ -3582,7 +3585,7 @@ override replaces.
     [`SECURITY.md`](SECURITY.md).
 
 14. **Reliability model (issue #116)**: `RecoverableError`
-    (`src/lib/reliability/types/recoverable-error.ts`: `recoverable`, `strategy` of `retry` /
+    (`src/platform/reliability/types/recoverable-error.ts`: `recoverable`, `strategy` of `retry` /
     `reset` / `reload` / `navigate-home` / `none`, an i18n `messageKey` — never a raw
     `error.message` — `severity`, optional `cause`) is what a boundary renders from.
     `recoveryStrategyDetector.classify(error)` tries, in order: a value `recoverableErrorGuard`
@@ -3621,7 +3624,7 @@ override replaces.
     (issue #147); never auto-reload a protected route, because the auth token is memory-only.
 
 15. **Runtime resilience (issue #147)**: every request runs under a `RequestDeadline`
-    (`src/lib/reliability/request-deadline.ts`; the `*Deadline` suffix is "time-bounded abort
+    (`src/platform/reliability/request-deadline.ts`; the `*Deadline` suffix is "time-bounded abort
     scope of one request"): one `AbortController`, a timer for `REACT_APP_REQUEST_TIMEOUT_MS`
     (default 10 000 ms, via `RequestDeadlineFactory`, registered by value under
     `HTTP_TOKENS.RequestDeadlineFactory`), and the caller's abort forwarded into the same signal.
@@ -3650,7 +3653,7 @@ true` (no caller opts in today; a token issue would be the one safe case). **Nev
     `clientMutationId`, and its Retry button stays user-initiated. Retries are not reported to
     telemetry; only the final failure reaches the observability boundary.
 
-    Offline is client state (ADR-002): `useConnectivityStore` in `src/lib/connectivity/`, seeded
+    Offline is client state (ADR-002): `useConnectivityStore` in `src/platform/connectivity/`, seeded
     and driven by `BrowserConnectivityAdapter.attach(window)` in `src/index.tsx`, read through
     `useConnectivity()` (`src/hooks/`). `UIForm` disables its submit while offline and mounts
     `UIOfflineNotice` — an **always-mounted** `role="status"` region inside the `<form>`, after
@@ -3659,7 +3662,7 @@ true` (no caller opts in today; a token issue would be the one safe case). **Nev
     for five seconds after a reconnection, and nothing otherwise, so online rendering and the
     visual baselines are unchanged. There is no Figma surface for it; it uses the palette tokens.
 
-    Chunk recovery: `ChunkRetryLoader` (`src/lib/reliability/`) memoizes one dynamic `import()`,
+    Chunk recovery: `ChunkRetryLoader` (`src/platform/reliability/`) memoizes one dynamic `import()`,
     forgets a failure, and re-imports once when `chunkLoadErrorDetector` recognises it; it wraps
     every page loader in `RouteMapper`, the footer loader, the app-shell loader
     (`app-shell-loader.ts`), the user-menu and notifications shell slots (`ShellSlotFactory`), the
@@ -3676,7 +3679,7 @@ true` (no caller opts in today; a token issue would be the one safe case). **Nev
     guard-dependent choice, `tests/unit/tooling/performance-serving.test.ts` pins that the mapper
     still wraps `route.load` through `React.lazy`.
 
-    Post-load warm-up (issue #309): `PostLoadPrefetcher` (`src/lib/reliability/`),
+    Post-load warm-up (issue #309): `PostLoadPrefetcher` (`src/platform/reliability/`),
     attached once from `src/index.tsx` after `root.render`, loads `errorPageLoader` and the
     error-page font faces (`FontFaceLoader` over `ERROR_PAGE_FONT_FACES`) 2 s after the first
     `pointerdown` or `keydown` after `load` while online, re-arming on the next `online` event

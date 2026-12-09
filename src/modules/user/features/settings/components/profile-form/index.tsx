@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import UITypography from '@/components/ui-typography';
-import useFocusOnMount from '@/utils/use-focus-on-mount';
+import useFocusOnMount from '@vilnacrm/crm-platform/hooks/use-focus-on-mount';
 
 import type { ProfileFormProps } from '../../types/components/profile-form';
 

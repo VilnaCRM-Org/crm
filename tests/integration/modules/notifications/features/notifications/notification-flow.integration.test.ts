@@ -1,10 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
 import useNotificationAnnouncement from '@/hooks/use-notification-announcement';
-import useNotifications from '@/hooks/use-notifications';
 import '@/i18n';
-import type { NotificationDraft } from '@/lib/notifications/types/notification-draft';
-import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
 import useList from '@notifications/hooks/use-notification-history';
 import useLog from '@notifications/hooks/use-notification-recorder';
 import {
@@ -15,6 +12,9 @@ import {
 } from '@notifications/repositories';
 import { buildEmail } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
+import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
+import type { NotificationDraft } from '@vilnacrm/crm-platform/notifications/types';
 
 type Port = ReturnType<typeof useNotifications>;
 type History = ReturnType<typeof useList>;

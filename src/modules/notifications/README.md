@@ -45,7 +45,7 @@ below the Save that sent the outcome (B) and a merged card under the header bell
 
 **Decision.** The bell variant (C) won (owner decision 2026-11-23). Outcomes are raised through the
 notifications port, `useNotifications()` in `src/hooks/`, over the container-free outlet store in
-`src/lib/notifications/`, and a page never names a renderer. The outcome shows in the merged card
+`src/platform/notifications/`, and a page never names a renderer. The outcome shows in the merged card
 under the header bell (`BellOutcomeNotice`, chunk `notifications-notice`), and opening the bell
 hides it. The card's edge is neutral for every kind: `border.strong` (`#80878A`), 3.65:1 on white
 and 3.53:1 on the page `#FBFBFB`, above the 3:1 floor modelled on WCAG 1.4.11 and pinned by

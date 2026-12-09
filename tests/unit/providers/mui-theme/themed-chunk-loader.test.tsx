@@ -3,9 +3,9 @@ import type { ReactNode } from 'react';
 
 import type { FallbackLandmark } from '@/components/types/error-boundary';
 import type { ComponentModule, MuiThemeShellModule } from '@/components/types/providers';
-import type { ModuleLoader } from '@/lib/reliability/types/module-loader';
 import ThemedChunkLoader from '@/providers/mui-theme/themed-chunk-loader';
 import { buildToken } from '@tests/builders';
+import type { ModuleLoader } from '@vilnacrm/crm-platform/reliability/types';
 
 type ForwardedProps = { variant: string; landmark: FallbackLandmark };
 

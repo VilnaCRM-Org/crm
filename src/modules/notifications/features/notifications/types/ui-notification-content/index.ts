@@ -1,10 +1,10 @@
 import type { Ref } from 'react';
 
-import type { NotificationKind } from '@/lib/notifications/types/notification-kind';
 import type {
+  NotificationKind,
   NotificationView,
   NotificationViewAction,
-} from '@/lib/notifications/types/notification-view';
+} from '@vilnacrm/crm-platform/notifications/types';
 
 export type NotificationIconKind = NotificationKind | 'close';
 

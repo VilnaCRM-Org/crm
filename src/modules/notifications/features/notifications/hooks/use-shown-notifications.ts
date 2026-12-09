@@ -1,6 +1,8 @@
-import type { NotificationOutletState } from '@/lib/notifications/types/notification-outlet-state';
-import type { ShownNotificationSet } from '@/lib/notifications/types/shown-notification';
-import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
+import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
+import type {
+  NotificationOutletState,
+  ShownNotificationSet,
+} from '@vilnacrm/crm-platform/notifications/types';
 
 export default function useShownNotifications(): ShownNotificationSet {
   return useNotificationOutletStore((state: NotificationOutletState) => state.shown);

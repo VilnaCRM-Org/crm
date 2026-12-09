@@ -11,7 +11,7 @@ import type {
   UIPasswordPolicyRulesProps,
 } from '@/components/types/ui-password-policy-rules';
 import i18n from '@/i18n';
-import lazyCatalogLoader from '@/lib/locale-catalog/lazy-catalog-loader';
+import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
 
 import en from './i18n/en.json';
 import uk from './i18n/uk.json';

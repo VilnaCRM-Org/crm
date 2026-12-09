@@ -4,8 +4,8 @@ import { useLinkClickHandler } from 'react-router';
 
 import UILink from '@/components/ui-link';
 import ROUTE_PATHS from '@/routes/route-paths';
-import type { RedirectNavigationState } from '@/routes/types/navigation-state';
 import type { OpenSettingsLinkProps } from '@auth/types/two-factor/recovery-codes-notice';
+import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
 
 import styles from './styles';
 

@@ -8,16 +8,16 @@ import errorPageLoader from '@/components/error-boundary/error-page-loader';
 import UIErrorBoundary from '@/components/error-boundary/ui-error-boundary';
 import ERROR_PAGE_FONT_FACES from '@/components/error-page/config/error-page-fonts';
 import type { ErrorPageModule } from '@/components/types/error-page';
-import BrowserConnectivityAdapter from '@/lib/connectivity/browser-connectivity-adapter';
-import useConnectivityStore from '@/lib/connectivity/use-connectivity-store';
-import FontFaceLoader from '@/lib/reliability/font-face-loader';
-import pageReloadNavigator from '@/lib/reliability/page-reload-navigator';
-import PostLoadPrefetcher from '@/lib/reliability/post-load-prefetcher';
-import type { RecoverableError } from '@/lib/reliability/types/recoverable-error';
 import AppProviders from '@/providers/app-providers';
 import muiThemeShellLoader from '@/providers/mui-theme/mui-theme-shell-loader';
+import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
+import ConnectivityAdapter from '@vilnacrm/crm-platform/connectivity/browser-connectivity-adapter';
 import { boundaryErrorReporter } from '@vilnacrm/crm-platform/error-reporting';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
+import FontFaceLoader from '@vilnacrm/crm-platform/reliability/font-face-loader';
+import pageReloadNavigator from '@vilnacrm/crm-platform/reliability/page-reload-navigator';
+import PostLoadPrefetcher from '@vilnacrm/crm-platform/reliability/post-load-prefetcher';
+import type { RecoverableError } from '@vilnacrm/crm-platform/reliability/types';
 import appConfigSource from '@vilnacrm/crm-platform/runtime-config';
 
 import App from './app';
@@ -33,7 +33,7 @@ const root = createRoot(rootElement);
 
 observabilityCore.init();
 muiThemeShellLoader.load().catch(() => undefined);
-new BrowserConnectivityAdapter(useConnectivityStore).attach(window);
+new ConnectivityAdapter(useConnectivityStore).attach(window);
 
 const BOOTSTRAP_RECOVERY: RecoverableError = {
   recoverable: true,

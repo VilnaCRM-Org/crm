@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { createRef } from 'react';
 
-import ALTERNATING_MARK from '@/lib/live-region/alternating-mark';
 import useCopyAnnouncement from '@/modules/user/features/settings/hooks/use-copy-announcement';
 import { buildTotpSecret } from '@tests/builders';
+import ALTERNATING_MARK from '@vilnacrm/crm-platform/live-region/alternating-mark';
 
 const mockCopy = jest.fn();
 type MockStatus = 'idle' | 'copied' | 'failed';

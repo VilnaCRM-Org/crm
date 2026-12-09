@@ -2,17 +2,15 @@ import type { TFunction } from 'i18next';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { NotificationViewsOptions } from '@/hooks/types/notifications-port';
-import notificationValuesAdapter from '@/lib/notifications/notification-values-adapter';
-import type { NotificationMessageKey } from '@/lib/notifications/types/notification-draft';
+import type { NotificationViewsOptions } from '@vilnacrm/crm-platform/hooks/types';
+import valuesAdapter from '@vilnacrm/crm-platform/notifications/notification-values-adapter';
 import type {
+  NotificationMessageKey,
   NotificationView,
   NotificationViewSet,
-} from '@/lib/notifications/types/notification-view';
-import type {
   ShownNotification,
   ShownNotificationSet,
-} from '@/lib/notifications/types/shown-notification';
+} from '@vilnacrm/crm-platform/notifications/types';
 
 function toView(
   item: ShownNotification,
@@ -22,7 +20,7 @@ function toView(
   return {
     id: String(item.id),
     kind: item.kind,
-    message: t(item.messageKey, notificationValuesAdapter.options(item.messageValues)),
+    message: t(item.messageKey, valuesAdapter.options(item.messageValues)),
     action:
       item.action === undefined
         ? undefined

@@ -2,7 +2,6 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
-import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import useSocialLinks from '@/modules/user/features/settings/hooks/use-social-links';
 import type {
@@ -12,6 +11,7 @@ import type {
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 import FakeBroadcastChannel from '@tests/unit/utils/fake-broadcast-channel';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
 
 import { github, google } from './social-link-test-deps';
 

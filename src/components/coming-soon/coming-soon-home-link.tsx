@@ -7,7 +7,7 @@ import { ERROR_PAGE_ACTIONS_ID } from '@/components/error-page/config/error-page
 import actionStyles from '@/components/error-page/styles/action-styles';
 import UIButton from '@/components/ui-button';
 import ROUTE_PATHS from '@/routes/route-paths';
-import type { RedirectNavigationState } from '@/routes/types/navigation-state';
+import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
 
 const styles = actionStyles.build();
 

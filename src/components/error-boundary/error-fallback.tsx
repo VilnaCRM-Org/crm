@@ -8,7 +8,7 @@ import type {
   RecoveryActionsProps,
 } from '@/components/types/error-boundary';
 import ROUTE_PATHS from '@/routes/route-paths';
-import useFocusOnMount from '@/utils/use-focus-on-mount';
+import useFocusOnMount from '@vilnacrm/crm-platform/hooks/use-focus-on-mount';
 
 import errorFallbackStyles from './styles';
 

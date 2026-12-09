@@ -112,7 +112,7 @@ decisions are recorded in `## User Settings decisions` of the [user module READM
 - The route is always registered and guarded by `ProtectedRoute`; the home page links to it
   (see `src/routes/README.md`).
 - The page registers its catalog through the shared `lazyCatalogLoader`
-  (`src/lib/locale-catalog`) when the route module evaluates,
+  (`src/platform/locale-catalog`) when the route module evaluates,
   before `usePageTitle('settings.title')` runs. The catalog is listed in
   `config/i18n-catalog-policy.json`, so the merged `localization.json` holds no `settings.*` key.
 - The page imports nothing from the auth feature: shared form pieces live in `src/components` and

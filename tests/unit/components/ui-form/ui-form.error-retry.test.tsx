@@ -5,9 +5,9 @@ import type { JSX } from 'react';
 
 import type { UIFormErrorAction } from '@/components/types/ui-form';
 import UIForm from '@/components/ui-form';
-import useConnectivityStore from '@/lib/connectivity/use-connectivity-store';
 import render from '@tests/unit/utils/render-with-i18n';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
 
 type Values = { name: string };
 

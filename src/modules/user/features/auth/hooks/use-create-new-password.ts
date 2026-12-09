@@ -4,7 +4,6 @@ import { type NavigateFunction, useNavigate } from 'react-router';
 import useAbortableSubmit from '@/hooks/use-abortable-submit';
 import type { CreateNewPasswordDto } from '@/modules/user/types/user/create-new-password-dto';
 import ROUTE_PATHS from '@/routes/route-paths';
-import type { RedirectNavigationState } from '@/routes/types/navigation-state';
 import useRecoveryRun from '@auth/hooks/use-recovery-run';
 import type { AuthProviderLoader } from '@auth/stores';
 import type {
@@ -20,6 +19,7 @@ import type {
   RecordedRecoveryFailure,
   RecoveryProviderStep,
 } from '@auth/types/password-recovery/state';
+import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
 
 const PASSWORD_RESET_ARRIVAL: RedirectNavigationState = {
   focusMain: true,

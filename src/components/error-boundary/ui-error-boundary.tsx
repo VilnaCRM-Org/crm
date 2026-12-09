@@ -5,8 +5,8 @@ import type {
   UIErrorBoundaryState,
   UIErrorBoundaryStatePatch,
 } from '@/components/types/error-boundary';
-import pageReloadNavigator from '@/lib/reliability/page-reload-navigator';
-import recoveryStrategyDetector from '@/lib/reliability/recovery-strategy-detector';
+import pageReloadNavigator from '@vilnacrm/crm-platform/reliability/page-reload-navigator';
+import strategyDetector from '@vilnacrm/crm-platform/reliability/recovery-strategy-detector';
 
 import ErrorFallback from './error-fallback';
 
@@ -21,7 +21,7 @@ export default class UIErrorBoundary extends React.Component<
   public override state: UIErrorBoundaryState = { attempt: 0 };
 
   public static getDerivedStateFromError(thrown: unknown): UIErrorBoundaryStatePatch {
-    return { error: toError(thrown), recovery: recoveryStrategyDetector.classify(thrown) };
+    return { error: toError(thrown), recovery: strategyDetector.classify(thrown) };
   }
 
   public override componentDidCatch(thrown: unknown, info: React.ErrorInfo): void {

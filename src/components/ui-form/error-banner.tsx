@@ -6,7 +6,7 @@ import styles from '@/components/ui-form/styles';
 import UILinkButton from '@/components/ui-link-button';
 import UITypography from '@/components/ui-typography';
 import { focusVisibleRing } from '@/styles/focus-ring';
-import useFocusOnMount from '@/utils/use-focus-on-mount';
+import useFocusOnMount from '@vilnacrm/crm-platform/hooks/use-focus-on-mount';
 
 export default function ErrorBanner({
   error,

@@ -77,7 +77,65 @@
         "./src/platform/observability/pii-scrubber.ts"
       ],
       "@vilnacrm/crm-platform/observability/types": ["./src/platform/observability/types/index.ts"],
-      "@vilnacrm/crm-platform/types/observability": ["./src/platform/types/observability/index.ts"]
+      "@vilnacrm/crm-platform/types/observability": ["./src/platform/types/observability/index.ts"],
+      "@vilnacrm/crm-platform/reliability": ["./src/platform/reliability/chunk-retry-loader.ts"],
+      "@vilnacrm/crm-platform/reliability/page-reload-navigator": [
+        "./src/platform/reliability/page-reload-navigator.ts"
+      ],
+      "@vilnacrm/crm-platform/reliability/recovery-strategy-detector": [
+        "./src/platform/reliability/recovery-strategy-detector.ts"
+      ],
+      "@vilnacrm/crm-platform/reliability/reload-once-guard": [
+        "./src/platform/reliability/reload-once-guard.ts"
+      ],
+      "@vilnacrm/crm-platform/reliability/reloading-chunk-loader": [
+        "./src/platform/reliability/reloading-chunk-loader.ts"
+      ],
+      "@vilnacrm/crm-platform/reliability/font-face-loader": [
+        "./src/platform/reliability/font-face-loader.ts"
+      ],
+      "@vilnacrm/crm-platform/reliability/post-load-prefetcher": [
+        "./src/platform/reliability/post-load-prefetcher.ts"
+      ],
+      "@vilnacrm/crm-platform/reliability/request-deadline-factory": [
+        "./src/platform/reliability/request-deadline-factory.ts"
+      ],
+      "@vilnacrm/crm-platform/reliability/types": ["./src/platform/reliability/types/index.ts"],
+      "@vilnacrm/crm-platform/connectivity": [
+        "./src/platform/connectivity/use-connectivity-store.ts"
+      ],
+      "@vilnacrm/crm-platform/connectivity/browser-connectivity-adapter": [
+        "./src/platform/connectivity/browser-connectivity-adapter.ts"
+      ],
+      "@vilnacrm/crm-platform/connectivity/types": ["./src/platform/connectivity/types/index.ts"],
+      "@vilnacrm/crm-platform/locale-catalog": [
+        "./src/platform/locale-catalog/lazy-catalog-loader.ts"
+      ],
+      "@vilnacrm/crm-platform/live-region/alternating-mark": [
+        "./src/platform/live-region/alternating-mark.ts"
+      ],
+      "@vilnacrm/crm-platform/notifications": [
+        "./src/platform/notifications/use-notification-outlet-store.ts"
+      ],
+      "@vilnacrm/crm-platform/notifications/notification-values-adapter": [
+        "./src/platform/notifications/notification-values-adapter.ts"
+      ],
+      "@vilnacrm/crm-platform/notifications/notification-outlet-actions": [
+        "./src/platform/notifications/notification-outlet-actions.ts"
+      ],
+      "@vilnacrm/crm-platform/notifications/types": ["./src/platform/notifications/types/index.ts"],
+      "@vilnacrm/crm-platform/hooks/use-page-title": ["./src/platform/hooks/use-page-title.ts"],
+      "@vilnacrm/crm-platform/hooks/use-arrival-focus": [
+        "./src/platform/hooks/use-arrival-focus.ts"
+      ],
+      "@vilnacrm/crm-platform/hooks/use-notifications": [
+        "./src/platform/hooks/use-notifications.ts"
+      ],
+      "@vilnacrm/crm-platform/hooks/use-focus-on-mount": [
+        "./src/platform/hooks/use-focus-on-mount.ts"
+      ],
+      "@vilnacrm/crm-platform/hooks/types": ["./src/platform/hooks/types/index.ts"],
+      "@vilnacrm/crm-platform/routes": ["./src/platform/routes/types/navigation-state.ts"]
     }
   }
 }

@@ -3,7 +3,7 @@ import { type JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import UIForm from '@/components/ui-form';
-import ALTERNATING_MARK from '@/lib/live-region/alternating-mark';
+import ALTERNATING_MARK from '@vilnacrm/crm-platform/live-region/alternating-mark';
 
 import type {
   ProfileSectionFormProps,

@@ -2,13 +2,13 @@ import '@testing-library/jest-dom';
 import { render, renderHook, type RenderHookResult, screen } from '@testing-library/react';
 import { type JSX, useCallback } from 'react';
 
-import type { NotificationViewSet } from '@/lib/notifications/types/notification-view';
 import useNoticeFocus from '@notifications/components/ui-bell-notice/use-notice-focus';
 import type {
   NoticeCloseRegistry,
   NoticeFocus,
   NoticeTargetRef,
 } from '@notifications/types/ui-bell-notice';
+import type { NotificationViewSet } from '@vilnacrm/crm-platform/notifications/types';
 
 const views: NotificationViewSet = {
   items: ['one', 'two', 'three'].map((id) => ({

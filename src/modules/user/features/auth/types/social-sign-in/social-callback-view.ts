@@ -1,4 +1,4 @@
-import type { RedirectNavigationState } from '@/routes/types/navigation-state';
+import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
 
 import type { SocialProvider } from './social-provider';
 import type { SocialSignInErrorKind } from './social-sign-in-error-kind';

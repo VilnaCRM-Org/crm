@@ -1,7 +1,7 @@
-import useConnectivityStore from '@/lib/connectivity/use-connectivity-store';
-import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
 import useCurrentUserOverrideStore from '@/modules/user/features/settings/stores';
 import useAuthStore from '@auth/stores/use-auth-store';
+import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
+import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
 
 export function resetClientStores(): void {
   useAuthStore.setState(useAuthStore.getInitialState(), true);

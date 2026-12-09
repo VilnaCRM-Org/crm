@@ -7,7 +7,7 @@ import ERROR_PAGE_VARIANTS, {
 } from '@/components/error-page/config/error-page-variants';
 import cardStyles from '@/components/error-page/styles/card-styles';
 import type { ErrorPageVariantProps } from '@/components/types/error-page';
-import useFocusOnMount from '@/utils/use-focus-on-mount';
+import useFocusOnMount from '@vilnacrm/crm-platform/hooks/use-focus-on-mount';
 
 import ErrorPageActions from './error-page-actions';
 

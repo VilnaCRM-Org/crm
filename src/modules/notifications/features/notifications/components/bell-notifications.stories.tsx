@@ -5,7 +5,6 @@ import { type JSX, useRef } from 'react';
 import type { ShellLayout } from '@/components/types/ui-app-shell';
 import BellSlotFrame from '@/components/ui-app-header/bell-slot-frame';
 import UINotificationOutlet from '@/components/ui-notification-outlet';
-import type { NotificationDraftSet } from '@/lib/notifications/types/notification-draft';
 import {
   READ_HISTORY,
   storyClock,
@@ -15,6 +14,7 @@ import {
 import { withMemoryRouter } from '@stories/router-decorators';
 import { noop } from '@stories/story-callbacks';
 import waitForText from '@stories/wait-for-text';
+import type { NotificationDraftSet } from '@vilnacrm/crm-platform/notifications/types';
 
 import useNotificationRecorder from '../hooks/use-notification-recorder';
 

@@ -3,11 +3,11 @@ import { act, renderHook } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
-import useNotifications from '@/hooks/use-notifications';
-import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
 import useViews from '@notifications/hooks/use-bell-notice-views';
 import createI18n from '@tests/unit/utils/create-notification-center-locale-i18n';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
+import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
 
 const i18n = createI18n('en');
 

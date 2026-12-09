@@ -1,8 +1,8 @@
 import type { DependencyContainer } from 'tsyringe';
 
-import RequestDeadlineFactory from '../../lib/reliability/request-deadline-factory';
 import type { ModuleRegistrar } from '../di/types';
 import { env } from '../env';
+import RequestDeadlineFactory from '../reliability/request-deadline-factory';
 import type RequestRetryService from '../resilience/request-retry-service';
 import RESILIENCE_TOKENS from '../resilience/tokens';
 import type { HttpsClientDeps } from '../types/https-client/https-client-deps';

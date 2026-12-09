@@ -6,7 +6,6 @@ import { ReactComponent as ConfettiImage } from '@/assets/notification/confetti.
 import { ReactComponent as SettingsImage } from '@/assets/notification/settings.svg';
 import UIButton from '@/components/ui-button';
 import UITypography from '@/components/ui-typography';
-import useFocusOnMount from '@/utils/use-focus-on-mount';
 import type {
   MessageContainerProps,
   Props,
@@ -14,6 +13,7 @@ import type {
   SuccessDescriptionProps,
   SuccessTitleProps,
 } from '@auth/types/auth-forms/registration-success-view';
+import useFocusOnMount from '@vilnacrm/crm-platform/hooks/use-focus-on-mount';
 
 import styles from './registration-notification.success-styles';
 

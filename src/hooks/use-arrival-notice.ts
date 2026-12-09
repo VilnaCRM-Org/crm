@@ -5,7 +5,7 @@ import type {
   ArrivalNotice,
   ArrivalNoticeSnapshot,
   RedirectNavigationState,
-} from '@/routes/types/navigation-state';
+} from '@vilnacrm/crm-platform/routes';
 
 export default function useArrivalNotice(): ArrivalNotice | null {
   const { key, state } = useLocation();

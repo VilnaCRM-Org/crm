@@ -3,7 +3,7 @@ import { type JSX, useLayoutEffect } from 'react';
 import type { UINotificationOutletProps } from '@/components/types/ui-notification-outlet';
 import UILiveStatus from '@/components/ui-live-status';
 import useNotificationAnnouncement from '@/hooks/use-notification-announcement';
-import useNotifications from '@/hooks/use-notifications';
+import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
 
 export default function UINotificationOutlet({
   returnFocusRef,

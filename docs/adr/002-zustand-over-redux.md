@@ -89,8 +89,8 @@ categories, and the category decides the primitive:
   `useService`; never `useQuery` in a component. The transport rule is in
   [`src/api/contracts/README.md`](../../src/api/contracts/README.md).
 - **Client/UI state** — a Zustand store created with `create<State>()(…)` in a
-  `use-*-store.ts` hook file (`useConnectivityStore` in `src/lib/connectivity/`), read through a
-  selector and written with `setState(patch)`. No logic lives in the store.
+  `use-*-store.ts` hook file (`useConnectivityStore` in `src/platform/connectivity/`), read
+  through a selector and written with `setState(patch)`. No logic lives in the store.
 - **Session state** — `useAuthStore` in `src/modules/user/features/auth/stores/`, read through
   `useAuthState` / `useAuthToken`. It is registered by value under `AUTH_TOKENS.AuthStore`
   (`StoreApi<AuthState>`) and reaches `AuthStoreActions` as `deps.authState` through the

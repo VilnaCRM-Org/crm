@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 
 import useNotificationAnnouncement from '@/hooks/use-notification-announcement';
-import NotificationOutletActions from '@/lib/notifications/notification-outlet-actions';
-import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
+import NotificationOutletActions from '@/platform/notifications/notification-outlet-actions';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
 
 const actions = new NotificationOutletActions(useNotificationOutletStore, () => 5);
 const identity = (key: string): string => key;

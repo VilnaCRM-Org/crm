@@ -1,5 +1,5 @@
 import ROUTE_PATHS from '@/routes/route-paths';
-import type { RedirectNavigationState } from '@/routes/types/navigation-state';
+import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
 
 class LoginRedirectTarget {
   public resolve(state: unknown): string {

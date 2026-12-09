@@ -2,7 +2,6 @@ import { delay, http, HttpResponse } from 'msw';
 import { z } from 'zod';
 
 import '../../setup';
-import RequestDeadlineFactory from '@/lib/reliability/request-deadline-factory';
 import DeadlineFetchAdapter from '@/platform/https-client/deadline-fetch-adapter';
 import { HttpError } from '@/platform/https-client/http-error';
 import ResponseMessages from '@/platform/https-client/response-messages';
@@ -12,6 +11,7 @@ import RESILIENCE_TOKENS from '@/platform/resilience/tokens';
 import type TransientErrorDetector from '@/platform/resilience/transient-error-detector';
 import type { HttpsClient } from '@/platform/types/https-client/https-client';
 import { assertInstanceOf } from '@tests/utils/assert-result';
+import RequestDeadlineFactory from '@vilnacrm/crm-platform/reliability/request-deadline-factory';
 
 import server from '../../mocks/server';
 import container from '../utils/platform-test-container';

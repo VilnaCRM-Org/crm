@@ -5,15 +5,17 @@ import type { JSX, ReactNode } from 'react';
 import * as ReactI18next from 'react-i18next';
 import { I18nextProvider } from 'react-i18next';
 
-import type { NotificationDraft } from '@/lib/notifications/types/notification-draft';
-import type { NotificationOutletState } from '@/lib/notifications/types/notification-outlet-state';
-import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
 import useEmailResend from '@/modules/user/features/settings/hooks/use-email-resend';
 import type { ProfileResendOutcome } from '@/modules/user/features/settings/types/user-profile';
 import { buildUserEntity } from '@tests/builders';
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
+import type {
+  NotificationOutletState,
+  NotificationDraft,
+} from '@vilnacrm/crm-platform/notifications/types';
 
 const mockResend = jest.fn();
 const mockProvider = { resend: mockResend };
@@ -195,7 +197,7 @@ describe('useEmailResend', () => {
         jest.doMock('react-i18next', () => ReactI18next);
         return {
           hook: (await import('@/modules/user/features/settings/hooks/use-email-resend')).default,
-          store: (await import('@/lib/notifications/use-notification-outlet-store')).default,
+          store: (await import('@vilnacrm/crm-platform/notifications')).default,
         };
       });
       mockResend.mockResolvedValue({ kind: 'failed', reason });

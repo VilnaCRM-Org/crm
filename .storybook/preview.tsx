@@ -10,7 +10,7 @@ import policyUk from '@/components/ui-password-policy-rules/i18n/uk.json';
 import notificationContentEn from '@/modules/notifications/features/notifications/components/ui-notification-content/i18n/en.json';
 import notificationContentUk from '@/modules/notifications/features/notifications/components/ui-notification-content/i18n/uk.json';
 import SidebarCollapseSource from '@/components/ui-sidebar/sidebar-collapse-source';
-import lazyCatalogLoader from '@/lib/locale-catalog/lazy-catalog-loader';
+import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
 import userMenuEn from '@/modules/user/features/settings/components/user-menu/i18n/en.json';
 import userMenuUk from '@/modules/user/features/settings/components/user-menu/i18n/uk.json';
 import notificationsEn from '@/modules/notifications/features/notifications/i18n/en.json';

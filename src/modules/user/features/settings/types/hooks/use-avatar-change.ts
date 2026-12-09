@@ -1,7 +1,7 @@
 import type { RefObject } from 'react';
 
-import type { NotificationDraftSet } from '@/lib/notifications/types/notification-draft';
 import type { UserEntity } from '@/modules/user/types/user/user-entity';
+import type { NotificationDraftSet } from '@vilnacrm/crm-platform/notifications/types';
 
 import type { AvatarChangeOutcome, AvatarChangeRequest, AvatarIntent } from '../avatar';
 

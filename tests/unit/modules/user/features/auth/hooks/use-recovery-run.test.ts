@@ -2,7 +2,6 @@ import { renderHook } from '@testing-library/react';
 import * as React from 'react';
 
 import type { AbortableRun } from '@/hooks/types/use-abortable-submit';
-import ChunkRetryLoader from '@/lib/reliability/chunk-retry-loader';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import useRecoveryRun from '@auth/hooks/use-recovery-run';
 import type { AuthProviderLoader } from '@auth/stores';
@@ -10,6 +9,7 @@ import type { RecoveryProviderStep } from '@auth/types/password-recovery/state';
 import { buildEmail } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
+import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
 
 interface StepCall {
   readonly dto: string;

@@ -1726,6 +1726,27 @@ so that chunk recovery, offline state and the outlet store stay single instances
 
 **Gates:** standing set.
 
+**Code facts (2026-12-08+).**
+
+- `tests/integration/lib/reliability/chunk-retry-loader.integration.test.ts` also existed and moves
+  to `tests/integration/platform/reliability/` (R-1 mirror).
+- Four key specifiers make a single-default import line longer than the 100-column `max-len`, which
+  Prettier cannot wrap: in `src` and `.storybook` those imports bind shorter local names
+  (`OutletActions`, `valuesAdapter`, `strategyDetector`, `ConnectivityAdapter`), and the tests import
+  the same files through `@/platform/...`.
+- `tests/unit/tooling/lazy-catalog-loader-fan-out.test.ts` pinned the loader's related tests to its
+  own suite alone. The crm half `tests/unit/utils/lazy-catalog-registration.test.ts` this story
+  requires reaches the loader through `./locale-catalog`, so the pinned set is now those two suites;
+  a helper that re-imports the loader still fails it.
+- The moved notifications `import-graph.test.ts` was red at the base: Story 2.6 had rewritten its
+  `@/services/error-handling` must-fail row to the platform key, which its alias pattern no longer
+  matched. Its leaf roots are now `p/notifications` and `p/live-region`; any `@/` or `@auth` alias,
+  and any key outside `live-region`, is flagged.
+- `make verify-scaffold` runs through the Docker dev container, which mounts the main checkout, so
+  on this worktree the scaffold was generated on the host with `bun x plop module scaffold-probe
+probe-list`, gated with `tsc`, ESLint and dependency-cruiser, and removed; the target itself runs
+  in the CI `scaffold` check.
+
 ### Story 2.9: Invert DI through `ContainerProvider`
 
 As a remote developer,

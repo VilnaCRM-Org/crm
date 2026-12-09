@@ -4,7 +4,7 @@ import { useFormContext } from 'react-hook-form';
 
 import UIForm from '@/components/ui-form';
 import UIFormInputField from '@/components/ui-form-input-field';
-import useConnectivityStore from '@/lib/connectivity/use-connectivity-store';
+import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
 
 interface DemoValues {
   email: string;

@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 
 import type { AbortableRun } from '@/hooks/types/use-abortable-submit';
-import ChunkRetryLoader from '@/lib/reliability/chunk-retry-loader';
 import type PasswordRecoveryProvider from '@auth/data-providers/password-recovery-provider';
 import type { AuthProviderLoader } from '@auth/stores';
 import useFailureCapture from '@auth/stores/use-failure-capture';
@@ -9,6 +8,7 @@ import type { FailureCapture } from '@auth/types/failure-capture';
 import type { RecoveryFailedOutcome } from '@auth/types/password-recovery/outcome';
 import type { AuthTokensLoader } from '@auth/types/password-recovery/recovery-run';
 import type { RecoveryProviderStep } from '@auth/types/password-recovery/state';
+import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
 
 const LOAD_FAILURE: RecoveryFailedOutcome = {
   kind: 'failed',

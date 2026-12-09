@@ -2,7 +2,6 @@ import 'reflect-metadata';
 import { ApolloLink, Observable, execute, gql } from '@apollo/client';
 import { container, type DependencyContainer } from 'tsyringe';
 
-import RequestDeadlineFactory from '@/lib/reliability/request-deadline-factory';
 import userModuleRegistrar from '@/modules/user/config/di';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import ApolloLinkFactory from '@/modules/user/lib/apollo/apollo-link-factory';
@@ -33,6 +32,7 @@ import localeFormatterRegistrar from '@vilnacrm/crm-platform/locale-formatter/di
 import observabilityRegistrar from '@vilnacrm/crm-platform/observability/di';
 import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';
 import UnseenFailureReporter from '@vilnacrm/crm-platform/observability/unseen-failure-reporter';
+import RequestDeadlineFactory from '@vilnacrm/crm-platform/reliability/request-deadline-factory';
 import resilienceRegistrar from '@vilnacrm/crm-platform/resilience/di';
 import securityEventRegistrar from '@vilnacrm/crm-platform/security-events/di';
 

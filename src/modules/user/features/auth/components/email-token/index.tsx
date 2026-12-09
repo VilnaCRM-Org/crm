@@ -1,13 +1,13 @@
 import type { JSX } from 'react';
 
 import i18n from '@/i18n';
-import lazyCatalogLoader from '@/lib/locale-catalog/lazy-catalog-loader';
 import AuthCard from '@auth/components/auth-card';
 import RecoveryPageLayout from '@auth/components/recovery-page-layout';
 import en from '@auth/routes/email-token-catalog/i18n/en.json';
 import uk from '@auth/routes/email-token-catalog/i18n/uk.json';
 import type { EmailTokenAction } from '@auth/types/email-token/email-token-action';
 import type { EmailTokenPageProps } from '@auth/types/email-token/view';
+import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
 
 import EmailTokenSection from './email-token-section';
 

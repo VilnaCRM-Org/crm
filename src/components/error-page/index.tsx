@@ -9,7 +9,7 @@ import ERROR_PAGE_VARIANTS, {
 import errorPageStyles from '@/components/error-page/styles/error-page-styles';
 import type { ErrorPageProps } from '@/components/types/error-page';
 import UIFooter from '@/components/ui-footer';
-import usePageTitle from '@/hooks/use-page-title';
+import usePageTitle from '@vilnacrm/crm-platform/hooks/use-page-title';
 
 const styles = errorPageStyles.build();
 

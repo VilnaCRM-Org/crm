@@ -2,7 +2,6 @@ import '../../setup';
 
 import { z } from 'zod';
 
-import RequestDeadlineFactory from '@/lib/reliability/request-deadline-factory';
 import FetchHttpsClient from '@/platform/https-client/fetch-https-client';
 import { HttpError } from '@/platform/https-client/http-error';
 import HttpErrorResponseParser from '@/platform/https-client/http-error-response-parser';
@@ -14,6 +13,7 @@ import type RequestRetryService from '@/platform/resilience/request-retry-servic
 import securityEventCore from '@/platform/security-events/security-event-core';
 import type { RetryOperation, RetryOptions } from '@/platform/types/resilience/request-retry';
 import { assertInstanceOf } from '@tests/utils/assert-result';
+import RequestDeadlineFactory from '@vilnacrm/crm-platform/reliability/request-deadline-factory';
 
 // Transport and parsing run one attempt per request here; the retry chain is exercised in
 // resilience/request-retry-chain.integration.test.ts.

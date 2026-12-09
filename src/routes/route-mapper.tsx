@@ -3,12 +3,12 @@ import type { RouteObject } from 'react-router';
 
 import RouteError from '@/components/error-boundary/route-error';
 import type { FallbackLandmark } from '@/components/types/error-boundary';
-import ChunkRetryLoader from '@/lib/reliability/chunk-retry-loader';
-import ReloadOnceGuard from '@/lib/reliability/reload-once-guard';
-import ReloadingChunkLoader from '@/lib/reliability/reloading-chunk-loader';
 import muiThemeShellLoader from '@/providers/mui-theme/mui-theme-shell-loader';
 import ThemedChunkLoader from '@/providers/mui-theme/themed-chunk-loader';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
+import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
+import ReloadOnceGuard from '@vilnacrm/crm-platform/reliability/reload-once-guard';
+import ReloadingChunkLoader from '@vilnacrm/crm-platform/reliability/reloading-chunk-loader';
 
 import type { AppRouteObject, PageLoader, PageModule } from './types/app-route';
 import type {

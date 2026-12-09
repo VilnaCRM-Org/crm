@@ -4,7 +4,7 @@ import { type JSX, useCallback, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import i18n from '@/i18n';
-import lazyCatalogLoader from '@/lib/locale-catalog/lazy-catalog-loader';
+import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
 
 import type {
   NotificationContentActionProps,

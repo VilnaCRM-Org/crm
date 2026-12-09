@@ -1,8 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 
 import useConnectivity from '@/hooks/use-connectivity';
-import useConnectivityStore from '@/lib/connectivity/use-connectivity-store';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
 
 describe('useConnectivity', () => {
   beforeEach(() => resetClientStores());
@@ -21,5 +21,22 @@ describe('useConnectivity', () => {
 
     act(() => useConnectivityStore.setState({ online: true }));
     expect(result.current).toBe(true);
+  });
+
+  it('re-renders a useConnectivity consumer only when the flag changes', () => {
+    const probe = jest.fn();
+    const { result } = renderHook(() => {
+      probe();
+      return useConnectivity();
+    });
+    expect(result.current).toBe(true);
+    expect(probe).toHaveBeenCalledTimes(1);
+
+    act(() => useConnectivityStore.setState({ online: true }));
+    expect(probe).toHaveBeenCalledTimes(1);
+
+    act(() => useConnectivityStore.setState({ online: false }));
+    expect(result.current).toBe(false);
+    expect(probe).toHaveBeenCalledTimes(2);
   });
 });

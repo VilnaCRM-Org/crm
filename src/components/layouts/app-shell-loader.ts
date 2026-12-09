@@ -1,7 +1,7 @@
 import type { UIAppShellProps } from '@/components/types/ui-app-shell';
-import ChunkRetryLoader from '@/lib/reliability/chunk-retry-loader';
 import muiThemeShellLoader from '@/providers/mui-theme/mui-theme-shell-loader';
 import ThemedChunkLoader from '@/providers/mui-theme/themed-chunk-loader';
+import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
 
 const appShellLoader = new ThemedChunkLoader<UIAppShellProps>(
   new ChunkRetryLoader(

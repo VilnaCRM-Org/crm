@@ -2,8 +2,6 @@ import { act, render, screen } from '@testing-library/react';
 import type { JSX } from 'react';
 import { MemoryRouter, Route, Routes, useLocation, useOutletContext } from 'react-router';
 
-import ChunkRetryLoader from '@/lib/reliability/chunk-retry-loader';
-import type { RedirectNavigationState } from '@/routes/types/navigation-state';
 import type { ProtectedSessionContext } from '@/routes/types/protected-outlet-context';
 import ProtectedRoute from '@auth/components/protected-route';
 import { useAuthStore, authActions } from '@auth/stores';
@@ -12,6 +10,8 @@ import sessionRenewalLoader from '@auth/stores/session-renewal-loader';
 import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
+import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
+import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
 
 function seedToken(token: string | null): void {
   act(() => {

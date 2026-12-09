@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 
-import ChunkRetryLoader from '@/lib/reliability/chunk-retry-loader';
 import type { SignOutState } from '@auth/types/sign-out';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
+import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
 
 const authStoreLoader = new ChunkRetryLoader(() => import('./index'));
 

@@ -1,12 +1,12 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
-import ChunkRetryLoader from '@/lib/reliability/chunk-retry-loader';
 import { authActions } from '@auth/stores';
 import useAuthStore from '@auth/stores/use-auth-store';
 import useSignOut from '@auth/stores/use-sign-out';
 import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
+import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
 
 const settlePendingPromises = (): Promise<void> =>
   new Promise((resolve) => {

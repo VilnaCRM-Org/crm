@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type {
   NotificationView,
   NotificationViewSet,
-} from '@/lib/notifications/types/notification-view';
+} from '@vilnacrm/crm-platform/notifications/types';
 
 export type NotificationUnreadSet = ReadonlySet<string>;
 

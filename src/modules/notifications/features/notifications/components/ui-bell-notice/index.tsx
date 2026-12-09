@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box';
 import { type JSX, useCallback, useMemo, useRef } from 'react';
 
-import type { NotificationViewSet } from '@/lib/notifications/types/notification-view';
+import type { NotificationViewSet } from '@vilnacrm/crm-platform/notifications/types';
 
 import type {
   NoticeListProps,

@@ -1,7 +1,7 @@
 import { createElement, type ReactElement } from 'react';
 
 import type { ComponentModule, MuiThemeShellModule } from '@/components/types/providers';
-import type { ModuleLoader } from '@/lib/reliability/types/module-loader';
+import type { ModuleLoader } from '@vilnacrm/crm-platform/reliability/types';
 
 export default class ThemedChunkLoader<TProps extends object = Record<never, never>> {
   constructor(

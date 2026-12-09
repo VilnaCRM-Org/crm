@@ -7,9 +7,9 @@ import { MemoryRouter } from 'react-router';
 import ErrorPage from '@/components/error-page';
 import type { FallbackLandmark } from '@/components/types/error-boundary';
 import type { ErrorPageVariantId } from '@/components/types/error-page';
-import usePageTitle from '@/hooks/use-page-title';
 import createLocaleI18n from '@tests/unit/utils/create-locale-i18n';
 import renderWithProviders from '@tests/unit/utils/render-with-providers';
+import usePageTitle from '@vilnacrm/crm-platform/hooks/use-page-title';
 
 jest.mock('@/assets/illustrations/error-page/curve.svg', () => ({ ReactComponent: 'svg' }));
 jest.mock('@/assets/illustrations/error-page/diamond.svg', () => ({ ReactComponent: 'svg' }));
@@ -17,9 +17,10 @@ jest.mock('@/assets/illustrations/error-page/dot-columns.svg', () => ({ ReactCom
 jest.mock('@/assets/illustrations/error-page/dot-rows.svg', () => ({ ReactComponent: 'svg' }));
 jest.mock('@/assets/icons/logo/vilna-logo.svg', () => ({ ReactComponent: 'svg' }));
 
-jest.mock('@/hooks/use-page-title', () => {
-  const actual =
-    jest.requireActual<typeof import('@/hooks/use-page-title')>('@/hooks/use-page-title');
+jest.mock('@vilnacrm/crm-platform/hooks/use-page-title', () => {
+  const actual = jest.requireActual<typeof import('@vilnacrm/crm-platform/hooks/use-page-title')>(
+    '@vilnacrm/crm-platform/hooks/use-page-title'
+  );
   return { __esModule: true, default: jest.fn(actual.default) };
 });
 

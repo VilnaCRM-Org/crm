@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import UIShellContent from '@/components/ui-shell-content';
 import UITypography from '@/components/ui-typography';
-import usePageTitle from '@/hooks/use-page-title';
+import usePageTitle from '@vilnacrm/crm-platform/hooks/use-page-title';
 
 import styles from './styles';
 

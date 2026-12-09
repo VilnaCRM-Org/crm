@@ -3,10 +3,10 @@ import type { i18n as I18nType } from 'i18next';
 import type { JSX, ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
-import type { ShownNotificationSet } from '@/lib/notifications/types/shown-notification';
 import useNotificationViews from '@notifications/hooks/use-notification-views';
 import createLocaleI18n from '@tests/unit/utils/create-locale-i18n';
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
+import type { ShownNotificationSet } from '@vilnacrm/crm-platform/notifications/types';
 
 const RAISED_AT = 1_790_000_000_000;
 

@@ -1,7 +1,7 @@
 import { inject, injectable } from 'tsyringe';
 
-import type RequestDeadline from '../../lib/reliability/request-deadline';
-import type RequestDeadlineFactory from '../../lib/reliability/request-deadline-factory';
+import type RequestDeadline from '../reliability/request-deadline';
+import type RequestDeadlineFactory from '../reliability/request-deadline-factory';
 
 import { HttpError } from './http-error';
 import ResponseMessages from './response-messages';

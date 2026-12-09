@@ -3,8 +3,8 @@ import type { RefObject } from 'react';
 import type {
   NotificationView,
   NotificationViewSet,
-} from '@/lib/notifications/types/notification-view';
-import type { ShownNotificationSet } from '@/lib/notifications/types/shown-notification';
+  ShownNotificationSet,
+} from '@vilnacrm/crm-platform/notifications/types';
 
 import type { NotificationClose } from '../ui-notification-content';
 

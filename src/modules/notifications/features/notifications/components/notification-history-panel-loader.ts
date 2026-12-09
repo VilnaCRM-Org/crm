@@ -1,4 +1,4 @@
-import ChunkRetryLoader from '@/lib/reliability/chunk-retry-loader';
+import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
 
 import type {
   NotificationHistoryPanelModule,

@@ -4,12 +4,12 @@ import { createRef, type JSX, type ReactNode, type RefObject, useRef } from 'rea
 import { I18nextProvider } from 'react-i18next';
 
 import UINotificationOutlet from '@/components/ui-notification-outlet';
-import useNotifications from '@/hooks/use-notifications';
-import ALTERNATING_MARK from '@/lib/live-region/alternating-mark';
-import CLEARED_NOTIFICATION_OUTLET from '@/lib/notifications/cleared-notification-outlet';
-import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
+import CLEARED_NOTIFICATION_OUTLET from '@/platform/notifications/cleared-notification-outlet';
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
+import ALTERNATING_MARK from '@vilnacrm/crm-platform/live-region/alternating-mark';
+import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
 
 const success = { kind: 'success', messageKey: 'settings.toasts.saved' } as const;
 const failure = { kind: 'error', messageKey: 'settings.toasts.save_failed' } as const;

@@ -10,11 +10,11 @@ const readFile = (relativePath: string): string =>
 
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx']);
 const AUTH_STORE = 'src/modules/user/features/auth/stores/use-auth-store.ts';
-const CONNECTIVITY_STORE = 'src/lib/connectivity/use-connectivity-store.ts';
+const CONNECTIVITY_STORE = 'src/platform/connectivity/use-connectivity-store.ts';
 const RETIRED_FILES = [
   'src/lib/state',
   'src/modules/user/features/auth/stores/auth-var.ts',
-  'src/lib/connectivity/connectivity-state-var.ts',
+  'src/platform/connectivity/connectivity-state-var.ts',
 ];
 const ADR = 'docs/adr/002-zustand-over-redux.md';
 const GUIDE = 'docs/state-architecture.md';

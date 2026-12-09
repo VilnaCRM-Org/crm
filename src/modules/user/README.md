@@ -200,7 +200,7 @@ failure path clears the latch, so any control can retry. This failure is deliber
 on the page), and there is no busy state while the chunk loads; surfacing either is a design-owner
 follow-up. Once the token is cleared, the guard redirects to `/sign-in` with `state.focusMain: true`
 — set only after a sign-out, never for an unauthenticated visit — and `AuthPageLayout` moves focus
-to its `<main>` once, through the same `useArrivalFocus` hook (`src/hooks/use-arrival-focus.ts`)
+to its `<main>` once, through the same `useArrivalFocus` hook (`src/platform/hooks/use-arrival-focus.ts`)
 that `AppLayout` uses after a login. The hook then replaces the entry's state with
 `focusMain: false` (keeping `from`), so returning to that entry with Back never moves focus again,
 even though `AuthPageLayout` remounts with every auth page. It replaces the entry only while the
@@ -805,7 +805,7 @@ when the route module evaluates, by the mechanism #315 introduced. The rule list
 `UIPasswordPolicyRules` component owns, so a key resolves wherever the component renders, and the
 close label `ui_notification.close` is a lazy catalog `notifications/components/ui-notification-content`
 owns, since only the bell notice uses it. Every lazy catalog registers through one container-free
-`lazyCatalogLoader` (`src/lib/locale-catalog`) that takes the owner's JSON as a named
+`lazyCatalogLoader` (`src/platform/locale-catalog`) that takes the owner's JSON as a named
 `LocaleCatalogPair`, so the owner keeps its static import and a new catalog adds no class.
 
 **Rejected.** The eager merged catalog (it grows `index.js` on `/sign-in`); reusing #315's lazy

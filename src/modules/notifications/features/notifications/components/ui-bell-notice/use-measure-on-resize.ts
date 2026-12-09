@@ -1,6 +1,6 @@
 import { useLayoutEffect } from 'react';
 
-import type { NotificationViewSet } from '@/lib/notifications/types/notification-view';
+import type { NotificationViewSet } from '@vilnacrm/crm-platform/notifications/types';
 
 import useFrameFollow from './use-frame-follow';
 

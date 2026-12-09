@@ -4,7 +4,6 @@ import { useLocation, useNavigate } from 'react-router';
 
 import TwoFactorCodeNormalizer from '@/modules/user/lib/two-factor-code-normalizer';
 import type { TwoFactorDto } from '@/modules/user/types/user/two-factor-dto';
-import type { RedirectNavigationState } from '@/routes/types/navigation-state';
 import useChallengeSubmit from '@auth/hooks/use-challenge-submit';
 import useChallengeView, { fieldErrorOf } from '@auth/hooks/use-challenge-view';
 import type { AuthProviderLoader } from '@auth/stores';
@@ -16,6 +15,7 @@ import type {
   TwoFactorChallengeCallbacks,
   TwoFactorChallengeProps,
 } from '@auth/types/two-factor/challenge-view';
+import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
 
 function useChallengeSubmitter(loader: AuthProviderLoader): ChallengeSubmitter {
   const navigate = useNavigate();

@@ -5,7 +5,6 @@ import useAbortableSubmit from '@/hooks/use-abortable-submit';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import type { TwoFactorDto } from '@/modules/user/types/user/two-factor-dto';
 import ROUTE_PATHS from '@/routes/route-paths';
-import type { ArrivalNotice } from '@/routes/types/navigation-state';
 import type GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';
 import type { AuthProviderLoader } from '@auth/stores';
 import useAuthStore from '@auth/stores/use-auth-store';
@@ -18,6 +17,7 @@ import type {
 } from '@auth/types/two-factor/challenge';
 import type { ChallengeSubmitHookDeps } from '@auth/types/two-factor/challenge-view';
 import type AuthSecuritySignals from '@auth/utils/auth-security-signals';
+import type { ArrivalNotice } from '@vilnacrm/crm-platform/routes';
 
 const LOAD_FAILURE: ChallengeFailedOutcome = { kind: 'failed', reason: 'network' };
 

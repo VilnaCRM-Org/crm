@@ -2,10 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react-webpack5';
 import { type JSX, useRef } from 'react';
 
 import UINotificationOutlet from '@/components/ui-notification-outlet';
-import type { NotificationDraftSet } from '@/lib/notifications/types/notification-draft';
 import { StageHeader, StageMain, StagePage } from '@stories/bell-notice-stage';
 import { storyClock, withRaisedNotifications } from '@stories/notification-story-decorators';
 import { noop } from '@stories/story-callbacks';
+import type { NotificationDraftSet } from '@vilnacrm/crm-platform/notifications/types';
 
 import Notice from './bell-outcome-notice';
 

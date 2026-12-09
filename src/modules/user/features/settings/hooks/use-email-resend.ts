@@ -1,10 +1,10 @@
 import { useCallback } from 'react';
 
 import useAbortableSubmit from '@/hooks/use-abortable-submit';
-import useNotifications from '@/hooks/use-notifications';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import type { UserEntity } from '@/modules/user/types/user/user-entity';
 import { useService } from '@/providers/di';
+import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
 
 import type ProfileProvider from '../data-providers/profile-provider';
 import type { EmailResend, ResendSettleContext } from '../types/hooks/use-email-resend';

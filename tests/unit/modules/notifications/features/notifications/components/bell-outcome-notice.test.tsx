@@ -5,8 +5,6 @@ import { type JSX, type ReactNode, useRef } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
 import UINotificationOutlet from '@/components/ui-notification-outlet';
-import useNotifications from '@/hooks/use-notifications';
-import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
 import type { BellOutcomeNoticeModule } from '@/modules/notifications/features/notifications';
 import Notice from '@notifications/components/bell-outcome-notice';
 import * as repositories from '@notifications/repositories';
@@ -14,6 +12,8 @@ import createI18n from '@tests/unit/utils/create-notification-center-locale-i18n
 import findLiveRegions from '@tests/unit/utils/find-live-regions';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
+import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
 
 const { inMemoryNotificationRepository } = repositories;
 

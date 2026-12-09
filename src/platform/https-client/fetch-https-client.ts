@@ -1,6 +1,6 @@
 import { inject, injectable } from 'tsyringe';
 
-import type RequestDeadline from '../../lib/reliability/request-deadline';
+import type RequestDeadline from '../reliability/request-deadline';
 import type { RequestArgs } from '../types/https-client/fetch-https-client';
 import type { HttpsClient, RequestConfig, RequestMethod } from '../types/https-client/https-client';
 import type { HttpsClientDeps } from '../types/https-client/https-client-deps';

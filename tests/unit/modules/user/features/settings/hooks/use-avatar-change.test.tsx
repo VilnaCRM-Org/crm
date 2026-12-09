@@ -2,7 +2,6 @@ import { act, renderHook } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
-import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import useAvatarChange from '@/modules/user/features/settings/hooks/use-avatar-change';
 import type { AvatarChangeOutcome } from '@/modules/user/features/settings/types/avatar';
@@ -16,6 +15,7 @@ import {
 } from '@tests/builders';
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
 
 const mockChange = jest.fn<Promise<AvatarChangeOutcome>, [unknown, AbortSignal]>();
 const mockResolvedTokens: unknown[] = [];

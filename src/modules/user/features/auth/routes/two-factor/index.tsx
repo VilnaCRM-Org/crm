@@ -3,13 +3,13 @@ import { Navigate } from 'react-router';
 
 import useOnceCallback from '@/hooks/use-once-callback';
 import i18n from '@/i18n';
-import lazyCatalogLoader from '@/lib/locale-catalog/lazy-catalog-loader';
 import ROUTE_PATHS from '@/routes/route-paths';
 import RecoveryPageLayout from '@auth/components/recovery-page-layout';
 import usePostLoginRedirect from '@auth/hooks/use-post-login-redirect';
 import en from '@auth/routes/two-factor-catalog/i18n/en.json';
 import uk from '@auth/routes/two-factor-catalog/i18n/uk.json';
 import useAuthStore from '@auth/stores/use-auth-store';
+import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
 
 import TwoFactorFormSectionLoader from './form-section-loader';
 

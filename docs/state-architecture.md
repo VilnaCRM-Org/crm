@@ -131,7 +131,7 @@ setup file, because a setup import would load the store modules before the tests
 them.
 
 The reference implementation is `src/modules/user/features/auth/stores/` — `use-auth-store.ts`,
-`use-auth-state.ts`, `use-auth-token.ts` — and `src/lib/connectivity/use-connectivity-store.ts`.
+`use-auth-state.ts`, `use-auth-token.ts` — and `src/platform/connectivity/use-connectivity-store.ts`.
 
 ## Session state
 

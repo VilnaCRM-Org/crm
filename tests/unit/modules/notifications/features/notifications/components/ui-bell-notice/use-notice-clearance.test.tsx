@@ -1,9 +1,9 @@
 import { renderHook } from '@testing-library/react';
 import type { RefObject } from 'react';
 
-import type { NotificationViewSet } from '@/lib/notifications/types/notification-view';
 import useNoticeClearance from '@notifications/components/ui-bell-notice/use-notice-clearance';
 import stubResizeObserver, { removeResizeObserver } from '@tests/unit/utils/stub-resize-observer';
+import type { NotificationViewSet } from '@vilnacrm/crm-platform/notifications/types';
 
 const root = document.documentElement;
 

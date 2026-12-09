@@ -1040,8 +1040,8 @@ the sign-in submit and the e-mail link redeem end (`auth-session-provider`), the
 current-user read (`current-user-client`, `current-user-source`, issue #362), the outlet session
 renewal (`session-renewal-loader`) and the e-mail link redeem (`email-token-redeem-handler`,
 PR #416)) are exempt by
-explicit path in `EXEMPT_RENDER_PATH_FILES`. Hooks such as `use-auth-token`,
-`use-auth-state`, and `use-focus-on-mount` sit inside gated directories and are carved out by the
+explicit path in `EXEMPT_RENDER_PATH_FILES`. Hooks such as `use-auth-token` and
+`use-auth-state` sit inside gated directories and are carved out by the
 structural `react-hooks` entry in `EXEMPT_PATTERNS` (`src/**/use-*.ts`) — that entry is
 load-bearing, so do not delete it. The validator singletons live in
 `src/modules/user/lib/validations/`, which no `LOGIC_SOURCE_GLOBS` entry matches, so they need no

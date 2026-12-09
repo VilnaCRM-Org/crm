@@ -3,9 +3,6 @@ import * as React from 'react';
 import { StrictMode, type JSX, type ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
-import type { NotificationDraft } from '@/lib/notifications/types/notification-draft';
-import type { NotificationOutletState } from '@/lib/notifications/types/notification-outlet-state';
-import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
 import useProfileSave from '@/modules/user/features/settings/hooks/use-profile-save';
 import type { ProfileSave } from '@/modules/user/features/settings/types/hooks/use-profile-save';
 import type {
@@ -24,6 +21,11 @@ import {
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
+import type {
+  NotificationOutletState,
+  NotificationDraft,
+} from '@vilnacrm/crm-platform/notifications/types';
 
 const NEW_FULL_NAME = buildFullName();
 const NEW_EMAIL = buildEmail();
@@ -753,7 +755,7 @@ describe('useProfileSave', () => {
         }));
         return {
           hook: (await import('@/modules/user/features/settings/hooks/use-profile-save')).default,
-          store: (await import('@/lib/notifications/use-notification-outlet-store')).default,
+          store: (await import('@vilnacrm/crm-platform/notifications')).default,
         };
       });
 

@@ -9,9 +9,9 @@ import type {
   TwoFactorFieldError,
 } from '@/modules/user/types/two-factor/code';
 import type { TwoFactorDto } from '@/modules/user/types/user/two-factor-dto';
-import type { RedirectLocationLike } from '@/routes/types/navigation-state';
 import type { AuthProviderLoader } from '@auth/stores';
 import type { ChallengeResult } from '@auth/types/two-factor/challenge';
+import type { RedirectLocationLike } from '@vilnacrm/crm-platform/routes';
 
 export interface ChallengeView {
   readonly mode: TwoFactorCodeKind;

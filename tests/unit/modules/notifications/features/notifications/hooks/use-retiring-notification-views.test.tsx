@@ -2,13 +2,13 @@ import '@testing-library/jest-dom';
 import { renderHook } from '@testing-library/react';
 import type { RefObject } from 'react';
 
+import useRetiringNotificationViews from '@notifications/hooks/use-retiring-notification-views';
+import { resetClientStores } from '@tests/utils/reset-client-stores';
+import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
 import type {
   NotificationView,
   NotificationViewSet,
-} from '@/lib/notifications/types/notification-view';
-import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
-import useRetiringNotificationViews from '@notifications/hooks/use-retiring-notification-views';
-import { resetClientStores } from '@tests/utils/reset-client-stores';
+} from '@vilnacrm/crm-platform/notifications/types';
 
 interface HookInput {
   readonly views: NotificationViewSet;

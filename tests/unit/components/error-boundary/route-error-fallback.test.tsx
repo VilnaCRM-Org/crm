@@ -7,7 +7,7 @@ import type { Location } from 'react-router';
 
 import RouteErrorFallback from '@/components/error-boundary/route-error-fallback';
 import type { FallbackLandmark } from '@/components/types/error-boundary';
-import pageReloadNavigator from '@/lib/reliability/page-reload-navigator';
+import pageReloadNavigator from '@vilnacrm/crm-platform/reliability/page-reload-navigator';
 
 import createLocaleI18n from '../../utils/create-locale-i18n';
 

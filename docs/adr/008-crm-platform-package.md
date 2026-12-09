@@ -294,8 +294,8 @@ starts resolving to the installed package.
     `theme.ts` belongs to the lazy `mui-theme` chunk. Each such key is a shared code entry, so a
     DI token module or a singleton such as `session-correlation` exists once at run time.
 
-  - The `notifications` entry is the shared notification-outlet store (`src/lib/notifications`
-    today). It is not the notifications module, which stays in crm (O2). After Story 8.5 the
+  - The `notifications` entry is the shared notification-outlet store (`src/platform/notifications`
+    since Story 2.8). It is not the notifications module, which stays in crm (O2). After Story 8.5 the
     notifications module imports it as `@vilnacrm/crm-platform/notifications` (RP-2 addendum).
   - The bare `@vilnacrm/crm-platform` import is banned by the outside rule of the source-import
     gate (RP-21), so no barrel is shared whole and module-scope work in one area never lands in a

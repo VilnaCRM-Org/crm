@@ -9,7 +9,7 @@ import {
 } from 'react';
 
 import i18n from '@/i18n';
-import lazyCatalogLoader from '@/lib/locale-catalog/lazy-catalog-loader';
+import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
 
 import type {
   ChipIdentity,

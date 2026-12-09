@@ -12,9 +12,11 @@ const relatedModule = pathToFileURL(
   path.join(projectRoot, 'scripts/ci/mutation-related-tests.mjs')
 );
 
-const LOADER = 'src/lib/locale-catalog/lazy-catalog-loader.ts';
+const LOADER = 'src/platform/locale-catalog/lazy-catalog-loader.ts';
 
-const OWN_SUITE = 'tests/unit/lib/locale-catalog/lazy-catalog-loader.test.ts';
+const OWN_SUITE = 'tests/unit/platform/locale-catalog/lazy-catalog-loader.test.ts';
+
+const CRM_CATALOG_SUITE = 'tests/unit/utils/lazy-catalog-registration.test.ts';
 
 const relatedTestsOf = (file: string): string[] => {
   const script =
@@ -29,7 +31,7 @@ const relatedTestsOf = (file: string): string[] => {
 };
 
 describe('lazy catalog loader test fan-out', () => {
-  it('reaches its own suite and no other test file through any helper', () => {
-    expect(relatedTestsOf(LOADER)).toEqual([OWN_SUITE]);
+  it('reaches its own two suites and no other test file through any helper', () => {
+    expect(relatedTestsOf(LOADER)).toEqual([OWN_SUITE, CRM_CATALOG_SUITE]);
   });
 });

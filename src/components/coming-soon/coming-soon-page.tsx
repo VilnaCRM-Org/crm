@@ -3,9 +3,9 @@ import type { JSX } from 'react';
 import { matchPath, useLocation } from 'react-router';
 
 import type { ComingSoonContentProps } from '@/components/types/coming-soon';
-import usePageTitle from '@/hooks/use-page-title';
 import i18n from '@/i18n';
-import lazyCatalogLoader from '@/lib/locale-catalog/lazy-catalog-loader';
+import usePageTitle from '@vilnacrm/crm-platform/hooks/use-page-title';
+import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
 
 import ComingSoonCard from './coming-soon-card';
 import comingSoonSections from './coming-soon-sections';

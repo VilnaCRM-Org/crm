@@ -5,9 +5,9 @@ import { useTranslation } from 'react-i18next';
 import UIButton from '@/components/ui-button';
 import UIShellContent from '@/components/ui-shell-content';
 import i18n from '@/i18n';
-import lazyCatalogLoader from '@/lib/locale-catalog/lazy-catalog-loader';
 import useRecoveryNoticeMessage from '@auth/hooks/use-recovery-notice-message';
 import type { RecoveryCodesNoticeProps } from '@auth/types/two-factor/recovery-codes-notice';
+import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
 
 import en from './i18n/en.json';
 import uk from './i18n/uk.json';

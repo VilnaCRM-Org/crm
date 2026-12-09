@@ -1,9 +1,9 @@
 import '@testing-library/jest-dom';
 import { renderHook } from '@testing-library/react';
 
-import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
 import useNotificationFocusReturn from '@notifications/hooks/use-notification-focus-return';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
 
 const button = (): HTMLButtonElement => {
   const element = document.createElement('button');

@@ -10,7 +10,6 @@ import {
 import { matchPath, useLocation } from 'react-router';
 
 import RouteFallback from '@/components/route-fallback';
-import ChunkRetryLoader from '@/lib/reliability/chunk-retry-loader';
 import muiThemeShellLoader from '@/providers/mui-theme/mui-theme-shell-loader';
 import ThemedChunkLoader from '@/providers/mui-theme/themed-chunk-loader';
 import ROUTE_PATHS from '@/routes/route-paths';
@@ -19,6 +18,7 @@ import useFailureCapture from '@auth/stores/use-failure-capture';
 import type { AuthState, AuthStatePatch } from '@auth/types/auth-store';
 import type { FailureCapture } from '@auth/types/failure-capture';
 import type { RecoveryCodesNoticeProps } from '@auth/types/two-factor/recovery-codes-notice';
+import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
 
 function NoticeUnavailable(): null {
   return null;

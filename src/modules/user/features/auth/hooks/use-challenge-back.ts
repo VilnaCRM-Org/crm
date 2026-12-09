@@ -1,7 +1,7 @@
 import { useLocation, useNavigate } from 'react-router';
 
 import ROUTE_PATHS from '@/routes/route-paths';
-import type { RedirectNavigationState } from '@/routes/types/navigation-state';
+import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
 
 export default function useChallengeBack(): () => void {
   const navigate = useNavigate();

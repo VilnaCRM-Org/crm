@@ -5,7 +5,6 @@ import type { JSX } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 
-import useConnectivityStore from '@/lib/connectivity/use-connectivity-store';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import ROUTE_PATHS from '@/routes/route-paths';
 import TwoFactorFormSection from '@auth/routes/two-factor/two-factor-form-section';
@@ -20,6 +19,7 @@ import {
 import createTwoFactorLocaleI18n from '@tests/unit/utils/create-two-factor-locale-i18n';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
 
 const completeChallenge = jest.fn();
 const challengeSettled = jest.fn();

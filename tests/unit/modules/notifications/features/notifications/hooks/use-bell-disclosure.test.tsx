@@ -4,16 +4,16 @@ import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter, type NavigateFunction, useNavigate } from 'react-router';
 
 import type { ShellLayout } from '@/components/types/ui-app-shell';
-import type { NotificationsPort } from '@/hooks/types/notifications-port';
-import useNotifications from '@/hooks/use-notifications';
-import type { NotificationOutletState } from '@/lib/notifications/types/notification-outlet-state';
-import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
 import useDisclose from '@notifications/hooks/use-bell-disclosure';
 import * as repositories from '@notifications/repositories';
 import type * as Bell from '@notifications/types/bell-disclosure';
 import { buildNotificationDraftSet } from '@tests/builders';
 import testI18n from '@tests/i18n/test-i18n';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import type { NotificationsPort } from '@vilnacrm/crm-platform/hooks/types';
+import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
+import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
+import type { NotificationOutletState } from '@vilnacrm/crm-platform/notifications/types';
 
 const { inMemoryNotificationRepository } = repositories;
 

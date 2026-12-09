@@ -1,5 +1,5 @@
 import useSubmitRetry from '@/hooks/use-submit-retry';
-import useFocusOnMount from '@/utils/use-focus-on-mount';
+import useFocusOnMount from '@vilnacrm/crm-platform/hooks/use-focus-on-mount';
 
 import type { ConfirmationShell } from '../types/hooks/confirmation-shell';
 import type { TwoFactorSettingsProps } from '../types/two-factor/settings-view';

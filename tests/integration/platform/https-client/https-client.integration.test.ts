@@ -2,7 +2,6 @@ import { ReadableStream } from 'node:stream/web';
 
 import { z } from 'zod';
 
-import RequestDeadlineFactory from '@/lib/reliability/request-deadline-factory';
 import FetchHttpsClient from '@/platform/https-client/fetch-https-client';
 import { HttpError } from '@/platform/https-client/http-error';
 import HttpErrorGuard from '@/platform/https-client/http-error-guard';
@@ -18,6 +17,7 @@ import securityEventCore from '@/platform/security-events/security-event-core';
 import SecurityEventSignal from '@/platform/security-events/security-event-signal';
 import type { RetryOperation, RetryOptions } from '@/platform/types/resilience/request-retry';
 import { assertInstanceOf } from '@tests/utils/assert-result';
+import RequestDeadlineFactory from '@vilnacrm/crm-platform/reliability/request-deadline-factory';
 
 jest.mock('uuid', () => ({ v4: (): string => 'test-request-id' }));
 

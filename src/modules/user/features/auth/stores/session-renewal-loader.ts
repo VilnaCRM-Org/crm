@@ -1,8 +1,8 @@
-import ChunkRetryLoader from '@/lib/reliability/chunk-retry-loader';
 import type { ProtectedSession, SessionRejection } from '@/routes/types/protected-outlet-context';
 import type SessionTokenProvider from '@auth/data-providers/session-token-provider';
 import type { SessionRefreshKind } from '@auth/types/session/session-refresh';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
+import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
 
 import useAuthStore from './use-auth-store';
 

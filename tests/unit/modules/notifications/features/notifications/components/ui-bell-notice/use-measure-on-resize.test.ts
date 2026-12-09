@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 
-import type { NotificationViewSet } from '@/lib/notifications/types/notification-view';
 import useMeasureOnResize from '@notifications/components/ui-bell-notice/use-measure-on-resize';
+import type { NotificationViewSet } from '@vilnacrm/crm-platform/notifications/types';
 
 const rows = (): NotificationViewSet => ({ items: [] });
 

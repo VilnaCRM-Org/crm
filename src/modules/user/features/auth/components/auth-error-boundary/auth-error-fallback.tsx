@@ -6,9 +6,9 @@ import { useTranslation } from 'react-i18next';
 
 import errorFallbackStyles from '@/components/error-boundary/styles';
 import UITypography from '@/components/ui-typography';
-import type { RecoveryStrategy } from '@/lib/reliability/types/recoverable-error';
-import useFocusOnMount from '@/utils/use-focus-on-mount';
 import type { AuthErrorFallbackProps, ErrorDetailsProps } from '@auth/types/auth-error-boundary';
+import useFocusOnMount from '@vilnacrm/crm-platform/hooks/use-focus-on-mount';
+import type { RecoveryStrategy } from '@vilnacrm/crm-platform/reliability/types';
 
 const DEFAULT_FALLBACK_KEY = 'auth.error.default';
 

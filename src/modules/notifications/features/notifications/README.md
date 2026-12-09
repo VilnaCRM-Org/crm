@@ -13,7 +13,7 @@ surface, and its neutral edge at 3:1 or more) is recorded in the
 Pages never import this feature. They raise outcomes through the port, which lives outside the
 module so that any page can use it:
 
-- `src/lib/notifications/`: the container-free Zustand outlet store
+- `src/platform/notifications/`: the container-free Zustand outlet store
   (`use-notification-outlet-store.ts`), the actions that raise and dismiss
   (`notification-outlet-actions.ts`, `notification-raise-builder.ts`) and the port types in `types/`
   (`NotificationDraftSet`, `NotificationView`, `ShownNotification`, `NotificationOutletState` and
@@ -23,8 +23,8 @@ module so that any page can use it:
   `notification-values-adapter.ts` hands them to i18next under its `replace` option and nowhere
   else, so a value is never read as an option: one named `lng`, `ns` or `returnDetails` cannot
   change the language, the namespace or the type of the translated text.
-- `src/hooks/use-notifications.ts`: `useNotifications()` returns the `NotificationsPort`
-  (`src/hooks/types/notifications-port.ts`): `raise`, `dismiss`, `dismissAll`,
+- `src/platform/hooks/use-notifications.ts`: `useNotifications()` returns the `NotificationsPort`
+  (`src/platform/hooks/types/notifications-port.ts`): `raise`, `dismiss`, `dismissAll`,
   `publishFocus` and `clear`.
 - The read hook beside it, `useNotificationAnnouncement`, and this feature's own readers in
   `hooks/` (#419): `useShownNotifications`, `useNotificationViews`,
@@ -74,9 +74,10 @@ seed strings as golden text.
 Nothing in this module may import from `src/modules/user/`, and the user module may import nothing
 from this one; the dependency-cruiser rule `no-cross-module-imports` fails the build on such an
 import in either direction. The feature reaches only shared code outside the module: the port
-(`src/lib/notifications`, the hooks in `src/hooks/`), shared components (`ui-app-header`,
-`ui-notification-outlet`), `src/lib/reliability`, `src/lib/locale-catalog`, `@/i18n`, the runtime
-setting reader (`src/platform/runtime-config/app-config-source`) and the route and registrar types.
+(`src/platform/notifications`, the hooks in `src/platform/hooks/`), shared components
+(`ui-app-header`, `ui-notification-outlet`), `src/platform/reliability`,
+`src/platform/locale-catalog`, `@/i18n`, the runtime setting reader
+(`src/platform/runtime-config/app-config-source`) and the route and registrar types.
 The public barrel (`index.ts`) exports types only.
 
 ## The token and the hook seam

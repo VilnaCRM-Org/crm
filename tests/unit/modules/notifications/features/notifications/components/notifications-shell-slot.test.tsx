@@ -12,8 +12,6 @@ import { MemoryRouter } from 'react-router';
 import type { ShellLayout } from '@/components/types/ui-app-shell';
 import BellSlotFrame from '@/components/ui-app-header/bell-slot-frame';
 import UINotificationOutlet from '@/components/ui-notification-outlet';
-import useNotifications from '@/hooks/use-notifications';
-import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
 import type {
   BellOutcomeNoticeModule,
   NotificationChunkReporter,
@@ -31,6 +29,8 @@ import FakeEventSource from '@tests/unit/utils/fake-event-source';
 import SessionOutlet from '@tests/unit/utils/session-outlet';
 import { clearConfigBlock, writeConfigBlock } from '@tests/utils/config-block';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
+import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
 
 interface DefaultModule<T> {
   readonly default: T;

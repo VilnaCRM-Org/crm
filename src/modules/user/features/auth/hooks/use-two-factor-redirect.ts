@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import ROUTE_PATHS from '@/routes/route-paths';
-import type { RedirectNavigationState } from '@/routes/types/navigation-state';
 import useAuthStore from '@auth/stores/use-auth-store';
+import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
 
 function onPendingChange(
   before: boolean | null,

@@ -32,7 +32,7 @@ describe('loadRegistrationNotification', () => {
 
   it('retries a chunk-load failure once and never reloads the document', async () => {
     const { default: pageReloadNavigator } =
-      await import('@/lib/reliability/page-reload-navigator');
+      await import('@vilnacrm/crm-platform/reliability/page-reload-navigator');
     const reload = jest.spyOn(pageReloadNavigator, 'reload').mockImplementation(() => undefined);
     let attempts = 0;
     jest.doMock('@auth/components/form-section/auth-forms/registration-notification', () => {

@@ -10,7 +10,7 @@ import { I18nextProvider, initReactI18next } from 'react-i18next';
 import ErrorFallback from '@/components/error-boundary/error-fallback';
 import type { ErrorFallbackProps } from '@/components/types/error-boundary';
 import localization from '@/i18n/localization.json';
-import type { RecoverableError, RecoveryStrategy } from '@/lib/reliability/types/recoverable-error';
+import type { RecoverableError, RecoveryStrategy } from '@vilnacrm/crm-platform/reliability/types';
 
 import createLocaleI18n from '../../utils/create-locale-i18n';
 import { mediaStyleRuleFor, styleRuleFor } from '../../utils/emotion-style-rules';

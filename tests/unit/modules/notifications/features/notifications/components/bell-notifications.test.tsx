@@ -7,9 +7,6 @@ import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router';
 
 import type { ShellLayout } from '@/components/types/ui-app-shell';
-import useNotifications from '@/hooks/use-notifications';
-import type { NotificationDraft } from '@/lib/notifications/types/notification-draft';
-import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
 import type {
   BellNotificationsProps,
   BellOutcomeNoticeModule,
@@ -22,6 +19,9 @@ import { InMemoryNotificationRepository, NOTIFICATION_SEED } from '@notification
 import createBellLocaleI18n from '@tests/unit/utils/create-bell-locale-i18n';
 import findBellWrapper from '@tests/unit/utils/find-bell-wrapper';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
+import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
+import type { NotificationDraft } from '@vilnacrm/crm-platform/notifications/types';
 
 interface DefaultModule<T> {
   readonly default: T;

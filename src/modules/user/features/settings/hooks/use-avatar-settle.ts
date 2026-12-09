@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 
-import useNotifications from '@/hooks/use-notifications';
-import type { NotificationDraftSet } from '@/lib/notifications/types/notification-draft';
+import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
+import type { NotificationDraftSet } from '@vilnacrm/crm-platform/notifications/types';
 
 import type { AvatarChangeOutcome, AvatarFailureReason, AvatarIntent } from '../types/avatar';
 import type {

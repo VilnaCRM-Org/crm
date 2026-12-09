@@ -7,7 +7,6 @@ import * as ReactHookForm from 'react-hook-form';
 import * as ReactI18next from 'react-i18next';
 import { I18nextProvider } from 'react-i18next';
 
-import useConnectivityStore from '@/lib/connectivity/use-connectivity-store';
 import Form from '@/modules/user/features/settings/components/profile-form/profile-section-form';
 import type { ProfileFieldError } from '@/modules/user/features/settings/types/user-profile';
 import { buildEmail, buildFullName, buildPassword, buildUserEntity } from '@tests/builders';
@@ -16,6 +15,7 @@ import { styleRuleFor } from '@tests/unit/utils/emotion-style-rules';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
 
 type ProfileSectionFormProps = ComponentProps<typeof Form>;
 type ProfileSection = ProfileSectionFormProps['section'];

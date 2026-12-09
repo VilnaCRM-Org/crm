@@ -200,10 +200,12 @@ const DEPCRUISE_FIXTURES = {
   },
   rootErrorBoundaryImportsLib: {
     files: {
-      'src/lib/reliability/thing.ts': 'export default class Thing {\n  public run(): void {}\n}\n',
+      'src/platform/reliability/thing.ts':
+        'export default class Thing {\n  public run(): void {}\n}\n',
       'src/components/error-boundary/error-fallback.tsx': componentImporting(''),
       'src/components/error-boundary/ui-error-boundary.tsx': componentImporting(
-        "import Thing from '../../lib/reliability/thing';\nimport Fallback from './error-fallback';"
+        "import Thing from '../../platform/reliability/thing';\n" +
+          "import Fallback from './error-fallback';"
       ),
     },
   },

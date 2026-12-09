@@ -4,10 +4,10 @@ import type { JSX, ReactNode } from 'react';
 import { createRef } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
-import type { NotificationView } from '@/lib/notifications/types/notification-view';
 import UINotificationContent from '@notifications/components/ui-notification-content';
 import createContentI18n from '@tests/unit/utils/create-notification-content-locale-i18n';
 import findSvg from '@tests/unit/utils/find-svg';
+import type { NotificationView } from '@vilnacrm/crm-platform/notifications/types';
 
 const MESSAGE = 'Зміни збережено';
 

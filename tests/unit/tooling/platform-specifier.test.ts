@@ -287,6 +287,54 @@ describe('platform staging package (Story 2.1)', () => {
     ['@vilnacrm/crm-platform/observability/pii-scrubber', 'observability/pii-scrubber.ts'],
     ['@vilnacrm/crm-platform/observability/types', 'observability/types/index.ts'],
     ['@vilnacrm/crm-platform/types/observability', 'types/observability/index.ts'],
+    ['@vilnacrm/crm-platform/reliability', 'reliability/chunk-retry-loader.ts'],
+    [
+      '@vilnacrm/crm-platform/reliability/page-reload-navigator',
+      'reliability/page-reload-navigator.ts',
+    ],
+    [
+      '@vilnacrm/crm-platform/reliability/recovery-strategy-detector',
+      'reliability/recovery-strategy-detector.ts',
+    ],
+    ['@vilnacrm/crm-platform/reliability/reload-once-guard', 'reliability/reload-once-guard.ts'],
+    [
+      '@vilnacrm/crm-platform/reliability/reloading-chunk-loader',
+      'reliability/reloading-chunk-loader.ts',
+    ],
+    ['@vilnacrm/crm-platform/reliability/font-face-loader', 'reliability/font-face-loader.ts'],
+    [
+      '@vilnacrm/crm-platform/reliability/post-load-prefetcher',
+      'reliability/post-load-prefetcher.ts',
+    ],
+    [
+      '@vilnacrm/crm-platform/reliability/request-deadline-factory',
+      'reliability/request-deadline-factory.ts',
+    ],
+    ['@vilnacrm/crm-platform/reliability/types', 'reliability/types/index.ts'],
+    ['@vilnacrm/crm-platform/connectivity', 'connectivity/use-connectivity-store.ts'],
+    [
+      '@vilnacrm/crm-platform/connectivity/browser-connectivity-adapter',
+      'connectivity/browser-connectivity-adapter.ts',
+    ],
+    ['@vilnacrm/crm-platform/connectivity/types', 'connectivity/types/index.ts'],
+    ['@vilnacrm/crm-platform/locale-catalog', 'locale-catalog/lazy-catalog-loader.ts'],
+    ['@vilnacrm/crm-platform/live-region/alternating-mark', 'live-region/alternating-mark.ts'],
+    ['@vilnacrm/crm-platform/notifications', 'notifications/use-notification-outlet-store.ts'],
+    [
+      '@vilnacrm/crm-platform/notifications/notification-values-adapter',
+      'notifications/notification-values-adapter.ts',
+    ],
+    [
+      '@vilnacrm/crm-platform/notifications/notification-outlet-actions',
+      'notifications/notification-outlet-actions.ts',
+    ],
+    ['@vilnacrm/crm-platform/notifications/types', 'notifications/types/index.ts'],
+    ['@vilnacrm/crm-platform/hooks/use-page-title', 'hooks/use-page-title.ts'],
+    ['@vilnacrm/crm-platform/hooks/use-arrival-focus', 'hooks/use-arrival-focus.ts'],
+    ['@vilnacrm/crm-platform/hooks/use-notifications', 'hooks/use-notifications.ts'],
+    ['@vilnacrm/crm-platform/hooks/use-focus-on-mount', 'hooks/use-focus-on-mount.ts'],
+    ['@vilnacrm/crm-platform/hooks/types', 'hooks/types/index.ts'],
+    ['@vilnacrm/crm-platform/routes', 'routes/types/navigation-state.ts'],
   ])('maps %s to its own staging target in every config (Story 2.4)', (specifier, target) => {
     const { paths } = JSON.parse(readText('tsconfig.paths.json')).compilerOptions as {
       readonly paths: Record<string, string[]>;
@@ -315,6 +363,18 @@ describe('platform staging package (Story 2.1)', () => {
     ['@vilnacrm/crm-platform/locale/tokens', 'locale-formatter/locale-formatter-core.ts'],
     ['@vilnacrm/crm-platform/observability/tokens', 'observability/observability-core.ts'],
     ['@vilnacrm/crm-platform/observability/sentry-client', 'observability/observability-core.ts'],
+    ['@vilnacrm/crm-platform/hooks/use-page-title', null],
+    ['@vilnacrm/crm-platform/reliability/types', 'reliability/chunk-retry-loader.ts'],
+    [
+      '@vilnacrm/crm-platform/reliability/chunk-load-error-detector',
+      'reliability/chunk-retry-loader.ts',
+    ],
+    [
+      '@vilnacrm/crm-platform/notifications/types',
+      'notifications/use-notification-outlet-store.ts',
+    ],
+    ['@vilnacrm/crm-platform/hooks/use-async-list', null],
+    ['@vilnacrm/crm-platform/routes/types', 'routes/types/navigation-state.ts'],
   ])('never resolves %s as a subpath of a shorter key', (specifier, shorterTarget) => {
     const mapper = jestConfig.moduleNameMapper as Record<string, string>;
     const aliases = reader.bundlerAliases(exportsMap);

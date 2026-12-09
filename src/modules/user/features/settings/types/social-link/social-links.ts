@@ -1,11 +1,13 @@
 import type { RefObject } from 'react';
 
-import type { NotificationMessageKey } from '@/lib/notifications/types/notification-draft';
-import type { NotificationKind } from '@/lib/notifications/types/notification-kind';
 import type {
   SocialLinkProviderId,
   SocialLinkWindow,
 } from '@/modules/user/types/social-link/social-link-callback';
+import type {
+  NotificationMessageKey,
+  NotificationKind,
+} from '@vilnacrm/crm-platform/notifications/types';
 
 import type { SocialLinkProvider } from '../../data-providers';
 

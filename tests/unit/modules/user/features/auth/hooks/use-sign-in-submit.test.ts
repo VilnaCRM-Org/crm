@@ -2,7 +2,6 @@ import { act, renderHook } from '@testing-library/react';
 import * as React from 'react';
 
 import sandboxDemoSessionProvider from '@/config/env/sandbox-demo-session-provider';
-import ChunkRetryLoader from '@/lib/reliability/chunk-retry-loader';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import useSignInSubmit from '@auth/hooks/use-sign-in-submit';
 import type { AuthProviderLoader } from '@auth/stores';
@@ -13,6 +12,7 @@ import signInSubmitProcessor from '@auth/utils/sign-in-submit-processor';
 import { buildEmail, buildPassword } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
 
 const LOAD_FAILURE: AuthError = {
   kind: 'network',
