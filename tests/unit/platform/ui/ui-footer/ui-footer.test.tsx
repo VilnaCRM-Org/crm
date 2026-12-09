@@ -2,6 +2,7 @@ import '@testing-library/jest-dom';
 import { render, screen, within } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 
+import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
 import UIFooter from '@vilnacrm/crm-platform/ui/ui-footer';
 
 import createPlatformI18n from '../../utils/create-platform-i18n';
@@ -9,8 +10,8 @@ import createPlatformI18n from '../../utils/create-platform-i18n';
 jest.mock('@/platform/ui/ui-footer/vilna-logo.svg', () => ({ ReactComponent: 'svg' }));
 
 describe('UIFooter', () => {
-  it('renders one footer landmark holding the two legal links in the platform catalog copy', () => {
-    render(
+  it('renders one accessible footer landmark holding the two legal links', async () => {
+    const { container } = render(
       <I18nextProvider i18n={createPlatformI18n('uk')}>
         <UIFooter />
       </I18nextProvider>
@@ -27,5 +28,6 @@ describe('UIFooter', () => {
       ['/privacy-policy', 'Політика конфіденційності'],
       ['/terms-of-use', 'Умови користування'],
     ]);
+    await expectNoA11yViolations(container);
   });
 });
