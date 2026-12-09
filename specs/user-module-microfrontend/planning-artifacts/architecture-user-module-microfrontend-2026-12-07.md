@@ -2066,7 +2066,10 @@ unlabelled.
     `no-feature-internal-imports` goes into both `alsoFires` and `DOCUMENTED_SUBSET_OVERLAPS`.
   - **Path constants**, rewritten in the commit that moves each area so nothing is vacuous
     between commits: `DI_COMPOSITION_ROOTS` → `^src/platform/(?:config|lib|utils)/[^/]+/di[.]ts$`;
-    `PLATFORM_SERVICES` → the `lib` service areas plus `utils/error-parsing`; the `from` list of
+    `PLATFORM_SERVICES` → the `lib` service areas plus `utils/error-parsing`, and the matching
+    `types/<area>` folder of each, because main's `^src/services/` also covered
+    `src/services/types/`, so a feature UI layer stays barred from a service area's types as well
+    (the `no-feature-ui-to-services/platform-types` variant pins it); the `from` list of
     `no-shared-ui-to-http-client` → `lib/{reliability,locale-catalog,routing,theme,di}`,
     `utils/live-region`, `hooks`, `components` and `features`; the `use-service` rules →
     `^src/platform/hooks/use-service[.]ts$`; the `ui` and `ui/theme` exemptions → `components/`
@@ -2369,7 +2372,11 @@ PR #420 head SHA and their digests (RP-10). The pack has two parts, and this is 
   Repository-specific items carry `scope: "crm"` and are not compared: the k6 endpoints
   `homepage` and `errorPages`, and the Jest inclusions `scripts/localization-generator.js` and
   `scripts/ci/ui-toolkit/**`. Part (b) also carries a resolved-severity snapshot of the `src/**`
-  ESLint rule set, compared with no downgrade allowed (RP-10).
+  ESLint rule set, compared with no downgrade allowed (RP-10). Part (a) governs the three guarded
+  files it also holds (`metrics-policy.json`, `performance-budget.json`,
+  `gate-thresholds.manifest.json`), so they stay exact copies a consumer can neither loosen nor
+  tighten; the tighten rule applies to the guarded files not copied whole, such as
+  `jest.config.ts`, `stryker.config.mjs`, `.jscpd.json` and the `lighthouserc` files.
 
 `crm-user` and `crm-platform` check both offline in `make lint-gate-copies` (in `make lint`): (a) by
 digest, where any byte change is drift; (b) by running the same extractors over its own files and

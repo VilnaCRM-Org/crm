@@ -360,8 +360,8 @@ one, unknown paths and `/settings` then show the route error, not the 404 page o
 - The user module is built, tested, released and rolled back on its own. After the split, crm
   picks up a new version through a values change that touches no crm source file and no Docker
   build input (KPI-1 as restated by RP-12).
-- A remote that fails to load costs only its own routes. The session, `/`, the error pages and the
-  shell header keep working.
+- A remote that fails to load does not take the shell down. `/`, `/forbidden` and `/server-error`
+  keep working, and the header and navigation stay usable without the user menu (AD-6, FR-37).
 - The CSP in `config/security-headers.json` stays as it is, and no origin or route is added
   (RP-11).
 - The router stays synchronous, and the preload hints for the shared chunks, the remote entry and
@@ -408,6 +408,8 @@ one, unknown paths and `/settings` then show the route error, not the 404 page o
 - With the remote down, a mistyped URL shows the route error instead of the 404 page. A version
   dropped from `retained[]` answers 404, so a document still open on it falls back to that route
   error (AD-6, RP-12).
+- While the remote is down a signed-in session cannot refresh, because with no renewer a refresh
+  answers `refused` (FR-10).
 - Every gate here that names the user module or notifications has to be rewritten:
   `.dependency-cruiser.js`, `eslint.config.mjs`, `config/di-collaborator-policy.js`,
   `config/i18n-catalog-policy.json`, `jest.config.ts`, `rsbuild.config.ts`, `tsconfig.paths.json`

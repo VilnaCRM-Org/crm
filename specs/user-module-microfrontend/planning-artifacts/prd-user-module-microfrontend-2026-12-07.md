@@ -1078,8 +1078,10 @@ Values are those in force at `cb7b54f2a`. Each is a **raise-only floor or a zero
   No platform file imports `@apollo/client`, not even as a type, so it is neither a peer nor a
   `crm-platform` devDependency; a must-fail fixture fails a type import of it under
   `src/platform/` (FR-51, round-10 census).
-- **NFR-16 — The shell survives the remote**: a remote failure costs only user pages; chunk retry
-  stays one re-import, one reload on public routes, none on protected ones, none for registration.
+- **NFR-16 — The shell survives the remote**: a remote failure costs only user pages. A page chunk
+  retry stays one re-import, one reload on public routes, none on protected ones, none for
+  registration. A failed remote load reloads once only when no session token is held, never with
+  one, because the shell cannot tell a public user path from an undiscovered one (FR-26, AD-6).
 - **NFR-17 — No split singletons**: a second strict-singleton copy never runs silently. Every
   platform file that a file outside the platform imports is reached through an `exports` key,
   which is a shared code entry (FR-1, FR-15, RP-23), and the source-import gate's key rule fails

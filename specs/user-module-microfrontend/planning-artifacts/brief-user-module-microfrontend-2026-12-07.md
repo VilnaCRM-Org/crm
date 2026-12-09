@@ -228,8 +228,10 @@ Deleting the module from crm (D13) and the Kubernetes serving work of crm-infras
 2. **In-repo federation:** the user module loads as a remote from the shell image, against the
    installed platform; Lighthouse proves the floors. If they fail without raising a budget,
    ADR-007 option C (build-time package) replaces federation (D10).
-3. **Repository bootstrap:** the companion `crm-user` repository builds, tests and releases the
-   remote against the shell's harness image, and installs the platform by release URL (RP-6).
+3. **Repository bootstrap:** the companion `crm-user` repository installs the platform from the
+   `crm-platform` release URL (RP-6) and stays a draft until crm's first release after this pull
+   request merges publishes the harness image and the gate-policy pack (FR-42, W1). Only then
+   does it build, test and release the remote against that harness image.
 4. **Cutover (later, not this PR):** crm-infrastructure#62 (rewritten for Kubernetes, a sub-issue
    of #417), the first admitted `crm-user` release, then a follow-up crm pull request deletes the
    module (D13, RP-16, RP-18).
@@ -351,8 +353,9 @@ Deleting the module from crm (D13) and the Kubernetes serving work of crm-infras
 - Q-F. What the user sees on a singleton version mismatch in production, beyond the route error.
 - Q-G. How the remote registers its eager catalog (113 keys) before the first user-route render
   without delaying `/sign-in` (R6).
-- The re-plan's owner questions (Q-A, RP-9, RP-11, RP-14, RP-15, RP-16, RP-18) are listed in the
-  run summary, "Owner questions"; their assumptions stand until answered.
+- The re-plan's open owner questions (Q-A, RP-9, RP-11, RP-15) are listed in the run summary,
+  "Owner questions"; their assumptions stand until answered. RP-18 was answered on 2026-12-08
+  (rewrite in place), and RP-14 and RP-16 on 2026-12-09 (RP-36, RP-31).
 
 > Assumption: D1–D14, as amended by RP-1–RP-19, settle research Q1, Q3, Q4 and Q5 and the issue's
 > deletion question; only the items above remain open.

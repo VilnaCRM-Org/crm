@@ -90,7 +90,8 @@ Details:
   `getPublicPath` with `new Function`, which the CSP blocks. Contract types ship in the platform
   package, and MF `dts` is off so `tsc --noEmit` stays hermetic. Both MF packages move to
   `dependencies`, which triggers the ADR drift, licence and production-scan gates, all handled in
-  this pull request.
+  this pull request. Superseded by M2 (2026-12-07): only `@module-federation/runtime` moves to
+  `dependencies`, and `@module-federation/enhanced` stays a devDependency.
 - **D6.** Part B §7.5–7.6: production renders `index.html` at deploy time, so moving to a new
   remote version is a shell config deploy (re-render, upload, invalidate), never a rebuild.
   `render-app-config.js` gains a validator for a same-origin `/remotes/` path. Preload hints for
@@ -127,7 +128,9 @@ issue #419 state, and the module imports **73** shell paths (71 static plus 2 dy
 
 @kravalg reviewed issue #419, ADR-007 and ADR-008 on 2026-12-08. The four decisions below are
 binding. Where they conflict with D4, D7, D8, D11, D14 or the path text of M1, they win, and the
-bundle returns to `in-progress` until readiness passes again.
+bundle returns to `in-progress` while the re-plan is open. After the RP-29 fold the planning
+artifacts are `complete`, and readiness keeps its round-11 FAIL until it re-runs on the final
+head (Story 7.5).
 
 | #   | Owner decision                                                                                             |
 | --- | ---------------------------------------------------------------------------------------------------------- |
@@ -1208,9 +1211,10 @@ substance but not as worded; the pull request body and an issue comment must sta
   `git filter-repo` plus copied tooling, because `frontend-spa-template` is CRA, React 18 and MUI 6
   (D11).
 - **AC7, "the new repository runs the same gates".** Its gate set lands in the companion pull
-  request, but its browser and contract lanes need crm release assets (platform tarball, harness
-  image, gate-policy pack) that exist only after this pull request merges. The companion stays a
-  draft until crm's first release after the merge (**W1**).
+  request, but its browser and contract lanes need crm release assets (harness image, gate-policy
+  pack) that exist only after this pull request merges. The platform tarball comes from the
+  `crm-platform` release, not from crm (RP-6). The companion stays a draft until crm's first
+  release after the merge (**W1**).
 - **Infrastructure.** crm-infrastructure changes are a written handoff to the team lead, not a pull
   request (D14); until they land, production keeps serving the remote the shell image builds (D13).
 

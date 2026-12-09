@@ -8,10 +8,11 @@
 federated remote from its own repository. The code the shell and that remote both need becomes a
 versioned package, `@vilnacrm/crm-platform`, released from its own repository and installed by the
 shell and every remote. The owner chose that home on 2026-12-08: decision O3 in the plan bundle's
-run summary, linked under Links, whose RP-1 to RP-28 decisions this ADR applies (RP-20 to RP-28
-are its readiness rulings). On 2026-12-09 the owner added O5, "the platform follows the module
-shape; package and repository stay", which RP-37 carries out (see "Internal layout"), and RP-34,
-which puts crm#417's flag provider in the platform. Issue
+run summary, linked under Links, whose RP-1 to RP-29 decisions this ADR applies. RP-20 to RP-28
+are its rulings on readiness rounds 8 to 10, and RP-29 folds the round-11 corrections into the
+stories. On 2026-12-09 the owner added O5, "the platform follows the module shape; package and
+repository stay", which RP-37 carries out (see "Internal layout"), and RP-34, which puts crm#417's
+flag provider in the platform. Issue
 [#419](https://github.com/VilnaCRM-Org/crm/issues/419) tracks the work.
 
 ## Context and Problem Statement
@@ -588,8 +589,10 @@ starts resolving to the installed package.
       the shared map leaves it out (Story 3.1 AC 2). The one platform file that names it,
       `import type { ApolloError }` in `src/services/observability/unseen-failure-reporter.ts:1`,
       would make it a peer by the rule above and a `crm-platform` devDependency for `tsc`. Story
-      2.7 replaces that import with a platform type file behind `./observability/types`, which
-      adds no key. The must-fail fixture of Story 2.7 AC 2, which lands with `platform-is-leaf` in
+      2.7 replaces that import with a new type file, `link-failure.ts`, re-exported by the
+      `./observability/types` barrel that the same story adds for `TextScrubber`. The file takes
+      no key of its own; the barrel's key is one of the nine new-code keys (‡) of "Entry
+      granularity". The must-fail fixture of Story 2.7 AC 2, which lands with `platform-is-leaf` in
       Story 2.21, fails an `import type` from `@apollo/client` under `src/platform/`, because
       `no-apollo-client-outside-data-layer` admits type imports (`.dependency-cruiser.js:375-397`).
       Its test value-imports `ApolloError` (`unseen-failure-reporter.test.ts:3`, used at `:20`,
@@ -701,6 +704,11 @@ starts resolving to the installed package.
   - Part (b) holds the gate-ratchet snapshot of every file `config/gate-thresholds.manifest.json`
     guards, plus the ESLint snapshot, compared by per-key direction. A copy may equal or tighten a
     threshold, never loosen it.
+    - Three guarded files are also in part (a): `metrics-policy.json`, `performance-budget.json`
+      and `gate-thresholds.manifest.json`. Part (a) governs them, so they stay exact copies that a
+      consumer can neither loosen nor tighten, and each repository they apply to keeps crm's
+      values. The tighten rule applies to the guarded files that are not copied whole, such as
+      `jest.config.ts`, `stryker.config.mjs`, `.jscpd.json` and the `lighthouserc` files.
   - Each item names the repositories it applies to, so `crm-platform` is not compared on budgets it
     has no counterpart for, and an applicable item that is missing fails.
   - The DI collaborator policy's repository paths move to a per-repository

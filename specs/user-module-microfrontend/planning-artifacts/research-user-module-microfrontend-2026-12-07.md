@@ -19,7 +19,8 @@ come from `grep`/`find` and a small import-closure script; nothing was built or 
 ## Re-plan addendum, 2026-12-08
 
 This research stays as the evidence of 2026-12-07. Apart from this addendum, it has two kinds of
-edit: the notifications unit-test count in §6 (34, not 39), and an inline mark on each body
+edit: two corrected counts, the user route keys in §5 (14 of 23, not 12) and the notifications
+unit tests in §6 (34, not 39), and an inline mark on each body
 passage a decision supersedes, in the form "(superseded by RP-n; see the re-plan addendum)". The
 evidence text around each mark is unchanged. One mark, in §7.2, records the architecture review's
 correction of the e2e console gate rather than an RP decision. The owner reviewed the plan on
@@ -357,7 +358,7 @@ into the new module in the same change, which shrinks the platform package.
 | `tests/unit/tooling/state-architecture-contract.test.ts`    | `create<AuthState>()` in the auth store path                                                                                                                                                                                                                                                              |
 | `tests/unit/config/eslint-policy.test.ts`                   | severities incl. the `@auth` restriction                                                                                                                                                                                                                                                                  |
 | others (1–3 refs each)                                      | `route-registry-boundary`, `domain-type-names` (`modules/user/types/user`), `storybook-story-coverage`, `storybook-provider-story-isolation`, `paint-path-graph`, `qr-code-containment`, `shell-chevron-direction`, `notification-graphql-only`, `mutation-checker-config`, `dependency-injection-config` |
-| `tests/e2e/route-coverage.tsv`                              | 12 of 23 `ROUTE_PATHS` keys are user routes (signUp, signIn, twoFactorChallenge, passwordRecovery, passwordReset, socialCallback, socialLinkReturn, confirmEmail, emailChangeConfirm, emailChangeCancel, settings + 3 settings sub-routes)                                                                |
+| `tests/e2e/route-coverage.tsv`                              | 14 of 23 `ROUTE_PATHS` keys are user routes (signUp, signIn, twoFactorChallenge, passwordRecovery, passwordReset, socialCallback, socialLinkReturn, confirmEmail, emailChangeConfirm, emailChangeCancel, settings + 3 settings sub-routes)                                                                |
 | `lighthouse/constants.js`                                   | audits `/sign-up`, `/sign-in`, `/password-recovery`, `/password-reset?token=…` (user) plus `/`, error pages; mobile floor 0.84                                                                                                                                                                            |
 
 ## 6. Test and fixture inventory
@@ -446,9 +447,9 @@ Mismatch semantics ([shared docs](https://module-federation.io/configure/shared.
 comments): `singleton` + version outside `requiredVersion` → **console warning**, the loaded
 singleton is used anyway; `strictVersion: true` → **throws**. A warning reaches `console.warn`,
 which the e2e console gate (`tests/e2e/utils/fixtures.ts`) rejects, so a mismatch fails e2e but
-not unit CI (corrected by the architecture review: the gate fails on `console.error` and
-`pageerror` only, `tests/e2e/utils/fixtures.ts:60-65`, so only a thrown `strictVersion` load
-error fails e2e; see the run summary).
+not unit CI (superseded by the architecture review's correction: the gate fails on
+`console.error` and `pageerror` only, `tests/e2e/utils/fixtures.ts:60-65`, so a warning passes
+e2e and only a thrown `strictVersion` load error fails it; see the run summary).
 
 | Singleton                                                                       | Failure mode if two copies load                                                                                                                                    | Requirement                                                                                                                                                                                                                         |
 | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
