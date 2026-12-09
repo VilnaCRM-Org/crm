@@ -16,12 +16,12 @@ import GraphQLProfileTransformer, {
   SocialLinkStartTransformer,
 } from '@/modules/user/features/settings/transformers';
 import type { SocialLinkProviderDeps } from '@/modules/user/features/settings/types/social-link';
+import GraphQLUrl from '@/modules/user/lib/user-service/get-graphql-url';
+import UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
 import RegistrationResponseMapper from '@/modules/user/store/registration-response-mapper';
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
 import UserServiceErrorTransformer from '@/modules/user/transformers';
 import type { RejectableSession } from '@/routes/types/protected-outlet-context';
-import GraphQLUrl from '@/utils/get-graphql-url';
-import UserServiceApiUrl from '@/utils/user-service-api-url';
 import PasswordRecoveryProvider from '@auth/data-providers/password-recovery-provider';
 import { GraphQLPasswordRecoveryRepository } from '@auth/repositories';
 import SessionLinkFactory from '@auth/repositories/session-link-factory';

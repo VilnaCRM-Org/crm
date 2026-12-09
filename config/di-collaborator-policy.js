@@ -44,6 +44,7 @@ const LOGIC_SOURCE_GLOBS = [
   'src/platform/observability/**/*.ts',
   'src/modules/*/lib/apollo/**/*.ts',
   'src/modules/*/lib/scrubbing/**/*.ts',
+  'src/modules/*/lib/user-service/**/*.ts',
   'src/modules/*/store/**/*.ts',
   'src/modules/*/transformers/**/*.ts',
   'src/modules/*/features/*/data-providers/**/*.ts',
@@ -58,7 +59,7 @@ const LOGIC_SOURCE_PATHS = [
   '^src/utils/',
   '^src/platform/(?:errors|https-client|resilience|error|error-reporting|security-events|' +
     'locale-formatter|observability)/',
-  '^src/modules/[^/]+/lib/(?:apollo|scrubbing)/',
+  '^src/modules/[^/]+/lib/(?:apollo|scrubbing|user-service)/',
   '^src/modules/[^/]+/(?:store|transformers)/',
   '^src/modules/[^/]+/features/[^/]+/(?:data-providers|repositories|stores|transformers|utils)/',
 ];

@@ -2,7 +2,7 @@ import 'reflect-metadata';
 
 import { RestSocialLinkRepository } from '@/modules/user/features/settings/repositories';
 import * as schemas from '@/modules/user/features/settings/utils/response-schemas';
-import type UserServiceApiUrl from '@/utils/user-service-api-url';
+import type UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
 import { buildToken } from '@tests/builders';
 import restRepositoryHarness, {
   type RestRepositoryHarness,

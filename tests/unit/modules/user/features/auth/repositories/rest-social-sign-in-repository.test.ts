@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import type UserServiceApiUrl from '@/utils/user-service-api-url';
+import type UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
 import RestSocialSignInRepository from '@auth/repositories/rest-social-sign-in-repository';
 import { SocialCallbackPayloadSchema } from '@auth/utils/response-schemas';
 import { buildToken } from '@tests/builders';

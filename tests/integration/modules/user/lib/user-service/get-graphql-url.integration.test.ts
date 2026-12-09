@@ -1,6 +1,6 @@
 import { buildAppConfigReader, buildHttpUrl } from '@tests/builders';
 
-import '../setup';
+import '../../../../setup';
 
 describe('getGraphQLUrl Integration', () => {
   const ORIGINAL_ENV = { ...process.env };
@@ -15,7 +15,7 @@ describe('getGraphQLUrl Integration', () => {
   });
 
   const resolveUrl = async (graphqlUrl?: string): Promise<string> => {
-    const { default: GraphQLUrl } = await import('@/utils/get-graphql-url');
+    const { default: GraphQLUrl } = await import('@/modules/user/lib/user-service/get-graphql-url');
     return new GraphQLUrl(buildAppConfigReader({ graphqlUrl })).resolve();
   };
 

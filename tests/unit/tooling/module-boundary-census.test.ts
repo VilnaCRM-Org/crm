@@ -31,8 +31,6 @@ const SHELL_PATHS_THE_MODULE_IMPORTS = [
   'src/routes/route-paths',
   'src/routes/types/protected-outlet-context',
   'src/routes/types/route-module',
-  'src/utils/get-graphql-url',
-  'src/utils/user-service-api-url',
 ];
 
 const walk = (path: string): string[] =>
@@ -163,6 +161,18 @@ describe('module boundary census (issue #419, KPI-3, KPI-4)', () => {
       };
 
       expect(censusErrors(tree, fixtureLists)).toEqual(['module import stale: src/config/env']);
+    });
+
+    it('fails a shell file that imports the module user-service URL helper (Story 2.12)', () => {
+      const tree = {
+        ...cleanTree,
+        'src/routes/probe.ts':
+          "import Url from '@/modules/user/lib/user-service/user-service-api-url';\n",
+      };
+
+      expect(censusErrors(tree, fixtureLists)).toEqual([
+        'shell importer unlisted: src/routes/probe.ts',
+      ]);
     });
 
     it('reads the @auth alias as the module and leaves the platform out', () => {

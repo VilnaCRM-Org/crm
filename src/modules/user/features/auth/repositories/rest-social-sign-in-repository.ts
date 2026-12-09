@@ -1,7 +1,7 @@
 import { inject, injectable } from 'tsyringe';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import type UserServiceApiUrl from '@/utils/user-service-api-url';
+import type UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
 import type { SocialCallbackQuery } from '@auth/types/social-sign-in/social-callback-view';
 import type { SocialProvider } from '@auth/types/social-sign-in/social-provider';
 import type { SocialCallbackParams } from '@auth/types/social-sign-in/social-sign-in-outcome';

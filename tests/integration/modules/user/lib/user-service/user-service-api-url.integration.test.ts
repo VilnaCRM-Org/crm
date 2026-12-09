@@ -1,6 +1,6 @@
 import { buildAppConfigReader, buildHttpUrl } from '@tests/builders';
 
-import '../setup';
+import '../../../../setup';
 
 describe('UserServiceApiUrl Integration', () => {
   const ORIGINAL_ENV = { ...process.env };
@@ -15,7 +15,8 @@ describe('UserServiceApiUrl Integration', () => {
   });
 
   const resolveUrl = async (apiBaseUrl?: string): Promise<string> => {
-    const { default: UserServiceApiUrl } = await import('@/utils/user-service-api-url');
+    const { default: UserServiceApiUrl } =
+      await import('@/modules/user/lib/user-service/user-service-api-url');
     return new UserServiceApiUrl(buildAppConfigReader({ apiBaseUrl })).resolve('/api/a');
   };
 

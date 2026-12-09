@@ -2277,6 +2277,17 @@ so that the remote owns its backend contract and the platform names no user-serv
 
 **Gates:** standing set, plus `make codegen-check`, CI `contract testing`, `supply-chain security`.
 
+**Code facts (2026-12-08+).**
+
+- The two helpers land in `u/lib/user-service/`, not directly in `u/lib/`: `src/utils/**` is in
+  the #130 DI collaborator gate and `u/lib/` is outside it except for its `apollo` and
+  `scrubbing` folders, so `config/di-collaborator-policy.js` gains `lib/user-service` in both its
+  globs and its paths and the moved classes stay gated.
+- Their unit and integration tests move to `tests/{unit,integration}/modules/user/lib/user-service/`.
+  `make codegen-check` mounts the main checkout in Docker; on the host
+  `scripts/check-contract-versions.sh` reports the pins aligned, and the diff touches no codegen,
+  contract-script, `.gitleaks.toml` or `collectCoverageFrom` path.
+
 ### Story 2.13: Split route types and route paths between platform, shell and module
 
 As a remote developer,

@@ -92,8 +92,9 @@ Fail-fast happens at the earliest point that can act on it, not only in the brow
 | `flags.<name>`          | `APP_CONFIG_FLAG_<UPPER_SNAKE_NAME>` | the declared default    |
 
 `graphqlUrl` is injected into `GraphQLUrl` (the Apollo endpoint), and flags are read through
-`featureFlagService`. `apiBaseUrl` is read by `UserServiceApiUrl` (`src/utils/user-service-api-url.ts`),
-the base of user-service's REST paths; the one REST caller today is the social link start,
+`featureFlagService`. `apiBaseUrl` is read by `UserServiceApiUrl`
+(`src/modules/user/lib/user-service/user-service-api-url.ts`), the base of user-service's REST
+paths; the one REST caller today is the social link start,
 `POST /api/social-identities/{provider}/link`, because user-service has no GraphQL link start. A
 trailing slash is dropped and `/api/…` is appended, so the value is the user-service origin, with a
 path prefix only when the API is served under one. Without it the build-time

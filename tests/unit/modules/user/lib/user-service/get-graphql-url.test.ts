@@ -16,7 +16,7 @@ describe('getGraphQLUrl', () => {
   const resolveUrl = async (
     appConfig: AppConfigReader = buildAppConfigReader()
   ): Promise<string> => {
-    const { default: GraphQLUrl } = await import('@/utils/get-graphql-url');
+    const { default: GraphQLUrl } = await import('@/modules/user/lib/user-service/get-graphql-url');
     return new GraphQLUrl(appConfig).resolve();
   };
 

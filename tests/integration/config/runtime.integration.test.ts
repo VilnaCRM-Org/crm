@@ -2,7 +2,7 @@ import '../setup';
 
 import type { DependencyContainer } from 'tsyringe';
 
-import type GraphQLUrl from '@/utils/get-graphql-url';
+import type GraphQLUrl from '@/modules/user/lib/user-service/get-graphql-url';
 import { buildAppConfigValues, buildFeatureFlagConfig, buildHttpUrl } from '@tests/builders';
 import { APP_CONFIG_ELEMENT_ID } from '@vilnacrm/crm-platform/runtime-config';
 import type featureFlags from '@vilnacrm/crm-platform/runtime-config/feature-flag-service';

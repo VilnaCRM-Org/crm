@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import type UserServiceApiUrl from '@/utils/user-service-api-url';
+import type UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
 import RestSignOutRepository from '@auth/repositories/rest-sign-out-repository';
 import { SignOutResponseSchema } from '@auth/utils/response-schemas';
 import { buildToken } from '@tests/builders';

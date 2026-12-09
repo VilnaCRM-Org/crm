@@ -8,13 +8,13 @@ import sandboxDemoSessionProvider, {
 import userSettingsRegistrar from '@/modules/user/features/settings/di';
 import type ApolloLinkFactory from '@/modules/user/lib/apollo/apollo-link-factory';
 import apolloLinkRegistrar from '@/modules/user/lib/apollo/di';
+import GraphQLUrl from '@/modules/user/lib/user-service/get-graphql-url';
 import AuthUiErrorMapper from '@/modules/user/store/auth-ui-error-mapper';
 import RegistrationResponseMapper from '@/modules/user/store/registration-response-mapper';
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
 import UserServiceErrorTransformer from '@/modules/user/transformers';
 import FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
 import type { RejectableSession } from '@/routes/types/protected-outlet-context';
-import GraphQLUrl from '@/utils/get-graphql-url';
 import GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';
 import PasswordRecoveryProvider from '@auth/data-providers/password-recovery-provider';
 import authFeatureRegistrar from '@auth/di';

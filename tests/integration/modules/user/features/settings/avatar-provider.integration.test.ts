@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw';
 import '../../../../setup';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import { AvatarProvider } from '@/modules/user/features/settings/data-providers';
-import UserServiceApiUrl from '@/utils/user-service-api-url';
+import UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import {
   buildAppConfigReader,

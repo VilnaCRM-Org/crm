@@ -17,7 +17,8 @@ describe('UserServiceApiUrl', () => {
     path: string,
     appConfig: AppConfigReader = buildAppConfigReader()
   ): Promise<string> => {
-    const { default: UserServiceApiUrl } = await import('@/utils/user-service-api-url');
+    const { default: UserServiceApiUrl } =
+      await import('@/modules/user/lib/user-service/user-service-api-url');
     return new UserServiceApiUrl(appConfig).resolve(path);
   };
 

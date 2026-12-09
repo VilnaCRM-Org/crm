@@ -1,5 +1,5 @@
 import type { SocialLinkSession } from '@/modules/user/features/settings/types/social-link/session';
-import type UserServiceApiUrl from '@/utils/user-service-api-url';
+import type UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
 import type { HttpsClient } from '@vilnacrm/crm-platform/types/https-client';
 
 type RestRepositoryClass<R> = new (

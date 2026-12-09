@@ -23,7 +23,7 @@ import type {
   SocialLinkProviderDeps,
   SocialLinkSessionEnder,
 } from '@/modules/user/features/settings/types/social-link';
-import UserServiceApiUrl from '@/utils/user-service-api-url';
+import UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
 import type { ModuleRegistrar } from '@vilnacrm/crm-platform/di/types';
 import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';
 import type * as UnseenFailure from '@vilnacrm/crm-platform/observability/unseen-failure-reporter';
