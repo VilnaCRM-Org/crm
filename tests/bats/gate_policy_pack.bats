@@ -40,7 +40,7 @@ step_code() {
   [ "$status" -ne 0 ]
   mkdir "$BATS_TEST_TMPDIR/unpacked"
   tar -xzf "$TARBALL" -C "$BATS_TEST_TMPDIR/unpacked"
-  (cd "$BATS_TEST_TMPDIR/unpacked" && sha256sum --check --quiet "$LIST")
+  (cd "$BATS_TEST_TMPDIR/unpacked" && sha256sum -c "$LIST")
   node -e "const s = require('$BATS_TEST_TMPDIR/unpacked/config/module-shape.json'); process.exit('platform' in s ? 1 : 0)"
 }
 
