@@ -2,12 +2,12 @@ import Box from '@mui/material/Box';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UIShellContent from '@/components/ui-shell-content';
 import i18n from '@/i18n';
 import useRecoveryNoticeMessage from '@auth/hooks/use-recovery-notice-message';
 import type { RecoveryCodesNoticeProps } from '@auth/types/two-factor/recovery-codes-notice';
 import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
 import UIButton from '@vilnacrm/crm-platform/ui/ui-button';
+import UIShellContent from '@vilnacrm/crm-platform/ui/ui-shell-content';
 
 import en from './i18n/en.json';
 import uk from './i18n/uk.json';

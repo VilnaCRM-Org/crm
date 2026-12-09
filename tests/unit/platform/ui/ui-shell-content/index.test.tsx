@@ -1,8 +1,8 @@
 import '@testing-library/jest-dom';
 import { render, screen, within } from '@testing-library/react';
 
-import UIShellContent from '@/components/ui-shell-content';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
+import UIShellContent from '@vilnacrm/crm-platform/ui/ui-shell-content';
 
 describe('UIShellContent', () => {
   it('renders its children inside one box', () => {

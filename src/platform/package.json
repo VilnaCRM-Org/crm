@@ -78,6 +78,8 @@
     "./ui/ui-breakpoints": "./ui/ui-breakpoints/index.ts",
     "./ui/ui-typography": "./ui/ui-typography/index.tsx",
     "./ui/ui-container": "./ui/ui-container/index.tsx",
+    "./ui/ui-footer": "./ui/ui-footer/index.tsx",
+    "./ui/ui-shell-content": "./ui/ui-shell-content/index.tsx",
     "./ui/render-with-theme": "./ui/render-with-theme.tsx",
     "./ui/error-boundary": "./ui/error-boundary/ui-error-boundary.tsx",
     "./ui/error-boundary/error-fallback": "./ui/error-boundary/error-fallback.tsx",

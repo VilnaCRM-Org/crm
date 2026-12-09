@@ -11,7 +11,7 @@ import type { UIAppShellProps } from '@vilnacrm/crm-platform/ui/types';
 let mockFooterPending = false;
 const mockNeverSettles = new Promise<never>(() => undefined);
 
-jest.mock('@/components/ui-footer', () => ({
+jest.mock('@vilnacrm/crm-platform/ui/ui-footer', () => ({
   __esModule: true,
   default: (): ReactElement => {
     if (mockFooterPending) throw mockNeverSettles;

@@ -5,14 +5,16 @@ import errorBoundaryEn from '@/platform/ui/error-boundary/i18n/en.json';
 import errorBoundaryUk from '@/platform/ui/error-boundary/i18n/uk.json';
 import routeFallbackEn from '@/platform/ui/route-fallback/i18n/en.json';
 import routeFallbackUk from '@/platform/ui/route-fallback/i18n/uk.json';
+import footerEn from '@/platform/ui/ui-footer/i18n/en.json';
+import footerUk from '@/platform/ui/ui-footer/i18n/uk.json';
 
 type PlatformLocale = 'en' | 'uk';
 type PlatformTranslation = Record<string, unknown>;
 type PlatformResources = Partial<Record<PlatformLocale, PlatformTranslation>>;
 
 const PLATFORM_CATALOGS: PlatformResources = {
-  en: { ...errorBoundaryEn, ...routeFallbackEn },
-  uk: { ...errorBoundaryUk, ...routeFallbackUk },
+  en: { ...errorBoundaryEn, ...routeFallbackEn, ...footerEn },
+  uk: { ...errorBoundaryUk, ...routeFallbackUk, ...footerUk },
 };
 
 const createPlatformI18n = (

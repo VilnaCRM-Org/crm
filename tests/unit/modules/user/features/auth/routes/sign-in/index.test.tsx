@@ -60,7 +60,7 @@ jest.mock('@/modules/user/components/ui-back-to-main', () => ({
   default: (): ReactElement => <div>auth shell header</div>,
 }));
 
-jest.mock('@/components/ui-footer', () => ({
+jest.mock('@vilnacrm/crm-platform/ui/ui-footer', () => ({
   __esModule: true,
   default: (): ReactElement => <div>auth shell footer</div>,
 }));

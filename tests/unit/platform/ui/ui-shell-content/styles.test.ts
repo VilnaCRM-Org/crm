@@ -1,9 +1,9 @@
 import loadIsolated from '@tests/unit/utils/isolated-module';
 
-type Styles = (typeof import('@/components/ui-shell-content/styles'))['default'];
+type Styles = (typeof import('@/platform/ui/ui-shell-content/styles'))['default'];
 
 const loadStyles = (): Promise<Styles> =>
-  loadIsolated(async () => (await import('@/components/ui-shell-content/styles')).default);
+  loadIsolated(async () => (await import('@/platform/ui/ui-shell-content/styles')).default);
 
 describe('shell content styles', () => {
   it('pins the insets: 15 px, then 12 px beside the sidebar from 768 px', async () => {

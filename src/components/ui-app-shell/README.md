@@ -443,14 +443,15 @@ sandbox demo marker.
 | horizontal overflow         | 1440 to 375    | none           | scrollWidth = width | pass   |
 
 The toolkit `UIContainer` pads 32 px at 1024 and 124 px at 1440, which put the title at x 283 and
-x 374. Both pages now render inside the shared `UIShellContent`
-(`src/components/ui-shell-content/`), whose insets are 15 px below 768 px and 12 px from 768 px,
-where the sidebar appears (OQ-5, amended 2026-11-05: tablet metrics apply from 768 to 1439), so the
-title starts 12 px from the sidebar at every width that has one. Figma draws the tablet shell only
-at 1024 (`377:20163`: content 12 px from its frame edge), so 768 to 1023 follow that rule; with the
-expanded 238 px panel `main` starts at 251 and the title at 263 there. Below 768 px the 15 px inset
-is the toolkit container's own, so the mobile inset is unchanged. The `/` rows, including 768, 900
-and 1023 and the overflow check, are measured by `tests/e2e/modules/home.spec.ts` (sidebar
+at x 374. Both pages now render inside the shared `UIShellContent`
+(`src/platform/ui/ui-shell-content/`, served as `@vilnacrm/crm-platform/ui/ui-shell-content`),
+whose insets are 15 px below 768 px and 12 px from 768 px, where the sidebar appears (OQ-5,
+amended 2026-11-05: tablet metrics apply from 768 to 1439), so the title starts 12 px from the
+sidebar at every width that has one. Figma draws the tablet shell only at 1024 (`377:20163`:
+content 12 px from its frame edge), so 768 to 1023 follow that rule; with the expanded 238 px
+panel `main` starts at 251 and the title at 263 there. Below 768 px the 15 px inset is the
+toolkit container's own, so the mobile inset is unchanged. The `/` rows, including 768, 900 and
+1023 and the overflow check, are measured by `tests/e2e/modules/home.spec.ts` (sidebar
 expanded); the 768 to 1023 rows were read on the 3002 worktree dev server on 2026-11-17. The tablet
 panel's height is the viewport minus 86 px by design (UX 4.3), not the drawn 1142 px, so it is not a
 row. With the viewport 500 px tall and the page scrolled 300 px, the header stays at top 0 and the

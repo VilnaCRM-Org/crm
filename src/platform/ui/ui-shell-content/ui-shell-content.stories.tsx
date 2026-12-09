@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
-import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
+import UITypography from '../ui-typography';
 
 import UIShellContent from '.';
 

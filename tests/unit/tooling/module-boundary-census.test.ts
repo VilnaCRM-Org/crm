@@ -19,13 +19,7 @@ const SHELL_IMPORTERS_OF_THE_MODULE = [
   'src/routes/registry.ts',
 ];
 
-const SHELL_PATHS_THE_MODULE_IMPORTS = [
-  'src/api/generated/graphql',
-  'src/components/layouts/app-layout.styles',
-  'src/components/ui-footer',
-  'src/components/ui-shell-content',
-  'src/i18n',
-];
+const SHELL_PATHS_THE_MODULE_IMPORTS = ['src/api/generated/graphql', 'src/i18n'];
 
 const walk = (path: string): string[] =>
   readdirSync(join(root, path), { withFileTypes: true }).flatMap((entry) =>

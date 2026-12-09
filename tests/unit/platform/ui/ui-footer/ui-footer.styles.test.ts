@@ -6,7 +6,7 @@ import loadIsolated from '@tests/unit/utils/isolated-module';
  */
 describe('ui-footer styles', () => {
   it('pins every styles token', async () => {
-    const { default: styles } = await loadIsolated(() => import('@/components/ui-footer/styles'));
+    const { default: styles } = await loadIsolated(() => import('@/platform/ui/ui-footer/styles'));
 
     expect(styles).toEqual({
       footerSection: {

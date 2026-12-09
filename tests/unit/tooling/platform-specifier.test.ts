@@ -815,10 +815,11 @@ describe('shell-shared UI seams and theme in the platform (Story 2.10)', () => {
     expect(crmHelperImports(file, `${line}\n${readText(file)}`)).toHaveLength(1);
   });
 
-  it('serves twenty-one ./ui/* keys', () => {
+  it('serves twenty-three ./ui/* keys, the Story 2.19 footer and content seams included', () => {
     const keys = Object.keys(new PlatformStagingAliasReader(root).exportsMap());
 
-    expect(keys.filter((key) => key.startsWith('./ui/'))).toHaveLength(21);
+    expect(keys.filter((key) => key.startsWith('./ui/'))).toHaveLength(23);
+    expect(keys).toEqual(expect.arrayContaining(['./ui/ui-footer', './ui/ui-shell-content']));
   });
 
   it('moves no file from counted to excluded by collectCoverageFrom', () => {

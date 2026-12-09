@@ -43,7 +43,7 @@ const DRAFTS = {
 const shellChunks = (): Promise<unknown>[] => [
   import('@/routes/protected-layout'),
   import('@/components/ui-app-shell'),
-  import('@/components/ui-footer'),
+  import('@vilnacrm/crm-platform/ui/ui-footer'),
   import('@notifications/components/notifications-shell-slot'),
   import('@notifications/components/bell-outcome-notice'),
   import('@notifications/components/notification-history-panel'),

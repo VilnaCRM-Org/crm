@@ -27,7 +27,10 @@ jest.mock('@/assets/illustrations/error-page/curve.svg', () => ({ ReactComponent
 jest.mock('@/assets/illustrations/error-page/diamond.svg', () => ({ ReactComponent: 'svg' }));
 jest.mock('@/assets/illustrations/error-page/dot-columns.svg', () => ({ ReactComponent: 'svg' }));
 jest.mock('@/assets/illustrations/error-page/dot-rows.svg', () => ({ ReactComponent: 'svg' }));
-jest.mock('@/assets/icons/logo/vilna-logo.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@vilnacrm/crm-platform/ui/ui-footer', () => ({
+  __esModule: true,
+  default: (): JSX.Element => <footer>footer</footer>,
+}));
 
 type ThrownShape = 'data' | 'response';
 type RouteErrorHandler = ReturnType<typeof routeComposer.routeErrorHandler>;

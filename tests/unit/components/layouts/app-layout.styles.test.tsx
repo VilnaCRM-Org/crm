@@ -23,7 +23,7 @@ jest.mock('@/components/layouts/app-shell-loader', () => ({
   },
 }));
 
-jest.mock('@/components/ui-footer', () => ({
+jest.mock('@vilnacrm/crm-platform/ui/ui-footer', () => ({
   __esModule: true,
   default: (): ReactElement => <footer />,
 }));

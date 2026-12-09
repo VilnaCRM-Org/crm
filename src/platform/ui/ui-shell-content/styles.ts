@@ -1,4 +1,4 @@
-import breakpointsTheme from '@vilnacrm/crm-platform/ui/ui-breakpoints';
+import breakpointsTheme from '../ui-breakpoints';
 
 const { md } = breakpointsTheme.breakpoints.values;
 

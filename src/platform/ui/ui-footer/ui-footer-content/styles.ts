@@ -1,6 +1,6 @@
-import theme from '@vilnacrm/crm-platform/ui/theme';
-import { paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
-import breakpointsTheme from '@vilnacrm/crm-platform/ui/ui-breakpoints';
+import { paletteColors } from '../../theme/colors';
+import theme from '../../theme/theme';
+import breakpointsTheme from '../../ui-breakpoints';
 
 const centeredFlex = {
   display: 'flex',

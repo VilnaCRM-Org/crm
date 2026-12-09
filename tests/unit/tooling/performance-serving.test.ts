@@ -343,6 +343,12 @@ describe('performance serving config', () => {
     // Every lazy surface that renders MUI receives the theme from the parallel mui-theme chunk.
     expect(readFile('src/routes/route-mapper.tsx')).toContain('new ThemedChunkLoader(');
     expect(readFile('src/components/layouts/footer-loader.ts')).toContain('new ThemedChunkLoader(');
+    expect(readFile('src/components/layouts/footer-loader.ts')).toMatch(
+      new RegExp(
+        String.raw`import\(\s*/\* webpackChunkName: "ui-footer" \*/\s*` +
+          String.raw`'@vilnacrm/crm-platform/ui/ui-footer'\s*\)`
+      )
+    );
     expect(readFile('src/routes/shell-slot-factory.ts')).toContain(
       'new ThemedChunkLoader<TProps>('
     );

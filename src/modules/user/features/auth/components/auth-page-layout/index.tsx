@@ -1,12 +1,12 @@
 import Box from '@mui/material/Box';
 import { type JSX, Suspense } from 'react';
 
-import UIFooter from '@/components/ui-footer';
 import AuthSkeleton from '@/modules/user/components/skeletons/auth-skeleton';
 import UIBackToMain from '@/modules/user/components/ui-back-to-main';
 import AuthErrorBoundary from '@auth/components/auth-error-boundary';
 import type { AuthPageLayoutProps } from '@auth/types/auth-page-layout';
 import useArrivalFocus from '@vilnacrm/crm-platform/hooks/use-arrival-focus';
+import UIFooter from '@vilnacrm/crm-platform/ui/ui-footer';
 
 export default function AuthPageLayout({ children }: AuthPageLayoutProps): JSX.Element {
   const focusOnArrival = useArrivalFocus();

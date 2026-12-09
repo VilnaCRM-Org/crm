@@ -3,11 +3,10 @@ import type { Meta, StoryObj } from '@storybook/react-webpack5';
 import type { JSX } from 'react';
 import type { Viewport, ViewportMap, ViewportType } from 'storybook/viewport';
 
-import layoutStyles from '@/components/layouts/app-layout.styles';
-import UIShellContent from '@/components/ui-shell-content';
 import { LINKED_TILE_RENDERERS } from '@stories/social-tile-styles';
 import { noop, noopAsync } from '@stories/story-callbacks';
 import { customColors, paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
+import UIShellContent from '@vilnacrm/crm-platform/ui/ui-shell-content';
 
 import type { SocialTileStyle } from '../../types/components/social-tile-style';
 import type { SocialLinks } from '../../types/social-link/social-links';
@@ -60,7 +59,36 @@ const VIEWPORTS: ViewportMap = {
   comparison1440: comparisonViewport(1440, 900, 'desktop'),
 };
 
+const FROM_SIDEBAR = '@media (min-width:768px)';
+
+const TABLET_ONLY = `${FROM_SIDEBAR} and (max-width:1439.95px)`;
+
 const STAGE = {
+  frame: {
+    flexGrow: 1,
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr)',
+    gridTemplateRows: '64px 1fr auto',
+    [FROM_SIDEBAR]: { gridTemplateColumns: 'auto minmax(0, 1fr)' },
+  },
+  navStandIn: {
+    gridColumn: 1,
+    gridRow: 2,
+    display: 'none',
+    width: '250px',
+    height: '801px',
+    maxHeight: 'calc(100vh - 76px)',
+    [FROM_SIDEBAR]: { display: 'block' },
+    [TABLET_ONLY]: { width: '251px', height: '1152px' },
+  },
+  main: {
+    gridColumn: 1,
+    gridRow: 2,
+    minWidth: 0,
+    display: 'flex',
+    flexDirection: 'column',
+    [FROM_SIDEBAR]: { gridColumn: 2 },
+  },
   standIn: {
     boxSizing: 'border-box',
     border: `1px dashed ${paletteColors.background.subtle}`,
@@ -101,12 +129,9 @@ function StyleCards({ tileStyle, caption }: ComparisonRow): JSX.Element {
 
 function ComparisonStage(): JSX.Element {
   return (
-    <Box sx={layoutStyles.frame}>
-      <Box
-        aria-hidden="true"
-        sx={[layoutStyles.navSlot, layoutStyles.navPlaceholder, STAGE.standIn]}
-      />
-      <Box component="main" sx={layoutStyles.main}>
+    <Box sx={STAGE.frame}>
+      <Box aria-hidden="true" sx={[STAGE.navStandIn, STAGE.standIn]} />
+      <Box component="main" sx={STAGE.main}>
         <UIShellContent>
           <Box component="h1" sx={STAGE.heading}>
             Linked social tile styles

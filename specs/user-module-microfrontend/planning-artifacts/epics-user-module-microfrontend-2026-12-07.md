@@ -2833,6 +2833,21 @@ so that the module can stop importing shell-only components.
 
 **Gates:** standing set.
 
+**Code facts (2026-12-09).**
+
+- The logo moved to `p/ui/ui-footer/vilna-logo.svg`, beside the footer that alone imports it, and
+  `UIShellContentProps` moved from `src/components/types/ui-shell-content/` to
+  `p/ui/ui-shell-content/types/`. The moved files import their platform neighbours relatively.
+- The three tests that mocked the logo now mock `@vilnacrm/crm-platform/ui/ui-footer` with a bare
+  `<footer>`, so `UIFooter` itself lost the coverage those renders gave it; a new direct test
+  (`tests/unit/platform/ui/ui-footer/ui-footer.test.tsx`) renders it through
+  `create-platform-i18n.ts`, which now loads the footer catalog too.
+- `platform-specifier.test.ts` counted Story 2.10's twenty-one `./ui/*` keys; with this story's two
+  keys it pins twenty-three and names both.
+- `crm-platform-closure.test.ts` does not exist yet: Story 8.1 adds it, so AC 5's must-fail fixture
+  row for a copy that still imports `render-with-providers.tsx` lands with Story 8.1 AC 7. The moved
+  test imports none of the four forbidden helpers today.
+
 ### Story 2.20: Make `ProtectedRoute` a shell guard over the platform session
 
 As a shell developer,

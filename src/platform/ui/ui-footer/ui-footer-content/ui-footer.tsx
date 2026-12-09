@@ -3,10 +3,9 @@ import SvgIcon from '@mui/material/SvgIcon';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UILink from '@vilnacrm/crm-platform/ui/ui-link';
-import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
-
-import { ReactComponent as VilnaLogo } from '../../../assets/icons/logo/vilna-logo.svg';
+import UILink from '../../ui-link';
+import UITypography from '../../ui-typography';
+import { ReactComponent as VilnaLogo } from '../vilna-logo.svg';
 
 import styles from './styles';
 

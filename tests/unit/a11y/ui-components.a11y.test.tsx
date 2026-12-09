@@ -10,7 +10,6 @@ import UIAppShell from '@/components/ui-app-shell';
 import navigationItems from '@/components/ui-app-shell/navigation-items';
 import UINavigationDrawer from '@/components/ui-navigation-drawer';
 import UINavigationList from '@/components/ui-navigation-list';
-import UIShellContent from '@/components/ui-shell-content';
 import UISidebar from '@/components/ui-sidebar';
 import UITextField from '@/components/ui-text-field';
 import Home from '@/features/home';
@@ -25,13 +24,17 @@ import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations'
 import UIButton from '@vilnacrm/crm-platform/ui/ui-button';
 import UILink from '@vilnacrm/crm-platform/ui/ui-link';
 import UILiveStatus from '@vilnacrm/crm-platform/ui/ui-live-status';
+import UIShellContent from '@vilnacrm/crm-platform/ui/ui-shell-content';
 import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
 
 jest.mock(
   '@/modules/user/components/ui-back-to-main/assets/back-arrow.svg',
   () => 'back-arrow-mock.svg'
 );
-jest.mock('@/assets/icons/logo/vilna-logo.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@vilnacrm/crm-platform/ui/ui-footer', () => ({
+  __esModule: true,
+  default: (): JSX.Element => <footer>footer</footer>,
+}));
 jest.mock('@/assets/illustrations/error-page/curve.svg', () => ({ ReactComponent: 'svg' }));
 jest.mock('@/assets/illustrations/error-page/diamond.svg', () => ({ ReactComponent: 'svg' }));
 jest.mock('@/assets/illustrations/error-page/dot-columns.svg', () => ({ ReactComponent: 'svg' }));

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
-import UIFooter from '@/components/ui-footer';
+import UIFooter from '.';
 
 const meta: Meta<typeof UIFooter> = {
   title: 'Components/Layout/UIFooter',

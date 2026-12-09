@@ -1,18 +1,22 @@
-import { screen } from '@testing-library/react';
+import { render, type RenderResult, screen } from '@testing-library/react';
+import { I18nextProvider } from 'react-i18next';
 
-import UIFooterContent from '@/components/ui-footer/ui-footer-content/ui-footer';
-import renderWithProviders from '@tests/unit/utils/render-with-providers';
+import UIFooterContent from '@/platform/ui/ui-footer/ui-footer-content/ui-footer';
 
-jest.mock('@/assets/icons/logo/vilna-logo.svg', () => ({ ReactComponent: 'svg' }));
+import createPlatformI18n from '../../utils/create-platform-i18n';
 
-/**
- * The footer legal links are a localized contract: each anchor must carry BOTH the localized
- * accessible label and the localized visible text. The English strings below are the golden
- * values from src/i18n/localization.json, so a dropped or emptied translation call fails here.
- */
+jest.mock('@/platform/ui/ui-footer/vilna-logo.svg', () => ({ ReactComponent: 'svg' }));
+
+const renderFooterContent = (): RenderResult =>
+  render(
+    <I18nextProvider i18n={createPlatformI18n('en')}>
+      <UIFooterContent />
+    </I18nextProvider>
+  );
+
 describe('UIFooterContent', () => {
   it('renders the privacy link with its localized label, text and href', () => {
-    renderWithProviders(<UIFooterContent />);
+    renderFooterContent();
 
     const privacyLink = screen.getByRole('link', { name: 'Privacy Policy' });
 
@@ -22,7 +26,7 @@ describe('UIFooterContent', () => {
   });
 
   it('renders the terms link with its localized label, text and href', () => {
-    renderWithProviders(<UIFooterContent />);
+    renderFooterContent();
 
     const termsLink = screen.getByRole('link', { name: 'Terms of Use' });
 
@@ -32,7 +36,7 @@ describe('UIFooterContent', () => {
   });
 
   it('exposes exactly the two localized legal links', () => {
-    renderWithProviders(<UIFooterContent />);
+    renderFooterContent();
 
     expect(screen.getAllByRole('link').map((link) => link.getAttribute('aria-label'))).toEqual([
       'Privacy Policy',

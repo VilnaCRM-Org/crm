@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
 import i18next from 'i18next';
+import type { JSX } from 'react';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { MemoryRouter } from 'react-router';
 
@@ -15,7 +16,10 @@ jest.mock('@/assets/illustrations/error-page/curve.svg', () => ({ ReactComponent
 jest.mock('@/assets/illustrations/error-page/diamond.svg', () => ({ ReactComponent: 'svg' }));
 jest.mock('@/assets/illustrations/error-page/dot-columns.svg', () => ({ ReactComponent: 'svg' }));
 jest.mock('@/assets/illustrations/error-page/dot-rows.svg', () => ({ ReactComponent: 'svg' }));
-jest.mock('@/assets/icons/logo/vilna-logo.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@vilnacrm/crm-platform/ui/ui-footer', () => ({
+  __esModule: true,
+  default: (): JSX.Element => <footer>footer</footer>,
+}));
 
 jest.mock('@vilnacrm/crm-platform/hooks/use-page-title', () => {
   const actual = jest.requireActual<typeof import('@vilnacrm/crm-platform/hooks/use-page-title')>(

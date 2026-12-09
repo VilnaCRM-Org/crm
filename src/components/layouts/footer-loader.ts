@@ -3,7 +3,9 @@ import muiThemeShellLoader from '@vilnacrm/crm-platform/ui/theme/mui-theme-shell
 import ThemedChunkLoader from '@vilnacrm/crm-platform/ui/theme/themed-chunk-loader';
 
 const footerLoader = new ThemedChunkLoader(
-  new ChunkRetryLoader(() => import(/* webpackChunkName: "ui-footer" */ '@/components/ui-footer')),
+  new ChunkRetryLoader(
+    () => import(/* webpackChunkName: "ui-footer" */ '@vilnacrm/crm-platform/ui/ui-footer')
+  ),
   muiThemeShellLoader
 );
 
