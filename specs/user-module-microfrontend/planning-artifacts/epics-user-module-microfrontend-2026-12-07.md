@@ -3396,6 +3396,44 @@ gate ratchet stays silent.
     `p/runtime-config/` or `p/env/` before this story moves with its area to
     `p/config/runtime-config/` or `p/config/env/`, and its key is unchanged.
 
+**Code facts (2026-12-09).**
+
+- The platform feature glob reached three container-free singletons the paint path or a
+  container-free page needs, and each got an `EXEMPT_RENDER_PATH_FILES` entry with its reason:
+  `features/session/stores/session-store.ts` (seeded before the first render),
+  `features/session/utils/sandbox-demo-restore-source.ts` (read by the seed) and
+  `features/session/utils/session-sign-out-handler.ts` (`ProtectedRoute` signs out without the
+  container). The notification outlet's `stores/notification-outlet-actions.ts` and
+  `utils/notification-raise-builder.ts` got entries for the same reason: a page raises an outcome
+  through `useNotifications` without loading the container. `BrowserConnectivityAdapter` needed
+  none. Injection would have moved the singletons onto the container the paint path must not load.
+- The outlet's `use-notification-announcement.ts` went to `features/notification-outlet/hooks/`,
+  the outlet component to `components/notification-outlet/`, and its props type to
+  `types/components/notification-outlet.ts`, the user module's `types/components/` form.
+  `notifications-port.ts` now imports its sibling type files instead of the
+  `./notifications/types` barrel it joins, which would be a cycle.
+- The two shared-component depcruise rules and the `no-shared-ui-to-http-client` from-list cover a
+  platform feature's `components/` (`features/[^/]+/components/`), because the outlet component
+  left `ui/`.
+- The root-parameterised cases live in `depcruise-rule-fixtures.mjs` as `moduleRootCases`, run by
+  `scripts/ci/cruise-module-root-fixtures.mjs` under `src/modules/orders/`, `src/platform/` and a
+  mismatched `src/elsewhere/` root; the co-firing differs per root (the user-module store is under
+  the DI gate, the platform shared layers under the new rule), so the test pins both tables.
+  The `platform-is-leaf` fixtures moved from the bare `src/platform/thing/` to `lib/`, which the
+  parameterised `module-allowed-folders` now rejects.
+- Key form: an area is a `config/`, `lib/`, `utils/` or `features/` folder name, the `config` or
+  `hooks` layer, or a kept area name (`ui`, `locale`, `routes`, `notifications`); `./ui/<component>`
+  counts as the area of the `./ui/*/types` keys.
+- The README key table has one heading per target folder, each row giving the target relative to
+  that folder: the longest key and target do not fit one 100-column table row.
+- The generators print a README row as well as the `exports`, `tsconfig.paths.json` and aggregator
+  lines, because the README-table row of `platform-specifier.test.ts` would otherwise fail the
+  verify run. `verify-scaffold` applies the first three through `scripts/ci/apply-platform-scaffold.ts`
+  and byte-checks `src/platform/README.md` too; it prints but does not apply the aggregator line,
+  so the shell's registrar set never changes. The feature generator adds a `./<f>/store` key.
+- The architecture skill under `.claude/skills/` was not edited: the loop does not stage that
+  folder.
+
 **Gates:** standing set, plus `make verify-scaffold`.
 
 ### Story 2.24: Publish the gate-policy pack and split the DI policy
