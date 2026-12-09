@@ -13,10 +13,18 @@ const listFolders = (folders) => folders.join(', ');
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const disallowedFolderSegment = (folders) =>
   `(?!(?:${folders.map(escapeRegExp).join('|')})/)[^/]+/`;
+const PLATFORM_SHAPE_ROOT = escapeRegExp(MODULE_SHAPE.platform.root);
+const MODULE_ROOT = `(src/modules/[^/]+|${PLATFORM_SHAPE_ROOT})`;
+const TESTS_MODULE_ROOT =
+  '(tests/(?:e2e|integration|unit)/modules/[a-z0-9-]+|' +
+  `${MODULE_SHAPE.platform.testsRoots.map(escapeRegExp).join('|')})`;
+const PLATFORM_SHARED_LAYERS = MODULE_SHAPE.module.allowedFolders.filter(
+  (folder) => folder !== 'features'
+);
 
 const DI_COMPOSITION_ROOTS = [
   '^src/config/dependency-injection-config[.]ts$',
-  '^src/platform/(?:(?:config|lib|utils)/)?[^/]+/di[.]ts$',
+  '^src/platform/(?:config|lib|utils)/[^/]+/di[.]ts$',
   '^src/services/[^/]+/di[.]ts$',
   '^src/modules/[^/]+/config/di[.]ts$',
 ];
@@ -341,7 +349,7 @@ module.exports = {
       severity: 'error',
       from: {
         path:
-          '^src/modules/[^/]+/features/[^/]+/hooks/' +
+          `^${MODULE_ROOT}/features/[^/]+/hooks/` +
           '(?!index[.](?:js|mjs|cjs|jsx|ts|mts|cts|tsx)$|' +
           'use-[a-z0-9-]+[.](?:js|mjs|cjs|jsx|ts|mts|cts|tsx)$).+',
       },
@@ -613,10 +621,10 @@ module.exports = {
         'the module-level shared layers (hooks, lib, store, types, utils) instead.',
       severity: 'error',
       from: {
-        path: '^src/modules/([^/]+)/features/([^/]+)/',
+        path: `^${MODULE_ROOT}/features/([^/]+)/`,
       },
       to: {
-        path: '^src/modules/$1/features/(?!$2/)',
+        path: '^$1/features/(?!$2/)',
       },
     },
     {
@@ -632,12 +640,11 @@ module.exports = {
         'no-composition-root-cross-module-imports.',
       severity: 'error',
       from: {
-        path: '^src/modules/([^/]+)/(?:store|types|lib|hooks|utils|config|components)/',
+        path: `^${MODULE_ROOT}/(?:store|types|lib|hooks|utils|config|components)/`,
         pathNot: [DI_MODULE_COMPOSITION_ROOT],
       },
       to: {
-        path:
-          '^src/modules/$1/features/[^/]+/' + '(?!index[.](?:js|mjs|cjs|jsx|ts|mts|cts|tsx)$).+',
+        path: '^$1/features/[^/]+/' + '(?!index[.](?:js|mjs|cjs|jsx|ts|mts|cts|tsx)$).+',
       },
     },
     {
@@ -647,10 +654,10 @@ module.exports = {
         'mediator between UI and data-access layers.',
       severity: 'error',
       from: {
-        path: '^src/modules/[^/]+/features/[^/]+/components/',
+        path: `^${MODULE_ROOT}/features/[^/]+/components/`,
       },
       to: {
-        path: '^src/modules/[^/]+/features/[^/]+/repositories/',
+        path: '^$1/features/[^/]+/repositories/',
       },
     },
     {
@@ -660,11 +667,11 @@ module.exports = {
         'hooks (use-* files) to access store state and dispatch.',
       severity: 'error',
       from: {
-        path: '^src/modules/[^/]+/features/[^/]+/components/',
+        path: `^${MODULE_ROOT}/features/[^/]+/components/`,
         pathNot: '/use-[a-z0-9-]+[.]ts$',
       },
       to: {
-        path: '^src/modules/[^/]+/store/',
+        path: '^$1/store/',
       },
     },
     {
@@ -672,10 +679,10 @@ module.exports = {
       comment: 'Module store must not depend on feature components, hooks, or routes.',
       severity: 'error',
       from: {
-        path: '^src/modules/([^/]+)/store/',
+        path: `^${MODULE_ROOT}/store/`,
       },
       to: {
-        path: '^src/modules/$1/features/[^/]+/(components|hooks|routes)/',
+        path: '^$1/features/[^/]+/(components|hooks|routes)/',
       },
     },
     {
@@ -683,10 +690,24 @@ module.exports = {
       comment: 'Module lib is a shared utility layer and must not depend on feature-specific code.',
       severity: 'error',
       from: {
-        path: '^src/modules/([^/]+)/lib/',
+        path: `^${MODULE_ROOT}/lib/`,
       },
       to: {
-        path: '^src/modules/$1/features/',
+        path: '^$1/features/',
+      },
+    },
+    {
+      name: 'platform-shared-layers-no-feature-import',
+      comment:
+        `The platform shared layers (${listFolders(PLATFORM_SHARED_LAYERS)}) must not import ` +
+        'a platform feature: a feature is reached only through its exports key (issue #419, ' +
+        'Story 2.23).',
+      severity: 'error',
+      from: {
+        path: `^${PLATFORM_SHAPE_ROOT}/(?:${PLATFORM_SHARED_LAYERS.map(escapeRegExp).join('|')})/`,
+      },
+      to: {
+        path: `^${PLATFORM_SHAPE_ROOT}/features/`,
       },
     },
     {
@@ -696,7 +717,7 @@ module.exports = {
       )}. Scaffold one with \`make new-module\` (config/module-shape.json).`,
       severity: 'error',
       from: {
-        path: `^src/modules/[^/]+/${disallowedFolderSegment(MODULE_SHAPE.module.allowedFolders)}`,
+        path: `^${MODULE_ROOT}/${disallowedFolderSegment(MODULE_SHAPE.module.allowedFolders)}`,
       },
       to: {},
     },
@@ -708,7 +729,7 @@ module.exports = {
       severity: 'error',
       from: {
         path:
-          '^src/modules/[^/]+/features/[^/]+/' +
+          `^${MODULE_ROOT}/features/[^/]+/` +
           disallowedFolderSegment(MODULE_SHAPE.feature.allowedFolders),
       },
       to: {},
@@ -754,7 +775,7 @@ module.exports = {
       severity: 'error',
       from: {
         path:
-          '^tests/(?:e2e|integration|unit)/modules/[a-z0-9-]+/' +
+          `^${TESTS_MODULE_ROOT}/` +
           disallowedFolderSegment(MODULE_SHAPE.tests.moduleAllowedFolders),
       },
       to: {},
@@ -776,7 +797,7 @@ module.exports = {
       severity: 'error',
       from: {
         path:
-          '^tests/(?:e2e|integration|unit)/modules/[a-z0-9-]+/features/[a-z0-9-]+/' +
+          `^${TESTS_MODULE_ROOT}/features/[a-z0-9-]+/` +
           disallowedFolderSegment(MODULE_SHAPE.tests.featureAllowedFolders),
       },
       to: {},

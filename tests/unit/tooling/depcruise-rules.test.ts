@@ -5,6 +5,7 @@ import path from 'node:path';
 const ROOT = path.join(__dirname, '..', '..', '..');
 const CRUISE_SCRIPT = path.join(ROOT, 'scripts', 'ci', 'cruise-depcruise-fixtures.mjs');
 const ROOTS_SCRIPT = path.join(ROOT, 'scripts', 'ci', 'cruise-platform-boundary-roots.mjs');
+const MODULE_ROOTS_SCRIPT = path.join(ROOT, 'scripts', 'ci', 'cruise-module-root-fixtures.mjs');
 
 const report = JSON.parse(
   execFileSync(process.execPath, [CRUISE_SCRIPT], {
@@ -42,6 +43,7 @@ const DOCUMENTED_SUBSET_OVERLAPS: Record<string, string[]> = {
   ],
   'src-module-name-kebab-case': ['injectable-classes-no-value-imports'],
   'no-store-to-feature-ui': ['injectable-classes-no-value-imports', 'no-feature-internal-imports'],
+  'platform-shared-layers-no-feature-import': ['no-feature-internal-imports', 'no-lib-to-features'],
 };
 
 const DOCUMENTED_VARIANT_OVERLAPS: Record<string, string[]> = {
@@ -108,6 +110,7 @@ describe('dependency-cruiser rule-rot guard', () => {
       'platform-declared-entries-only/di-entry-files',
       'platform-declared-entries-only/di-types-barrel',
       'platform-is-leaf/inside-the-platform',
+      'platform-shared-layers-no-feature-import/feature-to-shared-layer',
       'user-module-platform-toolkit-only/generated-contract',
       'user-module-platform-toolkit-only/toolkit-and-third-party',
     ]);
@@ -161,5 +164,65 @@ describe('platform boundary rules under either root', () => {
   it('flags a tree that matches neither root as vacuous instead of passing it', () => {
     expect(rootsReport.mismatched?.vacuous).toBe(true);
     expect(Object.values(rootsReport.mismatched?.fired ?? {}).flat()).toEqual([]);
+  });
+});
+
+const moduleRootsReport = JSON.parse(
+  execFileSync(process.execPath, [MODULE_ROOTS_SCRIPT], {
+    encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024,
+  })
+) as Record<string, RootReport>;
+
+const PARAMETERISED_RULES = [
+  'module-allowed-folders',
+  'feature-allowed-folders',
+  'no-lib-to-features',
+  'no-cross-feature-imports',
+  'no-feature-internal-imports',
+  'feature-hooks-file-convention',
+  'no-components-to-repositories',
+  'no-components-to-store',
+  'no-store-to-feature-ui',
+  'tests-module-allowed-folders',
+  'tests-feature-allowed-folders',
+];
+
+const ROOT_CO_FIRES: Record<string, Record<string, string[]>> = {
+  'src/modules/': {
+    'no-store-to-feature-ui': [
+      'injectable-classes-no-value-imports',
+      'no-feature-internal-imports',
+    ],
+  },
+  'src/platform/': {
+    'no-lib-to-features': ['platform-shared-layers-no-feature-import'],
+    'no-feature-internal-imports': ['platform-shared-layers-no-feature-import'],
+    'no-store-to-feature-ui': [
+      'no-feature-internal-imports',
+      'platform-shared-layers-no-feature-import',
+    ],
+  },
+};
+
+const expectedUnder = (root: string): Record<string, string[]> =>
+  Object.fromEntries(
+    PARAMETERISED_RULES.flatMap((rule) => [
+      [`${rule}/mustFail`, [rule, ...(ROOT_CO_FIRES[root]?.[rule] ?? [])].sort()],
+      [`${rule}/corrected`, []],
+    ])
+  );
+
+describe('the intra-module rules under a module and the platform root (#419, Story 2.23)', () => {
+  it.each(['src/modules/', 'src/platform/'])(
+    'fires and stays silent as expected under %s',
+    (root) => {
+      expect(moduleRootsReport[root]).toEqual({ vacuous: false, fired: expectedUnder(root) });
+    }
+  );
+
+  it('flags a tree that matches neither root as vacuous instead of passing it', () => {
+    expect(moduleRootsReport.mismatched?.vacuous).toBe(true);
+    expect(Object.values(moduleRootsReport.mismatched?.fired ?? {}).flat()).toEqual([]);
   });
 });

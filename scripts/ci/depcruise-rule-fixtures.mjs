@@ -411,6 +411,19 @@ export const FIXTURES = {
       'src/modules/user/features/auth/index.ts': leaf('auth'),
     },
   },
+  'platform-shared-layers-no-feature-import': {
+    alsoFires: ['no-feature-internal-imports', 'no-lib-to-features'],
+    files: {
+      'src/platform/lib/routing/route-reader.ts': reexport('../../features/session/utils/token'),
+      'src/platform/features/session/utils/token.ts': leaf('token'),
+    },
+    silent: {
+      'feature-to-shared-layer': {
+        'src/platform/features/session/hooks/use-token.ts': reexport('../../../lib/routing/paths'),
+        'src/platform/lib/routing/paths.ts': leaf('paths'),
+      },
+    },
+  },
   'module-allowed-folders': {
     files: {
       'src/modules/user/bogus/thing.ts': reexport('./helper'),
@@ -498,7 +511,7 @@ export const FIXTURES = {
   },
   'platform-is-leaf': {
     files: {
-      'src/platform/thing/index.ts': reexport('../../routes/x'),
+      'src/platform/lib/thing/index.ts': reexport('../../../routes/x'),
       'src/routes/x.ts': leaf('route'),
     },
     variants: {
@@ -506,14 +519,14 @@ export const FIXTURES = {
         'package.json': manifest({ dependencies: { '@apollo/client': '1.0.0' } }),
         'node_modules/@apollo/client/package.json': npmPackage('@apollo/client'),
         'node_modules/@apollo/client/index.js': npmBody,
-        'src/platform/thing/index.ts':
+        'src/platform/lib/thing/index.ts':
           "import type { ApolloError } from '@apollo/client';\n\nexport type Failure = ApolloError;\n",
       },
     },
     silent: {
       'inside-the-platform': {
-        'src/platform/thing/index.ts': reexport('../other/index'),
-        'src/platform/other/index.ts': leaf('other'),
+        'src/platform/lib/thing/index.ts': reexport('../other/index'),
+        'src/platform/lib/other/index.ts': leaf('other'),
       },
     },
   },
@@ -574,3 +587,131 @@ export const FIXTURES = {
     },
   },
 };
+
+const typeReexport = (from) =>
+  `import type { Subject } from '${from}';\n\nexport type { Subject };\n`;
+const typeLeaf = "export type Subject = 'subject';\n";
+const edgeCase = (from, specifier, to, body = reexport) => ({
+  [from]: body(specifier),
+  [to]:
+    body === typeReexport
+      ? typeLeaf
+      : leaf(
+          to
+            .split('/')
+            .pop()
+            .replace(/\.tsx?$/, '')
+        ),
+});
+
+export const moduleRootCases = ({ src, tests }) => ({
+  'module-allowed-folders': {
+    mustFail: edgeCase(`${src}widgets/x.ts`, './helper', `${src}widgets/helper.ts`),
+    corrected: edgeCase(`${src}utils/x.ts`, './helper', `${src}utils/helper.ts`),
+  },
+  'feature-allowed-folders': {
+    mustFail: edgeCase(
+      `${src}features/f/services/x.ts`,
+      './helper',
+      `${src}features/f/services/helper.ts`
+    ),
+    corrected: edgeCase(
+      `${src}features/f/hooks/use-x.ts`,
+      './use-y',
+      `${src}features/f/hooks/use-y.ts`
+    ),
+  },
+  'no-lib-to-features': {
+    mustFail: edgeCase(`${src}lib/format.ts`, '../features/f', `${src}features/f/index.ts`),
+    corrected: edgeCase(
+      `${src}features/f/hooks/use-x.ts`,
+      '../../../lib/format',
+      `${src}lib/format.ts`
+    ),
+  },
+  'no-cross-feature-imports': {
+    mustFail: edgeCase(
+      `${src}features/a/hooks/use-x.ts`,
+      '../../b/hooks/use-y',
+      `${src}features/b/hooks/use-y.ts`
+    ),
+    corrected: edgeCase(
+      `${src}features/a/hooks/use-x.ts`,
+      './use-y',
+      `${src}features/a/hooks/use-y.ts`
+    ),
+  },
+  'no-feature-internal-imports': {
+    mustFail: edgeCase(
+      `${src}hooks/use-x.ts`,
+      '../features/f/hooks/use-y',
+      `${src}features/f/hooks/use-y.ts`
+    ),
+    corrected: edgeCase(`${src}hooks/use-x.ts`, '../utils/y', `${src}utils/y.ts`),
+  },
+  'feature-hooks-file-convention': {
+    mustFail: edgeCase(
+      `${src}features/f/hooks/helper.ts`,
+      './use-thing',
+      `${src}features/f/hooks/use-thing.ts`
+    ),
+    corrected: edgeCase(
+      `${src}features/f/hooks/use-helper.ts`,
+      './use-thing',
+      `${src}features/f/hooks/use-thing.ts`
+    ),
+  },
+  'no-components-to-repositories': {
+    mustFail: edgeCase(
+      `${src}features/f/components/form.ts`,
+      '../repositories',
+      `${src}features/f/repositories/index.ts`
+    ),
+    corrected: edgeCase(
+      `${src}features/f/components/form.ts`,
+      '../hooks/use-repo',
+      `${src}features/f/hooks/use-repo.ts`
+    ),
+  },
+  'no-components-to-store': {
+    mustFail: edgeCase(
+      `${src}features/f/components/form.ts`,
+      '../../../store/slice',
+      `${src}store/slice.ts`
+    ),
+    corrected: edgeCase(
+      `${src}features/f/components/form.ts`,
+      '../hooks/use-slice',
+      `${src}features/f/hooks/use-slice.ts`
+    ),
+  },
+  'no-store-to-feature-ui': {
+    mustFail: edgeCase(
+      `${src}store/slice.ts`,
+      '../features/f/components/form',
+      `${src}features/f/components/form.ts`
+    ),
+    corrected: edgeCase(
+      `${src}store/slice.ts`,
+      '../types/slice-state',
+      `${src}types/slice-state.ts`,
+      typeReexport
+    ),
+  },
+  'tests-module-allowed-folders': {
+    mustFail: edgeCase(`${tests}bogus/x.ts`, './helper', `${tests}bogus/helper.ts`),
+    corrected: edgeCase(`${tests}helpers/x.ts`, './helper', `${tests}helpers/helper.ts`),
+  },
+  'tests-feature-allowed-folders': {
+    mustFail: edgeCase(
+      `${tests}features/f/services/x.ts`,
+      './helper',
+      `${tests}features/f/services/helper.ts`
+    ),
+    corrected: edgeCase(
+      `${tests}features/f/hooks/x.ts`,
+      './helper',
+      `${tests}features/f/hooks/helper.ts`
+    ),
+  },
+});
