@@ -2,7 +2,7 @@ import Box from '@mui/material/Box';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UIFormField from '@/components/ui-form-field';
+import UIFormField from '@/modules/user/components/ui-form-field';
 
 import type { TwoFactorCodeFieldProps } from '../../types/components/profile-form';
 import type { ProfileFormValues } from '../../types/user-profile/profile-form-values';

@@ -15,12 +15,12 @@ import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations'
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
 
-jest.mock('@/assets/icons/eye.svg', () => ({
+jest.mock('@/modules/user/components/ui-password-field/assets/eye.svg', () => ({
   __esModule: true,
   ReactComponent: (): JSX.Element => <svg />,
 }));
 
-jest.mock('@/assets/icons/eye-off.svg', () => ({
+jest.mock('@/modules/user/components/ui-password-field/assets/eye-off.svg', () => ({
   __esModule: true,
   ReactComponent: (): JSX.Element => <svg />,
 }));

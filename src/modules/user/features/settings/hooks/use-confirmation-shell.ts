@@ -1,4 +1,4 @@
-import useSubmitRetry from '@/hooks/use-submit-retry';
+import useSubmitRetry from '@/modules/user/hooks/use-submit-retry';
 import useFocusOnMount from '@vilnacrm/crm-platform/hooks/use-focus-on-mount';
 
 import type { ConfirmationShell } from '../types/hooks/confirmation-shell';

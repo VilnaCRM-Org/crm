@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import RegErrorView from '@auth/components/form-section/auth-forms/registration-error-view';
 import { paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
 
-jest.mock('@/assets/notification/error.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/notification/error.svg', () => ({ ReactComponent: 'svg' }));
 
 jest.mock('react-i18next', () => ({
   useTranslation: (): { t: (key: string) => string } => ({

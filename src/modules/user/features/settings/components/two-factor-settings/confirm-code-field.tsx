@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import UIPinInput from '@/components/ui-pin-input';
+import UIPinInput from '@/modules/user/components/ui-pin-input';
 import type { TwoFactorDto } from '@/modules/user/types/user/two-factor-dto';
 
 import useConfirmFieldFocus, { CONFIRM_FIELD_NAME } from '../../hooks/use-confirm-field-focus';

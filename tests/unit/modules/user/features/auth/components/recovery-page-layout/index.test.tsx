@@ -8,7 +8,7 @@ import appI18n from '@/i18n';
 import RecoveryPageLayout from '@auth/components/recovery-page-layout';
 import createRecoveryLocaleI18n from '@tests/unit/utils/create-recovery-locale-i18n';
 
-jest.mock('@/components/ui-back-to-main', () => ({
+jest.mock('@/modules/user/components/ui-back-to-main', () => ({
   __esModule: true,
   default: (): JSX.Element => <div>auth shell header</div>,
 }));

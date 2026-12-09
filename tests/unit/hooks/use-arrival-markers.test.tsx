@@ -3,7 +3,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { type JSX, useEffect } from 'react';
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router';
 
-import useArrivalNotice from '@/hooks/use-arrival-notice';
+import useArrivalNotice from '@/modules/user/hooks/use-arrival-notice';
 import useArrivalFocus from '@vilnacrm/crm-platform/hooks/use-arrival-focus';
 import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
 

@@ -64,7 +64,7 @@ jest.mock('@vilnacrm/crm-platform/ui/route-fallback', () => ({
   },
 }));
 
-jest.mock('@/components/ui-form', () => ({
+jest.mock('@/modules/user/components/ui-form', () => ({
   __esModule: true,
   default: (props: { children: ReactNode }): ReactElement => <form>{props.children}</form>,
 }));

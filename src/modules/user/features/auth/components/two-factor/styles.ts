@@ -1,4 +1,4 @@
-import fieldStyles from '@/components/ui-form-field/styles';
+import fieldStyles from '@/modules/user/components/ui-form-field/styles';
 import { customColors, paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
 
 export default {

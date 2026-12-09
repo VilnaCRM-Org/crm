@@ -2,8 +2,8 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { type JSX, useEffect, useState } from 'react';
 
-import { ReactComponent as ConfettiImage } from '@/assets/notification/confetti.svg';
-import { ReactComponent as SettingsImage } from '@/assets/notification/settings.svg';
+import { ReactComponent as ConfettiImage } from '@auth/assets/notification/confetti.svg';
+import { ReactComponent as SettingsImage } from '@auth/assets/notification/settings.svg';
 import type {
   MessageContainerProps,
   Props,

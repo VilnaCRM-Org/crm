@@ -34,9 +34,9 @@ jest.mock('@auth/components/form-section/auth-forms/use-login-submitter', () => 
   }),
 }));
 
-jest.mock('@/assets/notification/confetti.svg', () => ({ ReactComponent: 'svg' }));
-jest.mock('@/assets/notification/error.svg', () => ({ ReactComponent: 'svg' }));
-jest.mock('@/assets/notification/settings.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/notification/confetti.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/notification/error.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/notification/settings.svg', () => ({ ReactComponent: 'svg' }));
 
 jest.mock('@/modules/user/lib/validations', () => ({
   __esModule: true,
@@ -53,7 +53,7 @@ jest.mock('@auth/components/form-section/components/auth-provider-buttons', () =
   default: (): ReactElement => <div>oauth-row</div>,
 }));
 
-jest.mock('@/components/ui-back-to-main', () => ({
+jest.mock('@/modules/user/components/ui-back-to-main', () => ({
   __esModule: true,
   default: (): ReactElement => <div>auth shell header</div>,
 }));
@@ -63,7 +63,7 @@ jest.mock('@/components/ui-footer', () => ({
   default: (): ReactElement => <div>auth shell footer</div>,
 }));
 
-jest.mock('@/components/skeletons/auth-skeleton', () => ({
+jest.mock('@/modules/user/components/skeletons/auth-skeleton', () => ({
   __esModule: true,
   default: (): ReactElement => <div data-testid="auth-shell-skeleton" />,
 }));

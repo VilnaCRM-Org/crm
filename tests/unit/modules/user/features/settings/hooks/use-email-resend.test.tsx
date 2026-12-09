@@ -26,8 +26,8 @@ jest.mock('@vilnacrm/crm-platform/di', () => ({
   useService: (): object => mockProvider,
 }));
 
-jest.mock('@/hooks/use-abortable-submit', () => {
-  const actual = jest.requireActual('@/hooks/use-abortable-submit');
+jest.mock('@/modules/user/hooks/use-abortable-submit', () => {
+  const actual = jest.requireActual('@/modules/user/hooks/use-abortable-submit');
   return {
     __esModule: true,
     default: (run: unknown): unknown => {

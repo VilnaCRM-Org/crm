@@ -16,7 +16,7 @@ type FieldProps = {
 const mockFormField = jest.fn();
 const mockPasswordField = jest.fn();
 
-jest.mock('@/components/ui-form-field', () => ({
+jest.mock('@/modules/user/components/ui-form-field', () => ({
   __esModule: true,
   default: (props: FieldProps): JSX.Element => {
     mockFormField(props);
@@ -25,7 +25,7 @@ jest.mock('@/components/ui-form-field', () => ({
   },
 }));
 
-jest.mock('@/components/ui-password-field', () => ({
+jest.mock('@/modules/user/components/ui-password-field', () => ({
   __esModule: true,
   default: (props: FieldProps): JSX.Element => {
     mockPasswordField(props);

@@ -12,10 +12,10 @@ function mockSvgModule(): SvgModule {
   return { ReactComponent: (): ReactElement => <svg /> };
 }
 
-jest.mock('@/assets/icons/social/google-color.svg', mockSvgModule);
-jest.mock('@/assets/icons/social/github-color.svg', mockSvgModule);
-jest.mock('@/assets/icons/social/facebook-color.svg', mockSvgModule);
-jest.mock('@/assets/icons/social/twitter-color.svg', mockSvgModule);
+jest.mock('@auth/assets/social/google-color.svg', mockSvgModule);
+jest.mock('@auth/assets/social/github-color.svg', mockSvgModule);
+jest.mock('@auth/assets/social/facebook-color.svg', mockSvgModule);
+jest.mock('@auth/assets/social/twitter-color.svg', mockSvgModule);
 
 const PROVIDER_LABELS = ['Google', 'Facebook', 'GitHub', 'Twitter'];
 afterEach(() => {

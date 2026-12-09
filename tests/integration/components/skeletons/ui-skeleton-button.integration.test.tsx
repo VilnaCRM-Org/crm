@@ -2,7 +2,7 @@ import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 
-import UISkeletonButton from '@/components/skeletons/ui-skeleton-button';
+import UISkeletonButton from '@/modules/user/components/skeletons/ui-skeleton-button';
 
 describe('UISkeletonButton Integration', () => {
   const getSkeletonButton = (): HTMLElement => {

@@ -532,16 +532,28 @@ const uiToolkitSeams = [
   { subpath: 'ui-breakpoints', file: 'src/platform/ui/ui-breakpoints/index.ts' },
   { subpath: 'ui-container', file: 'src/platform/ui/ui-container/index.tsx' },
   { subpath: 'ui-typography', file: 'src/platform/ui/ui-typography/index.tsx' },
-  { subpath: 'ui-skeleton-text', file: 'src/components/skeletons/ui-skeleton-text/index.tsx' },
-  { subpath: 'ui-skeleton-block', file: 'src/components/skeletons/ui-skeleton-block/index.tsx' },
-  { subpath: 'ui-skeleton-button', file: 'src/components/skeletons/ui-skeleton-button/index.tsx' },
-  { subpath: 'ui-skeleton-input', file: 'src/components/skeletons/ui-skeleton-input/index.tsx' },
-  { subpath: 'ui-back-to-main', file: 'src/components/ui-back-to-main/index.tsx' },
-  { subpath: 'ui-checkbox', file: 'src/components/ui-checkbox/index.tsx' },
-  { subpath: 'ui-link', file: 'src/components/ui-text-link/index.tsx' },
-  { subpath: 'ui-pin-input', file: 'src/components/ui-pin-input/index.tsx' },
-  { subpath: 'ui-status-badge', file: 'src/components/ui-status-badge/index.tsx' },
-  { subpath: 'ui-button', file: 'src/components/ui-outlined-small-button/index.tsx' },
+  {
+    subpath: 'ui-skeleton-text',
+    file: 'src/modules/user/components/skeletons/ui-skeleton-text/index.tsx',
+  },
+  {
+    subpath: 'ui-skeleton-block',
+    file: 'src/modules/user/components/skeletons/ui-skeleton-block/index.tsx',
+  },
+  {
+    subpath: 'ui-skeleton-button',
+    file: 'src/modules/user/components/skeletons/ui-skeleton-button/index.tsx',
+  },
+  {
+    subpath: 'ui-skeleton-input',
+    file: 'src/modules/user/components/skeletons/ui-skeleton-input/index.tsx',
+  },
+  { subpath: 'ui-back-to-main', file: 'src/modules/user/components/ui-back-to-main/index.tsx' },
+  { subpath: 'ui-checkbox', file: 'src/modules/user/components/ui-checkbox/index.tsx' },
+  { subpath: 'ui-link', file: 'src/modules/user/components/ui-text-link/index.tsx' },
+  { subpath: 'ui-pin-input', file: 'src/modules/user/components/ui-pin-input/index.tsx' },
+  { subpath: 'ui-status-badge', file: 'src/modules/user/components/ui-status-badge/index.tsx' },
+  { subpath: 'ui-button', file: 'src/modules/user/components/ui-outlined-small-button/index.tsx' },
 ];
 const uiToolkitForbiddenPaths = [
   {
@@ -1392,6 +1404,8 @@ export default [
       'src/modules/*/utils/**/*.tsx',
       'src/modules/*/config/**/*.ts',
       'src/modules/*/config/**/*.tsx',
+      'src/modules/*/components/**/*.ts',
+      'src/modules/*/components/**/*.tsx',
     ],
     rules: {
       'no-restricted-imports': restrictedSourceImports([

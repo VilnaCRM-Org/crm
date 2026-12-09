@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 
-import type { AbortableRun } from '@/hooks/types/use-abortable-submit';
+import type { AbortableRun } from '@/modules/user/types/hooks/use-abortable-submit';
 import type PasswordRecoveryProvider from '@auth/data-providers/password-recovery-provider';
 import type { AuthProviderLoader } from '@auth/stores';
 import useFailureCapture from '@auth/stores/use-failure-capture';

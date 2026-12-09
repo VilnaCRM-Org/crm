@@ -3,8 +3,8 @@ import type { JSX } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import UIFormInputField from '@/components/ui-form-input-field';
-import UIServerFieldError from '@/components/ui-server-field-error';
+import UIFormInputField from '@/modules/user/components/ui-form-input-field';
+import UIServerFieldError from '@/modules/user/components/ui-server-field-error';
 import type { TwoFactorFieldError } from '@/modules/user/types/two-factor/code';
 import type { TwoFactorDto } from '@/modules/user/types/user/two-factor-dto';
 import useChallengeFieldSync, { CODE_FIELD_NAME } from '@auth/hooks/use-challenge-field-sync';

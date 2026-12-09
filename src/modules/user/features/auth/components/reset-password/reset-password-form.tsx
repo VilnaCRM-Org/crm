@@ -1,9 +1,9 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UIForm from '@/components/ui-form';
-import UIFormField from '@/components/ui-form-field';
-import UIServerFieldError from '@/components/ui-server-field-error';
+import UIForm from '@/modules/user/components/ui-form';
+import UIFormField from '@/modules/user/components/ui-form-field';
+import UIServerFieldError from '@/modules/user/components/ui-server-field-error';
 import formValidators from '@/modules/user/lib/validations';
 import type { RestorePasswordDto } from '@/modules/user/types/user/restore-password-dto';
 import fieldStyles from '@auth/components/form-section/components/styles';

@@ -1360,7 +1360,7 @@ sits in `use-form-submission.ts` and `use-submit-block.ts`, each with its own te
 **Context.** The code is six digits typed or pasted. The toolkit's `UiPinInput` supplies the cells,
 paste handling and per-cell navigation.
 
-**Decision.** `src/components/ui-pin-input/` is the only file importing
+**Decision.** `src/modules/user/components/ui-pin-input/` is the only file importing
 `@vilnacrm/ui-toolkit/ui-pin-input`. It sets the Figma states on the owner's decision of
 2026-11-04: the `#E1E7EA` rest border, `#D0D4D8` on hover, the error red on an invalid cell, no
 outline on focus (the toolkit's soft shadow and the caret mark the focused cell), and the toolkit's

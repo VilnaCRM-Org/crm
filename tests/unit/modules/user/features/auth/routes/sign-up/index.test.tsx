@@ -85,7 +85,7 @@ jest.mock('@auth/components/form-section/inert-box', () => ({
   ),
 }));
 
-jest.mock('@/components/ui-back-to-main', () => ({
+jest.mock('@/modules/user/components/ui-back-to-main', () => ({
   __esModule: true,
   default: (): ReactElement => <div data-testid="auth-shell-header" />,
 }));
@@ -95,7 +95,7 @@ jest.mock('@/components/ui-footer', () => ({
   default: (): ReactElement => <div data-testid="auth-shell-footer" />,
 }));
 
-jest.mock('@/components/skeletons/auth-skeleton', () => ({
+jest.mock('@/modules/user/components/skeletons/auth-skeleton', () => ({
   __esModule: true,
   default: (): ReactElement => <div data-testid="auth-shell-skeleton" />,
 }));

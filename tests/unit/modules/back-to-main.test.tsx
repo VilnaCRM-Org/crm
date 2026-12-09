@@ -1,13 +1,16 @@
 import { screen, within } from '@testing-library/react';
 import i18n from 'i18next';
 
-import UIBackToMain from '@/components/ui-back-to-main';
+import UIBackToMain from '@/modules/user/components/ui-back-to-main';
 
 import renderWithProviders from '../utils/render-with-providers';
 
 const BackToHomeText: string = 'Back to homepage';
 
-jest.mock('@/assets/icons/arrows/back-arrow.svg', () => 'back-arrow-mock.svg');
+jest.mock(
+  '@/modules/user/components/ui-back-to-main/assets/back-arrow.svg',
+  () => 'back-arrow-mock.svg'
+);
 
 describe('UIBackToMain Component', () => {
   beforeEach(() => {

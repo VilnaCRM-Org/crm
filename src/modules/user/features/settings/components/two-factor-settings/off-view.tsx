@@ -2,8 +2,8 @@ import type { JSX } from 'react';
 import type { FieldValues } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import UIForm from '@/components/ui-form';
-import useSubmitRetry from '@/hooks/use-submit-retry';
+import UIForm from '@/modules/user/components/ui-form';
+import useSubmitRetry from '@/modules/user/hooks/use-submit-retry';
 
 import useStatusText from '../../hooks/use-status-text';
 import useTwoFactorBanner from '../../hooks/use-two-factor-banner';

@@ -21,48 +21,12 @@ const SHELL_IMPORTERS_OF_THE_MODULE = [
 
 const SHELL_PATHS_THE_MODULE_IMPORTS = [
   'src/api/generated/graphql',
-  'src/assets/icons/edit-02.svg',
-  'src/assets/icons/shell/chevron-left.svg',
-  'src/assets/icons/social/facebook-color.svg',
-  'src/assets/icons/social/github-color.svg',
-  'src/assets/icons/social/google-color.svg',
-  'src/assets/icons/social/twitter-color.svg',
-  'src/assets/notification/confetti.svg',
-  'src/assets/notification/error.svg',
-  'src/assets/notification/settings.svg',
   'src/components/layouts/app-layout.styles',
-  'src/components/skeletons/auth-skeleton',
-  'src/components/skeletons/base/auth-form-shared-styles',
-  'src/components/skeletons/ui-skeleton-block',
-  'src/components/types/auth-skeleton',
-  'src/components/types/ui-form',
-  'src/components/types/ui-password-policy-rules',
   'src/components/ui-app-shell/use-shell-layout',
-  'src/components/ui-back-to-main',
-  'src/components/ui-checkbox',
   'src/components/ui-footer',
-  'src/components/ui-form',
-  'src/components/ui-form-field',
-  'src/components/ui-form-field/styles',
-  'src/components/ui-form-input-field',
-  'src/components/ui-form/styles',
-  'src/components/ui-link-button',
-  'src/components/ui-outlined-small-button',
-  'src/components/ui-password-field',
-  'src/components/ui-password-policy-rules',
-  'src/components/ui-pin-input',
-  'src/components/ui-server-field-error',
   'src/components/ui-shell-content',
-  'src/components/ui-status-badge',
-  'src/components/ui-text-link',
   'src/config/env/preloaded-auth-token',
   'src/config/env/sandbox-demo-session-provider',
-  'src/hooks/types/use-abortable-submit',
-  'src/hooks/use-abortable-submit',
-  'src/hooks/use-arrival-notice',
-  'src/hooks/use-connectivity',
-  'src/hooks/use-once-callback',
-  'src/hooks/use-submit-retry',
   'src/i18n',
   'src/routes/route-paths',
   'src/routes/types/protected-outlet-context',
@@ -212,6 +176,130 @@ describe('module boundary census (issue #419, KPI-3, KPI-4)', () => {
       expect(censusErrors(tree, fixtureLists)).toEqual([
         'shell importer unlisted: src/routes/probe.ts',
       ]);
+    });
+  });
+});
+
+type PlatformExports = Readonly<Record<string, string>>;
+
+const PLATFORM_KEY = '@vilnacrm/crm-platform/';
+const TYPE_BARREL = /\/types\/index\.ts$/;
+
+const stemOf = (path: string): string =>
+  path.replace(/\.(?:tsx?|jsx?)$/, '').replace(/\/index$/, '');
+
+const keyTargetOf = (exportsMap: PlatformExports, key: string): string | null => {
+  const target = exportsMap[key];
+  return target === undefined ? null : `src/platform/${target.slice(2)}`;
+};
+
+const importTargetOf = (
+  exportsMap: PlatformExports,
+  file: string,
+  specifier: string
+): string | null =>
+  specifier.startsWith(PLATFORM_KEY)
+    ? keyTargetOf(exportsMap, `./${specifier.slice(PLATFORM_KEY.length)}`)
+    : resolveSpecifier(file, specifier);
+
+const reexportedStems = (tree: SourceTree, target: string): string[] =>
+  TYPE_BARREL.test(target)
+    ? [...(tree[target] ?? '').matchAll(SPECIFIER)]
+        .map(([, specifier = '']) => resolveSpecifier(target, specifier))
+        .filter((path): path is string => path !== null)
+        .map(stemOf)
+    : [];
+
+const outsideImportersOf = (
+  tree: SourceTree,
+  exportsMap: PlatformExports,
+  key: string
+): string[] => {
+  const target = keyTargetOf(exportsMap, key) ?? '';
+  const checked = new Set([stemOf(target), ...reexportedStems(tree, target)]);
+  return Object.entries(tree)
+    .filter(([file]) => !inModule(file) && stemOf(file) !== stemOf(target))
+    .filter(([file]) => !(file.endsWith('.stories.tsx') && dirname(file) === dirname(target)))
+    .filter(([file, text]) =>
+      [...text.matchAll(SPECIFIER)].some(([, specifier = '']) => {
+        const resolved = importTargetOf(exportsMap, file, specifier);
+        return resolved !== null && checked.has(stemOf(resolved));
+      })
+    )
+    .map(([file]) => file)
+    .sort();
+};
+
+const d4Violations = (tree: SourceTree, exportsMap: PlatformExports): string[] =>
+  Object.keys(exportsMap)
+    .filter((key) => key.startsWith('./hooks/') || key.startsWith('./ui/'))
+    .filter((key) => outsideImportersOf(tree, exportsMap, key).length === 0)
+    .map((key) => `${key} has no importer outside the user module`);
+
+const realExports = (): PlatformExports =>
+  (
+    JSON.parse(readFileSync(join(root, 'src/platform/package.json'), 'utf8')) as {
+      exports: PlatformExports;
+    }
+  ).exports;
+
+describe('platform ui and hooks keys serve the shell (issue #419, D4, Story 2.11)', () => {
+  it('finds an importer outside the user module for every ./hooks/* and ./ui/* key', () => {
+    expect(d4Violations(realTree(), realExports())).toEqual([]);
+  });
+
+  it('admits ./ui/notification-outlet through its notifications-module importers', () => {
+    const importers = outsideImportersOf(realTree(), realExports(), './ui/notification-outlet');
+
+    expect(importers.length).toBeGreaterThan(0);
+    expect(importers.every((file) => file.startsWith('src/modules/notifications/'))).toBe(true);
+  });
+
+  describe('on fixture inputs', () => {
+    const exportsMap: PlatformExports = {
+      './ui/x': './ui/x/index.tsx',
+      './hooks/use-y': './hooks/use-y.ts',
+      './ui/types': './ui/types/index.ts',
+      './errors': './errors/index.ts',
+    };
+    const platform: SourceTree = {
+      'src/platform/ui/x/index.tsx': 'export default 1;\n',
+      'src/platform/hooks/use-y.ts': 'export default 1;\n',
+      'src/platform/ui/types/index.ts': "export type { Z } from './z';\n",
+      'src/platform/ui/types/z.ts': 'export type Z = 1;\n',
+      'src/modules/user/a.tsx':
+        "import X from '@vilnacrm/crm-platform/ui/x';\n" +
+        "import useY from '@vilnacrm/crm-platform/hooks/use-y';\n" +
+        "import type { Z } from '@vilnacrm/crm-platform/ui/types';\n",
+    };
+
+    it('fails every ./ui and ./hooks entry whose only importers are in the user module', () => {
+      expect(d4Violations(platform, exportsMap)).toEqual([
+        './ui/x has no importer outside the user module',
+        './hooks/use-y has no importer outside the user module',
+        './ui/types has no importer outside the user module',
+      ]);
+    });
+
+    it('passes entries a shell file, a platform file or a re-exported file import', () => {
+      const tree = {
+        ...platform,
+        'src/components/b.stories.tsx': "import X from '@vilnacrm/crm-platform/ui/x';\n",
+        'src/platform/ui/x/use.ts': "import useY from '../../hooks/use-y';\n",
+        'src/components/types/c.ts': "import type { Z } from '../../platform/ui/types/z';\n",
+      };
+
+      expect(d4Violations(tree, exportsMap)).toEqual([]);
+    });
+
+    it('does not count a story beside the seam as an importer', () => {
+      const tree = { ...platform, 'src/platform/ui/x/x.stories.tsx': "import X from '.';\n" };
+
+      expect(outsideImportersOf(tree, exportsMap, './ui/x')).toEqual([]);
+    });
+
+    it('does not count a barrel importing its own re-exported file', () => {
+      expect(outsideImportersOf(platform, exportsMap, './ui/types')).toEqual([]);
     });
   });
 });

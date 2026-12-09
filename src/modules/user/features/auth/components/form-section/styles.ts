@@ -3,7 +3,7 @@ import {
   formSection as sharedFormSection,
   formWrapper as sharedFormWrapper,
   formWrapperBottomPadding as sharedFormWrapperBottomPadding,
-} from '@/components/skeletons/base/auth-form-shared-styles';
+} from '@/modules/user/components/skeletons/base/auth-form-shared-styles';
 import { customColors } from '@vilnacrm/crm-platform/ui/theme/colors';
 import breakpointsTheme from '@vilnacrm/crm-platform/ui/ui-breakpoints';
 

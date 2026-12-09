@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import type { UIFormErrorAction } from '@/components/types/ui-form';
+import type { UIFormErrorAction } from '@/modules/user/components/types/ui-form';
 import type { TwoFactorBannerCode } from '@/modules/user/types/two-factor/code';
 
 import type { TwoFactorBanner } from '../types/hooks/two-factor-banner';

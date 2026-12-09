@@ -3,7 +3,7 @@ import Typography from '@mui/material/Typography';
 import { type JSX, type RefObject, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ReactComponent as ErrorImage } from '@/assets/notification/error.svg';
+import { ReactComponent as ErrorImage } from '@auth/assets/notification/error.svg';
 import type {
   ErrorActionButtonProps,
   ErrorAlertProps,

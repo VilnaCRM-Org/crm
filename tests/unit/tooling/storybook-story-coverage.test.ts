@@ -19,16 +19,16 @@ const EXEMPT: Readonly<Record<string, string>> = {
   'src/routes/route-composer.tsx': 'route tree builder; renders no UI of its own',
   'src/routes/route-mapper.tsx': 'maps route contracts to lazy elements; renders no UI',
   'src/platform/ui/render-with-theme.tsx': 'helper function, not a component',
-  'src/components/ui-form/form-provider-bridge.tsx':
+  'src/modules/user/components/ui-form/form-provider-bridge.tsx':
     'react-hook-form context pass-through, shown through the UIForm stories',
   [`${authRoot}/components/protected-route/index.tsx`]:
     'redirect-only guard; renders its outlet or a Navigate, nothing of its own',
-  'src/components/ui-server-field-error/index.tsx':
+  'src/modules/user/components/ui-server-field-error/index.tsx':
     'renders no DOM: it only sets a server error and focus on a field of the enclosing form',
   'src/modules/user/features/settings/components/profile-form/server-field-errors.tsx':
     'renders no DOM: one UIServerFieldError per section field, shown through ProfileSectionForm',
   [`${authRoot}/components/auth-skeleton/index.tsx`]:
-    're-export of src/components/skeletons/auth-skeleton, which has its own story',
+    're-export of src/modules/user/components/skeletons/auth-skeleton, which has its own story',
 };
 
 const toPosix = (filePath: string): string =>

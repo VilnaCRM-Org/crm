@@ -360,6 +360,18 @@ export const FIXTURES = {
       'src/modules/user/bogus/thing.ts': reexport('./helper'),
       'src/modules/user/bogus/helper.ts': leaf('helper'),
     },
+    variants: {
+      widgets: {
+        'src/modules/user/widgets/x.ts': reexport('./helper'),
+        'src/modules/user/widgets/helper.ts': leaf('helper'),
+      },
+    },
+    silent: {
+      components: {
+        'src/modules/user/components/x.tsx': reexport('./helper'),
+        'src/modules/user/components/helper.ts': leaf('helper'),
+      },
+    },
   },
   'feature-allowed-folders': {
     files: {

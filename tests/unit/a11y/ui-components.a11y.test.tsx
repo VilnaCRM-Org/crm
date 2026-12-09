@@ -8,16 +8,16 @@ import AppLayout from '@/components/layouts/app-layout';
 import UIAppHeader from '@/components/ui-app-header';
 import UIAppShell from '@/components/ui-app-shell';
 import navigationItems from '@/components/ui-app-shell/navigation-items';
-import UIBackToMain from '@/components/ui-back-to-main';
-import UIForm from '@/components/ui-form';
-import UIFormInputField from '@/components/ui-form-input-field';
 import UINavigationDrawer from '@/components/ui-navigation-drawer';
 import UINavigationList from '@/components/ui-navigation-list';
-import UIOfflineNotice from '@/components/ui-offline-notice';
 import UIShellContent from '@/components/ui-shell-content';
 import UISidebar from '@/components/ui-sidebar';
 import UITextField from '@/components/ui-text-field';
 import Home from '@/features/home';
+import UIBackToMain from '@/modules/user/components/ui-back-to-main';
+import UIForm from '@/modules/user/components/ui-form';
+import UIFormInputField from '@/modules/user/components/ui-form-input-field';
+import UIOfflineNotice from '@/modules/user/components/ui-offline-notice';
 import createAppShellLocaleI18n from '@tests/unit/utils/create-app-shell-locale-i18n';
 import renderWithProviders from '@tests/unit/utils/render-with-providers';
 import stubViewportWidth from '@tests/unit/utils/stub-viewport-width';
@@ -27,7 +27,10 @@ import UILink from '@vilnacrm/crm-platform/ui/ui-link';
 import UILiveStatus from '@vilnacrm/crm-platform/ui/ui-live-status';
 import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
 
-jest.mock('@/assets/icons/arrows/back-arrow.svg', () => 'back-arrow-mock.svg');
+jest.mock(
+  '@/modules/user/components/ui-back-to-main/assets/back-arrow.svg',
+  () => 'back-arrow-mock.svg'
+);
 jest.mock('@/assets/icons/logo/vilna-logo.svg', () => ({ ReactComponent: 'svg' }));
 jest.mock('@/assets/illustrations/error-page/curve.svg', () => ({ ReactComponent: 'svg' }));
 jest.mock('@/assets/illustrations/error-page/diamond.svg', () => ({ ReactComponent: 'svg' }));

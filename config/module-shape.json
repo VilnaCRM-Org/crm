@@ -4,6 +4,7 @@
   "locales": ["en", "uk"],
   "module": {
     "allowedFolders": [
+      "components",
       "config",
       "features",
       "hooks",
@@ -45,7 +46,15 @@
       "utils",
       "visual"
     ],
-    "moduleAllowedFolders": ["features", "helpers", "lib", "repositories", "store", "transformers"],
+    "moduleAllowedFolders": [
+      "components",
+      "features",
+      "helpers",
+      "lib",
+      "repositories",
+      "store",
+      "transformers"
+    ],
     "featureAllowedFolders": [
       "assets",
       "components",

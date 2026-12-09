@@ -31,10 +31,11 @@ const ROUTE_SHELL_TSX = 'src/routes/routes.tsx';
 const CONTAINER_SEAM_TSX = 'src/platform/ui/ui-container/index.tsx';
 const BREAKPOINTS_SEAM_TS = 'src/platform/ui/ui-breakpoints/index.ts';
 const BASE_SRC_JS = 'src/i18n.js';
-const TEXT_LINK_SEAM_TSX = 'src/components/ui-text-link/index.tsx';
-const PIN_INPUT_SEAM_TSX = 'src/components/ui-pin-input/index.tsx';
-const STATUS_BADGE_SEAM_TSX = 'src/components/ui-status-badge/index.tsx';
-const OUTLINED_SMALL_BUTTON_SEAM_TSX = 'src/components/ui-outlined-small-button/index.tsx';
+const TEXT_LINK_SEAM_TSX = 'src/modules/user/components/ui-text-link/index.tsx';
+const PIN_INPUT_SEAM_TSX = 'src/modules/user/components/ui-pin-input/index.tsx';
+const STATUS_BADGE_SEAM_TSX = 'src/modules/user/components/ui-status-badge/index.tsx';
+const OUTLINED_SMALL_BUTTON_SEAM_TSX =
+  'src/modules/user/components/ui-outlined-small-button/index.tsx';
 const LOCAL_LINK_TSX = 'src/platform/ui/ui-link/index.tsx';
 const LOCAL_BUTTON_TSX = 'src/platform/ui/ui-button/index.tsx';
 const MODULE_STORE_TS = 'src/modules/user/store/auth-ui-error-mapper.ts';

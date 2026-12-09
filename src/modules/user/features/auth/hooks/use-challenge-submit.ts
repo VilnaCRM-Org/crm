@@ -1,8 +1,8 @@
 import { useCallback } from 'react';
 
-import type { AbortableSubmit } from '@/hooks/types/use-abortable-submit';
-import useAbortableSubmit from '@/hooks/use-abortable-submit';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
+import useAbortableSubmit from '@/modules/user/hooks/use-abortable-submit';
+import type { AbortableSubmit } from '@/modules/user/types/hooks/use-abortable-submit';
 import type { TwoFactorDto } from '@/modules/user/types/user/two-factor-dto';
 import ROUTE_PATHS from '@/routes/route-paths';
 import type GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';

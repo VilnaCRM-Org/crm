@@ -3,8 +3,8 @@ import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { I18nextProvider } from 'react-i18next';
 
-import AuthSkeleton from '@/components/skeletons/auth-skeleton';
 import localization from '@/i18n/localization.json';
+import AuthSkeleton from '@/modules/user/components/skeletons/auth-skeleton';
 import testI18n from '@tests/i18n/test-i18n';
 
 const AUTH_SKELETON_REGION_NAME = localization.en.translation.auth.loadingForm;

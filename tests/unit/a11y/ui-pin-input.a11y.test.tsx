@@ -2,7 +2,7 @@ import { render } from '@testing-library/react';
 import type { JSX } from 'react';
 import { useForm } from 'react-hook-form';
 
-import UIPinInput from '@/components/ui-pin-input';
+import UIPinInput from '@/modules/user/components/ui-pin-input';
 import { buildTotpCode } from '@tests/builders';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
 

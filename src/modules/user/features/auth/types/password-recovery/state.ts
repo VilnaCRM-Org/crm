@@ -1,6 +1,6 @@
 import type { Dispatch } from 'react';
 
-import type { AbortableSubmit } from '@/hooks/types/use-abortable-submit';
+import type { AbortableSubmit } from '@/modules/user/types/hooks/use-abortable-submit';
 import type { CreateNewPasswordDto } from '@/modules/user/types/user/create-new-password-dto';
 import type { RestorePasswordDto } from '@/modules/user/types/user/restore-password-dto';
 import type PasswordRecoveryProvider from '@auth/data-providers/password-recovery-provider';

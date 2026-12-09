@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 
-import UIFormField from '@/components/ui-form-field';
-import UIPasswordField from '@/components/ui-password-field';
+import UIFormField from '@/modules/user/components/ui-form-field';
+import UIPasswordField from '@/modules/user/components/ui-password-field';
 import type { SignUpDto } from '@/modules/user/types/user/sign-up-dto';
 import fieldStyles from '@auth/components/form-section/components/styles';
 import type { RegistrationFormFieldsProps } from '@auth/types/auth-forms/registration-form-fields';

@@ -1,7 +1,7 @@
 import { render, renderHook, screen } from '@testing-library/react';
 import type { JSX } from 'react';
 
-import useSubmitRetry from '@/hooks/use-submit-retry';
+import useSubmitRetry from '@/modules/user/hooks/use-submit-retry';
 
 interface ProbeProps {
   readonly onSubmit: () => void;

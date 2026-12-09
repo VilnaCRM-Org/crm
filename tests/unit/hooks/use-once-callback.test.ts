@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react';
 
-import useOnceCallback from '@/hooks/use-once-callback';
+import useOnceCallback from '@/modules/user/hooks/use-once-callback';
 
 describe('useOnceCallback', () => {
   it('runs the callback on the first call', () => {

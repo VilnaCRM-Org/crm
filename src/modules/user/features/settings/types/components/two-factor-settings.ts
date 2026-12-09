@@ -2,7 +2,7 @@ import type { SxProps, Theme } from '@mui/material/styles';
 import type { ChangeEvent, ReactNode, Ref, RefObject } from 'react';
 import type { FieldValues } from 'react-hook-form';
 
-import type { UIFormProps } from '@/components/types/ui-form';
+import type { UIFormProps } from '@/modules/user/components/types/ui-form';
 import type { TwoFactorDto } from '@/modules/user/types/user/two-factor-dto';
 import type { RecoveryCodeSet } from '@/modules/user/types/user/two-factor-settings-entity';
 

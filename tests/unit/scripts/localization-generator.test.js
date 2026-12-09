@@ -182,7 +182,7 @@ describe('LocalizationGenerator', () => {
       expect(policy.lazyCatalogs.map((entry) => entry.catalog)).toEqual([
         'modules/user/features/auth/routes/recovery-catalog/i18n',
         'modules/user/features/auth/routes/email-token-catalog/i18n',
-        'components/ui-password-policy-rules/i18n',
+        'modules/user/components/ui-password-policy-rules/i18n',
         'modules/user/features/settings/i18n',
         'components/ui-app-shell/i18n',
         'components/coming-soon/i18n',

@@ -5,7 +5,7 @@ import type { ReactElement, ReactNode } from 'react';
 import * as ReactHookForm from 'react-hook-form';
 import { useForm } from 'react-hook-form';
 
-import FormProviderBridge from '@/components/ui-form/form-provider-bridge';
+import FormProviderBridge from '@/modules/user/components/ui-form/form-provider-bridge';
 import LoginForm from '@auth/components/form-section/auth-forms/login-form';
 import type { PostLoginRedirect } from '@auth/types/sign-in/post-login-redirect';
 import { buildCredentials } from '@tests/builders';
@@ -107,7 +107,7 @@ jest.mock('@auth/utils/load-registration-notification', () => ({
   },
 }));
 
-jest.mock('@/components/ui-form-field', () => ({
+jest.mock('@/modules/user/components/ui-form-field', () => ({
   __esModule: true,
   default: (props: {
     label: string;
@@ -128,7 +128,7 @@ jest.mock('@auth/components/form-section/inert-box', () =>
   jest.requireActual('@tests/unit/utils/inert-box-stub')
 );
 
-jest.mock('@/components/ui-password-field', () => ({
+jest.mock('@/modules/user/components/ui-password-field', () => ({
   __esModule: true,
   default: (): ReactElement => <div>password field</div>,
 }));
@@ -147,7 +147,7 @@ function FormContext({ children }: { children: ReactNode }): ReactElement {
   );
 }
 
-jest.mock('@/components/ui-form', () => ({
+jest.mock('@/modules/user/components/ui-form', () => ({
   __esModule: true,
   default: (props: {
     error: string | null;

@@ -1,4 +1,4 @@
-import useConnectivity from '@/hooks/use-connectivity';
+import useConnectivity from '@/modules/user/hooks/use-connectivity';
 
 import type { EmailRowState } from '../types/hooks/use-email-row';
 import type { ProfileEditContext } from '../types/hooks/use-profile-save';

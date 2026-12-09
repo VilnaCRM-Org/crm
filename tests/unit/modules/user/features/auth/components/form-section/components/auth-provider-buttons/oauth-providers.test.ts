@@ -1,10 +1,10 @@
 import type { OAuthProvider } from '@auth/types/auth-provider-buttons/oauth-providers';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 
-jest.mock('@/assets/icons/social/facebook-color.svg', () => ({ ReactComponent: 'svg' }));
-jest.mock('@/assets/icons/social/github-color.svg', () => ({ ReactComponent: 'svg' }));
-jest.mock('@/assets/icons/social/google-color.svg', () => ({ ReactComponent: 'svg' }));
-jest.mock('@/assets/icons/social/twitter-color.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/social/facebook-color.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/social/github-color.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/social/google-color.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/social/twitter-color.svg', () => ({ ReactComponent: 'svg' }));
 
 interface IsolatedProviders {
   providers: ReadonlyArray<OAuthProvider>;

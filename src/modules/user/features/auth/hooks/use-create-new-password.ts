@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { type NavigateFunction, useNavigate } from 'react-router';
 
-import useAbortableSubmit from '@/hooks/use-abortable-submit';
+import useAbortableSubmit from '@/modules/user/hooks/use-abortable-submit';
 import type { CreateNewPasswordDto } from '@/modules/user/types/user/create-new-password-dto';
 import ROUTE_PATHS from '@/routes/route-paths';
 import useRecoveryRun from '@auth/hooks/use-recovery-run';

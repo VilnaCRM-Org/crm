@@ -1,8 +1,8 @@
 import { renderHook } from '@testing-library/react';
 import * as React from 'react';
 
-import type { AbortableRun } from '@/hooks/types/use-abortable-submit';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
+import type { AbortableRun } from '@/modules/user/types/hooks/use-abortable-submit';
 import useRecoveryRun from '@auth/hooks/use-recovery-run';
 import type { AuthProviderLoader } from '@auth/stores';
 import type { RecoveryProviderStep } from '@auth/types/password-recovery/state';

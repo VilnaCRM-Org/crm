@@ -59,7 +59,7 @@ const TB_TYPE_FILE = typedBoundaryPolicy
 const UI_TOOLKIT_SEAMS = {
   container: 'src/platform/ui/ui-container/index.tsx',
   breakpoints: 'src/platform/ui/ui-breakpoints/index.ts',
-  pinInput: 'src/components/ui-pin-input/index.tsx',
+  pinInput: 'src/modules/user/components/ui-pin-input/index.tsx',
 };
 
 // Exact selector strings, copied verbatim from the resolved config. The rot-guard compares the

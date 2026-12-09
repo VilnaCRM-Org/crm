@@ -2,12 +2,12 @@ import type { Meta, StoryObj } from '@storybook/react-webpack5';
 import i18next from 'i18next';
 import type { JSX } from 'react';
 
-import { ReactComponent as Google } from '@/assets/icons/social/google-color.svg';
 import { withStoryList } from '@stories/list-decorators';
 import { LINKED_TILE_RENDERERS, SOCIAL_TILE_STYLES } from '@stories/social-tile-styles';
 import { noop, noopAsync } from '@stories/story-callbacks';
 import waitForText from '@stories/wait-for-text';
 
+import { ReactComponent as Google } from '../../assets/social/google-color.svg';
 import type { SocialTileProps } from '../../types/components/social-networks';
 import type { SocialTileStyle } from '../../types/components/social-tile-style';
 

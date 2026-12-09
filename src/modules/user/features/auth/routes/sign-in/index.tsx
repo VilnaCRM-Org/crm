@@ -1,6 +1,6 @@
 import { type JSX, lazy } from 'react';
 
-import useArrivalNotice from '@/hooks/use-arrival-notice';
+import useArrivalNotice from '@/modules/user/hooks/use-arrival-notice';
 import AuthPageLayout from '@auth/components/auth-page-layout';
 import usePageTitle from '@auth/hooks/use-page-title';
 import usePostLoginRedirect from '@auth/hooks/use-post-login-redirect';

@@ -2209,6 +2209,32 @@ so that they leave with the remote and the platform stays small (D4, research §
 
 **Gates:** standing set, plus `make verify-scaffold`, `storybook testing`.
 
+**Code facts (2026-12-08+).**
+
+- The existing must-fail fixture of `module-allowed-folders` is `u/bogus/thing.ts`; the
+  `u/widgets/x.ts` row is added beside it as a variant, and `u/components/x.tsx` is a `silent`
+  fixture. Hook tests stay under `tests/unit/hooks/`: `tests.moduleAllowedFolders` gains only
+  `components`, as this story says.
+- `ui-offline-notice` ships an eager catalog, so `config/i18n-catalog-policy.json` changes only the
+  `ui-password-policy-rules` paths.
+- The `ui-*` seams that ESLint's `uiToolkitSeams` list names keep `sharedSourceImportPatterns`,
+  whose module-barrel pattern bans `@/modules/user/*` deep paths, so module-level files reach
+  their own module by relative paths. The module-level `no-restricted-imports` block gains
+  `src/modules/*/components/**`, so the moved seams keep the feature and auth barrel patterns
+  they had under `src/components/`.
+- The module root allows no `assets` folder and a module-level file may not deep-import a
+  feature, so the eye, eye-off and back-arrow glyphs move into the `assets/` folders of
+  `ui-password-field` and `ui-back-to-main`. The social colour icons move to `auth/assets/social/`
+  and are copied to `settings/assets/social/` (both features use them), `edit-02.svg` moves to
+  `settings/assets/`, `chevron-left.svg` is copied there from the shell, and the three
+  notification images move to `auth/assets/notification/`.
+- The D4 census check does not count a story in the target's own folder as an importer, or
+  every seam with a story would pass; the real tree passes without it.
+- `make verify-scaffold` mounts the main checkout in Docker, so its gate list ran on the host
+  against a generated `scaffold-probe` module. That run showed the feature store template still
+  resolving from the aggregator Story 2.9 turned into a `ModuleRegistrarSet`; a separate
+  `fix(#419)` commit points it at `containerProvider.load('shell')`.
+
 ### Story 2.12: Give the module its user-service helpers; keep the generated contract in place
 
 As a remote developer,

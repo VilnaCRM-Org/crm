@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
-import UIForm from '@/components/ui-form';
+import UIForm from '@/modules/user/components/ui-form';
 import type { TwoFactorDto } from '@/modules/user/types/user/two-factor-dto';
 import { noop } from '@stories/story-callbacks';
 import {

@@ -1,4 +1,4 @@
-import { fieldGapMargins } from '@/components/skeletons/base/auth-form-shared-styles';
+import { fieldGapMargins } from '@/modules/user/components/skeletons/base/auth-form-shared-styles';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 
 type ComponentStyles =

@@ -3,8 +3,8 @@ import type { ChangeEvent, JSX } from 'react';
 import { useController } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import UICheckbox from '@/components/ui-checkbox';
-import UITextLink from '@/components/ui-text-link';
+import UICheckbox from '@/modules/user/components/ui-checkbox';
+import UITextLink from '@/modules/user/components/ui-text-link';
 import type { SignInDto } from '@/modules/user/types/user/sign-in-dto';
 import ROUTE_PATHS from '@/routes/route-paths';
 

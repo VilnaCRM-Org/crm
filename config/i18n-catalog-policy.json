@@ -20,8 +20,8 @@
       ]
     },
     {
-      "catalog": "components/ui-password-policy-rules/i18n",
-      "owners": ["components/ui-password-policy-rules"]
+      "catalog": "modules/user/components/ui-password-policy-rules/i18n",
+      "owners": ["modules/user/components/ui-password-policy-rules"]
     },
     {
       "catalog": "modules/user/features/settings/i18n",

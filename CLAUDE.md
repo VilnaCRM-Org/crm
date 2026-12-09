@@ -2987,7 +2987,7 @@ verified in CI.
   (`password_recovery.*`, `password_reset.*`), owned by
   `src/modules/user/features/auth/routes/recovery-catalog/` and registered by `RecoveryPageLayout`,
   which the `reset-password` and `create-new-password` route modules render; the password-policy
-  copy (`password_policy.*`), owned by `src/components/ui-password-policy-rules/` and registered
+  copy (`password_policy.*`), owned by `src/modules/user/components/ui-password-policy-rules/` and registered
   when that component module evaluates; the settings copy (`settings.*`), owned by
   `src/modules/user/features/settings/` and registered when the `UserProfile` route module
   evaluates; the notification content copy (`ui_notification.*`), owned by

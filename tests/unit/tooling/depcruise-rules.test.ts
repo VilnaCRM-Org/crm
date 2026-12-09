@@ -54,6 +54,7 @@ describe('dependency-cruiser rule-rot guard', () => {
       'components-no-direct-injectable-import/feature-transformers',
       'components-no-direct-injectable-import/module-transformers',
       'components-no-direct-injectable-import/platform-services',
+      'module-allowed-folders/widgets',
       'no-di-config-import-outside-composition-root/platform-bridge',
       'no-di-config-import-outside-composition-root/platform-registrar',
       'no-di-config-import-outside-composition-root/shared-component',
@@ -68,6 +69,7 @@ describe('dependency-cruiser rule-rot guard', () => {
 
   it('pins every exempt path the silent fixtures hold (#419)', () => {
     expect(silentNames).toEqual([
+      'module-allowed-folders/components',
       'no-di-config-import-outside-composition-root/shell-registrar-source',
       'no-eager-shell-import-di-bridge/container-holder',
       'no-paint-path-import-di-bridge/container-holder',

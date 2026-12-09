@@ -560,8 +560,9 @@ hand-over through `TileFocusHandler`.
   from a 16rem content box, the word beginning its accessible name, and folds to a 44 px bin
   circle below that. It has no contrast gap.
 
-The toolkit components arrive only through the trial seams `src/components/ui-status-badge` and
-`src/components/ui-outlined-small-button` (the `trial` rows of the
+The toolkit components arrive only through the trial seams
+`src/modules/user/components/ui-status-badge` and
+`src/modules/user/components/ui-outlined-small-button` (the `trial` rows of the
 [keep-local register](../../../../../docs/ui-toolkit.md#keep-local-register)).
 `Settings/SocialNetworks/Comparison` sets the three styles side by side at 375, 768, 1025, 1100
 and 1440 px, idle and busy, and `Settings/SocialTile` shows each style linked, busy and with the

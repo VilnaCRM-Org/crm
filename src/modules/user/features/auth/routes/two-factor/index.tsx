@@ -1,8 +1,8 @@
 import { type JSX, lazy, useEffect, useState } from 'react';
 import { Navigate } from 'react-router';
 
-import useOnceCallback from '@/hooks/use-once-callback';
 import i18n from '@/i18n';
+import useOnceCallback from '@/modules/user/hooks/use-once-callback';
 import ROUTE_PATHS from '@/routes/route-paths';
 import RecoveryPageLayout from '@auth/components/recovery-page-layout';
 import usePostLoginRedirect from '@auth/hooks/use-post-login-redirect';

@@ -1,9 +1,9 @@
 import Box from '@mui/material/Box';
 import { type JSX, Suspense } from 'react';
 
-import AuthSkeleton from '@/components/skeletons/auth-skeleton';
-import UIBackToMain from '@/components/ui-back-to-main';
 import UIFooter from '@/components/ui-footer';
+import AuthSkeleton from '@/modules/user/components/skeletons/auth-skeleton';
+import UIBackToMain from '@/modules/user/components/ui-back-to-main';
 import AuthErrorBoundary from '@auth/components/auth-error-boundary';
 import type { AuthPageLayoutProps } from '@auth/types/auth-page-layout';
 import useArrivalFocus from '@vilnacrm/crm-platform/hooks/use-arrival-focus';

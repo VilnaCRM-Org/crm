@@ -13,7 +13,7 @@ jest.mock('@vilnacrm/crm-platform/ui/theme', () => ({
   default: {},
 }));
 
-jest.mock('@/components/ui-back-to-main', () => ({
+jest.mock('@/modules/user/components/ui-back-to-main', () => ({
   __esModule: true,
   default: (): ReactElement => <nav aria-label="back" />,
 }));
@@ -23,7 +23,7 @@ jest.mock('@/components/ui-footer', () => ({
   default: (): ReactElement => <footer />,
 }));
 
-jest.mock('@/components/skeletons/auth-skeleton', () => ({
+jest.mock('@/modules/user/components/skeletons/auth-skeleton', () => ({
   __esModule: true,
   default: (): ReactElement => <p>skeleton</p>,
 }));

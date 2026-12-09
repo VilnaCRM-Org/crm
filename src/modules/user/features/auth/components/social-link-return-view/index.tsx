@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import formStyles from '@/components/ui-form/styles';
+import formStyles from '@/modules/user/components/ui-form/styles';
 import recoveryStyles from '@auth/components/reset-password/styles';
 import useFocusOnMount from '@vilnacrm/crm-platform/hooks/use-focus-on-mount';
 import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';

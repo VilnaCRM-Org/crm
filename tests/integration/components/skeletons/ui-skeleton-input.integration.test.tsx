@@ -3,7 +3,7 @@ import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 
-import UISkeletonInput from '@/components/skeletons/ui-skeleton-input';
+import UISkeletonInput from '@/modules/user/components/skeletons/ui-skeleton-input';
 import { styleRuleFor } from '@tests/unit/utils/emotion-style-rules';
 
 const theme = createTheme({ palette: { background: { default: '#fafafa' } } });

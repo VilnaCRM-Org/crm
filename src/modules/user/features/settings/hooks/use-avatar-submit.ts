@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
-import useAbortableSubmit from '@/hooks/use-abortable-submit';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
+import useAbortableSubmit from '@/modules/user/hooks/use-abortable-submit';
 import { useService } from '@vilnacrm/crm-platform/di';
 
 import type AvatarProvider from '../data-providers/avatar-provider';
