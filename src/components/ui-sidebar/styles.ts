@@ -1,7 +1,7 @@
 import { keyframes } from '@emotion/react';
 
 import layoutStyles from '@/components/layouts/app-layout.styles';
-import { customColors, paletteColors } from '@/styles/colors';
+import { customColors, paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
 
 const REDUCED_MOTION = '@media (prefers-reduced-motion: reduce)';
 

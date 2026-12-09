@@ -4,13 +4,13 @@ import { Component, type JSX, type ReactNode, Suspense } from 'react';
 
 import routeMapper from '@/routes/route-mapper';
 import type { AppRouteObject } from '@/routes/types/app-route';
-import { paletteColors } from '@/styles/colors';
 import { buildToken } from '@tests/builders';
 import pageReloadNavigator from '@vilnacrm/crm-platform/reliability/page-reload-navigator';
+import { paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
 
 const mockShellLoad = jest.fn();
 
-jest.mock('@/providers/mui-theme/mui-theme-shell-loader', () => ({
+jest.mock('@vilnacrm/crm-platform/ui/theme/mui-theme-shell-loader', () => ({
   __esModule: true,
   default: { load: (): Promise<unknown> => mockShellLoad() },
 }));
@@ -61,8 +61,8 @@ describe('route mapper MUI theme chunk', () => {
 
   it('renders every page inside the application theme', async () => {
     const { default: MuiThemeShell } = jest.requireActual<
-      typeof import('@/providers/mui-theme/mui-theme-shell')
-    >('@/providers/mui-theme/mui-theme-shell');
+      typeof import('@/platform/ui/theme/mui-theme-shell')
+    >('@/platform/ui/theme/mui-theme-shell');
     mockShellLoad.mockResolvedValue({ default: MuiThemeShell });
 
     mount({

@@ -1,5 +1,5 @@
-import { customColors } from '@/styles/colors';
 import formSectionStyles from '@auth/components/form-section/styles';
+import { customColors } from '@vilnacrm/crm-platform/ui/theme/colors';
 
 export default {
   switcher: {

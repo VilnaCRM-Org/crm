@@ -1,9 +1,9 @@
 import '@testing-library/jest-dom';
 import { screen, within } from '@testing-library/react';
 
-import type { NavigationLeafSet } from '@/components/types/ui-app-shell/navigation-item';
 import NavigationSubList from '@/components/ui-navigation-list/navigation-sub-list';
 import renderShell from '@tests/unit/utils/render-shell';
+import type { NavigationLeafSet } from '@vilnacrm/crm-platform/ui/types';
 
 const icon = 'svg' as unknown as NavigationLeafSet['items'][number]['icon'];
 

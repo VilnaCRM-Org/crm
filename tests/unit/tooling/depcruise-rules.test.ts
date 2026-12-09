@@ -58,6 +58,7 @@ describe('dependency-cruiser rule-rot guard', () => {
       'no-di-config-import-outside-composition-root/platform-registrar',
       'no-di-config-import-outside-composition-root/shared-component',
       'no-feature-ui-to-services/platform-services',
+      'no-shared-ui-to-http-client/platform-ui',
     ]);
   });
 

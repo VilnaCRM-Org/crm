@@ -1,16 +1,38 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, posix, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import ts from 'typescript';
 
 const PLATFORM_FOLDER = 'src/platform';
 const SOURCE_EXTENSIONS = /\.(?:ts|tsx|js|mjs|cjs)$/;
-const FORBIDDEN_SPECIFIER = /^@\//;
+const PATHS_FILE = 'tsconfig.paths.json';
+const PLATFORM_KEY_PREFIX = '@vilnacrm/crm-platform/';
+const OUTSIDE_SRC = 'a relative path outside src/';
 
 export class PlatformImportSpecifierValidator {
   constructor(root) {
     this.root = root;
+    this.aliases = this.readAliases();
+  }
+
+  readAliases() {
+    const { compilerOptions } = JSON.parse(readFileSync(join(this.root, PATHS_FILE), 'utf8'));
+    return Object.keys(compilerOptions.paths).filter(
+      (alias) => !alias.startsWith(PLATFORM_KEY_PREFIX)
+    );
+  }
+
+  aliasOf(file, specifier) {
+    if (specifier.startsWith('.')) {
+      const target = posix.join(posix.dirname(file), specifier);
+      return target.startsWith('src/') ? null : OUTSIDE_SRC;
+    }
+    return (
+      this.aliases.find((alias) =>
+        alias.endsWith('/*') ? specifier.startsWith(alias.slice(0, -1)) : specifier === alias
+      ) ?? null
+    );
   }
 
   validate() {
@@ -42,9 +64,10 @@ export class PlatformImportSpecifierValidator {
     const findings = [];
     const visit = (node) => {
       const hit = this.classify(node);
-      if (hit && FORBIDDEN_SPECIFIER.test(hit.specifier)) {
+      const alias = hit ? this.aliasOf(file, hit.specifier) : null;
+      if (alias) {
         const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
-        findings.push({ file, line: line + 1, form: hit.form, specifier: hit.specifier });
+        findings.push({ file, line: line + 1, form: hit.form, specifier: hit.specifier, alias });
       }
       ts.forEachChild(node, visit);
     };
@@ -103,9 +126,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
       `No source file under ${PLATFORM_FOLDER}: the check would pass vacuously.\n`
     );
   }
-  result.findings.forEach(({ file, line, form, specifier }) => {
+  result.findings.forEach(({ file, line, form, specifier, alias }) => {
     process.stderr.write(
-      `${file}:${line}: ${form} '${specifier}' leaves the platform through an alias.\n`
+      `${file}:${line}: ${form} '${specifier}' leaves the platform through ${alias}.\n`
     );
   });
   process.exitCode = result.vacuous || result.findings.length > 0 ? 1 : 0;

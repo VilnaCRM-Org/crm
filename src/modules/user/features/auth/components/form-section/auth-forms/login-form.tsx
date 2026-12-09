@@ -2,7 +2,6 @@ import { type JSX, lazy, Suspense, useEffect, useState } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import RouteFallback from '@/components/route-fallback';
 import UIForm from '@/components/ui-form';
 import formValidators from '@/modules/user/lib/validations';
 import type { SignInDto } from '@/modules/user/types/user/sign-in-dto';
@@ -16,6 +15,7 @@ import type {
 import registrationNotificationLoader, {
   RegistrationNotificationPrefetcher,
 } from '@auth/utils/load-registration-notification';
+import RouteFallback from '@vilnacrm/crm-platform/ui/route-fallback';
 
 import LoginFormFields from './login-form-fields';
 import useLoginSubmitter from './use-login-submitter';

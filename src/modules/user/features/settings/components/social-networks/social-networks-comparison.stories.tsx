@@ -5,9 +5,9 @@ import type { Viewport, ViewportMap, ViewportType } from 'storybook/viewport';
 
 import layoutStyles from '@/components/layouts/app-layout.styles';
 import UIShellContent from '@/components/ui-shell-content';
-import { customColors, paletteColors } from '@/styles/colors';
 import { LINKED_TILE_RENDERERS } from '@stories/social-tile-styles';
 import { noop, noopAsync } from '@stories/story-callbacks';
+import { customColors, paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
 
 import type { SocialTileStyle } from '../../types/components/social-tile-style';
 import type { SocialLinks } from '../../types/social-link/social-links';

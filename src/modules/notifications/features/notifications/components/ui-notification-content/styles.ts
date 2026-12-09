@@ -1,7 +1,7 @@
 import { touchRippleClasses } from '@mui/material/ButtonBase';
 
-import breakpointsTheme from '@/components/ui-breakpoints';
-import { customColors } from '@/styles/colors';
+import { customColors } from '@vilnacrm/crm-platform/ui/theme/colors';
+import breakpointsTheme from '@vilnacrm/crm-platform/ui/ui-breakpoints';
 
 const { sm } = breakpointsTheme.breakpoints.values;
 

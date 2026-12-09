@@ -1,5 +1,5 @@
 import edgeButtonStyles from '@/components/ui-app-header/edge-button-styles';
-import { customColors, paletteColors } from '@/styles/colors';
+import { customColors, paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
 
 const NARROWEST = '@media (max-width:374px)';
 

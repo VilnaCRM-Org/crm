@@ -3,8 +3,8 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import UIShellContent from '@/components/ui-shell-content';
-import UITypography from '@/components/ui-typography';
 import usePageTitle from '@vilnacrm/crm-platform/hooks/use-page-title';
+import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
 
 import styles from './styles';
 

@@ -2,12 +2,12 @@ import Box from '@mui/material/Box';
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 import type { JSX } from 'react';
 
-import type { ShellLayout } from '@/components/types/ui-app-shell';
 import BellSlotFrame from '@/components/ui-app-header/bell-slot-frame';
 import { storySession } from '@stories/current-user-decorators';
 import { withFreshNotificationRepository } from '@stories/notification-story-decorators';
 import { withProtectedOutlet } from '@stories/router-decorators';
 import { noop } from '@stories/story-callbacks';
+import type { ShellLayout } from '@vilnacrm/crm-platform/ui/types';
 
 import NotificationsShellSlot from './notifications-shell-slot';
 

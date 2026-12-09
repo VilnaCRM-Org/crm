@@ -2,13 +2,13 @@ import { lazy } from 'react';
 import type { RouteObject } from 'react-router';
 
 import RouteError from '@/components/error-boundary/route-error';
-import type { FallbackLandmark } from '@/components/types/error-boundary';
-import muiThemeShellLoader from '@/providers/mui-theme/mui-theme-shell-loader';
-import ThemedChunkLoader from '@/providers/mui-theme/themed-chunk-loader';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
 import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
 import ReloadOnceGuard from '@vilnacrm/crm-platform/reliability/reload-once-guard';
 import ReloadingChunkLoader from '@vilnacrm/crm-platform/reliability/reloading-chunk-loader';
+import type { FallbackLandmark } from '@vilnacrm/crm-platform/ui/error-boundary/types';
+import muiThemeShellLoader from '@vilnacrm/crm-platform/ui/theme/mui-theme-shell-loader';
+import ThemedChunkLoader from '@vilnacrm/crm-platform/ui/theme/themed-chunk-loader';
 
 import type { AppRouteObject, PageLoader, PageModule } from './types/app-route';
 import type {

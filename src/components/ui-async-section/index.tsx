@@ -2,8 +2,8 @@ import { type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { UIAsyncSectionProps } from '@/components/types/ui-async-section';
-import UILiveStatus from '@/components/ui-live-status';
-import UITypography from '@/components/ui-typography';
+import UILiveStatus from '@vilnacrm/crm-platform/ui/ui-live-status';
+import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
 
 function statusSuffix(isLoading: boolean, hasError: boolean, count: number): string {
   if (isLoading) {

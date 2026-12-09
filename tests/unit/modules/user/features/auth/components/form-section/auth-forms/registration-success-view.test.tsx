@@ -4,8 +4,8 @@ import userEvent from '@testing-library/user-event';
 import type { JSX } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { paletteColors } from '@/styles/colors';
 import RegSuccessView from '@auth/components/form-section/auth-forms/registration-success-view';
+import { paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
 
 jest.mock('@/assets/notification/confetti.svg', () => ({ ReactComponent: 'svg' }));
 jest.mock('@/assets/notification/settings.svg', () => ({ ReactComponent: 'svg' }));

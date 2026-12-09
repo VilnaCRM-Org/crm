@@ -2,9 +2,9 @@ import { act, render, renderHook, screen } from '@testing-library/react';
 import { type JSX, type KeyboardEvent, type ReactNode, useLayoutEffect } from 'react';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router';
 
-import type { ShellLayout } from '@/components/types/ui-app-shell';
 import useUserMenu from '@/modules/user/features/settings/hooks/use-user-menu';
 import type { UserMenuState } from '@/modules/user/features/settings/types/hooks/use-user-menu';
+import type { ShellLayout } from '@vilnacrm/crm-platform/ui/types';
 
 interface Harness {
   readonly menu: UserMenuState;

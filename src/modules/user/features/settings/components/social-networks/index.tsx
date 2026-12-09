@@ -6,8 +6,8 @@ import { ReactComponent as Facebook } from '@/assets/icons/social/facebook-color
 import { ReactComponent as GitHub } from '@/assets/icons/social/github-color.svg';
 import { ReactComponent as Google } from '@/assets/icons/social/google-color.svg';
 import { ReactComponent as Twitter } from '@/assets/icons/social/twitter-color.svg';
-import UILiveStatus from '@/components/ui-live-status';
-import UITypography from '@/components/ui-typography';
+import UILiveStatus from '@vilnacrm/crm-platform/ui/ui-live-status';
+import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
 
 import useSocialLinks from '../../hooks/use-social-links';
 import useUnlinkConfirmation from '../../hooks/use-unlink-confirmation';

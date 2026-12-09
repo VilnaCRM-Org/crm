@@ -1,8 +1,8 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UITypography from '@/components/ui-typography';
 import useFocusOnMount from '@vilnacrm/crm-platform/hooks/use-focus-on-mount';
+import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
 
 import type { ProfileFormProps } from '../../types/components/profile-form';
 

@@ -5,7 +5,7 @@ import { useFormContext } from 'react-hook-form';
 import UIForm from '@/components/ui-form';
 import render from '@tests/unit/utils/render-with-i18n';
 
-jest.mock('@/components/ui-button', () => ({
+jest.mock('@vilnacrm/crm-platform/ui/ui-button', () => ({
   __esModule: true,
   default: ({
     children,
@@ -30,7 +30,7 @@ jest.mock('@/components/ui-button', () => ({
   ),
 }));
 
-jest.mock('@/components/ui-typography', () => ({
+jest.mock('@vilnacrm/crm-platform/ui/ui-typography', () => ({
   __esModule: true,
   default: ({
     children,

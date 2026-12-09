@@ -1,4 +1,4 @@
-import breakpointsTheme from '@/components/ui-breakpoints';
+import breakpointsTheme from '@vilnacrm/crm-platform/ui/ui-breakpoints';
 
 const tabletOnly =
   `@media (min-width:${breakpointsTheme.breakpoints.values.md}px) and ` +

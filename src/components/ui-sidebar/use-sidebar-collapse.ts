@@ -4,7 +4,7 @@ import type {
   SidebarCollapse,
   SidebarCollapseEvent,
   SidebarCollapseState,
-} from '@/components/types/ui-sidebar';
+} from '@vilnacrm/crm-platform/ui/types';
 
 import SidebarCollapseSource from './sidebar-collapse-source';
 

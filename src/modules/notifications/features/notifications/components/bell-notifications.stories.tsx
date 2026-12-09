@@ -2,9 +2,7 @@ import Box from '@mui/material/Box';
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 import { type JSX, useRef } from 'react';
 
-import type { ShellLayout } from '@/components/types/ui-app-shell';
 import BellSlotFrame from '@/components/ui-app-header/bell-slot-frame';
-import UINotificationOutlet from '@/components/ui-notification-outlet';
 import {
   READ_HISTORY,
   storyClock,
@@ -15,6 +13,8 @@ import { withMemoryRouter } from '@stories/router-decorators';
 import { noop } from '@stories/story-callbacks';
 import waitForText from '@stories/wait-for-text';
 import type { NotificationDraftSet } from '@vilnacrm/crm-platform/notifications/types';
+import UINotificationOutlet from '@vilnacrm/crm-platform/ui/notification-outlet';
+import type { ShellLayout } from '@vilnacrm/crm-platform/ui/types';
 
 import useNotificationRecorder from '../hooks/use-notification-recorder';
 

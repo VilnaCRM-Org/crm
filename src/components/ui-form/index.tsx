@@ -12,12 +12,12 @@ import type {
   SubmitHandlerOptions,
   UIFormProps,
 } from '@/components/types/ui-form';
-import UIButton from '@/components/ui-button';
 import FormProviderBridge from '@/components/ui-form/form-provider-bridge';
 import styles from '@/components/ui-form/styles';
-import UILiveStatus from '@/components/ui-live-status';
 import UIOfflineNotice from '@/components/ui-offline-notice';
-import UITypography from '@/components/ui-typography';
+import UIButton from '@vilnacrm/crm-platform/ui/ui-button';
+import UILiveStatus from '@vilnacrm/crm-platform/ui/ui-live-status';
+import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
 
 import FormLead from './form-lead';
 import SubmitSpinner from './submit-spinner';

@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
-import UITypography from '@/components/ui-typography';
 import AuthFormSection from '@auth/components/auth-form-section';
 import AuthSwitcher from '@auth/components/auth-switcher';
 import { withMemoryRouter } from '@stories/router-decorators';
+import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
 
 const meta: Meta<typeof AuthFormSection> = {
   title: 'Auth/Components/AuthFormSection',

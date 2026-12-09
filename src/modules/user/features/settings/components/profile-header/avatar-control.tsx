@@ -8,7 +8,7 @@ import { type ChangeEvent, type JSX, type MouseEvent, useRef, useState } from 'r
 import { useTranslation } from 'react-i18next';
 
 import { ReactComponent as EditIcon } from '@/assets/icons/edit-02.svg';
-import UILiveStatus from '@/components/ui-live-status';
+import UILiveStatus from '@vilnacrm/crm-platform/ui/ui-live-status';
 
 import type {
   AvatarBusyStatusProps,

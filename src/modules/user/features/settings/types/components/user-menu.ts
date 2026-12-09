@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 
-import type { ShellLayout } from '@/components/types/ui-app-shell';
-import type { SignOutHandler } from '@/components/types/ui-sidebar';
 import type { UserDisplayName } from '@/modules/user/types/lib/user-display-name';
+import type { ShellLayout, SignOutHandler } from '@vilnacrm/crm-platform/ui/types';
 
 import type { UserMenuState } from '../hooks/use-user-menu';
 

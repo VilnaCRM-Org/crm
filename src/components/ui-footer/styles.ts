@@ -1,5 +1,5 @@
-import breakpointsTheme from '@/components/ui-breakpoints';
-import { paletteColors } from '@/styles/colors';
+import { paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
+import breakpointsTheme from '@vilnacrm/crm-platform/ui/ui-breakpoints';
 
 export default {
   footerSection: {

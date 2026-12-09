@@ -2,8 +2,8 @@ import { renderHook } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 
-import type { NavigationItemSet } from '@/components/types/ui-app-shell/navigation-item';
 import useCurrentNavigationItem from '@/components/ui-navigation-list/use-current-navigation-item';
+import type { NavigationItemSet } from '@vilnacrm/crm-platform/ui/types';
 
 const icon = 'svg' as unknown as NavigationItemSet['items'][number]['icon'];
 

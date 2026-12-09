@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react-webpack5';
 import { createRef, type JSX, type RefCallback, useEffect, useState } from 'react';
 import { useFormContext } from 'react-hook-form';
 
-import UIButton from '@/components/ui-button';
 import UIForm from '@/components/ui-form';
 import UIFormInputField from '@/components/ui-form-input-field';
+import UIButton from '@vilnacrm/crm-platform/ui/ui-button';
 
 interface DemoValues {
   email: string;

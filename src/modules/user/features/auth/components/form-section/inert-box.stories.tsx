@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
-import UIButton from '@/components/ui-button';
+import UIButton from '@vilnacrm/crm-platform/ui/ui-button';
 
 import InertBox from './inert-box';
 

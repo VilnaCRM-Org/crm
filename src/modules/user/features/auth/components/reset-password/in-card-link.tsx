@@ -1,9 +1,9 @@
 import type { JSX } from 'react';
 import { useLinkClickHandler } from 'react-router';
 
-import UIButton from '@/components/ui-button';
 import type { InCardLinkProps } from '@auth/types/password-recovery/components';
 import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
+import UIButton from '@vilnacrm/crm-platform/ui/ui-button';
 
 const FOCUS_ON_ARRIVAL: RedirectNavigationState = { focusMain: true };
 

@@ -313,8 +313,8 @@ const suspenseFallbackSelectors = [
       'Literal[value=true], Literal[value=""])',
     message:
       'A Suspense fallback must render something — pass a real loading element such as ' +
-      '<RouteFallback /> (@/components/route-fallback), never null/undefined/false/true/"" ' +
-      '(issue #116).',
+      '<RouteFallback /> (@vilnacrm/crm-platform/ui/route-fallback), ' +
+      'never null/undefined/false/true/"" (issue #116).',
   },
   {
     selector:
@@ -322,7 +322,7 @@ const suspenseFallbackSelectors = [
       ':not(:has(JSXAttribute[name.name="fallback"]))',
     message:
       'A Suspense boundary must declare a fallback — pass a real loading element such as ' +
-      '<RouteFallback /> (@/components/route-fallback) (issue #116).',
+      '<RouteFallback /> (@vilnacrm/crm-platform/ui/route-fallback) (issue #116).',
   },
 ];
 
@@ -529,9 +529,9 @@ const sharedSourceImportPatterns = [
 
 const uiToolkitPackage = '@vilnacrm/ui-toolkit';
 const uiToolkitSeams = [
-  { subpath: 'ui-breakpoints', file: 'src/components/ui-breakpoints/index.ts' },
-  { subpath: 'ui-container', file: 'src/components/ui-container/index.tsx' },
-  { subpath: 'ui-typography', file: 'src/components/ui-typography/index.tsx' },
+  { subpath: 'ui-breakpoints', file: 'src/platform/ui/ui-breakpoints/index.ts' },
+  { subpath: 'ui-container', file: 'src/platform/ui/ui-container/index.tsx' },
+  { subpath: 'ui-typography', file: 'src/platform/ui/ui-typography/index.tsx' },
   { subpath: 'ui-skeleton-text', file: 'src/components/skeletons/ui-skeleton-text/index.tsx' },
   { subpath: 'ui-skeleton-block', file: 'src/components/skeletons/ui-skeleton-block/index.tsx' },
   { subpath: 'ui-skeleton-button', file: 'src/components/skeletons/ui-skeleton-button/index.tsx' },
@@ -548,7 +548,8 @@ const uiToolkitForbiddenPaths = [
     name: uiToolkitPackage,
     message:
       'Never import the ui-toolkit root barrel — it pulls the whole kit (swiper included) into ' +
-      'the bundle. Import the CRM seam under src/components instead (docs/ui-toolkit.md).',
+      'the bundle. Import the CRM seam under src/components or src/platform/ui instead ' +
+      '(docs/ui-toolkit.md).',
   },
   {
     name: `${uiToolkitPackage}/styles.css`,
@@ -560,7 +561,7 @@ const uiToolkitForbiddenPaths = [
     name: `${uiToolkitPackage}/ui-color-theme`,
     message:
       'Never import the ui-toolkit colour theme — it is the website palette; CRM keeps its own ' +
-      'theme in src/styles (docs/ui-toolkit.md).',
+      'theme in src/platform/ui/theme (docs/ui-toolkit.md).',
   },
   {
     name: `${uiToolkitPackage}/ui-breakpoints`,
@@ -579,9 +580,9 @@ const uiToolkitImportPatterns = (seamSubpath) => [
       ...(seamSubpath ? [`!${uiToolkitPackage}/${seamSubpath}`] : []),
     ],
     message:
-      'Import ui-toolkit only through its CRM seam (src/components/ui-container, ' +
-      'ui-typography, skeletons/ui-skeleton-*, ui-back-to-main, ui-checkbox, ui-text-link, ' +
-      'ui-pin-input, ui-breakpoints, and the trial seams ui-status-badge and ' +
+      'Import ui-toolkit only through its CRM seam (src/platform/ui/ui-container, ' +
+      'src/platform/ui/ui-typography, skeletons/ui-skeleton-*, ui-back-to-main, ui-checkbox, ' +
+      'ui-text-link, ui-pin-input, ui-breakpoints, and the trial seams ui-status-badge and ' +
       'ui-outlined-small-button); a subpath the product owner has neither adopted nor put on ' +
       'trial stays forbidden (docs/ui-toolkit.md).',
   },

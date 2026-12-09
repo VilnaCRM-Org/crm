@@ -1,5 +1,5 @@
-import breakpointsTheme from '@/components/ui-breakpoints';
-import { customColors, paletteColors } from '@/styles/colors';
+import { customColors, paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
+import breakpointsTheme from '@vilnacrm/crm-platform/ui/ui-breakpoints';
 
 const CELL = '& .ui-pin-input__cell';
 const ACTIVE_CELL = '&& .ui-pin-input__cell';

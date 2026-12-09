@@ -14,11 +14,11 @@ const EXEMPT: Readonly<Record<string, string>> = {
   'src/index.tsx': 'browser entrypoint: boots i18n, observability and the router',
   'src/app.tsx': 'application root: mounts the providers and the router',
   'src/providers/app-providers.tsx': 'context providers only; every story already has a theme',
-  'src/providers/mui-theme/mui-theme-shell.tsx': 'theme provider shell for the lazy chunks',
+  'src/platform/ui/theme/mui-theme-shell.tsx': 'theme provider shell for the lazy chunks',
   'src/routes/routes.tsx': 'router construction; the pages it routes to have stories',
   'src/routes/route-composer.tsx': 'route tree builder; renders no UI of its own',
   'src/routes/route-mapper.tsx': 'maps route contracts to lazy elements; renders no UI',
-  'src/components/render-with-theme.tsx': 'helper function, not a component',
+  'src/platform/ui/render-with-theme.tsx': 'helper function, not a component',
   'src/components/ui-form/form-provider-bridge.tsx':
     'react-hook-form context pass-through, shown through the UIForm stories',
   [`${authRoot}/components/protected-route/index.tsx`]:

@@ -140,9 +140,6 @@ const shellFilesOf = (files: ReadonlySet<string>): string[] =>
 const PROTECTED_LAYOUT_ROOT = 'src/routes/protected-layout.ts';
 
 const SHARED_WITH_EAGER_PATH = [
-  'src/components/route-fallback/index.tsx',
-  'src/components/route-fallback/styles.ts',
-  'src/components/ui-live-status/index.tsx',
   'src/platform/env/raw-env.ts',
   'src/platform/observability/correlation-id-provider.ts',
   'src/platform/observability/observability-core.ts',
@@ -155,10 +152,13 @@ const SHARED_WITH_EAGER_PATH = [
   'src/platform/observability/web-vitals-reporter.ts',
   'src/platform/reliability/chunk-load-error-detector.ts',
   'src/platform/reliability/chunk-retry-loader.ts',
-  'src/providers/mui-theme/mui-theme-shell-loader.ts',
-  'src/providers/mui-theme/themed-chunk-loader.ts',
+  'src/platform/ui/route-fallback/index.tsx',
+  'src/platform/ui/route-fallback/styles.ts',
+  'src/platform/ui/theme/colors.ts',
+  'src/platform/ui/theme/mui-theme-shell-loader.ts',
+  'src/platform/ui/theme/themed-chunk-loader.ts',
+  'src/platform/ui/ui-live-status/index.tsx',
   'src/routes/route-paths.ts',
-  'src/styles/colors.ts',
 ];
 
 const protectedGraphIn = (files: ReadonlySet<string>): string[] => {
@@ -353,7 +353,7 @@ describe('performance serving config', () => {
     expect(readFile('src/components/error-boundary/error-page-loader.ts')).toMatch(
       /import\(\s*\/\* webpackChunkName: "error-page" \*\/\s*'@\/components\/error-page'\)/
     );
-    expect(readFile('src/providers/mui-theme/mui-theme-shell-loader.ts')).toContain(
+    expect(readFile('src/platform/ui/theme/mui-theme-shell-loader.ts')).toContain(
       'webpackChunkName: "mui-theme"'
     );
   });

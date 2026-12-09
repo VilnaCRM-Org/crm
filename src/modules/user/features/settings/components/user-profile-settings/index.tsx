@@ -2,7 +2,7 @@ import Box from '@mui/material/Box';
 import { type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UILiveStatus from '@/components/ui-live-status';
+import UILiveStatus from '@vilnacrm/crm-platform/ui/ui-live-status';
 
 import type {
   ProfileLoadAnnouncementsProps,

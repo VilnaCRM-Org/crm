@@ -12,6 +12,7 @@ const SHARED_STATE_STUB_CALLS = [
   'withNoSocialLinks',
   'withRaisedNotifications(',
   'withFreshNotificationRepository(',
+  'new NotificationOutletActions(',
 ];
 
 interface DocsStoryParameters {
@@ -54,7 +55,6 @@ describe('stories that stub a Data provider or the current-user answer in shared
 
   it('finds the stories that stub shared provider, user or notification state', () => {
     expect(stories).toEqual([
-      'src/components/ui-notification-outlet/ui-notification-outlet.stories.tsx',
       `${NOTIFICATIONS_ROOT}/components/bell-notifications.stories.tsx`,
       `${NOTIFICATIONS_ROOT}/components/bell-outcome-notice.stories.tsx`,
       `${NOTIFICATIONS_ROOT}/components/notifications-shell-slot.stories.tsx`,
@@ -65,6 +65,7 @@ describe('stories that stub a Data provider or the current-user answer in shared
       `${SETTINGS_ROOT}/components/user-menu/user-menu-slot.stories.tsx`,
       `${SETTINGS_ROOT}/components/user-profile-settings/user-profile-settings.stories.tsx`,
       `${SETTINGS_ROOT}/routes/user-profile/user-profile.stories.tsx`,
+      'src/platform/ui/notification-outlet/ui-notification-outlet.stories.tsx',
     ]);
   });
 

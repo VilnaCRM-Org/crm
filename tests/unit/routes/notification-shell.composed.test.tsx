@@ -5,7 +5,6 @@ import { type Context, type JSX, useCallback, useRef } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { createMemoryRouter, Link, RouterProvider } from 'react-router';
 
-import UINotificationOutlet from '@/components/ui-notification-outlet';
 import type { NotificationRepository } from '@/modules/notifications/features/notifications';
 import routeComposer from '@/routes/route-composer';
 import ROUTE_PATHS from '@/routes/route-paths';
@@ -20,6 +19,7 @@ import seedSessionToken from '@tests/utils/seed-session-token';
 import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
 import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
+import UINotificationOutlet from '@vilnacrm/crm-platform/ui/notification-outlet';
 
 const {
   NotificationRepositoryContext,

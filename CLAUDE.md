@@ -2158,7 +2158,7 @@ composer wraps every loader in `React.lazy` and attaches a per-route `errorEleme
 (`<RouteError landmark=… />`, issue #116) so a page that throws is caught by its own route, not by
 the root boundary. The route-level `Suspense` boundary lives in
 [`src/components/layouts/root-layout.tsx`](src/components/layouts/root-layout.tsx) and ships a
-**non-null**, deferred fallback ([`<RouteFallback />`](src/components/route-fallback/index.tsx)): it
+**non-null**, deferred fallback ([`<RouteFallback />`](src/platform/ui/route-fallback/index.tsx)): it
 paints nothing for the first 150 ms so fast chunk loads never flash a loader (and avoid the layout
 shift that cost ~0.03 of the mobile Lighthouse budget), then shows a spinner and announces loading
 via a polite live region. `RouteFallback` takes optional `minHeight` and `message` props, so an
@@ -2183,7 +2183,7 @@ import a page. Three checks fail CI on a regression:
   `src/**`; must-fail fixtures live in `scripts/ci/eslint-gate-fixtures.mjs`. It is syntactic:
   `fallback={<span />}` passes it, so a visually empty fallback stays a review concern.
 - `RouteFallback`
-  ([`tests/unit/components/route-fallback/route-fallback.test.tsx`](tests/unit/components/route-fallback/route-fallback.test.tsx))
+  ([`tests/unit/platform/ui/route-fallback/route-fallback.test.tsx`](tests/unit/platform/ui/route-fallback/route-fallback.test.tsx))
   pins the deferred-paint and live-region behavior.
 
 **Shared auth-form chunk (issue #315).** The password-recovery form sections reuse a different
@@ -2407,7 +2407,7 @@ service/repository/mapper/factory/handler. Two gates enforce it, both inside `ma
 route composer/mapper singletons (`src/routes/route-{composer,mapper}.tsx`, issue #105 — not the
 whole `src/routes/` tree), and the app entrypoint. The root error boundary is **not** on the
 list and needs no entry (issue #116): `UIErrorBoundary`
-(`src/components/error-boundary/ui-error-boundary.tsx`) receives its reporter by **prop** from
+(`src/platform/ui/error-boundary/ui-error-boundary.tsx`) receives its reporter by **prop** from
 `src/index.tsx` — the carve-out that imports `boundaryErrorReporter` — and value-imports only
 `src/platform/reliability/**`, so the class-component-cannot-call-a-hook exemption the old
 `AppErrorBoundary` needed is gone with it; its functional descendants `ErrorFallback` and
@@ -2929,7 +2929,7 @@ renderer: `useNotifications()` (`src/platform/hooks/use-notifications.ts`, typed
 notifications module keeps the readers only it uses (`useShownNotifications`,
 `useNotificationViews`, `useRetiringNotificationViews`, `useNotificationFocus`,
 `useNotificationFocusReturn`, #419). The page mounts
-`UINotificationOutlet` (`src/components/ui-notification-outlet/`), which publishes its
+`UINotificationOutlet` (`src/platform/ui/notification-outlet/`), which publishes its
 `returnFocusRef` and `fallbackFocusRef` (the settings `<h1 tabindex="-1">`), clears the store on
 unmount, and holds the two always-mounted `UILiveStatus` regions, a polite one for success texts and
 an assertive one (`politeness="assertive"`) for error texts, both with the alternating mark so an
@@ -2960,7 +2960,7 @@ Apollo Server runs in development for local GraphQL API:
 
 - All reusable UI components are prefixed with `UI*` (e.g., `UIButton`, `UITextField`)
 - Components use Material-UI with Emotion for styling
-- Theme configuration in `src/styles/theme.ts`
+- Theme configuration in `src/platform/ui/theme/theme.ts`
 
 ### Localization
 

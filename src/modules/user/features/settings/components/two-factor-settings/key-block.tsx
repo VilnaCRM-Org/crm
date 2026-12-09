@@ -2,7 +2,7 @@ import Box from '@mui/material/Box';
 import { type JSX, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UILiveStatus from '@/components/ui-live-status';
+import UILiveStatus from '@vilnacrm/crm-platform/ui/ui-live-status';
 
 import useCopyAnnouncement from '../../hooks/use-copy-announcement';
 import type { KeyBlockProps } from '../../types/components/two-factor-settings';

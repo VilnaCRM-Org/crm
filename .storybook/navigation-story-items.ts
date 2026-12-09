@@ -2,7 +2,7 @@ import type {
   NavigationGroup,
   NavigationItem,
   NavigationItemSet,
-} from '../src/components/types/ui-app-shell/navigation-item';
+} from '@vilnacrm/crm-platform/ui/types';
 import navigationItems from '../src/components/ui-app-shell/navigation-items';
 
 export const storyItems: NavigationItemSet = navigationItems;

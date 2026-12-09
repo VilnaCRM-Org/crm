@@ -7,8 +7,8 @@ import { ReactComponent as ProductsIcon } from '@/assets/icons/shell/monitor-01.
 import { ReactComponent as BillingIcon } from '@/assets/icons/shell/receipt.svg';
 import { ReactComponent as SettingsIcon } from '@/assets/icons/shell/settings-02.svg';
 import { ReactComponent as OrdersIcon } from '@/assets/icons/shell/shopping-bag-01.svg';
-import type { NavigationItemSet } from '@/components/types/ui-app-shell/navigation-item';
 import ROUTE_PATHS from '@/routes/route-paths';
+import type { NavigationItemSet } from '@vilnacrm/crm-platform/ui/types';
 
 const navigationItems: NavigationItemSet = {
   items: [

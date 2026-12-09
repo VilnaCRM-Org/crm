@@ -6,7 +6,7 @@ import { type JSX, Suspense, useCallback } from 'react';
 
 import ShellSlotFactory from '@/routes/shell-slot-factory';
 import type { ShellSlotLayout, ShellSlotProps } from '@/routes/types/shell-slot';
-import { paletteColors } from '@/styles/colors';
+import { paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
 
 const chunkFailure = (): Error =>
   Object.assign(new Error('Loading chunk user-menu failed.'), { name: 'ChunkLoadError' });

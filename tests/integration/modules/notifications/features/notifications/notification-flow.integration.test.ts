@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
-import useNotificationAnnouncement from '@/hooks/use-notification-announcement';
+import useAnnouncement from '@/platform/ui/notification-outlet/use-notification-announcement';
 import '@/i18n';
 import useList from '@notifications/hooks/use-notification-history';
 import useLog from '@notifications/hooks/use-notification-recorder';
@@ -37,7 +37,7 @@ const mount = (report = jest.fn()): { current: Flow } =>
     const port = useNotifications();
     const history = useList(useLog(report), report);
 
-    return { port, history, ...useNotificationAnnouncement() };
+    return { port, history, ...useAnnouncement() };
   }).result;
 
 const unreadBecomes = (flow: { current: Flow }, change: number, from: number): Promise<void> =>

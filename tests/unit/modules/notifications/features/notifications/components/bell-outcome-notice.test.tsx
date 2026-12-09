@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { type JSX, type ReactNode, useRef } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
-import UINotificationOutlet from '@/components/ui-notification-outlet';
 import type { BellOutcomeNoticeModule } from '@/modules/notifications/features/notifications';
 import Notice from '@notifications/components/bell-outcome-notice';
 import * as repositories from '@notifications/repositories';
@@ -14,6 +13,7 @@ import loadIsolated from '@tests/unit/utils/isolated-module';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
 import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
+import UINotificationOutlet from '@vilnacrm/crm-platform/ui/notification-outlet';
 
 const { inMemoryNotificationRepository } = repositories;
 

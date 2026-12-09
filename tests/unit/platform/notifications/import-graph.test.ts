@@ -53,7 +53,7 @@ describe('src/platform/notifications import graph', () => {
 
     it.each([
       ["import { x } from '@/modules/user';"],
-      ["import type { X } from '@/components/types/ui-notification-outlet';"],
+      ["import type { X } from '@/platform/ui/notification-outlet/types';"],
       ["import useY from '@/hooks/use-y';"],
       ["export { z } from '@vilnacrm/crm-platform/di';"],
       ["import '@vilnacrm/crm-platform/error-handling';"],

@@ -1,4 +1,4 @@
-import { customColors } from '@/styles/colors';
+import { customColors } from '@vilnacrm/crm-platform/ui/theme/colors';
 
 const GROW = 'var(--user-chip-grow, 0px)';
 

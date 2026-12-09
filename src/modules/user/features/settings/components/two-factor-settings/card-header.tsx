@@ -2,7 +2,7 @@ import Box from '@mui/material/Box';
 import { type JSX, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UITypography from '@/components/ui-typography';
+import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
 
 import { ReactComponent as AuthenticatorLogo } from '../../assets/authenticator-logo.svg';
 import useOptionalFocus from '../../hooks/use-optional-focus';

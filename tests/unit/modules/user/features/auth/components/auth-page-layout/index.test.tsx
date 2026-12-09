@@ -8,7 +8,7 @@ import AuthPageLayout from '@/modules/user/features/auth/components/auth-page-la
 import testI18n from '@tests/i18n/test-i18n';
 import { styleRuleFor } from '@tests/unit/utils/emotion-style-rules';
 
-jest.mock('@/styles/theme', () => ({
+jest.mock('@vilnacrm/crm-platform/ui/theme', () => ({
   __esModule: true,
   default: {},
 }));

@@ -4,11 +4,11 @@ import type { TFunction } from 'i18next';
 import type { JSX, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import errorFallbackStyles from '@/components/error-boundary/styles';
-import UITypography from '@/components/ui-typography';
 import type { AuthErrorFallbackProps, ErrorDetailsProps } from '@auth/types/auth-error-boundary';
 import useFocusOnMount from '@vilnacrm/crm-platform/hooks/use-focus-on-mount';
 import type { RecoveryStrategy } from '@vilnacrm/crm-platform/reliability/types';
+import errorFallbackStyles from '@vilnacrm/crm-platform/ui/error-boundary/styles';
+import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
 
 const DEFAULT_FALLBACK_KEY = 'auth.error.default';
 

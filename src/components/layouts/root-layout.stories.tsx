@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-webpack5';
 import { type JSX, lazy } from 'react';
 
 import RootLayout from '@/components/layouts/root-layout';
-import UITypography from '@/components/ui-typography';
 import { DataRouterStory } from '@stories/router-decorators';
+import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
 
 function LoadedPage(): JSX.Element {
   return (

@@ -1,7 +1,7 @@
 import useMediaQuery from '@mui/material/useMediaQuery';
 
-import type { ShellLayout } from '@/components/types/ui-app-shell';
-import breakpointsTheme from '@/components/ui-breakpoints';
+import type { ShellLayout } from '@vilnacrm/crm-platform/ui/types';
+import breakpointsTheme from '@vilnacrm/crm-platform/ui/ui-breakpoints';
 
 const { md, xl } = breakpointsTheme.breakpoints.values;
 

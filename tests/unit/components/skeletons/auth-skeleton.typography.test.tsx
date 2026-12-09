@@ -3,9 +3,9 @@ import { I18nextProvider } from 'react-i18next';
 
 import AuthSkeleton from '@/components/skeletons/auth-skeleton';
 import UISkeletonText from '@/components/skeletons/ui-skeleton-text';
-import breakpointsTheme from '@/components/ui-breakpoints';
 import localization from '@/i18n/localization.json';
 import testI18n from '@tests/i18n/test-i18n';
+import breakpointsTheme from '@vilnacrm/crm-platform/ui/ui-breakpoints';
 
 jest.mock('@/components/skeletons/ui-skeleton-text', () => ({
   __esModule: true,

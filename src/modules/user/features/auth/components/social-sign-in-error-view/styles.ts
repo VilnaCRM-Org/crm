@@ -1,5 +1,5 @@
-import { customColors, paletteColors } from '@/styles/colors';
 import recoveryStyles from '@auth/components/reset-password/styles';
+import { customColors, paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
 
 export default {
   actions: {

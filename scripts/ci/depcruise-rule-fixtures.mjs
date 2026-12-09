@@ -174,6 +174,12 @@ export const FIXTURES = {
       'src/hooks/use-users.ts': reexport('../platform/https-client/fetch-https-client'),
       'src/platform/https-client/fetch-https-client.ts': leaf('fetch-https-client'),
     },
+    variants: {
+      'platform-ui': {
+        'src/platform/ui/ui-button/index.ts': reexport('../../https-client/fetch-https-client'),
+        'src/platform/https-client/fetch-https-client.ts': leaf('fetch-https-client'),
+      },
+    },
   },
   'no-di-config-import-outside-composition-root': {
     files: {

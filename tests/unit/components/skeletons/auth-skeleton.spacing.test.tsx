@@ -3,12 +3,12 @@ import { render, screen } from '@testing-library/react';
 import authSkeletonStyles from '@/components/skeletons/auth-skeleton/styles';
 import UISkeletonButton from '@/components/skeletons/ui-skeleton-button';
 import UISkeletonInput from '@/components/skeletons/ui-skeleton-input';
-import breakpointsTheme from '@/components/ui-breakpoints';
 import uiFormStyles from '@/components/ui-form/styles';
 import formFieldStyles from '@/components/ui-form-field/styles';
 import providerStyles from '@auth/components/form-section/components/auth-provider-buttons/styles';
 import authFormSectionStyles, { fieldGapMargins } from '@auth/components/form-section/styles';
 import { mediaStyleRuleFor, styleRuleFor } from '@tests/unit/utils/emotion-style-rules';
+import breakpointsTheme from '@vilnacrm/crm-platform/ui/ui-breakpoints';
 
 jest.mock('@/assets/icons/eye-off.svg', () => ({
   ReactComponent: 'svg',

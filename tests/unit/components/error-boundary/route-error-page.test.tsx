@@ -6,9 +6,9 @@ import type { JSX, ReactNode } from 'react';
 import * as ReactI18next from 'react-i18next';
 import type { Location } from 'react-router';
 
-import type { FallbackLandmark } from '@/components/types/error-boundary';
 import type { ErrorPageProps, ErrorPageVariantId } from '@/components/types/error-page';
 import loadIsolated from '@tests/unit/utils/isolated-module';
+import type { FallbackLandmark } from '@vilnacrm/crm-platform/ui/error-boundary/types';
 
 import createLocaleI18n from '../../utils/create-locale-i18n';
 

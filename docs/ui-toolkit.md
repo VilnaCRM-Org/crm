@@ -58,8 +58,8 @@ import {
 
   | Toolkit subpath                    | CRM seam                                       |
   | ---------------------------------- | ---------------------------------------------- |
-  | `ui-container`                     | `src/components/ui-container/index.tsx`        |
-  | `ui-typography`                    | `src/components/ui-typography/index.tsx`       |
+  | `ui-container`                     | `src/platform/ui/ui-container/index.tsx`       |
+  | `ui-typography`                    | `src/platform/ui/ui-typography/index.tsx`      |
   | `ui-skeleton-<leaf>` (four leaves) | `src/components/skeletons/ui-skeleton-<leaf>/` |
   | `ui-back-to-main`                  | `src/components/ui-back-to-main/index.tsx`     |
   | `ui-checkbox`                      | `src/components/ui-checkbox/index.tsx`         |
@@ -68,7 +68,7 @@ import {
 
   The four leaves are `text`, `block`, `button` and `input`; each seam is its folder's
   `index.tsx`. The `ui-link` subpath is adopted for the standalone text link only: its seam is
-  `ui-text-link`, never CRM's own `src/components/ui-link`, which stays local (R2 R5 R17). A
+  `ui-text-link`, never CRM's own `src/platform/ui/ui-link`, which stays local (R2 R5 R17). A
   seam passes its props through `React.createElement` or by name, never as a JSX spread, which
   `react/jsx-props-no-spreading` rejects.
 
@@ -87,10 +87,10 @@ import {
   `onClick`, `sx` and its children; it passes no `name`, `type`, `disabled` or `loading`, so the
   toolkit renders a `<button type="button">` with no `name` attribute, and `aria-disabled` never
   sets the native `disabled` attribute. The `ui-button` subpath is open to this seam only, never
-  to CRM's own `src/components/ui-button`, which stays local (R2 R3 R13 R14).
+  to CRM's own `src/platform/ui/ui-button`, which stays local (R2 R3 R13 R14).
 
 - **Theme subpath:** `ui-breakpoints` is read by named export only: `crmBreakpointsTheme` and
-  `heightBreakpoints`, in `src/components/ui-breakpoints/index.ts`.
+  `heightBreakpoints`, in `src/platform/ui/ui-breakpoints/index.ts`.
 - **Forbidden:** the root barrel `@vilnacrm/ui-toolkit` (352,296 B raw across 69 files,
   including `swiper`); `@vilnacrm/ui-toolkit/styles.css` (the toolkit fonts, see
   [Fonts](#fonts)); the `ui-color-theme` subpath (R9); the `default` export of `ui-breakpoints`,
@@ -258,7 +258,7 @@ re-measures its reason against the pinned release.
 - **R11** CRM's skeleton is a named `section[aria-label]`; the toolkit skeleton deliberately
   stays a nameless busy container.
 - **R13** `UiButton`'s variant rules are `sx`, which beats the `MuiButton` `styleOverrides` in
-  `src/components/ui-button/theme.ts`: the outlined pill radius and `#969B9D` border replace
+  `src/platform/ui/ui-button/theme.ts`: the outlined pill radius and `#969B9D` border replace
   CRM's 12 px radius and `#E1E7EA` border, and the text variant loses MUI's `0.02857em`
   letter-spacing, so the not-found and auth-provider buttons and the outlined home action of the
   forbidden error page change.
@@ -314,7 +314,7 @@ rule.
 | `ui-async-section`, `route-fallback`                    | -          | local   | R8            |
 | layouts, not-found, forbidden, server-error, error-page | -          | local   | R8            |
 | `render-with-theme`                                     | tests only | local   | R8            |
-| `src/styles/theme.ts` (app theme)                       | eager      | local   | R8            |
+| `src/platform/ui/theme/theme.ts` (app theme)            | eager      | local   | R8            |
 
 `ui-color-theme` stays local until a CRM consumer reads a toolkit-only palette key, or upstream
 ships a CRM-distinct palette; either one reverses R9.

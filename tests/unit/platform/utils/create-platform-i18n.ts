@@ -1,14 +1,24 @@
 import i18n, { type i18n as I18nType } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
+import errorBoundaryEn from '@/platform/ui/error-boundary/i18n/en.json';
+import errorBoundaryUk from '@/platform/ui/error-boundary/i18n/uk.json';
+import routeFallbackEn from '@/platform/ui/route-fallback/i18n/en.json';
+import routeFallbackUk from '@/platform/ui/route-fallback/i18n/uk.json';
+
 type PlatformLocale = 'en' | 'uk';
 type PlatformTranslation = Record<string, unknown>;
 type PlatformResources = Partial<Record<PlatformLocale, PlatformTranslation>>;
 
+const PLATFORM_CATALOGS: PlatformResources = {
+  en: { ...errorBoundaryEn, ...routeFallbackEn },
+  uk: { ...errorBoundaryUk, ...routeFallbackUk },
+};
+
 const createPlatformI18n = (
   locale: PlatformLocale,
   alsoLoaded: readonly PlatformLocale[] = [],
-  resources: PlatformResources = {}
+  resources: PlatformResources = PLATFORM_CATALOGS
 ): I18nType => {
   const instance = i18n.createInstance();
   instance.use(initReactI18next).init({

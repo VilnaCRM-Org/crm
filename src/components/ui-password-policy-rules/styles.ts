@@ -1,4 +1,4 @@
-import { customColors, paletteColors } from '@/styles/colors';
+import { customColors, paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
 
 const item = {
   display: 'flex',

@@ -1,6 +1,6 @@
 import { useLayoutEffect } from 'react';
 
-import type { ActivateHandler } from '@/components/types/ui-sidebar';
+import type { ActivateHandler } from '@vilnacrm/crm-platform/ui/types';
 
 class FrameRelayoutAdapter {
   private frame = 0;

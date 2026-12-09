@@ -2,8 +2,8 @@ import CircularProgress from '@mui/material/CircularProgress';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import type { JSX } from 'react';
 
-import breakpointsTheme from '@/components/ui-breakpoints';
-import { paletteColors } from '@/styles/colors';
+import { paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
+import breakpointsTheme from '@vilnacrm/crm-platform/ui/ui-breakpoints';
 
 export default function SubmitSpinner(): JSX.Element {
   const isWide = useMediaQuery(breakpointsTheme.breakpoints.up('md'));

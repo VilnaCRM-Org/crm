@@ -4,9 +4,6 @@ import { type JSX, type RefObject, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ReactComponent as ErrorImage } from '@/assets/notification/error.svg';
-import UIButton from '@/components/ui-button';
-import UILiveStatus from '@/components/ui-live-status';
-import UITypography from '@/components/ui-typography';
 import type {
   ErrorActionButtonProps,
   ErrorAlertProps,
@@ -15,6 +12,9 @@ import type {
   ErrorMessageProps,
   Props,
 } from '@auth/types/auth-forms/registration-error-view';
+import UIButton from '@vilnacrm/crm-platform/ui/ui-button';
+import UILiveStatus from '@vilnacrm/crm-platform/ui/ui-live-status';
+import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
 
 import styles from './registration-notification.error-styles';
 

@@ -3,14 +3,11 @@ import { createRoot } from 'react-dom/client';
 
 import '@/styles/fonts.css';
 
-import ErrorFallback from '@/components/error-boundary/error-fallback';
 import errorPageLoader from '@/components/error-boundary/error-page-loader';
-import UIErrorBoundary from '@/components/error-boundary/ui-error-boundary';
 import ERROR_PAGE_FONT_FACES from '@/components/error-page/config/error-page-fonts';
 import type { ErrorPageModule } from '@/components/types/error-page';
 import shellRegistrarSource from '@/config/shell-registrar-source';
 import AppProviders from '@/providers/app-providers';
-import muiThemeShellLoader from '@/providers/mui-theme/mui-theme-shell-loader';
 import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
 import ConnectivityAdapter from '@vilnacrm/crm-platform/connectivity/browser-connectivity-adapter';
 import containerProvider from '@vilnacrm/crm-platform/di/container';
@@ -21,6 +18,9 @@ import pageReloadNavigator from '@vilnacrm/crm-platform/reliability/page-reload-
 import PostLoadPrefetcher from '@vilnacrm/crm-platform/reliability/post-load-prefetcher';
 import type { RecoverableError } from '@vilnacrm/crm-platform/reliability/types';
 import appConfigSource from '@vilnacrm/crm-platform/runtime-config';
+import UIErrorBoundary from '@vilnacrm/crm-platform/ui/error-boundary';
+import ErrorFallback from '@vilnacrm/crm-platform/ui/error-boundary/error-fallback';
+import muiThemeShellLoader from '@vilnacrm/crm-platform/ui/theme/mui-theme-shell-loader';
 
 import App from './app';
 import i18n from './i18n';

@@ -4,8 +4,8 @@ import userEvent from '@testing-library/user-event';
 import type { JSX } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { paletteColors } from '@/styles/colors';
 import RegErrorView from '@auth/components/form-section/auth-forms/registration-error-view';
+import { paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
 
 jest.mock('@/assets/notification/error.svg', () => ({ ReactComponent: 'svg' }));
 

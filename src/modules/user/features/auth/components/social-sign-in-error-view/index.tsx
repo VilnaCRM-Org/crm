@@ -2,9 +2,7 @@ import Box from '@mui/material/Box';
 import { type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UIButton from '@/components/ui-button';
 import formStyles from '@/components/ui-form/styles';
-import UITypography from '@/components/ui-typography';
 import ROUTE_PATHS from '@/routes/route-paths';
 import InCardLink from '@auth/components/reset-password/in-card-link';
 import recoveryStyles from '@auth/components/reset-password/styles';
@@ -15,6 +13,8 @@ import type {
   SocialSignInErrorViewProps,
 } from '@auth/types/social-sign-in/social-sign-in-error-view';
 import useFocusOnMount from '@vilnacrm/crm-platform/hooks/use-focus-on-mount';
+import UIButton from '@vilnacrm/crm-platform/ui/ui-button';
+import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
 
 import styles from './styles';
 

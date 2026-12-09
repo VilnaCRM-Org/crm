@@ -5,11 +5,11 @@ import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { MemoryRouter } from 'react-router';
 
 import ErrorPage from '@/components/error-page';
-import type { FallbackLandmark } from '@/components/types/error-boundary';
 import type { ErrorPageVariantId } from '@/components/types/error-page';
 import createLocaleI18n from '@tests/unit/utils/create-locale-i18n';
 import renderWithProviders from '@tests/unit/utils/render-with-providers';
 import usePageTitle from '@vilnacrm/crm-platform/hooks/use-page-title';
+import type { FallbackLandmark } from '@vilnacrm/crm-platform/ui/error-boundary/types';
 
 jest.mock('@/assets/illustrations/error-page/curve.svg', () => ({ ReactComponent: 'svg' }));
 jest.mock('@/assets/illustrations/error-page/diamond.svg', () => ({ ReactComponent: 'svg' }));

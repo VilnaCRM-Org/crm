@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react';
 
-import type { NavigationItemSet } from '../ui-app-shell/navigation-item';
-import type { ActivateHandler, SignOutHandler } from '../ui-sidebar';
+import type {
+  NavigationItemSet,
+  ActivateHandler,
+  SignOutHandler,
+} from '@vilnacrm/crm-platform/ui/types';
 
 export interface UINavigationDrawerProps {
   readonly open: boolean;

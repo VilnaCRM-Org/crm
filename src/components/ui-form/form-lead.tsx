@@ -3,7 +3,7 @@ import { type JSX, useState } from 'react';
 import type { FormHeaderSectionProps, FormLeadSectionProps } from '@/components/types/ui-form';
 import styles from '@/components/ui-form/styles';
 import UIOfflineNotice from '@/components/ui-offline-notice';
-import UITypography from '@/components/ui-typography';
+import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
 
 import ErrorBanner from './error-banner';
 import useFocusReturn from './use-focus-return';

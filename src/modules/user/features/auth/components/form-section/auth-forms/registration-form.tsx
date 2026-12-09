@@ -1,7 +1,6 @@
 import { type JSX, lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import RouteFallback from '@/components/route-fallback';
 import UIForm from '@/components/ui-form';
 import formValidators from '@/modules/user/lib/validations';
 import type { SignUpDto } from '@/modules/user/types/user/sign-up-dto';
@@ -13,6 +12,7 @@ import type {
   RegistrationNotificationPanelProps,
 } from '@auth/types/auth-forms/registration-form';
 import registrationNotificationLoader from '@auth/utils/load-registration-notification';
+import RouteFallback from '@vilnacrm/crm-platform/ui/route-fallback';
 
 import RegistrationFormFields from './registration-form-fields';
 

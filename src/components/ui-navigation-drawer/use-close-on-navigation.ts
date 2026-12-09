@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router';
 
-import type { ActivateHandler } from '@/components/types/ui-sidebar';
+import type { ActivateHandler } from '@vilnacrm/crm-platform/ui/types';
 
 export default function useCloseOnNavigation(onNavigate: ActivateHandler): void {
   const { key } = useLocation();

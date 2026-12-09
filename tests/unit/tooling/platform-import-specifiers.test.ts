@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
@@ -11,6 +11,7 @@ interface Finding {
   readonly line: number;
   readonly form: string;
   readonly specifier: string;
+  readonly alias: string;
 }
 
 interface ValidationRun {
@@ -21,6 +22,13 @@ interface ValidationRun {
 }
 
 type FixtureTree = Record<string, string>;
+
+const PATHS_FILE = 'tsconfig.paths.json';
+const REAL_PATHS = readFileSync(join(root, PATHS_FILE), 'utf8');
+const REAL_ALIASES = Object.keys(
+  (JSON.parse(REAL_PATHS) as { compilerOptions: { paths: Record<string, string[]> } })
+    .compilerOptions.paths
+).filter((alias) => !alias.startsWith('@vilnacrm/crm-platform/'));
 
 const tempRoots: string[] = [];
 
@@ -34,7 +42,7 @@ const run = (target: string): ValidationRun => {
 const runOn = (tree: FixtureTree): ValidationRun => {
   const fixtureRoot = mkdtempSync(join(tmpdir(), 'platform-import-specifiers-'));
   tempRoots.push(fixtureRoot);
-  Object.entries(tree).forEach(([file, text]) => {
+  Object.entries({ [PATHS_FILE]: REAL_PATHS, ...tree }).forEach(([file, text]) => {
     mkdirSync(dirname(join(fixtureRoot, file)), { recursive: true });
     writeFileSync(join(fixtureRoot, file), text);
   });
@@ -68,13 +76,103 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
 
     expect(result.status).toBe(1);
     expect(result.findings).toEqual([
-      { file, line: 2, form, specifier: expect.stringMatching(/^@\//) },
+      { file, line: 2, form, specifier: expect.stringMatching(/^@\//), alias: '@/*' },
     ]);
     expect(result.stderr).toContain(`${file}:2: ${form}`);
   });
 
   it('covers the nine forms R-1 lists', () => {
     expect(new Set(FORMS.map(([form]) => form)).size).toBe(9);
+  });
+
+  it('reads every alias of the real tsconfig.paths.json', () => {
+    expect(REAL_ALIASES).toEqual([
+      '@/*',
+      '@',
+      '@auth',
+      '@auth/*',
+      '@tests/*',
+      '@notifications/*',
+      '@stories/*',
+      '@scripts/*',
+    ]);
+  });
+
+  it.each([
+    ['@/x', '@/*'],
+    ['@', '@'],
+    ['@auth', '@auth'],
+    ['@auth/x', '@auth/*'],
+    ['@tests/x', '@tests/*'],
+    ['@notifications/x', '@notifications/*'],
+    ['@stories/x', '@stories/*'],
+    ['@scripts/x', '@scripts/*'],
+  ])('fails an import of %s naming the alias %s', (specifier, alias) => {
+    const file = 'src/platform/ui/probe.ts';
+    const result = runOn({ [file]: `\nimport x from '${specifier}';\n` });
+
+    expect(result.status).toBe(1);
+    expect(result.findings).toEqual([{ file, line: 2, form: 'import', specifier, alias }]);
+    expect(result.stderr).toContain(`${file}:2: import '${specifier}' leaves the platform`);
+    expect(result.stderr).toContain(`through ${alias}.`);
+  });
+
+  it('fails a relative import that resolves outside src/', () => {
+    const file = 'src/platform/ui/error-boundary/probe.stories.tsx';
+    const specifier = '../../../../.storybook/story-callbacks';
+    const result = runOn({ [file]: `\nimport { noop } from '${specifier}';\n` });
+
+    expect(result.status).toBe(1);
+    expect(result.findings).toEqual([
+      { file, line: 2, form: 'import', specifier, alias: 'a relative path outside src/' },
+    ]);
+  });
+
+  it('fails an alias a fixture tsconfig.paths.json adds, with no validator edit', () => {
+    const paths = JSON.parse(REAL_PATHS) as {
+      compilerOptions: { paths: Record<string, string[]> };
+    };
+    paths.compilerOptions.paths['@new/*'] = ['./src/new/*'];
+    const file = 'src/platform/ui/probe.ts';
+    const result = runOn({
+      [PATHS_FILE]: JSON.stringify(paths),
+      [file]: "import x from '@new/x';\n",
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.findings).toEqual([
+      { file, line: 1, form: 'import', specifier: '@new/x', alias: '@new/*' },
+    ]);
+    expect(runOn({ [file]: "import x from '@new/x';\n" }).findings).toEqual([]);
+  });
+
+  it('stays silent on an interim edge into src/routes/types and on a platform key', () => {
+    const result = runOn({
+      'src/platform/ui/types/ui-app-shell/index.ts':
+        "import type { ShellSlot } from '../../../../routes/types/shell-slot';\n" +
+        "export { ApiError } from '@vilnacrm/crm-platform/errors';\n",
+    });
+
+    expect(result).toEqual({ status: 0, stderr: '', vacuous: false, findings: [] });
+  });
+
+  it.each([
+    [
+      'src/platform/ui/error-boundary/error-fallback.stories.tsx',
+      "import { noop } from '@stories/story-callbacks';",
+    ],
+    [
+      'src/platform/ui/notification-outlet/ui-notification-outlet.stories.tsx',
+      "import { withRaisedNotifications } from '@stories/notification-story-decorators';",
+    ],
+  ])('fails a copy of %s that brings back its .storybook import', (file, oldImport) => {
+    const current = readFileSync(join(root, file), 'utf8');
+    const result = runOn({ [file]: `${oldImport}\n${current}` });
+
+    expect(current).not.toContain('@stories/');
+    expect(result.findings).toEqual([
+      expect.objectContaining({ file, line: 1, form: 'import', alias: '@stories/*' }),
+    ]);
   });
 
   it('stays silent on a relative import and on the platform specifier', () => {

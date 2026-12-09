@@ -1,8 +1,8 @@
 import { createElement, lazy, Suspense, useState } from 'react';
 
-import muiThemeShellLoader from '@/providers/mui-theme/mui-theme-shell-loader';
-import ThemedChunkLoader from '@/providers/mui-theme/themed-chunk-loader';
 import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
+import muiThemeShellLoader from '@vilnacrm/crm-platform/ui/theme/mui-theme-shell-loader';
+import ThemedChunkLoader from '@vilnacrm/crm-platform/ui/theme/themed-chunk-loader';
 
 import type {
   ShellChunkFailureHandler,

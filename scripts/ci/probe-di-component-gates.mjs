@@ -54,11 +54,11 @@ const ESLINT_FIXTURES = {
   appEntrypointCarveOut: { code: NEW_BEHAVIORAL_CLASS, filePath: 'src/index.tsx' },
   rootErrorBoundary: {
     code: NEW_BEHAVIORAL_CLASS,
-    filePath: 'src/components/error-boundary/ui-error-boundary.tsx',
+    filePath: 'src/platform/ui/error-boundary/ui-error-boundary.tsx',
   },
   errorBoundaryDescendant: {
     code: NEW_BEHAVIORAL_CLASS,
-    filePath: 'src/components/error-boundary/error-fallback.tsx',
+    filePath: 'src/platform/ui/error-boundary/error-fallback.tsx',
   },
   story: { code: NEW_BEHAVIORAL_CLASS, filePath: 'src/components/fixture.stories.tsx' },
   test: { code: NEW_BEHAVIORAL_CLASS, filePath: 'src/components/fixture.test.tsx' },
@@ -222,9 +222,9 @@ const DEPCRUISE_FIXTURES = {
     files: {
       'src/platform/reliability/thing.ts':
         'export default class Thing {\n  public run(): void {}\n}\n',
-      'src/components/error-boundary/error-fallback.tsx': componentImporting(''),
-      'src/components/error-boundary/ui-error-boundary.tsx': componentImporting(
-        "import Thing from '../../platform/reliability/thing';\n" +
+      'src/platform/ui/error-boundary/error-fallback.tsx': componentImporting(''),
+      'src/platform/ui/error-boundary/ui-error-boundary.tsx': componentImporting(
+        "import Thing from '../../reliability/thing';\n" +
           "import Fallback from './error-fallback';"
       ),
     },
@@ -232,16 +232,16 @@ const DEPCRUISE_FIXTURES = {
   rootErrorBoundaryImportsService: {
     files: {
       ...SERVICE_FILES,
-      'src/components/error-boundary/ui-error-boundary.tsx': componentImporting(
-        "import Thing from '../../services/thing';"
+      'src/platform/ui/error-boundary/ui-error-boundary.tsx': componentImporting(
+        "import Thing from '../../../services/thing';"
       ),
     },
   },
   errorBoundaryDescendant: {
     files: {
       ...SERVICE_FILES,
-      'src/components/error-boundary/error-fallback.tsx': componentImporting(
-        "import Thing from '../../services/thing';"
+      'src/platform/ui/error-boundary/error-fallback.tsx': componentImporting(
+        "import Thing from '../../../services/thing';"
       ),
     },
   },

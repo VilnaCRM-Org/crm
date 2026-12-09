@@ -1,5 +1,5 @@
 import type { ErrorPageVariant, ErrorPageVariantId } from '@/components/types/error-page';
-import { customColors, paletteColors } from '@/styles/colors';
+import { customColors, paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
 
 export const ERROR_PAGE_TITLE_ID = 'error-page-title';
 export const ERROR_PAGE_ACTIONS_ID = 'error-page-actions';

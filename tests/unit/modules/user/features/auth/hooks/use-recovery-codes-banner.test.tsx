@@ -24,7 +24,7 @@ jest.mock('@auth/components/recovery-codes-notice', () => ({
   ),
 }));
 
-jest.mock('@/providers/mui-theme/mui-theme-shell-loader', () => ({
+jest.mock('@vilnacrm/crm-platform/ui/theme/mui-theme-shell-loader', () => ({
   __esModule: true,
   default: { load: (): Promise<unknown> => mockLoad() },
 }));

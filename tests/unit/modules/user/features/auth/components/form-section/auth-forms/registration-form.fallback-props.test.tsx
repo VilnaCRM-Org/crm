@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
 
-import type { RouteFallbackProps } from '@/components/types/route-fallback';
+import type { RouteFallbackProps } from '@/platform/ui/route-fallback/types';
 import RegistrationForm from '@auth/components/form-section/auth-forms/registration-form';
 
 type FormState = {
@@ -56,7 +56,7 @@ jest.mock('react-i18next', () => ({
   }),
 }));
 
-jest.mock('@/components/route-fallback', () => ({
+jest.mock('@vilnacrm/crm-platform/ui/route-fallback', () => ({
   __esModule: true,
   default: (props: RouteFallbackProps): ReactElement => {
     mockRouteFallback(props);

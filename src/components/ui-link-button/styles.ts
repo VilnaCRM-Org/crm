@@ -1,4 +1,4 @@
-import { paletteColors } from '@/styles/colors';
+import { paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
 
 export default {
   button: {

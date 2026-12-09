@@ -1,5 +1,5 @@
-import { customColors, paletteColors } from '@/styles/colors';
-import { focusVisibleRing } from '@/styles/focus-ring';
+import { customColors, paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
+import { focusVisibleRing } from '@vilnacrm/crm-platform/ui/theme/focus-ring';
 
 export default {
   notice: {

@@ -137,7 +137,44 @@
       "@vilnacrm/crm-platform/hooks/types": ["./src/platform/hooks/types/index.ts"],
       "@vilnacrm/crm-platform/routes": ["./src/platform/routes/types/navigation-state.ts"],
       "@vilnacrm/crm-platform/di": ["./src/platform/di/use-service.ts"],
-      "@vilnacrm/crm-platform/di/container": ["./src/platform/di/container-provider.ts"]
+      "@vilnacrm/crm-platform/di/container": ["./src/platform/di/container-provider.ts"],
+      "@vilnacrm/crm-platform/ui/ui-button": ["./src/platform/ui/ui-button/index.tsx"],
+      "@vilnacrm/crm-platform/ui/ui-button/phone-media": [
+        "./src/platform/ui/ui-button/phone-media.ts"
+      ],
+      "@vilnacrm/crm-platform/ui/ui-live-status": ["./src/platform/ui/ui-live-status/index.tsx"],
+      "@vilnacrm/crm-platform/ui/ui-link": ["./src/platform/ui/ui-link/index.tsx"],
+      "@vilnacrm/crm-platform/ui/route-fallback": ["./src/platform/ui/route-fallback/index.tsx"],
+      "@vilnacrm/crm-platform/ui/ui-breakpoints": ["./src/platform/ui/ui-breakpoints/index.ts"],
+      "@vilnacrm/crm-platform/ui/ui-typography": ["./src/platform/ui/ui-typography/index.tsx"],
+      "@vilnacrm/crm-platform/ui/ui-container": ["./src/platform/ui/ui-container/index.tsx"],
+      "@vilnacrm/crm-platform/ui/render-with-theme": ["./src/platform/ui/render-with-theme.tsx"],
+      "@vilnacrm/crm-platform/ui/error-boundary": [
+        "./src/platform/ui/error-boundary/ui-error-boundary.tsx"
+      ],
+      "@vilnacrm/crm-platform/ui/error-boundary/error-fallback": [
+        "./src/platform/ui/error-boundary/error-fallback.tsx"
+      ],
+      "@vilnacrm/crm-platform/ui/error-boundary/styles": [
+        "./src/platform/ui/error-boundary/styles.ts"
+      ],
+      "@vilnacrm/crm-platform/ui/error-boundary/types": [
+        "./src/platform/ui/error-boundary/types/index.ts"
+      ],
+      "@vilnacrm/crm-platform/ui/notification-outlet": [
+        "./src/platform/ui/notification-outlet/index.tsx"
+      ],
+      "@vilnacrm/crm-platform/ui/types": ["./src/platform/ui/types/index.ts"],
+      "@vilnacrm/crm-platform/ui/theme": ["./src/platform/ui/theme/theme.ts"],
+      "@vilnacrm/crm-platform/ui/theme/colors": ["./src/platform/ui/theme/colors.ts"],
+      "@vilnacrm/crm-platform/ui/theme/focus-ring": ["./src/platform/ui/theme/focus-ring.ts"],
+      "@vilnacrm/crm-platform/ui/theme/mui-theme-shell-loader": [
+        "./src/platform/ui/theme/mui-theme-shell-loader.ts"
+      ],
+      "@vilnacrm/crm-platform/ui/theme/themed-chunk-loader": [
+        "./src/platform/ui/theme/themed-chunk-loader.ts"
+      ],
+      "@vilnacrm/crm-platform/ui/theme/types": ["./src/platform/ui/theme/types/index.ts"]
     }
   }
 }

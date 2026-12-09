@@ -6,7 +6,6 @@ import type { ComponentType, Context, JSX } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router';
 
-import type { ShellLayout } from '@/components/types/ui-app-shell';
 import type {
   BellNotificationsProps,
   BellOutcomeNoticeModule,
@@ -22,6 +21,7 @@ import { resetClientStores } from '@tests/utils/reset-client-stores';
 import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
 import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
 import type { NotificationDraft } from '@vilnacrm/crm-platform/notifications/types';
+import type { ShellLayout } from '@vilnacrm/crm-platform/ui/types';
 
 interface DefaultModule<T> {
   readonly default: T;

@@ -5,7 +5,7 @@ import { FieldValues, Path, PathValue, RegisterOptions, useFormContext } from 'r
 import type { FormFieldProps, FormFieldSlotProps } from '@/components/types/ui-form-field';
 import type { FormTextFieldInputSlotProps } from '@/components/types/ui-form-input-field';
 import UIFormInputField from '@/components/ui-form-input-field';
-import UITypography from '@/components/ui-typography';
+import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
 
 import styles from './styles';
 

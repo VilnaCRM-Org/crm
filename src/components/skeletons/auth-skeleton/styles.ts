@@ -9,7 +9,7 @@ import {
   SMALL_MOBILE_BREAKPOINT_UPPER,
   shadowPulseAnimation,
 } from '@/components/skeletons/base/styles';
-import breakpointsTheme from '@/components/ui-breakpoints';
+import breakpointsTheme from '@vilnacrm/crm-platform/ui/ui-breakpoints';
 
 const AUTH_SKELETON_TINY_BREAKPOINT = '336px';
 

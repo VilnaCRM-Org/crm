@@ -13,13 +13,13 @@ import {
 
 import RouteError from '@/components/error-boundary/route-error';
 import AppLayout from '@/components/layouts/app-layout';
-import type { FallbackLandmark } from '@/components/types/error-boundary';
 import shellEn from '@/components/ui-app-shell/i18n/en.json';
 import shellUk from '@/components/ui-app-shell/i18n/uk.json';
 import routeComposer from '@/routes/route-composer';
 import addTestCatalog from '@tests/unit/utils/add-test-catalog';
 import stubViewportWidth from '@tests/unit/utils/stub-viewport-width';
 import { boundaryErrorReporter } from '@vilnacrm/crm-platform/error-reporting';
+import type { FallbackLandmark } from '@vilnacrm/crm-platform/ui/error-boundary/types';
 
 import createLocaleI18n from '../../utils/create-locale-i18n';
 

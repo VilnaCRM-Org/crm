@@ -2,10 +2,10 @@ import type { JSX, MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLinkClickHandler } from 'react-router';
 
-import UILink from '@/components/ui-link';
 import ROUTE_PATHS from '@/routes/route-paths';
 import type { OpenSettingsLinkProps } from '@auth/types/two-factor/recovery-codes-notice';
 import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
+import UILink from '@vilnacrm/crm-platform/ui/ui-link';
 
 import styles from './styles';
 

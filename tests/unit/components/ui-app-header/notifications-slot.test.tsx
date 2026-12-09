@@ -5,9 +5,9 @@ import type { ReactElement } from 'react';
 
 import UIAppHeader from '@/components/ui-app-header';
 import navigationItems from '@/components/ui-app-shell/navigation-items';
-import { customColors } from '@/styles/colors';
 import renderShell from '@tests/unit/utils/render-shell';
 import stubMotionPreference from '@tests/unit/utils/stub-motion-preference';
+import { customColors } from '@vilnacrm/crm-platform/ui/theme/colors';
 
 const LIVE_BELL = 'Live bell';
 

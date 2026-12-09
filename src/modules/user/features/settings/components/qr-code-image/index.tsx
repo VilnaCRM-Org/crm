@@ -3,7 +3,7 @@ import qrcode from 'qrcode-generator';
 import { useMemo } from 'react';
 import type { JSX } from 'react';
 
-import { customColors, paletteColors } from '@/styles/colors';
+import { customColors, paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
 
 import type { QrCodeImageProps, QrModuleMatrix } from '../../types/components/qr-code-image';
 

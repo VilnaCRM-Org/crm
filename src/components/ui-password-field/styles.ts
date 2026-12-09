@@ -2,8 +2,8 @@ import { styled } from '@mui/material/styles';
 
 import { ReactComponent as EyeIconOff } from '@/assets/icons/eye-off.svg';
 import { ReactComponent as EyeIcon } from '@/assets/icons/eye.svg';
-import breakpointsTheme from '@/components/ui-breakpoints';
-import { customColors } from '@/styles/colors';
+import { customColors } from '@vilnacrm/crm-platform/ui/theme/colors';
+import breakpointsTheme from '@vilnacrm/crm-platform/ui/ui-breakpoints';
 
 export default {
   endAdornment: {

@@ -6,11 +6,11 @@ import AppLayout from '@/components/layouts/app-layout';
 import AppLayoutFrame from '@/components/layouts/app-layout-frame';
 import type { AppLayoutProps } from '@/components/types/layouts/app-layout';
 import type { AppShellModuleLoader } from '@/components/types/layouts/app-layout-frame';
-import UIContainer from '@/components/ui-container';
-import UITypography from '@/components/ui-typography';
 import type { SignOutContext } from '@/routes/types/protected-outlet-context';
 import { DataRouterStory, storySignOut } from '@stories/router-decorators';
 import { noop } from '@stories/story-callbacks';
+import UIContainer from '@vilnacrm/crm-platform/ui/ui-container';
+import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
 
 function PlaceholderPage(): JSX.Element {
   return (

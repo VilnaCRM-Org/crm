@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import type { JSX } from 'react';
 
 import footerLoader from '@/components/layouts/footer-loader';
-import { paletteColors } from '@/styles/colors';
+import { paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
 
 jest.mock('@/components/ui-footer', () => ({
   __esModule: true,

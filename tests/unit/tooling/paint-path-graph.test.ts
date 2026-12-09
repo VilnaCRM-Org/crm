@@ -106,7 +106,7 @@ describe('render-path import graph', () => {
 
   it('reaches the app shell it is supposed to reach', () => {
     expect(graph.files.has(ENTRY)).toBe(true);
-    expect(graph.files.has('src/components/error-boundary/ui-error-boundary.tsx')).toBe(true);
+    expect(graph.files.has('src/platform/ui/error-boundary/ui-error-boundary.tsx')).toBe(true);
     expect(graph.files.has('src/platform/error-reporting/boundary-error-reporter.ts')).toBe(true);
     expect(graph.files.has('src/platform/observability/observability-core.ts')).toBe(true);
     expect(graph.files.has('src/platform/runtime-config/app-config-source.ts')).toBe(true);

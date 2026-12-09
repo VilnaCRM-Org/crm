@@ -1,7 +1,7 @@
 import { type JSX, Suspense } from 'react';
 import { Outlet } from 'react-router';
 
-import RouteFallback from '@/components/route-fallback';
+import RouteFallback from '@vilnacrm/crm-platform/ui/route-fallback';
 
 import useRootLayoutDir from './use-root-layout-dir';
 

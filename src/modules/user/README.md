@@ -1281,7 +1281,7 @@ for a stale sign-in shows the re-authentication message, focused, with an outlin
 `#E1E7EA` border, 12 px radius) and the story's colours: the link `#0074B5`, the compact kit pill
 (`UIButton variant="outlinedPill" size="small"`) "Закрити сповіщення" with border `#80878A` and
 text `#1B2327`, and the shared `2px #404142` focus ring. Every outlined pill of the 2FA surfaces
-is that declared `UIButton` variant: its look lives in `src/components/ui-button/theme.ts`, and
+is that declared `UIButton` variant: its look lives in `src/platform/ui/ui-button/theme.ts`, and
 the features add layout (the on view's per-breakpoint height and padding, the footer's top
 margin) and one type override: the on view's two pills (`actionButton`) set their font per
 breakpoint, weight 600 at 18 px on tablet and 500 at 15 px on desktop.
@@ -1399,11 +1399,11 @@ rule tests. The keyboard specs start from the heading that holds focus after the
 transition; the challenge climbs with Shift+Tab to reach back-to-main, and the off view starts
 from a click on the section heading. The
 2FA card paints its buttons and focusable headings with the shared `focusVisibleRing`
-(`src/styles/focus-ring.ts`), `2px solid #404142`, offset 2 px, as NFR-9 and the architecture's
-"Focus ring" require; the challenge's own controls keep `#404142` and the mode toggle `#0074B5`,
-and a focused pin cell draws no outline (the keyboard spec pins `outline-style: none`). Amended
-2026-11-11: until then the card reused #330's settings ring, `2px solid #1A1C1E`, which no owner
-decision recorded, and the specs pinned that colour. #330's profile forms keep it.
+(`src/platform/ui/theme/focus-ring.ts`), `2px solid #404142`, offset 2 px, as NFR-9 and the
+architecture's "Focus ring" require; the challenge's own controls keep `#404142` and the mode toggle
+`#0074B5`, and a focused pin cell draws no outline (the keyboard spec pins `outline-style: none`).
+Amended 2026-11-11: until then the card reused #330's settings ring, `2px solid #1A1C1E`, which no
+owner decision recorded, and the specs pinned that colour. #330's profile forms keep it.
 Until 2026-11-04 the pin cells also carried the `#404142` ring and
 the scan kept ten exceptions.
 

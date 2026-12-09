@@ -2,8 +2,8 @@ import { act, renderHook, type RenderHookResult } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
 import { MemoryRouter, type NavigateFunction, useNavigate } from 'react-router';
 
-import type { ShellLayout } from '@/components/types/ui-app-shell';
 import useClose from '@notifications/hooks/use-bell-context-close';
+import type { ShellLayout } from '@vilnacrm/crm-platform/ui/types';
 
 interface HookProps {
   readonly layout: ShellLayout;

@@ -1,5 +1,5 @@
-import breakpointsTheme from '@/components/ui-breakpoints';
-import { customColors } from '@/styles/colors';
+import { customColors } from '@vilnacrm/crm-platform/ui/theme/colors';
+import breakpointsTheme from '@vilnacrm/crm-platform/ui/ui-breakpoints';
 
 export default {
   authOptionsWrapper: {

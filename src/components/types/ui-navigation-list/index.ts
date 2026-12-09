@@ -6,8 +6,10 @@ import type {
   NavigationItemId,
   NavigationItemSet,
   NavigationLeafSet,
-} from '../ui-app-shell/navigation-item';
-import type { ActivateHandler, SidebarLayout, SignOutHandler } from '../ui-sidebar';
+  ActivateHandler,
+  SidebarLayout,
+  SignOutHandler,
+} from '@vilnacrm/crm-platform/ui/types';
 
 export type NavigationLayout = SidebarLayout | 'drawer';
 

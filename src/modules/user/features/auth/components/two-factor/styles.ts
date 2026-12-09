@@ -1,5 +1,5 @@
 import fieldStyles from '@/components/ui-form-field/styles';
-import { customColors, paletteColors } from '@/styles/colors';
+import { customColors, paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
 
 export default {
   toggleRow: {

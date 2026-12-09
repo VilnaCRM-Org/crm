@@ -1,4 +1,4 @@
-import colorTheme from '@/components/ui-color-theme';
+import colorTheme from '@/platform/ui/ui-color-theme';
 import {
   centeredColumnFlex,
   compactViewport,

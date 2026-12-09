@@ -2124,6 +2124,29 @@ so that no seam is duplicated while toolkit blockers tk#191–#199 stay open (D4
 
 **Gates:** standing set, plus `storybook testing`.
 
+**Code facts (2026-12-08+).**
+
+- `tsconfig.paths.json` also declares `@notifications/*`, so the widened inside rule reads eight
+  non-platform aliases, not seven; the fixture table covers all eight.
+- The seam type files follow the platform's `<area>/types/` layout: `types/ui-button`,
+  `types/ui-container`, `types/ui-live-status.ts`, `types/route-fallback.ts` and
+  `types/ui-notification-outlet` move to `p/ui/<seam>/types/index.ts`, `types/ui-color-theme` to
+  `p/ui/ui-color-theme/types/`, `types/providers/index.ts` to `p/ui/theme/types/providers.ts` and
+  `src/styles/types/colors.ts` to `p/ui/theme/types/colors.ts`. `src/components/types/error-boundary`
+  already was an `index.ts`, so the `./ui/error-boundary/types` barrel is that moved file.
+- `src/components/error-boundary/` has no index, so `./ui/error-boundary` targets
+  `ui-error-boundary.tsx`; `render-with-theme.tsx` lands at `p/ui/render-with-theme.tsx`.
+- `ui-typography` also holds a hand-written `mui-theme-augmentation.d.ts` (typography variants and
+  palette keys); it moves with its folder unchanged, outside RP-26, which names only
+  `src/styles/mui-augmentation.d.ts`.
+- `create-platform-i18n.ts` takes the moved error-boundary and route-fallback catalogs as its
+  default resources; a caller that passes its own resources gets only those, because the
+  lazy-catalog loader test pins exact bundles. The moved outlet tests carry their own copy under
+  `notice.*` keys instead of the settings toasts.
+- The DI component-gate probe, the ESLint gate fixtures and `eslint-policy.test.ts` name the
+  moved seams by their platform paths; the depcruise fixture of `no-shared-ui-to-http-client`
+  gains a `platform-ui` variant for AC 2.
+
 ### Story 2.11: Move the remote-only UI seams and assets into the user module
 
 As a remote developer,

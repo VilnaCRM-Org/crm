@@ -2,7 +2,7 @@ import { type JSX, useCallback } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import UIButton from '@/components/ui-button';
+import UIButton from '@vilnacrm/crm-platform/ui/ui-button';
 
 import type { ClearButtonProps } from '../../types/components/profile-form';
 import type { ProfileFormValues } from '../../types/user-profile/profile-form-values';

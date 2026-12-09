@@ -18,7 +18,7 @@ drawer. Its surfaces are user-agnostic `UI*` components in `src/components/`; no
   failed shell, and `Layouts/AppShellPlaceholders` shows the reserved boxes at 320, 768, 1024
   and 1440 px. The sidebar breakpoint is a number in
   `app-layout.styles.ts`, pinned by test to the toolkit's `md` (768), because the frame cannot
-  import `@/components/ui-breakpoints` without pulling the toolkit into `protected-layout`.
+  import `@vilnacrm/crm-platform/ui/ui-breakpoints` without pulling the toolkit into `protected-layout`.
 - **The grid places items by line, not by area name.** A sticky element is limited to its grid
   area, so the header slot spans every row (`grid-row: 1 / -1`, `align-self: start`, 64 px tall)
   and sticks for the whole page. The navigation slot and `<main>` share row 2; the loaded sidebar

@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import breakpointsTheme from '@/components/ui-breakpoints';
 import loadIsolated from '@tests/unit/utils/isolated-module';
+import breakpointsTheme from '@vilnacrm/crm-platform/ui/ui-breakpoints';
 
 type AppLayoutStyles = (typeof import('@/components/layouts/app-layout.styles'))['default'];
 
