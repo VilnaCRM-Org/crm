@@ -28,7 +28,7 @@ describe('NotificationsRegistrar', () => {
   });
 
   it('is applied by the composition root, which resolves the same singleton', async () => {
-    await import('@/config/dependency-injection-config');
+    await import('@tests/utils/shell-container');
 
     const resolved = container.resolve(NOTIFICATION_TOKENS.NotificationRepository);
 
@@ -40,7 +40,7 @@ describe('NotificationsRegistrar', () => {
     const { default: useNotificationRepository } = jest.requireActual<RepositorySeam>(
       '@notifications/hooks/use-notification-repository'
     );
-    await import('@/config/dependency-injection-config');
+    await import('@tests/utils/shell-container');
 
     const { result } = renderHook(() => useNotificationRepository());
 

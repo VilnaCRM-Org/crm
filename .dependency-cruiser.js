@@ -426,7 +426,9 @@ module.exports = {
         'The DI container configuration and every per-module/per-infra registrar (di.ts) ' +
         'must only be imported by the aggregating composition root itself and the store/hook ' +
         'bridges that resolve singletons. Importing one elsewhere eagerly pulls the whole DI ' +
-        'graph onto the auth paint path (issue #109).',
+        'graph onto the auth paint path (issue #109). The shell registrar source is the one ' +
+        'importer of the aggregator: the platform container holder loads it lazily, so the ' +
+        'bridge useService no longer imports the aggregator (issue #419).',
       severity: 'error',
       from: {
         path: '^src/',
@@ -437,12 +439,7 @@ module.exports = {
           '^src/modules/[^/]+/store/[^/]+-slice[.]ts$',
           '^src/modules/[^/]+/features/[^/]+/stores/index[.]ts$',
           '^src/config/dependency-injection-config[.]ts$',
-          // Issue #128: the sanctioned component DI bridge. `useService` must import the
-          // aggregating composition root (not the bare tsyringe container) or `resolve` would
-          // throw on an unregistered token. It stays off the auth paint path because
-          // no-paint-path-import-di-bridge forbids the auth feature and the route shell from
-          // importing it.
-          '^src/providers/di/use-service[.]ts$',
+          '^src/config/shell-registrar-source[.]ts$',
         ],
       },
       to: {
@@ -454,7 +451,7 @@ module.exports = {
       comment:
         'React components must obtain behavioral collaborators (services, repositories, ' +
         'data providers, transformers, module store, factories, mappers, error handlers) ' +
-        'through the DI bridge useService(TOKENS.X) from @/providers/di — never by ' +
+        'through the DI bridge useService(TOKENS.X) from @vilnacrm/crm-platform/di — never by ' +
         'value-importing the class and calling it directly, which binds the collaborator ' +
         'at the call site and cannot be ' +
         'swapped for a mock in a component test (issue #128; cf. #100). `import type` stays ' +
@@ -491,9 +488,10 @@ module.exports = {
     {
       name: 'no-paint-path-import-di-bridge',
       comment:
-        'The auth render path must not REACH the component DI bridge (@/providers/di) — not ' +
-        'directly and not through an intermediate shared component, hence `reachable`. The ' +
-        'bridge eagerly imports the aggregating composition root, so any path from the auth ' +
+        'The auth render path must not REACH the component DI bridge ' +
+        '(@vilnacrm/crm-platform/di) — not directly and not through an intermediate shared ' +
+        'component, hence `reachable`. The ' +
+        'bridge resolves from the loaded composition root, so any path from the auth ' +
         'feature would pull the whole DI graph into the chunks needed to paint the ' +
         'authentication page and blow the mobile Lighthouse budget (issues #128, #109). Auth ' +
         'keeps its sanctioned module singletons instead; this rule is what makes that ' +
@@ -505,7 +503,7 @@ module.exports = {
         path: '^src/modules/user/features/auth/',
       },
       to: {
-        path: '^src/providers/di/',
+        path: '^src/platform/di/use-service[.]ts$',
         reachable: true,
       },
     },
@@ -513,11 +511,11 @@ module.exports = {
       name: 'no-eager-shell-import-di-bridge',
       comment:
         'The eagerly evaluated app shell — entrypoint, root component, and route registry — ' +
-        'must not itself import the component DI bridge (@/providers/di), which would put the ' +
-        'composition root in the initial bundle instead of the lazily loaded route chunk that ' +
-        'actually needs it (issue #128). Unlike the auth rule above this is deliberately a ' +
-        'DIRECT-edge rule: the route registry dynamically imports every page in the app, so ' +
-        'demanding reachability here would forbid the bridge in every lazily routed ' +
+        'must not itself import the component DI bridge (@vilnacrm/crm-platform/di), which would ' +
+        'put the composition root in the initial bundle instead of the lazily loaded route ' +
+        'chunk that actually needs it (issue #128). Unlike the auth rule above this is ' +
+        'deliberately a DIRECT-edge rule: the route registry dynamically imports every page in ' +
+        'the app, so demanding reachability here would forbid the bridge in every lazily routed ' +
         'component — precisely the use case it exists for. The code-split boundary is where ' +
         'the cost stops, so only the shell own static imports are gated.',
       severity: 'error',
@@ -525,7 +523,7 @@ module.exports = {
         path: ['^src/index[.]tsx$', '^src/app[.]tsx$', '^src/routes/'],
       },
       to: {
-        path: '^src/providers/di/',
+        path: '^src/platform/di/use-service[.]ts$',
       },
     },
     {

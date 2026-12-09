@@ -3,18 +3,12 @@ import loadIsolated from '@tests/unit/utils/isolated-module';
 import type { ObservabilityCore } from '@vilnacrm/crm-platform/observability';
 
 const resolveMock = jest.fn();
-const importCount = jest.fn();
-const importFailure = jest.fn();
+const loadMock = jest.fn<Promise<unknown>, [string]>();
 
-jest.mock('@/config/dependency-injection-config', () => {
-  importCount();
-  const failure: unknown = importFailure();
-  if (failure) throw failure;
-  return {
-    __esModule: true,
-    default: { resolve: (token: unknown): unknown => resolveMock(token) },
-  };
-});
+jest.mock('@vilnacrm/crm-platform/di/container', () => ({
+  __esModule: true,
+  default: { load: (name: string): Promise<unknown> => loadMock(name) },
+}));
 
 interface Loaded {
   readonly loader: AuthProviderLoader;
@@ -35,28 +29,30 @@ describe('AuthProviderLoader', () => {
   beforeEach(() => {
     jest.resetModules();
     resolveMock.mockReset().mockReturnValue(provider);
-    importCount.mockReset();
-    importFailure.mockReset().mockReturnValue(undefined);
+    loadMock.mockReset().mockResolvedValue({
+      resolve: (requested: unknown): unknown => resolveMock(requested),
+    });
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
   });
 
-  it('imports the composition root once and resolves the token on every call', async () => {
+  it('loads the shell container and resolves the token on every call', async () => {
     const { loader } = await load();
 
     await expect(loader.resolve(token)).resolves.toBe(provider);
     await expect(loader.resolve(token)).resolves.toBe(provider);
 
-    expect(importCount).toHaveBeenCalledTimes(1);
+    expect(loadMock).toHaveBeenCalledTimes(2);
+    expect(loadMock).toHaveBeenCalledWith('shell');
     expect(resolveMock).toHaveBeenCalledTimes(2);
     expect(resolveMock).toHaveBeenCalledWith(token);
   });
 
-  it('forgets a failed import so the next call imports again', async () => {
+  it('asks the holder again after a failed load', async () => {
     const failure = new Error('container failed');
-    importFailure.mockReturnValueOnce(failure);
+    loadMock.mockRejectedValueOnce(failure);
     const { loader, observability } = await load();
     jest.spyOn(observability, 'captureError').mockImplementation(() => undefined);
     const consoleError = jest.spyOn(console, 'error');
@@ -64,13 +60,13 @@ describe('AuthProviderLoader', () => {
     await expect(loader.resolve(token)).rejects.toBe(failure);
     await expect(loader.resolve(token)).resolves.toBe(provider);
 
-    expect(importCount).toHaveBeenCalledTimes(2);
+    expect(loadMock).toHaveBeenCalledTimes(2);
     expect(consoleError).not.toHaveBeenCalled();
   });
 
   it('captures a final load failure once with the provider-load source', async () => {
     const failure = new Error('container failed');
-    importFailure.mockReturnValue(failure);
+    loadMock.mockRejectedValue(failure);
     const { loader, observability } = await load();
     const capture = jest.spyOn(observability, 'captureError').mockImplementation(() => undefined);
 
@@ -104,6 +100,6 @@ describe('AuthProviderLoader', () => {
 
     expect(capture).toHaveBeenCalledTimes(1);
     expect(capture).toHaveBeenCalledWith(failure, { source: 'auth:provider-resolve' });
-    expect(importCount).toHaveBeenCalledTimes(1);
+    expect(loadMock).toHaveBeenCalledTimes(2);
   });
 });

@@ -2308,12 +2308,16 @@ The project uses tsyringe for DI with **per-module / per-infra composition roots
      `no-cross-module-imports` keeps the module and the user module apart in both directions.
 2. Each root is a `ModuleRegistrar` (`src/platform/di/types/module-registrar.ts`) singleton.
    `src/config/dependency-injection-config.ts` is a **thin aggregator** holding **zero**
-   `container.register*` calls — it collects the registrars and invokes each against the
-   container. Adding a module = one import + one array entry there, plus that module's own
-   `config/{di,tokens}.ts`.
+   `container.register*` calls — it default-exports the registrars as a `ModuleRegistrarSet`.
+   `ShellRegistrarSource` (`src/config/shell-registrar-source.ts`) is its one importer: the entry
+   registers it as the `shell` source of the platform container holder `containerProvider`
+   (`@vilnacrm/crm-platform/di/container`, issue #419), whose `load('shell')` imports the
+   aggregator on first use and applies every registrar to the tsyringe container. Adding a module =
+   one import + one array entry there, plus that module's own `config/{di,tokens}.ts`.
 3. `reflect-metadata` is imported once, at the top of the aggregator
    `src/config/dependency-injection-config.ts` — never in `src/index.tsx`, so the polyfill
-   loads with the container and stays out of the auth paint path.
+   loads with the container and stays out of the auth paint path. `containerProvider.load` settles
+   the source before it imports tsyringe, so the polyfill is evaluated first.
 4. Use `@injectable()` on classes; register them in the owning area's `di.ts`.
 5. Resolve / inject via the area's namespaced tokens, e.g.
    `@inject(HTTP_TOKENS.HttpsClient)` or `container.resolve<Type>(AUTH_TOKENS.AuthRepository)`.
@@ -2322,14 +2326,14 @@ The project uses tsyringe for DI with **per-module / per-infra composition roots
 
 The auth store stays container-free: only the composition root
 (`src/modules/user/features/auth/stores/index.ts`) touches the DI container, and it
-loads the container plus `AuthStoreActions` behind a dynamic `import()` on the first
-auth action. This keeps Apollo Client, zod, tsyringe, and the repositories out of the
-chunks needed to paint the authentication page (mobile Lighthouse budget):
+loads the container through `containerProvider.load('shell')` plus `AuthStoreActions` behind a
+dynamic `import()` on the first auth action. This keeps Apollo Client, zod, tsyringe, and the
+repositories out of the chunks needed to paint the authentication page (mobile Lighthouse budget):
 
 ```typescript
 // src/modules/user/features/auth/stores/index.ts (composition root)
 private async load(): Promise<AuthStoreActions> {
-  const { default: container } = await import('@/config/dependency-injection-config');
+  const container = await containerProvider.load('shell');
   const { default: ActionsClass } = await import('./auth-store-actions');
   return container.resolve(ActionsClass);
 }
@@ -2363,11 +2367,11 @@ export default new AuthStoreSelectors();
 
 A React component (`src/**/*.tsx`) obtains a behavioral collaborator — service, repository,
 mapper, factory, error handler — **only** through the single sanctioned bridge
-[`src/providers/di/use-service.ts`](src/providers/di/use-service.ts), re-exported from
-`@/providers/di`:
+[`src/platform/di/use-service.ts`](src/platform/di/use-service.ts), imported as
+`@vilnacrm/crm-platform/di` (issue #419):
 
 ```typescript
-import { useService } from '@/providers/di';
+import { useService } from '@vilnacrm/crm-platform/di';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 
 export default function ProfileCard(): JSX.Element {
@@ -2379,12 +2383,13 @@ export default function ProfileCard(): JSX.Element {
 `useService` is a hook: call it at the top level of a component or of another hook, never at
 module scope.
 
-`useService` memoizes on the token and imports the **composition root**
-(`@/config/dependency-injection-config`), not the bare tsyringe `container` — the bare
-container has no registrations applied, so `resolve` would throw _unregistered token_. In
-component tests the collaborator is swapped by registering a mock against the same token
-(`container.register(TOKENS.X, { useValue: mock })`) or by jest-mocking
-`@/providers/di/use-service` — never by monkey-patching module exports. That is the
+`useService` memoizes on the token and resolves through the platform holder
+(`containerProvider.current()`), which throws `container not loaded` until a source has loaded, so
+every route whose page calls `useService` awaits `containerProvider.load('shell')` in its loader
+(the settings route today). In component tests the collaborator is swapped by registering a mock
+against the same token (`container.register(TOKENS.X, { useValue: mock })`, after
+`tests/utils/shell-container.ts` filled the holder) or by jest-mocking
+`@vilnacrm/crm-platform/di` — never by monkey-patching module exports. That is the
 substitutability #100 guarantees for non-React code, now extended to the React layer.
 
 A component must **not** `new` a behavioral class, and must not value-import an injectable
@@ -2412,7 +2417,8 @@ so they never disagree about which file is exempt. The carve-outs keep their mod
 `boundaryErrorReporter`) — do not migrate them onto `useService`. The carve-out is itself
 enforced by two rules:
 
-- `no-paint-path-import-di-bridge` — the auth feature must never **reach** `@/providers/di`.
+- `no-paint-path-import-di-bridge` — the auth feature must never **reach** the bridge file
+  `src/platform/di/use-service.ts`; the holder `container-provider.ts` stays reachable.
   It is a `reachable` rule, so routing the bridge through an intermediate shared component
   does not evade it, and the eager composition-root import can never land in the auth chunk.
 - `no-eager-shell-import-di-bridge` — `src/index.tsx`, `src/app.tsx`, and `src/routes/**` must

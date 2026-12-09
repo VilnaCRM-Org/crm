@@ -6,9 +6,13 @@ import type { ObservabilityCore } from '@vilnacrm/crm-platform/observability';
 
 const resolveMock = jest.fn();
 
-jest.mock('@/config/dependency-injection-config', () => ({
+jest.mock('@vilnacrm/crm-platform/di/container', () => ({
   __esModule: true,
-  default: { resolve: (token: unknown): unknown => resolveMock(token) },
+  default: {
+    load: async (): Promise<unknown> => ({
+      resolve: (token: unknown): unknown => resolveMock(token),
+    }),
+  },
 }));
 
 const LOAD_FAILURE = {

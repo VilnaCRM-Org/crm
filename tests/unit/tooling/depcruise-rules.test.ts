@@ -16,6 +16,7 @@ const report = JSON.parse(
   expected: Record<string, string[]>;
   variantFired: Record<string, string[]>;
   variantExpected: Record<string, string[]>;
+  silentFired: Record<string, string[]>;
   alsoFires: Record<string, string[]>;
 };
 
@@ -36,6 +37,7 @@ const DOCUMENTED_SUBSET_OVERLAPS: Record<string, string[]> = {
 
 const fixtureNames = Object.keys(report.expected).sort();
 const variantNames = Object.keys(report.variantExpected).sort();
+const silentNames = Object.keys(report.silentFired).sort();
 
 describe('dependency-cruiser rule-rot guard', () => {
   it.each(fixtureNames)('%s fires on its violating fixture and nothing else fires', (name) => {
@@ -52,8 +54,22 @@ describe('dependency-cruiser rule-rot guard', () => {
       'components-no-direct-injectable-import/feature-transformers',
       'components-no-direct-injectable-import/module-transformers',
       'components-no-direct-injectable-import/platform-services',
+      'no-di-config-import-outside-composition-root/platform-bridge',
       'no-di-config-import-outside-composition-root/platform-registrar',
+      'no-di-config-import-outside-composition-root/shared-component',
       'no-feature-ui-to-services/platform-services',
+    ]);
+  });
+
+  it.each(silentNames)('%s fires no rule on the exempt path it pins', (name) => {
+    expect(report.silentFired[name]).toEqual([]);
+  });
+
+  it('pins every exempt path the silent fixtures hold (#419)', () => {
+    expect(silentNames).toEqual([
+      'no-di-config-import-outside-composition-root/shell-registrar-source',
+      'no-eager-shell-import-di-bridge/container-holder',
+      'no-paint-path-import-di-bridge/container-holder',
     ]);
   });
 

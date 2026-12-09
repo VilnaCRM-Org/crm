@@ -1,7 +1,6 @@
 import { http, HttpResponse } from 'msw';
 
 import '../../../../setup';
-import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import { AvatarProvider } from '@/modules/user/features/settings/data-providers';
 import UserServiceApiUrl from '@/utils/user-service-api-url';
@@ -16,6 +15,7 @@ import {
 } from '@tests/builders';
 import { assertInstanceOf } from '@tests/utils/assert-result';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import container from '@tests/utils/shell-container';
 import UnseenFailureReporter from '@vilnacrm/crm-platform/observability/unseen-failure-reporter';
 
 import { answerProfileOperation } from '../../../../mocks/profile-operations';

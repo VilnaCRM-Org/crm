@@ -10,7 +10,7 @@ import { getPhoto, hiddenPhotoPattern, queryPhoto } from '@tests/unit/utils/avat
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
 
-jest.mock('@/providers/di', () => ({
+jest.mock('@vilnacrm/crm-platform/di', () => ({
   __esModule: true,
   useService: (): unknown =>
     new (jest.requireActual('@/modules/user/store/user-display-name-mapper').default)(),

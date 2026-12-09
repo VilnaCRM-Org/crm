@@ -5,6 +5,7 @@ import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router';
 
 import UserProfile from '@/modules/user/features/settings/routes/user-profile';
+import '@tests/utils/shell-container';
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 import SessionOutlet from '@tests/unit/utils/session-outlet';
 import { resetClientStores } from '@tests/utils/reset-client-stores';

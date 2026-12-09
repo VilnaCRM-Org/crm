@@ -8,10 +8,12 @@ import errorPageLoader from '@/components/error-boundary/error-page-loader';
 import UIErrorBoundary from '@/components/error-boundary/ui-error-boundary';
 import ERROR_PAGE_FONT_FACES from '@/components/error-page/config/error-page-fonts';
 import type { ErrorPageModule } from '@/components/types/error-page';
+import shellRegistrarSource from '@/config/shell-registrar-source';
 import AppProviders from '@/providers/app-providers';
 import muiThemeShellLoader from '@/providers/mui-theme/mui-theme-shell-loader';
 import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
 import ConnectivityAdapter from '@vilnacrm/crm-platform/connectivity/browser-connectivity-adapter';
+import containerProvider from '@vilnacrm/crm-platform/di/container';
 import { boundaryErrorReporter } from '@vilnacrm/crm-platform/error-reporting';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
 import FontFaceLoader from '@vilnacrm/crm-platform/reliability/font-face-loader';
@@ -34,6 +36,7 @@ const root = createRoot(rootElement);
 observabilityCore.init();
 muiThemeShellLoader.load().catch(() => undefined);
 new ConnectivityAdapter(useConnectivityStore).attach(window);
+containerProvider.use('shell', shellRegistrarSource);
 
 const BOOTSTRAP_RECOVERY: RecoverableError = {
   recoverable: true,

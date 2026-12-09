@@ -1883,6 +1883,25 @@ the shell's DI.
 
 **Gates:** standing set.
 
+**Code facts (2026-12-08+).**
+
+- `RegistrarSource.load()` returns a named `ModuleRegistrarSet` (`{ readonly items }`), not a bare
+  `readonly ModuleRegistrar[]`: TB-1 (c) rejects a bare array across a boundary. The aggregator
+  default-exports that set and no longer registers anything on import; the holder applies it.
+- About thirty tests took the aggregator's default export as a registered container. They now
+  import `tests/utils/shell-container.ts`, which applies the shell registrars to the tsyringe root
+  container, fills the holder with an empty `shell` source and starts its load. Tests that render
+  the settings page or reach the real auth store register a shell source the same way, or the
+  real `shellRegistrarSource`.
+- The settings route loads the page chunk and `containerProvider.load('shell')` in parallel and
+  settles only when both have; its `PageModule` return type adds `src/routes/types/app-route` to
+  the user module's shell census, which no longer lists the aggregator or `src/providers/di`.
+- The depcruise fixtures gain a `silent` kind (cruised like a variant, expected to fire nothing)
+  for the three exempt paths of AC 4 and AC 5; `component-di-gate.test.ts` adds the holder rows.
+- `performance-serving.test.ts` recognises `containerProvider.load('shell')` as the composition
+  root's container load, and its heavy-edge positive control for the aggregator import now reads
+  `tests/utils/shell-container.ts`, the one file that still imports it statically.
+
 ### Story 2.10: Move the shell-shared UI seams and the theme into platform `ui` entries
 
 As a shell or remote developer,

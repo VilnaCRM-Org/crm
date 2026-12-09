@@ -1,6 +1,5 @@
 import 'reflect-metadata';
 
-import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import securityEventConfig from '@/platform/security-events/security-event-config';
 import SecurityEventSignal from '@/platform/security-events/security-event-signal';
@@ -11,6 +10,7 @@ import {
   buildRegistrationResponse,
   buildToken,
 } from '@tests/builders';
+import container from '@tests/utils/shell-container';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
 import securityEventCore from '@vilnacrm/crm-platform/security-events';
 

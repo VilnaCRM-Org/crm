@@ -2,7 +2,6 @@ import type { ApolloClient, NormalizedCacheObject } from '@apollo/client';
 import { http, HttpResponse } from 'msw';
 
 import '../../../../setup';
-import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import { SocialLinkProvider } from '@/modules/user/features/settings/data-providers';
 import type { SocialLinkFailureKind } from '@/modules/user/features/settings/types/social-link';
@@ -11,6 +10,7 @@ import UserServiceApiUrl from '@/utils/user-service-api-url';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import { buildAppConfigReader, buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import container from '@tests/utils/shell-container';
 import DeadlineFetchAdapter from '@vilnacrm/crm-platform/https-client/deadline-fetch-adapter';
 import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
 

@@ -83,7 +83,8 @@ free-for-all.
 
 1. **DI composition roots** (issue #109) — the thin aggregator
    (`src/config/dependency-injection-config.ts`) holds no registrations; it
-   collects the per-module / per-infra registrars. The **user-module root**
+   collects the per-module / per-infra registrars, which the platform holder `containerProvider`
+   applies when the shell source loads (issue #419). The **user-module root**
    (`src/modules/user/config/di.ts`) wires this module's concrete
    implementations (Apollo, auth repositories, mappers, auth utils) into the
    tsyringe container against its own token module
@@ -222,7 +223,7 @@ options it rejected. The full design is
 
 **Context.** The board's User/Auth frame draws a root page component, React hooks, a
 `[Data provider]`, `[Transformer]`s and a `[Repository]`; it draws no frontend controller or
-service. The auth tree cannot reach `@/providers/di` (the paint-path carve-out).
+service. The auth tree cannot reach `@vilnacrm/crm-platform/di` (the paint-path carve-out).
 
 **Decision.** A root page `[component]<route>` renders React hooks built on the shared
 `useAbortableSubmit`. The hooks reach the Data provider `PasswordRecoveryProvider` through one
@@ -241,14 +242,15 @@ repository (the board puts it on the Data provider ⇄ Transformer edge).
 
 ### The Data provider loads through `AuthProviderLoader`
 
-**Context.** The auth render path cannot reach `@/providers/di` (`useService`), and only the
-feature's composition root, `@auth/stores/index.ts`, may import the DI container. Sign-in already
+**Context.** The auth render path cannot reach `@vilnacrm/crm-platform/di` (`useService`), and
+only the feature's composition root, `@auth/stores/index.ts`, may import the DI container. Sign-in already
 solves this with `DeferredAuthActions`, which loads the container on the first auth action.
 
 **Decision.** `AuthProviderLoader` sits beside `DeferredAuthActions` in `@auth/stores/index.ts`
-and serves the board's `[Data provider]` layer: `resolve(token)` imports
-`@/config/dependency-injection-config` through a `ChunkRetryLoader` on the first call (memoized,
-a failed import forgotten), resolves the token from the container, and captures a final import
+and serves the board's `[Data provider]` layer: `resolve(token)` loads the shell container
+through `containerProvider.load('shell')` (memoized, a failed load forgotten, and the aggregator
+import retried once on a chunk failure by `ShellRegistrarSource`), resolves the token from the
+container, and captures a final load
 failure once with the source `auth:provider-load` and a failed `container.resolve` (a DI wiring
 error, such as an unregistered token) once with the source `auth:provider-resolve`, rethrowing
 both. `useAuthProviderLoader`

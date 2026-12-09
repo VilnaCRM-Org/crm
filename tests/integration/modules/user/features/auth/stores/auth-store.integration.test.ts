@@ -1,7 +1,6 @@
 import { http, HttpResponse } from 'msw';
 
 import '../../../../../setup';
-import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import type RegistrationAPI from '@auth/repositories/registration-api';
 import { useAuthStore, AuthStoreSelectors, authActions } from '@auth/stores';
@@ -16,6 +15,7 @@ import {
 } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import { PRELOADED_AUTH_TOKEN_WINDOW_KEY } from '@tests/utils/seed-preloaded-auth-token';
+import container from '@tests/utils/shell-container';
 
 import server, { GRAPHQL_URL } from '../../../../../mocks/server';
 

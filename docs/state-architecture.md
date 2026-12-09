@@ -37,7 +37,7 @@ React reaches a repository through `useService` and a feature hook; it never imp
 
 ```typescript
 // src/modules/contacts/features/contact-list/hooks/use-contact-list.ts
-import { useService } from '@/providers/di';
+import { useService } from '@vilnacrm/crm-platform/di';
 import CONTACTS_TOKENS from '@/modules/contacts/config/tokens';
 import useAsyncList from '@/hooks/use-async-list';
 import type { AsyncListState } from '@/hooks/types/use-async-list';

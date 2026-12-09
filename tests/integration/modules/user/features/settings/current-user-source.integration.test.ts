@@ -1,6 +1,7 @@
 import { HttpResponse, type JsonBodyType } from 'msw';
 
 import '../../../../setup';
+import '@tests/utils/shell-container';
 import currentUserSource from '@/modules/user/features/settings/utils/current-user-source';
 import sessionRenewalLoader from '@auth/stores/session-renewal-loader';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';

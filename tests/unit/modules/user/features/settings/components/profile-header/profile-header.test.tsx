@@ -16,7 +16,7 @@ import { resetClientStores } from '@tests/utils/reset-client-stores';
 
 const mockChange = jest.fn<Promise<AvatarChangeOutcome>, [unknown, AbortSignal]>();
 
-jest.mock('@/providers/di', () => ({
+jest.mock('@vilnacrm/crm-platform/di', () => ({
   __esModule: true,
   useService: (token: unknown): unknown =>
     token === jest.requireActual('@/modules/user/config/tokens').default.AvatarProvider

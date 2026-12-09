@@ -1,7 +1,6 @@
 import { HttpResponse } from 'msw';
 
 import '../../../../setup';
-import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import SessionTokenProvider from '@auth/data-providers/session-token-provider';
 import { GraphQLSignInRepository } from '@auth/repositories';
@@ -9,6 +8,7 @@ import RestSignOutRepository from '@auth/repositories/rest-sign-out-repository';
 import { AuthProviderLoader, authActions } from '@auth/stores';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import { buildToken } from '@tests/builders';
+import container from '@tests/utils/shell-container';
 
 import server from '../../../../mocks/server';
 import { answerRefresh, answerSignOut } from '../../../../mocks/sign-in-operations';

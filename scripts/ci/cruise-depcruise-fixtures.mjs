@@ -52,9 +52,12 @@ const firedRules = async (baseDir, entries) => {
 const variantsOf = ([name, fixture]) =>
   Object.entries(fixture.variants ?? {}).map(([variant, files]) => [`${name}/${variant}`, files]);
 const variants = Object.entries(FIXTURES).flatMap(variantsOf);
+const silentOf = ([name, fixture]) =>
+  Object.entries(fixture.silent ?? {}).map(([silent, files]) => [`${name}/${silent}`, files]);
+const silents = Object.entries(FIXTURES).flatMap(silentOf);
 
 const root = mkdtempSync(path.join(os.tmpdir(), 'depcruise-rule-fixtures-'));
-const report = { rules: {}, fired: {}, variantFired: {} };
+const report = { rules: {}, fired: {}, variantFired: {}, silentFired: {} };
 try {
   for (const [name, fixture] of Object.entries(FIXTURES)) {
     materialize(root, name, fixture.files);
@@ -67,6 +70,11 @@ try {
     const baseDir = path.join(root, 'variants', name);
     materialize(path.join(root, 'variants'), name, files);
     report.variantFired[name] = await firedRules(baseDir, entryDirectories(baseDir));
+  }
+  for (const [name, files] of silents) {
+    const baseDir = path.join(root, 'silent', name);
+    materialize(path.join(root, 'silent'), name, files);
+    report.silentFired[name] = await firedRules(baseDir, entryDirectories(baseDir));
   }
 } finally {
   rmSync(root, { recursive: true, force: true });

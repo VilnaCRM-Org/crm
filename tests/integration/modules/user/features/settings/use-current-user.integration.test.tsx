@@ -4,6 +4,7 @@ import type { JSX, ReactNode } from 'react';
 import { MemoryRouter, Outlet, Route, Routes, useNavigate } from 'react-router';
 
 import '../../../../setup';
+import '@tests/utils/shell-container';
 import useCurrentUser from '@/modules/user/features/settings/hooks/use-current-user';
 import useCurrentUserOverrideStore from '@/modules/user/features/settings/stores';
 import type { UserNode } from '@/modules/user/features/settings/types/user-profile';

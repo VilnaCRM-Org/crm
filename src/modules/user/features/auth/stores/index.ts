@@ -4,6 +4,7 @@ import type { SignUpDto } from '@/modules/user/types/user/sign-up-dto';
 import type SessionTokenProvider from '@auth/data-providers/session-token-provider';
 import type { AuthError } from '@auth/types/auth-error';
 import type { AuthActions, AuthStateWriter } from '@auth/types/auth-store';
+import containerProvider from '@vilnacrm/crm-platform/di/container';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
 import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
 
@@ -14,10 +15,6 @@ import useAuthStore, { CLEARED_AUTH_STATE } from './use-auth-store';
 import useAuthToken from './use-auth-token';
 
 export class AuthProviderLoader {
-  private readonly container = new ChunkRetryLoader(
-    () => import('@/config/dependency-injection-config')
-  );
-
   public async resolve<T>(token: InjectionToken<T>): Promise<T> {
     const container = await this.loadContainer();
     try {
@@ -34,8 +31,7 @@ export class AuthProviderLoader {
 
   private async loadContainer(): Promise<DependencyContainer> {
     try {
-      const { default: container } = await this.container.load();
-      return container;
+      return await containerProvider.load('shell');
     } catch (error) {
       observabilityCore.captureError(error, { source: 'auth:provider-load' });
       throw error;
@@ -114,7 +110,7 @@ class DeferredAuthActions implements AuthActions {
   // The container import must finish first: it loads reflect-metadata, which the
   // @injectable decorator on the action class needs at definition time.
   private async load(): Promise<AuthStoreActions> {
-    const { default: container } = await import('@/config/dependency-injection-config');
+    const container = await containerProvider.load('shell');
     const { default: ActionsClass } = await import('./auth-store-actions');
     return container.resolve(ActionsClass);
   }

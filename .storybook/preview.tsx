@@ -11,6 +11,8 @@ import notificationContentEn from '@/modules/notifications/features/notification
 import notificationContentUk from '@/modules/notifications/features/notifications/components/ui-notification-content/i18n/uk.json';
 import SidebarCollapseSource from '@/components/ui-sidebar/sidebar-collapse-source';
 import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
+import containerProvider from '@vilnacrm/crm-platform/di/container';
+import shellRegistrarSource from '@/config/shell-registrar-source';
 import userMenuEn from '@/modules/user/features/settings/components/user-menu/i18n/en.json';
 import userMenuUk from '@/modules/user/features/settings/components/user-menu/i18n/uk.json';
 import notificationsEn from '@/modules/notifications/features/notifications/i18n/en.json';
@@ -110,6 +112,8 @@ const preview: Preview = {
   },
   loaders: [
     async () => {
+      containerProvider.use('shell', shellRegistrarSource);
+      await containerProvider.load('shell');
       await i18nInitPromise;
       document.documentElement.lang = i18next.language;
       return {};

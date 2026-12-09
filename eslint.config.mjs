@@ -204,7 +204,7 @@ const classNamingSelectors = classNamingPolicy.classNamingSelectors();
 
 // Source (issue #128): the React-layer counterpart of the #100/#180 bans above. A component must
 // obtain a behavioral collaborator through the sanctioned DI bridge `useService(TOKENS.X)` from
-// `@/providers/di`, never by `new`-ing the class at the call site — a `new` binds the collaborator
+// `@vilnacrm/crm-platform/di`, never by `new`-ing it at the call site — a `new` binds it
 // statically and cannot be swapped for a mock in a component test, the exact substitutability
 // defeat #100 banned for non-React code. Built-in constructors are allowlisted out of the
 // selector; the companion dependency-cruiser rule `components-no-direct-injectable-import` covers
@@ -224,8 +224,8 @@ const noNewBehavioralClassInComponentSelectors = [
       'BigInt64Array|BigUint64Array)$/])',
     message:
       'Do not `new` a behavioral class in a component — resolve it via the DI bridge ' +
-      'useService(TOKENS.X) from @/providers/di so it stays swappable/mockable in tests ' +
-      '(issue #128; cf. #100). The container-free carve-outs — auth render path, route ' +
+      'useService(TOKENS.X) from @vilnacrm/crm-platform/di so it stays swappable/mockable in ' +
+      'tests (issue #128; cf. #100). The container-free carve-outs — auth render path, route ' +
       'composer/mapper, app entrypoint — are the only exemptions.',
   },
 ];

@@ -15,6 +15,13 @@ jest.mock('@/modules/user/features/settings/components/user-menu/user-menu-slot'
   },
 }));
 
+const shellLoad = jest.fn<Promise<unknown>, [string]>();
+
+jest.mock('@vilnacrm/crm-platform/di/container', () => ({
+  __esModule: true,
+  default: { load: (name: string): Promise<unknown> => shellLoad(name) },
+}));
+
 interface LoadedContract {
   readonly settingsRoutes: RouteModule;
   readonly settingsPath: string;
@@ -48,6 +55,7 @@ describe('settings route contract', () => {
   });
 
   it('lazy-loads the user-profile page module', async () => {
+    shellLoad.mockResolvedValueOnce(undefined);
     const { settingsRoutes } = await loadContract();
     const [route] = settingsRoutes.routes;
 
@@ -55,6 +63,38 @@ describe('settings route contract', () => {
 
     expect(loaded?.default).toEqual(expect.any(Function));
     expect(loaded?.default.name).toBe('MockUserProfile');
+  });
+
+  it('settles the page only after the shell container has loaded', async () => {
+    let releaseShell: (value: unknown) => void = () => undefined;
+    shellLoad.mockReturnValueOnce(
+      new Promise((resolve) => {
+        releaseShell = resolve;
+      })
+    );
+    const { settingsRoutes } = await loadContract();
+    const [route] = settingsRoutes.routes;
+    let settled = false;
+
+    const page = route?.load().then((loaded) => {
+      settled = true;
+      return loaded;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(shellLoad).toHaveBeenLastCalledWith('shell');
+    expect(settled).toBe(false);
+    releaseShell(undefined);
+    expect((await page)?.default.name).toBe('MockUserProfile');
+  });
+
+  it('rejects the page load when the shell container fails to load', async () => {
+    const failure = new Error('shell registrars failed');
+    shellLoad.mockRejectedValueOnce(failure);
+    const { settingsRoutes } = await loadContract();
+    const [route] = settingsRoutes.routes;
+
+    await expect(route?.load()).rejects.toBe(failure);
   });
 
   it('declares the user menu slot as a lazy loader of the user-menu-slot module', async () => {

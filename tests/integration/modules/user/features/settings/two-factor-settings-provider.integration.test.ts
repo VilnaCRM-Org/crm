@@ -2,7 +2,6 @@ import type { ApolloClient, NormalizedCacheObject } from '@apollo/client';
 import { HttpResponse } from 'msw';
 
 import '../../../../setup';
-import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import { TwoFactorSettingsProvider } from '@/modules/user/features/settings/data-providers';
 import type {
@@ -19,6 +18,7 @@ import {
   buildTotpCode,
   buildTotpSecret,
 } from '@tests/builders';
+import container from '@tests/utils/shell-container';
 import DeadlineFetchAdapter from '@vilnacrm/crm-platform/https-client/deadline-fetch-adapter';
 import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
 import observabilityCore from '@vilnacrm/crm-platform/observability';

@@ -20,7 +20,7 @@ import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
 const mockChange = jest.fn<Promise<AvatarChangeOutcome>, [unknown, AbortSignal]>();
 const mockResolvedTokens: unknown[] = [];
 
-jest.mock('@/providers/di', () => ({
+jest.mock('@vilnacrm/crm-platform/di', () => ({
   __esModule: true,
   useService: (token: unknown): unknown => {
     mockResolvedTokens.push(token);

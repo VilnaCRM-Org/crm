@@ -15,7 +15,7 @@ describe('the aggregator composes the platform runtime registrar', () => {
   ])(
     'resolves RUNTIME_TOKENS.%s to the instance the registrar alone binds',
     async (_name, token) => {
-      const { default: aggregated } = await import('@/config/dependency-injection-config');
+      const { default: aggregated } = await import('@tests/utils/shell-container');
 
       expect(aggregated.resolve(token)).toBe(registrarOnly.resolve(token));
     }

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import type UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
-import { useService } from '@/providers/di';
+import { useService } from '@vilnacrm/crm-platform/di';
 
 import type { DisplayNameState } from '../types/hooks/use-display-name';
 

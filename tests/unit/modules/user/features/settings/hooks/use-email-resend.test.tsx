@@ -21,7 +21,7 @@ const mockResend = jest.fn();
 const mockProvider = { resend: mockResend };
 const mockSubmitRuns: unknown[] = [];
 
-jest.mock('@/providers/di', () => ({
+jest.mock('@vilnacrm/crm-platform/di', () => ({
   __esModule: true,
   useService: (): object => mockProvider,
 }));

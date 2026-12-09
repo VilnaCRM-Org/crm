@@ -2,7 +2,6 @@ import type { ApolloClient, NormalizedCacheObject } from '@apollo/client';
 import { HttpResponse } from 'msw';
 
 import '../../../../setup';
-import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import SecurityEventSignal from '@/platform/security-events/security-event-signal';
 import GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';
@@ -15,6 +14,7 @@ import type {
 } from '@auth/types/two-factor/challenge';
 import type AuthSecuritySignals from '@auth/utils/auth-security-signals';
 import { buildPendingSessionId, buildToken, buildTotpCode } from '@tests/builders';
+import container from '@tests/utils/shell-container';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
 
 import server from '../../../../mocks/server';

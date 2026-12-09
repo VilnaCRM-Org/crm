@@ -3,11 +3,12 @@ import { renderHook } from '@testing-library/react';
 import 'reflect-metadata';
 import { injectable } from 'tsyringe';
 
-import container from '@/config/dependency-injection-config';
 import ERROR_REPORTING_TOKENS from '@/platform/error-reporting/tokens';
-import { useService } from '@/providers/di';
-import useServiceDefault from '@/providers/di/use-service';
+import useServiceDefault, { useService } from '@vilnacrm/crm-platform/di';
+import containerProvider from '@vilnacrm/crm-platform/di/container';
 import type { ErrorReporter } from '@vilnacrm/crm-platform/error-reporting';
+
+import * as platformTest from '../../../integration/platform/utils/platform-test-container';
 
 @injectable()
 class Greeter {
@@ -17,7 +18,12 @@ class Greeter {
 }
 
 describe('useService', () => {
-  it('resolves an instance registered in the composition root', () => {
+  beforeAll(async () => {
+    containerProvider.use('shell', platformTest.platformTestRegistrarSource);
+    await containerProvider.load('shell');
+  });
+
+  it('resolves an instance registered by the loaded source', () => {
     const { result } = renderHook(() =>
       useService<ErrorReporter>(ERROR_REPORTING_TOKENS.ErrorReporter)
     );
@@ -27,21 +33,21 @@ describe('useService', () => {
 
   it('memoizes on the token so a re-render does not re-resolve', () => {
     const token = Symbol('TransientGreeter');
-    container.register(token, { useClass: Greeter });
+    containerProvider.current().register(token, { useClass: Greeter });
 
     const { result, rerender } = renderHook(() => useService<Greeter>(token));
     const first = result.current;
     rerender();
 
-    expect(container.resolve<Greeter>(token)).not.toBe(first);
+    expect(containerProvider.current().resolve<Greeter>(token)).not.toBe(first);
     expect(result.current).toBe(first);
   });
 
   it('re-resolves when the token changes', () => {
     const first = Symbol('FirstGreeter');
     const second = Symbol('SecondGreeter');
-    container.register(first, { useValue: new Greeter() });
-    container.register(second, { useValue: new Greeter() });
+    containerProvider.current().register(first, { useValue: new Greeter() });
+    containerProvider.current().register(second, { useValue: new Greeter() });
 
     const { result, rerender } = renderHook(({ token }) => useService<Greeter>(token), {
       initialProps: { token: first as symbol },
@@ -50,13 +56,13 @@ describe('useService', () => {
     rerender({ token: second });
 
     expect(result.current).not.toBe(initial);
-    expect(result.current).toBe(container.resolve<Greeter>(second));
+    expect(result.current).toBe(containerProvider.current().resolve<Greeter>(second));
   });
 
-  it('returns a mock registered against the token (substitutability)', () => {
+  it('returns a mock registered against the token through the default export', () => {
     const token = Symbol('MockableGreeter');
     const mock = { greet: jest.fn(() => 'mocked') };
-    container.register(token, { useValue: mock });
+    containerProvider.current().register(token, { useValue: mock });
 
     const { result } = renderHook(() => useServiceDefault<Greeter>(token));
 

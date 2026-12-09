@@ -3,7 +3,7 @@ import { useCallback } from 'react';
 import useAbortableSubmit from '@/hooks/use-abortable-submit';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import type { UserEntity } from '@/modules/user/types/user/user-entity';
-import { useService } from '@/providers/di';
+import { useService } from '@vilnacrm/crm-platform/di';
 import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
 
 import type ProfileProvider from '../data-providers/profile-provider';

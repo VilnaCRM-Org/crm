@@ -781,16 +781,17 @@ describe('performance serving config', () => {
   const REDEEM_HANDLER = 'src/modules/user/features/auth/utils/email-token-redeem-handler.ts';
   const CONTAINER_IMPORT = new RegExp(
     String.raw`import\(\s*'(@/config/dependency-injection-config|` +
-      String.raw`@/modules/user/config/tokens|@auth/stores)'`
+      String.raw`@/modules/user/config/tokens|@auth/stores)'|containerProvider\.load\(\s*'(shell)'`
   );
 
   it('recognises the lazy container load of the auth composition root', () => {
     const compositionRoot = readFile('src/modules/user/features/auth/stores/index.ts');
     const loads = [...compositionRoot.matchAll(new RegExp(CONTAINER_IMPORT, 'g'))].map(
-      ([, specifier]) => specifier
+      ([, specifier, holder]) => specifier ?? holder
     );
 
-    expect(loads).toContain('@/config/dependency-injection-config');
+    expect(loads).toContain('shell');
+    expect(loads).toContain('@/modules/user/config/tokens');
   });
 
   it.each(['confirm-email', 'email-change-confirm', 'email-change-cancel'])(
@@ -977,7 +978,7 @@ describe('the notification chunks of the bell (issue #391)', () => {
     ['tsyringe', 'src/config/dependency-injection-config.ts', / -> tsyringe$/],
     [
       'the composition root',
-      'src/providers/di/use-service.ts',
+      'tests/utils/shell-container.ts',
       / -> .*dependency-injection-config$/,
     ],
     ['Apollo', 'src/modules/user/lib/apollo/apollo-link-factory.ts', / -> @apollo\//],

@@ -185,6 +185,20 @@ export const FIXTURES = {
         'src/utils/thing/index.ts': reexport('../../platform/errors/di'),
         'src/platform/errors/di.ts': leaf('errors-registrar'),
       },
+      'platform-bridge': {
+        'src/platform/di/use-service.ts': reexport('../../config/dependency-injection-config'),
+        'src/config/dependency-injection-config.ts': leaf('registrars'),
+      },
+      'shared-component': {
+        'src/components/x.ts': reexport('../config/dependency-injection-config'),
+        'src/config/dependency-injection-config.ts': leaf('registrars'),
+      },
+    },
+    silent: {
+      'shell-registrar-source': {
+        'src/config/shell-registrar-source.ts': reexport('./dependency-injection-config'),
+        'src/config/dependency-injection-config.ts': leaf('registrars'),
+      },
     },
   },
   'components-no-direct-injectable-import': {
@@ -227,14 +241,29 @@ export const FIXTURES = {
       'src/modules/user/features/auth/components/login-form.ts': reexport(
         '../../../../../components/ui-button'
       ),
-      'src/components/ui-button/index.ts': reexport('../../providers/di/use-service'),
-      'src/providers/di/use-service.ts': leaf('use-service'),
+      'src/components/ui-button/index.ts': reexport('../../platform/di/use-service'),
+      'src/platform/di/use-service.ts': leaf('use-service'),
+    },
+    silent: {
+      'container-holder': {
+        'src/modules/user/features/auth/components/login-form.ts': reexport(
+          '../../../../../components/ui-button'
+        ),
+        'src/components/ui-button/index.ts': reexport('../../platform/di/container-provider'),
+        'src/platform/di/container-provider.ts': leaf('container-provider'),
+      },
     },
   },
   'no-eager-shell-import-di-bridge': {
     files: {
-      'src/routes/routes.ts': reexport('../providers/di/use-service'),
-      'src/providers/di/use-service.ts': leaf('use-service'),
+      'src/routes/x.ts': reexport('../platform/di/use-service'),
+      'src/platform/di/use-service.ts': leaf('use-service'),
+    },
+    silent: {
+      'container-holder': {
+        'src/routes/x.ts': reexport('../platform/di/container-provider'),
+        'src/platform/di/container-provider.ts': leaf('container-provider'),
+      },
     },
   },
   'injectable-classes-no-value-imports': {

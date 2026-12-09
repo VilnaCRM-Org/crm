@@ -1,7 +1,7 @@
 import type { Decorator } from '@storybook/react-webpack5';
 import { type JSX, useEffect, useState } from 'react';
 
-import container from '@/config/dependency-injection-config';
+import containerProvider from '@vilnacrm/crm-platform/di/container';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import ProfileProvider from '@/modules/user/features/settings/data-providers/profile-provider';
 import type {
@@ -60,10 +60,12 @@ export function unreachableProfile(): ProfileProviderStub {
 
 export function withProfileProvider(stub: ProfileProviderStub): Decorator {
   return function ProfileProviderDecorator(Story): JSX.Element {
-    useState(() => container.register(AUTH_TOKENS.ProfileProvider, { useValue: stub }));
+    useState(() =>
+      containerProvider.current().register(AUTH_TOKENS.ProfileProvider, { useValue: stub })
+    );
     useEffect(
       () => (): void => {
-        container.registerSingleton(AUTH_TOKENS.ProfileProvider, ProfileProvider);
+        containerProvider.current().registerSingleton(AUTH_TOKENS.ProfileProvider, ProfileProvider);
       },
       []
     );

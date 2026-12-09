@@ -1,11 +1,15 @@
+import shellRegistrarSource from '@/config/shell-registrar-source';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import { AuthProviderLoader, useAuthStore, authActions } from '@auth/stores';
 import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import containerProvider from '@vilnacrm/crm-platform/di/container';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
 
 describe('auth stores composition root', () => {
   let clearSpy: jest.SpyInstance;
+
+  beforeAll(() => containerProvider.use('shell', shellRegistrarSource));
 
   beforeEach(() => {
     clearSpy = jest.spyOn(observabilityCore, 'clearUser').mockImplementation(() => {});

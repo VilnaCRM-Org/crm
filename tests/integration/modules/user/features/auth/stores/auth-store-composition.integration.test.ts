@@ -1,4 +1,5 @@
 import '../../../../../setup';
+import '@tests/utils/shell-container';
 
 import { act, renderHook } from '@testing-library/react';
 

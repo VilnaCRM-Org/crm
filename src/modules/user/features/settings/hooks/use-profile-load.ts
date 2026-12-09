@@ -2,7 +2,7 @@ import { type Dispatch, useEffect, useReducer } from 'react';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import type { UserEntity } from '@/modules/user/types/user/user-entity';
-import { useService } from '@/providers/di';
+import { useService } from '@vilnacrm/crm-platform/di';
 
 import type ProfileProvider from '../data-providers/profile-provider';
 import type {

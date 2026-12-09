@@ -1,5 +1,4 @@
 import '../../../../setup';
-import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import {
   ApiErrorFactory,
@@ -7,6 +6,7 @@ import {
   BaseAPI,
   RegistrationAPI,
 } from '@/modules/user/features/auth/repositories';
+import container from '@tests/utils/shell-container';
 import { ApiErrorCodes } from '@vilnacrm/crm-platform/errors';
 import HttpErrorGuard from '@vilnacrm/crm-platform/https-client/http-error-guard';
 

@@ -2,9 +2,9 @@ import 'reflect-metadata';
 
 import { ApolloLink, Observable, execute, gql } from '@apollo/client';
 
-import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import type ApolloLinkFactory from '@/modules/user/lib/apollo/apollo-link-factory';
+import container from '@tests/utils/shell-container';
 import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';
 import type { ObservabilityService } from '@vilnacrm/crm-platform/types/observability';
 

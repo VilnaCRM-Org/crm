@@ -1,7 +1,6 @@
 import { HttpResponse } from 'msw';
 
 import '../../../../setup';
-import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import ProfileProvider from '@/modules/user/features/settings/data-providers/profile-provider';
 import type GraphQLProfileRepository from '@/modules/user/features/settings/repositories';
@@ -23,6 +22,7 @@ import {
   buildViolation,
   TAKEN_EMAIL_CODE,
 } from '@tests/builders';
+import container from '@tests/utils/shell-container';
 import DeadlineFetchAdapter from '@vilnacrm/crm-platform/https-client/deadline-fetch-adapter';
 import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
 import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';

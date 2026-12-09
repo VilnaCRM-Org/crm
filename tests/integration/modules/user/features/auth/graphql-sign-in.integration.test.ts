@@ -2,7 +2,6 @@ import type { ApolloClient, NormalizedCacheObject } from '@apollo/client';
 import { HttpResponse } from 'msw';
 
 import '../../../../setup';
-import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';
 import { GraphQLSignInRepository } from '@auth/repositories';
@@ -10,6 +9,7 @@ import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import GraphQLSignInTransformer from '@auth/transformers/graphql-sign-in-transformer';
 import type { SignInResult } from '@auth/types/two-factor/sign-in';
 import { buildEmail, buildPassword, buildPendingSessionId, buildToken } from '@tests/builders';
+import container from '@tests/utils/shell-container';
 
 import server, { userServiceGraphql } from '../../../../mocks/server';
 import { answerSignIn } from '../../../../mocks/sign-in-operations';

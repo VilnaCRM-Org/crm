@@ -1,7 +1,6 @@
 import { HttpResponse, delay, http } from 'msw';
 
 import '../../../../setup';
-import container from '@/config/dependency-injection-config';
 import sandboxDemoSessionProvider from '@/config/env/sandbox-demo-session-provider';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import securityEventConfig from '@/platform/security-events/security-event-config';
@@ -11,6 +10,7 @@ import SocialSignInProvider from '@auth/data-providers/social-sign-in-provider';
 import { AuthProviderLoader, useAuthStore } from '@auth/stores';
 import { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import { buildAppConfigReader, buildToken, buildUserId } from '@tests/builders';
+import container from '@tests/utils/shell-container';
 import HTTP_TOKENS from '@vilnacrm/crm-platform/https-client';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
 import type DeadlineFactory from '@vilnacrm/crm-platform/reliability/request-deadline-factory';

@@ -30,7 +30,7 @@ describe('runtime configuration Integration', () => {
   };
 
   const loadRuntimeGraph = async (): Promise<RuntimeGraph> => {
-    const { default: container } = await import('@/config/dependency-injection-config');
+    const { default: container } = await import('@tests/utils/shell-container');
     const tokensModule = await import('@vilnacrm/crm-platform/runtime-config/tokens');
     const RUNTIME_TOKENS = tokensModule.default;
     const { default: AUTH_TOKENS } = await import('@/modules/user/config/tokens');

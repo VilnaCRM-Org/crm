@@ -11,7 +11,7 @@ import { buildUserEntity } from '@tests/builders';
 const mockRead = jest.fn();
 const mockProvider = { read: mockRead };
 
-jest.mock('@/providers/di', () => ({
+jest.mock('@vilnacrm/crm-platform/di', () => ({
   __esModule: true,
   useService: (): object => mockProvider,
 }));

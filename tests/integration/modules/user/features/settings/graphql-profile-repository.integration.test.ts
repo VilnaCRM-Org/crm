@@ -3,7 +3,6 @@ import { waitFor } from '@testing-library/react';
 import { HttpResponse } from 'msw';
 
 import '../../../../setup';
-import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import GraphQLProfileRepository from '@/modules/user/features/settings/repositories';
 import GraphQLProfileTransformer from '@/modules/user/features/settings/transformers';
@@ -17,6 +16,7 @@ import {
   buildUserNode,
   buildFullName,
 } from '@tests/builders';
+import container from '@tests/utils/shell-container';
 
 import { answerProfileOperation } from '../../../../mocks/profile-operations';
 import server from '../../../../mocks/server';

@@ -85,9 +85,9 @@ The public barrel (`index.ts`) exports types only.
 `NOTIFICATION_TOKENS.NotificationRepository` (the module's `config/tokens.ts`) is the DI token,
 and `NotificationsRegistrar` (the module's `config/di.ts`) registers the in-memory singleton under
 it by value.
-`src/config/dependency-injection-config.ts` applies the registrar with one import and one array
-entry, after the user module registrar. Nothing in `src/` resolves the token today: the
-registration is the seam for container code.
+`src/config/dependency-injection-config.ts` lists the registrar with one import and one array
+entry, after the user module registrar, and the platform holder applies it on `load('shell')`.
+Nothing in `src/` resolves the token today: the registration is the seam for container code.
 
 The container-free shell cannot resolve the token: resolving it would load tsyringe and the
 composition root on the paint path of every protected page. `useNotificationRepository()`

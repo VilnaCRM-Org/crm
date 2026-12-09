@@ -1,13 +1,13 @@
 import { HttpResponse } from 'msw';
 
 import '../../../../../setup';
-import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import type { RejectableSession } from '@/routes/types/protected-outlet-context';
 import { AuthProviderLoader } from '@auth/stores';
 import sessionRenewalLoader from '@auth/stores/session-renewal-loader';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import { buildToken } from '@tests/builders';
+import container from '@tests/utils/shell-container';
 
 import server from '../../../../../mocks/server';
 import { answerRefresh } from '../../../../../mocks/sign-in-operations';

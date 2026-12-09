@@ -1062,7 +1062,9 @@ literal's method, and wiring that registers the wrong implementation behind the 
 
 Per-module / per-infra composition roots (issue #109): tokens and registrations are
 owned by each area, not centralized. `src/config/dependency-injection-config.ts` is a
-thin aggregator that only collects the registrars. The notifications module owns its own root,
+thin aggregator that only collects the registrars; `ShellRegistrarSource` hands them to the
+platform holder `containerProvider` (`@vilnacrm/crm-platform/di/container`), which applies them on
+`load('shell')` (issue #419). The notifications module owns its own root,
 `src/modules/notifications/config/{di,tokens}.ts` (`NOTIFICATION_TOKENS`, issues #391, #419),
 which `DI_COMPOSITION_ROOTS` matches like every other module root.
 
@@ -1106,11 +1108,11 @@ export const useMyStore = myStoreFactory.create(container.resolve(MyStoreActions
 #### Components: `useService(token)` is the only bridge (issue #128)
 
 A `.tsx` component obtains a behavioral collaborator through `useService` from
-`@/providers/di` — never `new MyService()`, never a value-import of an injectable class
+`@vilnacrm/crm-platform/di` — never `new MyService()`, never a value-import of an injectable class
 (`import type` is fine for annotations):
 
 ```typescript
-import { useService } from '@/providers/di';
+import { useService } from '@vilnacrm/crm-platform/di';
 import MY_AREA_TOKENS from '@/services/my-area/tokens';
 
 export default function MyWidget(): JSX.Element {
@@ -1122,11 +1124,12 @@ export default function MyWidget(): JSX.Element {
 `useService` is a hook — call it at the top level of a component or of another hook, never at
 module scope. Add the token, register the class in the owning area's `di.ts`, and (for a new
 area) add that registrar to the array in `src/config/dependency-injection-config.ts` **before**
-resolving it — an unregistered token throws. Do not invent an ad-hoc module singleton of a
-behavioral class for a component. In component
+resolving it — an unregistered token throws, and the route that renders the component awaits
+`containerProvider.load('shell')` in its loader so the holder is loaded first. Do not invent an
+ad-hoc module singleton of a behavioral class for a component. In component
 tests, swap the collaborator by registering a mock against the token
 (`container.register(TOKENS.X, { useValue: mock })`) or by jest-mocking
-`@/providers/di/use-service`.
+`@vilnacrm/crm-platform/di`.
 
 Two `make lint` gates enforce this on `src/**/*.tsx`: an ESLint `no-restricted-syntax`
 selector (built-in constructors allowlisted) and dependency-cruiser

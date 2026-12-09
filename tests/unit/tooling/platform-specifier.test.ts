@@ -335,6 +335,8 @@ describe('platform staging package (Story 2.1)', () => {
     ['@vilnacrm/crm-platform/hooks/use-focus-on-mount', 'hooks/use-focus-on-mount.ts'],
     ['@vilnacrm/crm-platform/hooks/types', 'hooks/types/index.ts'],
     ['@vilnacrm/crm-platform/routes', 'routes/types/navigation-state.ts'],
+    ['@vilnacrm/crm-platform/di', 'di/use-service.ts'],
+    ['@vilnacrm/crm-platform/di/container', 'di/container-provider.ts'],
   ])('maps %s to its own staging target in every config (Story 2.4)', (specifier, target) => {
     const { paths } = JSON.parse(readText('tsconfig.paths.json')).compilerOptions as {
       readonly paths: Record<string, string[]>;
@@ -375,6 +377,8 @@ describe('platform staging package (Story 2.1)', () => {
     ],
     ['@vilnacrm/crm-platform/hooks/use-async-list', null],
     ['@vilnacrm/crm-platform/routes/types', 'routes/types/navigation-state.ts'],
+    ['@vilnacrm/crm-platform/di/container', 'di/use-service.ts'],
+    ['@vilnacrm/crm-platform/di/use-service', 'di/use-service.ts'],
   ])('never resolves %s as a subpath of a shorter key', (specifier, shorterTarget) => {
     const mapper = jestConfig.moduleNameMapper as Record<string, string>;
     const aliases = reader.bundlerAliases(exportsMap);
@@ -394,6 +398,27 @@ describe('platform staging package (Story 2.1)', () => {
     expect(resolveBundler(aliases, '@vilnacrm/crm-platform/errors/api-error')).toBeUndefined();
     expect(resolveJest(mapper, '@vilnacrm/crm-platform/errors/tokens')).not.toBe(
       '<rootDir>/src/platform/errors/index.ts'
+    );
+  });
+
+  it('fails the real rspack aliases once the ./di key loses its $ suffix (Story 2.9)', () => {
+    const bundler = reader.bundlerAliases(exportsMap);
+    const actual = Object.fromEntries(
+      Object.entries(bundler).map(([key, value]) => [
+        key === '@vilnacrm/crm-platform/di$' ? '@vilnacrm/crm-platform/di' : key,
+        value,
+      ])
+    );
+
+    expect(
+      aliasErrors({ file: 'rsbuild.config.ts', flavor: 'bundler', actual, expected: bundler })
+    ).toEqual([
+      'rsbuild.config.ts: @vilnacrm/crm-platform/di$ is missing',
+      'rsbuild.config.ts: @vilnacrm/crm-platform/di is not an exports key',
+      'rsbuild.config.ts: @vilnacrm/crm-platform/di lacks the $ exact-match suffix',
+    ]);
+    expect(resolveBundler(actual, '@vilnacrm/crm-platform/di/container')).toBe(
+      `${join(root, 'src/platform/di/use-service.ts')}/container`
     );
   });
 

@@ -92,7 +92,11 @@ const SERVICE_FILES = {
   'src/services/thing.ts': 'export default class Thing {\n  public run(): void {}\n}\n',
 };
 const BRIDGE_FILES = {
-  'src/providers/di/use-service.ts': 'export default function useService(): void {}\n',
+  'src/platform/di/use-service.ts': 'export default function useService(): void {}\n',
+};
+const HOLDER_FILES = {
+  'src/platform/di/container-provider.ts':
+    'export default class ContainerProvider {\n  public current(): void {}\n}\n',
 };
 
 const componentImporting = (statement) =>
@@ -165,7 +169,7 @@ const DEPCRUISE_FIXTURES = {
     files: {
       ...BRIDGE_FILES,
       'src/modules/user/features/auth/components/widget.tsx': componentImporting(
-        "import useService from '../../../../../providers/di/use-service';"
+        "import useService from '../../../../../platform/di/use-service';"
       ),
     },
   },
@@ -173,7 +177,7 @@ const DEPCRUISE_FIXTURES = {
     files: {
       ...BRIDGE_FILES,
       'src/components/shared.tsx': componentImporting(
-        "import useService from '../providers/di/use-service';"
+        "import useService from '../platform/di/use-service';"
       ),
       'src/modules/user/features/auth/components/widget.tsx': componentImporting(
         "import Shared from '../../../../../components/shared';"
@@ -183,14 +187,30 @@ const DEPCRUISE_FIXTURES = {
   eagerShellImportsBridge: {
     files: {
       ...BRIDGE_FILES,
-      'src/app.tsx': componentImporting("import useService from './providers/di/use-service';"),
+      'src/app.tsx': componentImporting("import useService from './platform/di/use-service';"),
+    },
+  },
+  authImportsHolder: {
+    files: {
+      ...HOLDER_FILES,
+      'src/modules/user/features/auth/components/widget.tsx': componentImporting(
+        "import ContainerProvider from '../../../../../platform/di/container-provider';"
+      ),
+    },
+  },
+  eagerShellImportsHolder: {
+    files: {
+      ...HOLDER_FILES,
+      'src/app.tsx': componentImporting(
+        "import ContainerProvider from './platform/di/container-provider';"
+      ),
     },
   },
   lazyRouteReachesBridge: {
     files: {
       ...BRIDGE_FILES,
       'src/pages/dashboard.tsx': componentImporting(
-        "import useService from '../providers/di/use-service';"
+        "import useService from '../platform/di/use-service';"
       ),
       'src/routes/routes.tsx':
         "const load = () => import('../pages/dashboard');\n\n" +
