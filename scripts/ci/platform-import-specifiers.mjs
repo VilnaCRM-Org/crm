@@ -12,7 +12,9 @@ const OUTSIDE_SRC = 'a relative path outside src/';
 const INTO_PLATFORM = 'a relative path into src/platform/';
 const EXPORTS_FILE = 'src/platform/package.json';
 const NOT_A_KEY = 'no key of src/platform/package.json';
-const CONSUMER_FOLDERS = ['src', '.storybook'];
+const CONSUMER_FOLDERS = ['src', '.storybook', 'tests'];
+const TOOLING_TESTS = 'tests/unit/tooling/';
+const JEST_MODULE_CALLS = new Set(['mock', 'doMock', 'unmock', 'requireActual', 'requireMock']);
 const MESSAGES = {
   leaf: 'leaves the platform through',
   outside: 'reaches the platform through',
@@ -85,7 +87,7 @@ export class PlatformImportSpecifierValidator {
   validate() {
     const files = this.sourceFiles(PLATFORM_FOLDER);
     const consumers = CONSUMER_FOLDERS.flatMap((folder) => this.sourceFiles(folder)).filter(
-      (file) => !file.startsWith(`${PLATFORM_FOLDER}/`)
+      (file) => this.isConsumer(file)
     );
     if (files.length === 0 || consumers.length === 0) {
       return { vacuous: true, findings: [] };
@@ -97,6 +99,13 @@ export class PlatformImportSpecifierValidator {
         ...consumers.flatMap((file) => this.findingsIn(file, 'outside')),
       ],
     };
+  }
+
+  isConsumer(file) {
+    if (file.startsWith(`${PLATFORM_FOLDER}/`) || file.startsWith(TOOLING_TESTS)) {
+      return false;
+    }
+    return !(file.startsWith('tests/') && file.split('/').slice(1, -1).includes('platform'));
   }
 
   sourceFiles(folder) {
@@ -179,7 +188,16 @@ export class PlatformImportSpecifierValidator {
       return this.hit('import()', argument);
     }
     const isRequire = ts.isIdentifier(node.expression) && node.expression.text === 'require';
-    return isRequire ? this.hit('require()', argument) : null;
+    return isRequire ? this.hit('require()', argument) : this.jestHit(node.expression, argument);
+  }
+
+  jestHit(callee, argument) {
+    const isJestCall =
+      ts.isPropertyAccessExpression(callee) &&
+      ts.isIdentifier(callee.expression) &&
+      callee.expression.text === 'jest' &&
+      JEST_MODULE_CALLS.has(callee.name.text);
+    return isJestCall ? this.hit(`jest.${callee.name.text}()`, argument) : null;
   }
 
   hit(form, specifierNode) {

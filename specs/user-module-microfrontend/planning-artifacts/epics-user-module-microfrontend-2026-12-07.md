@@ -3050,6 +3050,20 @@ After Story 8.5, `platform-is-leaf` runs in crm-platform (Story 8.3), and crm ke
 - Two notifications tests read `/settings` from `USER_ROUTE_PATHS`, which breaks the isolation
   check in `tests/unit/modules/notifications/index.test.ts`. That has been red since `08c80497b`.
   They now read `PLATFORM_ROUTE_PATHS.settings` from `@vilnacrm/crm-platform/routes`.
+- (2026-12-10) The outside rule now also gates `tests/`, minus `tests/unit/tooling/` and any
+  `platform` folder under `tests/` (R-1 tests rule). It also reads `jest.mock`, `jest.doMock`,
+  `jest.unmock`, `jest.requireActual` and `jest.requireMock`, the tenth form a test uses. Tests
+  that needed platform internals were rewritten rather than given new keys:
+  - `SessionStore` and `SessionSignOutHandler` take the new `SessionRenewal` interface, exported
+    from `./session/types`. A test builds its own session from `./session`, the
+    `./session/sandbox-demo-restore-source` key and `tests/utils/session-fixtures.ts`.
+  - Tests sign out through the `./session/use-sign-out` hook (`tests/utils/sign-out-session.ts`).
+    The platform-timer and "no renewer means refused" cases moved to
+    `tests/integration/platform/features/session/`.
+  - The infrastructure composition-root test moved under `tests/unit/platform/lib/`. Its
+    user-module Apollo half is now `tests/unit/config/user-module-observability-wiring.test.ts`.
+  - The Sentry event type comes from `@sentry/react`. The security signal is matched by name, and
+    the two-factor test spies the reporter it resolves by its token.
 
 ### Story 2.22: Bring the platform halves of federation into the staging folder
 
@@ -3164,8 +3178,8 @@ reliability,di}/` and `tests/unit/scripts/localization-generator.test.js` (catal
   two of its mutants were equivalent and five were not killed by the table.
 - `remote-path-cases.json` holds `remote`, five `valid` paths and twenty-seven `invalid` rows of
   `{ reason, value }`, enough to kill every level-1 regex, logic and method mutant of the guard
-  (each applied by hand on 2026-12-09). No type is exported for it: TypeScript types the JSON import, and a named
-  type would need a cast.
+  (each applied by hand on 2026-12-09). No type is exported for it: TypeScript types the JSON
+  import, and a named type would need a cast.
 - `AppConfig.freeze` also freezes `remotes`. `runtime-config-contract.test.ts` keeps `remotes`
   out of the URL settings it holds the renderer to, because Story 3.2 writes it.
 - The four data keys are not code. Two tests that walk every `exports` key now skip a target

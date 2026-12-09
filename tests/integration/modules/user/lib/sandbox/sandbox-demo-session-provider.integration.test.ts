@@ -3,13 +3,13 @@ import '../../../../setup';
 import sandboxDemoSessionProvider, {
   SandboxDemoSessionProvider,
 } from '@/modules/user/lib/sandbox/sandbox-demo-session-provider';
-import * as demoRestore from '@/platform/features/session/utils/sandbox-demo-restore-source';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import {
   PRELOADED_AUTH_TOKEN_WINDOW_KEY,
   preloadedAuthTokenEnvVar,
 } from '@tests/utils/seed-preloaded-auth-token';
 import sessionStore from '@vilnacrm/crm-platform/session';
+import * as demoRestore from '@vilnacrm/crm-platform/session/sandbox-demo-restore-source';
 import type { SandboxDemoStorage } from '@vilnacrm/crm-platform/session/types';
 
 const STORAGE_KEY = 'vilnacrm.sandbox-demo-session';

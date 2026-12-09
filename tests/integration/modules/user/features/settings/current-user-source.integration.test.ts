@@ -3,8 +3,6 @@ import { HttpResponse, type JsonBodyType } from 'msw';
 import '../../../../setup';
 import '@tests/utils/shell-container';
 import currentUserSource from '@/modules/user/features/settings/utils/current-user-source';
-import useSessionState from '@/platform/features/session/hooks/use-session-state';
-import sessionRenewalProvider from '@/platform/features/session/utils/session-renewal-provider';
 import sessionRenewalAdapter from '@auth/data-providers/session-renewal-adapter';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import { buildToken, buildUserNode } from '@tests/builders';
@@ -40,7 +38,6 @@ describe('currentUserSource over msw (integration)', () => {
   afterAll(() => {
     useAuthStore.setState(CLEARED_AUTH_STATE);
     sessionStore.seed(null);
-    sessionRenewalProvider.provide(null);
   });
 
   it('reads the signed-in user with the session token and maps the display name', async () => {
@@ -56,7 +53,7 @@ describe('currentUserSource over msw (integration)', () => {
 
   it('refreshes the session behind a 401 and reads again with the rotated token', async () => {
     const rotated = { token: buildToken(), refreshToken: buildToken() };
-    useSessionState.setState({ refreshToken: buildToken() });
+    sessionStore.establish({ token, refreshToken: buildToken() });
     answerRefresh(() =>
       HttpResponse.json({
         data: {
@@ -81,7 +78,7 @@ describe('currentUserSource over msw (integration)', () => {
   });
 
   it('reports unavailable when the read with the rotated token is refused too', async () => {
-    useSessionState.setState({ refreshToken: buildToken() });
+    sessionStore.establish({ token, refreshToken: buildToken() });
     answerRefresh(() =>
       HttpResponse.json({
         data: {

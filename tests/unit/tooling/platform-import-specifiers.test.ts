@@ -363,6 +363,93 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
     expect(result).toEqual({ status: 0, stderr: '', vacuous: false, findings: [] });
   });
 
+  it.each([
+    ['tests/unit/modules/user/probe.test.ts', '@/platform/lib/theme', '@/platform/*'],
+    ['tests/integration/probe.test.tsx', '@/platform', '@/platform'],
+    ['tests/utils/probe.ts', '../../src/platform/x', 'a relative path into src/platform/'],
+    ['tests/e2e/probe.spec.ts', '@vilnacrm/crm-platform', '@vilnacrm/crm-platform'],
+    ['tests/unit/platformish/probe.test.ts', '@/platform/x', '@/platform/*'],
+  ])(
+    'fails the test file %s importing %s as %s (#419, R-1 tests rule)',
+    (file, specifier, alias) => {
+      const result = runOn({
+        'src/platform/lib/api-errors/index.ts': 'export {};\n',
+        [file]: `import x from '${specifier}';\n`,
+      });
+
+      expect(result.status).toBe(1);
+      expect(result.findings).toEqual([
+        { file, line: 1, form: 'import', specifier, rule: 'outside', alias },
+      ]);
+    }
+  );
+
+  it('fails a test file naming a platform key that does not exist', () => {
+    const file = 'tests/unit/probe.test.ts';
+    const specifier = '@vilnacrm/crm-platform/not-a-key';
+    const result = runOn({
+      'src/platform/lib/api-errors/index.ts': 'export {};\n',
+      [file]: `import x from '${specifier}';\n`,
+    });
+
+    expect(result.findings).toEqual([
+      {
+        file,
+        line: 1,
+        form: 'import',
+        specifier,
+        rule: 'key',
+        alias: 'no key of src/platform/package.json',
+      },
+    ]);
+  });
+
+  it.each(['mock', 'doMock', 'unmock', 'requireActual', 'requireMock'])(
+    'fails a jest.%s of a platform path from a test file',
+    (method) => {
+      const file = 'tests/unit/probe.test.ts';
+      const result = runOn({
+        'src/platform/lib/api-errors/index.ts': 'export {};\n',
+        [file]: `\njest.${method}('@/platform/lib/theme/x');\n`,
+      });
+
+      expect(result.findings).toEqual([
+        {
+          file,
+          line: 2,
+          form: `jest.${method}()`,
+          specifier: '@/platform/lib/theme/x',
+          rule: 'outside',
+          alias: '@/platform/*',
+        },
+      ]);
+    }
+  );
+
+  it('stays silent on a jest call that names no module', () => {
+    const result = runOn({
+      'src/platform/lib/api-errors/index.ts': 'export {};\n',
+      'tests/unit/probe.test.ts':
+        "jest.fn('@/platform/x');\njest.mock(name);\nother.mock('@/platform/x');\n",
+    });
+
+    expect(result).toEqual({ status: 0, stderr: '', vacuous: false, findings: [] });
+  });
+
+  it.each([
+    'tests/unit/tooling/probe.test.ts',
+    'tests/unit/platform/lib/probe.test.ts',
+    'tests/integration/platform/probe.test.ts',
+    'tests/utils/platform/probe.ts',
+  ])('stays silent on a deep platform import from %s', (file) => {
+    const result = runOn({
+      'src/platform/lib/api-errors/index.ts': 'export {};\n',
+      [file]: "import x from '@/platform/lib/theme/x';\njest.mock('@/platform/lib/theme/x');\n",
+    });
+
+    expect(result).toEqual({ status: 0, stderr: '', vacuous: false, findings: [] });
+  });
+
   it('fails the vacuity guard on a tree with no file under src/platform', () => {
     const result = runOn({ 'src/modules/user/index.ts': 'export {};\n' });
 

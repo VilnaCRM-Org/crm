@@ -1,11 +1,10 @@
 import shellRegistrarSource from '@/config/shell-registrar-source';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import sessionRenewalProvider from '@/platform/features/session/utils/session-renewal-provider';
-import sessionSignOutHandler from '@/platform/features/session/utils/session-sign-out-handler';
 import sessionRenewalAdapter from '@auth/data-providers/session-renewal-adapter';
 import { AuthProviderLoader, useAuthStore, authActions } from '@auth/stores';
 import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import { signOutInIsolation, signOutSession } from '@tests/utils/sign-out-session';
 import containerProvider from '@vilnacrm/crm-platform/di/container';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
 import sessionStore from '@vilnacrm/crm-platform/session';
@@ -24,7 +23,6 @@ describe('auth stores composition root', () => {
   });
 
   afterEach(() => {
-    sessionRenewalProvider.provide(null);
     jest.restoreAllMocks();
     resetClientStores();
   });
@@ -32,7 +30,7 @@ describe('auth stores composition root', () => {
   it('clears the observability identity on sign-out', async () => {
     sessionStore.establish({ token: buildToken(), refreshToken: buildToken() });
 
-    await sessionSignOutHandler.run();
+    await signOutSession();
 
     expect(clearSpy).toHaveBeenCalledTimes(1);
   });
@@ -40,7 +38,7 @@ describe('auth stores composition root', () => {
   it('forgets a remembered sandbox demo session on sign-out', async () => {
     localStorage.setItem('vilnacrm.sandbox-demo-session', 'demo@vilnacrm.com');
 
-    await sessionSignOutHandler.run();
+    await signOutSession();
 
     expect(localStorage.getItem('vilnacrm.sandbox-demo-session')).toBeNull();
   });
@@ -66,7 +64,7 @@ describe('auth stores composition root', () => {
       .spyOn(AuthProviderLoader.prototype, 'resolve')
       .mockResolvedValue({ signOut });
 
-    await sessionSignOutHandler.run();
+    await signOutSession();
 
     expect(resolve).toHaveBeenCalledWith(AUTH_TOKENS.RestSignOutRepository);
     expect(signOut).toHaveBeenCalledTimes(1);
@@ -88,13 +86,11 @@ describe('auth stores composition root', () => {
         const capture = jest.spyOn(core, 'captureError').mockImplementation(() => undefined);
         jest.spyOn(core, 'clearUser').mockImplementation(() => undefined);
         const { default: adapter } = await import('@auth/data-providers/session-renewal-adapter');
-        const { default: handler } =
-          await import('@/platform/features/session/utils/session-sign-out-handler');
         const { default: session } = await import('@vilnacrm/crm-platform/session');
         session.provide(adapter);
         session.establish({ token: buildToken(), refreshToken: buildToken() });
 
-        await expect(handler.run()).resolves.toBeUndefined();
+        await signOutInIsolation();
 
         expect(capture).toHaveBeenCalledWith(failure, { source: 'session:sign-out' });
         expect(session.token()).toBeNull();
@@ -123,15 +119,13 @@ describe('auth stores composition root', () => {
         jest.spyOn(core, 'clearUser').mockImplementation(() => undefined);
         const stores = await import('@auth/stores');
         const { default: adapter } = await import('@auth/data-providers/session-renewal-adapter');
-        const { default: handler } =
-          await import('@/platform/features/session/utils/session-sign-out-handler');
         const { default: session } = await import('@vilnacrm/crm-platform/session');
         const signOut = jest.fn().mockResolvedValue(undefined);
         jest.spyOn(stores.AuthProviderLoader.prototype, 'resolve').mockResolvedValue({ signOut });
         session.provide(adapter);
         session.establish({ token: buildToken(), refreshToken: buildToken() });
 
-        await handler.run();
+        await signOutInIsolation();
 
         expect(attempts).toBe(2);
         expect(signOut).toHaveBeenCalledTimes(1);
@@ -151,7 +145,7 @@ describe('auth stores composition root', () => {
 
     const capture = jest.spyOn(observabilityCore, 'captureError').mockImplementation(() => {});
 
-    await expect(sessionSignOutHandler.run()).resolves.toBeUndefined();
+    await signOutSession();
 
     expect(capture).toHaveBeenCalledTimes(1);
     expect(capture).toHaveBeenCalledWith(failure, { source: 'session:sign-out' });

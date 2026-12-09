@@ -10,6 +10,7 @@ export type {
   SessionRefreshResult,
   SessionRefreshTransientOutcome,
 } from './session-grant';
+export type { SessionRenewal } from './session-renewal';
 export type { SessionRenewer } from './session-renewer';
 export type { SessionState } from './session-state';
 export type { SignOutState } from './sign-out-state';

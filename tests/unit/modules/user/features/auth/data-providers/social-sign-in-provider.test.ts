@@ -2,10 +2,6 @@ import 'reflect-metadata';
 
 import { createStore, type StoreApi } from 'zustand';
 
-import { SIGNED_OUT_SESSION } from '@/platform/features/session/hooks/use-session-state';
-import { SessionStore } from '@/platform/features/session/stores/session-store';
-import * as demoRestore from '@/platform/features/session/utils/sandbox-demo-restore-source';
-import { SessionRenewalProvider } from '@/platform/features/session/utils/session-renewal-provider';
 import SocialSignInProvider from '@auth/data-providers/social-sign-in-provider';
 import type { RestSocialSignInRepository } from '@auth/repositories';
 import { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
@@ -13,7 +9,10 @@ import SocialSignInTransformer from '@auth/transformers/social-sign-in-transform
 import type { AuthState } from '@auth/types/auth-store';
 import type { SocialSignInDeps } from '@auth/types/social-sign-in/social-sign-in-deps';
 import { buildToken, buildUserId } from '@tests/builders';
+import { NO_SESSION_RENEWAL, SIGNED_OUT_SESSION } from '@tests/utils/session-fixtures';
 import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
+import { SessionStore } from '@vilnacrm/crm-platform/session';
+import * as demoRestore from '@vilnacrm/crm-platform/session/sandbox-demo-restore-source';
 import type { SessionState } from '@vilnacrm/crm-platform/session/types';
 
 const PARAMS = { code: 'code-1', state: 'state-1' };
@@ -47,7 +46,7 @@ const setup = (earlierToken: string | null = null): Harness => {
   }));
   const sessionStore = new SessionStore(
     sessionState,
-    new SessionRenewalProvider(),
+    NO_SESSION_RENEWAL,
     new demoRestore.SandboxDemoRestoreSource({ localStorage })
   );
   const setState = jest.spyOn(store, 'setState');

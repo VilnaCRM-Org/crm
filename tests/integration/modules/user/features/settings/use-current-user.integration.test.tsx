@@ -10,7 +10,6 @@ import useCurrentUserOverrideStore from '@/modules/user/features/settings/stores
 import type { UserNode } from '@/modules/user/features/settings/types/user-profile';
 import currentUserSource from '@/modules/user/features/settings/utils/current-user-source';
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
-import sessionRenewalProvider from '@/platform/features/session/utils/session-renewal-provider';
 import sessionRenewalAdapter from '@auth/data-providers/session-renewal-adapter';
 import authSessionProvider from '@auth/stores/auth-session-provider';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
@@ -100,7 +99,6 @@ describe('useCurrentUser over the container-free read (integration)', () => {
 
   afterAll(() => {
     useAuthStore.setState(CLEARED_AUTH_STATE);
-    sessionRenewalProvider.provide(null);
     sessionStore.seed(null);
   });
 

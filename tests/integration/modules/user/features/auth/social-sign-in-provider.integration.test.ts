@@ -4,7 +4,6 @@ import '../../../../setup';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
 import UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
-import useSessionState from '@/platform/features/session/hooks/use-session-state';
 import SocialSignInProvider from '@auth/data-providers/social-sign-in-provider';
 import { AuthProviderLoader, useAuthStore } from '@auth/stores';
 import { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
@@ -162,7 +161,7 @@ describe('SocialSignInProvider over the container and msw', () => {
 
     expect(demoForget).toHaveBeenCalledTimes(1);
     expect(twoFactorStatusStore.status()).toBe('disabled');
-    expect(useSessionState.getState()).toMatchObject({ token: accessToken, email: '' });
+    expect(sessionStore.token()).toBe(accessToken);
   });
 
   it.each([

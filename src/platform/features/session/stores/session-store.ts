@@ -9,19 +9,18 @@ import type {
   SessionUnsubscribe,
 } from '../types/platform-session';
 import type { SessionGrant } from '../types/session-grant';
+import type { SessionRenewal } from '../types/session-renewal';
 import type { SessionRenewer } from '../types/session-renewer';
 import type { SessionState } from '../types/session-state';
 import sandboxDemoRestoreSource, {
   type SandboxDemoRestoreSource,
 } from '../utils/sandbox-demo-restore-source';
-import sessionRenewalProvider, {
-  type SessionRenewalProvider,
-} from '../utils/session-renewal-provider';
+import sessionRenewalProvider from '../utils/session-renewal-provider';
 
 export class SessionStore implements PlatformSession {
   constructor(
     private readonly state: StoreApi<SessionState>,
-    private readonly renewal: SessionRenewalProvider,
+    private readonly renewal: SessionRenewal,
     private readonly demo: SandboxDemoRestoreSource
   ) {}
 

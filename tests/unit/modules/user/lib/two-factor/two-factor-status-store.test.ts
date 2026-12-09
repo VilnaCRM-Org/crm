@@ -9,18 +9,18 @@ import useTwoFactorStatusState, {
   UNKNOWN_TWO_FACTOR_STATUS,
 } from '@/modules/user/lib/two-factor/use-two-factor-status-state';
 import type { TwoFactorStatusState } from '@/modules/user/types/two-factor/two-factor-status';
-import sessionStore, { SessionStore } from '@/platform/features/session/stores/session-store';
-import * as demoRestore from '@/platform/features/session/utils/sandbox-demo-restore-source';
-import { SessionRenewalProvider } from '@/platform/features/session/utils/session-renewal-provider';
 import { buildToken } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import { NO_SESSION_RENEWAL } from '@tests/utils/session-fixtures';
+import sessionStore, { SessionStore } from '@vilnacrm/crm-platform/session';
+import * as demoRestore from '@vilnacrm/crm-platform/session/sandbox-demo-restore-source';
 import type { PlatformSession, SessionState } from '@vilnacrm/crm-platform/session/types';
 
 const platformSession = (): PlatformSession =>
   new SessionStore(
     create<SessionState>()(() => ({ token: null, refreshToken: null, email: '' })),
-    new SessionRenewalProvider(),
+    NO_SESSION_RENEWAL,
     new demoRestore.SandboxDemoRestoreSource({ localStorage })
   );
 

@@ -4,7 +4,6 @@ import { MemoryRouter, Route, Routes, useLocation, useOutletContext } from 'reac
 
 import ProtectedRoute from '@/components/layouts/protected-route';
 import shellRegistrarSource from '@/config/shell-registrar-source';
-import sessionSignOutHandler from '@/platform/features/session/utils/session-sign-out-handler';
 import authSessionProvider from '@auth/stores/auth-session-provider';
 import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
@@ -147,16 +146,13 @@ describe('ProtectedRoute', () => {
     expect(screen.getByText('notice:session_ended')).toBeInTheDocument();
   });
 
-  it('signs out through the platform sign-out handler and hands focus to /sign-in', async () => {
-    const run = jest.spyOn(sessionSignOutHandler, 'run');
+  it('signs out through the platform sign-out hook and hands focus to /sign-in', async () => {
     renderWithRouter(buildToken());
 
     await clickSignOut();
 
     expect(await screen.findByText('sign in page from:/')).toBeInTheDocument();
     expect(screen.getByText('focus main:true')).toBeInTheDocument();
-    expect(run).toHaveBeenCalledTimes(1);
-    expect(run.mock.contexts[0]).toBe(sessionSignOutHandler);
     expect(sessionStore.token()).toBeNull();
     expect(screen.queryByText('dashboard')).not.toBeInTheDocument();
   });

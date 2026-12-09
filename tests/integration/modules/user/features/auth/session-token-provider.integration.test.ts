@@ -2,8 +2,6 @@ import { HttpResponse } from 'msw';
 
 import '../../../../setup';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import sessionRenewalProvider from '@/platform/features/session/utils/session-renewal-provider';
-import sessionSignOutHandler from '@/platform/features/session/utils/session-sign-out-handler';
 import sessionRenewalAdapter from '@auth/data-providers/session-renewal-adapter';
 import SessionTokenProvider from '@auth/data-providers/session-token-provider';
 import { GraphQLSignInRepository } from '@auth/repositories';
@@ -12,6 +10,7 @@ import { AuthProviderLoader } from '@auth/stores';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import { buildToken } from '@tests/builders';
 import container from '@tests/utils/shell-container';
+import { signOutSession } from '@tests/utils/sign-out-session';
 import sessionStore from '@vilnacrm/crm-platform/session';
 
 import server from '../../../../mocks/server';
@@ -190,7 +189,6 @@ describe('server sign-out through the container (integration)', () => {
   });
 
   afterEach(() => {
-    sessionRenewalProvider.provide(null);
     server.resetHandlers();
     useAuthStore.setState(CLEARED_AUTH_STATE);
     sessionStore.seed(null);
@@ -200,7 +198,7 @@ describe('server sign-out through the container (integration)', () => {
     const { token } = seedSession();
     const answered = answerSignOut(() => new HttpResponse(null, { status: 204 }));
 
-    await sessionSignOutHandler.run();
+    await signOutSession();
 
     expect(answered).toEqual([
       { authorization: `Bearer ${token}`, credentials: 'include', body: '{}' },
@@ -216,7 +214,7 @@ describe('server sign-out through the container (integration)', () => {
     seedSession();
     const answered = answerSignOut(respond);
 
-    await expect(sessionSignOutHandler.run()).resolves.toBeUndefined();
+    await signOutSession();
 
     expect(answered).toHaveLength(1);
     expect(held()).toMatchObject({ token: null, refreshToken: null });
@@ -229,7 +227,7 @@ describe('server sign-out through the container (integration)', () => {
       .spyOn(AuthProviderLoader.prototype, 'resolve')
       .mockRejectedValueOnce(new Error('chunk'));
 
-    await expect(sessionSignOutHandler.run()).resolves.toBeUndefined();
+    await signOutSession();
 
     expect(resolve).toHaveBeenCalledWith(AUTH_TOKENS.RestSignOutRepository);
     expect(answered).toHaveLength(0);
@@ -240,7 +238,7 @@ describe('server sign-out through the container (integration)', () => {
   it('does not call the server when no session is held', async () => {
     const answered = answerSignOut(() => new HttpResponse(null, { status: 204 }));
 
-    await sessionSignOutHandler.run();
+    await signOutSession();
 
     expect(answered).toHaveLength(0);
   });

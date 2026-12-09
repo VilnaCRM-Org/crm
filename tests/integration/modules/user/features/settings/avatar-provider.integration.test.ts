@@ -4,7 +4,6 @@ import '../../../../setup';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import { AvatarProvider } from '@/modules/user/features/settings/data-providers';
 import UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
-import useSessionState from '@/platform/features/session/hooks/use-session-state';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import {
   buildAppConfigReader,
@@ -174,7 +173,7 @@ describe('AvatarProvider over the container clients (integration)', () => {
 
     it('answers an upload refused with a 401 as transient once the session refreshed', async () => {
       const rotated = buildToken();
-      useSessionState.setState({ refreshToken: buildToken() });
+      sessionStore.establish({ token, refreshToken: buildToken() });
       answerRefresh(() =>
         HttpResponse.json({
           data: {

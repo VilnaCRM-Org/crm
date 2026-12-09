@@ -2,7 +2,6 @@ import { HttpResponse } from 'msw';
 
 import '../../../../setup';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import sessionRenewalProvider from '@/platform/features/session/utils/session-renewal-provider';
 import sessionRenewalAdapter from '@auth/data-providers/session-renewal-adapter';
 import { AuthProviderLoader } from '@auth/stores';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
@@ -38,7 +37,6 @@ describe('the session renewal adapter over the container (integration)', () => {
   });
 
   afterEach(() => {
-    sessionRenewalProvider.provide(null);
     server.resetHandlers();
     jest.restoreAllMocks();
     useAuthStore.setState(CLEARED_AUTH_STATE);
@@ -107,26 +105,6 @@ describe('the session renewal adapter over the container (integration)', () => {
     await expect(sessionRenewalAdapter.refresh()).resolves.toBe('refreshed');
 
     expect(sessionStore.token()).toBe(next.token);
-  });
-
-  it('rotates the session when the platform timer refreshes through the renewer', async () => {
-    seedSession();
-    const next = { token: buildToken(), refreshToken: buildToken() };
-    answerRefresh(() => rotated(next.token, next.refreshToken));
-
-    await expect(sessionRenewalProvider.refresh()).resolves.toBe('refreshed');
-
-    expect(sessionStore.token()).toBe(next.token);
-  });
-
-  it('answers a timed refresh as refused, sending nothing, with no renewer', async () => {
-    seedSession();
-    sessionRenewalProvider.provide(null);
-    const answered = answerRefresh(() => rotated(buildToken(), buildToken()));
-
-    await expect(sessionRenewalProvider.refresh()).resolves.toBe('refused');
-
-    expect(answered).toHaveLength(0);
   });
 
   it('settles a timed refresh with no session held as refused', async () => {

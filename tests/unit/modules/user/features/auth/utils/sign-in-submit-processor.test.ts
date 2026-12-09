@@ -1,7 +1,6 @@
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import sandboxDemoSessionProvider from '@/modules/user/lib/sandbox/sandbox-demo-session-provider';
 import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
-import useSessionState from '@/platform/features/session/hooks/use-session-state';
 import type { AuthProviderLoader } from '@auth/stores';
 import authSessionProvider from '@auth/stores/auth-session-provider';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
@@ -21,7 +20,7 @@ import { resetClientStores } from '@tests/utils/reset-client-stores';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
 import sessionStore from '@vilnacrm/crm-platform/session';
 import sandboxDemoRestoreSource from '@vilnacrm/crm-platform/session/sandbox-demo-restore-source';
-import type { PlatformSession, SessionState } from '@vilnacrm/crm-platform/session/types';
+import type { PlatformSession } from '@vilnacrm/crm-platform/session/types';
 
 const DEMO = { email: 'demo@vilnacrm.com', password: 'Demo1234' };
 const DEMO_TOKEN = 'sandbox-demo-session-token';
@@ -64,7 +63,15 @@ const contextOf = (s: Stubs): SignInSubmitContext => ({
   twoFactorStatus: twoFactorStatusStore,
 });
 
-const held = (): SessionState => useSessionState.getState();
+interface HeldSession {
+  readonly token: string | null;
+  readonly refreshToken: string | null;
+}
+
+const held = (): HeldSession => ({
+  token: sessionStore.token(),
+  refreshToken: sessionStore.refreshToken(),
+});
 
 const holdEarlierSession = (): void => {
   sessionStore.establish({ token: buildToken(), refreshToken: buildToken(), email: buildEmail() });
@@ -129,7 +136,7 @@ describe('SignInSubmitProcessor', () => {
     expect(twoFactorStatusStore.status()).toBe('disabled');
     expect(establish).toHaveBeenCalledTimes(1);
     expect(establish).toHaveBeenCalledWith({ token, refreshToken, email });
-    expect(held()).toEqual({ token, refreshToken, email });
+    expect(held()).toEqual({ token, refreshToken });
     expect(setState.mock.invocationCallOrder.at(-1)).toBeLessThan(
       record.mock.invocationCallOrder[0] ?? 0
     );
@@ -157,7 +164,7 @@ describe('SignInSubmitProcessor', () => {
     expect(useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
     expect(useAuthStore.getState().recoveryCodesRemaining).toBeNull();
     expect(twoFactorStatusStore.status()).toBe('disabled');
-    expect(held()).toEqual({ token, refreshToken, email });
+    expect(held()).toEqual({ token, refreshToken });
     expect(clearUser).toHaveBeenCalledTimes(1);
     expect(demoForget).toHaveBeenCalledTimes(1);
     expect(end).toHaveBeenCalledTimes(1);
@@ -207,7 +214,7 @@ describe('SignInSubmitProcessor', () => {
 
     expect(sandboxDemoRestoreSource.restore()).toBeNull();
     expect(useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
-    expect(held()).toEqual({ token, refreshToken, email });
+    expect(held()).toEqual({ token, refreshToken });
   });
 
   it('drops a pending session left by an earlier challenge when a session is issued', async () => {
@@ -221,7 +228,7 @@ describe('SignInSubmitProcessor', () => {
 
     expect(useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
     expect(useAuthStore.getState().pendingSessionId).toBeNull();
-    expect(held()).toEqual({ token, refreshToken, email });
+    expect(held()).toEqual({ token, refreshToken });
   });
 
   it('writes a challenge patch with the pending session and never a token', async () => {
@@ -256,7 +263,7 @@ describe('SignInSubmitProcessor', () => {
     expect(useAuthStore.getState()).toEqual({ ...CLEARED_AUTH_STATE, pendingSessionId });
     expect(twoFactorStatusStore.status()).toBe('unknown');
     expect(useAuthStore.getState().recoveryCodesRemaining).toBeNull();
-    expect(held()).toEqual({ token: null, refreshToken: null, email: '' });
+    expect(held()).toEqual({ token: null, refreshToken: null });
     expect(establish).not.toHaveBeenCalled();
     expect(clearUser).toHaveBeenCalledTimes(1);
     expect(demoForget).toHaveBeenCalledTimes(1);
@@ -356,13 +363,13 @@ describe('SignInSubmitProcessor', () => {
       aborted: true,
     };
     const s = stubs({ ok: false, error: aborted });
-    const kept = buildEmail();
-    sessionStore.establish({ token: buildToken(), refreshToken: null, email: kept });
+    const kept = { token: buildToken(), refreshToken: buildToken() };
+    sessionStore.establish(kept);
 
     await runWith(s);
 
     expect(useAuthStore.getState()).toMatchObject({ loginLoading: false, loginError: null });
-    expect(held().email).toBe(kept);
+    expect(held()).toEqual(kept);
     expect(s.resolve).toHaveBeenCalledTimes(1);
     expect(s.loginSettled).not.toHaveBeenCalled();
   });
@@ -516,7 +523,7 @@ describe('SignInSubmitProcessor', () => {
         refreshToken: null,
         email: DEMO.email,
       });
-      expect(held()).toEqual({ token: DEMO_TOKEN, refreshToken: null, email: DEMO.email });
+      expect(held()).toEqual({ token: DEMO_TOKEN, refreshToken: null });
       sandboxDemoRestoreSource.forget();
     });
 
@@ -534,7 +541,7 @@ describe('SignInSubmitProcessor', () => {
       expect(useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
       expect(twoFactorStatusStore.status()).toBe('disabled');
       expect(establish).toHaveBeenCalledTimes(1);
-      expect(held()).toEqual({ token: DEMO_TOKEN, refreshToken: null, email: DEMO.email });
+      expect(held()).toEqual({ token: DEMO_TOKEN, refreshToken: null });
       sandboxDemoRestoreSource.forget();
     });
 

@@ -2,14 +2,13 @@ import 'reflect-metadata';
 import type { StoreApi } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 
-import { SIGNED_OUT_SESSION } from '@/platform/features/session/hooks/use-session-state';
-import { SessionStore } from '@/platform/features/session/stores/session-store';
-import * as demoRestore from '@/platform/features/session/utils/sandbox-demo-restore-source';
-import { SessionRenewalProvider } from '@/platform/features/session/utils/session-renewal-provider';
 import type GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';
 import SessionTokenProvider from '@auth/data-providers/session-token-provider';
 import type SessionLinkFactory from '@auth/repositories/session-link-factory';
 import { buildToken } from '@tests/builders';
+import { NO_SESSION_RENEWAL, SIGNED_OUT_SESSION } from '@tests/utils/session-fixtures';
+import { SessionStore } from '@vilnacrm/crm-platform/session';
+import * as demoRestore from '@vilnacrm/crm-platform/session/sandbox-demo-restore-source';
 import type { SessionRefreshResult, SessionState } from '@vilnacrm/crm-platform/session/types';
 
 interface Harness {
@@ -24,7 +23,7 @@ const harness = (state: Partial<SessionState> = {}): Harness => {
   const authStore = createStore<SessionState>()(() => ({ ...SIGNED_OUT_SESSION, ...state }));
   const sessionStore = new SessionStore(
     authStore,
-    new SessionRenewalProvider(),
+    NO_SESSION_RENEWAL,
     new demoRestore.SandboxDemoRestoreSource({ localStorage })
   );
   const establish = jest.spyOn(sessionStore, 'establish');
