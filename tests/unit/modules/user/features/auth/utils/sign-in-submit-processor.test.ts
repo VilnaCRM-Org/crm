@@ -1,5 +1,6 @@
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import sandboxDemoSessionProvider from '@/modules/user/lib/sandbox/sandbox-demo-session-provider';
+import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
 import useSessionState from '@/platform/session/use-session-state';
 import type { AuthProviderLoader } from '@auth/stores';
 import authSessionProvider from '@auth/stores/auth-session-provider';
@@ -60,11 +61,10 @@ const contextOf = (s: Stubs): SignInSubmitContext => ({
   session: authSessionProvider,
   sessionStore,
   signedOut: CLEARED_AUTH_STATE,
+  twoFactorStatus: twoFactorStatusStore,
 });
 
 const held = (): SessionState => useSessionState.getState();
-
-const SIGNED_IN: typeof CLEARED_AUTH_STATE = { ...CLEARED_AUTH_STATE, twoFactorStatus: 'disabled' };
 
 const holdEarlierSession = (): void => {
   sessionStore.establish({ token: buildToken(), refreshToken: buildToken(), email: buildEmail() });
@@ -117,16 +117,23 @@ describe('SignInSubmitProcessor', () => {
     const refreshToken = buildToken();
     const s = stubs({ ok: true, value: { kind: 'session', email, token, refreshToken } });
     const setState = jest.spyOn(useAuthStore, 'setState');
+    const record = jest.spyOn(twoFactorStatusStore, 'record');
     const establish = jest.spyOn(sessionStore, 'establish');
 
     await runWith(s);
 
-    expect(useAuthStore.getState()).toEqual(SIGNED_IN);
-    expect(setState).toHaveBeenLastCalledWith(SIGNED_IN);
+    expect(useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
+    expect(setState).toHaveBeenLastCalledWith(CLEARED_AUTH_STATE);
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(record).toHaveBeenCalledWith('disabled');
+    expect(twoFactorStatusStore.status()).toBe('disabled');
     expect(establish).toHaveBeenCalledTimes(1);
     expect(establish).toHaveBeenCalledWith({ token, refreshToken, email });
     expect(held()).toEqual({ token, refreshToken, email });
     expect(setState.mock.invocationCallOrder.at(-1)).toBeLessThan(
+      record.mock.invocationCallOrder[0] ?? 0
+    );
+    expect(record.mock.invocationCallOrder[0]).toBeLessThan(
       establish.mock.invocationCallOrder[0] ?? 0
     );
   });
@@ -136,10 +143,8 @@ describe('SignInSubmitProcessor', () => {
     const token = buildToken();
     const refreshToken = buildToken();
     holdEarlierSession();
-    useAuthStore.setState({
-      twoFactorStatus: 'enabled',
-      recoveryCodesRemaining: buildRecoveryCodeSet().items.length,
-    });
+    useAuthStore.setState({ recoveryCodesRemaining: buildRecoveryCodeSet().items.length });
+    twoFactorStatusStore.record('enabled');
     const s = stubs({ ok: true, value: { kind: 'session', email, token, refreshToken } });
     const clearUser = jest.spyOn(observabilityCore, 'clearUser');
     const demoForget = jest.spyOn(sandboxDemoRestoreSource, 'forget');
@@ -149,8 +154,9 @@ describe('SignInSubmitProcessor', () => {
 
     await runWith(s);
 
-    expect(useAuthStore.getState()).toEqual(SIGNED_IN);
+    expect(useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
     expect(useAuthStore.getState().recoveryCodesRemaining).toBeNull();
+    expect(twoFactorStatusStore.status()).toBe('disabled');
     expect(held()).toEqual({ token, refreshToken, email });
     expect(clearUser).toHaveBeenCalledTimes(1);
     expect(demoForget).toHaveBeenCalledTimes(1);
@@ -159,7 +165,7 @@ describe('SignInSubmitProcessor', () => {
     expect(setState).toHaveBeenCalledTimes(3);
     expect(setState).toHaveBeenNthCalledWith(1, CLEARED_AUTH_STATE);
     expect(setState).toHaveBeenNthCalledWith(2, CLEARED_AUTH_STATE);
-    expect(setState).toHaveBeenLastCalledWith(SIGNED_IN);
+    expect(setState).toHaveBeenLastCalledWith(CLEARED_AUTH_STATE);
     expect(establish).toHaveBeenCalledTimes(1);
     expect(establish).toHaveBeenCalledWith({ token, refreshToken, email });
     expect(end.mock.invocationCallOrder[0]).toBeLessThan(
@@ -200,7 +206,7 @@ describe('SignInSubmitProcessor', () => {
     await runWith(stubs({ ok: true, value: { kind: 'session', email, token, refreshToken } }));
 
     expect(sandboxDemoRestoreSource.restore()).toBeNull();
-    expect(useAuthStore.getState()).toEqual(SIGNED_IN);
+    expect(useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
     expect(held()).toEqual({ token, refreshToken, email });
   });
 
@@ -213,7 +219,7 @@ describe('SignInSubmitProcessor', () => {
 
     await runWith(s);
 
-    expect(useAuthStore.getState()).toEqual(SIGNED_IN);
+    expect(useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
     expect(useAuthStore.getState().pendingSessionId).toBeNull();
     expect(held()).toEqual({ token, refreshToken, email });
   });
@@ -230,17 +236,15 @@ describe('SignInSubmitProcessor', () => {
     expect(state).toEqual({ ...CLEARED_AUTH_STATE, pendingSessionId });
     expect(sessionStore.token()).toBeNull();
     expect(establish).not.toHaveBeenCalled();
-    expect(state.twoFactorStatus).toBe('unknown');
+    expect(twoFactorStatusStore.status()).toBe('unknown');
   });
 
   it('ends an earlier session completely when a challenge follows a held token', async () => {
     const email = buildEmail();
     const pendingSessionId = buildPendingSessionId();
     holdEarlierSession();
-    useAuthStore.setState({
-      twoFactorStatus: 'enabled',
-      recoveryCodesRemaining: buildRecoveryCodeSet().items.length,
-    });
+    useAuthStore.setState({ recoveryCodesRemaining: buildRecoveryCodeSet().items.length });
+    twoFactorStatusStore.record('enabled');
     const s = stubs({ ok: true, value: { kind: 'challenge', email, pendingSessionId } });
     const clearUser = jest.spyOn(observabilityCore, 'clearUser');
     const demoForget = jest.spyOn(sandboxDemoRestoreSource, 'forget');
@@ -250,7 +254,7 @@ describe('SignInSubmitProcessor', () => {
     await runWith(s);
 
     expect(useAuthStore.getState()).toEqual({ ...CLEARED_AUTH_STATE, pendingSessionId });
-    expect(useAuthStore.getState().twoFactorStatus).toBe('unknown');
+    expect(twoFactorStatusStore.status()).toBe('unknown');
     expect(useAuthStore.getState().recoveryCodesRemaining).toBeNull();
     expect(held()).toEqual({ token: null, refreshToken: null, email: '' });
     expect(establish).not.toHaveBeenCalled();
@@ -273,17 +277,15 @@ describe('SignInSubmitProcessor', () => {
     expect(sessionStore.token()).toBeNull();
   });
 
-  it('clears a stale status from the patch without a logout when no token is held', async () => {
+  it('clears stale fields from the patch without a logout when no token is held', async () => {
     const email = buildEmail();
     const pendingSessionId = buildPendingSessionId();
-    useAuthStore.setState({
-      twoFactorStatus: 'enabled',
-      recoveryCodesRemaining: buildRecoveryCodeSet().items.length,
-    });
+    useAuthStore.setState({ recoveryCodesRemaining: buildRecoveryCodeSet().items.length });
     const s = stubs({ ok: true, value: { kind: 'challenge', email, pendingSessionId } });
     const clearUser = jest.spyOn(observabilityCore, 'clearUser');
     const demoForget = jest.spyOn(sandboxDemoRestoreSource, 'forget');
     const setState = jest.spyOn(useAuthStore, 'setState');
+    const record = jest.spyOn(twoFactorStatusStore, 'record');
 
     await runWith(s);
 
@@ -292,22 +294,22 @@ describe('SignInSubmitProcessor', () => {
     expect(demoForget).not.toHaveBeenCalled();
     expect(setState).toHaveBeenCalledTimes(1);
     expect(setState).toHaveBeenCalledWith({ ...CLEARED_AUTH_STATE, pendingSessionId });
+    expect(record).not.toHaveBeenCalled();
   });
 
   it('keeps a held session and logs nobody out for a failed sign-in', async () => {
     const token = buildToken();
     const recoveryCodesRemaining = buildRecoveryCodeSet().items.length;
     sessionStore.establish({ token, refreshToken: null });
-    useAuthStore.setState({ twoFactorStatus: 'enabled', recoveryCodesRemaining });
+    useAuthStore.setState({ recoveryCodesRemaining });
+    twoFactorStatusStore.record('enabled');
     const clearUser = jest.spyOn(observabilityCore, 'clearUser');
     const demoForget = jest.spyOn(sandboxDemoRestoreSource, 'forget');
 
     await runWith(stubs({ ok: false, error: invalid }));
 
-    expect(useAuthStore.getState()).toMatchObject({
-      twoFactorStatus: 'enabled',
-      recoveryCodesRemaining,
-    });
+    expect(useAuthStore.getState()).toMatchObject({ recoveryCodesRemaining });
+    expect(twoFactorStatusStore.status()).toBe('enabled');
     expect(sessionStore.token()).toBe(token);
     expect(clearUser).not.toHaveBeenCalled();
     expect(demoForget).not.toHaveBeenCalled();
@@ -506,7 +508,8 @@ describe('SignInSubmitProcessor', () => {
       expect(s.resolve).toHaveBeenCalledWith(AUTH_TOKENS.AuthSecuritySignals);
       expect(s.resolve).not.toHaveBeenCalledWith(AUTH_TOKENS.GraphQLSignInProvider);
       expect(s.login).not.toHaveBeenCalled();
-      expect(useAuthStore.getState()).toEqual(SIGNED_IN);
+      expect(useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
+      expect(twoFactorStatusStore.status()).toBe('disabled');
       expect(establish).toHaveBeenCalledTimes(1);
       expect(establish).toHaveBeenCalledWith({
         token: DEMO_TOKEN,
@@ -519,10 +522,8 @@ describe('SignInSubmitProcessor', () => {
 
     it('ends an earlier real session before recording the demo session', async () => {
       holdEarlierSession();
-      useAuthStore.setState({
-        twoFactorStatus: 'enabled',
-        recoveryCodesRemaining: buildRecoveryCodeSet().items.length,
-      });
+      useAuthStore.setState({ recoveryCodesRemaining: buildRecoveryCodeSet().items.length });
+      twoFactorStatusStore.record('enabled');
       const clearUser = jest.spyOn(observabilityCore, 'clearUser');
       const establish = jest.spyOn(sessionStore, 'establish');
 
@@ -530,7 +531,8 @@ describe('SignInSubmitProcessor', () => {
 
       expect(clearUser).toHaveBeenCalledTimes(1);
       expect(sandboxDemoRestoreSource.restore()).toBe(DEMO_TOKEN);
-      expect(useAuthStore.getState()).toEqual(SIGNED_IN);
+      expect(useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
+      expect(twoFactorStatusStore.status()).toBe('disabled');
       expect(establish).toHaveBeenCalledTimes(1);
       expect(held()).toEqual({ token: DEMO_TOKEN, refreshToken: null, email: DEMO.email });
       sandboxDemoRestoreSource.forget();
@@ -601,6 +603,7 @@ describe('SignInSubmitProcessor settled patch loaded inside the test', () => {
   ): Promise<{
     readonly patches: unknown[][];
     readonly grants: unknown[][];
+    readonly records: unknown[][];
     readonly handled: boolean;
   }> => {
     const { processor, tokens } = await loadIsolated(async () => ({
@@ -618,6 +621,7 @@ describe('SignInSubmitProcessor settled patch loaded inside the test', () => {
       )
     );
     const setState = jest.fn();
+    const record = jest.fn();
     const session = fakeSession();
     const handled = await processor.run(
       {
@@ -627,6 +631,7 @@ describe('SignInSubmitProcessor settled patch loaded inside the test', () => {
         session: { token: () => null, signOut: jest.fn() },
         sessionStore: session,
         signedOut: CLEARED_AUTH_STATE,
+        twoFactorStatus: { record },
       },
       dto(),
       controller.signal
@@ -634,6 +639,7 @@ describe('SignInSubmitProcessor settled patch loaded inside the test', () => {
     return {
       patches: setState.mock.calls,
       grants: jest.mocked(session.establish).mock.calls,
+      records: record.mock.calls,
       handled,
     };
   };
@@ -643,13 +649,14 @@ describe('SignInSubmitProcessor settled patch loaded inside the test', () => {
     const token = buildToken();
     const refreshToken = buildToken();
 
-    const { patches, grants, handled } = await runLoaded({
+    const { patches, grants, records, handled } = await runLoaded({
       ok: true,
       value: { kind: 'session', email, token, refreshToken },
     });
 
     expect(handled).toBe(true);
-    expect(patches).toStrictEqual([[{ ...CLEARED_AUTH_STATE, twoFactorStatus: 'disabled' }]]);
+    expect(patches).toStrictEqual([[CLEARED_AUTH_STATE]]);
+    expect(records).toStrictEqual([['disabled']]);
     expect(grants).toStrictEqual([[{ token, refreshToken, email }]]);
   });
 
@@ -663,6 +670,7 @@ describe('SignInSubmitProcessor settled patch loaded inside the test', () => {
     const refreshToken = buildToken();
     const signOut = jest.fn();
     const setState = jest.fn();
+    const record = jest.fn();
     const session = fakeSession();
     const login = jest.fn(async () => ({
       ok: true,
@@ -682,15 +690,15 @@ describe('SignInSubmitProcessor settled patch loaded inside the test', () => {
         session: { token: () => buildToken(), signOut },
         sessionStore: session,
         signedOut: CLEARED_AUTH_STATE,
+        twoFactorStatus: { record },
       },
       dto(),
       new AbortController().signal
     );
 
     expect(signOut).toHaveBeenCalledTimes(1);
-    expect(setState.mock.calls).toStrictEqual([
-      [{ ...CLEARED_AUTH_STATE, twoFactorStatus: 'disabled' }],
-    ]);
+    expect(setState.mock.calls).toStrictEqual([[CLEARED_AUTH_STATE]]);
+    expect(record.mock.calls).toStrictEqual([['disabled']]);
     expect(session.establish).toHaveBeenCalledTimes(1);
     expect(session.establish).toHaveBeenCalledWith({ token, refreshToken, email });
     expect(signOut.mock.invocationCallOrder[0]).toBeLessThan(

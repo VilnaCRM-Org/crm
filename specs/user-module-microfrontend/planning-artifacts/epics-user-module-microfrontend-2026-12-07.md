@@ -2604,6 +2604,24 @@ so that the shell's outlet context carries only the session and settings behaves
 
 **Gates:** standing set.
 
+**Code facts (2026-12-08+).**
+
+- The `TwoFactorStatus` type leaves `p/routes/types/protected-outlet-context.ts` with the two
+  fields, because nothing in the platform reads it any more; it now sits in
+  `u/types/two-factor/two-factor-status.ts` beside `TwoFactorStatusRecorder` and
+  `TwoFactorStatusView`.
+- The store keeps its Zustand state in `u/lib/two-factor/use-two-factor-status-state.ts`, and settings
+  read it through a new `u/hooks/use-two-factor-status.ts`, whose `record` is a stable module-level
+  function so the seed effect keeps the same dependency on every render. The store resets to
+  `'unknown'` on any session notification that leaves the token `null`.
+- The auth store drops `twoFactorStatus`. The three sign-in paths record the status instead: the
+  password sign-in through the submit context's new `twoFactorStatus`, the challenge directly, and
+  social sign-in through `SocialSignInDeps.twoFactorStatus`. The last one is resolved from a new
+  `AUTH_TOKENS.TwoFactorStatusStore`, bound by value in the user composition root.
+- `SocialSignInProvider.settle` hands the direct completion to a new private `signIn`, keeping each
+  function within the LLOC limit of 10.
+- The Storybook session decorators drop the two fields with the type.
+
 ### Story 2.17: Render the recovery-codes banner through the `shell.banner` slot
 
 As a signed-in user with few recovery codes left,

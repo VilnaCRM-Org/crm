@@ -13,7 +13,6 @@ import type { PlatformSession, SessionState } from '@vilnacrm/crm-platform/sessi
 
 const STALE: AuthState = {
   ...CLEARED_AUTH_STATE,
-  twoFactorStatus: 'enabled',
   recoveryCodesRemaining: 1,
 };
 

@@ -20,9 +20,9 @@ describe('useAuthStore integration coverage', () => {
   beforeEach(() => resetClientStores());
 
   it('merges updates, exposes a cleared baseline, and resets', () => {
-    useAuthStore.setState({ twoFactorStatus: 'enabled', recoveryCodesRemaining: 3 });
+    useAuthStore.setState({ loginLoading: true, recoveryCodesRemaining: 3 });
     expect(useAuthStore.getState()).toMatchObject({
-      twoFactorStatus: 'enabled',
+      loginLoading: true,
       recoveryCodesRemaining: 3,
     });
 
@@ -33,11 +33,11 @@ describe('useAuthStore integration coverage', () => {
 
   it('re-renders consumers of useAuthState on change', () => {
     const { result } = renderHook(() => useAuthState());
-    expect(result.current.twoFactorStatus).toBe('unknown');
+    expect(result.current.recoveryCodesRemaining).toBeNull();
 
-    act(() => useAuthStore.setState({ twoFactorStatus: 'disabled' }));
+    act(() => useAuthStore.setState({ recoveryCodesRemaining: 2 }));
 
-    expect(result.current.twoFactorStatus).toBe('disabled');
+    expect(result.current.recoveryCodesRemaining).toBe(2);
   });
 });
 

@@ -1,4 +1,4 @@
-import type { TwoFactorStatus } from '@vilnacrm/crm-platform/routes';
+import type { TwoFactorStatus } from '@/modules/user/types/two-factor/two-factor-status';
 
 export interface RecoveryCode {
   readonly value: string;

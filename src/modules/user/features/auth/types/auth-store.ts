@@ -1,5 +1,4 @@
 import type { SignUpDto } from '@/modules/user/types/user/sign-up-dto';
-import type { TwoFactorStatus } from '@vilnacrm/crm-platform/routes';
 
 import type { SafeUserInfo } from './api-responses';
 import type { AuthError } from './auth-error';
@@ -10,7 +9,6 @@ export interface AuthState {
   loginError: AuthError | null;
   registerLoading: boolean;
   registerError: AuthError | null;
-  twoFactorStatus: TwoFactorStatus;
   pendingSessionId: string | null;
   recoveryCodesRemaining: number | null;
 }

@@ -3,9 +3,9 @@ import type {
   TwoFactorBannerCode,
   TwoFactorFieldError,
 } from '@/modules/user/types/two-factor/code';
+import type { TwoFactorStatus } from '@/modules/user/types/two-factor/two-factor-status';
 import type { TwoFactorDto } from '@/modules/user/types/user/two-factor-dto';
 import type { TwoFactorSettingsEntity } from '@/modules/user/types/user/two-factor-settings-entity';
-import type { TwoFactorStatus } from '@vilnacrm/crm-platform/routes';
 
 import type { TwoFactorSettingsProvider } from '../../data-providers';
 

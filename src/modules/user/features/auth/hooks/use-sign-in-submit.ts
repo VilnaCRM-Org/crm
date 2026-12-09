@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import sandboxDemoSessionProvider from '@/modules/user/lib/sandbox/sandbox-demo-session-provider';
+import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
 import type { SignInDto } from '@/modules/user/types/user/sign-in-dto';
 import type { AuthProviderLoader } from '@auth/stores';
 import authSessionProvider from '@auth/stores/auth-session-provider';
@@ -38,6 +39,7 @@ function signInRunner(loader: AuthProviderLoader): SignInRun {
       session: authSessionProvider,
       sessionStore,
       signedOut: CLEARED_AUTH_STATE,
+      twoFactorStatus: twoFactorStatusStore,
     };
     const processed = processor !== null && (await processor.default.run(context, dto, signal));
     if (!processed) {

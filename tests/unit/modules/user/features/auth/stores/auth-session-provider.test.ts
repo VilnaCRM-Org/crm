@@ -1,3 +1,4 @@
+import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
 import authSessionProvider from '@auth/stores/auth-session-provider';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import { buildToken } from '@tests/builders';
@@ -25,7 +26,8 @@ describe('authSessionProvider', () => {
 
   it('signs out unconditionally through the platform session, forgetting a demo login', () => {
     sessionStore.establish({ token: buildToken(), refreshToken: buildToken() });
-    useAuthStore.setState({ twoFactorStatus: 'enabled', loginLoading: true });
+    useAuthStore.setState({ loginLoading: true });
+    twoFactorStatusStore.record('enabled');
     const clearUser = jest.spyOn(observabilityCore, 'clearUser');
     const forget = jest.spyOn(sandboxDemoRestoreSource, 'forget');
     const end = jest.spyOn(sessionStore, 'end');
@@ -33,6 +35,7 @@ describe('authSessionProvider', () => {
     authSessionProvider.signOut();
 
     expect(useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
+    expect(twoFactorStatusStore.status()).toBe('unknown');
     expect(sessionStore.token()).toBeNull();
     expect(sessionStore.refreshToken()).toBeNull();
     expect(end).toHaveBeenCalledTimes(1);

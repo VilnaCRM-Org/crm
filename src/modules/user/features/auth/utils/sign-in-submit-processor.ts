@@ -83,7 +83,8 @@ export class SignInSubmitProcessor {
 
   private startSession(context: SignInSubmitContext, outcome: SignInSessionOutcome): void {
     this.endEarlierSession(context);
-    context.store.setState({ ...context.signedOut, twoFactorStatus: 'disabled' });
+    context.store.setState(context.signedOut);
+    context.twoFactorStatus.record('disabled');
     context.sessionStore.establish({
       token: outcome.token,
       refreshToken: outcome.refreshToken,

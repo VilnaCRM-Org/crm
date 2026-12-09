@@ -16,8 +16,6 @@ import { noop } from './story-callbacks';
 
 export const storySignOut: ProtectedOutletContext = {
   signOut: noop,
-  twoFactorStatus: 'unknown',
-  setTwoFactorStatus: noop,
 };
 
 export function withMemoryRouter(initialPath = '/'): Decorator {

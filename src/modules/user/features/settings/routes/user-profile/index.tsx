@@ -5,6 +5,7 @@ import { useOutletContext } from 'react-router';
 
 import UIShellContent from '@/components/ui-shell-content';
 import i18n from '@/i18n';
+import useTwoFactorStatus from '@/modules/user/hooks/use-two-factor-status';
 import usePageTitle from '@vilnacrm/crm-platform/hooks/use-page-title';
 import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
 import type { ProtectedOutletContext } from '@vilnacrm/crm-platform/routes';
@@ -38,7 +39,8 @@ function SettingsHeading({ headingRef }: SettingsHeadingProps): JSX.Element {
 }
 
 function ProfileColumn({ load, saveRef, headingRef }: ProfileColumnProps): JSX.Element {
-  const { twoFactorStatus, signOut } = useOutletContext<ProtectedOutletContext>();
+  const { signOut } = useOutletContext<ProtectedOutletContext>();
+  const { status } = useTwoFactorStatus();
 
   return (
     <Box sx={styles.profileColumn}>
@@ -50,7 +52,7 @@ function ProfileColumn({ load, saveRef, headingRef }: ProfileColumnProps): JSX.E
         adoption={load.adoption}
         saveRef={saveRef}
         headingRef={headingRef}
-        twoFactorOn={twoFactorStatus === 'enabled'}
+        twoFactorOn={status === 'enabled'}
         signOut={signOut}
       />
       <SocialNetworks returnFocusRef={saveRef} />

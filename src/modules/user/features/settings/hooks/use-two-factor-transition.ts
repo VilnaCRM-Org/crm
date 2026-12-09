@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
 
-import type { TwoFactorStatus } from '@vilnacrm/crm-platform/routes';
+import type { TwoFactorStatus } from '@/modules/user/types/two-factor/two-factor-status';
 
 import type { TransitionStore } from '../types/hooks/two-factor-submit';
 import type {

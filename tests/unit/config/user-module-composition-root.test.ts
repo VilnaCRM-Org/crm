@@ -15,6 +15,7 @@ import GraphQLProfileTransformer, {
   SocialLinkStartTransformer,
 } from '@/modules/user/features/settings/transformers';
 import type { SocialLinkProviderDeps } from '@/modules/user/features/settings/types/social-link';
+import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
 import GraphQLUrl from '@/modules/user/lib/user-service/get-graphql-url';
 import UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
 import RegistrationResponseMapper from '@/modules/user/store/registration-response-mapper';
@@ -89,6 +90,7 @@ const AVATAR_TOKENS = [
 const AUTH_STATE_TOKENS = [
   AUTH_TOKENS.AuthStore,
   AUTH_TOKENS.SessionStore,
+  AUTH_TOKENS.TwoFactorStatusStore,
   AUTH_TOKENS.AuthStoreActionsDeps,
   AUTH_TOKENS.SessionLinkDeps,
 ];
@@ -231,6 +233,7 @@ describe('user module composition root', () => {
       'SocialSignInRepository',
       'SocialSignInTransformer',
       'TwoFactorSettingsProvider',
+      'TwoFactorStatusStore',
       'UserDisplayNameMapper',
       'UserServiceApiUrl',
       'UserServiceErrorTransformer',
@@ -376,6 +379,12 @@ describe('user module composition root', () => {
     const child = registeredContainer();
 
     expect(child.resolve(AUTH_TOKENS.SessionStore)).toBe(sessionStore);
+  });
+
+  it('binds the two-factor status store singleton by value, not by construction', () => {
+    const child = registeredContainer();
+
+    expect(child.resolve(AUTH_TOKENS.TwoFactorStatusStore)).toBe(twoFactorStatusStore);
   });
 
   it('registers no sandbox demo token and keeps it out of the store deps', () => {

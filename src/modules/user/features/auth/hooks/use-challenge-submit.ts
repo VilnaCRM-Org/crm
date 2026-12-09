@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import useAbortableSubmit from '@/modules/user/hooks/use-abortable-submit';
 import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
+import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
 import type { AbortableSubmit } from '@/modules/user/types/hooks/use-abortable-submit';
 import type { TwoFactorDto } from '@/modules/user/types/user/two-factor-dto';
 import type GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';
@@ -34,7 +35,6 @@ const NOTICE_BY_REASON = new Map<ChallengeFailureReason, ArrivalNotice>([
 function completedPatch(outcome: ChallengeCompletedOutcome): AuthStatePatch {
   const { recoveryCodesRemaining: remaining } = outcome;
   return {
-    twoFactorStatus: 'enabled',
     pendingSessionId: null,
     recoveryCodesRemaining:
       remaining !== null && KEPT_CODE_COUNTS.has(remaining) ? remaining : null,
@@ -43,6 +43,7 @@ function completedPatch(outcome: ChallengeCompletedOutcome): AuthStatePatch {
 
 function complete(outcome: ChallengeCompletedOutcome): void {
   useAuthStore.setState(completedPatch(outcome));
+  twoFactorStatusStore.record('enabled');
   sessionStore.establish({ token: outcome.token, refreshToken: outcome.refreshToken });
 }
 

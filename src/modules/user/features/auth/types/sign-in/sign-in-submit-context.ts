@@ -1,4 +1,5 @@
 import type { SandboxDemoSignIn } from '@/modules/user/types/sandbox/sandbox-demo-session';
+import type { TwoFactorStatusRecorder } from '@/modules/user/types/two-factor/two-factor-status';
 import type { AuthProviderLoader } from '@auth/stores';
 import type { AuthState, AuthStateWriter } from '@auth/types/auth-store';
 import type { EarlierSession } from '@auth/types/earlier-session';
@@ -11,4 +12,5 @@ export interface SignInSubmitContext {
   readonly session: EarlierSession;
   readonly sessionStore: PlatformSession;
   readonly signedOut: AuthState;
+  readonly twoFactorStatus: TwoFactorStatusRecorder;
 }

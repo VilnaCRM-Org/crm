@@ -28,6 +28,7 @@ interface Harness {
   sessionStore: SessionStore;
   setState: jest.SpyInstance;
   establish: jest.SpyInstance;
+  record: jest.Mock;
   signedIn: jest.Mock;
   loginFailed: jest.Mock;
   signOut: jest.Mock;
@@ -51,6 +52,7 @@ const setup = (earlierToken: string | null = null): Harness => {
   );
   const setState = jest.spyOn(store, 'setState');
   const establish = jest.spyOn(sessionStore, 'establish');
+  const record = jest.fn();
   const signedIn = jest.fn();
   const loginFailed = jest.fn();
   const signOut = jest.fn();
@@ -61,6 +63,7 @@ const setup = (earlierToken: string | null = null): Harness => {
     session: { token: () => earlierToken, signOut },
     sessionStore,
     signedOut: SIGNED_OUT,
+    twoFactorStatus: { record },
   } as unknown as SocialSignInDeps;
   const provider = new SocialSignInProvider(repository, new SocialSignInTransformer(), deps);
   return {
@@ -73,6 +76,7 @@ const setup = (earlierToken: string | null = null): Harness => {
     sessionStore,
     setState,
     establish,
+    record,
     signedIn,
     loginFailed,
     signOut,
@@ -123,7 +127,8 @@ describe('SocialSignInProvider', () => {
   });
 
   it('starts a clean session with the access token and marks it signed in', async () => {
-    const { provider, complete, setState, establish, signedIn, loginFailed, signOut } = setup();
+    const { provider, complete, setState, establish, record, signedIn, loginFailed, signOut } =
+      setup();
     const accessToken = buildToken();
     const refreshToken = buildToken();
     complete.mockResolvedValue(signedInBody(accessToken, refreshToken));
@@ -135,10 +140,15 @@ describe('SocialSignInProvider', () => {
 
     expect(complete).toHaveBeenCalledWith('google', PARAMS, signal);
     expect(setState).toHaveBeenCalledTimes(1);
-    expect(setState).toHaveBeenCalledWith({ ...SIGNED_OUT, twoFactorStatus: 'disabled' });
+    expect(setState).toHaveBeenCalledWith(SIGNED_OUT);
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(record).toHaveBeenCalledWith('disabled');
     expect(establish).toHaveBeenCalledTimes(1);
     expect(establish).toHaveBeenCalledWith({ token: accessToken, refreshToken });
     expect(setState.mock.invocationCallOrder[0]).toBeLessThan(
+      record.mock.invocationCallOrder[0] ?? 0
+    );
+    expect(record.mock.invocationCallOrder[0]).toBeLessThan(
       establish.mock.invocationCallOrder[0] ?? 0
     );
     expect(signedIn).toHaveBeenCalledTimes(1);
@@ -147,7 +157,7 @@ describe('SocialSignInProvider', () => {
   });
 
   it('starts the pending challenge for a 2FA account, with no token', async () => {
-    const { provider, complete, setState, establish, signedIn, signOut } = setup();
+    const { provider, complete, setState, establish, record, signedIn, signOut } = setup();
     const pendingSessionId = buildUserId();
     complete.mockResolvedValue(pendingBody(pendingSessionId));
 
@@ -159,6 +169,7 @@ describe('SocialSignInProvider', () => {
     });
     expect(setState).toHaveBeenCalledTimes(1);
     expect(setState).toHaveBeenCalledWith({ ...SIGNED_OUT, pendingSessionId });
+    expect(record).not.toHaveBeenCalled();
     expect(establish).not.toHaveBeenCalled();
     expect(signedIn).not.toHaveBeenCalled();
     expect(signOut).not.toHaveBeenCalled();

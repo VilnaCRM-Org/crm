@@ -15,6 +15,7 @@ import {
 
 import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import sandboxDemoSessionProvider from '@/modules/user/lib/sandbox/sandbox-demo-session-provider';
+import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
 import ROUTE_PATHS from '@/routes/route-paths';
 import TwoFactorChallenge from '@auth/routes/two-factor';
 import type { AuthProviderLoader } from '@auth/stores';
@@ -117,7 +118,7 @@ describe('TwoFactorChallenge page', () => {
 
   it('proceeds home after a sign-in challenge issued while an earlier token was held', async () => {
     seedSessionToken(buildToken());
-    useAuthStore.setState({ twoFactorStatus: 'enabled' });
+    twoFactorStatusStore.record('enabled');
     const pendingSessionId = buildPendingSessionId();
     const login = jest.fn().mockResolvedValue({
       ok: true,
@@ -132,11 +133,13 @@ describe('TwoFactorChallenge page', () => {
         session: authSessionProvider,
         sessionStore,
         signedOut: CLEARED_AUTH_STATE,
+        twoFactorStatus: twoFactorStatusStore,
       },
       { email: buildEmail(), password: buildPassword() },
       new AbortController().signal
     );
-    expect(useAuthStore.getState()).toMatchObject({ twoFactorStatus: 'unknown', pendingSessionId });
+    expect(useAuthStore.getState()).toMatchObject({ pendingSessionId });
+    expect(twoFactorStatusStore.status()).toBe('unknown');
     expect(sessionStore.token()).toBeNull();
     mount();
     await screen.findByText('challenge section');

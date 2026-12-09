@@ -167,13 +167,12 @@ loads `SessionTokenProvider` on demand): it refreshes the session while the stor
 token and reports `refreshed`, `refused` or `transient` (see "Renewal on a `401`"), and answers
 `refused` while no renewer is provided. The shell's current-user read uses it (issue #362).
 
-The outlet context is the **only seam** through which a non-auth feature reads or writes auth
-state. Besides `signOut` it carries the known two-factor status (`twoFactorStatus`, a
-`TwoFactorStatus` of `'enabled'`, `'disabled'` or `'unknown'`) and `setTwoFactorStatus`.
-`ProtectedRoute` reads the status from `useAuthStore` with a selector, and `setTwoFactorStatus`
-calls `useAuthStore.setState` with an `AuthStatePatch` holding that one field and nothing else, so
-the settings feature never imports the auth stores. The status lives in memory beside the token and
-returns to `'unknown'` with it when the session ends. The app shell and its user-menu slot keep
+The outlet context carries `signOut`, the optional `banner` and `session` only. The known
+two-factor status (`TwoFactorStatus`: `'enabled'`, `'disabled'` or `'unknown'`) lives in the
+module's own `twoFactorStatusStore` (`src/modules/user/lib/two-factor/`, Story 2.16 of #419): the
+sign-in, challenge and social sign-in paths record it, settings reads and records it through
+`useTwoFactorStatus`, and the store returns to `'unknown'` whenever the platform session's token
+becomes `null`, so a new sign-in never sees the old value. The app shell and its user-menu slot keep
 receiving `signOut` alone, typed as `SignOutContext`
 (`Pick<ProtectedOutletContext, 'signOut'>`).
 
@@ -613,8 +612,8 @@ first edge of `users(first: 1)`, which upstream scopes to its owner.
 **Decision.** The page and the shell chip read `meUser`, selecting `id email initials confirmed
 twoFactorEnabled hasPassword pendingEmail avatarUrl`, and the page sends that IRI back verbatim in
 `updateUser`, which selects the same fields; nothing decodes the JWT. A `null` `meUser` is a
-rejected read. A non-null `twoFactorEnabled` seeds the two-factor status in the auth store
-through `setTwoFactorStatus`.
+rejected read. A non-null `twoFactorEnabled` seeds the two-factor status in
+`twoFactorStatusStore` through `useTwoFactorStatus().record`.
 
 **Rejected.** Decoding the token for an id (a second source of identity, and a format the SPA
 does not own); keeping `users(first: 1)` once the backend offers a query for exactly this.
@@ -1027,7 +1026,7 @@ by `page.route` stubs and msw handlers, where CI runs it).
 **Context.** A pending session id is a credential for one challenge, and the access token must
 not outlive the tab. The auth paint path stays free of tsyringe, Apollo and zod.
 
-**Decision.** `pendingSessionId`, `twoFactorStatus` and `recoveryCodesRemaining` live in the Zustand
+**Decision.** `pendingSessionId` and `recoveryCodesRemaining` live in the Zustand
 store `useAuthStore`; the token lives apart from them in the platform `sessionStore` (Story 2.14
 of #419). Hooks write them with `setState`; the store gains no action and no `persist` middleware. A
 reload, a logout and arrival on `/sign-in` clear the pending session, and a challenge answer to
@@ -1062,11 +1061,9 @@ on and tell the app when that changes.
 
 **Decision.** `TwoFactorSettings` fills the slot of the settings `UserProfile` page and reaches
 `TwoFactorSettingsProvider` through React hooks. The known status — `'enabled'`, `'disabled'` or
-`'unknown'` — is read and written only through the protected outlet context that `ProtectedRoute`
-provides: `signOut`, `twoFactorStatus` and `setTwoFactorStatus`, the last of which calls
-`useAuthStore.setState` with an `AuthStatePatch` and nothing else. That context is the only seam
-through which a non-auth feature reads or writes auth state; `SignOutContext` stays the pick of
-`signOut` that the shell and its user-menu slot receive.
+`'unknown'` — is read and written through the module's `twoFactorStatusStore` and its
+`useTwoFactorStatus` hook (Story 2.16 of #419), not the outlet context; `SignOutContext` stays the
+pick of `signOut` that the shell and its user-menu slot receive.
 
 **Rejected.** Importing `useAuthStore` from the settings feature (a feature-to-feature edge that
 dependency-cruiser forbids); a status query of its own (`meUser.twoFactorEnabled`, which the
@@ -1204,7 +1201,8 @@ column limit, which prettier cannot wrap for a single specifier.
 secret, the otpauth URI and the recovery codes must live only as long as the view that shows them.
 
 **Decision.** `useTwoFactorSettings` resolves the provider with `useService`, reads
-`twoFactorStatus` and `setTwoFactorStatus` from the outlet context, builds one
+the status and its `record` from `useTwoFactorStatus` and `signOut` from the outlet context,
+builds one
 `TwoFactorCodeNormalizer` per mount and composes `useTwoFactorSetup`, `useTwoFactorDisable` and
 `useRecoveryCodesRegenerate`. Nothing is sent on mount. Each operation is a `TwoFactorOperationPlan`:
 typed module-level data naming the view after a changed outcome, the status to record and one row
@@ -1508,8 +1506,8 @@ in `specs/social-sign-in/`, transport in [ADR-006](../../../docs/adr/006-social-
   snake_case body to a completion and the problem+json `error_code` to a `SocialSignInErrorKind`
   (`social_identity_unlinked` has its own copy). Like a password sign-in, the provider first signs
   out any earlier session the store still holds, then writes
-  `{ ...CLEARED_AUTH_STATE, token, refreshToken, twoFactorStatus: 'disabled' }` and emits
-  `signedIn()`.
+  `CLEARED_AUTH_STATE`, records `'disabled'` in `twoFactorStatusStore`, establishes the session in
+  `sessionStore` and emits `signedIn()`.
 - **Paint path.** The buttons only add a `sessionStorage` write and an in-app navigation. The
   page and its hooks load with the `social-callback` chunk; the data provider, repository and
   schemas come with the DI container chunk `AuthProviderLoader` loads.

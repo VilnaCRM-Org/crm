@@ -32,8 +32,6 @@ import server from '../../../../mocks/server';
 const context: ProtectedSessionContext = {
   signOut: () => undefined,
   session: sessionStore,
-  twoFactorStatus: 'unknown',
-  setTwoFactorStatus: () => undefined,
 };
 
 const wrapper = ({ children }: { children: ReactNode }): JSX.Element => (

@@ -6,6 +6,8 @@ import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router';
 
 import UserProfile from '@/modules/user/features/settings/routes/user-profile';
+import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
+import type { TwoFactorStatus } from '@/modules/user/types/two-factor/two-factor-status';
 import '@tests/utils/shell-container';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import {
@@ -24,7 +26,6 @@ import SessionOutlet from '@tests/unit/utils/session-outlet';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import seedSessionToken from '@tests/utils/seed-session-token';
 import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
-import type { TwoFactorStatus } from '@vilnacrm/crm-platform/routes';
 import sessionStore from '@vilnacrm/crm-platform/session';
 
 jest.mock('@/modules/user/features/settings/hooks/use-social-links', () =>
@@ -91,6 +92,7 @@ const mount = async ({
   twoFactorStatus = 'disabled',
   node = loaded,
 }: MountOptions = {}): Promise<void> => {
+  twoFactorStatusStore.record(twoFactorStatus);
   answerProfileOperation('CurrentUser', {
     respond: () => HttpResponse.json({ data: { meUser: node } }),
   });
@@ -99,7 +101,7 @@ const mount = async ({
       <OutcomeNoticeHeader />
       <main>
         <MemoryRouter>
-          <SessionOutlet signOut={signOut} twoFactorStatus={twoFactorStatus}>
+          <SessionOutlet signOut={signOut}>
             <UserProfile />
           </SessionOutlet>
         </MemoryRouter>
@@ -232,7 +234,7 @@ describe('settings page save outcomes (page)', () => {
   });
 
   it('sends the app code with an e-mail change when 2FA is on', async () => {
-    await mount({ twoFactorStatus: 'enabled' });
+    await mount({ twoFactorStatus: 'enabled', node: { ...loaded, twoFactorEnabled: true } });
     await editEmail();
     await typeInto(CODE, TOTP);
 

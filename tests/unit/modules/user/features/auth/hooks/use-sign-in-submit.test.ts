@@ -3,6 +3,7 @@ import * as React from 'react';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import sandboxDemoSessionProvider from '@/modules/user/lib/sandbox/sandbox-demo-session-provider';
+import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
 import useSignInSubmit from '@auth/hooks/use-sign-in-submit';
 import type { AuthProviderLoader } from '@auth/stores';
 import authSessionProvider from '@auth/stores/auth-session-provider';
@@ -123,6 +124,7 @@ describe('useSignInSubmit', () => {
         session: authSessionProvider,
         sessionStore,
         signedOut: CLEARED_AUTH_STATE,
+        twoFactorStatus: twoFactorStatusStore,
       },
       credentials,
       signal

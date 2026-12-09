@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 
 import '../../../../../setup';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
+import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
 import type RegistrationAPI from '@auth/repositories/registration-api';
 import { useAuthStore, AuthStoreSelectors, authActions } from '@auth/stores';
 import authSessionProvider from '@auth/stores/auth-session-provider';
@@ -68,10 +69,10 @@ describe('Auth Store Integration', () => {
       const token = buildToken();
       sessionStore.establish({ token, refreshToken: buildToken(), email: credentials.email });
       useAuthStore.setState({
-        twoFactorStatus: 'enabled',
         pendingSessionId: buildPendingSessionId(),
         recoveryCodesRemaining: 2,
       });
+      twoFactorStatusStore.record('enabled');
 
       authSessionProvider.signOut();
 
@@ -82,7 +83,7 @@ describe('Auth Store Integration', () => {
       expect(state.loginLoading).toBe(false);
       expect(state.registerError).toBeNull();
       expect(state.registerLoading).toBe(false);
-      expect(state.twoFactorStatus).toBe('unknown');
+      expect(twoFactorStatusStore.status()).toBe('unknown');
       expect(state.pendingSessionId).toBeNull();
       expect(state.recoveryCodesRemaining).toBeNull();
     });
@@ -306,8 +307,9 @@ describe('Auth Store Integration', () => {
     it('resetRegistration clears registration fields; retryable selector reads it', async () => {
       const token = buildToken();
       sessionStore.establish({ token, refreshToken: null });
+      const pendingSessionId = buildPendingSessionId();
       useAuthStore.setState({
-        twoFactorStatus: 'enabled',
+        pendingSessionId,
         user: { fullName: 'X', email: 'x@y.com' },
         registerError: { kind: 'unknown', displayMessage: 'oops', retryable: true },
         registerLoading: true,
@@ -319,7 +321,7 @@ describe('Auth Store Integration', () => {
 
       const state = useAuthStore.getState();
       expect(sessionStore.token()).toBe(token);
-      expect(state.twoFactorStatus).toBe('enabled');
+      expect(state.pendingSessionId).toBe(pendingSessionId);
       expect(state.user).toBeNull();
       expect(state.registerError).toBeNull();
       expect(state.registerLoading).toBe(false);

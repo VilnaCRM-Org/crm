@@ -20,7 +20,6 @@ const CLEARED: AuthState = {
   loginError: null,
   registerLoading: false,
   registerError: null,
-  twoFactorStatus: 'unknown',
   pendingSessionId: null,
   recoveryCodesRemaining: null,
 };
@@ -119,42 +118,6 @@ describe('useAuthStore', () => {
     const fresh = await loadFresh();
 
     expect(fresh.default.getState()).toEqual(CLEARED);
-  });
-
-  describe('two-factor status', () => {
-    it('starts as unknown, with or without a preset seed', async () => {
-      expect((await loadFresh()).default.getState().twoFactorStatus).toBe('unknown');
-
-      window[PRELOADED_AUTH_TOKEN_WINDOW_KEY] = buildToken();
-      const seeded = (await loadFresh()).default.getState();
-
-      expect(seeded.twoFactorStatus).toBe('unknown');
-    });
-
-    it('returns to unknown when the cleared state is written back', () => {
-      useAuthStore.setState({ twoFactorStatus: 'enabled' });
-
-      useAuthStore.setState(CLEARED_AUTH_STATE);
-
-      expect(useAuthStore.getState()).toEqual(CLEARED);
-    });
-
-    it('returns to unknown through the reset helper', () => {
-      useAuthStore.setState({ twoFactorStatus: 'disabled' });
-
-      resetClientStores();
-
-      expect(useAuthStore.getState().twoFactorStatus).toBe('unknown');
-    });
-
-    it('merges a status patch without touching the other fields', () => {
-      const user = { email: buildEmail() };
-      useAuthStore.setState({ user });
-
-      useAuthStore.setState({ twoFactorStatus: 'enabled' });
-
-      expect(useAuthStore.getState()).toEqual({ ...CLEARED, user, twoFactorStatus: 'enabled' });
-    });
   });
 
   it('starts without a pending session and clears one with the rest of the state', async () => {

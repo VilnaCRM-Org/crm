@@ -24,8 +24,6 @@ const session: ProtectedSession = {
 const context: ProtectedSessionContext = {
   signOut: () => undefined,
   session,
-  twoFactorStatus: 'unknown',
-  setTwoFactorStatus: () => undefined,
 };
 
 const wrapper = ({ children }: { children: ReactNode }): JSX.Element => (

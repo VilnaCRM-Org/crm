@@ -12,8 +12,6 @@ export const storySession: ProtectedSessionContext = {
     token: () => 'story-session-token',
     rejected: () => Promise.resolve('transient'),
   },
-  twoFactorStatus: 'unknown',
-  setTwoFactorStatus: noop,
 };
 
 function currentUserAnswer(fullName: string): Response {

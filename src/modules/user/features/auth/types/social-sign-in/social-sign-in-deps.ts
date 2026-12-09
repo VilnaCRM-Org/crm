@@ -1,5 +1,6 @@
 import type { StoreApi } from 'zustand';
 
+import type { TwoFactorStatusRecorder } from '@/modules/user/types/two-factor/two-factor-status';
 import type { AuthState } from '@auth/types/auth-store';
 import type { EarlierSession } from '@auth/types/earlier-session';
 import type AuthSecuritySignals from '@auth/utils/auth-security-signals';
@@ -11,4 +12,5 @@ export interface SocialSignInDeps {
   readonly session: EarlierSession;
   readonly sessionStore: PlatformSession;
   readonly signedOut: AuthState;
+  readonly twoFactorStatus: TwoFactorStatusRecorder;
 }

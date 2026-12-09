@@ -5,6 +5,7 @@ import type { StoreApi } from 'zustand';
 import userSettingsRegistrar from '@/modules/user/features/settings/di';
 import type ApolloLinkFactory from '@/modules/user/lib/apollo/apollo-link-factory';
 import apolloLinkRegistrar from '@/modules/user/lib/apollo/di';
+import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
 import GraphQLUrl from '@/modules/user/lib/user-service/get-graphql-url';
 import AuthUiErrorMapper from '@/modules/user/store/auth-ui-error-mapper';
 import RegistrationResponseMapper from '@/modules/user/store/registration-response-mapper';
@@ -63,6 +64,7 @@ class UserModuleRegistrar implements ModuleRegistrar {
   private registerAuthState(container: DependencyContainer): void {
     container.register(AUTH_TOKENS.AuthStore, { useValue: useAuthStore });
     container.register<PlatformSession>(AUTH_TOKENS.SessionStore, { useValue: sessionStore });
+    container.register(AUTH_TOKENS.TwoFactorStatusStore, { useValue: twoFactorStatusStore });
     container.register<AuthStoreActionsDeps>(AUTH_TOKENS.AuthStoreActionsDeps, {
       useFactory: (c) => ({
         repository: c.resolve<AuthRepository>(AUTH_TOKENS.AuthRepository),

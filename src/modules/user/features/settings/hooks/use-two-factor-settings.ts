@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useOutletContext } from 'react-router';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
+import useTwoFactorStatus from '@/modules/user/hooks/use-two-factor-status';
 import TwoFactorCodeNormalizer from '@/modules/user/lib/two-factor-code-normalizer';
 import { useService } from '@vilnacrm/crm-platform/di';
 import type { ProtectedOutletContext } from '@vilnacrm/crm-platform/routes';
@@ -44,13 +45,13 @@ export default function useTwoFactorSettings(
   twoFactorEnabled: boolean | null
 ): TwoFactorSettingsProps {
   const provider = useService<TwoFactorSettingsProvider>(AUTH_TOKENS.TwoFactorSettingsProvider);
-  const { twoFactorStatus, setTwoFactorStatus, signOut } =
-    useOutletContext<ProtectedOutletContext>();
+  const { signOut } = useOutletContext<ProtectedOutletContext>();
+  const { status, record } = useTwoFactorStatus();
   const [normalizer] = useState(() => new TwoFactorCodeNormalizer());
-  useTwoFactorSeed(twoFactorEnabled, setTwoFactorStatus);
-  const store = useTwoFactorTransition(twoFactorStatus);
+  useTwoFactorSeed(twoFactorEnabled, record);
+  const store = useTwoFactorTransition(status);
   const { read, apply } = store;
-  const deps = { provider, normalizer, read, apply, recordStatus: setTwoFactorStatus };
+  const deps = { provider, normalizer, read, apply, recordStatus: record };
 
   const operations = {
     setup: useTwoFactorSetup(deps),

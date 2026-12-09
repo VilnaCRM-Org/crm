@@ -64,7 +64,8 @@ describe('auth stores composition root integration', () => {
 
   it('exposes the reactive auth-state hook through the composition root', () => {
     const { result } = renderHook(() => useAuthState());
-    expect(result.current.twoFactorStatus).toBe('unknown');
+    expect(result.current).toEqual(useAuthStore.getState());
+    expect(result.current.pendingSessionId).toBeNull();
   });
 
   it('exposes no token slice hook: the session token belongs to the platform session', () => {

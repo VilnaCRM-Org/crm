@@ -7,7 +7,6 @@ const base: AuthState = {
   loginError: { kind: 'unknown', displayMessage: 'x', retryable: true },
   registerLoading: false,
   registerError: { kind: 'conflict', displayMessage: 'y', retryable: false },
-  twoFactorStatus: 'unknown',
   pendingSessionId: null,
   recoveryCodesRemaining: null,
 };

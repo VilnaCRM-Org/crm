@@ -2,6 +2,7 @@ import type { DependencyContainer } from 'tsyringe';
 import type { StoreApi } from 'zustand';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
+import type { TwoFactorStatusRecorder } from '@/modules/user/types/two-factor/two-factor-status';
 import GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';
 import SessionTokenProvider from '@auth/data-providers/session-token-provider';
 import SocialSignInProvider from '@auth/data-providers/social-sign-in-provider';
@@ -40,6 +41,7 @@ class AuthFeatureRegistrar implements ModuleRegistrar {
         session: c.resolve<EarlierSession>(AUTH_TOKENS.AuthSession),
         sessionStore: c.resolve<PlatformSession>(AUTH_TOKENS.SessionStore),
         signedOut: CLEARED_AUTH_STATE,
+        twoFactorStatus: c.resolve<TwoFactorStatusRecorder>(AUTH_TOKENS.TwoFactorStatusStore),
       }),
     });
     this.registerSession(container);

@@ -212,7 +212,7 @@ chunk loads. The chunk comes through a `ChunkRetryLoader`
 empty component: a missing footer never reaches the `AppLayout` `errorElement` and never replaces
 the page. `AppLayoutFrame`, which `AppLayout` renders, also forwards `ProtectedRoute`'s outlet
 context (`ProtectedOutletContext`,
-`{ signOut, twoFactorStatus, setTwoFactorStatus, banner, session }` as a `ProtectedSessionContext`,
+`{ signOut, banner, session }` as a `ProtectedSessionContext`,
 from
 `src/platform/routes/types/protected-outlet-context.ts`) to the page with
 `<Outlet context={outletContext} />` — a bare `<Outlet />` resets the context to `undefined` in
@@ -221,12 +221,10 @@ slots (`<AppShell signOut={…} userMenu={userMenu} notifications={notifications
 sidebar, drawer and user menu are the sign-out controls (issue #362). The home page at `/` no
 longer reads the context.
 
-`twoFactorStatus` is `'enabled' | 'disabled' | 'unknown'` and is the one place the settings card
-and the guard share what is known about the account's two-factor state; `setTwoFactorStatus`
-publishes a change made on `/settings` and the `twoFactorEnabled` flag the settings page reads
-from `meUser`. `banner` is optional: `ProtectedRoute` fills it with the
-low-recovery-codes notice after a recovery-code sign-in, and `AppLayout` renders it first inside
-`<main>` (issue #331).
+The two-factor status is not in the context (Story 2.16 of #419): the user module keeps it in its
+own `twoFactorStatusStore` (`src/modules/user/lib/two-factor/`). `banner` is optional:
+`ProtectedRoute` fills it with the low-recovery-codes notice after a recovery-code sign-in, and
+`AppLayout` renders it first inside `<main>` (issue #331).
 
 ## The sign-in challenge route (issue #331)
 

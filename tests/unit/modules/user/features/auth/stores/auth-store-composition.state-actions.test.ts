@@ -17,7 +17,6 @@ const CLEARED: AuthState = {
   loginError: null,
   registerLoading: false,
   registerError: null,
-  twoFactorStatus: 'unknown',
   pendingSessionId: null,
   recoveryCodesRemaining: null,
 };
@@ -31,7 +30,6 @@ const POPULATED: AuthState = {
   loginError,
   registerLoading: true,
   registerError,
-  twoFactorStatus: 'enabled',
   pendingSessionId: buildPendingSessionId(),
   recoveryCodesRemaining: 2,
 };

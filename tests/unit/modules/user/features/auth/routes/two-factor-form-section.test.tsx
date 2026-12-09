@@ -7,6 +7,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
+import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
 import TwoFactorFormSection from '@auth/routes/two-factor/two-factor-form-section';
 import useAuthStore from '@auth/stores/use-auth-store';
 import type { ChallengeFailureReason, ChallengeResult } from '@auth/types/two-factor/challenge';
@@ -144,9 +145,9 @@ describe('TwoFactorFormSection', () => {
     );
     expect(useAuthStore.getState()).toMatchObject({
       pendingSessionId: null,
-      twoFactorStatus: 'enabled',
       recoveryCodesRemaining: 2,
     });
+    expect(twoFactorStatusStore.status()).toBe('enabled');
     expect(challengeSettled).toHaveBeenCalledTimes(1);
   });
 

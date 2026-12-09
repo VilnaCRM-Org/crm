@@ -69,9 +69,11 @@ describe('auth feature registrar', () => {
     const authStore = { setState: jest.fn() };
     const securitySignals = { signedIn: jest.fn() };
     const sessionStore = { token: jest.fn(), establish: jest.fn(), subscribe: jest.fn() };
+    const twoFactorStatus = { record: jest.fn() };
     child.register(AUTH_TOKENS.AuthStore, { useValue: authStore });
     child.register(AUTH_TOKENS.AuthSecuritySignals, { useValue: securitySignals });
     child.register(AUTH_TOKENS.SessionStore, { useValue: sessionStore });
+    child.register(AUTH_TOKENS.TwoFactorStatusStore, { useValue: twoFactorStatus });
 
     expect(child.resolve(AUTH_TOKENS.SocialSignInDeps)).toEqual({
       authState: authStore,
@@ -79,6 +81,7 @@ describe('auth feature registrar', () => {
       session: authSessionProvider,
       sessionStore,
       signedOut: CLEARED_AUTH_STATE,
+      twoFactorStatus,
     });
     expect(child.resolve(AUTH_TOKENS.AuthSession)).toBe(authSessionProvider);
   });
@@ -90,6 +93,7 @@ describe('auth feature registrar', () => {
     child.register(AUTH_TOKENS.AuthStore, { useValue: { setState: jest.fn() } });
     child.register(AUTH_TOKENS.AuthSecuritySignals, { useValue: { signedIn: jest.fn() } });
     child.register(AUTH_TOKENS.SessionStore, { useValue: { token: jest.fn() } });
+    child.register(AUTH_TOKENS.TwoFactorStatusStore, { useValue: { record: jest.fn() } });
 
     child.register(AUTH_TOKENS.AuthSession, { useValue: session });
 

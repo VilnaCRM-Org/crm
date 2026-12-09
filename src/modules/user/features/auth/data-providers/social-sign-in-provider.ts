@@ -12,7 +12,10 @@ import type {
   SocialSignInOutcome,
   SocialStartOutcome,
 } from '@auth/types/social-sign-in/social-sign-in-outcome';
-import type { SocialCompletion } from '@auth/types/social-sign-in/social-sign-in-result';
+import type {
+  SocialCompletion,
+  SocialDirectCompletion,
+} from '@auth/types/social-sign-in/social-sign-in-result';
 
 @injectable()
 export default class SocialSignInProvider {
@@ -61,18 +64,23 @@ export default class SocialSignInProvider {
 
   private settle(completion: SocialCompletion): SocialSignInOutcome {
     this.endEarlierSession();
-    const { signedOut } = this.deps;
     if (completion.twoFactorEnabled) {
+      const { signedOut } = this.deps;
       this.deps.authState.setState({ ...signedOut, pendingSessionId: completion.pendingSessionId });
     } else {
-      this.deps.authState.setState({ ...signedOut, twoFactorStatus: 'disabled' });
-      this.deps.sessionStore.establish({
-        token: completion.accessToken,
-        refreshToken: completion.refreshToken,
-      });
-      this.deps.securitySignals.signedIn();
+      this.signIn(completion);
     }
     return this.transformer.toOutcome(completion);
+  }
+
+  private signIn(completion: SocialDirectCompletion): void {
+    this.deps.authState.setState(this.deps.signedOut);
+    this.deps.twoFactorStatus.record('disabled');
+    this.deps.sessionStore.establish({
+      token: completion.accessToken,
+      refreshToken: completion.refreshToken,
+    });
+    this.deps.securitySignals.signedIn();
   }
 
   private onSessionChange(notify: VoidFunction): VoidFunction {

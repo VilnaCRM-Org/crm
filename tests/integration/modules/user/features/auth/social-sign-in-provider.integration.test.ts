@@ -2,6 +2,7 @@ import { HttpResponse, delay, http } from 'msw';
 
 import '../../../../setup';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
+import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
 import UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
 import securityEventConfig from '@/platform/security-events/security-event-config';
 import SecurityEventSignal from '@/platform/security-events/security-event-signal';
@@ -86,6 +87,7 @@ describe('SocialSignInProvider over the container and msw', () => {
   beforeEach(async () => {
     useAuthStore.setState(CLEARED_AUTH_STATE);
     sessionStore.seed(null);
+    twoFactorStatusStore.record('unknown');
     provider = await new AuthProviderLoader().resolve<SocialSignInProvider>(
       AUTH_TOKENS.SocialSignInProvider
     );
@@ -125,10 +127,8 @@ describe('SocialSignInProvider over the container and msw', () => {
     await expect(
       provider.complete('google', PARAMS, new AbortController().signal)
     ).resolves.toEqual({ kind: 'signed-in' });
-    expect(useAuthStore.getState()).toMatchObject({
-      twoFactorStatus: 'disabled',
-      pendingSessionId: null,
-    });
+    expect(useAuthStore.getState()).toMatchObject({ pendingSessionId: null });
+    expect(twoFactorStatusStore.status()).toBe('disabled');
     expect(sessionStore.token()).toBe(accessToken);
     expect(sessionStore.refreshToken()).toBe(refreshToken);
     expect(seen).toEqual([
@@ -149,7 +149,7 @@ describe('SocialSignInProvider over the container and msw', () => {
 
   it('ends an earlier session, a demo one included, before the social one starts', async () => {
     const demoForget = jest.spyOn(sandboxDemoRestoreSource, 'forget');
-    useAuthStore.setState({ ...CLEARED_AUTH_STATE, twoFactorStatus: 'enabled' });
+    twoFactorStatusStore.record('enabled');
     sessionStore.establish({
       token: 'demo-token',
       refreshToken: null,
@@ -161,7 +161,7 @@ describe('SocialSignInProvider over the container and msw', () => {
     await provider.complete('google', PARAMS, new AbortController().signal);
 
     expect(demoForget).toHaveBeenCalledTimes(1);
-    expect(useAuthStore.getState()).toMatchObject({ twoFactorStatus: 'disabled' });
+    expect(twoFactorStatusStore.status()).toBe('disabled');
     expect(useSessionState.getState()).toMatchObject({ token: accessToken, email: '' });
   });
 

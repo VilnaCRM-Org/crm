@@ -23,8 +23,6 @@ jest.mock('@/components/layouts/app-shell-loader', () => ({
 
 const context = (banner?: ProtectedOutletContext['banner']): ProtectedOutletContext => ({
   signOut: jest.fn(),
-  twoFactorStatus: 'unknown',
-  setTwoFactorStatus: jest.fn(),
   banner,
 });
 
