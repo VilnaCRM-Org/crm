@@ -11,12 +11,12 @@ import {
 } from 'react-router';
 
 import AppLayout from '@/components/layouts/app-layout';
+import ProtectedRoute from '@/components/layouts/protected-route';
 import type { AppLayoutProps } from '@/components/types/layouts/app-layout';
 import * as protectedLayoutChunk from '@/routes/protected-layout';
 import protectedLayoutLoader from '@/routes/protected-layout-loader';
 import ShellSlotFactory from '@/routes/shell-slot-factory';
 import type { ProtectedLayoutModule } from '@/routes/types/protected-layout';
-import ProtectedRoute from '@auth/components/protected-route';
 import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';

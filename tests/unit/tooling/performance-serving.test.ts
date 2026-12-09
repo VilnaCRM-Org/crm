@@ -152,6 +152,7 @@ const SHARED_WITH_EAGER_PATH = [
   'src/platform/observability/web-vitals-reporter.ts',
   'src/platform/reliability/chunk-load-error-detector.ts',
   'src/platform/reliability/chunk-retry-loader.ts',
+  'src/platform/routes/platform-route-paths.ts',
   'src/platform/session/sandbox-demo-restore-source.ts',
   'src/platform/session/session-renewal-provider.ts',
   'src/platform/session/session-store.ts',
@@ -417,13 +418,14 @@ describe('performance serving config', () => {
     ],
     [
       'the guard',
-      "import ProtectedRoute from '@auth/components/protected-route';",
+      "import ProtectedRoute from '@/components/layouts/protected-route';",
       [
-        'src/modules/user/features/auth/components/protected-route/index.tsx',
-        'src/modules/user/features/auth/hooks/use-session-redirect-state.ts',
+        'src/components/layouts/protected-route.tsx',
+        'src/platform/routes/index.ts',
         'src/platform/session/access-token-expiry-parser.ts',
         'src/platform/session/session-expiry-handler.ts',
         'src/platform/session/session-sign-out-handler.ts',
+        'src/platform/session/use-session-redirect-state.ts',
         'src/platform/session/use-session-refresh.ts',
         'src/platform/session/use-session-token.ts',
         'src/platform/session/use-sign-out.ts',
@@ -455,7 +457,7 @@ describe('performance serving config', () => {
     expect(staticImportsOf(loaderSource)).not.toContain('./protected-layout');
     expect(staticImportsOf(chunkSource)).toEqual([
       '@/components/layouts/app-layout',
-      '@auth/components/protected-route',
+      '@/components/layouts/protected-route',
       './shell-slot-factory',
     ]);
   });
@@ -646,7 +648,7 @@ describe('performance serving config', () => {
     const eagerSurfaces = [
       'modules/user/features/auth/routes/sign-in/index.tsx',
       'modules/user/features/auth/components/sign-in-notice/index.tsx',
-      'modules/user/features/auth/components/protected-route/index.tsx',
+      'components/layouts/protected-route.tsx',
       'modules/user/features/auth/components/recovery-codes-banner/index.tsx',
       'modules/user/features/auth/hooks/use-two-factor-redirect.ts',
       'components/ui-form/index.tsx',

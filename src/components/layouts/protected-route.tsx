@@ -1,9 +1,9 @@
 import type { JSX } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 
-import useSessionRedirectState from '@auth/hooks/use-session-redirect-state';
-import type { ProtectedSessionContext } from '@vilnacrm/crm-platform/routes';
+import { PLATFORM_ROUTE_PATHS, type ProtectedSessionContext } from '@vilnacrm/crm-platform/routes';
 import sessionStore from '@vilnacrm/crm-platform/session';
+import useSessionRedirectState from '@vilnacrm/crm-platform/session/use-session-redirect-state';
 import useSessionRefresh from '@vilnacrm/crm-platform/session/use-session-refresh';
 import useSessionToken from '@vilnacrm/crm-platform/session/use-session-token';
 import useSignOut from '@vilnacrm/crm-platform/session/use-sign-out';
@@ -22,6 +22,10 @@ export default function ProtectedRoute(): JSX.Element {
   return token ? (
     <Outlet context={outletContext} />
   ) : (
-    <Navigate to="/sign-in" replace state={{ from: location, ...redirectState }} />
+    <Navigate
+      to={PLATFORM_ROUTE_PATHS.signIn}
+      replace
+      state={{ from: location, ...redirectState }}
+    />
   );
 }

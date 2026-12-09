@@ -210,7 +210,8 @@ barrel. Deep imports across the boundary fail the build.
   roots — the aggregator (`src/config/dependency-injection-config.ts`) and each
   module root (`src/modules/<m>/config/di.ts`) — may deep-import impls for
   wiring; the app-shell router (`src/routes/`) mounts the feature's code-split
-  route entries and `protected-route` guard directly to preserve lazy-loading.
+  route entries directly to preserve lazy-loading; the `ProtectedRoute` guard
+  is a shell component (`src/components/layouts/protected-route.tsx`).
 - Every non-exempt boundary crossing goes through the barrel; only the router's
   code-split route/guard entries are the sanctioned exception. Fix violations by
   routing through the barrel, never with a suppression. See the module README

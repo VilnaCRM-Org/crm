@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
+import type { RedirectNavigationState } from '../routes/types/navigation-state';
 
 const COLD_VISIT: RedirectNavigationState = { focusMain: false };
 

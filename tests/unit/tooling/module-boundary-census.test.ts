@@ -15,7 +15,6 @@ interface CensusLists {
 
 const SHELL_IMPORTERS_OF_THE_MODULE = [
   'src/config/dependency-injection-config.ts',
-  'src/routes/protected-layout.ts',
   'src/routes/registry.ts',
 ];
 
@@ -92,8 +91,8 @@ describe('module boundary census (issue #419, KPI-3, KPI-4)', () => {
     expect(censusErrors(realTree(), LISTS)).toEqual([]);
   });
 
-  it('counts three shell files that import the user module', () => {
-    expect(SHELL_IMPORTERS_OF_THE_MODULE).toHaveLength(3);
+  it('counts two shell files that import the user module (FR-7, Story 2.20)', () => {
+    expect(SHELL_IMPORTERS_OF_THE_MODULE).toHaveLength(2);
   });
 
   describe('on fixture inputs', () => {

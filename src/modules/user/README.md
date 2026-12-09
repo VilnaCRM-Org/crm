@@ -23,11 +23,11 @@ this codebase:
   `Authentication` / `ProtectedRoute` here, but the feature owns its routes
   through its `routes/index` **route contract** (`@auth/routes`), which
   **code-splits** the page entries (`load: () => import('./sign-up|sign-in')`);
-  the app-shell registry consumes that contract and the composer imports the
-  `protected-route` guard directly. Re-exporting components from this barrel
-  would (a) defeat lazy-loading (the auth page's mobile Lighthouse budget) and
-  (b) pull React into every consumer of the barrel. They remain the documented
-  router-only exception below.
+  the app-shell registry consumes that contract, and the `ProtectedRoute` guard
+  is a shell component (`src/components/layouts/protected-route.tsx`).
+  Re-exporting components from this barrel would (a) defeat lazy-loading (the
+  auth page's mobile Lighthouse budget) and (b) pull React into every consumer
+  of the barrel. They remain the documented router-only exception below.
 - **The feature interface/response types are re-exported by their leaf type
   paths, not through the `@auth` barrel.** Routing the module barrel through `@auth`
   once formed a `module ↔ feature` cycle through the shared `error-parser`, which read
@@ -92,10 +92,11 @@ free-for-all.
    them. The impls stay private to everyone else.
 2. **App-shell router** (`src/routes/`) mounts the feature through its
    module-owned **route contract barrel** (`@auth/routes` →
-   `features/auth/routes/index`), which lazy-`load`s the page entries, plus the
-   `protected-route` guard (resolved by the composer for `guard: 'protected'`).
-   The router may reach a feature **only** through that `routes/index` contract
-   and the guard — deep-importing a page (`@auth/routes/sign-up`) is forbidden.
+   `features/auth/routes/index`), which lazy-`load`s the page entries. The
+   `ProtectedRoute` guard the composer resolves for `guard: 'protected'` is a
+   shell component (`src/components/layouts/protected-route.tsx`, Story 2.20 of
+   #419). The router may reach a feature **only** through that `routes/index`
+   contract — deep-importing a page (`@auth/routes/sign-up`) is forbidden.
    A single eager barrel would pull the whole feature into one chunk and defeat
    lazy-loading (the auth page's mobile Lighthouse budget), so the pages stay
    `import()`-split inside the contract. Governed by
@@ -153,19 +154,18 @@ that arrives after expiry is still accepted, because the refresh token outlives 
 
 ## Sign-out through the protected outlet context (issue #106)
 
-The module barrel cannot export `authActions` (it would close a `no-circular`
-cycle and break barrel purity), and code outside the module may not import
-`@auth/stores`. The sign-out action therefore reaches protected pages through
-react-router **outlet context**: `ProtectedRoute` renders
-`<Outlet context={…} />` typed as `ProtectedOutletContext`
+The module barrel cannot export `authActions` (it would close a `no-circular` cycle and break barrel
+purity), and code outside the module may not import `@auth/stores`. The sign-out action therefore
+reaches protected pages through react-router **outlet context**: the shell's `ProtectedRoute`
+renders `<Outlet context={…} />` typed as `ProtectedOutletContext`
 (`src/platform/routes/types/protected-outlet-context.ts`), and `AppLayout` forwards it. The context
-`ProtectedRoute` builds is a `ProtectedSessionContext`: beside `signOut` and the two-factor state it
-carries `session`, the platform `sessionStore` (`@vilnacrm/crm-platform/session`, Story 2.15
-of #419), whose `token()` reads the in-memory token and whose `rejected(token)` answers a `401` for
-that token through the renewer the auth route contract provides (`SessionRenewalAdapter`, which
-loads `SessionTokenProvider` on demand): it refreshes the session while the store still holds the
-token and reports `refreshed`, `refused` or `transient` (see "Renewal on a `401`"), and answers
-`refused` while no renewer is provided. The shell's current-user read uses it (issue #362).
+`ProtectedRoute` builds is a `ProtectedSessionContext`: beside `signOut` it carries `session`, the
+platform `sessionStore` (`@vilnacrm/crm-platform/session`, Story 2.15 of #419), whose `token()`
+reads the in-memory token and whose `rejected(token)` answers a `401` for that token through the
+renewer the auth route contract provides (`SessionRenewalAdapter`, which loads
+`SessionTokenProvider` on demand): it refreshes the session while the store still holds the token
+and reports `refreshed`, `refused` or `transient` (see "Renewal on a `401`"), and answers `refused`
+while no renewer is provided. The shell's current-user read uses it (issue #362).
 
 The outlet context carries `signOut` and `session` only; the recovery-codes banner reaches the shell
 through the `shell.banner` slot (Story 2.17 of #419). The known

@@ -98,6 +98,7 @@
     "./session/types": "./session/types/index.ts",
     "./session/use-session-refresh": "./session/use-session-refresh.ts",
     "./session/use-sign-out": "./session/use-sign-out.ts",
+    "./session/use-session-redirect-state": "./session/use-session-redirect-state.ts",
     "./session/sandbox-demo-restore-source": "./session/sandbox-demo-restore-source.ts"
   }
 }

@@ -21,7 +21,7 @@ const EXEMPT: Readonly<Record<string, string>> = {
   'src/platform/ui/render-with-theme.tsx': 'helper function, not a component',
   'src/modules/user/components/ui-form/form-provider-bridge.tsx':
     'react-hook-form context pass-through, shown through the UIForm stories',
-  [`${authRoot}/components/protected-route/index.tsx`]:
+  'src/components/layouts/protected-route.tsx':
     'redirect-only guard; renders its outlet or a Navigate, nothing of its own',
   'src/modules/user/components/ui-server-field-error/index.tsx':
     'renders no DOM: it only sets a server error and focus on a field of the enclosing form',

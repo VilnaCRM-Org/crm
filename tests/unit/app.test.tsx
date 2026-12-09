@@ -38,7 +38,7 @@ jest.mock('react-router', () => {
   };
 });
 
-jest.mock('@auth/components/protected-route', () => {
+jest.mock('@/components/layouts/protected-route', () => {
   const { Outlet } = jest.requireActual('react-router');
   return { __esModule: true, default: (): ReactElement => <Outlet /> };
 });

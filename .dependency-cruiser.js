@@ -567,15 +567,15 @@ module.exports = {
         'internals. It consumes a feature only through its module-owned route ' +
         'contract barrel (features/<f>/routes/index) — never a deep page path — ' +
         'so pages are declared as data inside the module, not wired in the shell ' +
-        '(issue #105). The routing guard (protected-route) is the one further ' +
-        'exception, resolved by the composer for the declarative `guard` field.',
+        '(issue #105). The routing guard is a shell component ' +
+        '(src/components/layouts/protected-route.tsx, #419 Story 2.20), so no feature ' +
+        'component is exempt.',
       severity: 'error',
       from: { path: '^src/routes/' },
       to: {
         path: '^src/modules/[^/]+/features/',
         pathNot: [
           '^src/modules/[^/]+/features/[^/]+/routes/index[.](?:js|mjs|cjs|jsx|ts|mts|cts|tsx)$',
-          '^src/modules/[^/]+/features/[^/]+/components/protected-route/',
         ],
       },
     },
@@ -583,8 +583,8 @@ module.exports = {
       name: 'no-routes-import-module-internals',
       comment:
         'The routes shell layer is exempt from no-module-internal-imports only so it ' +
-        'can mount a feature via its code-split page entries (features/*/routes) and ' +
-        'protected-route guard (both governed by no-routes-import-feature-internals). ' +
+        'can mount a feature via its code-split page entries (features/*/routes, ' +
+        'governed by no-routes-import-feature-internals). ' +
         'It must not deep-import any other module internal (module-level store, lib, ' +
         'hooks, utils, config, types); those still enter through the module index.',
       severity: 'error',

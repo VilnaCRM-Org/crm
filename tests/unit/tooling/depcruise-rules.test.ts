@@ -79,6 +79,7 @@ describe('dependency-cruiser rule-rot guard', () => {
       'no-feature-internal-imports/module-components',
       'no-feature-ui-to-services/platform-services',
       'no-providers-import-feature-internals/platform-ui',
+      'no-routes-import-feature-internals/protected-route-guard',
       'no-shared-ui-to-http-client/platform-ui',
     ]);
   });

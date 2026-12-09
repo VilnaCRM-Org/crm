@@ -2,16 +2,17 @@ import { act, render, screen } from '@testing-library/react';
 import type { JSX } from 'react';
 import { MemoryRouter, Route, Routes, useLocation, useOutletContext } from 'react-router';
 
+import ProtectedRoute from '@/components/layouts/protected-route';
 import shellRegistrarSource from '@/config/shell-registrar-source';
 import sessionSignOutHandler from '@/platform/session/session-sign-out-handler';
-import ProtectedRoute from '@auth/components/protected-route';
 import authSessionProvider from '@auth/stores/auth-session-provider';
 import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import containerProvider from '@vilnacrm/crm-platform/di/container';
-import type {
-  ProtectedSessionContext,
-  RedirectNavigationState,
+import {
+  PLATFORM_ROUTE_PATHS,
+  type ProtectedSessionContext,
+  type RedirectNavigationState,
 } from '@vilnacrm/crm-platform/routes';
 import sessionStore from '@vilnacrm/crm-platform/session';
 
@@ -58,6 +59,7 @@ const renderWithRouter = (token: string | null, initialEntry = '/'): ReturnType<
       <Routes>
         <Route element={<ProtectedRoute />}>
           <Route path="/" element={<DashboardProbe />} />
+          <Route path="/settings" element={<DashboardProbe />} />
         </Route>
         <Route path="/sign-in" element={<SignInProbe />} />
         <Route path="/sign-up" element={<div>sign up page</div>} />
@@ -89,6 +91,15 @@ describe('ProtectedRoute', () => {
 
     expect(screen.getByText(/sign in page/)).toBeInTheDocument();
     expect(screen.queryByText('sign up page')).not.toBeInTheDocument();
+    expect(screen.queryByText('dashboard')).not.toBeInTheDocument();
+  });
+
+  it('sends a signed-out visitor of /settings to the platform sign-in path with state.from', () => {
+    renderWithRouter(null, '/settings');
+
+    expect(PLATFORM_ROUTE_PATHS.signIn).toBe('/sign-in');
+    expect(screen.getByText('sign in page from:/settings')).toBeInTheDocument();
+    expect(screen.getByText('focus main:false')).toBeInTheDocument();
     expect(screen.queryByText('dashboard')).not.toBeInTheDocument();
   });
 

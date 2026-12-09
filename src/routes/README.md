@@ -231,9 +231,14 @@ sidebar, drawer and user menu are the sign-out controls (issue #362). The home p
 longer reads the context.
 
 The two-factor status is not in the context (Story 2.16 of #419): the user module keeps it in its
-own `twoFactorStatusStore` (`src/modules/user/lib/two-factor/`). `banner` is optional:
-`ProtectedRoute` fills it with the low-recovery-codes notice after a recovery-code sign-in, and
-`AppLayout` renders it first inside `<main>` (issue #331).
+own `twoFactorStatusStore` (`src/modules/user/lib/two-factor/`). The low-recovery-codes notice is
+not in it either: the auth contract's `shell.banner` slot renders it (Story 2.17 of #419).
+
+`ProtectedRoute` (`src/components/layouts/protected-route.tsx`, Story 2.20 of #419) is a shell
+component that reads only the platform session: `useSessionToken`, `useSessionRefresh`, `useSignOut`
+and `useSessionRedirectState` (`@vilnacrm/crm-platform/session/use-session-redirect-state`). A
+signed-out visit redirects to `PLATFORM_ROUTE_PATHS.signIn` with `state.from`; the
+`protected-layout` chunk re-exports it.
 
 ## The sign-in challenge route (issue #331)
 
@@ -316,9 +321,10 @@ page.
 ## Enforcement
 
 - **dependency-cruiser** `no-routes-import-feature-internals` — the shell may
-  reach a feature only through its `routes/index` contract barrel and the
-  `protected-route` guard. Deep-importing a page (`@auth/routes/sign-up`) fails
-  the gate. Verified by `tests/unit/tooling/route-registry-boundary.test.ts`.
+  reach a feature only through its `routes/index` contract barrel; no feature
+  component is exempt, because the `ProtectedRoute` guard is a shell component
+  (`src/components/layouts/protected-route.tsx`, Story 2.20 of #419).
+  Deep-importing a page (`@auth/routes/sign-up`) fails the gate. Verified by `tests/unit/tooling/route-registry-boundary.test.ts`.
 - **ESLint** (`no-restricted-syntax`, `make lint-eslint`, issue #116) — a named
   `create{Browser,Hash,Memory}Router` import or an `import * as` from
   `react-router` anywhere in `src/` except `routes.tsx`, the single sanctioned

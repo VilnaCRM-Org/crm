@@ -188,6 +188,9 @@
         "./src/platform/session/use-session-refresh.ts"
       ],
       "@vilnacrm/crm-platform/session/use-sign-out": ["./src/platform/session/use-sign-out.ts"],
+      "@vilnacrm/crm-platform/session/use-session-redirect-state": [
+        "./src/platform/session/use-session-redirect-state.ts"
+      ],
       "@vilnacrm/crm-platform/session/sandbox-demo-restore-source": [
         "./src/platform/session/sandbox-demo-restore-source.ts"
       ]

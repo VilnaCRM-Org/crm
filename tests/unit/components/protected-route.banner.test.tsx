@@ -4,7 +4,7 @@ import type { JSX } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter, Route, Routes, useOutletContext } from 'react-router';
 
-import ProtectedRoute from '@auth/components/protected-route';
+import ProtectedRoute from '@/components/layouts/protected-route';
 import useAuthStore from '@auth/stores/use-auth-store';
 import { buildToken } from '@tests/builders';
 import testI18n from '@tests/i18n/test-i18n';

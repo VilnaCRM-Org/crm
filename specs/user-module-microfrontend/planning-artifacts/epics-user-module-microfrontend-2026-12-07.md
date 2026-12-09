@@ -2891,6 +2891,19 @@ longer imports it.
 
 **Gates:** standing set.
 
+**Code facts (2026-12-09).**
+
+- The guard reaches `PLATFORM_ROUTE_PATHS` through the `@vilnacrm/crm-platform/routes` barrel, so
+  the `protected-layout` graph now holds `src/platform/routes/index.ts` and shares
+  `platform-route-paths.ts`, a constant module already on the eager path, with it;
+  `performance-serving.test.ts` lists both (no byte moves into either chunk).
+- `route-registry-boundary.test.ts` pinned the old exemption; it now pins one `pathNot` (the
+  contract barrel) and that a feature `protected-route/` path falls under the rule. The depcruise
+  fixture gains the `no-routes-import-feature-internals/protected-route-guard` variant, which stayed
+  silent while the exemption existed.
+- The stale `banner` sentence in `src/routes/README.md` (Story 2.17 moved the notice to the
+  `shell.banner` slot) is corrected with the guard paragraph.
+
 ### Story 2.21: Seal the platform and module boundaries
 
 As a remote developer,

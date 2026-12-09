@@ -340,6 +340,15 @@ export const FIXTURES = {
       'src/routes/routes.ts': reexport('../modules/user/features/auth/components/login-form'),
       'src/modules/user/features/auth/components/login-form.ts': leaf('login-form'),
     },
+    variants: {
+      'protected-route-guard': {
+        'src/routes/protected-layout.ts': reexport(
+          '../modules/user/features/auth/components/protected-route/index'
+        ),
+        'src/modules/user/features/auth/components/protected-route/index.tsx':
+          leaf('protected-route'),
+      },
+    },
   },
   'no-routes-import-module-internals': {
     files: {

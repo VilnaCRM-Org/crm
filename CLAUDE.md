@@ -2778,8 +2778,9 @@ across the boundary fail `no-module-internal-imports` /
 `no-restricted-imports` (ESLint). The DI composition root and the app-shell
 router are the only sanctioned exceptions — and the router now reaches a
 feature **only** through its module-owned route contract barrel
-(`features/<f>/routes/index`) plus the `protected-route` guard, enforced by the
-tightened `no-routes-import-feature-internals` rule (issue #105).
+(`features/<f>/routes/index`), enforced by the tightened
+`no-routes-import-feature-internals` rule (issue #105); the `ProtectedRoute` guard is a shell
+component (`src/components/layouts/protected-route.tsx`, #419 Story 2.20).
 See `src/modules/user/README.md` for the full contract and `src/routes/README.md`
 for the route registry.
 
