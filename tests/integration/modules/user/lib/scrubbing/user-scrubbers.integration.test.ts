@@ -2,20 +2,20 @@ import '../../../../setup';
 
 import type { Event as SentryEvent } from '@sentry/react';
 
-describe('user scrubbers registered by the auth route contract (integration)', () => {
+describe('user scrubbers registered by the user module (integration)', () => {
   beforeEach(() => {
     jest.resetModules();
   });
 
-  const scrubAfterTheContract = async (event: SentryEvent): Promise<SentryEvent> => {
-    await import('@auth/routes');
+  const scrubAfterRegistration = async (event: SentryEvent): Promise<SentryEvent> => {
+    await import('@/modules/user/lib/user-text-scrubbers');
     const { default: piiScrubber } =
       await import('@vilnacrm/crm-platform/observability/pii-scrubber');
     return piiScrubber.scrub(event);
   };
 
-  it('scrubs a social-callback code and a password once the contract has evaluated', async () => {
-    const scrubbed = await scrubAfterTheContract({
+  it('scrubs a social-callback code and a password once registered', async () => {
+    const scrubbed = await scrubAfterRegistration({
       message: 'at /auth/callback/google?%63ode=c-1&%73tate=s-1',
       extra: { route: '/x?%6eame=1', password: 'hunter2' },
     } as SentryEvent);
@@ -26,15 +26,15 @@ describe('user scrubbers registered by the auth route contract (integration)', (
     });
   });
 
-  it('scrubs a two-factor code once the contract has evaluated', async () => {
-    const scrubbed = await scrubAfterTheContract({
+  it('scrubs a two-factor code once registered', async () => {
+    const scrubbed = await scrubAfterRegistration({
       message: 'twoFactorCode=123456',
     } as SentryEvent);
 
     expect(scrubbed).toEqual({ message: 'twoFactorCode=[redacted]' });
   });
 
-  it('leaves both values in place when the contract has not evaluated', async () => {
+  it('leaves both values in place before the module registers them', async () => {
     const { default: piiScrubber } =
       await import('@vilnacrm/crm-platform/observability/pii-scrubber');
 
