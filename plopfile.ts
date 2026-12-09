@@ -9,6 +9,7 @@ export interface ModuleShape {
   locales: string[];
   module: { allowedFolders: string[] };
   feature: { allowedFolders: string[] };
+  platform: { root: string; testsRoots: string[] };
   tests: {
     rootAllowedFolders: string[];
     moduleAllowedFolders: string[];

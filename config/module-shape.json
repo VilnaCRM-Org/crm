@@ -30,6 +30,10 @@
       "utils"
     ]
   },
+  "platform": {
+    "root": "src/platform",
+    "testsRoots": ["tests/unit/platform", "tests/integration/platform"]
+  },
   "tests": {
     "rootAllowedFolders": [
       "apollo-server",
@@ -48,12 +52,15 @@
     ],
     "moduleAllowedFolders": [
       "components",
+      "config",
       "features",
       "helpers",
+      "hooks",
       "lib",
       "repositories",
       "store",
-      "transformers"
+      "transformers",
+      "utils"
     ],
     "featureAllowedFolders": [
       "assets",

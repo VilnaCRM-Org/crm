@@ -92,6 +92,30 @@ describe('config/module-shape.json is the single source of the folder law (issue
   });
 });
 
+describe('the platform root in config/module-shape.json (issue #419, Story 2.23, RP-10)', () => {
+  it('names the staging root and its two test roots in one block', () => {
+    expect(moduleShape.platform).toEqual({
+      root: 'src/platform',
+      testsRoots: ['tests/unit/platform', 'tests/integration/platform'],
+    });
+  });
+
+  it('lets a module test tree mirror config, hooks and utils as the platform and u/ do', () => {
+    expect(moduleShape.tests.moduleAllowedFolders).toEqual([
+      'components',
+      'config',
+      'features',
+      'helpers',
+      'hooks',
+      'lib',
+      'repositories',
+      'store',
+      'transformers',
+      'utils',
+    ]);
+  });
+});
+
 describe('the generator emits only policy-allowed folders (issue #108)', () => {
   it('creates exactly the module folders module.allowedFolders declares', () => {
     const emitted = [
