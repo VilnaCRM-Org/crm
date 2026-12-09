@@ -34,11 +34,12 @@ const toExactPathRegex = (relativePath) =>
 const LOGIC_SOURCE_GLOBS = [
   'src/services/**/*.ts',
   'src/utils/**/*.ts',
-  'src/platform/errors/**/*.ts',
+  'src/platform/lib/api-errors/**/*.ts',
+  'src/platform/utils/error-parsing/**/*.ts',
   'src/platform/https-client/**/*.ts',
   'src/platform/resilience/**/*.ts',
-  'src/platform/error/**/*.ts',
-  'src/platform/error-reporting/**/*.ts',
+  'src/platform/lib/error-handling/**/*.ts',
+  'src/platform/lib/error-reporting/**/*.ts',
   'src/platform/security-events/**/*.ts',
   'src/platform/locale-formatter/**/*.ts',
   'src/platform/observability/**/*.ts',
@@ -57,8 +58,8 @@ const LOGIC_SOURCE_GLOBS = [
 const LOGIC_SOURCE_PATHS = [
   '^src/services/',
   '^src/utils/',
-  '^src/platform/(?:errors|https-client|resilience|error|error-reporting|security-events|' +
-    'locale-formatter|observability)/',
+  '^src/platform/(?:lib/api-errors|utils/error-parsing|https-client|resilience|' +
+    'lib/error-handling|lib/error-reporting|security-events|locale-formatter|observability)/',
   '^src/modules/[^/]+/lib/(?:apollo|scrubbing|user-service)/',
   '^src/modules/[^/]+/(?:store|transformers)/',
   '^src/modules/[^/]+/features/[^/]+/(?:data-providers|repositories|stores|transformers|utils)/',
@@ -174,7 +175,7 @@ const EXEMPT_RENDER_PATH_FILES = [
     reason: 'Container-free rolling-window leaf consumed by the security-event core.',
   },
   {
-    path: 'src/platform/error-reporting/boundary-error-reporter.ts',
+    path: 'src/platform/lib/error-reporting/boundary-error-reporter.ts',
     reason:
       'Container-free boundary reporter the paint-path error boundaries receive by prop; it ' +
       'composes the security-event and observability cores off the container (issue #116).',
@@ -316,10 +317,10 @@ const ALLOWED_TARGETS = [
     reason:
       'Domain error classes and their code map are data carriers that are thrown and matched ' +
       'with `instanceof` — substituting them through DI would defeat the type guard.',
-    path: `^src/platform/errors/(?:${PLATFORM_ERROR_CLASSES}|index)[.]ts$`,
-    specifier: `^@vilnacrm/crm-platform/errors$|${RELATIVE}(?:${PLATFORM_ERROR_CLASSES})$`,
-    sample: 'src/platform/errors/api-error.ts',
-    sampleSpecifier: '@vilnacrm/crm-platform/errors',
+    path: `^src/platform/lib/api-errors/(?:${PLATFORM_ERROR_CLASSES}|index)[.]ts$`,
+    specifier: `^@vilnacrm/crm-platform/api-errors$|${RELATIVE}(?:${PLATFORM_ERROR_CLASSES})$`,
+    sample: 'src/platform/lib/api-errors/api-error.ts',
+    sampleSpecifier: '@vilnacrm/crm-platform/api-errors',
   },
   {
     id: 'transport-error-class',
@@ -334,7 +335,7 @@ const ALLOWED_TARGETS = [
     reason: 'Response and error message/code maps are frozen constant data.',
     path: [
       '^src/platform/https-client/response-messages[.]ts$',
-      '^src/platform/error/error-codes[.]ts$',
+      '^src/platform/lib/error-handling/error-codes[.]ts$',
       '^src/modules/user/transformers/error-codes[.]ts$',
     ],
     specifier: '^[.][.]?/(?:[^/]+/)*(?:response-messages|error-codes)$',

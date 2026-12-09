@@ -8,7 +8,7 @@ import {
   ConflictError,
   ValidationError,
   ApiErrorCodes,
-} from '@vilnacrm/crm-platform/errors';
+} from '@vilnacrm/crm-platform/api-errors';
 import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
 import HttpErrorGuard from '@vilnacrm/crm-platform/https-client/http-error-guard';
 

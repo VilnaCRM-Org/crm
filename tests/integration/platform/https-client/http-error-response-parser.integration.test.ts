@@ -3,7 +3,7 @@ import { HttpError } from '@/platform/https-client/http-error';
 import HttpErrorResponseParser from '@/platform/https-client/http-error-response-parser';
 import HTTP_TOKENS from '@/platform/https-client/tokens';
 
-import container from '../utils/platform-test-container';
+import container from '../helpers/platform-test-container';
 
 describe('HttpErrorResponseParser Integration', () => {
   const parser = container.resolve<HttpErrorResponseParser>(HTTP_TOKENS.HttpErrorResponseParser);

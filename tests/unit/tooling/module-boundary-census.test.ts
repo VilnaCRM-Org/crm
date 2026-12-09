@@ -184,7 +184,7 @@ describe('module boundary census (issue #419, KPI-3, KPI-4)', () => {
         ...cleanTree,
         'src/routes/probe.ts': "import type { X } from '@auth/types/x';\n",
         'src/modules/user/store/probe.ts':
-          "import { ApiError } from '@vilnacrm/crm-platform/errors';\n",
+          "import { ApiError } from '@vilnacrm/crm-platform/api-errors';\n",
       };
 
       expect(censusErrors(tree, fixtureLists)).toEqual([

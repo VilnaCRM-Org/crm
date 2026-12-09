@@ -6,7 +6,7 @@ import ApiErrorFactory from '@auth/repositories/api-error-factory';
 import ApiStatusErrorFactory from '@auth/repositories/api-status-error-factory';
 import RegistrationAPI from '@auth/repositories/registration-api';
 import { buildUser } from '@tests/builders';
-import { ApiError, ApiErrorCodes } from '@vilnacrm/crm-platform/errors';
+import { ApiError, ApiErrorCodes } from '@vilnacrm/crm-platform/api-errors';
 import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
 import HttpErrorGuard from '@vilnacrm/crm-platform/https-client/http-error-guard';
 

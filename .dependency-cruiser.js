@@ -16,13 +16,14 @@ const disallowedFolderSegment = (folders) =>
 
 const DI_COMPOSITION_ROOTS = [
   '^src/config/dependency-injection-config[.]ts$',
-  '^src/platform/[^/]+/di[.]ts$',
+  '^src/platform/(?:(?:config|lib|utils)/)?[^/]+/di[.]ts$',
   '^src/services/[^/]+/di[.]ts$',
   '^src/modules/[^/]+/config/di[.]ts$',
 ];
 const DI_MODULE_COMPOSITION_ROOT = '^src/modules/[^/]+/config/di[.]ts$';
 const PLATFORM_SERVICES =
-  '^src/platform/(?:https-client|resilience|error|error-reporting|security-events|' +
+  '^src/platform/(?:https-client|resilience|lib/error-handling|lib/error-reporting|' +
+  'utils/error-parsing|security-events|' +
   'locale-formatter|observability)/';
 
 // Issue #130: the scope, carve-outs, and contract/data allowlist shared with the ESLint gate

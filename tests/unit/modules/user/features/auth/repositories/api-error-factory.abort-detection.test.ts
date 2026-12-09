@@ -1,6 +1,6 @@
 import ApiErrorFactory from '@auth/repositories/api-error-factory';
 import ApiStatusErrorFactory from '@auth/repositories/api-status-error-factory';
-import { ApiErrorCodes } from '@vilnacrm/crm-platform/errors';
+import { ApiErrorCodes } from '@vilnacrm/crm-platform/api-errors';
 import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
 import HttpErrorGuard from '@vilnacrm/crm-platform/https-client/http-error-guard';
 

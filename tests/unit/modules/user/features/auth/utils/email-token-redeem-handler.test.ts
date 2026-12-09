@@ -13,7 +13,7 @@ import emailTokenRedeemHandler, {
   EmailTokenRedeemHandler,
 } from '@auth/utils/email-token-redeem-handler';
 import { buildCodedError, buildEmailToken } from '@tests/builders';
-import { ApiError } from '@vilnacrm/crm-platform/errors';
+import { ApiError } from '@vilnacrm/crm-platform/api-errors';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
 import sessionCorrelation from '@vilnacrm/crm-platform/observability/session-correlation';
 

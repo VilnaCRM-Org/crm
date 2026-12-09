@@ -9,7 +9,7 @@ import CREATE_USER from '@auth/repositories/create-user-mutation';
 import RegistrationAPI from '@auth/repositories/registration-api';
 import { CreateUserResultSchema } from '@auth/utils/response-schemas';
 import { buildClientMutationId, buildGraphqlUser, buildUser } from '@tests/builders';
-import { ApiError, ApiErrorCodes, ConflictError } from '@vilnacrm/crm-platform/errors';
+import { ApiError, ApiErrorCodes, ConflictError } from '@vilnacrm/crm-platform/api-errors';
 import HttpErrorGuard from '@vilnacrm/crm-platform/https-client/http-error-guard';
 
 type ApolloClient = import('@apollo/client').ApolloClient<

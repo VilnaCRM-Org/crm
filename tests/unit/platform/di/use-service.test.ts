@@ -3,12 +3,12 @@ import { renderHook } from '@testing-library/react';
 import 'reflect-metadata';
 import { injectable } from 'tsyringe';
 
-import ERROR_REPORTING_TOKENS from '@/platform/error-reporting/tokens';
+import ERROR_REPORTING_TOKENS from '@/platform/lib/error-reporting/tokens';
 import useServiceDefault, { useService } from '@vilnacrm/crm-platform/di';
 import containerProvider from '@vilnacrm/crm-platform/di/container';
 import type { ErrorReporter } from '@vilnacrm/crm-platform/error-reporting';
 
-import * as platformTest from '../../../integration/platform/utils/platform-test-container';
+import * as platformTest from '../../../integration/platform/helpers/platform-test-container';
 
 @injectable()
 class Greeter {

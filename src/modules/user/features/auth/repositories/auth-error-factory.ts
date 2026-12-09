@@ -1,9 +1,9 @@
 import { inject, injectable } from 'tsyringe';
 
+import { ConflictError } from '@vilnacrm/crm-platform/api-errors';
 import type { UiError } from '@vilnacrm/crm-platform/error-handling';
-import { ConflictError } from '@vilnacrm/crm-platform/errors';
-import type { ErrorParser } from '@vilnacrm/crm-platform/errors';
-import ERROR_UTILS_TOKENS from '@vilnacrm/crm-platform/errors/tokens';
+import ERROR_UTILS_TOKENS from '@vilnacrm/crm-platform/error-parsing/tokens';
+import type { ErrorParser } from '@vilnacrm/crm-platform/error-parsing/types';
 
 import type { AuthError, AuthErrorKind, FieldIssue } from '../types/auth-error';
 

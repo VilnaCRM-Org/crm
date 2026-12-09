@@ -1,14 +1,14 @@
 import 'reflect-metadata';
 
-import ObservabilityErrorReporter from '@/platform/error-reporting/observability-error-reporter';
-import ERROR_REPORTING_TOKENS from '@/platform/error-reporting/tokens';
+import ErrorReporterClass from '@/platform/lib/error-reporting/observability-error-reporter';
+import ERROR_REPORTING_TOKENS from '@/platform/lib/error-reporting/tokens';
 import { AuthFailureMonitor } from '@/platform/security-events/auth-failure-monitor';
 import securityEventCore from '@/platform/security-events/security-event-core';
 import SECURITY_EVENT_TOKENS from '@/platform/security-events/tokens';
 import type { ErrorReporter } from '@/platform/types/error-reporting';
 import type { SecurityEventRecorder } from '@/platform/types/security-events/security-event';
 
-import container from '../utils/platform-test-container';
+import container from '../helpers/platform-test-container';
 
 const resolveRecorder = (): SecurityEventRecorder =>
   container.resolve<SecurityEventRecorder>(SECURITY_EVENT_TOKENS.SecurityEventReporter);
@@ -53,7 +53,7 @@ describe('security-event DI surface (integration)', () => {
     const captureError = jest.spyOn(observabilityCore, 'captureError').mockImplementation();
     const error = new Error('standalone crash');
 
-    new ObservabilityErrorReporter(undefined, observabilityCore).report(error);
+    new ErrorReporterClass(undefined, observabilityCore).report(error);
 
     expect(captureError).toHaveBeenCalledWith(error, undefined);
   });
@@ -62,7 +62,7 @@ describe('security-event DI surface (integration)', () => {
     const observabilityCore = (await import('@/platform/observability/observability-core')).default;
     const captureError = jest.spyOn(observabilityCore, 'captureError').mockImplementation();
 
-    new ObservabilityErrorReporter().report(new Error('standalone crash'));
+    new ErrorReporterClass().report(new Error('standalone crash'));
 
     expect(captureError).not.toHaveBeenCalled();
   });

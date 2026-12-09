@@ -5,7 +5,7 @@ import CurrentUserClient from '@/modules/user/features/settings/utils/current-us
 import { buildHttpUrl, buildToken } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import { clearConfigBlock, writeConfigBlock } from '@tests/utils/config-block';
-import { ApiError } from '@vilnacrm/crm-platform/errors';
+import { ApiError } from '@vilnacrm/crm-platform/api-errors';
 import sessionCorrelation from '@vilnacrm/crm-platform/observability/session-correlation';
 
 const ORIGINAL_ENV = { ...process.env };

@@ -156,7 +156,7 @@ describe('security-event chain (integration)', () => {
   it('reports a route error on the route surface through the boundary reporter', async () => {
     const { Sentry, observabilityCore } = await loadChain();
     const boundaryErrorReporter = (
-      await import('@/platform/error-reporting/boundary-error-reporter')
+      await import('@/platform/lib/error-reporting/boundary-error-reporter')
     ).default;
     observabilityCore.init();
     await untilSdkLoaded(Sentry);

@@ -20,7 +20,7 @@ describe('client security instrumentation (#159)', () => {
   });
 
   it('binds a non-noop ErrorReporter in the production composition root', () => {
-    const registrar = readFile('src/platform/error-reporting/di.ts');
+    const registrar = readFile('src/platform/lib/error-reporting/di.ts');
 
     expect(registrar).toContain('ERROR_REPORTING_TOKENS.ErrorReporter, ObservabilityErrorReporter');
     expect(registrar).toContain('container.registerSingleton(');

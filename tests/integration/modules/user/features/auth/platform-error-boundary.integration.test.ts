@@ -2,11 +2,11 @@ import '../../../../setup';
 import { container } from 'tsyringe';
 
 import ApiStatusErrorFactory from '@auth/repositories/api-status-error-factory';
+import { ApiError, AuthenticationError } from '@vilnacrm/crm-platform/api-errors';
 import { ErrorHandler } from '@vilnacrm/crm-platform/error-handling';
-import { ApiError, AuthenticationError } from '@vilnacrm/crm-platform/errors';
-import type { ErrorParser } from '@vilnacrm/crm-platform/errors';
-import errorsRegistrar from '@vilnacrm/crm-platform/errors/di';
-import ERROR_UTILS_TOKENS from '@vilnacrm/crm-platform/errors/tokens';
+import errorsRegistrar from '@vilnacrm/crm-platform/error-parsing/di';
+import ERROR_UTILS_TOKENS from '@vilnacrm/crm-platform/error-parsing/tokens';
+import type { ErrorParser } from '@vilnacrm/crm-platform/error-parsing/types';
 import type { ObservabilityService } from '@vilnacrm/crm-platform/types/observability';
 
 const observability: jest.Mocked<ObservabilityService> = {

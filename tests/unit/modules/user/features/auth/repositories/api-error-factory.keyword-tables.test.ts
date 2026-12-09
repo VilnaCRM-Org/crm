@@ -1,5 +1,5 @@
 import type ApiErrorFactory from '@auth/repositories/api-error-factory';
-import { ApiErrorCodes } from '@vilnacrm/crm-platform/errors';
+import { ApiErrorCodes } from '@vilnacrm/crm-platform/api-errors';
 import type { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
 
 const NETWORK_KEYWORDS = [

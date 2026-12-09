@@ -535,7 +535,7 @@ describe('the platform specifier is internal to the import plugin (issue #419, R
   const PREVIOUS_INTERNAL_REGEX = '^@(?:/|stories/)';
   const MODULE_PROBE = 'src/modules/user/store/platform-probe.ts';
   const PLATFORM_IMPORT =
-    "import { ApiError } from '@vilnacrm/crm-platform/errors';\n\nexport default ApiError;\n";
+    "import { ApiError } from '@vilnacrm/crm-platform/api-errors';\n\nexport default ApiError;\n";
 
   it('resolves the internal regex on the src and module blocks', () => {
     [LOCAL_LINK_TSX, MODULE_STORE_TS, MODULE_DI_TS].forEach((file) => {
@@ -560,10 +560,10 @@ describe('the platform specifier is internal to the import plugin (issue #419, R
   it('keeps the ui-toolkit ordered as external, before the internal imports', () => {
     const external =
       `import { UIButton } from '${UI_TOOLKIT}';\n\n` +
-      "import { ApiError } from '@vilnacrm/crm-platform/errors';\n\n" +
+      "import { ApiError } from '@vilnacrm/crm-platform/api-errors';\n\n" +
       'export default { UIButton, ApiError };\n';
     const reversed =
-      "import { ApiError } from '@vilnacrm/crm-platform/errors';\n\n" +
+      "import { ApiError } from '@vilnacrm/crm-platform/api-errors';\n\n" +
       `import { UIButton } from '${UI_TOOLKIT}';\n\n` +
       'export default { UIButton, ApiError };\n';
 

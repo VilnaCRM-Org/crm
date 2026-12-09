@@ -7,7 +7,7 @@ import {
   RegistrationAPI,
 } from '@/modules/user/features/auth/repositories';
 import container from '@tests/utils/shell-container';
-import { ApiErrorCodes } from '@vilnacrm/crm-platform/errors';
+import { ApiErrorCodes } from '@vilnacrm/crm-platform/api-errors';
 import HttpErrorGuard from '@vilnacrm/crm-platform/https-client/http-error-guard';
 
 describe('Repositories index integration', () => {

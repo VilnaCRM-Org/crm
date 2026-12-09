@@ -7,7 +7,7 @@ import type {
   LocaleFormatter,
 } from '@/platform/types/locale-formatter/locale-formatter';
 
-import container from '../utils/platform-test-container';
+import container from '../helpers/platform-test-container';
 
 const JANUARY_15_2026_13_45 = new Date(2026, 0, 15, 13, 45);
 

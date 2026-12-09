@@ -14,7 +14,7 @@ import { assertInstanceOf } from '@tests/utils/assert-result';
 import RequestDeadlineFactory from '@vilnacrm/crm-platform/reliability/request-deadline-factory';
 
 import server from '../../mocks/server';
-import container from '../utils/platform-test-container';
+import container from '../helpers/platform-test-container';
 
 const RESOURCE_URL = 'http://localhost:8080/api/resource';
 const schema = z.object({ ok: z.boolean() });

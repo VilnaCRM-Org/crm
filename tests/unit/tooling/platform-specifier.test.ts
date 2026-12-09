@@ -238,10 +238,14 @@ describe('platform staging package (Story 2.1)', () => {
   });
 
   it.each([
-    ['@vilnacrm/crm-platform/errors', 'errors/index.ts'],
-    ['@vilnacrm/crm-platform/errors/tokens', 'errors/tokens.ts'],
-    ['@vilnacrm/crm-platform/errors/abort-error-detector', 'errors/abort-error-detector.ts'],
-    ['@vilnacrm/crm-platform/errors/di', 'errors/di.ts'],
+    ['@vilnacrm/crm-platform/api-errors', 'lib/api-errors/index.ts'],
+    ['@vilnacrm/crm-platform/error-parsing/tokens', 'utils/error-parsing/tokens.ts'],
+    [
+      '@vilnacrm/crm-platform/error-parsing/abort-error-detector',
+      'utils/error-parsing/abort-error-detector.ts',
+    ],
+    ['@vilnacrm/crm-platform/error-parsing/di', 'utils/error-parsing/di.ts'],
+    ['@vilnacrm/crm-platform/error-parsing/types', 'types/error-parsing/index.ts'],
     ['@vilnacrm/crm-platform/runtime-config', 'runtime-config/app-config-source.ts'],
     ['@vilnacrm/crm-platform/runtime-config/di', 'runtime-config/di.ts'],
     ['@vilnacrm/crm-platform/runtime-config/tokens', 'runtime-config/tokens.ts'],
@@ -264,11 +268,11 @@ describe('platform staging package (Story 2.1)', () => {
     ['@vilnacrm/crm-platform/https-client/di', 'https-client/di.ts'],
     ['@vilnacrm/crm-platform/resilience', 'resilience/request-retry-service.ts'],
     ['@vilnacrm/crm-platform/resilience/di', 'resilience/di.ts'],
-    ['@vilnacrm/crm-platform/error-handling', 'error/index.ts'],
-    ['@vilnacrm/crm-platform/error/tokens', 'error/tokens.ts'],
-    ['@vilnacrm/crm-platform/error/di', 'error/di.ts'],
-    ['@vilnacrm/crm-platform/error-reporting', 'error-reporting/index.ts'],
-    ['@vilnacrm/crm-platform/error-reporting/di', 'error-reporting/di.ts'],
+    ['@vilnacrm/crm-platform/error-handling', 'lib/error-handling/index.ts'],
+    ['@vilnacrm/crm-platform/error-handling/tokens', 'lib/error-handling/tokens.ts'],
+    ['@vilnacrm/crm-platform/error-handling/di', 'lib/error-handling/di.ts'],
+    ['@vilnacrm/crm-platform/error-reporting', 'lib/error-reporting/index.ts'],
+    ['@vilnacrm/crm-platform/error-reporting/di', 'lib/error-reporting/di.ts'],
     ['@vilnacrm/crm-platform/security-events', 'security-events/security-event-core.ts'],
     ['@vilnacrm/crm-platform/security-events/tokens', 'security-events/tokens.ts'],
     ['@vilnacrm/crm-platform/security-events/di', 'security-events/di.ts'],
@@ -430,14 +434,14 @@ describe('platform staging package (Story 2.1)', () => {
     expect(expected).not.toBe(shorterTarget && `src/platform/${shorterTarget}`);
   });
 
-  it('never resolves an errors subpath through the ./errors entry', () => {
+  it('never resolves an api-errors subpath through the ./api-errors entry', () => {
     const mapper = jestConfig.moduleNameMapper as Record<string, string>;
     const aliases = reader.bundlerAliases(exportsMap);
 
-    expect(resolveJest(mapper, '@vilnacrm/crm-platform/errors/api-error')).toBeUndefined();
-    expect(resolveBundler(aliases, '@vilnacrm/crm-platform/errors/api-error')).toBeUndefined();
-    expect(resolveJest(mapper, '@vilnacrm/crm-platform/errors/tokens')).not.toBe(
-      '<rootDir>/src/platform/errors/index.ts'
+    expect(resolveJest(mapper, '@vilnacrm/crm-platform/api-errors/api-error')).toBeUndefined();
+    expect(resolveBundler(aliases, '@vilnacrm/crm-platform/api-errors/api-error')).toBeUndefined();
+    expect(resolveJest(mapper, '@vilnacrm/crm-platform/api-errors/tokens')).not.toBe(
+      '<rootDir>/src/platform/lib/api-errors/index.ts'
     );
   });
 

@@ -70,7 +70,7 @@ const walk = (relativeDir: string): string[] => {
   });
 };
 
-const ERRORS_BARREL = '@vilnacrm/crm-platform/errors';
+const ERRORS_BARREL = '@vilnacrm/crm-platform/api-errors';
 
 const barrelLaundering = (file: string, source: string): string[] =>
   ts
@@ -143,10 +143,10 @@ describe('DI collaborator gate — one policy, two layers (issue #130)', () => {
     expect(inScope(file)).toBe(true);
   });
 
-  it('gates the platform errors folder on both layers', () => {
-    const file = 'src/platform/errors/hypothetical-thing.ts';
+  it('gates the platform api-errors folder on both layers', () => {
+    const file = 'src/platform/lib/api-errors/hypothetical-thing.ts';
 
-    expect(policy.LOGIC_SOURCE_GLOBS).toContain('src/platform/errors/**/*.ts');
+    expect(policy.LOGIC_SOURCE_GLOBS).toContain('src/platform/lib/api-errors/**/*.ts');
     expect(inScope(file)).toBe(true);
   });
 
@@ -154,14 +154,14 @@ describe('DI collaborator gate — one policy, two layers (issue #130)', () => {
     const targets = policy.allowedTargetPaths();
     const admitted = (file: string): boolean => matchesAny(targets, file);
 
-    expect(admitted('src/platform/errors/index.ts')).toBe(true);
-    expect(admitted('src/platform/errors/authentication-error.ts')).toBe(true);
-    expect(admitted('src/platform/errors/api-error-codes.ts')).toBe(true);
-    expect(admitted('src/platform/errors/error-parser.ts')).toBe(false);
-    expect(admitted('src/platform/errors/abort-error-detector.ts')).toBe(false);
+    expect(admitted('src/platform/lib/api-errors/index.ts')).toBe(true);
+    expect(admitted('src/platform/lib/api-errors/authentication-error.ts')).toBe(true);
+    expect(admitted('src/platform/lib/api-errors/api-error-codes.ts')).toBe(true);
+    expect(admitted('src/platform/utils/error-parsing/error-parser.ts')).toBe(false);
+    expect(admitted('src/platform/utils/error-parsing/abort-error-detector.ts')).toBe(false);
   });
 
-  it('lets no logic file value-import ErrorParser through the platform errors barrel', () => {
+  it('lets no logic file value-import ErrorParser through the platform api-errors barrel', () => {
     const files = walk('src').filter(inScope);
 
     expect(files.length).toBeGreaterThan(0);
@@ -171,17 +171,17 @@ describe('DI collaborator gate — one policy, two layers (issue #130)', () => {
   it.each([
     [
       'a named ErrorParser binding',
-      "import { ApiError, ErrorParser } from '@vilnacrm/crm-platform/errors';\n",
+      "import { ApiError, ErrorParser } from '@vilnacrm/crm-platform/api-errors';\n",
       ['probe.ts: ErrorParser'],
     ],
     [
       'an aliased ErrorParser binding',
-      "import { ErrorParser as Parser } from '@vilnacrm/crm-platform/errors';\n",
+      "import { ErrorParser as Parser } from '@vilnacrm/crm-platform/api-errors';\n",
       ['probe.ts: ErrorParser'],
     ],
     [
       'a namespace import of the barrel',
-      "import * as Errors from '@vilnacrm/crm-platform/errors';\n",
+      "import * as Errors from '@vilnacrm/crm-platform/api-errors';\n",
       ['probe.ts: * as Errors'],
     ],
   ])('flags %s', (_name, source, expected) => {
@@ -189,18 +189,21 @@ describe('DI collaborator gate — one policy, two layers (issue #130)', () => {
   });
 
   it.each([
-    ['a plain error-class import', "import { ApiError } from '@vilnacrm/crm-platform/errors';\n"],
+    [
+      'a plain error-class import',
+      "import { ApiError } from '@vilnacrm/crm-platform/api-errors';\n",
+    ],
     [
       'a type-only ErrorParser import',
-      "import type { ErrorParser } from '@vilnacrm/crm-platform/errors';\n",
+      "import type { ErrorParser } from '@vilnacrm/crm-platform/api-errors';\n",
     ],
     [
       'an inline type ErrorParser specifier',
-      "import { type ErrorParser, ApiError } from '@vilnacrm/crm-platform/errors';\n",
+      "import { type ErrorParser, ApiError } from '@vilnacrm/crm-platform/api-errors';\n",
     ],
     [
       'a type-only namespace import',
-      "import type * as Errors from '@vilnacrm/crm-platform/errors';\n",
+      "import type * as Errors from '@vilnacrm/crm-platform/api-errors';\n",
     ],
     ['ErrorParser from its own file', "import ErrorParser from './error-parser';\n"],
   ])('leaves %s alone', (_name, source) => {
@@ -351,10 +354,10 @@ describe('DI collaborator gate — the ESLint specifier policy behaves (issue #1
     '@/services/https-client/response-messages-builder',
     '@/utils/error-codes',
     '@auth/stores/response-schemas',
-    '@vilnacrm/crm-platform/errors-extra',
-    '@vilnacrm/crm-platform/errors/error-parser',
-    '@vilnacrm/crm-platform/errors/abort-error-detector',
-    '@vilnacrm/crm-platform/errors/../../services/error',
+    '@vilnacrm/crm-platform/api-errors-extra',
+    '@vilnacrm/crm-platform/api-errors/error-parser',
+    '@vilnacrm/crm-platform/api-errors/abort-error-detector',
+    '@vilnacrm/crm-platform/api-errors/../../services/error',
     './error-parser',
     './api-error-guard',
     '@vilnacrm/crm-platform/env/../../services/observability/observability-core',
@@ -385,11 +388,11 @@ describe('DI collaborator gate — the ESLint specifier policy behaves (issue #1
     '@/modules/user/config/tokens',
     './tokens',
     '@vilnacrm/crm-platform/https-client',
-    '@vilnacrm/crm-platform/errors',
-    '@vilnacrm/crm-platform/errors/tokens',
+    '@vilnacrm/crm-platform/api-errors',
+    '@vilnacrm/crm-platform/error-parsing/tokens',
     './api-error',
     './api-error-codes',
-    '../errors/authentication-error',
+    '../api-errors/authentication-error',
     './http-error',
     '@vilnacrm/crm-platform/https-client/http-error',
     './response-messages',
@@ -438,7 +441,10 @@ describe('DI collaborator gate — allowlisted barrels expose data only (issue #
   // barrel the only legal way across the boundary. That is only safe while the barrel's VALUE
   // surface stays data — a barrel that re-exported an injectable implementation would launder it
   // past the gate. This pins the invariant the honest-limitation section relies on.
-  const barrelPaths = ['src/modules/user/features/auth/index.ts', 'src/platform/errors/index.ts'];
+  const barrelPaths = [
+    'src/modules/user/features/auth/index.ts',
+    'src/platform/lib/api-errors/index.ts',
+  ];
   const typesOnlyBarrelPaths = [
     'src/modules/user/index.ts',
     'src/modules/notifications/index.ts',
@@ -511,7 +517,7 @@ describe('DI collaborator gate — allowlisted barrels expose data only (issue #
       (file) =>
         /^src\/modules\/[^/]+\/index\.ts$/.test(file) ||
         /^src\/modules\/[^/]+\/features\/[^/]+\/index\.ts$/.test(file) ||
-        file === 'src/platform/errors/index.ts'
+        file === 'src/platform/lib/api-errors/index.ts'
     );
 
     expect(allowlisted.sort()).toEqual([...barrelPaths, ...typesOnlyBarrelPaths].sort());
@@ -522,7 +528,7 @@ describe('DI collaborator gate — platform entries a logic class may import (#4
   const PLATFORM_KEY = '@vilnacrm/crm-platform/';
   const INJECTABLE_ENTRIES = [
     'error-handling',
-    'errors/abort-error-detector',
+    'error-parsing/abort-error-detector',
     'https-client/deadline-fetch-adapter',
     'https-client/http-error-guard',
     'observability/unseen-failure-reporter',
@@ -636,7 +642,7 @@ describe('DI collaborator gate — the real ESLint selectors compile and match (
       "import BaseAPI from './base-api';",
       "import CREATE_USER from './create-user-mutation';",
       "import { RegistrationResponseSchema } from '@auth/utils/response-schemas';",
-      "import { ApiError, ApiErrorCodes } from '@vilnacrm/crm-platform/errors';",
+      "import { ApiError, ApiErrorCodes } from '@vilnacrm/crm-platform/api-errors';",
       "import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';",
       "import Contract from '@/services/types/observability/observability';",
     ].join('\n');
@@ -646,7 +652,7 @@ describe('DI collaborator gate — the real ESLint selectors compile and match (
 
   it('rejects an allowlisted prefix that traverses back out of its directory', () => {
     const traversals = [
-      "import M from '@vilnacrm/crm-platform/errors/../../store/response-mapper';",
+      "import M from '@vilnacrm/crm-platform/api-errors/../../store/response-mapper';",
       "import C from '@vilnacrm/crm-platform/env/../../services/observability/observability-core';",
       "import R from '@auth/types/../repositories/registration-api';",
     ];

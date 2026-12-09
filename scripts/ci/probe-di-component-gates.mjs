@@ -92,7 +92,8 @@ const SERVICE_FILES = {
   'src/services/thing.ts': 'export default class Thing {\n  public run(): void {}\n}\n',
 };
 const PLATFORM_SERVICE_FILES = {
-  'src/platform/error/index.ts': 'export default class Thing {\n  public run(): void {}\n}\n',
+  'src/platform/lib/error-handling/index.ts':
+    'export default class Thing {\n  public run(): void {}\n}\n',
 };
 const BRIDGE_FILES = {
   'src/platform/di/use-service.ts': 'export default function useService(): void {}\n',
@@ -164,7 +165,7 @@ const DEPCRUISE_FIXTURES = {
     files: {
       ...PLATFORM_SERVICE_FILES,
       'src/modules/user/features/auth/components/widget.tsx': componentImporting(
-        "import Thing from '../../../../../platform/error';"
+        "import Thing from '../../../../../platform/lib/error-handling';"
       ),
     },
   },
@@ -236,7 +237,7 @@ const DEPCRUISE_FIXTURES = {
     files: {
       ...PLATFORM_SERVICE_FILES,
       'src/platform/ui/error-boundary/ui-error-boundary.tsx': componentImporting(
-        "import Thing from '../../error';"
+        "import Thing from '../../lib/error-handling';"
       ),
     },
   },
@@ -244,7 +245,7 @@ const DEPCRUISE_FIXTURES = {
     files: {
       ...PLATFORM_SERVICE_FILES,
       'src/platform/ui/error-boundary/error-fallback.tsx': componentImporting(
-        "import Thing from '../../error';"
+        "import Thing from '../../lib/error-handling';"
       ),
     },
   },

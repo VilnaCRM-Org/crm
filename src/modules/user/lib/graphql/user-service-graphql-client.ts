@@ -2,8 +2,8 @@ import type {
   UserServiceGraphQLRequest,
   UserServiceGraphQLResponse,
 } from '@/modules/user/types/lib/user-service-graphql';
+import { ApiErrorCodes, ApiError } from '@vilnacrm/crm-platform/api-errors';
 import rawEnv from '@vilnacrm/crm-platform/env/raw-env';
-import { ApiErrorCodes, ApiError } from '@vilnacrm/crm-platform/errors';
 import correlationIdProvider from '@vilnacrm/crm-platform/observability/correlation-id-provider';
 import sessionCorrelation from '@vilnacrm/crm-platform/observability/session-correlation';
 import RequestDeadlineFactory from '@vilnacrm/crm-platform/reliability/request-deadline-factory';

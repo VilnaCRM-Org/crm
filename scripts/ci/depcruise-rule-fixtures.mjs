@@ -164,9 +164,9 @@ export const FIXTURES = {
     variants: {
       'platform-services': {
         'src/modules/orders/features/auth/components/login-form.ts': reexport(
-          '../../../../../platform/error'
+          '../../../../../platform/lib/error-handling'
         ),
-        'src/platform/error/index.ts': leaf('error'),
+        'src/platform/lib/error-handling/index.ts': leaf('error'),
       },
     },
   },
@@ -198,8 +198,8 @@ export const FIXTURES = {
     },
     variants: {
       'platform-registrar': {
-        'src/utils/thing/index.ts': reexport('../../platform/errors/di'),
-        'src/platform/errors/di.ts': leaf('errors-registrar'),
+        'src/utils/thing/index.ts': reexport('../../platform/utils/error-parsing/di'),
+        'src/platform/utils/error-parsing/di.ts': leaf('errors-registrar'),
       },
       'platform-bridge': {
         'src/platform/di/use-service.ts': reexport('../../config/dependency-injection-config'),
@@ -227,8 +227,8 @@ export const FIXTURES = {
     },
     variants: {
       'platform-services': {
-        'src/components/ui-button/index.tsx': reexport('../../platform/error'),
-        'src/platform/error/index.ts': leaf('error'),
+        'src/components/ui-button/index.tsx': reexport('../../platform/lib/error-handling'),
+        'src/platform/lib/error-handling/index.ts': leaf('error'),
       },
       'feature-data-providers': {
         'src/modules/user/features/settings/components/profile-form/index.tsx': reexport(

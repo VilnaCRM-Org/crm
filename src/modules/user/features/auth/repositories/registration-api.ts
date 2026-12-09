@@ -12,7 +12,7 @@ import type UserServiceErrorTransformer from '@/modules/user/transformers';
 import type { SignUpDto } from '@/modules/user/types/user/sign-up-dto';
 import type { RegistrationResponse } from '@auth/types/api-responses';
 import { CreateUserResultSchema } from '@auth/utils/response-schemas';
-import { ApiError, ApiErrorCodes, ConflictError } from '@vilnacrm/crm-platform/errors';
+import { ApiError, ApiErrorCodes, ConflictError } from '@vilnacrm/crm-platform/api-errors';
 import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
 
 import type ApiErrorFactory from './api-error-factory';

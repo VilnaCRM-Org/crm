@@ -9,12 +9,15 @@
       "@notifications/*": ["./src/modules/notifications/features/notifications/*"],
       "@stories/*": ["./.storybook/*"],
       "@scripts/*": ["./scripts/*"],
-      "@vilnacrm/crm-platform/errors": ["./src/platform/errors/index.ts"],
-      "@vilnacrm/crm-platform/errors/tokens": ["./src/platform/errors/tokens.ts"],
-      "@vilnacrm/crm-platform/errors/abort-error-detector": [
-        "./src/platform/errors/abort-error-detector.ts"
+      "@vilnacrm/crm-platform/api-errors": ["./src/platform/lib/api-errors/index.ts"],
+      "@vilnacrm/crm-platform/error-parsing/tokens": [
+        "./src/platform/utils/error-parsing/tokens.ts"
       ],
-      "@vilnacrm/crm-platform/errors/di": ["./src/platform/errors/di.ts"],
+      "@vilnacrm/crm-platform/error-parsing/abort-error-detector": [
+        "./src/platform/utils/error-parsing/abort-error-detector.ts"
+      ],
+      "@vilnacrm/crm-platform/error-parsing/di": ["./src/platform/utils/error-parsing/di.ts"],
+      "@vilnacrm/crm-platform/error-parsing/types": ["./src/platform/types/error-parsing/index.ts"],
       "@vilnacrm/crm-platform/runtime-config": [
         "./src/platform/runtime-config/app-config-source.ts"
       ],
@@ -46,11 +49,13 @@
       "@vilnacrm/crm-platform/https-client/di": ["./src/platform/https-client/di.ts"],
       "@vilnacrm/crm-platform/resilience": ["./src/platform/resilience/request-retry-service.ts"],
       "@vilnacrm/crm-platform/resilience/di": ["./src/platform/resilience/di.ts"],
-      "@vilnacrm/crm-platform/error-handling": ["./src/platform/error/index.ts"],
-      "@vilnacrm/crm-platform/error/tokens": ["./src/platform/error/tokens.ts"],
-      "@vilnacrm/crm-platform/error/di": ["./src/platform/error/di.ts"],
-      "@vilnacrm/crm-platform/error-reporting": ["./src/platform/error-reporting/index.ts"],
-      "@vilnacrm/crm-platform/error-reporting/di": ["./src/platform/error-reporting/di.ts"],
+      "@vilnacrm/crm-platform/error-handling": ["./src/platform/lib/error-handling/index.ts"],
+      "@vilnacrm/crm-platform/error-handling/tokens": [
+        "./src/platform/lib/error-handling/tokens.ts"
+      ],
+      "@vilnacrm/crm-platform/error-handling/di": ["./src/platform/lib/error-handling/di.ts"],
+      "@vilnacrm/crm-platform/error-reporting": ["./src/platform/lib/error-reporting/index.ts"],
+      "@vilnacrm/crm-platform/error-reporting/di": ["./src/platform/lib/error-reporting/di.ts"],
       "@vilnacrm/crm-platform/security-events": [
         "./src/platform/security-events/security-event-core.ts"
       ],

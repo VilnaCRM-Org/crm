@@ -10,7 +10,7 @@ import ApiStatusErrorFactory from '@auth/repositories/api-status-error-factory';
 import { buildClientMutationId, buildUser, buildUserId } from '@tests/builders';
 import { assertInstanceOf } from '@tests/utils/assert-result';
 import container from '@tests/utils/shell-container';
-import { ApiError, ConflictError } from '@vilnacrm/crm-platform/errors';
+import { ApiError, ConflictError } from '@vilnacrm/crm-platform/api-errors';
 import HttpErrorGuard from '@vilnacrm/crm-platform/https-client/http-error-guard';
 
 import server, { GRAPHQL_URL } from '../../../../mocks/server';

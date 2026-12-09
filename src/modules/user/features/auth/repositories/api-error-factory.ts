@@ -2,7 +2,7 @@ import { inject, injectable } from 'tsyringe';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import type { HttpErrorLike } from '@auth/types/repositories/api-status-error-factory';
-import { ApiError, ApiErrorCodes } from '@vilnacrm/crm-platform/errors';
+import { ApiError, ApiErrorCodes } from '@vilnacrm/crm-platform/api-errors';
 import HTTP_TOKENS from '@vilnacrm/crm-platform/https-client';
 import type HttpErrorGuard from '@vilnacrm/crm-platform/https-client/http-error-guard';
 
