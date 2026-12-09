@@ -1,8 +1,7 @@
 import type { DependencyContainer } from 'tsyringe';
 
-import RemoteLoadError from '../lib/reliability/remote-load-error';
-
-import type { ModuleRegistrarSet, RegistrarSource } from './types/registrar-source';
+import type { ModuleRegistrarSet, RegistrarSource } from '../../types/di/registrar-source';
+import RemoteLoadError from '../reliability/remote-load-error';
 
 const SHELL_SOURCE = 'shell';
 

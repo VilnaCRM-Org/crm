@@ -1,5 +1,5 @@
-import '../../setup';
-import { ContainerProvider } from '@/platform/di/container-provider';
+import '../../../setup';
+import { ContainerProvider } from '@/platform/lib/di/container-provider';
 import recoveryStrategyDetector from '@/platform/lib/reliability/recovery-strategy-detector';
 import type { ModuleRegistrarSet } from '@vilnacrm/crm-platform/di/types';
 import RemoteLoadError from '@vilnacrm/crm-platform/reliability/remote-load-error';

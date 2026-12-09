@@ -99,7 +99,7 @@ const BRIDGE_FILES = {
   'src/platform/di/use-service.ts': 'export default function useService(): void {}\n',
 };
 const HOLDER_FILES = {
-  'src/platform/di/container-provider.ts':
+  'src/platform/lib/di/container-provider.ts':
     'export default class ContainerProvider {\n  public current(): void {}\n}\n',
 };
 
@@ -198,7 +198,7 @@ const DEPCRUISE_FIXTURES = {
     files: {
       ...HOLDER_FILES,
       'src/modules/user/features/auth/components/widget.tsx': componentImporting(
-        "import ContainerProvider from '../../../../../platform/di/container-provider';"
+        "import ContainerProvider from '../../../../../platform/lib/di/container-provider';"
       ),
     },
   },
@@ -206,7 +206,7 @@ const DEPCRUISE_FIXTURES = {
     files: {
       ...HOLDER_FILES,
       'src/app.tsx': componentImporting(
-        "import ContainerProvider from './platform/di/container-provider';"
+        "import ContainerProvider from './platform/lib/di/container-provider';"
       ),
     },
   },

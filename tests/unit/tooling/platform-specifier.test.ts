@@ -257,7 +257,7 @@ describe('platform staging package (Story 2.1)', () => {
     ['@vilnacrm/crm-platform/env', 'env/index.ts'],
     ['@vilnacrm/crm-platform/env/raw-env', 'env/raw-env.ts'],
     ['@vilnacrm/crm-platform/config/zod', 'config/zod.ts'],
-    ['@vilnacrm/crm-platform/di/types', 'di/types/index.ts'],
+    ['@vilnacrm/crm-platform/di/types', 'types/di/index.ts'],
     ['@vilnacrm/crm-platform/https-client', 'lib/https-client/tokens.ts'],
     ['@vilnacrm/crm-platform/https-client/http-error', 'lib/https-client/http-error.ts'],
     [
@@ -352,7 +352,7 @@ describe('platform staging package (Story 2.1)', () => {
     ['@vilnacrm/crm-platform/hooks/types', 'hooks/types/index.ts'],
     ['@vilnacrm/crm-platform/routes', 'lib/routing/index.ts'],
     ['@vilnacrm/crm-platform/di', 'di/use-service.ts'],
-    ['@vilnacrm/crm-platform/di/container', 'di/container-provider.ts'],
+    ['@vilnacrm/crm-platform/di/container', 'lib/di/container-provider.ts'],
     ['@vilnacrm/crm-platform/ui/ui-button', 'ui/ui-button/index.tsx'],
     ['@vilnacrm/crm-platform/ui/ui-button/phone-media', 'ui/ui-button/phone-media.ts'],
     ['@vilnacrm/crm-platform/ui/ui-live-status', 'ui/ui-live-status/index.tsx'],

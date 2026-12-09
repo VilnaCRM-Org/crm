@@ -1,6 +1,6 @@
 import type { DependencyContainer } from 'tsyringe';
 
-import type { ModuleRegistrar } from '../../di/types';
+import type { ModuleRegistrar } from '../../types/di';
 
 import securityEventCore from './security-event-core';
 import SecurityEventReporter from './security-event-reporter';

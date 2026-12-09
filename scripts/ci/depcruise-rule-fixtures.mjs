@@ -268,8 +268,8 @@ export const FIXTURES = {
         'src/modules/user/features/auth/components/login-form.ts': reexport(
           '../../../../../platform/ui/ui-button'
         ),
-        'src/platform/ui/ui-button/index.tsx': reexport('../../di/container-provider'),
-        'src/platform/di/container-provider.ts': leaf('container-provider'),
+        'src/platform/ui/ui-button/index.tsx': reexport('../../lib/di/container-provider'),
+        'src/platform/lib/di/container-provider.ts': leaf('container-provider'),
       },
     },
   },
@@ -280,8 +280,8 @@ export const FIXTURES = {
     },
     silent: {
       'container-holder': {
-        'src/routes/x.ts': reexport('../platform/di/container-provider'),
-        'src/platform/di/container-provider.ts': leaf('container-provider'),
+        'src/routes/x.ts': reexport('../platform/lib/di/container-provider'),
+        'src/platform/lib/di/container-provider.ts': leaf('container-provider'),
       },
     },
   },
@@ -550,28 +550,28 @@ export const FIXTURES = {
   'platform-declared-entries-only': {
     files: {
       'src/modules/user/x.ts':
-        "import type { Source } from '../../platform/di/types/registrar-source';\n\n" +
+        "import type { Source } from '../../platform/types/di/registrar-source';\n\n" +
         'export type Alias = Source;\n',
-      'src/platform/di/types/registrar-source.ts':
+      'src/platform/types/di/registrar-source.ts':
         'export interface Source {\n  readonly id: string;\n}\n',
     },
     silent: {
       'di-entry-files': {
         'src/modules/user/x.ts':
           "import service from '../../platform/di/use-service';\n" +
-          "import holder from '../../platform/di/container-provider';\n\n" +
+          "import holder from '../../platform/lib/di/container-provider';\n\n" +
           'export default [service, holder];\n',
         'src/platform/di/use-service.ts': leaf('use-service'),
-        'src/platform/di/container-provider.ts': leaf('container-provider'),
+        'src/platform/lib/di/container-provider.ts': leaf('container-provider'),
       },
       'di-types-barrel': {
         'src/config/dependency-injection-config.ts':
-          "import type { Registrar } from '../platform/di/types/index';\n\n" +
+          "import type { Registrar } from '../platform/types/di/index';\n\n" +
           'export type Aggregated = Registrar;\n',
         'src/modules/user/config/di.ts':
-          "import type { Registrar } from '../../../platform/di/types/index';\n\n" +
+          "import type { Registrar } from '../../../platform/types/di/index';\n\n" +
           'export type ModuleRoot = Registrar;\n',
-        'src/platform/di/types/index.ts':
+        'src/platform/types/di/index.ts':
           'export interface Registrar {\n  readonly id: string;\n}\n',
       },
     },

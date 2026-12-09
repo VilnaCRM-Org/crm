@@ -1,6 +1,6 @@
 import type { DependencyContainer } from 'tsyringe';
 
-import type { ModuleRegistrar } from '../di/types';
+import type { ModuleRegistrar } from '../types/di';
 
 import appConfig from './app-config';
 import featureFlagService from './feature-flag-service';

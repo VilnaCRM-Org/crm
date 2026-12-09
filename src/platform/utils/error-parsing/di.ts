@@ -1,6 +1,6 @@
 import type { DependencyContainer } from 'tsyringe';
 
-import type { ModuleRegistrar } from '../../di/types';
+import type { ModuleRegistrar } from '../../types/di';
 
 import AbortErrorDetector from './abort-error-detector';
 import ErrorParser from './error-parser';

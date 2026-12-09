@@ -2,7 +2,7 @@ import 'reflect-metadata';
 
 import type { DependencyContainer } from 'tsyringe';
 
-import { ContainerProvider } from '@/platform/di/container-provider';
+import { ContainerProvider } from '@/platform/lib/di/container-provider';
 import recoveryStrategyDetector from '@/platform/lib/reliability/recovery-strategy-detector';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import type {
@@ -120,7 +120,7 @@ describe('ContainerProvider', () => {
   });
 
   it('exports one shared holder instance that starts unloaded', async () => {
-    const module = await loadIsolated(async () => import('@/platform/di/container-provider'));
+    const module = await loadIsolated(async () => import('@/platform/lib/di/container-provider'));
 
     expect(module.default).toBeInstanceOf(module.ContainerProvider);
     expect(() => module.default.current()).toThrow('container not loaded');
@@ -171,7 +171,7 @@ describe('ContainerProvider load order (R5-7)', () => {
 
   it('settles the source before it evaluates the tsyringe module', async () => {
     const order = await recordLoadOrder(async () => {
-      const { ContainerProvider: Isolated } = await import('@/platform/di/container-provider');
+      const { ContainerProvider: Isolated } = await import('@/platform/lib/di/container-provider');
       return new Isolated();
     });
 

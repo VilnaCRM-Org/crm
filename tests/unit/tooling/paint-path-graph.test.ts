@@ -116,7 +116,7 @@ describe('render-path import graph', () => {
   });
 
   it('holds the DI container holder and the shell source but no aggregator or bridge', () => {
-    expect(graph.files.has('src/platform/di/container-provider.ts')).toBe(true);
+    expect(graph.files.has('src/platform/lib/di/container-provider.ts')).toBe(true);
     expect(graph.files.has('src/config/shell-registrar-source.ts')).toBe(true);
     expect(graph.files.has('src/config/dependency-injection-config.ts')).toBe(false);
     expect(graph.files.has('src/platform/di/use-service.ts')).toBe(false);
