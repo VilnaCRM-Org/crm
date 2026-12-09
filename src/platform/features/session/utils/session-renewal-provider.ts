@@ -1,7 +1,6 @@
-import type { SessionRejection } from '../types/routing/protected-outlet-context';
-
-import type { SessionRefreshKind } from './types/session-grant';
-import type { SessionRenewer } from './types/session-renewer';
+import type { SessionRejection } from '../../../types/routing/protected-outlet-context';
+import type { SessionRefreshKind } from '../types/session-grant';
+import type { SessionRenewer } from '../types/session-renewer';
 
 export class SessionRenewalProvider {
   private renewer: SessionRenewer | null = null;

@@ -1,7 +1,7 @@
-import accessTokenExpiryParser from '@/platform/session/access-token-expiry-parser';
-import SessionExpiryHandler from '@/platform/session/session-expiry-handler';
+import expiryParser from '@/platform/features/session/transformers/access-token-expiry-parser';
+import SessionExpiryHandler from '@/platform/features/session/utils/session-expiry-handler';
 
-import { buildAccessToken } from '../utils/builders';
+import { buildAccessToken } from '../../../utils/builders';
 
 const FALLBACK_DELAY = 14 * 60_000;
 const RETRY_DELAY = 15_000;
@@ -16,7 +16,7 @@ interface Harness {
 const harness = (): Harness => {
   const refresh = jest.fn().mockResolvedValue('transient');
   const session = { refresh };
-  const handler = new SessionExpiryHandler({ session, expiry: accessTokenExpiryParser });
+  const handler = new SessionExpiryHandler({ session, expiry: expiryParser });
   return { handler, refresh, session };
 };
 

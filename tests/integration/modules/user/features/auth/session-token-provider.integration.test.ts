@@ -2,8 +2,8 @@ import { HttpResponse } from 'msw';
 
 import '../../../../setup';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import sessionRenewalProvider from '@/platform/session/session-renewal-provider';
-import sessionSignOutHandler from '@/platform/session/session-sign-out-handler';
+import sessionRenewalProvider from '@/platform/features/session/utils/session-renewal-provider';
+import sessionSignOutHandler from '@/platform/features/session/utils/session-sign-out-handler';
 import sessionRenewalAdapter from '@auth/data-providers/session-renewal-adapter';
 import SessionTokenProvider from '@auth/data-providers/session-token-provider';
 import { GraphQLSignInRepository } from '@auth/repositories';

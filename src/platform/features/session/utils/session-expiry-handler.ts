@@ -1,4 +1,4 @@
-import type { SessionExpiryHandlerDeps } from './types/session-expiry-handler-deps';
+import type { SessionExpiryHandlerDeps } from '../types/session-expiry-handler-deps';
 
 export default class SessionExpiryHandler {
   private readonly leadMs = 60_000;

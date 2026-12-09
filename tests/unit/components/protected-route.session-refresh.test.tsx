@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 
 import ProtectedRoute from '@/components/layouts/protected-route';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import sessionRenewalProvider from '@/platform/session/session-renewal-provider';
+import sessionRenewalProvider from '@/platform/features/session/utils/session-renewal-provider';
 import sessionRenewalAdapter from '@auth/data-providers/session-renewal-adapter';
 import { AuthProviderLoader } from '@auth/stores';
 import { buildToken } from '@tests/builders';

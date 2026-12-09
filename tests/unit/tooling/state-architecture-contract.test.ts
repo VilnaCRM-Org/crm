@@ -19,9 +19,9 @@ const readExisting = (relativePath: string): string => {
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx']);
 const AUTH_STORE = 'src/modules/user/features/auth/stores/use-auth-store.ts';
 const CONNECTIVITY_STORE = 'src/platform/connectivity/use-connectivity-store.ts';
-const SESSION_STATE = 'src/platform/session/use-session-state.ts';
-const SESSION_STORE = 'src/platform/session/session-store.ts';
-const SESSION_TOKEN_HOOK = 'src/platform/session/use-session-token.ts';
+const SESSION_STATE = 'src/platform/features/session/hooks/use-session-state.ts';
+const SESSION_STORE = 'src/platform/features/session/stores/session-store.ts';
+const SESSION_TOKEN_HOOK = 'src/platform/features/session/hooks/use-session-token.ts';
 const SESSION_FILES = [SESSION_STATE, SESSION_STORE, SESSION_TOKEN_HOOK];
 const RETIRED_FILES = [
   'src/lib/state',
@@ -75,13 +75,16 @@ describe('frontend state architecture contract (issues #110, #334, ADR-002)', ()
   });
 
   it('names a platform session file it reads that is missing (must-fail)', () => {
-    expect(() => readExisting('src/platform/session/missing-session-store.ts')).toThrow(
-      'state contract reads a missing or empty file: src/platform/session/missing-session-store.ts'
+    expect(() =>
+      readExisting('src/platform/features/session/stores/missing-session-store.ts')
+    ).toThrow(
+      'state contract reads a missing or empty file: ' +
+        'src/platform/features/session/stores/missing-session-store.ts'
     );
   });
 
   it('keeps the session slice in the platform session store, not in the auth store', () => {
-    const sessionState = readExisting('src/platform/session/types/session-state.ts');
+    const sessionState = readExisting('src/platform/features/session/types/session-state.ts');
     const authState = readFile('src/modules/user/features/auth/types/auth-store.ts');
 
     ['token', 'refreshToken', 'email'].forEach((field) => {

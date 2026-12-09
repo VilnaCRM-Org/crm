@@ -141,6 +141,10 @@ const PROTECTED_LAYOUT_ROOT = 'src/routes/protected-layout.ts';
 
 const SHARED_WITH_EAGER_PATH = [
   'src/platform/config/env/raw-env.ts',
+  'src/platform/features/session/hooks/use-session-state.ts',
+  'src/platform/features/session/stores/session-store.ts',
+  'src/platform/features/session/utils/sandbox-demo-restore-source.ts',
+  'src/platform/features/session/utils/session-renewal-provider.ts',
   'src/platform/lib/observability/correlation-id-provider.ts',
   'src/platform/lib/observability/observability-core.ts',
   'src/platform/lib/observability/pii-scrubber.ts',
@@ -155,10 +159,6 @@ const SHARED_WITH_EAGER_PATH = [
   'src/platform/lib/routing/platform-route-paths.ts',
   'src/platform/lib/theme/mui-theme-shell-loader.ts',
   'src/platform/lib/theme/themed-chunk-loader.ts',
-  'src/platform/session/sandbox-demo-restore-source.ts',
-  'src/platform/session/session-renewal-provider.ts',
-  'src/platform/session/session-store.ts',
-  'src/platform/session/use-session-state.ts',
 ];
 
 const protectedGraphIn = (files: ReadonlySet<string>): string[] => {
@@ -421,14 +421,14 @@ describe('performance serving config', () => {
       "import ProtectedRoute from '@/components/layouts/protected-route';",
       [
         'src/components/layouts/protected-route.tsx',
+        'src/platform/features/session/hooks/use-session-redirect-state.ts',
+        'src/platform/features/session/hooks/use-session-refresh.ts',
+        'src/platform/features/session/hooks/use-session-token.ts',
+        'src/platform/features/session/hooks/use-sign-out.ts',
+        'src/platform/features/session/transformers/access-token-expiry-parser.ts',
+        'src/platform/features/session/utils/session-expiry-handler.ts',
+        'src/platform/features/session/utils/session-sign-out-handler.ts',
         'src/platform/lib/routing/index.ts',
-        'src/platform/session/access-token-expiry-parser.ts',
-        'src/platform/session/session-expiry-handler.ts',
-        'src/platform/session/session-sign-out-handler.ts',
-        'src/platform/session/use-session-redirect-state.ts',
-        'src/platform/session/use-session-refresh.ts',
-        'src/platform/session/use-session-token.ts',
-        'src/platform/session/use-sign-out.ts',
       ],
     ],
   ])(

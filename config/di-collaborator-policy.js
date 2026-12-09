@@ -43,6 +43,9 @@ const LOGIC_SOURCE_GLOBS = [
   'src/platform/lib/security-events/**/*.ts',
   'src/platform/lib/locale-formatter/**/*.ts',
   'src/platform/lib/observability/**/*.ts',
+  'src/platform/features/*/stores/**/*.ts',
+  'src/platform/features/*/transformers/**/*.ts',
+  'src/platform/features/*/utils/**/*.ts',
   'src/modules/*/lib/apollo/**/*.ts',
   'src/modules/*/lib/scrubbing/**/*.ts',
   'src/modules/*/lib/user-service/**/*.ts',
@@ -61,6 +64,7 @@ const LOGIC_SOURCE_PATHS = [
   '^src/platform/(?:lib/api-errors|utils/error-parsing|lib/https-client|lib/resilience|' +
     'lib/error-handling|lib/error-reporting|lib/security-events|lib/locale-formatter|' +
     'lib/observability)/',
+  '^src/platform/features/[^/]+/(?:stores|transformers|utils)/',
   '^src/modules/[^/]+/lib/(?:apollo|scrubbing|user-service)/',
   '^src/modules/[^/]+/(?:store|transformers)/',
   '^src/modules/[^/]+/features/[^/]+/(?:data-providers|repositories|stores|transformers|utils)/',
@@ -186,6 +190,26 @@ const EXEMPT_RENDER_PATH_FILES = [
     reason:
       'Container-free Intl formatting core; `src/i18n.js` binds its language source at module ' +
       'load, so it composes the IntlFormatterCache leaf off the container (issue #155).',
+  },
+  {
+    path: 'src/platform/features/session/stores/session-store.ts',
+    reason:
+      'Container-free platform session; `src/index.tsx` seeds it before the first render and ' +
+      'the auth paint path reads it, so it composes the session state hook, the sandbox restore ' +
+      'source, the renewal provider and the observability core off the container (#419).',
+  },
+  {
+    path: 'src/platform/features/session/utils/sandbox-demo-restore-source.ts',
+    reason:
+      'Container-free sandbox restore half; the session seed reads it before the first render, ' +
+      'so it reads the raw env leaf off the container (#419, Story 2.15).',
+  },
+  {
+    path: 'src/platform/features/session/utils/session-sign-out-handler.ts',
+    reason:
+      'Container-free sign-out of the protected shell; ProtectedRoute signs out through it ' +
+      'without loading the DI container, so it composes the session store, the renewal ' +
+      'provider and the observability core off the container (#419).',
   },
   {
     path: 'src/modules/user/features/auth/stores/auth-store-selectors.ts',

@@ -46,7 +46,8 @@ describe('auth stores composition root integration', () => {
         const { default: core } = await import('@vilnacrm/crm-platform/observability');
         const capture = jest.spyOn(core, 'captureError').mockImplementation(() => undefined);
         const { default: adapter } = await import('@auth/data-providers/session-renewal-adapter');
-        const { default: handler } = await import('@/platform/session/session-sign-out-handler');
+        const { default: handler } =
+          await import('@/platform/features/session/utils/session-sign-out-handler');
         const { default: session } = await import('@vilnacrm/crm-platform/session');
         session.provide(adapter);
         session.establish({ token: buildToken(), refreshToken: buildToken() });

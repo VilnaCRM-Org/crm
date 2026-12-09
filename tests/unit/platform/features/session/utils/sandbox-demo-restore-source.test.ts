@@ -3,7 +3,7 @@ import sandboxDemoRestoreSource, {
 } from '@vilnacrm/crm-platform/session/sandbox-demo-restore-source';
 import type { SandboxDemoHost } from '@vilnacrm/crm-platform/session/types';
 
-import { buildEmail } from '../utils/builders';
+import { buildEmail } from '../../../utils/builders';
 
 const DEMO_EMAIL = 'demo@vilnacrm.com';
 const DEMO_TOKEN = 'sandbox-demo-session-token';

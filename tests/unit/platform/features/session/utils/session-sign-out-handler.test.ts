@@ -1,14 +1,14 @@
 import sessionRenewalProvider, {
   SessionRenewalProvider,
-} from '@/platform/session/session-renewal-provider';
+} from '@/platform/features/session/utils/session-renewal-provider';
 import sessionSignOutHandler, {
   SessionSignOutHandler,
-} from '@/platform/session/session-sign-out-handler';
+} from '@/platform/features/session/utils/session-sign-out-handler';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
 import sessionStore from '@vilnacrm/crm-platform/session';
 
-import { buildToken } from '../utils/builders';
-import resetPlatformStores from '../utils/reset-platform-stores';
+import { buildToken } from '../../../utils/builders';
+import resetPlatformStores from '../../../utils/reset-platform-stores';
 
 describe('SessionSignOutHandler', () => {
   beforeEach(() => resetPlatformStores());

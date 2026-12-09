@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import sandboxDemoSessionProvider, {
   SandboxDemoSessionProvider,
 } from '@/modules/user/lib/sandbox/sandbox-demo-session-provider';
-import { SandboxDemoRestoreSource } from '@/platform/session/sandbox-demo-restore-source';
+import * as demoRestore from '@/platform/features/session/utils/sandbox-demo-restore-source';
 import LocalDemoAccount from '@scripts/local-stack/local-demo-account.mjs';
 import { buildEmail, buildPassword } from '@tests/builders';
 import type { SandboxDemoHost } from '@vilnacrm/crm-platform/session/types';
@@ -22,7 +22,9 @@ const localStackHost = (): SandboxDemoHost => ({
 
 describe('LocalDemoAccount', () => {
   it('defaults to an account the development sandbox demo never intercepts', () => {
-    const provider = new SandboxDemoSessionProvider(new SandboxDemoRestoreSource(localStackHost()));
+    const provider = new SandboxDemoSessionProvider(
+      new demoRestore.SandboxDemoRestoreSource(localStackHost())
+    );
     const { email, password } = new LocalDemoAccount({}).credentials();
 
     expect(provider.match({ email: 'demo@vilnacrm.com', password: 'Demo1234' })).not.toBeNull();

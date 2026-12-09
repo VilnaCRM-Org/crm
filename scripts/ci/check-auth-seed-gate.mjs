@@ -10,7 +10,7 @@
  *                     `NODE_ENV === 'production' && ENABLE_PRELOADED_AUTH_TOKEN_SEED !== 'true'`
  *                     guard. The same build must still carry what a pull-request sandbox
  *                     needs, because sandboxes are built from it (issue #309): the runtime-gated
- *                     demo login (src/platform/session/sandbox-demo-restore-source.ts, found by its
+ *                     demo login (src/platform/features/session/utils/sandbox-demo-restore-source.ts, found by its
  *                     storage key and demo email) and a 404.html that is a byte copy of
  *                     index.html.
  *   --expect present  the ephemeral Playwright/Lighthouse build: the seam must still be

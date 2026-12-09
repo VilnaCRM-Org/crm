@@ -1,7 +1,7 @@
 import shellRegistrarSource from '@/config/shell-registrar-source';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import sessionRenewalProvider from '@/platform/session/session-renewal-provider';
-import sessionSignOutHandler from '@/platform/session/session-sign-out-handler';
+import sessionRenewalProvider from '@/platform/features/session/utils/session-renewal-provider';
+import sessionSignOutHandler from '@/platform/features/session/utils/session-sign-out-handler';
 import sessionRenewalAdapter from '@auth/data-providers/session-renewal-adapter';
 import { AuthProviderLoader, useAuthStore, authActions } from '@auth/stores';
 import { buildToken } from '@tests/builders';
@@ -88,7 +88,8 @@ describe('auth stores composition root', () => {
         const capture = jest.spyOn(core, 'captureError').mockImplementation(() => undefined);
         jest.spyOn(core, 'clearUser').mockImplementation(() => undefined);
         const { default: adapter } = await import('@auth/data-providers/session-renewal-adapter');
-        const { default: handler } = await import('@/platform/session/session-sign-out-handler');
+        const { default: handler } =
+          await import('@/platform/features/session/utils/session-sign-out-handler');
         const { default: session } = await import('@vilnacrm/crm-platform/session');
         session.provide(adapter);
         session.establish({ token: buildToken(), refreshToken: buildToken() });
@@ -122,7 +123,8 @@ describe('auth stores composition root', () => {
         jest.spyOn(core, 'clearUser').mockImplementation(() => undefined);
         const stores = await import('@auth/stores');
         const { default: adapter } = await import('@auth/data-providers/session-renewal-adapter');
-        const { default: handler } = await import('@/platform/session/session-sign-out-handler');
+        const { default: handler } =
+          await import('@/platform/features/session/utils/session-sign-out-handler');
         const { default: session } = await import('@vilnacrm/crm-platform/session');
         const signOut = jest.fn().mockResolvedValue(undefined);
         jest.spyOn(stores.AuthProviderLoader.prototype, 'resolve').mockResolvedValue({ signOut });

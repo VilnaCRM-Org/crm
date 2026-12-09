@@ -3,7 +3,7 @@ import '../../../../setup';
 import sandboxDemoSessionProvider, {
   SandboxDemoSessionProvider,
 } from '@/modules/user/lib/sandbox/sandbox-demo-session-provider';
-import { SandboxDemoRestoreSource } from '@/platform/session/sandbox-demo-restore-source';
+import * as demoRestore from '@/platform/features/session/utils/sandbox-demo-restore-source';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import {
   PRELOADED_AUTH_TOKEN_WINDOW_KEY,
@@ -63,8 +63,8 @@ describe('sandbox demo session provider Integration', () => {
 
   it('is active in a production build only on a sandbox S3 website host', () => {
     process.env.NODE_ENV = 'production';
-    const restoreOn = (hostname: string): SandboxDemoRestoreSource =>
-      new SandboxDemoRestoreSource({ location: { hostname }, localStorage });
+    const restoreOn = (hostname: string): demoRestore.SandboxDemoRestoreSource =>
+      new demoRestore.SandboxDemoRestoreSource({ location: { hostname }, localStorage });
     const onHost = (hostname: string): SandboxDemoSessionProvider =>
       new SandboxDemoSessionProvider(restoreOn(hostname));
 
@@ -73,14 +73,16 @@ describe('sandbox demo session provider Integration', () => {
     expect(restoreOn('crm.vilnacrm.com').restore()).toBeNull();
     expect(onHost('sandbox-crm-x.evil.com').signIn(demoCredentials)).toBeNull();
     expect(
-      new SandboxDemoSessionProvider(new SandboxDemoRestoreSource({ localStorage })).signIn(
-        demoCredentials
-      )
+      new SandboxDemoSessionProvider(
+        new demoRestore.SandboxDemoRestoreSource({ localStorage })
+      ).signIn(demoCredentials)
     ).toBeNull();
   });
 
   it('degrades to no persistence when storage refuses every call', () => {
-    const restoreSource = new SandboxDemoRestoreSource({ localStorage: refusingStorage });
+    const restoreSource = new demoRestore.SandboxDemoRestoreSource({
+      localStorage: refusingStorage,
+    });
     const provider = new SandboxDemoSessionProvider(restoreSource);
 
     expect(provider.signIn(demoCredentials)).not.toBeNull();

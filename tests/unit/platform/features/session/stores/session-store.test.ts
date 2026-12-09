@@ -1,13 +1,13 @@
 import { create, type StoreApi } from 'zustand';
 
-import { SandboxDemoRestoreSource } from '@/platform/session/sandbox-demo-restore-source';
-import { SessionRenewalProvider } from '@/platform/session/session-renewal-provider';
+import * as demoRestore from '@/platform/features/session/utils/sandbox-demo-restore-source';
+import { SessionRenewalProvider } from '@/platform/features/session/utils/session-renewal-provider';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import observabilityCore from '@vilnacrm/crm-platform/observability';
 import sessionStore, { SessionStore } from '@vilnacrm/crm-platform/session';
 import type { PlatformSession, SessionState } from '@vilnacrm/crm-platform/session/types';
 
-import resetPlatformStores from '../utils/reset-platform-stores';
+import resetPlatformStores from '../../../utils/reset-platform-stores';
 
 const SIGNED_OUT: SessionState = { token: null, refreshToken: null, email: '' };
 
@@ -16,7 +16,9 @@ const createState = (): StoreApi<SessionState> => create<SessionState>()(() => (
 const sessionOver = (
   state: StoreApi<SessionState>,
   renewal: SessionRenewalProvider = new SessionRenewalProvider(),
-  demo: SandboxDemoRestoreSource = new SandboxDemoRestoreSource({ localStorage })
+  demo: demoRestore.SandboxDemoRestoreSource = new demoRestore.SandboxDemoRestoreSource({
+    localStorage,
+  })
 ): PlatformSession => new SessionStore(state, renewal, demo);
 
 describe('SessionStore', () => {
@@ -24,7 +26,7 @@ describe('SessionStore', () => {
 
   it('starts signed out when the module loads inside the test', async () => {
     const { default: loaded, SIGNED_OUT_SESSION } = await loadIsolated(
-      () => import('@/platform/session/use-session-state')
+      () => import('@/platform/features/session/hooks/use-session-state')
     );
 
     expect(SIGNED_OUT_SESSION).toEqual(SIGNED_OUT);
@@ -111,7 +113,7 @@ describe('SessionStore', () => {
   });
 
   it('forgets a remembered sandbox demo session when it ends', () => {
-    const demo = new SandboxDemoRestoreSource({ localStorage });
+    const demo = new demoRestore.SandboxDemoRestoreSource({ localStorage });
     const forget = jest.spyOn(demo, 'forget');
     const store = sessionOver(createState(), new SessionRenewalProvider(), demo);
 

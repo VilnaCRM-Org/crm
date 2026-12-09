@@ -136,8 +136,8 @@ The reference implementation is `src/modules/user/features/auth/stores/` — `us
 ## Session state
 
 Session state is its own category, not a kind of client/UI state: the platform `sessionStore`
-(`src/platform/session/`, served as `@vilnacrm/crm-platform/session`) holds the token, the refresh
-token and the e-mail in a store built the same way as any other, while two-factor, pending-session,
+(`src/platform/features/session/`, served as `@vilnacrm/crm-platform/session`) holds the token,
+the refresh token and the e-mail in a store built the same way as any other, while two-factor, pending-session,
 loading and error flags stay in `useAuthStore`. The token has a written persistence contract that no
 other store carries — the access token and the refresh token beside it are in memory only, live as
 long as the page, are never written to storage or a cookie, and are cleared together by

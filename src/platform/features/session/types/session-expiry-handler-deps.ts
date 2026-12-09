@@ -1,4 +1,4 @@
-import type { AccessTokenExpiryParser } from '../access-token-expiry-parser';
+import type { AccessTokenExpiryParser } from '../transformers/access-token-expiry-parser';
 
 import type { SessionRefreshKind } from './session-grant';
 

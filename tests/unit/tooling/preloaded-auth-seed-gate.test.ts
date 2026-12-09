@@ -15,9 +15,9 @@ const ENV_TOKEN_VAR = 'REACT_APP_LHCI_PRELOADED_AUTH_TOKEN';
 const OPT_IN_FLAG = 'ENABLE_PRELOADED_AUTH_TOKEN_SEED';
 const SEED_SOURCE = 'src/config/env/session-seed-source.ts';
 const SESSION_FILES = [
-  'src/platform/session/session-store.ts',
-  'src/platform/session/use-session-state.ts',
-  'src/platform/session/use-session-token.ts',
+  'src/platform/features/session/stores/session-store.ts',
+  'src/platform/features/session/hooks/use-session-state.ts',
+  'src/platform/features/session/hooks/use-session-token.ts',
 ];
 const READ_FILES = [
   SEAM,
@@ -114,7 +114,7 @@ describe('preloaded-auth-token seed gate (issue #158)', () => {
       expect(text).not.toContain(ENV_TOKEN_VAR);
     });
     expect(
-      walkSource('src/platform/session').filter((file) => SEAM_IMPORT.test(readFile(file)))
+      walkSource('src/platform/features/session').filter((file) => SEAM_IMPORT.test(readFile(file)))
     ).toEqual([]);
   });
 

@@ -1,4 +1,5 @@
-import type { SessionState } from './types/session-state';
+import type { SessionState } from '../types/session-state';
+
 import useSessionState from './use-session-state';
 
 export default function useSessionToken(): string | null {

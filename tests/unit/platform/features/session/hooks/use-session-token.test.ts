@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import sessionStore from '@vilnacrm/crm-platform/session';
 import useSessionToken from '@vilnacrm/crm-platform/session/use-session-token';
 
-import resetPlatformStores from '../utils/reset-platform-stores';
+import resetPlatformStores from '../../../utils/reset-platform-stores';
 
 describe('useSessionToken', () => {
   beforeEach(() => resetPlatformStores());

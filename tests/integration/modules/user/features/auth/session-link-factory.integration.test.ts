@@ -4,10 +4,10 @@ import { createStore } from 'zustand/vanilla';
 
 import '../../../../setup';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import { SandboxDemoRestoreSource } from '@/platform/session/sandbox-demo-restore-source';
-import { SessionRenewalProvider } from '@/platform/session/session-renewal-provider';
-import { SessionStore } from '@/platform/session/session-store';
-import { SIGNED_OUT_SESSION } from '@/platform/session/use-session-state';
+import { SIGNED_OUT_SESSION } from '@/platform/features/session/hooks/use-session-state';
+import { SessionStore } from '@/platform/features/session/stores/session-store';
+import * as demoRestore from '@/platform/features/session/utils/sandbox-demo-restore-source';
+import { SessionRenewalProvider } from '@/platform/features/session/utils/session-renewal-provider';
 import SessionLinkFactory from '@auth/repositories/session-link-factory';
 import { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import type { AuthState } from '@auth/types/auth-store';
@@ -24,7 +24,7 @@ const sessionState = createStore<SessionState>()(() => ({ ...SIGNED_OUT_SESSION 
 const sessionStore = new SessionStore(
   sessionState,
   new SessionRenewalProvider(),
-  new SandboxDemoRestoreSource({ localStorage })
+  new demoRestore.SandboxDemoRestoreSource({ localStorage })
 );
 const observability = { end: jest.fn(), captureError: jest.fn() };
 const session = { rejected: jest.fn<Promise<SessionRejection>, [string | null]>() };

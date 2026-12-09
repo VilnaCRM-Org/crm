@@ -1,7 +1,7 @@
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import sandboxDemoSessionProvider from '@/modules/user/lib/sandbox/sandbox-demo-session-provider';
 import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
-import useSessionState from '@/platform/session/use-session-state';
+import useSessionState from '@/platform/features/session/hooks/use-session-state';
 import type { AuthProviderLoader } from '@auth/stores';
 import authSessionProvider from '@auth/stores/auth-session-provider';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';

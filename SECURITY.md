@@ -81,7 +81,7 @@ Out of scope, with where to report instead:
   S3 website with no backend and no data. Making them sign anyone in on any other host, or
   restoring a demo session there, **is** in scope: the demo login ships in the production bundle
   and must stay inert off `sandbox-crm-*` S3 website hosts
-  (`src/platform/session/sandbox-demo-restore-source.ts` and
+  (`src/platform/features/session/utils/sandbox-demo-restore-source.ts` and
   `src/modules/user/lib/sandbox/sandbox-demo-session-provider.ts`)
 
 ## Automated controls

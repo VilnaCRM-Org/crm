@@ -1,18 +1,18 @@
 import { renderHook } from '@testing-library/react';
 import * as React from 'react';
 
-import type useSessionRedirectStateType from '@/platform/session/use-session-redirect-state';
+import type RedirectStateHook from '@/platform/features/session/hooks/use-session-redirect-state';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 
-import { buildToken } from '../utils/builders';
+import { buildToken } from '../../../utils/builders';
 
-let useSessionRedirectState: typeof useSessionRedirectStateType;
+let useSessionRedirectState: typeof RedirectStateHook;
 
 describe('useSessionRedirectState', () => {
   beforeEach(async () => {
     useSessionRedirectState = await loadIsolated(async () => {
       jest.doMock('react', () => React);
-      return (await import('@/platform/session/use-session-redirect-state')).default;
+      return (await import('@/platform/features/session/hooks/use-session-redirect-state')).default;
     });
   });
 

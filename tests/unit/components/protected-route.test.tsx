@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation, useOutletContext } from 'reac
 
 import ProtectedRoute from '@/components/layouts/protected-route';
 import shellRegistrarSource from '@/config/shell-registrar-source';
-import sessionSignOutHandler from '@/platform/session/session-sign-out-handler';
+import sessionSignOutHandler from '@/platform/features/session/utils/session-sign-out-handler';
 import authSessionProvider from '@auth/stores/auth-session-provider';
 import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';

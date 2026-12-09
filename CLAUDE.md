@@ -3275,7 +3275,7 @@ without a separate build:
   build and copies the built `index.html` byte for byte to `404.html`, so S3 answers a deep link
   with the SPA shell and the router renders the route.
 - **A host-gated demo login**, in two halves since Story 2.15 of #419. The restore half,
-  [`src/platform/session/sandbox-demo-restore-source.ts`](src/platform/session/sandbox-demo-restore-source.ts)
+  [`src/platform/features/session/utils/sandbox-demo-restore-source.ts`](src/platform/features/session/utils/sandbox-demo-restore-source.ts)
   (`SandboxDemoRestoreSource`), is active only when `NODE_ENV !== 'production'` or the hostname
   is a sandbox S3 website: it starts with `sandbox-crm-`, ends with `.amazonaws.com`, and has an
   `s3-website` / `s3-website-<region>` label (plain `startsWith` / `endsWith` / `split`, no
@@ -3295,7 +3295,8 @@ it. Every storage call is wrapped, so unavailable storage just means no persiste
 takes a DI dependency, so neither tsyringe nor zod reaches the auth paint path.
 
 **Proof for production.** The demo code now ships, so the guard is behavioural, not
-dead-code elimination: `tests/unit/platform/session/sandbox-demo-restore-source.test.ts` and
+dead-code elimination:
+`tests/unit/platform/features/session/utils/sandbox-demo-restore-source.test.ts` and
 `tests/unit/modules/user/lib/sandbox/sandbox-demo-session-provider.test.ts` pin that a
 production `NODE_ENV` on the production domain, `localhost`, a host with no location, and
 look-alikes (`sandbox-crm-x.evil.com`, an `amazonaws.com` host without an `s3-website` label, a

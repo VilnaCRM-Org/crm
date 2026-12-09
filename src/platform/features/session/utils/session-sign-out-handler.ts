@@ -1,8 +1,8 @@
-import observabilityCore from '../lib/observability/observability-core';
+import observabilityCore from '../../../lib/observability/observability-core';
+import sessionStore from '../stores/session-store';
+import type { PlatformSession } from '../types/platform-session';
 
 import sessionRenewalProvider, { type SessionRenewalProvider } from './session-renewal-provider';
-import sessionStore from './session-store';
-import type { PlatformSession } from './types/platform-session';
 
 export class SessionSignOutHandler {
   constructor(

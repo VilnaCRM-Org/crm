@@ -2,10 +2,10 @@ import 'reflect-metadata';
 
 import { createStore, type StoreApi } from 'zustand';
 
-import { SandboxDemoRestoreSource } from '@/platform/session/sandbox-demo-restore-source';
-import { SessionRenewalProvider } from '@/platform/session/session-renewal-provider';
-import { SessionStore } from '@/platform/session/session-store';
-import { SIGNED_OUT_SESSION } from '@/platform/session/use-session-state';
+import { SIGNED_OUT_SESSION } from '@/platform/features/session/hooks/use-session-state';
+import { SessionStore } from '@/platform/features/session/stores/session-store';
+import * as demoRestore from '@/platform/features/session/utils/sandbox-demo-restore-source';
+import { SessionRenewalProvider } from '@/platform/features/session/utils/session-renewal-provider';
 import SocialSignInProvider from '@auth/data-providers/social-sign-in-provider';
 import type { RestSocialSignInRepository } from '@auth/repositories';
 import { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
@@ -48,7 +48,7 @@ const setup = (earlierToken: string | null = null): Harness => {
   const sessionStore = new SessionStore(
     sessionState,
     new SessionRenewalProvider(),
-    new SandboxDemoRestoreSource({ localStorage })
+    new demoRestore.SandboxDemoRestoreSource({ localStorage })
   );
   const setState = jest.spyOn(store, 'setState');
   const establish = jest.spyOn(sessionStore, 'establish');

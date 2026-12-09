@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
 
-import accessTokenExpiryParser from './access-token-expiry-parser';
-import SessionExpiryHandler from './session-expiry-handler';
-import sessionRenewalProvider from './session-renewal-provider';
-import sessionStore from './session-store';
+import sessionStore from '../stores/session-store';
+import accessTokenExpiryParser from '../transformers/access-token-expiry-parser';
+import SessionExpiryHandler from '../utils/session-expiry-handler';
+import sessionRenewalProvider from '../utils/session-renewal-provider';
+
 import useSessionToken from './use-session-token';
 
 export default function useSessionRefresh(): void {

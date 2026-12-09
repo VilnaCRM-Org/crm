@@ -1,4 +1,4 @@
-import { SessionRenewalProvider } from '@/platform/session/session-renewal-provider';
+import { SessionRenewalProvider } from '@/platform/features/session/utils/session-renewal-provider';
 import type { SessionRenewer } from '@vilnacrm/crm-platform/session/types';
 
 const renewer = (): SessionRenewer & { refresh: jest.Mock; signOut: jest.Mock } => ({

@@ -957,16 +957,20 @@ describe('shell-shared UI seams and theme in the platform (Story 2.10)', () => {
     const sessionKeys = Object.keys(exportsMap).filter((key) => key.startsWith('./session'));
 
     expect(Object.fromEntries(sessionKeys.map((key) => [key, exportsMap[key]]))).toEqual({
-      './session': './session/session-store.ts',
-      './session/use-session-token': './session/use-session-token.ts',
-      './session/types': './session/types/index.ts',
-      './session/use-session-refresh': './session/use-session-refresh.ts',
-      './session/use-sign-out': './session/use-sign-out.ts',
-      './session/use-session-redirect-state': './session/use-session-redirect-state.ts',
-      './session/sandbox-demo-restore-source': './session/sandbox-demo-restore-source.ts',
+      './session': './features/session/stores/session-store.ts',
+      './session/use-session-token': './features/session/hooks/use-session-token.ts',
+      './session/types': './features/session/types/index.ts',
+      './session/use-session-refresh': './features/session/hooks/use-session-refresh.ts',
+      './session/use-sign-out': './features/session/hooks/use-sign-out.ts',
+      './session/use-session-redirect-state':
+        './features/session/hooks/use-session-redirect-state.ts',
+      './session/sandbox-demo-restore-source':
+        './features/session/utils/sandbox-demo-restore-source.ts',
     });
-    expect(readText('src/platform/session/types/index.ts')).toMatch(/^export type \{/m);
-    expect(readText('src/platform/session/types/index.ts')).not.toMatch(/^export (?!type)/m);
+    expect(readText('src/platform/features/session/types/index.ts')).toMatch(/^export type \{/m);
+    expect(readText('src/platform/features/session/types/index.ts')).not.toMatch(
+      /^export (?!type)/m
+    );
   });
 
   it('keeps the shell route types out of src/routes/types (Story 2.13)', () => {

@@ -1,21 +1,22 @@
 import type { StoreApi } from 'zustand';
 
-import observabilityCore from '../lib/observability/observability-core';
-import type { SessionRejection } from '../types/routing/protected-outlet-context';
-
-import sandboxDemoRestoreSource, {
-  type SandboxDemoRestoreSource,
-} from './sandbox-demo-restore-source';
-import sessionRenewalProvider, { type SessionRenewalProvider } from './session-renewal-provider';
+import observabilityCore from '../../../lib/observability/observability-core';
+import type { SessionRejection } from '../../../types/routing/protected-outlet-context';
+import useSessionState, { SIGNED_OUT_SESSION } from '../hooks/use-session-state';
 import type {
   PlatformSession,
   SessionListener,
   SessionUnsubscribe,
-} from './types/platform-session';
-import type { SessionGrant } from './types/session-grant';
-import type { SessionRenewer } from './types/session-renewer';
-import type { SessionState } from './types/session-state';
-import useSessionState, { SIGNED_OUT_SESSION } from './use-session-state';
+} from '../types/platform-session';
+import type { SessionGrant } from '../types/session-grant';
+import type { SessionRenewer } from '../types/session-renewer';
+import type { SessionState } from '../types/session-state';
+import sandboxDemoRestoreSource, {
+  type SandboxDemoRestoreSource,
+} from '../utils/sandbox-demo-restore-source';
+import sessionRenewalProvider, {
+  type SessionRenewalProvider,
+} from '../utils/session-renewal-provider';
 
 export class SessionStore implements PlatformSession {
   constructor(

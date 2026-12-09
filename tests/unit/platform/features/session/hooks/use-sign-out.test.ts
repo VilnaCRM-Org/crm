@@ -1,11 +1,11 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
-import sessionSignOutHandler from '@/platform/session/session-sign-out-handler';
+import sessionSignOutHandler from '@/platform/features/session/utils/session-sign-out-handler';
 import sessionStore from '@vilnacrm/crm-platform/session';
 import useSignOut from '@vilnacrm/crm-platform/session/use-sign-out';
 
-import { buildToken } from '../utils/builders';
-import resetPlatformStores from '../utils/reset-platform-stores';
+import { buildToken } from '../../../utils/builders';
+import resetPlatformStores from '../../../utils/reset-platform-stores';
 
 describe('useSignOut', () => {
   beforeEach(() => resetPlatformStores());

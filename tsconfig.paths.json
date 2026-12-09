@@ -220,20 +220,22 @@
         "./src/platform/lib/theme/themed-chunk-loader.ts"
       ],
       "@vilnacrm/crm-platform/ui/theme/types": ["./src/platform/types/theme/index.ts"],
-      "@vilnacrm/crm-platform/session": ["./src/platform/session/session-store.ts"],
+      "@vilnacrm/crm-platform/session": ["./src/platform/features/session/stores/session-store.ts"],
       "@vilnacrm/crm-platform/session/use-session-token": [
-        "./src/platform/session/use-session-token.ts"
+        "./src/platform/features/session/hooks/use-session-token.ts"
       ],
-      "@vilnacrm/crm-platform/session/types": ["./src/platform/session/types/index.ts"],
+      "@vilnacrm/crm-platform/session/types": ["./src/platform/features/session/types/index.ts"],
       "@vilnacrm/crm-platform/session/use-session-refresh": [
-        "./src/platform/session/use-session-refresh.ts"
+        "./src/platform/features/session/hooks/use-session-refresh.ts"
       ],
-      "@vilnacrm/crm-platform/session/use-sign-out": ["./src/platform/session/use-sign-out.ts"],
+      "@vilnacrm/crm-platform/session/use-sign-out": [
+        "./src/platform/features/session/hooks/use-sign-out.ts"
+      ],
       "@vilnacrm/crm-platform/session/use-session-redirect-state": [
-        "./src/platform/session/use-session-redirect-state.ts"
+        "./src/platform/features/session/hooks/use-session-redirect-state.ts"
       ],
       "@vilnacrm/crm-platform/session/sandbox-demo-restore-source": [
-        "./src/platform/session/sandbox-demo-restore-source.ts"
+        "./src/platform/features/session/utils/sandbox-demo-restore-source.ts"
       ]
     }
   }

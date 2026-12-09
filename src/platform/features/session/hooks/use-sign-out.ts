@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 
-import sessionSignOutHandler from './session-sign-out-handler';
-import type { SignOutState } from './types/sign-out-state';
+import type { SignOutState } from '../types/sign-out-state';
+import sessionSignOutHandler from '../utils/session-sign-out-handler';
 
 export default function useSignOut(): SignOutState {
   const [signedOut, setSignedOut] = useState(false);

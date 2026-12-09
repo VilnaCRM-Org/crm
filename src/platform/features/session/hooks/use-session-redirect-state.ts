@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { RedirectNavigationState } from '../types/routing/navigation-state';
+import type { RedirectNavigationState } from '../../../types/routing/navigation-state';
 
 const COLD_VISIT: RedirectNavigationState = { focusMain: false };
 

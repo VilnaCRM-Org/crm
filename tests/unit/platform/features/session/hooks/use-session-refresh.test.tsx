@@ -1,12 +1,12 @@
 import { act, renderHook } from '@testing-library/react';
 
-import useSessionState from '@/platform/session/use-session-state';
+import useSessionState from '@/platform/features/session/hooks/use-session-state';
 import sessionStore from '@vilnacrm/crm-platform/session';
 import type { SessionRefreshKind } from '@vilnacrm/crm-platform/session/types';
 import useSessionRefresh from '@vilnacrm/crm-platform/session/use-session-refresh';
 
-import { buildToken } from '../utils/builders';
-import resetPlatformStores from '../utils/reset-platform-stores';
+import { buildToken } from '../../../utils/builders';
+import resetPlatformStores from '../../../utils/reset-platform-stores';
 
 const NOW = Date.UTC(2026, 11, 3, 12, 0, 0);
 const MINUTE = 60_000;

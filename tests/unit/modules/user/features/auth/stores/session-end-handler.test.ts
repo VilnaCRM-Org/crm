@@ -1,14 +1,13 @@
 import { create } from 'zustand';
 
-import { SandboxDemoRestoreSource } from '@/platform/session/sandbox-demo-restore-source';
-import { SessionRenewalProvider } from '@/platform/session/session-renewal-provider';
-import { SessionStore } from '@/platform/session/session-store';
+import sessionStore, { SessionStore } from '@/platform/features/session/stores/session-store';
+import * as demoRestore from '@/platform/features/session/utils/sandbox-demo-restore-source';
+import { SessionRenewalProvider } from '@/platform/features/session/utils/session-renewal-provider';
 import SessionEndHandler from '@auth/stores/session-end-handler';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import type { AuthState } from '@auth/types/auth-store';
 import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import sessionStore from '@vilnacrm/crm-platform/session';
 import type { PlatformSession, SessionState } from '@vilnacrm/crm-platform/session/types';
 
 const STALE: AuthState = {
@@ -20,7 +19,7 @@ const session = (): PlatformSession =>
   new SessionStore(
     create<SessionState>()(() => ({ token: null, refreshToken: null, email: '' })),
     new SessionRenewalProvider(),
-    new SandboxDemoRestoreSource({ localStorage })
+    new demoRestore.SandboxDemoRestoreSource({ localStorage })
   );
 
 describe('SessionEndHandler', () => {

@@ -1,6 +1,5 @@
-import rawEnv from '../config/env/raw-env';
-
-import type { SandboxDemoHost } from './types/sandbox-demo-host';
+import rawEnv from '../../../config/env/raw-env';
+import type { SandboxDemoHost } from '../types/sandbox-demo-host';
 
 export class SandboxDemoRestoreSource {
   private readonly email = 'demo@vilnacrm.com';

@@ -48,7 +48,8 @@ against the wrong artifact.
 ## The sandbox demo session (issue #309)
 
 The demo login is split in two halves (Story 2.15 of #419): the restore half is
-`src/platform/session/sandbox-demo-restore-source.ts` (`SandboxDemoRestoreSource`, served as
+`src/platform/features/session/utils/sandbox-demo-restore-source.ts`
+(`SandboxDemoRestoreSource`, served as
 `@vilnacrm/crm-platform/session/sandbox-demo-restore-source`) and the credential half is
 `src/modules/user/lib/sandbox/sandbox-demo-session-provider.ts` (`SandboxDemoSessionProvider`).
 Together they give a pull-request sandbox — a static S3 website with no backend — a working login.

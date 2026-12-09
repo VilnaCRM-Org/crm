@@ -98,12 +98,12 @@
     "./ui/theme/mui-theme-shell-loader": "./lib/theme/mui-theme-shell-loader.ts",
     "./ui/theme/themed-chunk-loader": "./lib/theme/themed-chunk-loader.ts",
     "./ui/theme/types": "./types/theme/index.ts",
-    "./session": "./session/session-store.ts",
-    "./session/use-session-token": "./session/use-session-token.ts",
-    "./session/types": "./session/types/index.ts",
-    "./session/use-session-refresh": "./session/use-session-refresh.ts",
-    "./session/use-sign-out": "./session/use-sign-out.ts",
-    "./session/use-session-redirect-state": "./session/use-session-redirect-state.ts",
-    "./session/sandbox-demo-restore-source": "./session/sandbox-demo-restore-source.ts"
+    "./session": "./features/session/stores/session-store.ts",
+    "./session/use-session-token": "./features/session/hooks/use-session-token.ts",
+    "./session/types": "./features/session/types/index.ts",
+    "./session/use-session-refresh": "./features/session/hooks/use-session-refresh.ts",
+    "./session/use-sign-out": "./features/session/hooks/use-sign-out.ts",
+    "./session/use-session-redirect-state": "./features/session/hooks/use-session-redirect-state.ts",
+    "./session/sandbox-demo-restore-source": "./features/session/utils/sandbox-demo-restore-source.ts"
   }
 }
