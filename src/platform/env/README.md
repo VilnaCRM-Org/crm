@@ -95,10 +95,12 @@ longer declares the template's keys, or when a contract pin in it differs. A sep
 
 ## The preloaded-auth-token seed (issue #158)
 
-`preloaded-auth-token.ts` seeds the auth store's initial token from
-`window.__PRELOADED_AUTH_TOKEN__` or `REACT_APP_LHCI_PRELOADED_AUTH_TOKEN`, so the Playwright,
-visual, and Lighthouse suites reach the protected `/` route without a real login. Since
-`isAuthenticated` is `!!token`, an ungated seed is an auth bypass, so the whole seam sits behind
+`preloaded-auth-token.ts` reads the session seed from `window.__PRELOADED_AUTH_TOKEN__` or
+`REACT_APP_LHCI_PRELOADED_AUTH_TOKEN`, so the Playwright, visual, and Lighthouse suites reach the
+protected `/` route without a real login. Its only reader is
+`src/config/env/session-seed-source.ts`, whose `read()` `src/index.tsx` hands to the platform
+`sessionStore.seed` before the first render. A non-null session token is a signed-in session, so an
+ungated seed is an auth bypass, and the whole seam sits behind
 
 ```ts
 if (
