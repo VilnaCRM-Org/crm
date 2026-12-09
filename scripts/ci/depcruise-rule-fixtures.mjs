@@ -10,6 +10,19 @@ const typeReexport = (from) =>
   `import type { Subject } from '${from}';\n\nexport type { Subject };\n`;
 const typeLeaf = "export type Subject = 'subject';\n";
 
+const edgeCase = (from, specifier, to, body = reexport) => ({
+  [from]: body(specifier),
+  [to]:
+    body === typeReexport
+      ? typeLeaf
+      : leaf(
+          to
+            .split('/')
+            .pop()
+            .replace(/\.tsx?$/, '')
+        ),
+});
+
 export const FIXTURES = {
   'no-circular': {
     files: {
@@ -56,16 +69,14 @@ export const FIXTURES = {
     },
   },
   'not-to-test': {
-    files: {
-      'src/utils/thing/index.ts': reexport('../../../tests/utils/helper'),
-      'tests/utils/helper.ts': leaf('helper'),
-    },
+    files: edgeCase(
+      'src/utils/thing/index.ts',
+      '../../../tests/utils/helper',
+      'tests/utils/helper.ts'
+    ),
   },
   'not-to-spec': {
-    files: {
-      'src/utils/thing/index.ts': reexport('./helper.test'),
-      'src/utils/thing/helper.test.ts': leaf('helper'),
-    },
+    files: edgeCase('src/utils/thing/index.ts', './helper.test', 'src/utils/thing/helper.test.ts'),
   },
   'not-to-dev-dep': {
     files: {
@@ -92,99 +103,97 @@ export const FIXTURES = {
     },
   },
   'no-cross-module-imports': {
-    files: {
-      'src/modules/orders/store/user-slice.ts': reexport('../../billing'),
-      'src/modules/billing/index.ts': leaf('billing'),
-    },
+    files: edgeCase(
+      'src/modules/orders/store/user-slice.ts',
+      '../../billing',
+      'src/modules/billing/index.ts'
+    ),
   },
   'no-module-internal-imports': {
-    files: {
-      'src/utils/thing/index.ts': reexport('../../modules/user/store/user-slice'),
-      'src/modules/user/store/user-slice.ts': leaf('user-slice'),
-    },
+    files: edgeCase(
+      'src/utils/thing/index.ts',
+      '../../modules/user/store/user-slice',
+      'src/modules/user/store/user-slice.ts'
+    ),
   },
   'no-components-import-modules': {
-    files: {
-      'src/components/ui-button/index.ts': reexport('../../modules/user'),
-      'src/modules/user/index.ts': leaf('user'),
-    },
+    files: edgeCase(
+      'src/components/ui-button/index.ts',
+      '../../modules/user',
+      'src/modules/user/index.ts'
+    ),
     variants: {
-      'platform-ui': {
-        'src/platform/components/ui-button/index.ts': reexport('../../../modules/user'),
-        'src/modules/user/index.ts': leaf('user'),
-      },
+      'platform-ui': edgeCase(
+        'src/platform/components/ui-button/index.ts',
+        '../../../modules/user',
+        'src/modules/user/index.ts'
+      ),
     },
     variantAlsoFires: {
       'platform-ui': ['platform-is-leaf'],
     },
   },
   'no-repository-internal-imports': {
-    files: {
-      'src/modules/user/features/auth/hooks/use-thing.ts': reexport(
-        '../repositories/auth-repository'
-      ),
-      'src/modules/user/features/auth/repositories/auth-repository.ts': leaf('auth-repository'),
-    },
+    files: edgeCase(
+      'src/modules/user/features/auth/hooks/use-thing.ts',
+      '../repositories/auth-repository',
+      'src/modules/user/features/auth/repositories/auth-repository.ts'
+    ),
   },
   'no-repositories-to-ui-hooks': {
     alsoFires: ['injectable-classes-no-value-imports'],
-    files: {
-      'src/modules/user/features/auth/repositories/auth-repository.ts': reexport(
-        '../components/login-form'
-      ),
-      'src/modules/user/features/auth/components/login-form.ts': leaf('login-form'),
-    },
+    files: edgeCase(
+      'src/modules/user/features/auth/repositories/auth-repository.ts',
+      '../components/login-form',
+      'src/modules/user/features/auth/components/login-form.ts'
+    ),
   },
   'feature-hooks-file-convention': {
-    files: {
-      'src/modules/user/features/auth/hooks/helper.ts': reexport('./use-thing'),
-      'src/modules/user/features/auth/hooks/use-thing.ts': leaf('use-thing'),
-    },
+    files: edgeCase(
+      'src/modules/user/features/auth/hooks/helper.ts',
+      './use-thing',
+      'src/modules/user/features/auth/hooks/use-thing.ts'
+    ),
   },
   'no-feature-direct-http-client': {
     alsoFires: ['injectable-classes-no-value-imports', 'platform-declared-entries-only'],
-    files: {
-      'src/modules/user/features/auth/stores/auth-store.ts': reexport(
-        '../../../../../platform/lib/https-client'
-      ),
-      'src/platform/lib/https-client/index.ts': leaf('https-client'),
-    },
+    files: edgeCase(
+      'src/modules/user/features/auth/stores/auth-store.ts',
+      '../../../../../platform/lib/https-client',
+      'src/platform/lib/https-client/index.ts'
+    ),
   },
   'no-store-direct-http-client': {
     alsoFires: ['injectable-classes-no-value-imports', 'platform-declared-entries-only'],
-    files: {
-      'src/modules/user/store/user-slice.ts': reexport('../../../platform/lib/https-client'),
-      'src/platform/lib/https-client/index.ts': leaf('https-client'),
-    },
+    files: edgeCase(
+      'src/modules/user/store/user-slice.ts',
+      '../../../platform/lib/https-client',
+      'src/platform/lib/https-client/index.ts'
+    ),
   },
   'no-feature-ui-to-services': {
-    files: {
-      'src/modules/orders/features/auth/components/login-form.ts': reexport(
-        '../../../../../services/error'
-      ),
-      'src/services/error/index.ts': leaf('error'),
-    },
+    files: edgeCase(
+      'src/modules/orders/features/auth/components/login-form.ts',
+      '../../../../../services/error',
+      'src/services/error/index.ts'
+    ),
     variants: {
-      'platform-services': {
-        'src/modules/orders/features/auth/components/login-form.ts': reexport(
-          '../../../../../platform/lib/error-handling'
-        ),
-        'src/platform/lib/error-handling/index.ts': leaf('error'),
-      },
-      'module-scrubbers': {
-        'src/modules/orders/features/auth/hooks/use-login.ts': reexport(
-          '../../../lib/scrubbing/two-factor-text-scrubber'
-        ),
-        'src/modules/orders/lib/scrubbing/two-factor-text-scrubber.ts': leaf(
-          'two-factor-text-scrubber'
-        ),
-      },
-      'platform-types': {
-        'src/modules/orders/features/auth/hooks/use-login.ts': typeReexport(
-          '../../../../../platform/types/https-client'
-        ),
-        'src/platform/types/https-client/index.ts': typeLeaf,
-      },
+      'platform-services': edgeCase(
+        'src/modules/orders/features/auth/components/login-form.ts',
+        '../../../../../platform/lib/error-handling',
+        'src/platform/lib/error-handling/index.ts'
+      ),
+      'module-scrubbers': edgeCase(
+        'src/modules/orders/features/auth/hooks/use-login.ts',
+        '../../../lib/scrubbing/two-factor-text-scrubber',
+        'src/modules/orders/lib/scrubbing/two-factor-text-scrubber.ts'
+      ),
+      'platform-types': edgeCase(
+        'src/modules/orders/features/auth/hooks/use-login.ts',
+        '../../../../../platform/types/https-client',
+        'src/platform/types/https-client/index.ts',
+        typeReexport
+      ),
     },
   },
   'no-apollo-client-outside-data-layer': {
@@ -197,111 +206,105 @@ export const FIXTURES = {
   },
   'no-shared-ui-to-http-client': {
     alsoFires: ['platform-declared-entries-only'],
-    files: {
-      'src/hooks/use-users.ts': reexport('../platform/lib/https-client/fetch-https-client'),
-      'src/platform/lib/https-client/fetch-https-client.ts': leaf('fetch-https-client'),
-    },
+    files: edgeCase(
+      'src/hooks/use-users.ts',
+      '../platform/lib/https-client/fetch-https-client',
+      'src/platform/lib/https-client/fetch-https-client.ts'
+    ),
     variants: {
-      'platform-ui': {
-        'src/platform/components/ui-button/index.ts': reexport(
-          '../../lib/https-client/fetch-https-client'
-        ),
-        'src/platform/lib/https-client/fetch-https-client.ts': leaf('fetch-https-client'),
-      },
-      'platform-theme': {
-        'src/platform/lib/theme/theme.ts': reexport('../https-client/fetch-https-client'),
-        'src/platform/lib/https-client/fetch-https-client.ts': leaf('fetch-https-client'),
-      },
-      'platform-feature': {
-        'src/platform/features/session/hooks/use-session-token.ts': reexport(
-          '../../../lib/https-client/fetch-https-client'
-        ),
-        'src/platform/lib/https-client/fetch-https-client.ts': leaf('fetch-https-client'),
-      },
-      'module-hook': {
-        'src/modules/user/hooks/use-abortable-submit.ts': reexport(
-          '../../../platform/lib/https-client/http-error-guard'
-        ),
-        'src/platform/lib/https-client/http-error-guard.ts': leaf('http-error-guard'),
-      },
-      'module-component': {
-        'src/modules/user/components/ui-code-field/code-cells.ts': reexport(
-          '../../../../platform/lib/https-client/http-error-guard'
-        ),
-        'src/platform/lib/https-client/http-error-guard.ts': leaf('http-error-guard'),
-      },
+      'platform-ui': edgeCase(
+        'src/platform/components/ui-button/index.ts',
+        '../../lib/https-client/fetch-https-client',
+        'src/platform/lib/https-client/fetch-https-client.ts'
+      ),
+      'platform-theme': edgeCase(
+        'src/platform/lib/theme/theme.ts',
+        '../https-client/fetch-https-client',
+        'src/platform/lib/https-client/fetch-https-client.ts'
+      ),
+      'platform-feature': edgeCase(
+        'src/platform/features/session/hooks/use-session-token.ts',
+        '../../../lib/https-client/fetch-https-client',
+        'src/platform/lib/https-client/fetch-https-client.ts'
+      ),
+      'module-hook': edgeCase(
+        'src/modules/user/hooks/use-abortable-submit.ts',
+        '../../../platform/lib/https-client/http-error-guard',
+        'src/platform/lib/https-client/http-error-guard.ts'
+      ),
+      'module-component': edgeCase(
+        'src/modules/user/components/ui-code-field/code-cells.ts',
+        '../../../../platform/lib/https-client/http-error-guard',
+        'src/platform/lib/https-client/http-error-guard.ts'
+      ),
     },
   },
   'no-di-config-import-outside-composition-root': {
-    files: {
-      'src/utils/thing/index.ts': reexport('../../config/dependency-injection-config'),
-      'src/config/dependency-injection-config.ts': leaf('container'),
-    },
+    files: edgeCase(
+      'src/utils/thing/index.ts',
+      '../../config/dependency-injection-config',
+      'src/config/dependency-injection-config.ts'
+    ),
     variants: {
-      'platform-registrar': {
-        'src/utils/thing/index.ts': reexport('../../platform/utils/error-parsing/di'),
-        'src/platform/utils/error-parsing/di.ts': leaf('errors-registrar'),
-      },
-      'platform-bridge': {
-        'src/platform/hooks/use-service.ts': reexport('../../config/dependency-injection-config'),
-        'src/config/dependency-injection-config.ts': leaf('registrars'),
-      },
-      'shared-component': {
-        'src/components/x.ts': reexport('../config/dependency-injection-config'),
-        'src/config/dependency-injection-config.ts': leaf('registrars'),
-      },
+      'platform-registrar': edgeCase(
+        'src/utils/thing/index.ts',
+        '../../platform/utils/error-parsing/di',
+        'src/platform/utils/error-parsing/di.ts'
+      ),
+      'platform-bridge': edgeCase(
+        'src/platform/hooks/use-service.ts',
+        '../../config/dependency-injection-config',
+        'src/config/dependency-injection-config.ts'
+      ),
+      'shared-component': edgeCase(
+        'src/components/x.ts',
+        '../config/dependency-injection-config',
+        'src/config/dependency-injection-config.ts'
+      ),
     },
     silent: {
-      'shell-registrar-source': {
-        'src/config/shell-registrar-source.ts': reexport('./dependency-injection-config'),
-        'src/config/dependency-injection-config.ts': leaf('registrars'),
-      },
+      'shell-registrar-source': edgeCase(
+        'src/config/shell-registrar-source.ts',
+        './dependency-injection-config',
+        'src/config/dependency-injection-config.ts'
+      ),
     },
     variantAlsoFires: {
       'platform-bridge': ['platform-is-leaf'],
     },
   },
   'components-no-direct-injectable-import': {
-    files: {
-      'src/components/ui-button/index.tsx': reexport('../../services/error'),
-      'src/services/error/index.ts': leaf('error'),
-    },
+    files: edgeCase(
+      'src/components/ui-button/index.tsx',
+      '../../services/error',
+      'src/services/error/index.ts'
+    ),
     variants: {
-      'platform-services': {
-        'src/components/ui-button/index.tsx': reexport('../../platform/lib/error-handling'),
-        'src/platform/lib/error-handling/index.ts': leaf('error'),
-      },
-      'feature-data-providers': {
-        'src/modules/user/features/settings/components/profile-form/index.tsx': reexport(
-          '../../data-providers/profile-provider'
-        ),
-        'src/modules/user/features/settings/data-providers/profile-provider.ts':
-          leaf('profile-provider'),
-      },
-      'feature-transformers': {
-        'src/modules/user/features/settings/components/profile-form/index.tsx': reexport(
-          '../../transformers/graphql-profile-transformer'
-        ),
-        'src/modules/user/features/settings/transformers/graphql-profile-transformer.ts': leaf(
-          'graphql-profile-transformer'
-        ),
-      },
-      'module-transformers': {
-        'src/modules/user/features/settings/components/profile-form/index.tsx': reexport(
-          '../../../../transformers/user-service-error-transformer'
-        ),
-        'src/modules/user/transformers/user-service-error-transformer.ts': leaf(
-          'user-service-error-transformer'
-        ),
-      },
-      'module-scrubbers': {
-        'src/modules/user/components/ui-code-field/index.tsx': reexport(
-          '../../lib/scrubbing/two-factor-text-scrubber'
-        ),
-        'src/modules/user/lib/scrubbing/two-factor-text-scrubber.ts': leaf(
-          'two-factor-text-scrubber'
-        ),
-      },
+      'platform-services': edgeCase(
+        'src/components/ui-button/index.tsx',
+        '../../platform/lib/error-handling',
+        'src/platform/lib/error-handling/index.ts'
+      ),
+      'feature-data-providers': edgeCase(
+        'src/modules/user/features/settings/components/profile-form/index.tsx',
+        '../../data-providers/profile-provider',
+        'src/modules/user/features/settings/data-providers/profile-provider.ts'
+      ),
+      'feature-transformers': edgeCase(
+        'src/modules/user/features/settings/components/profile-form/index.tsx',
+        '../../transformers/graphql-profile-transformer',
+        'src/modules/user/features/settings/transformers/graphql-profile-transformer.ts'
+      ),
+      'module-transformers': edgeCase(
+        'src/modules/user/features/settings/components/profile-form/index.tsx',
+        '../../../../transformers/user-service-error-transformer',
+        'src/modules/user/transformers/user-service-error-transformer.ts'
+      ),
+      'module-scrubbers': edgeCase(
+        'src/modules/user/components/ui-code-field/index.tsx',
+        '../../lib/scrubbing/two-factor-text-scrubber',
+        'src/modules/user/lib/scrubbing/two-factor-text-scrubber.ts'
+      ),
     },
   },
   'no-paint-path-import-di-bridge': {
@@ -323,45 +326,47 @@ export const FIXTURES = {
     },
   },
   'no-eager-shell-import-di-bridge': {
-    files: {
-      'src/routes/x.ts': reexport('../platform/hooks/use-service'),
-      'src/platform/hooks/use-service.ts': leaf('use-service'),
-    },
+    files: edgeCase(
+      'src/routes/x.ts',
+      '../platform/hooks/use-service',
+      'src/platform/hooks/use-service.ts'
+    ),
     silent: {
-      'container-holder': {
-        'src/routes/x.ts': reexport('../platform/lib/di/container-provider'),
-        'src/platform/lib/di/container-provider.ts': leaf('container-provider'),
-      },
+      'container-holder': edgeCase(
+        'src/routes/x.ts',
+        '../platform/lib/di/container-provider',
+        'src/platform/lib/di/container-provider.ts'
+      ),
     },
   },
   'injectable-classes-no-value-imports': {
-    files: {
-      'src/services/error/error-handler.ts': reexport('../https-client/fetch-https-client'),
-      'src/services/https-client/fetch-https-client.ts': leaf('fetch-https-client'),
-    },
+    files: edgeCase(
+      'src/services/error/error-handler.ts',
+      '../https-client/fetch-https-client',
+      'src/services/https-client/fetch-https-client.ts'
+    ),
   },
   'no-composition-root-cross-module-imports': {
     alsoFires: ['no-cross-module-imports'],
-    files: {
-      'src/modules/orders/config/tokens.ts': reexport('../../billing'),
-      'src/modules/billing/index.ts': leaf('billing'),
-    },
+    files: edgeCase(
+      'src/modules/orders/config/tokens.ts',
+      '../../billing',
+      'src/modules/billing/index.ts'
+    ),
   },
   'no-providers-import-feature-internals': {
     alsoFires: ['no-module-internal-imports'],
-    files: {
-      'src/providers/app-providers.ts': reexport(
-        '../modules/user/features/auth/components/login-form'
-      ),
-      'src/modules/user/features/auth/components/login-form.ts': leaf('login-form'),
-    },
+    files: edgeCase(
+      'src/providers/app-providers.ts',
+      '../modules/user/features/auth/components/login-form',
+      'src/modules/user/features/auth/components/login-form.ts'
+    ),
     variants: {
-      'platform-ui': {
-        'src/platform/lib/theme/mui-theme-shell.ts': reexport(
-          '../../../modules/user/features/auth/components/login-form'
-        ),
-        'src/modules/user/features/auth/components/login-form.ts': leaf('login-form'),
-      },
+      'platform-ui': edgeCase(
+        'src/platform/lib/theme/mui-theme-shell.ts',
+        '../../../modules/user/features/auth/components/login-form',
+        'src/modules/user/features/auth/components/login-form.ts'
+      ),
     },
     variantAlsoFires: {
       'platform-ui': ['no-module-internal-imports', 'platform-is-leaf'],
@@ -369,19 +374,17 @@ export const FIXTURES = {
   },
   'no-components-import-feature-internals': {
     alsoFires: ['no-components-import-modules', 'no-module-internal-imports'],
-    files: {
-      'src/components/ui-button/index.ts': reexport(
-        '../../modules/user/features/auth/components/login-form'
-      ),
-      'src/modules/user/features/auth/components/login-form.ts': leaf('login-form'),
-    },
+    files: edgeCase(
+      'src/components/ui-button/index.ts',
+      '../../modules/user/features/auth/components/login-form',
+      'src/modules/user/features/auth/components/login-form.ts'
+    ),
     variants: {
-      'platform-ui': {
-        'src/platform/components/ui-button/index.ts': reexport(
-          '../../../modules/user/features/auth/components/login-form'
-        ),
-        'src/modules/user/features/auth/components/login-form.ts': leaf('login-form'),
-      },
+      'platform-ui': edgeCase(
+        'src/platform/components/ui-button/index.ts',
+        '../../../modules/user/features/auth/components/login-form',
+        'src/modules/user/features/auth/components/login-form.ts'
+      ),
     },
     variantAlsoFires: {
       'platform-ui': [
@@ -392,175 +395,185 @@ export const FIXTURES = {
     },
   },
   'no-routes-import-feature-internals': {
-    files: {
-      'src/routes/routes.ts': reexport('../modules/user/features/auth/components/login-form'),
-      'src/modules/user/features/auth/components/login-form.ts': leaf('login-form'),
-    },
+    files: edgeCase(
+      'src/routes/routes.ts',
+      '../modules/user/features/auth/components/login-form',
+      'src/modules/user/features/auth/components/login-form.ts'
+    ),
     variants: {
-      'protected-route-guard': {
-        'src/routes/protected-layout.ts': reexport(
-          '../modules/user/features/auth/components/protected-route/index'
-        ),
-        'src/modules/user/features/auth/components/protected-route/index.tsx':
-          leaf('protected-route'),
-      },
+      'protected-route-guard': edgeCase(
+        'src/routes/protected-layout.ts',
+        '../modules/user/features/auth/components/protected-route/index',
+        'src/modules/user/features/auth/components/protected-route/index.tsx'
+      ),
     },
   },
   'no-routes-import-module-internals': {
-    files: {
-      'src/routes/routes.ts': reexport('../modules/user/store/user-slice'),
-      'src/modules/user/store/user-slice.ts': leaf('user-slice'),
-    },
+    files: edgeCase(
+      'src/routes/routes.ts',
+      '../modules/user/store/user-slice',
+      'src/modules/user/store/user-slice.ts'
+    ),
   },
   'no-cross-feature-imports': {
-    files: {
-      'src/modules/user/features/auth/components/login-form.ts': reexport('../../billing'),
-      'src/modules/user/features/billing/index.ts': leaf('billing-feature'),
-    },
+    files: edgeCase(
+      'src/modules/user/features/auth/components/login-form.ts',
+      '../../billing',
+      'src/modules/user/features/billing/index.ts'
+    ),
   },
   'no-feature-internal-imports': {
     alsoFires: ['injectable-classes-no-value-imports'],
-    files: {
-      'src/modules/user/store/user-slice.ts': reexport('../features/auth/auth-internals'),
-      'src/modules/user/features/auth/auth-internals.ts': leaf('auth-internals'),
-    },
+    files: edgeCase(
+      'src/modules/user/store/user-slice.ts',
+      '../features/auth/auth-internals',
+      'src/modules/user/features/auth/auth-internals.ts'
+    ),
     variants: {
-      'module-components': {
-        'src/modules/user/components/x.tsx': reexport('../features/f/components/y'),
-        'src/modules/user/features/f/components/y.tsx': leaf('y'),
-      },
+      'module-components': edgeCase(
+        'src/modules/user/components/x.tsx',
+        '../features/f/components/y',
+        'src/modules/user/features/f/components/y.tsx'
+      ),
     },
   },
   'no-components-to-repositories': {
-    files: {
-      'src/modules/user/features/auth/components/login-form.ts': reexport('../repositories'),
-      'src/modules/user/features/auth/repositories/index.ts': leaf('repositories'),
-    },
+    files: edgeCase(
+      'src/modules/user/features/auth/components/login-form.ts',
+      '../repositories',
+      'src/modules/user/features/auth/repositories/index.ts'
+    ),
   },
   'no-components-to-store': {
-    files: {
-      'src/modules/user/features/auth/components/login-form.ts': reexport(
-        '../../../store/user-slice'
-      ),
-      'src/modules/user/store/user-slice.ts': leaf('user-slice'),
-    },
+    files: edgeCase(
+      'src/modules/user/features/auth/components/login-form.ts',
+      '../../../store/user-slice',
+      'src/modules/user/store/user-slice.ts'
+    ),
   },
   'no-store-to-feature-ui': {
     alsoFires: ['injectable-classes-no-value-imports', 'no-feature-internal-imports'],
-    files: {
-      'src/modules/user/store/user-slice.ts': reexport('../features/auth/components/login-form'),
-      'src/modules/user/features/auth/components/login-form.ts': leaf('login-form'),
-    },
+    files: edgeCase(
+      'src/modules/user/store/user-slice.ts',
+      '../features/auth/components/login-form',
+      'src/modules/user/features/auth/components/login-form.ts'
+    ),
   },
   'no-lib-to-features': {
-    files: {
-      'src/modules/user/lib/format.ts': reexport('../features/auth'),
-      'src/modules/user/features/auth/index.ts': leaf('auth'),
-    },
+    files: edgeCase(
+      'src/modules/user/lib/format.ts',
+      '../features/auth',
+      'src/modules/user/features/auth/index.ts'
+    ),
   },
   'platform-shared-layers-no-feature-import': {
     alsoFires: ['no-feature-internal-imports', 'no-lib-to-features'],
-    files: {
-      'src/platform/lib/routing/route-reader.ts': reexport('../../features/session/utils/token'),
-      'src/platform/features/session/utils/token.ts': leaf('token'),
-    },
+    files: edgeCase(
+      'src/platform/lib/routing/route-reader.ts',
+      '../../features/session/utils/token',
+      'src/platform/features/session/utils/token.ts'
+    ),
     silent: {
-      'feature-to-shared-layer': {
-        'src/platform/features/session/hooks/use-token.ts': reexport('../../../lib/routing/paths'),
-        'src/platform/lib/routing/paths.ts': leaf('paths'),
-      },
+      'feature-to-shared-layer': edgeCase(
+        'src/platform/features/session/hooks/use-token.ts',
+        '../../../lib/routing/paths',
+        'src/platform/lib/routing/paths.ts'
+      ),
     },
   },
   'module-allowed-folders': {
-    files: {
-      'src/modules/user/bogus/thing.ts': reexport('./helper'),
-      'src/modules/user/bogus/helper.ts': leaf('helper'),
-    },
+    files: edgeCase(
+      'src/modules/user/bogus/thing.ts',
+      './helper',
+      'src/modules/user/bogus/helper.ts'
+    ),
     variants: {
-      widgets: {
-        'src/modules/user/widgets/x.ts': reexport('./helper'),
-        'src/modules/user/widgets/helper.ts': leaf('helper'),
-      },
+      widgets: edgeCase(
+        'src/modules/user/widgets/x.ts',
+        './helper',
+        'src/modules/user/widgets/helper.ts'
+      ),
     },
     silent: {
-      components: {
-        'src/modules/user/components/x.tsx': reexport('./helper'),
-        'src/modules/user/components/helper.ts': leaf('helper'),
-      },
+      components: edgeCase(
+        'src/modules/user/components/x.tsx',
+        './helper',
+        'src/modules/user/components/helper.ts'
+      ),
     },
   },
   'feature-allowed-folders': {
-    files: {
-      'src/modules/user/features/auth/services/thing.ts': reexport('./helper'),
-      'src/modules/user/features/auth/services/helper.ts': leaf('helper'),
-    },
+    files: edgeCase(
+      'src/modules/user/features/auth/services/thing.ts',
+      './helper',
+      'src/modules/user/features/auth/services/helper.ts'
+    ),
   },
   'tests-top-level-allowed-folders': {
-    files: {
-      'tests/bogus/thing.ts': reexport('./helper'),
-      'tests/bogus/helper.ts': leaf('helper'),
-    },
+    files: edgeCase('tests/bogus/thing.ts', './helper', 'tests/bogus/helper.ts'),
   },
   'no-uppercase-paths': {
-    files: {
-      'src/utils/Thing/index.ts': reexport('./helper'),
-      'src/utils/Thing/helper.ts': leaf('helper'),
-    },
+    files: edgeCase('src/utils/Thing/index.ts', './helper', 'src/utils/Thing/helper.ts'),
   },
   'tests-module-name-lowercase': {
-    files: {
-      'tests/unit/modules/user_profile/store/thing.ts': reexport('./helper'),
-      'tests/unit/modules/user_profile/store/helper.ts': leaf('helper'),
-    },
+    files: edgeCase(
+      'tests/unit/modules/user_profile/store/thing.ts',
+      './helper',
+      'tests/unit/modules/user_profile/store/helper.ts'
+    ),
   },
   'tests-module-allowed-folders': {
-    files: {
-      'tests/unit/modules/user/bogus/thing.ts': reexport('./helper'),
-      'tests/unit/modules/user/bogus/helper.ts': leaf('helper'),
-    },
+    files: edgeCase(
+      'tests/unit/modules/user/bogus/thing.ts',
+      './helper',
+      'tests/unit/modules/user/bogus/helper.ts'
+    ),
   },
   'tests-feature-name-lowercase': {
-    files: {
-      'tests/unit/modules/user/features/auth_form/components/thing.ts': reexport('./helper'),
-      'tests/unit/modules/user/features/auth_form/components/helper.ts': leaf('helper'),
-    },
+    files: edgeCase(
+      'tests/unit/modules/user/features/auth_form/components/thing.ts',
+      './helper',
+      'tests/unit/modules/user/features/auth_form/components/helper.ts'
+    ),
   },
   'tests-feature-allowed-folders': {
-    files: {
-      'tests/unit/modules/user/features/auth/services/thing.ts': reexport('./helper'),
-      'tests/unit/modules/user/features/auth/services/helper.ts': leaf('helper'),
-    },
+    files: edgeCase(
+      'tests/unit/modules/user/features/auth/services/thing.ts',
+      './helper',
+      'tests/unit/modules/user/features/auth/services/helper.ts'
+    ),
   },
   'src-module-name-kebab-case': {
     alsoFires: ['injectable-classes-no-value-imports'],
-    files: {
-      'src/modules/user_profile/store/thing.ts': reexport('./helper'),
-      'src/modules/user_profile/store/helper.ts': leaf('helper'),
-    },
+    files: edgeCase(
+      'src/modules/user_profile/store/thing.ts',
+      './helper',
+      'src/modules/user_profile/store/helper.ts'
+    ),
   },
   'src-feature-name-kebab-case': {
-    files: {
-      'src/modules/user/features/auth_form/components/thing.ts': reexport('./helper'),
-      'src/modules/user/features/auth_form/components/helper.ts': leaf('helper'),
-    },
+    files: edgeCase(
+      'src/modules/user/features/auth_form/components/thing.ts',
+      './helper',
+      'src/modules/user/features/auth_form/components/helper.ts'
+    ),
   },
   'type-files-imported-as-type-only': {
-    files: {
-      'src/services/thing/index.ts': reexport('./types/config'),
-      'src/services/thing/types/config.ts': leaf('config'),
-    },
+    files: edgeCase(
+      'src/services/thing/index.ts',
+      './types/config',
+      'src/services/thing/types/config.ts'
+    ),
   },
   'type-files-no-runtime-imports': {
-    files: {
-      'src/services/thing/types/config.ts': reexport('../helper'),
-      'src/services/thing/helper.ts': leaf('helper'),
-    },
+    files: edgeCase(
+      'src/services/thing/types/config.ts',
+      '../helper',
+      'src/services/thing/helper.ts'
+    ),
   },
   'platform-is-leaf': {
-    files: {
-      'src/platform/lib/thing/index.ts': reexport('../../../routes/x'),
-      'src/routes/x.ts': leaf('route'),
-    },
+    files: edgeCase('src/platform/lib/thing/index.ts', '../../../routes/x', 'src/routes/x.ts'),
     variants: {
       'apollo-type-import': {
         'package.json': manifest({ dependencies: { '@apollo/client': '1.0.0' } }),
@@ -571,17 +584,15 @@ export const FIXTURES = {
       },
     },
     silent: {
-      'inside-the-platform': {
-        'src/platform/lib/thing/index.ts': reexport('../other/index'),
-        'src/platform/lib/other/index.ts': leaf('other'),
-      },
+      'inside-the-platform': edgeCase(
+        'src/platform/lib/thing/index.ts',
+        '../other/index',
+        'src/platform/lib/other/index.ts'
+      ),
     },
   },
   'user-module-platform-toolkit-only': {
-    files: {
-      'src/modules/user/x.ts': reexport('../../components/x'),
-      'src/components/x.ts': leaf('shell-component'),
-    },
+    files: edgeCase('src/modules/user/x.ts', '../../components/x', 'src/components/x.ts'),
     silent: {
       'toolkit-and-third-party': {
         'package.json': manifest({
@@ -634,19 +645,6 @@ export const FIXTURES = {
     },
   },
 };
-
-const edgeCase = (from, specifier, to, body = reexport) => ({
-  [from]: body(specifier),
-  [to]:
-    body === typeReexport
-      ? typeLeaf
-      : leaf(
-          to
-            .split('/')
-            .pop()
-            .replace(/\.tsx?$/, '')
-        ),
-});
 
 export const moduleRootCases = ({ src, tests }) => ({
   'module-allowed-folders': {
