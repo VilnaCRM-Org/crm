@@ -3,9 +3,6 @@ import type { Event as SentryEvent } from '@sentry/react';
 import { buildUserPiiScrubber, itRedactsEachMessage } from './user-scrubbers';
 
 describe('PiiScrubber social callback redaction (specs/social-sign-in, NFR7)', () => {
-  const scrubMessage = (message: string): unknown =>
-    buildUserPiiScrubber().scrub({ message } as SentryEvent);
-
   it('redacts the code and state of a callback URL a navigation breadcrumb keeps', () => {
     const event = {
       breadcrumbs: [
