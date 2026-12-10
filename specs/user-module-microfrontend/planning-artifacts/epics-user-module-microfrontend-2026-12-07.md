@@ -6377,6 +6377,71 @@ so that the platform keeps its blame and history, and nothing but platform code 
 
 **Gates:** standing set, plus `bats testing` and `make lint-shell`.
 
+Code facts (2026-12-09): `scripts/ci/mutation-scope.mjs` (79 comment lines),
+`scripts/ci/mutation-related-tests.mjs` (20), `config/typed-boundary-policy.js` (15) and the
+unmodified `tests/console-gate/**` travel through `keep.list`, not as overlay copies: a committed
+byte copy would add comment lines to crm (R-5), and `keep.list` keeps them byte-identical with
+their history, the RP-29 route for helpers. The overlay configs load their platform aliases
+through an overlay `scripts/source-export-aliases.ts` reader over `config/source-exports.json`,
+the shape of crm's `scripts/platform-staging-aliases.ts`. The overlay setup files import the
+`keep.list` helpers through `@tests/*`, so they also compile under crm's `tsc`. crm-platform's
+`config/gate-thresholds.manifest.json` is crm's own file, carried by `keep.list`, because the gate
+pack compares it byte for byte (Story 2.24). The overlay `package.json` carries crm's `browserslist`, because
+`compat/compat` reads it from the root manifest: without it the copied config failed 11 platform
+files against the default query. The overlay `eslint.config.mjs` keeps the router-construction
+selectors in every `src` block (a platform file never builds a router either) and drops only the
+blocks whose files crm-platform cannot hold (`src/routes/**`, `src/modules/**`, the e2e, visual and
+load suites, the two Apollo adapters). crm-platform's `config/di-collaborator-paths.js` locates
+all eleven target kinds, as `withPaths` requires; four of them (response contracts, GraphQL
+documents, base classes and feature barrels) have no platform file yet, so their locations follow
+the module layout under `src/features/` and `src/lib/`. A lint run of the overlay config over a
+simulated extracted tree passed `src/` and failed only the integration test that imports the
+`@tests/builders` barrel, the closure defect AC 7 names. That test now imports `buildToken` from
+the platform builders under `tests/unit/platform/utils/builders`, because the crm leaf
+`tests/builders/auth.ts` imports user-module types. `keep.list` holds 461 entries: the three
+roots, 426 pre-move paths read from the rename history (`git log -M --diff-filter=R`, the chain
+`--follow` walks), and 32 support entries. One pre-move path is left out,
+`src/config/env/README.md`: crm still has a README there, and the `src/platform/` rename would
+write the platform one onto it. `plopfile.ts` travels whole, because a path list cannot keep half
+a file; with it come `scripts/ci/apply-platform-scaffold.ts` and `scripts/templates/platform/`,
+and `plop` joins the overlay devDependencies at crm's range. The gate-pack rules files the overlay
+ESLint config imports (`config/class-naming-policy.js`, `config/di-collaborator-policy.js`) travel
+through `keep.list` as byte-identical copies too. The AC 7 walk is
+`scripts/ci/crm-platform-closure.mjs` (`CrmPlatformClosureValidator`), which reuses the nine-form
+classifier of `platform-import-specifiers.mjs` and also reads `jest.mock` specifiers; it walks
+458 files with no finding. `bootstrap.sh` filters twice: first by `keep.list`, then the AC 2 check
+reads `git log --all --name-only` of that result under the crm path names, then a second
+`git filter-repo` run renames `src/platform/` to `src/`, so the check never has to undo the
+rename. The check runs on its own as `bootstrap.sh --verify-history <repository>`, which is how
+the bats must-fail rows reach it without `git filter-repo`. The old paths of the 50 files Story
+1.2 moved into the notifications module (commit `a483cacf3`) are in
+`scripts/crm-platform/notifications-moves.list`; their new paths already match
+`(modules|features)/notifications`. `make lint-shell` covers `scripts/crm-platform/*.sh`, and
+`lint-actionlint` and `lint-zizmor` take `$(wildcard scripts/crm-platform/overlay/.github/workflows/*.yml)`,
+so both recipes run unchanged until Story 8.2 or 8.3 adds the first overlay workflow.
+
+Code facts (2026-12-10): an overlay that copies crm's configs is duplicate code to `qlty check`
+(identical blocks of mass 67 to 136 between six overlay files and their crm originals), so the
+overlay holds only what differs. The configs crm-platform takes unchanged travel through
+`keep.list` with their history: `.jscpd.json`, `.prettierrc`, `.storybook/svg-url-loader.cjs`,
+`commitlint.config.js`, `config/gate-thresholds.manifest.json`, `stryker.config.mjs` (crm's
+differs from the earlier overlay copy only by its JSDoc type line) and `tests/mutation/setup.ts`.
+The two configs that need edits, `eslint.config.mjs` and `.storybook/main.ts`, also travel through
+`keep.list`, and `scripts/crm-platform/patches/*.patch` holds the unified diff the bootstrap
+applies to each with `git apply`; a patch that no longer applies fails the bootstrap, so a crm
+change to either file shows up as drift rather than a silent copy. `bootstrap.sh
+--materialize-overlay <crm-root> <directory>` writes the overlay with every patch applied; the
+real run applies the same step to the filtered tree, and the AC 4–5 unit test, the AC 7 closure
+walk and the Story 2.24 gate-copies test read that output, so AC 5's "every overlay gate config
+exists" holds for a config either in the overlay or in `keep.list`. `qlty smells --upstream
+origin/main` reports no overlay finding. `scripts/bootstrap/install-git-filter-repo.sh` pins
+`git-filter-repo` 2.47.0 (`git-filter-repo-2.47.0.tar.xz`, sha256
+`4662cbe5918196a9f1b5b3e1211a32e61cff1812419c21df4f47c5439f09e902`; GitHub publishes no digest
+for that asset, so it was checked by its `git-filter-repo` script being byte-identical to the file
+at tag `v2.47.0`). `GIT_FILTER_REPO_ARCHIVE` names a pre-downloaded archive, verified against the
+same digest, for a host that cannot reach github.com; `make lint-shell` covers
+`scripts/bootstrap/*.sh`.
+
 ### Story 8.2: Write the crm-platform release overlay
 
 This is the old Stories 5.1–5.3, re-targeted at crm-platform (RP-6). crm gains no make target, no

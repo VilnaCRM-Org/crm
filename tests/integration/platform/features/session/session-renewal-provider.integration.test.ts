@@ -1,7 +1,8 @@
 import sessionRenewalProvider from '@/platform/features/session/utils/session-renewal-provider';
-import { buildToken } from '@tests/builders';
 import sessionStore from '@vilnacrm/crm-platform/session';
 import type { SessionRenewer } from '@vilnacrm/crm-platform/session/types';
+
+import { buildToken } from '../../../../unit/platform/utils/builders';
 
 const renewer = (): jest.Mocked<SessionRenewer> => ({
   refresh: jest.fn().mockResolvedValue('refreshed'),

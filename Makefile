@@ -174,7 +174,8 @@ COMMIT_RANGE_TO             ?= HEAD
 # ShellCheck gate over the CI gate shell scripts (issue #163). Digest-pinned like the
 # other CI images; lints the standalone scripts, git hooks, and the Bats shared helper.
 SHELLCHECK_IMAGE            = koalaman/shellcheck:v0.10.0@sha256:2097951f02e735b613f4a34de20c40f937a6c8f18ecb170612c88c34517221fb
-SHELL_LINT_PATHS            = scripts/*.sh scripts/ci/*.sh scripts/docker/*.sh .husky/pre-commit .husky/commit-msg tests/bats/*.bash
+SHELL_LINT_PATHS            = scripts/*.sh scripts/ci/*.sh scripts/docker/*.sh scripts/bootstrap/*.sh scripts/crm-platform/*.sh .husky/pre-commit .husky/commit-msg tests/bats/*.bash
+CRM_PLATFORM_WORKFLOWS      = $(wildcard scripts/crm-platform/overlay/.github/workflows/*.yml)
 # actionlint gate for the GitHub Actions workflows (issue #162). Digest-pinned like the
 # other CI images; shellcheck is disabled (-shellcheck=) so the gate stays zero-noise
 # pure-correctness (expressions, contexts, needs graphs, event names). run: scripts are
@@ -523,12 +524,12 @@ lint-shell: ## ShellCheck all repo gate shell scripts at --severity=warning (req
 		--severity=warning --external-sources $(SHELL_LINT_PATHS)
 
 lint-actionlint: ## Lint the GitHub Actions workflows with actionlint (requires Docker, like lint-metrics)
-	docker run --rm -v "$(CURDIR):/repo" -w /repo $(ACTIONLINT_IMAGE) -shellcheck=
+	docker run --rm -v "$(CURDIR):/repo" -w /repo $(ACTIONLINT_IMAGE) -shellcheck= $(if $(CRM_PLATFORM_WORKFLOWS),$(wildcard .github/workflows/*.yml .github/workflows/*.yaml) $(CRM_PLATFORM_WORKFLOWS))
 
 # Standalone by design, not part of `make lint`: needing no dev container is what lets the
 # `workflow security` job report in seconds and still report when the compose stack cannot start.
 lint-zizmor: ## Audit the workflows for security regressions with zizmor (Docker; standalone)
-	docker run --rm -v "$(CURDIR):/repo" -w /repo $(ZIZMOR_IMAGE) $(ZIZMOR_ARGS) .github/workflows/
+	docker run --rm -v "$(CURDIR):/repo" -w /repo $(ZIZMOR_IMAGE) $(ZIZMOR_ARGS) .github/workflows/ $(CRM_PLATFORM_WORKFLOWS)
 
 scan-secrets: ## Scan the git history for committed secrets with gitleaks, then prove the scanner still detects one (Docker; standalone)
 	docker run --rm -v "$(CURDIR):/repo:ro" -w /repo $(GITLEAKS_IMAGE) $(GITLEAKS_ARGS) .

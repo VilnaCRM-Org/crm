@@ -25,12 +25,27 @@ interface Workflow {
 
 const LOCAL_WORKFLOW = /^\.\/\.github\/workflows\/([^/]+\.ya?ml)$/;
 
-const workflows = (): [string, Workflow][] =>
-  fs
-    .readdirSync(path.join(repoRoot, '.github/workflows'))
-    .filter((entry) => entry.endsWith('.yml') || entry.endsWith('.yaml'))
-    .sort()
-    .map((entry) => [entry, YAML.parse(readRepoFile(path.join('.github/workflows', entry)))]);
+const CRM_PLATFORM_WORKFLOWS = 'scripts/crm-platform/overlay/.github/workflows';
+
+const workflowsIn = (folder: string, prefix: string): [string, Workflow][] =>
+  fs.existsSync(path.join(repoRoot, folder))
+    ? fs
+        .readdirSync(path.join(repoRoot, folder))
+        .filter((entry) => entry.endsWith('.yml') || entry.endsWith('.yaml'))
+        .sort()
+        .map((entry) => [
+          `${prefix}${entry}`,
+          YAML.parse(readRepoFile(path.join(folder, entry))) as Workflow,
+        ])
+    : [];
+
+const workflows = (): [string, Workflow][] => [
+  ...workflowsIn('.github/workflows', ''),
+  ...workflowsIn(CRM_PLATFORM_WORKFLOWS, `${CRM_PLATFORM_WORKFLOWS}/`),
+];
+
+const calleeKey = (caller: string, callee: string): string =>
+  caller.startsWith(`${CRM_PLATFORM_WORKFLOWS}/`) ? `${CRM_PLATFORM_WORKFLOWS}/${callee}` : callee;
 
 const jobsOf = (): { file: string; id: string; job: WorkflowJob }[] =>
   workflows().flatMap(([file, workflow]) =>
@@ -67,9 +82,9 @@ describe('CI job hygiene (issue #144)', () => {
     const byFile = new Map(workflows());
 
     expect(calls.length).toBeGreaterThan(0);
-    for (const { job } of calls) {
+    for (const { file, job } of calls) {
       const callee = LOCAL_WORKFLOW.exec(job.uses ?? '')?.[1];
-      const workflow = callee === undefined ? undefined : byFile.get(callee);
+      const workflow = callee === undefined ? undefined : byFile.get(calleeKey(file, callee));
 
       expect(callee).toBeDefined();
       expect(job['timeout-minutes']).toBeUndefined();

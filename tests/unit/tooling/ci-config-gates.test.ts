@@ -20,11 +20,24 @@ const usesRefsOf = (contents: string): string[] =>
 
 const LOCAL_WORKFLOW_REF = /^ {4}uses: \.\/\.github\/workflows\/[a-z-]+\.yml$/;
 
-const workflowEntries = (): [string, string][] =>
-  fs
-    .readdirSync(path.join(repoRoot, '.github/workflows'))
-    .filter((entry) => entry.endsWith('.yml') || entry.endsWith('.yaml'))
-    .map((entry) => [entry, readWorkflow(entry)]);
+const CRM_WORKFLOWS = '.github/workflows';
+const CRM_PLATFORM_WORKFLOWS = 'scripts/crm-platform/overlay/.github/workflows';
+
+const workflowFilesIn = (folder: string): string[] =>
+  fs.existsSync(path.join(repoRoot, folder))
+    ? fs
+        .readdirSync(path.join(repoRoot, folder))
+        .filter((entry) => entry.endsWith('.yml') || entry.endsWith('.yaml'))
+        .sort()
+    : [];
+
+const workflowEntries = (): [string, string][] => [
+  ...workflowFilesIn(CRM_WORKFLOWS).map((entry): [string, string] => [entry, readWorkflow(entry)]),
+  ...workflowFilesIn(CRM_PLATFORM_WORKFLOWS).map((entry): [string, string] => [
+    `${CRM_PLATFORM_WORKFLOWS}/${entry}`,
+    readRepoFile(path.join(CRM_PLATFORM_WORKFLOWS, entry)),
+  ]),
+];
 
 describe('workflow-security gate (issue #174)', () => {
   const makefile = readRepoFile('Makefile');
@@ -38,8 +51,31 @@ describe('workflow-security gate (issue #174)', () => {
     // Load-bearing: at the default persona, excessive-permissions does not fire on a
     // workflow-level `permissions: write-all` in a single-job workflow.
     expect(makefile).toMatch(/^ZIZMOR_ARGS\s+=.*--persona pedantic/m);
-    expect(makefile).toMatch(
-      /^\tdocker run .*\$\(ZIZMOR_IMAGE\) \$\(ZIZMOR_ARGS\) \.github\/workflows\/$/m
+    expect(makefile).toContain(
+      '$(ZIZMOR_IMAGE) $(ZIZMOR_ARGS) .github/workflows/ $(CRM_PLATFORM_WORKFLOWS)\n'
+    );
+  });
+
+  it('audits, lints and shell-checks the crm-platform overlay beside crm itself', () => {
+    const overlayWorkflows = '$(wildcard scripts/crm-platform/overlay/.github/workflows/*.yml)';
+    const crmWorkflows = '$(wildcard .github/workflows/*.yml .github/workflows/*.yaml)';
+
+    expect(makefile).toMatch(/^CRM_PLATFORM_WORKFLOWS +=/m);
+    expect(makefile).toContain(`= ${overlayWorkflows}\n`);
+    expect(makefile).toContain(
+      `$(ACTIONLINT_IMAGE) -shellcheck= $(if $(CRM_PLATFORM_WORKFLOWS),${crmWorkflows} ` +
+        '$(CRM_PLATFORM_WORKFLOWS))\n'
+    );
+    expect(makefile).toMatch(/^SHELL_LINT_PATHS\s+=.* scripts\/crm-platform\/\*\.sh /m);
+    expect(makefile).toMatch(/^SHELL_LINT_PATHS\s+=.* scripts\/bootstrap\/\*\.sh /m);
+  });
+
+  it('reads the overlay workflows into the pin checks once Stories 8.2 and 8.3 add them', () => {
+    const names = workflowEntries().map(([name]) => name);
+
+    expect(names.filter((name) => !name.includes('/')).length).toBeGreaterThanOrEqual(38);
+    expect(names.filter((name) => name.includes('/'))).toEqual(
+      workflowFilesIn(CRM_PLATFORM_WORKFLOWS).map((entry) => `${CRM_PLATFORM_WORKFLOWS}/${entry}`)
     );
   });
 
@@ -73,9 +109,11 @@ describe('workflow action-pin hygiene (issue #174)', () => {
   });
 
   it('exempts only in-repo reusable workflows, run from the same commit as the caller', () => {
-    const local = workflows.flatMap(([, contents]) =>
-      usesRefsOf(contents).filter((ref) => LOCAL_WORKFLOW_REF.test(ref))
-    );
+    const local = workflows
+      .filter(([name]) => !name.includes('/'))
+      .flatMap(([, contents]) =>
+        usesRefsOf(contents).filter((ref) => LOCAL_WORKFLOW_REF.test(ref))
+      );
 
     expect(local).toEqual(['    uses: ./.github/workflows/autorelease.yml']);
   });

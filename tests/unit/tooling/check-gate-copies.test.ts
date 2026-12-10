@@ -3,6 +3,7 @@
 import { spawnSync } from 'node:child_process';
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -392,17 +393,21 @@ describe('check-gate-copies over the crm pack (#419, Story 2.24)', () => {
 
   const platformTree = (): string => {
     const root = tempDir('crm-platform-tree');
-    cpSync(join(repo, 'scripts/crm-platform/overlay'), root, { recursive: true });
-    [
-      'class-naming-policy.js',
-      'di-collaborator-policy.js',
-      'typed-boundary-policy.js',
-      'paint-path-bridge-rule.js',
-    ].forEach((file) => cpSync(join(repo, 'config', file), join(root, 'config', file)));
-    mkdirSync(join(root, 'scripts/ci'), { recursive: true });
-    ['mutation-scope.mjs', 'mutation-related-tests.mjs'].forEach((file) =>
-      cpSync(join(repo, 'scripts/ci', file), join(root, 'scripts/ci', file))
+    readFileSync(join(repo, 'scripts/crm-platform/keep.list'), 'utf8')
+      .split('\n')
+      .filter((entry) => /^(?:\.|config\/|scripts\/ci\/|[^/]+$)/.test(entry))
+      .filter((entry) => existsSync(join(repo, entry)) && !entry.endsWith('/'))
+      .forEach((entry) => cpSync(join(repo, entry), join(root, entry), { recursive: true }));
+    cpSync(
+      join(repo, 'config/paint-path-bridge-rule.js'),
+      join(root, 'config/paint-path-bridge-rule.js')
     );
+    const materialize = spawnSync(
+      'sh',
+      [join(repo, 'scripts/crm-platform/bootstrap.sh'), '--materialize-overlay', repo, root],
+      { encoding: 'utf8' }
+    );
+    expect(materialize.stderr).toBe('');
     symlinkSync(join(repo, 'src/platform'), join(root, 'src'));
     symlinkSync(join(repo, 'node_modules'), join(root, 'node_modules'));
     return root;
