@@ -1,0 +1,10 @@
+scripts/docs/adr-drift.ts
+scripts/docs/adr-linter.ts
+scripts/docs/doc-coverage.ts
+scripts/docs/doc-links.ts
+scripts/docs/doc-references.ts
+scripts/docs/docs-policy.ts
+scripts/docs/lint-docs.ts
+scripts/docs/markdown.ts
+scripts/docs/repository-markdown.ts
+scripts/ci/violation-table.ts

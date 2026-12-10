@@ -203,6 +203,24 @@ describe('the crm-platform closure walk', () => {
     ]);
   });
 
+  it('reads a bare require.resolve as a package the overlay must declare', () => {
+    const files = {
+      ...BASE_FIXTURE,
+      'scripts/crm-platform/overlay/jest.mutation.config.ts':
+        "export const runner = require.resolve('jest');\n" +
+        "export const lint = require.resolve('eslint');\n",
+    };
+
+    expect(validateTree(files).findings).toEqual([
+      {
+        importer: 'jest.mutation.config.ts',
+        line: 2,
+        specifier: 'eslint',
+        reason: REASONS.package,
+      },
+    ]);
+  });
+
   it('reads an import named inside a string literal as data, never as an import', () => {
     expect(
       validateTree(withImport('export const rows = ["import { x } from \'@auth/stores\';"];'))

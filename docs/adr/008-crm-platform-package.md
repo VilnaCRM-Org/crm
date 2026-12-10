@@ -609,7 +609,9 @@ starts resolving to the installed package.
       `^0.8.0`, matching the 0.8.0 crm installs (`package.json:14`). The toolkit is not published
       to a registry (`docs/ui-toolkit.md:22`), so nothing can fetch it from that range:
       `crm-platform`'s devDependency names crm's exact release URL, and `crm-platform`'s lockfile
-      family (Story 8.3) admits that one toolkit pair, as crm's gate does.
+      family (Story 8.3) admits that one toolkit pair, as crm's gate does: it runs crm's own
+      `scripts/ci/check-lockfile-registries.sh`, carried by the keep-list, whose one sanctioned
+      pair is that URL.
     - That bun accepts crm's URL-installed 0.8.0 as satisfying the `^0.8.0` peer, without nesting
       a second copy under `node_modules/@vilnacrm/crm-platform/`, is UNVERIFIED. Story 8.5 AC 4,
       the nesting check of `lint-crm-platform`, proves it.

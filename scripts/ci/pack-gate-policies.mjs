@@ -56,6 +56,7 @@ export const CRM_PACK_DEFINITION = {
     testFolder: 'tests/unit/tooling',
     root: 'src/platform/',
     counterpartRoot: 'src/',
+    counterpartFiles: { 'src/platform/package.json': 'package.json' },
   },
   eslintSampleScopes: [
     { prefix: 'src/routes/', scope: 'crm' },
@@ -145,10 +146,12 @@ export class GatePolicyPacker {
     const bound = this.definition.platformBound;
     if (!bound) return [];
     const lists = JSON.parse(readFileSync(path.join(this.root, bound.list), 'utf8'));
-    const counterpart = (file) =>
-      file.startsWith(bound.root)
+    const counterpart = (file) => {
+      if (bound.counterpartFiles?.[file]) return bound.counterpartFiles[file];
+      return file.startsWith(bound.root)
         ? `${bound.counterpartRoot}${file.slice(bound.root.length)}`
         : file;
+    };
     return Object.entries(lists).map(([name, paths]) => {
       const test = `${bound.testFolder}/${name}.test.ts`;
       return { test, paths, crmPlatform: { test, paths: paths.map(counterpart) } };

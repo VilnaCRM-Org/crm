@@ -11,7 +11,7 @@ installed package. crm-platform releases start at `1.0.0` (Story 8.2); the `0.0.
 ## How code reaches it
 
 Code outside this folder imports it only as `@vilnacrm/crm-platform/<key>`, where `<key>` is an
-entry of the `exports` map in [`package.json`](package.json). The bare `@vilnacrm/crm-platform`
+entry of the `exports` map in this package's `package.json`. The bare `@vilnacrm/crm-platform`
 specifier is never an entry. A key does not have to follow the file path, so every tool gets one
 exact alias per key rather than a `@vilnacrm/crm-platform/*` path pattern:
 

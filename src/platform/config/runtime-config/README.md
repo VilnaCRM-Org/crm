@@ -114,23 +114,23 @@ It is empty by default.
 by default: while it is absent no stream is opened. While it names notification-service, each
 protected page keeps one server-sent-events stream open: the GraphQL subscription `events` on
 `/api/graphql` of that origin, for broadcast events only
-([ADR-004](../../../../docs/adr/004-notification-service-graphql-only.md)). The named service must
-serve that subscription (notification-service ADR 0021). A service on another origin must list the
-CRM's origin in its `CORS_ALLOWED_ORIGINS`; unset, it sends no CORS header and the browser cannot
-read the stream. When the request fails (no CORS header, an answer other than 200 such as a 503, a
-response that is not an event stream, or a network fault), the bell stays quiet and the browser does
-not reveal which one failed. The page then retries after a jittered delay: each wait is a random
-point between half of and the full ceiling, and the ceiling doubles from 1 s up to 30 s and resets
-once a stream opens. After a cut of a stream that was open, the browser first reconnects once by
-itself, at a delay the user agent chooses. A service that accepts the stream and answers the
-subscription with a GraphQL error result (a non-empty `errors` and no `data.events`) is a refusal,
-not a failure: the page closes the stream, never retries it, and reports it once as
-`app-shell:notifications-subscription` (a `BroadcastRefusalSignal`; see
-[Broadcast events](../../../modules/notifications/features/notifications/README.md#broadcast-events)).
-A service that serves `/api/graphql` but whose schema has no `events` subscription answers with
-such an error result (a document error); when its error has no token-shaped `extensions.code`
-(letters, digits, `_`, `.` and `-`, at most 64 characters), it is reported with the code
-`document_error`, and it is not retried either.
+([ADR-004](https://github.com/VilnaCRM-Org/crm/blob/main/docs/adr/004-notification-service-graphql-only.md)).
+The named service must serve that subscription (notification-service ADR 0021). A service on another
+origin must list the CRM's origin in its `CORS_ALLOWED_ORIGINS`; unset, it sends no CORS header and
+the browser cannot read the stream. When the request fails (no CORS header, an answer other than 200
+such as a 503, a response that is not an event stream, or a network fault), the bell stays quiet and
+the browser does not reveal which one failed. The page then retries after a jittered delay: each
+wait is a random point between half of and the full ceiling, and the ceiling doubles from 1 s up to
+30 s and resets once a stream opens. After a cut of a stream that was open, the browser first
+reconnects once by itself, at a delay the user agent chooses. A service that accepts the stream and
+answers the subscription with a GraphQL error result (a non-empty `errors` and no `data.events`) is
+a refusal, not a failure: the page closes the stream, never retries it, and reports it once as
+`app-shell:notifications-subscription` (a `BroadcastRefusalSignal`; see [Broadcast
+events](https://github.com/VilnaCRM-Org/crm/blob/main/src/modules/notifications/features/notifications/README.md#broadcast-events)).
+A service that serves `/api/graphql` but whose schema has no `events` subscription answers with such
+an error result (a document error); when its error has no token-shaped `extensions.code` (letters,
+digits, `_`, `.` and `-`, at most 64 characters), it is reported with the code `document_error`, and
+it is not retried either.
 
 Each open tab holds one stream, so the origin should be served over HTTP/2: at most six HTTP/1.1
 connections per origin are shared by all tabs. The stream sends no token, no user id and no
@@ -204,6 +204,6 @@ introduce, roll out, remove — is documented in `docs/feature-flags.md`.
 4. For a URL setting: add the `APP_CONFIG_*` variable to `URL_SETTINGS` in
    `scripts/render-app-config.js`.
 5. Declare the environment variable in the tracked `.env.example` and in your local `.env`
-   (`make check-env-sync`), and pass it through the `prod` service in `docker-compose.test.yml`.
+   (crm's `check-env-sync` target checks the pair), and pass it through the `prod` service in `docker-compose.test.yml`.
 6. Read it through `appConfigSource` (paint path) or `appConfig` (container-resolved code) — never
    from the DOM directly.

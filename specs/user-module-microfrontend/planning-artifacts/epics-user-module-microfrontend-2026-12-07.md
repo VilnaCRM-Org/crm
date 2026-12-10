@@ -6769,6 +6769,22 @@ and a job in one gate workflow:
 > companion pull request). If a script hard-codes a crm path, the copy gains a parameter in the
 > same change and crm's own policy is not edited.
 
+Code facts (2026-12-10): `scripts/docs/*.ts` import `scripts/ci/violation-table.ts`, so
+`docs-tooling.list` names it too. crm's `scripts/ci/check-lockfile-registries.sh` already admits
+exactly the one ui-toolkit 0.8.0 pair, so crm-platform runs it as is through `keep.list` instead
+of an overlay copy. The Story 8.1 overlay `module-shape.json` `testsRoots` of `tests/unit` and
+`tests/integration` failed 794 test files, because the bootstrap renames only `src/platform/`; it is
+now `tests/unit/platform` and `tests/integration/platform`. The eleven parameterised rules and
+`platform-shared-layers-no-feature-import` moved verbatim into `config/module-shape-rules.js`, and
+the DI rule into `dependencyCruiserRule()` of `config/di-collaborator-policy.js`, so crm and the
+overlay build them from one source (crm's 55 resolved rules are byte-identical). `doc-references`
+reads one Makefile; it now also reads the files the Makefile includes by `$(wildcard ...)`, which is
+where crm-platform's targets live. Three platform READMEs linked crm-only paths; they now use
+GitHub URLs or code spans. The pack mapped `src/platform/package.json` to `src/package.json`, which
+the bootstrap deletes; it now maps it to the root `package.json`. Until crm's first release, the
+pack is pinned in the companion pull request by `make update-gate-copies
+GATE_POLICY_SOURCE=crm-sha:<PR #420 head>` and checked offline by `lint-gate-copies` (ADR-008).
+
 **Gates:** standing set, plus `make lint-actionlint` and CI `workflow security`; crm-platform's
 own gates run in Story 8.4.
 

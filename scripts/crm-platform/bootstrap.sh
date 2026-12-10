@@ -4,6 +4,7 @@ set -eu
 script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 keep_list="${CRM_PLATFORM_KEEP_LIST:-$script_dir/keep.list}"
 moves_list="$script_dir/notifications-moves.list"
+docs_tooling_list="${CRM_PLATFORM_DOCS_TOOLING_LIST:-$script_dir/docs-tooling.list}"
 overlay="$script_dir/overlay"
 patches="$script_dir/patches"
 installer="scripts/bootstrap/install-git-filter-repo.sh"
@@ -20,6 +21,7 @@ usage() {
 require_inputs() {
   [ -f "$keep_list" ] || fail "no keep list at $keep_list"
   [ -f "$moves_list" ] || fail "no notifications moves list at $moves_list"
+  [ -f "$docs_tooling_list" ] || fail "no docs tooling list at $docs_tooling_list"
   [ -d "$overlay" ] || fail "no overlay at $overlay"
 }
 
@@ -78,10 +80,23 @@ materialize_overlay() {
   done
 }
 
+hold_docs_tooling() {
+  from=$1
+  holding=$2
+  while IFS= read -r file; do
+    [ -n "$file" ] || continue
+    [ -f "$from/$file" ] || fail "docs tooling file $file is not in the source tree"
+    mkdir -p "$holding/$(dirname "$file")"
+    cp "$from/$file" "$holding/$file"
+  done < "$docs_tooling_list"
+}
+
 apply_overlay() {
   target=$1
+  holding=$2
   git -C "$target" rm -q src/package.json
   materialize_overlay "$target" "$target"
+  cp -R "$holding/." "$target/"
   git -C "$target" add -A
   git -C "$target" commit -q -m "chore(#419): apply the crm-platform overlay"
 }
@@ -98,10 +113,13 @@ bootstrap() {
   else
     git clone -q --no-local --single-branch "$source_repository" "$target"
   fi
+  holding=$(mktemp -d)
+  trap 'rm -rf "$holding"' EXIT
+  hold_docs_tooling "$target" "$holding"
   git -C "$target" filter-repo --force --quiet --paths-from-file "$keep_list"
   verify_history "$target"
   git -C "$target" filter-repo --force --quiet --path-rename src/platform/:src/
-  apply_overlay "$target"
+  apply_overlay "$target" "$holding"
   printf 'crm-platform bootstrap: %s is ready\n' "$target"
 }
 

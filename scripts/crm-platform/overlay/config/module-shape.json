@@ -32,7 +32,7 @@
   },
   "platform": {
     "root": "src",
-    "testsRoots": ["tests/unit", "tests/integration"]
+    "testsRoots": ["tests/unit/platform", "tests/integration/platform"]
   },
   "tests": {
     "rootAllowedFolders": [

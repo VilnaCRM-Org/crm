@@ -1,0 +1,5 @@
+export default class ExpressionEvaluator {
+  public evaluate(expression: string): unknown {
+    return eval(expression);
+  }
+}

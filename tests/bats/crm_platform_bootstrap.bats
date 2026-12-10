@@ -146,6 +146,14 @@ EOF
 
 INSTALLER="$PROJECT_ROOT/scripts/bootstrap/install-git-filter-repo.sh"
 
+commit_patched_configs() {
+  mkdir -p "$FIXTURE/.storybook"
+  cp "$PROJECT_ROOT/eslint.config.mjs" "$FIXTURE/eslint.config.mjs"
+  cp "$PROJECT_ROOT/.storybook/main.ts" "$FIXTURE/.storybook/main.ts"
+  git -C "$FIXTURE" add eslint.config.mjs .storybook/main.ts
+  git -C "$FIXTURE" commit -q -m "add the lint and storybook configs"
+}
+
 install_filter_repo() {
   GIT_FILTER_REPO_PREFIX="$BATS_TEST_TMPDIR/filter-repo" "$INSTALLER" >/dev/null
   export PATH="$BATS_TEST_TMPDIR/filter-repo/bin:$PATH"
@@ -181,16 +189,14 @@ install_filter_repo() {
   git -C "$FIXTURE" mv src/platform/errors/api-error.ts src/platform/lib/api-errors/api-error.ts
   git -C "$FIXTURE" commit -q -m "reshape the platform"
   commit_file src/platform/package.json '{}'
-  mkdir -p "$FIXTURE/.storybook"
-  cp "$PROJECT_ROOT/eslint.config.mjs" "$FIXTURE/eslint.config.mjs"
-  cp "$PROJECT_ROOT/.storybook/main.ts" "$FIXTURE/.storybook/main.ts"
-  git -C "$FIXTURE" add eslint.config.mjs .storybook/main.ts
-  git -C "$FIXTURE" commit -q -m "add the lint and storybook configs"
+  commit_patched_configs
   printf '%s\n' src/platform/ eslint.config.mjs .storybook/main.ts \
     src/modules/user/lib/api-errors/api-error.ts > "$BATS_TEST_TMPDIR/keep.list"
+  : > "$BATS_TEST_TMPDIR/docs.list"
   local target="$BATS_TEST_TMPDIR/crm-platform"
 
-  CRM_PLATFORM_KEEP_LIST="$BATS_TEST_TMPDIR/keep.list" run "$BOOTSTRAP" "$FIXTURE" "$target"
+  CRM_PLATFORM_KEEP_LIST="$BATS_TEST_TMPDIR/keep.list" \
+    CRM_PLATFORM_DOCS_TOOLING_LIST="$BATS_TEST_TMPDIR/docs.list" run "$BOOTSTRAP" "$FIXTURE" "$target"
 
   [ "$status" -eq 0 ]
   [[ "$output" == *"crm-platform bootstrap: $target is ready"* ]]
@@ -206,6 +212,43 @@ install_filter_repo() {
   [[ "$output" == *"add src/modules/user/lib/api-errors/api-error.ts"* ]]
   [[ "$output" == *"invert the error classes into the platform"* ]]
   [ -z "$(git -C "$target" status --porcelain)" ]
+}
+
+@test "the bootstrap copies the docs tooling unchanged, without its history" {
+  install_filter_repo
+  commit_file src/platform/package.json '{}'
+  commit_file src/platform/lib/sample.ts 'export const sample = 1;'
+  commit_file scripts/docs/lint-docs.ts 'export const first = 1;'
+  commit_file scripts/docs/lint-docs.ts 'export const second = 2;'
+  commit_file scripts/ci/violation-table.ts 'export const table = 1;'
+  commit_patched_configs
+  printf '%s\n' src/platform/ eslint.config.mjs .storybook/main.ts > "$BATS_TEST_TMPDIR/keep.list"
+  printf '%s\n' scripts/docs/lint-docs.ts scripts/ci/violation-table.ts > "$BATS_TEST_TMPDIR/docs.list"
+  local target="$BATS_TEST_TMPDIR/crm-platform"
+
+  CRM_PLATFORM_KEEP_LIST="$BATS_TEST_TMPDIR/keep.list" \
+    CRM_PLATFORM_DOCS_TOOLING_LIST="$BATS_TEST_TMPDIR/docs.list" run "$BOOTSTRAP" "$FIXTURE" "$target"
+
+  [ "$status" -eq 0 ]
+  [ "$(cat "$target/scripts/docs/lint-docs.ts")" = 'export const second = 2;' ]
+  [ "$(cat "$target/scripts/ci/violation-table.ts")" = 'export const table = 1;' ]
+  [ "$(git -C "$target" log --format=%s -- scripts/docs/lint-docs.ts)" = 'chore(#419): apply the crm-platform overlay' ]
+  [ -z "$(git -C "$target" status --porcelain)" ]
+}
+
+@test "the bootstrap fails when a docs tooling file is missing from the source tree" {
+  install_filter_repo
+  commit_file src/platform/package.json '{}'
+  commit_patched_configs
+  printf '%s\n' src/platform/ eslint.config.mjs .storybook/main.ts > "$BATS_TEST_TMPDIR/keep.list"
+  printf '%s\n' scripts/docs/absent.ts > "$BATS_TEST_TMPDIR/docs.list"
+  local target="$BATS_TEST_TMPDIR/crm-platform"
+
+  CRM_PLATFORM_KEEP_LIST="$BATS_TEST_TMPDIR/keep.list" \
+    CRM_PLATFORM_DOCS_TOOLING_LIST="$BATS_TEST_TMPDIR/docs.list" run "$BOOTSTRAP" "$FIXTURE" "$target"
+
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"docs tooling file scripts/docs/absent.ts is not in the source tree"* ]]
 }
 
 write_patch_root() {

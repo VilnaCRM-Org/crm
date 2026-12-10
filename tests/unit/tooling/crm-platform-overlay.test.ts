@@ -299,7 +299,10 @@ const moduleShapeFindings = (overlay: ModuleShape, crm: ModuleShape): string[] =
   if (withoutPlatform(overlay) !== withoutPlatform(crm)) {
     findings.push('module-shape differs from crm outside the platform block');
   }
-  const expected = { root: 'src', testsRoots: ['tests/unit', 'tests/integration'] };
+  const expected = {
+    root: 'src',
+    testsRoots: ['tests/unit/platform', 'tests/integration/platform'],
+  };
   if (JSON.stringify(overlay.platform) !== JSON.stringify(expected)) {
     findings.push('module-shape platform block is not rooted at src');
   }

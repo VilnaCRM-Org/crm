@@ -95,7 +95,7 @@ longer declares the template's keys, or when a contract pin in it differs. A sep
 
 The preloaded-auth-token seed (issue #158), the session seed reader and the sandbox demo session
 (issue #309) are crm source, not platform source. Their invariants and gates are described in
-[`src/config/env/README.md`](../../../config/env/README.md).
+[`src/config/env/README.md`](https://github.com/VilnaCRM-Org/crm/blob/main/src/config/env/README.md).
 
 ## Adding a variable
 

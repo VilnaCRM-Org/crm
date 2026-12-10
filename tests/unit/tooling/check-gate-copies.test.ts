@@ -477,13 +477,18 @@ describe('check-gate-copies over the crm pack (#419, Story 2.24)', () => {
       'storybook-provider-story-isolation',
       'storybook-story-coverage',
     ]);
+    expect(bound['di-collaborator-gate']).toContain('src/platform/package.json');
     expect(manifest.platformBoundTests).toEqual(
       Object.entries(bound).map(([name, paths]) => ({
         test: `tests/unit/tooling/${name}.test.ts`,
         paths,
         crmPlatform: {
           test: `tests/unit/tooling/${name}.test.ts`,
-          paths: paths.map((file) => file.replace(/^src\/platform\//, 'src/')),
+          paths: paths.map((file) =>
+            file === 'src/platform/package.json'
+              ? 'package.json'
+              : file.replace(/^src\/platform\//, 'src/')
+          ),
         },
       }))
     );

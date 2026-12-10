@@ -9,18 +9,17 @@
 // gate that judges it can never disagree. Change the folder sets there, not here.
 const MODULE_SHAPE = require('./config/module-shape.json');
 
-const listFolders = (folders) => folders.join(', ');
-const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const disallowedFolderSegment = (folders) =>
-  `(?!(?:${folders.map(escapeRegExp).join('|')})/)[^/]+/`;
+const {
+  ModuleShapeRuleBuilder,
+  escapeRegExp,
+  listFolders,
+  disallowedFolderSegment,
+} = require('./config/module-shape-rules.js');
 const PLATFORM_SHAPE_ROOT = escapeRegExp(MODULE_SHAPE.platform.root);
 const MODULE_ROOT = `(src/modules/[^/]+|${PLATFORM_SHAPE_ROOT})`;
 const TESTS_MODULE_ROOT =
   '(tests/(?:e2e|integration|unit)/modules/[a-z0-9-]+|' +
   `${MODULE_SHAPE.platform.testsRoots.map(escapeRegExp).join('|')})`;
-const PLATFORM_SHARED_LAYERS = MODULE_SHAPE.module.allowedFolders.filter(
-  (folder) => folder !== 'features'
-);
 
 const DI_COMPOSITION_ROOTS = [
   '^src/config/dependency-injection-config[.]ts$',
@@ -28,7 +27,12 @@ const DI_COMPOSITION_ROOTS = [
   '^src/services/[^/]+/di[.]ts$',
   '^src/modules/[^/]+/config/di[.]ts$',
 ];
-const DI_MODULE_COMPOSITION_ROOT = '^src/modules/[^/]+/config/di[.]ts$';
+const MODULE_SHAPE_RULES = new ModuleShapeRuleBuilder({
+  shape: MODULE_SHAPE,
+  moduleRoot: MODULE_ROOT,
+  testsModuleRoot: TESTS_MODULE_ROOT,
+  moduleCompositionRoot: '^src/modules/[^/]+/config/di[.]ts$',
+});
 const PLATFORM_SERVICES =
   '^src/platform/(?:(?:lib|types)/(?:https-client|resilience|error-handling|error-reporting|' +
   'security-events|locale-formatter|observability)|(?:utils|types)/error-parsing)/';
@@ -348,20 +352,6 @@ module.exports = {
       },
     },
     {
-      name: 'feature-hooks-file-convention',
-      comment:
-        'Feature hooks folder should only expose index files and use-* hooks ' +
-        '(bulletproof-react convention).',
-      severity: 'error',
-      from: {
-        path:
-          `^${MODULE_ROOT}/features/[^/]+/hooks/` +
-          '(?!index[.](?:js|mjs|cjs|jsx|ts|mts|cts|tsx)$|' +
-          'use-[a-z0-9-]+[.](?:js|mjs|cjs|jsx|ts|mts|cts|tsx)$).+',
-      },
-      to: {},
-    },
-    {
       name: 'no-feature-direct-http-client',
       comment:
         'Feature layer must not call HTTP client directly; route data access through repositories.',
@@ -602,126 +592,6 @@ module.exports = {
       },
     },
     {
-      name: 'no-cross-feature-imports',
-      comment:
-        'Features within a module must not import from sibling features. Use ' +
-        'the module-level shared layers (hooks, lib, store, types, utils) instead.',
-      severity: 'error',
-      from: {
-        path: `^${MODULE_ROOT}/features/([^/]+)/`,
-      },
-      to: {
-        path: '^$1/features/(?!$2/)',
-      },
-    },
-    {
-      name: 'no-feature-internal-imports',
-      comment:
-        'Module-level shared layers (store, types, lib, hooks, utils, config, components) must ' +
-        'import a feature through its public API (feature index barrel), not deep ' +
-        'feature-internal files. (lib is additionally blocked from every feature ' +
-        'import by no-lib-to-features.) Sibling-feature imports are handled by ' +
-        'no-cross-feature-imports; outside-module imports by no-module-internal-imports. ' +
-        'Exempt: the module DI composition root (config/di.ts), which wires the feature ' +
-        'internals into the container (issue #109); it stays module-scoped via ' +
-        'no-composition-root-cross-module-imports.',
-      severity: 'error',
-      from: {
-        path: `^${MODULE_ROOT}/(?:store|types|lib|hooks|utils|config|components)/`,
-        pathNot: [DI_MODULE_COMPOSITION_ROOT],
-      },
-      to: {
-        path: '^$1/features/[^/]+/' + '(?!index[.](?:js|mjs|cjs|jsx|ts|mts|cts|tsx)$).+',
-      },
-    },
-    {
-      name: 'no-components-to-repositories',
-      comment:
-        'Components must not import repositories directly. Use hooks as the ' +
-        'mediator between UI and data-access layers.',
-      severity: 'error',
-      from: {
-        path: `^${MODULE_ROOT}/features/[^/]+/components/`,
-      },
-      to: {
-        path: '^$1/features/[^/]+/repositories/',
-      },
-    },
-    {
-      name: 'no-components-to-store',
-      comment:
-        'Feature components must not import from the module store directly. Use ' +
-        'hooks (use-* files) to access store state and dispatch.',
-      severity: 'error',
-      from: {
-        path: `^${MODULE_ROOT}/features/[^/]+/components/`,
-        pathNot: '/use-[a-z0-9-]+[.]ts$',
-      },
-      to: {
-        path: '^$1/store/',
-      },
-    },
-    {
-      name: 'no-store-to-feature-ui',
-      comment: 'Module store must not depend on feature components, hooks, or routes.',
-      severity: 'error',
-      from: {
-        path: `^${MODULE_ROOT}/store/`,
-      },
-      to: {
-        path: '^$1/features/[^/]+/(components|hooks|routes)/',
-      },
-    },
-    {
-      name: 'no-lib-to-features',
-      comment: 'Module lib is a shared utility layer and must not depend on feature-specific code.',
-      severity: 'error',
-      from: {
-        path: `^${MODULE_ROOT}/lib/`,
-      },
-      to: {
-        path: '^$1/features/',
-      },
-    },
-    {
-      name: 'platform-shared-layers-no-feature-import',
-      comment:
-        `The platform shared layers (${listFolders(PLATFORM_SHARED_LAYERS)}) must not import ` +
-        'a platform feature: a feature is reached only through its exports key (issue #419, ' +
-        'Story 2.23).',
-      severity: 'error',
-      from: {
-        path: `^${PLATFORM_SHAPE_ROOT}/(?:${PLATFORM_SHARED_LAYERS.map(escapeRegExp).join('|')})/`,
-      },
-      to: {
-        path: `^${PLATFORM_SHAPE_ROOT}/features/`,
-      },
-    },
-    {
-      name: 'module-allowed-folders',
-      comment: `Module root may only contain allowed folders: ${listFolders(
-        MODULE_SHAPE.module.allowedFolders
-      )}. Scaffold one with \`make new-module\` (config/module-shape.json).`,
-      severity: 'error',
-      from: {
-        path: `^${MODULE_ROOT}/${disallowedFolderSegment(MODULE_SHAPE.module.allowedFolders)}`,
-      },
-      to: {},
-    },
-    {
-      name: 'feature-allowed-folders',
-      comment: `Feature root may only contain allowed folders: ${listFolders(
-        MODULE_SHAPE.feature.allowedFolders
-      )}. Scaffold one with \`make new-feature\` (config/module-shape.json).`,
-      severity: 'error',
-      from: {
-        path:
-          `^${MODULE_ROOT}/features/[^/]+/` +
-          disallowedFolderSegment(MODULE_SHAPE.feature.allowedFolders),
-      },
-      to: {},
-    },
-    {
       name: 'tests-top-level-allowed-folders',
       comment: `Tests root may only contain allowed folders: ${listFolders(
         MODULE_SHAPE.tests.rootAllowedFolders
@@ -755,37 +625,11 @@ module.exports = {
       to: {},
     },
     {
-      name: 'tests-module-allowed-folders',
-      comment: `Test module root may only contain allowed folders: ${listFolders(
-        MODULE_SHAPE.tests.moduleAllowedFolders
-      )}.`,
-      severity: 'error',
-      from: {
-        path:
-          `^${TESTS_MODULE_ROOT}/` +
-          disallowedFolderSegment(MODULE_SHAPE.tests.moduleAllowedFolders),
-      },
-      to: {},
-    },
-    {
       name: 'tests-feature-name-lowercase',
       comment: 'Test feature names under tests/*/modules/*/features must be lowercase kebab-case.',
       severity: 'error',
       from: {
         path: '^tests/(?:e2e|integration|unit)/modules/[a-z0-9-]+/features/(?![a-z0-9-]+/)[^/]+/',
-      },
-      to: {},
-    },
-    {
-      name: 'tests-feature-allowed-folders',
-      comment: `Test feature root may only contain allowed folders: ${listFolders(
-        MODULE_SHAPE.tests.featureAllowedFolders
-      )}.`,
-      severity: 'error',
-      from: {
-        path:
-          `^${TESTS_MODULE_ROOT}/features/[a-z0-9-]+/` +
-          disallowedFolderSegment(MODULE_SHAPE.tests.featureAllowedFolders),
       },
       to: {},
     },
@@ -842,28 +686,8 @@ module.exports = {
         dependencyTypesNot: ['type-only'],
       },
     },
-    {
-      name: 'injectable-classes-no-value-imports',
-      comment:
-        'Logic classes must obtain behavioral collaborators through DI. A direct value import ' +
-        'of another project module hard-wires the collaborator at the call site, so it resists ' +
-        'substitution in tests and the class only looks injectable. Use `import type` for ' +
-        'annotations and @inject(TOKENS.X) for collaborators; the contract/data allowlist ' +
-        '(tokens, config, domain error classes, constant maps, zod response contracts, GraphQL ' +
-        'documents, base classes, public barrels) stays importable. Consumer-side .tsx is ' +
-        'governed by issue #128 (components-no-direct-injectable-import) — the two scopes are ' +
-        'disjoint, so no edge is flagged twice (issue #130).',
-      severity: 'error',
-      from: {
-        path: DI_COLLABORATOR_POLICY.LOGIC_SOURCE_PATHS,
-        pathNot: DI_COLLABORATOR_POLICY.exemptPaths(),
-      },
-      to: {
-        path: '^src/',
-        pathNot: DI_COLLABORATOR_POLICY.allowedTargetPaths(),
-        dependencyTypesNot: ['type-only'],
-      },
-    },
+    DI_COLLABORATOR_POLICY.dependencyCruiserRule('^src/'),
+    ...MODULE_SHAPE_RULES.rules(),
     ...PLATFORM_BOUNDARY.rules(),
   ],
   options: {

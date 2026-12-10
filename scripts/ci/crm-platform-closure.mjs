@@ -161,9 +161,10 @@ export class CrmPlatformClosureValidator {
     const literal = node.arguments[node.arguments.length - 1];
     const isPathResolve = callee.text === 'path' && this.isDirnameCall(node.arguments);
     const isRequireResolve = /require/i.test(callee.text) && node.arguments.length === 1;
-    return (isPathResolve || isRequireResolve) && literal && ts.isStringLiteralLike(literal)
-      ? this.asRelative(literal.text)
-      : undefined;
+    if (!(isPathResolve || isRequireResolve) || !literal || !ts.isStringLiteralLike(literal)) {
+      return undefined;
+    }
+    return isPathResolve ? this.asRelative(literal.text) : literal.text;
   }
 
   isDirnameCall(args) {
@@ -172,7 +173,7 @@ export class CrmPlatformClosureValidator {
   }
 
   asRelative(path) {
-    return path.startsWith('.') ? path : `./${path}`;
+    return `./${path}`;
   }
 
   reasonFor(file, specifier, context) {

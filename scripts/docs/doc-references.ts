@@ -1,5 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 
 import type { CommandReferencePolicy, DocsScanPolicy, DocsViolation } from './docs-policy';
 import { fencedBlocks, listMarkdownFiles, stripFencedBlocks, toRepoPath } from './markdown';
@@ -18,6 +18,7 @@ const MAKE_INVOCATION = /(?:^|[\s;&|(])make\s+(?:(?:-\S+|[A-Za-z0-9_]+=\S*)\s+)*
 // referenced. A flagged invocation is captured as `--flag`, which `isNamedCommand` discards:
 // the gate stays silent rather than raising a false failure.
 const RUN_INVOCATION = /(?:^|[\s;&|(])(?:bun|npm|yarn|pnpm)\s+run\s+([A-Za-z0-9_.:-]+)/g;
+const WILDCARD_INCLUDE = /^-?include[ \t]+\$\(wildcard[ \t]+([^)]+)\)/;
 
 export const parseMakeTargets = (makefile: string): Set<string> => {
   const targets = new Set<string>();
@@ -32,6 +33,32 @@ export const parseMakeTargets = (makefile: string): Set<string> => {
   }
 
   return targets;
+};
+
+const globMatcher = (pattern: string): RegExp =>
+  new RegExp(`^${pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*')}$`);
+
+const expandWildcard = (root: string, pattern: string): string[] => {
+  const folder = join(root, dirname(pattern));
+  if (!existsSync(folder)) return [];
+  const matcher = globMatcher(basename(pattern));
+  return readdirSync(folder)
+    .filter((name) => matcher.test(name))
+    .sort()
+    .map((name) => join(folder, name));
+};
+
+export const readMakeTargets = (root: string, makefile: string): Set<string> => {
+  const text = readFileSync(join(root, makefile), 'utf8');
+  const included = text
+    .split('\n')
+    .flatMap((line) => WILDCARD_INCLUDE.exec(line)?.[1]?.trim().split(/\s+/) ?? [])
+    .flatMap((pattern) => expandWildcard(root, pattern));
+  return new Set(
+    [text, ...included.map((file) => readFileSync(file, 'utf8'))].flatMap((source) => [
+      ...parseMakeTargets(source),
+    ])
+  );
 };
 
 export const parsePackageScripts = (manifest: string): Set<string> => {
@@ -96,7 +123,7 @@ export const checkDocReferences = (
     );
   }
 
-  const targets = parseMakeTargets(readFileSync(makefilePath, 'utf8'));
+  const targets = readMakeTargets(root, policy.makefile);
   const scripts = parsePackageScripts(readFileSync(manifestPath, 'utf8'));
 
   return listMarkdownFiles(root, scan, tracked).flatMap<DocsViolation>((file) => {
