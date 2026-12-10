@@ -68,6 +68,9 @@ describe('workflow-security gate (issue #174)', () => {
     );
     expect(makefile).toMatch(/^SHELL_LINT_PATHS\s+=.* scripts\/crm-platform\/\*\.sh /m);
     expect(makefile).toMatch(/^SHELL_LINT_PATHS\s+=.* scripts\/bootstrap\/\*\.sh /m);
+    expect(makefile).toContain(
+      "depcruise --exclude '^\\.stryker-tmp/|^src/api/generated/|^scripts/crm-platform/overlay/' ."
+    );
   });
 
   it('reads the overlay workflows into the pin checks once Stories 8.2 and 8.3 add them', () => {

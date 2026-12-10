@@ -511,7 +511,7 @@ lint-md: ## This command executes Markdown linter
 	$(MARKDOWNLINT_BIN) $(MD_LINT_ARGS)
 
 lint-deps: ## This command executes dependency-cruiser
-	$(BUNX) depcruise --exclude '^\.stryker-tmp/|^src/api/generated/' .
+	$(BUNX) depcruise --exclude '^\.stryker-tmp/|^src/api/generated/|^scripts/crm-platform/overlay/' .
 
 lint-dup: ## Run the jscpd copy/paste duplication gate (thresholds in .jscpd.json)
 	$(BUNX) jscpd
