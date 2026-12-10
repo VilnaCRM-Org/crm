@@ -62,6 +62,10 @@ break_exports() {
   printf '{ "./di": \n' > "$REPO/config/source-exports.json"
 }
 
+array_exports() {
+  printf '[ "./src/hooks/use-service.ts" ]\n' > "$REPO/config/source-exports.json"
+}
+
 check() {
   run sh -c 'cd "$1" && sh "$2" main' _ "$REPO" "$CHECK"
 }
@@ -177,6 +181,31 @@ export interface Writer {
   break_exports
   write_manifest 0.2.0
   commit "refactor: break the exports map"
+
+  check
+
+  [ "$status" -eq 1 ]
+  local finding='config/source-exports.json is not a valid JSON object'
+  [[ "$output" == *"check-platform-version: $finding"* ]]
+}
+
+@test "a base ref whose source-exports.json is a JSON array fails closed" {
+  base_change array_exports
+  write_keys '"./di": "./src/hooks/use-service.ts", "./errors": "./src/lib/errors/index.ts"'
+  write_manifest 0.2.0
+  commit "refactor: restore the exports map"
+
+  check
+
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"check-platform-version: config/source-exports.json at "* ]]
+  [[ "$output" == *" is not a valid JSON object"* ]]
+}
+
+@test "a head whose source-exports.json is a JSON array fails closed" {
+  array_exports
+  write_manifest 0.2.0
+  commit "refactor: turn the exports map into an array"
 
   check
 

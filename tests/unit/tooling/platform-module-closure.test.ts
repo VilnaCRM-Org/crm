@@ -376,6 +376,8 @@ describe('the platform-module closure walk', () => {
     'require.resolve(runner)',
     'require.resolve(`./tests/${runner}.cjs`)',
     'createRequire(import.meta.url).resolve(runner)',
+    "require.resolve('./tests/missing-environment.cjs', { paths: [runner] })",
+    "createRequire(import.meta.url).resolve('jest', { paths: [runner] })",
   ])('fails an overlay config that resolves %s', (call) => {
     const text = `const runner = 'jest';\nexport const env = ${call};\n`;
     const files = {

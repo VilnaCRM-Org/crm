@@ -143,6 +143,21 @@ export default logo;"
   [ ! -e "$ROOT/platform.tgz" ]
 }
 
+@test "the packer fails a code target that climbs out of ./src" {
+  put config/source-exports.json '{
+  "./di": "./src/hooks/use-service.ts",
+  "./outside": "./src/../outside.ts"
+}'
+  cd "$ROOT"
+
+  run node scripts/pack-platform.mjs platform.tgz
+
+  [ "$status" -eq 1 ]
+  local finding='./src/../outside.ts escapes ./src/ or is not normalized: it normalizes to'
+  [ "$output" = "pack-platform: $finding ./outside.ts" ]
+  [ ! -e "$ROOT/platform.tgz" ]
+}
+
 @test "the packer reports why tar could not start" {
   mkdir -p "$BATS_TEST_TMPDIR/node-only"
   ln -s "$(command -v node)" "$BATS_TEST_TMPDIR/node-only/node"
@@ -220,6 +235,23 @@ export default logo;"
   [ "$status" -eq 1 ]
   local finding='config/source-exports.json maps ./legacy to ./src/legacy/index.mjs, which is'
   finding="$finding neither a .ts/.tsx code target nor a .json data target under ./src/"
+  [ "$output" = "lint-platform-api: $finding" ]
+  [ ! -e "$ROOT/api/di.api.md" ]
+}
+
+@test "the API lint fails a source target that climbs out of ./src" {
+  put config/source-exports.json '{
+  "./di": "./src/hooks/use-service.ts",
+  "./outside": "./src/../outside.json"
+}'
+  put outside.json '{}'
+  cd "$ROOT"
+
+  run node scripts/lint-platform-api.mjs --local
+
+  [ "$status" -eq 1 ]
+  local finding='config/source-exports.json maps ./outside to ./src/../outside.json, which'
+  finding="$finding escapes ./src/ or is not normalized: it normalizes to ./outside.json"
   [ "$output" = "lint-platform-api: $finding" ]
   [ ! -e "$ROOT/api/di.api.md" ]
 }

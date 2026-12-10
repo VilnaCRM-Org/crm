@@ -32,12 +32,30 @@ export class PlatformPackager {
   }
 
   pack() {
+    const escaping = this.escapingTargets();
+    if (escaping.length > 0) {
+      return escaping;
+    }
     const missing = this.emitted().flatMap((file) => this.copyAssetsOf(file));
     if (missing.length > 0) {
       return missing;
     }
     const unmatched = Object.values(this.sourceExports).flatMap((target) => this.copyData(target));
     return unmatched.length > 0 ? unmatched : this.writeTarball();
+  }
+
+  escapingTargets() {
+    return Object.values(this.sourceExports)
+      .filter((target) => CODE_TARGET.test(target) || DATA_TARGET.test(target))
+      .filter((target) => {
+        const normalized = posix.normalize(target);
+        return !normalized.startsWith('src/') || `./${normalized}` !== target;
+      })
+      .map(
+        (target) =>
+          `${target} escapes ./src/ or is not normalized: it normalizes to ` +
+          `./${posix.normalize(target)}`
+      );
   }
 
   emitted() {

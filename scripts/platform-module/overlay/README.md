@@ -40,9 +40,10 @@ public API, run `make platform-api-reports`: it rebuilds `dist/` and rewrites ea
 current API, so the diff can be reviewed and committed with the change. `make platform-package`
 and `make lint-platform-api` only check the reports: they fail when a key's API differs from its
 committed report or has none, and never rewrite one. A `config/source-exports.json` target must be
-a `./src` `.ts`/`.tsx` code target or a `./src` `.json` data target, and a type an entry point uses
-without exporting it (`ae-forgotten-export`) fails `make lint-platform-api`. A bare `make` prints
-every target with what it does.
+a `./src` `.ts`/`.tsx` code target or a `./src` `.json` data target, written in normalized form and
+staying under `./src` (`./src/../outside.json` fails), and a type an entry point uses without
+exporting it (`ae-forgotten-export`) fails `make lint-platform-api`. A bare `make` prints every
+target with what it does.
 
 ## Versioning
 

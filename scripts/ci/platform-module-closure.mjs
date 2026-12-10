@@ -198,10 +198,7 @@ export class PlatformModuleClosureValidator {
     if (target === undefined) {
       return undefined;
     }
-    if (!ts.isStringLiteralLike(target)) {
-      return UNRESOLVED;
-    }
-    return options.length === 0 ? target.text : undefined;
+    return ts.isStringLiteralLike(target) && options.length === 0 ? target.text : UNRESOLVED;
   }
 
   dirnameTarget(args) {

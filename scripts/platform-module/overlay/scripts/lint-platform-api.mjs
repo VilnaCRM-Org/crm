@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const SOURCE_EXPORTS = 'config/source-exports.json';
@@ -20,13 +20,23 @@ export class PlatformApiReportLinter {
   }
 
   unsupportedTargets() {
-    return this.sourceExports()
-      .filter(([, target]) => !CODE_TARGET.test(target) && !DATA_TARGET.test(target))
-      .map(
-        ([key, target]) =>
-          `${SOURCE_EXPORTS} maps ${key} to ${target}, which is neither a .ts/.tsx code ` +
-          'target nor a .json data target under ./src/'
-      );
+    return this.sourceExports().flatMap(([key, target]) => this.targetFindings(key, target));
+  }
+
+  targetFindings(key, target) {
+    if (!CODE_TARGET.test(target) && !DATA_TARGET.test(target)) {
+      return [
+        `${SOURCE_EXPORTS} maps ${key} to ${target}, which is neither a .ts/.tsx code ` +
+          'target nor a .json data target under ./src/',
+      ];
+    }
+    const normalized = posix.normalize(target);
+    return normalized.startsWith('src/') && `./${normalized}` === target
+      ? []
+      : [
+          `${SOURCE_EXPORTS} maps ${key} to ${target}, which escapes ./src/ or is not ` +
+            `normalized: it normalizes to ./${normalized}`,
+        ];
   }
 
   codeKeys() {

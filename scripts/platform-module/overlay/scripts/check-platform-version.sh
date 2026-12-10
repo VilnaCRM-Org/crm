@@ -48,7 +48,9 @@ version_of() {
 }
 
 keys_of() {
-  node -e 'Object.keys(JSON.parse(require("fs").readFileSync(0, "utf8"))).forEach((k) => console.log(k))'
+  node -e 'const map = JSON.parse(require("fs").readFileSync(0, "utf8"));
+if (typeof map !== "object" || map === null || Array.isArray(map)) process.exit(1);
+Object.keys(map).forEach((k) => console.log(k))'
 }
 
 sorted_keys() {

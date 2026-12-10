@@ -297,7 +297,8 @@ enough for a required check.
 
 On top of that, the `static testing` workflow runs `make check-adr-drift`: a pull request that
 changes an architecturally significant surface — `.dependency-cruiser.js`, `rsbuild.config.ts`,
-`config/browser-support.json`, `src/config/**`, the route registry or composer, or the
+`config/browser-support.json`, `src/config/**`, `src/platform/**`, the route registry
+(`src/routes/registry.ts`) or composer (`src/routes/route-composer.tsx`), or the
 `dependencies` map in `package.json` — must also add or modify an ADR record, a
 `docs/adr/NNN-kebab-case-slug.md` file that still exists at the pull request's head. An edit to
 `docs/adr/README.md` or `docs/adr/template.md` does not count, nor does deleting an ADR.
