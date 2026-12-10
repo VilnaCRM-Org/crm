@@ -112,6 +112,20 @@ describe('SessionStore', () => {
     clearUser.mockRestore();
   });
 
+  it('ends an already-ended session without notifying again', () => {
+    const state = createState();
+    const store = sessionOver(state);
+    store.establish({ token: 'access', refreshToken: 'refresh', email: 'user@example.com' });
+    store.end('signed-out');
+    const listener = jest.fn();
+    store.subscribe(listener);
+
+    store.end('signed-out');
+
+    expect(state.getState()).toEqual(SIGNED_OUT);
+    expect(listener).not.toHaveBeenCalled();
+  });
+
   it('forgets a remembered sandbox demo session when it ends', () => {
     const demo = new demoRestore.SandboxDemoRestoreSource({ localStorage });
     const forget = jest.spyOn(demo, 'forget');

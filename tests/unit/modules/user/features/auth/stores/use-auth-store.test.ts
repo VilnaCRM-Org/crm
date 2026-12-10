@@ -139,6 +139,19 @@ describe('useAuthStore', () => {
     expect(useAuthStore.getState().recoveryCodesRemaining).toBeNull();
   });
 
+  it('clears itself when the platform session it was loaded with ends', async () => {
+    const loaded = await loadIsolated(async () => ({
+      session: (await import('@vilnacrm/crm-platform/session')).default,
+      store: (await import('@auth/stores/use-auth-store')).default,
+    }));
+    loaded.session.establish({ token: buildToken(), refreshToken: null });
+    loaded.store.setState({ pendingSessionId: buildPendingSessionId(), recoveryCodesRemaining: 2 });
+
+    loaded.session.end('signed-out');
+
+    expect(loaded.store.getState()).toEqual(CLEARED);
+  });
+
   it('holds data only: no action, no function member, no persisted copy', () => {
     const members = Object.values(useAuthStore.getState());
 

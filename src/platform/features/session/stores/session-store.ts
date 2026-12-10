@@ -38,7 +38,7 @@ export class SessionStore implements PlatformSession {
 
   public establish(grant: SessionGrant): void {
     const email = grant.email ?? this.state.getState().email;
-    this.state.setState({ token: grant.token, refreshToken: grant.refreshToken, email }, true);
+    this.state.setState({ token: grant.token, refreshToken: grant.refreshToken, email });
   }
 
   public end(): void {
@@ -48,7 +48,7 @@ export class SessionStore implements PlatformSession {
   }
 
   public seed(token: string | null): void {
-    this.state.setState({ ...SIGNED_OUT_SESSION, token }, true);
+    this.state.setState({ ...SIGNED_OUT_SESSION, token });
   }
 
   public provide(renewer: SessionRenewer): void {

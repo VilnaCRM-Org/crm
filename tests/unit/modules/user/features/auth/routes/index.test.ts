@@ -19,6 +19,20 @@ const loadAuthRoutes = (): Promise<RouteModule> =>
   loadIsolated(async () => (await import('@auth/routes')).default);
 
 describe('auth route contract', () => {
+  it('provides the user renewer to the platform session when the contract loads', async () => {
+    const loaded = await loadIsolated(async () => {
+      const session = (await import('@vilnacrm/crm-platform/session')).default;
+      const provide = jest.spyOn(session, 'provide');
+      const adapter = (await import('@auth/data-providers/session-renewal-adapter')).default;
+      await import('@auth/routes');
+      return { provide, adapter };
+    });
+
+    expect(loaded.provide).toHaveBeenCalledTimes(1);
+    expect(loaded.provide).toHaveBeenCalledWith(loaded.adapter);
+    loaded.provide.mockRestore();
+  });
+
   it('is registered under the auth module id', async () => {
     expect((await loadAuthRoutes()).id).toBe('user.auth');
   });

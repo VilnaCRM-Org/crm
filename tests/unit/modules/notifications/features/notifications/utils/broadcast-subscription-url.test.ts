@@ -1,12 +1,7 @@
 import { faker } from '@faker-js/faker';
 
+import type { BroadcastSubscriptionAddress } from '@notifications/types/broadcast-subscription';
 import loadIsolated from '@tests/unit/utils/isolated-module';
-
-interface UrlModule {
-  readonly default: new (options: { base: string; type: string }) => {
-    resolve(cursor: string): string;
-  };
-}
 
 const DOCUMENT =
   'subscription ($types: [String!]!, $lastEventId: String) ' +
@@ -16,10 +11,9 @@ const MAXIMUM_CURSOR = '18446744073709551615';
 
 const TWENTY_DIGITS = '12345678901234567890';
 
-const build = async (base: string, type: string): Promise<{ resolve(cursor: string): string }> => {
+const build = async (base: string, type: string): Promise<BroadcastSubscriptionAddress> => {
   const Url = await loadIsolated(
-    async () =>
-      jest.requireActual<UrlModule>('@notifications/utils/broadcast-subscription-url').default
+    async () => (await import('@notifications/utils/broadcast-subscription-url')).default
   );
 
   return new Url({ base, type });

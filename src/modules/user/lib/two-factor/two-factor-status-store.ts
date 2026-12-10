@@ -21,7 +21,7 @@ export class TwoFactorStatusStore implements TwoFactorStatusRecorder {
   }
 
   public record(status: TwoFactorStatus): void {
-    this.state.setState({ status }, true);
+    this.state.setState({ status });
   }
 
   public attach(): SessionUnsubscribe {

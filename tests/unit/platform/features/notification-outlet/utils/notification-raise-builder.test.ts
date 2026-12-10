@@ -58,6 +58,18 @@ describe('NotificationRaiseBuilder', () => {
     expect(second.raised.items.slice(0, 2)).toEqual(first.raised.items);
   });
 
+  it('shows and speaks only the newest three of a four-draft raise, and raises all four', () => {
+    const drafts = ['one', 'two', 'three', 'four'].map((messageKey) =>
+      buildNotificationDraft({ messageKey })
+    );
+
+    const next = build(drafts, { ...CLEARED, marked: true });
+
+    expect(next.shown.items.map((item) => item.id)).toEqual([2, 3, 4]);
+    expect(next.raised.items.map((item) => item.id)).toEqual([1, 2, 3, 4]);
+    expect(next.announcement.polite).toBe('text:two text:three text:four');
+  });
+
   it('drops the batches that were recorded', () => {
     const first = build([buildNotificationDraft()]);
 
