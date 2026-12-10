@@ -11,6 +11,7 @@ import { ImportSpecifierClassifier } from './import-specifier-classifier.mjs';
 
 const SCRIPT_REPOSITORY = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PLATFORM_FOLDER = 'src/platform/';
+const SHIPPED_FOLDER = 'src/';
 const TREE_ROOTS = ['src/platform', 'tests/unit/platform', 'tests/integration/platform'];
 const STAGING_MANIFEST = 'src/platform/package.json';
 const OVERLAY = 'scripts/platform-module/overlay';
@@ -153,9 +154,12 @@ export class PlatformModuleClosureValidator {
   }
 
   specifierAt(node, source) {
-    const imported = this.parser.classify(node)?.specifier;
-    if (imported !== undefined) {
-      return { specifier: imported, resolved: false, unresolved: false };
+    const imported = this.parser.classify(node);
+    if (imported?.unresolved) {
+      return this.computedAt(node, source);
+    }
+    if (imported) {
+      return { specifier: imported.specifier, resolved: false, unresolved: false };
     }
     const resolved = this.resolveCall(node);
     return resolved === UNRESOLVED
@@ -163,20 +167,41 @@ export class PlatformModuleClosureValidator {
       : { specifier: resolved, resolved: resolved !== undefined, unresolved: false };
   }
 
+  computedAt(node, source) {
+    return source.fileName.startsWith(SHIPPED_FOLDER)
+      ? { specifier: node.getText(source), resolved: false, unresolved: true }
+      : { specifier: undefined, resolved: false, unresolved: false };
+  }
+
   resolveCall(node) {
     if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) {
       return undefined;
     }
     const { expression: callee, name } = node.expression;
-    if (name.text !== 'resolve' || !ts.isIdentifier(callee)) {
+    if (name.text !== 'resolve') {
       return undefined;
     }
-    if (callee.text === 'path') {
+    if (ts.isIdentifier(callee) && callee.text === 'path') {
       return this.dirnameTarget(node.arguments);
     }
-    const [literal] = node.arguments;
-    const isRequireResolve = /require/i.test(callee.text) && node.arguments.length === 1;
-    return isRequireResolve && ts.isStringLiteralLike(literal) ? literal.text : undefined;
+    return this.isRequire(callee) ? this.requireTarget(node.arguments) : undefined;
+  }
+
+  isRequire(callee) {
+    if (ts.isCallExpression(callee)) {
+      return ts.isIdentifier(callee.expression) && callee.expression.text === 'createRequire';
+    }
+    return ts.isIdentifier(callee) && /require/i.test(callee.text);
+  }
+
+  requireTarget([target, ...options]) {
+    if (target === undefined) {
+      return undefined;
+    }
+    if (!ts.isStringLiteralLike(target)) {
+      return UNRESOLVED;
+    }
+    return options.length === 0 ? target.text : undefined;
   }
 
   dirnameTarget(args) {

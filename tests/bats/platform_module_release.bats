@@ -207,3 +207,74 @@ export default logo;"
   [ "$status" -ne 0 ]
   [[ "$output" == *"the API of ./di differs from api/di.api.md or failed to extract"* ]]
 }
+
+@test "the API lint fails a source target that is neither a code nor a data target" {
+  put config/source-exports.json '{
+  "./di": "./src/hooks/use-service.ts",
+  "./legacy": "./src/legacy/index.mjs"
+}'
+  cd "$ROOT"
+
+  run node scripts/lint-platform-api.mjs --local
+
+  [ "$status" -eq 1 ]
+  local finding='config/source-exports.json maps ./legacy to ./src/legacy/index.mjs, which is'
+  finding="$finding neither a .ts/.tsx code target nor a .json data target under ./src/"
+  [ "$output" = "lint-platform-api: $finding" ]
+  [ ! -e "$ROOT/api/di.api.md" ]
+}
+
+@test "a local API run fails a type the entry point uses but does not export" {
+  put config/source-exports.json '{ "./di": "./src/hooks/use-service.ts" }'
+  put dist/hooks/token.d.ts 'export interface Token {
+  id: symbol;
+}'
+  put dist/hooks/use-service.d.ts "import type { Token } from './token';
+export declare const useService: (token: Token) => symbol;"
+  cd "$ROOT"
+
+  run node scripts/lint-platform-api.mjs --local
+
+  [ "$status" -eq 1 ]
+  local forgotten='(ae-forgotten-export) The symbol "Token" needs to be exported by the entry'
+  [[ "$output" == *"$forgotten point use-service.d.ts"* ]]
+  [[ "$output" == *"the API of ./di differs from api/di.api.md or failed to extract"* ]]
+}
+
+@test "the release checksum falls back to shasum -a 256 where sha256sum is missing" {
+  local tools="$BATS_TEST_TMPDIR/no-sha256sum"
+  mkdir -p "$tools"
+  printf '#!/bin/sh\nprintf "shasum %%s\\n" "$*"\n' > "$tools/shasum"
+  chmod +x "$tools/shasum"
+  local probe='probe: ; @$(PLATFORM_SHA256SUM) platform.tgz'
+  cd "$ROOT"
+
+  run env PATH="$tools" "$(command -v make)" -s -f "$OVERLAY/make/release.mk" --eval "$probe" probe
+
+  [ "$status" -eq 0 ]
+  [ "$output" = 'shasum -a 256 platform.tgz' ]
+
+  printf 'tarball\n' > platform.tgz
+  run make -s -f "$OVERLAY/make/release.mk" --eval "$probe" probe
+
+  [ "$status" -eq 0 ]
+  [ "$output" = "$(sha256sum platform.tgz)" ]
+}
+
+@test "a bare make in the package prints the target help instead of running a gate" {
+  local package="$BATS_TEST_TMPDIR/package" tools="$BATS_TEST_TMPDIR/help-tools"
+  mkdir -p "$package/make" "$tools"
+  cp "$OVERLAY/Makefile" "$package/"
+  cp "$OVERLAY"/make/*.mk "$package/make/"
+  ln -s "$(command -v grep)" "$tools/grep"
+  ln -s "$(command -v awk)" "$tools/awk"
+
+  run env PATH="$tools" "$(command -v make)" -s -C "$package"
+
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Usage:"*"make [target]"* ]]
+  [[ "$output" == *"help "*"List every target with what it does (the default goal)"* ]]
+  [[ "$output" == *"lint "*"Run every static gate family at crm's thresholds"* ]]
+  [[ "$output" == *"platform-package "*"Build dist, check the API reports"* ]]
+  [[ "$output" != *"No such file or directory"* ]]
+}

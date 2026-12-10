@@ -15,11 +15,12 @@ const readRepoFile = (relativePath: string): string =>
 interface WorkflowJob {
   'timeout-minutes'?: number;
   uses?: string;
-  steps?: { uses?: string; with?: Record<string, unknown> }[];
+  steps?: { name?: string; uses?: string; run?: string; with?: Record<string, unknown> }[];
 }
 
 interface Workflow {
   on?: Record<string, unknown>;
+  concurrency?: { group?: string; 'cancel-in-progress'?: boolean | string };
   jobs?: Record<string, WorkflowJob>;
 }
 
@@ -54,6 +55,29 @@ const jobsOf = (): { file: string; id: string; job: WorkflowJob }[] =>
 
 const isReusableWorkflowCall = (job: WorkflowJob): boolean =>
   job.uses !== undefined && LOCAL_WORKFLOW.test(job.uses);
+
+const PR_ONLY_CANCEL = "${{ github.event_name == 'pull_request' }}";
+
+const overlayConcurrencyFindings = (entries: [string, Workflow][]): string[] =>
+  entries
+    .filter(([, { on }]) => 'push' in (on ?? {}) || 'schedule' in (on ?? {}))
+    .filter(([, { concurrency }]) => concurrency?.['cancel-in-progress'] !== false)
+    .flatMap(([file, { concurrency }]) => [
+      ...(concurrency?.['cancel-in-progress'] === PR_ONLY_CANCEL ? [] : [`${file}: cancels main`]),
+      ...(concurrency?.group?.includes('-${{ github.event_name }}-') === true
+        ? []
+        : [`${file}: one group for every event`]),
+    ]);
+
+const releaseGuardFindings = (release: Workflow | undefined): string[] => {
+  const [first] = release?.jobs?.package?.steps ?? [];
+  return first?.name === 'Refuse to release from a ref other than main' &&
+    first.run?.includes(`if [ "$RELEASE_REF" != 'refs/heads/main' ]; then`) === true
+    ? []
+    : ['autorelease.yml: publishes from a ref other than main'];
+};
+
+const overlayWorkflows = (): [string, Workflow][] => workflowsIn(PLATFORM_MODULE_WORKFLOWS, '');
 
 const walk = (dir: string): string[] =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -122,6 +146,52 @@ describe('CI job hygiene (issue #144)', () => {
       expect(step.with).not.toHaveProperty('node-version');
       expect(step.with).toHaveProperty('node-version-file', '.nvmrc');
     }
+  });
+
+  it('cancels an overlay run of main never, and a pull-request run only for a newer push', () => {
+    const onMain = overlayWorkflows().filter(([, { on }]) => 'push' in (on ?? {}));
+
+    expect(onMain.map(([file]) => file)).toEqual(
+      expect.arrayContaining(['depcruise.yml', 'gitleaks.yml', 'mutation.yml', 'trivy.yml'])
+    );
+    expect(overlayConcurrencyFindings(overlayWorkflows())).toEqual([]);
+  });
+
+  it('fails an overlay workflow that lets a newer run cancel a push or scheduled run', () => {
+    const legacy = overlayWorkflows()
+      .filter(([file]) => ['gitleaks.yml', 'trivy.yml'].includes(file))
+      .map(([file, workflow]): [string, Workflow] => [
+        file,
+        {
+          ...workflow,
+          concurrency: {
+            group: `${file.replace('.yml', '')}-\${{ github.event.pull_request.number }}`,
+            'cancel-in-progress': true,
+          },
+        },
+      ]);
+
+    expect(overlayConcurrencyFindings(legacy)).toEqual([
+      'gitleaks.yml: cancels main',
+      'gitleaks.yml: one group for every event',
+      'trivy.yml: cancels main',
+      'trivy.yml: one group for every event',
+    ]);
+  });
+
+  it('refuses an overlay release dispatched from a ref other than main', () => {
+    const release = new Map(overlayWorkflows()).get('autorelease.yml');
+    const steps = release?.jobs?.package?.steps ?? [];
+    const unguarded: Workflow = {
+      ...release,
+      jobs: { ...release?.jobs, package: { ...release?.jobs?.package, steps: steps.slice(1) } },
+    };
+
+    expect(Object.keys(release?.on ?? {})).toEqual(['push', 'workflow_dispatch']);
+    expect(releaseGuardFindings(release)).toEqual([]);
+    expect(releaseGuardFindings(unguarded)).toEqual([
+      'autorelease.yml: publishes from a ref other than main',
+    ]);
   });
 
   it('keeps .nvmrc, the Dockerfile base image, and engines.node on one Node version', () => {

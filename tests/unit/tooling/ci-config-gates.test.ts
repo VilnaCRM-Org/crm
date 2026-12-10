@@ -235,14 +235,51 @@ describe('gate-policy pack release steps (#419)', () => {
     const next = workflow.indexOf('\n      - name: ', start + 1);
     return workflow.slice(start, next === -1 ? undefined : next);
   };
+  const strip = 'Strip the release token from origin';
+  const stripsTokenRightAfterChangelog = (names: string[]): boolean => {
+    const body = names.includes(strip) ? stepBody(strip) : '';
+
+    return (
+      names.indexOf(strip) === names.indexOf('Conventional Changelog Action') + 1 &&
+      names.indexOf(strip) < names.indexOf('Pack the gate policies') &&
+      body.includes('REPOSITORY: ${{ github.repository }}\n') &&
+      body.includes('run: git remote set-url origin "https://github.com/${REPOSITORY}.git"\n') &&
+      !/GH_TOKEN|generate_token|x-access-token/.test(body)
+    );
+  };
+
+  it('resets origin right after the changelog action writes the token into it', () => {
+    const moved = steps.filter((name) => name !== strip);
+    moved.splice(moved.indexOf('Pack the gate policies') + 1, 0, strip);
+
+    expect(stripsTokenRightAfterChangelog(steps)).toBe(true);
+    expect(stripsTokenRightAfterChangelog(steps.filter((name) => name !== strip))).toBe(false);
+    expect(stripsTokenRightAfterChangelog(moved)).toBe(false);
+    expect(workflow.match(/\bgit push .*$/gm)).toEqual([
+      'git push "$remote" "HEAD:${GITHUB_REF}" 2> "$push_log"; then',
+      'git push "$remote" "refs/tags/${RELEASE_TAG}"',
+    ]);
+  });
 
   it('packs, attests and signs the gate policies after the image and tarball are signed', () => {
     expect(steps.slice(steps.indexOf('Sign the release tarball'))).toEqual([
       'Sign the release tarball',
+      'Pack the gate policies',
       'Attach the gate-policy pack',
       'Attest the gate-policy pack',
       'Sign the gate-policy pack',
     ]);
+  });
+
+  it('packs without the release token and uploads with it in a step that runs no make', () => {
+    const pack = stepBody('Pack the gate policies');
+    const attach = stepBody('Attach the gate-policy pack');
+
+    expect(pack).toMatch(/^ {10}make start-dev\n {10}make pack-gate-policies\n/m);
+    expect(pack).not.toMatch(/\benv:|GH_TOKEN|generate_token/);
+    expect(attach).toContain('GH_TOKEN: ${{ steps.generate_token.outputs.token }}');
+    expect(attach).toContain('gh release upload "$RELEASE_TAG" "${packs[0]}" "${lists[0]}"');
+    expect(attach).not.toMatch(/^ {10}make /m);
   });
 
   it('attests the pack and uploads its Sigstore bundle beside it', () => {

@@ -1967,8 +1967,10 @@ required-section list can never disagree.
 
 **ADR drift gate.** A pull request that changes an architecturally significant surface —
 `.dependency-cruiser.js`, `rsbuild.config.ts`, `config/browser-support.json`, `src/config/**`,
-the route registry/composer, or the `dependencies` map in `package.json` — must also touch
-`docs/adr/**`. A `package.json` edit that leaves the dependency map identical does not trigger
+the route registry/composer, or the `dependencies` map in `package.json` — must also add or
+modify an ADR record: a `docs/adr/NNN-kebab-case-slug.md` file that still exists at the pull
+request's head. An edit to `docs/adr/README.md` or `docs/adr/template.md` does not count, nor does
+deleting an ADR. A `package.json` edit that leaves the dependency map identical does not trigger
 it. There is exactly **one** documented escape hatch for a genuinely doc-irrelevant change: the
 `adr:not-required` label, or a `[no-adr]` line in the pull-request body. The gate is diff-driven
 against the merge base, so it runs in CI (which has the base branch and the pull-request

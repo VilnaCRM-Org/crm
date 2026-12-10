@@ -33,22 +33,30 @@ assert_stays_draft() {
 
   [ "$status" -eq 0 ]
   [[ "$output" == *"published v0.1.0 with every asset attached"* ]]
-  [ "$(cat "$COMMAND_LOG")" = "gh release view v0.1.0 --json isDraft --jq .isDraft
-gh release create v0.1.0 --draft --target 0123abc --title v0.1.0 --generate-notes
-gh release upload v0.1.0 $TARBALL --clobber
-gh release upload v0.1.0 $TARBALL.sha256 --clobber
-gh release upload v0.1.0 $TARBALL.sigstore.json --clobber
-gh release upload v0.1.0 $SBOM --clobber
-gh release edit v0.1.0 --draft=false" ]
+  local view='gh release view v0.1.0 --json isDraft,targetCommitish'
+  local jq='--jq "\(.isDraft) \(.targetCommitish)"'
+  local expected
+  expected="$(printf '%s\n' "$view $jq" \
+    'gh release create v0.1.0 --draft --target 0123abc --title v0.1.0 --generate-notes' \
+    "gh release upload v0.1.0 $TARBALL --clobber" \
+    "gh release upload v0.1.0 $TARBALL.sha256 --clobber" \
+    "gh release upload v0.1.0 $TARBALL.sigstore.json --clobber" \
+    "gh release upload v0.1.0 $SBOM --clobber" \
+    'gh release edit v0.1.0 --draft=false')"
+  [ "$(cat "$COMMAND_LOG")" = "$expected" ]
+}
+
+stub_draft_at() {
+  cat > "$STUB_BIN_DIR/gh" <<STUB
+#!/usr/bin/env bash
+printf 'gh %s\\n' "\$*" >> "\${COMMAND_LOG:?}"
+[ "\$1 \$2" != "release view" ] || printf 'true %s\\n' "$1"
+STUB
+  chmod +x "$STUB_BIN_DIR/gh"
 }
 
 @test "a rerun after a failed publish resumes the existing draft" {
-  cat > "$STUB_BIN_DIR/gh" <<'STUB'
-#!/usr/bin/env bash
-printf 'gh %s\n' "$*" >> "${COMMAND_LOG:?}"
-[ "$1 $2" != "release view" ] || printf 'true\n'
-STUB
-  chmod +x "$STUB_BIN_DIR/gh"
+  stub_draft_at 0123abc
 
   publish
 
@@ -56,6 +64,17 @@ STUB
   [[ "$output" == *"publish-platform-release: resuming the draft v0.1.0"* ]]
   [ "$(tail -n 1 "$COMMAND_LOG")" = "gh release edit v0.1.0 --draft=false" ]
   run grep -c 'release create' "$COMMAND_LOG"
+  [ "$output" = 0 ]
+}
+
+@test "a draft left at another commit fails closed and is neither filled nor published" {
+  stub_draft_at fedcba9
+
+  publish
+
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"the draft v0.1.0 targets fedcba9, not 0123abc; delete the draft and rerun"* ]]
+  run grep -cE 'release (create|upload|edit)' "$COMMAND_LOG"
   [ "$output" = 0 ]
 }
 

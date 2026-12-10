@@ -28,11 +28,31 @@ const edge = (from, specifier, to, body = valueImport) => ({
   [to]: body === typeImport ? "export type Subject = 'subject';\n" : "export default 'subject';\n",
 });
 
+const npmPackage = (name) => `${JSON.stringify({ name, version: '1.0.0', main: 'index.js' })}\n`;
+const NPM_BODY = "module.exports = 'subject';\n";
+const WRAPPER = 'node_modules/fx-wrapper';
+
+const nestedCopy = (name) => ({
+  [`${WRAPPER}/package.json`]: npmPackage('fx-wrapper'),
+  [`${WRAPPER}/index.js`]: NPM_BODY,
+  [`${WRAPPER}/node_modules/${name}/package.json`]: npmPackage(name),
+  [`${WRAPPER}/node_modules/${name}/index.js`]: NPM_BODY,
+  'src/lib/sample/reader.ts': valueImport(`fx-wrapper/node_modules/${name}`),
+});
+
 export const BOUNDARY_CASES = {
-  'platform-is-leaf': {
-    mustFail: edge('src/lib/sample/reader.ts', '../../../tests/helper', 'tests/helper.ts'),
-    corrected: edge('src/lib/sample/reader.ts', './helper', 'src/lib/sample/helper.ts'),
-  },
+  'platform-is-leaf': [
+    {
+      label: 'repository file',
+      mustFail: edge('src/lib/sample/reader.ts', '../../../tests/helper', 'tests/helper.ts'),
+      corrected: edge('src/lib/sample/reader.ts', './helper', 'src/lib/sample/helper.ts'),
+    },
+    {
+      label: 'nested @apollo/client copy',
+      mustFail: nestedCopy('@apollo/client'),
+      corrected: nestedCopy('fx-inner'),
+    },
+  ],
   'platform-declared-entries-only': {
     mustFail: edge(
       '.storybook/preview.ts',
@@ -95,7 +115,9 @@ export class DepcruiseRuleGuard {
         this.addCase(cases, rule, { ...pair, label: root })
       )
     );
-    Object.entries(BOUNDARY_CASES).forEach(([rule, pair]) => this.addCase(cases, rule, pair));
+    Object.entries(BOUNDARY_CASES).forEach(([rule, pairs]) =>
+      [pairs].flat().forEach((pair) => this.addCase(cases, rule, pair))
+    );
     return cases;
   }
 

@@ -3,13 +3,16 @@ import path from 'path';
 
 const repoRoot = path.resolve(__dirname, '..', '..', '..');
 const FIXTURES = 'tests/fixtures/gates';
+const WORKFLOWS = '.github/workflows';
 const RCA_INSTALL_TARGET = '\\$\\(RCA_DIR\\)/rust-code-analysis-cli';
 const RCA_SHA256 = /^RCA_SHA256 = [0-9a-f]{64}$/m;
 const STRICT_API_LINT = '\tnode scripts/lint-platform-api.mjs\n';
+const PR_ONLY_CANCEL = "\n  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n";
+const MAIN_GUARD = `if [ "$RELEASE_REF" != 'refs/heads/main' ]; then`;
+const MAIN_GUARD_STEP = '      - name: Refuse to release from a ref other than main\n';
 
 interface GateSources {
-  codeql: string;
-  gateRatchet: string;
+  workflows: Record<string, string>;
   gates: string;
   release: string;
   setups: Record<string, string>;
@@ -24,9 +27,16 @@ const setupScripts = (dir: string): string[] =>
     .map((file) => path.join(dir, file).split(path.sep).join('/'))
     .sort();
 
+const workflowFiles = (): string[] =>
+  fs
+    .readdirSync(path.join(repoRoot, WORKFLOWS))
+    .filter((file) => file.endsWith('.yml'))
+    .sort();
+
 const realSources = (): GateSources => ({
-  codeql: read('.github/workflows/codeql.yml'),
-  gateRatchet: read('.github/workflows/gate-ratchet.yml'),
+  workflows: Object.fromEntries(
+    workflowFiles().map((file) => [file, read(`${WORKFLOWS}/${file}`)])
+  ),
   gates: read('make/gates.mk'),
   release: read('make/release.mk'),
   setups: Object.fromEntries(setupScripts(FIXTURES).map((file) => [file, read(file)])),
@@ -35,15 +45,43 @@ const realSources = (): GateSources => ({
 const recipeOf = (makefile: string, target: string): string =>
   new RegExp(`^${target}:[^\\n]*\\n((?:\\t[^\\n]*\\n)+)`, 'm').exec(makefile)?.[0] ?? '';
 
-const workflowFindings = ({ codeql, gateRatchet }: GateSources): string[] => {
+const runsOnMain = (workflow: string): boolean =>
+  /^ {2}(push|schedule):$/m.test(workflow) && !workflow.includes('\n  cancel-in-progress: false\n');
+
+const concurrencyFindings = ([file, workflow]: [string, string]): string[] => {
+  const name = file.replace(/\.yml$/, '');
   const findings: string[] = [];
-  if (!codeql.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' }}")) {
-    findings.push('codeql cancels a push or scheduled analysis of main');
+  if (!workflow.includes(PR_ONLY_CANCEL)) {
+    findings.push(`${name} cancels a push or scheduled run of main`);
   }
-  if (!codeql.includes('group: codeql-${{ github.event_name }}-')) {
-    findings.push('codeql shares one concurrency group across events');
+  if (!workflow.includes(`\n  group: ${name}-\${{ github.event_name }}-`)) {
+    findings.push(`${name} shares one concurrency group across events`);
   }
-  if (!gateRatchet.includes('ref: ${{ github.event.pull_request.head.sha }}')) {
+  return findings;
+};
+
+const releaseGuarded = (release: string): boolean => {
+  const guard = release.indexOf(MAIN_GUARD_STEP);
+  return (
+    guard !== -1 &&
+    guard < release.indexOf('      - name: Checkout code\n') &&
+    release.includes('RELEASE_REF: ${{ github.ref }}') &&
+    release.includes(MAIN_GUARD)
+  );
+};
+
+const workflowFindings = ({ workflows }: GateSources): string[] => {
+  const findings = Object.entries(workflows)
+    .filter(([, workflow]) => runsOnMain(workflow))
+    .flatMap(concurrencyFindings);
+  if (!releaseGuarded(workflows['autorelease.yml'] ?? '')) {
+    findings.push('release publishes from a ref other than main');
+  }
+  if (
+    !(workflows['gate-ratchet.yml'] ?? '').includes(
+      'ref: ${{ github.event.pull_request.head.sha }}'
+    )
+  ) {
     findings.push('gate-ratchet checks out the merge commit, not the pull-request head');
   }
   return findings;
@@ -89,24 +127,70 @@ describe('the gate workflows, make targets and fixture setups', () => {
     expect(findings(realSources())).toEqual([]);
   });
 
-  it('fails cancelled main analyses and a ratchet that reads the merge commit', () => {
+  it('sweeps every workflow that runs on main, so the concurrency check is never vacuous', () => {
+    const onMain = Object.entries(realSources().workflows)
+      .filter(([, workflow]) => runsOnMain(workflow))
+      .map(([file]) => file);
+    expect(onMain).toEqual(
+      expect.arrayContaining(['codeql.yml', 'depcruise.yml', 'gitleaks.yml', 'mutation.yml'])
+    );
+    expect(onMain).toContain('trivy.yml');
+    expect(onMain).not.toContain('autorelease.yml');
+  });
+
+  it('fails a push or scheduled run of main that a newer run can cancel', () => {
     const sources = realSources();
-    expect(
-      findings({
-        ...sources,
-        codeql: sources.codeql
-          .replace("${{ github.event_name == 'pull_request' }}", 'true')
-          .replace('codeql-${{ github.event_name }}-', 'codeql-'),
-        gateRatchet: sources.gateRatchet.replace(
-          'ref: ${{ github.event.pull_request.head.sha }}',
-          ''
-        ),
-      })
-    ).toEqual([
-      'codeql cancels a push or scheduled analysis of main',
-      'codeql shares one concurrency group across events',
-      'gate-ratchet checks out the merge commit, not the pull-request head',
+    const legacy = (file: string): string => {
+      const name = file.replace(/\.yml$/, '');
+      return (sources.workflows[file] ?? '')
+        .replace(PR_ONLY_CANCEL, '\n  cancel-in-progress: true\n')
+        .replace(`${name}-\${{ github.event_name }}-`, `${name}-`);
+    };
+    const files = ['codeql.yml', 'depcruise.yml', 'gitleaks.yml', 'mutation.yml', 'trivy.yml'];
+    const workflows = { ...sources.workflows };
+    files.forEach((file) => {
+      workflows[file] = legacy(file);
+    });
+    expect(findings({ ...sources, workflows })).toEqual(
+      files.flatMap((file) => [
+        `${file.replace(/\.yml$/, '')} cancels a push or scheduled run of main`,
+        `${file.replace(/\.yml$/, '')} shares one concurrency group across events`,
+      ])
+    );
+  });
+
+  it('fails a release that a dispatch from another ref can publish', () => {
+    const sources = realSources();
+    const release = sources.workflows['autorelease.yml'] ?? '';
+    const guard = release.indexOf(MAIN_GUARD_STEP);
+    const step = release.slice(guard, release.indexOf('      - name: ', guard + 1));
+    const unguarded = release.replace(step, '');
+    const late = unguarded.replace(
+      '      - name: Decide whether',
+      `${step}      - name: Decide whether`
+    );
+    const workflows = (text: string): Record<string, string> => ({
+      ...sources.workflows,
+      'autorelease.yml': text,
+    });
+    expect(unguarded).not.toContain(MAIN_GUARD);
+    expect(findings({ ...sources, workflows: workflows(unguarded) })).toEqual([
+      'release publishes from a ref other than main',
     ]);
+    expect(findings({ ...sources, workflows: workflows(late) })).toEqual([
+      'release publishes from a ref other than main',
+    ]);
+  });
+
+  it('fails a ratchet that reads the merge commit', () => {
+    const sources = realSources();
+    const ratchet = (sources.workflows['gate-ratchet.yml'] ?? '').replace(
+      'ref: ${{ github.event.pull_request.head.sha }}',
+      ''
+    );
+    expect(
+      findings({ ...sources, workflows: { ...sources.workflows, 'gate-ratchet.yml': ratchet } })
+    ).toEqual(['gate-ratchet checks out the merge commit, not the pull-request head']);
   });
 
   it('fails an unpinned metrics binary, a full-config compat run and an uncached SBOM', () => {

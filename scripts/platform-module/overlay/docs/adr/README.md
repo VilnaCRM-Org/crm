@@ -14,6 +14,8 @@ Statuses are `Proposed`, `Approved`, `Rejected`, `Deprecated`, and `Superseded`;
 and the required sections live in [`config/docs-policy.json`](../../config/docs-policy.json).
 A pull request that changes `src/config/**`, `src/lib/di/**`, `src/hooks/use-service.ts`,
 `config/module-shape.json`, `.dependency-cruiser.js`, `config/browser-support.json` or the
-`exports`, `peerDependencies` or `dependencies` of `package.json` must also touch `docs/adr/`,
-or carry the `adr:not-required` label or a `[no-adr]` line in its body; `make check-adr-drift`
-enforces it.
+`exports`, `peerDependencies` or `dependencies` of `package.json` must also add or modify an ADR
+file, `docs/adr/NNN-kebab-case-slug.md`, that still exists at the pull request's head, or carry the
+`adr:not-required` label or a line holding only `[no-adr]` in its body; `make check-adr-drift`
+enforces it. Editing this index or `docs/adr/template.md` does not count, and neither does
+deleting an ADR.

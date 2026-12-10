@@ -105,6 +105,7 @@ describe('dependency-cruiser rule-rot guard', () => {
       'no-shared-ui-to-http-client/platform-theme',
       'no-shared-ui-to-http-client/platform-ui',
       'platform-is-leaf/apollo-type-import',
+      'platform-is-leaf/nested-apollo-copy',
       'user-module-platform-toolkit-only/repository-config',
     ]);
   });
@@ -122,6 +123,7 @@ describe('dependency-cruiser rule-rot guard', () => {
       'platform-declared-entries-only/di-entry-files',
       'platform-declared-entries-only/di-types-barrel',
       'platform-is-leaf/inside-the-platform',
+      'platform-is-leaf/nested-third-party',
       'platform-shared-layers-no-feature-import/feature-to-shared-layer',
       'user-module-platform-toolkit-only/generated-contract',
       'user-module-platform-toolkit-only/storybook-decorators',

@@ -7,6 +7,7 @@ const TEMPLATE = 'config/api-extractor.json';
 const REPORTS = 'api';
 const REPORT_SUFFIX = '.api.md';
 const CODE_TARGET = /^\.\/src\/(.+)\.tsx?$/;
+const DATA_TARGET = /^\.\/src\/.+\.json$/;
 
 export class PlatformApiReportLinter {
   constructor(root, local) {
@@ -14,9 +15,22 @@ export class PlatformApiReportLinter {
     this.local = local;
   }
 
+  sourceExports() {
+    return Object.entries(JSON.parse(readFileSync(join(this.root, SOURCE_EXPORTS), 'utf8')));
+  }
+
+  unsupportedTargets() {
+    return this.sourceExports()
+      .filter(([, target]) => !CODE_TARGET.test(target) && !DATA_TARGET.test(target))
+      .map(
+        ([key, target]) =>
+          `${SOURCE_EXPORTS} maps ${key} to ${target}, which is neither a .ts/.tsx code ` +
+          'target nor a .json data target under ./src/'
+      );
+  }
+
   codeKeys() {
-    const map = JSON.parse(readFileSync(join(this.root, SOURCE_EXPORTS), 'utf8'));
-    return Object.entries(map)
+    return this.sourceExports()
       .filter(([, target]) => CODE_TARGET.test(target))
       .map(([key, target]) => ({
         key,
@@ -53,6 +67,10 @@ export class PlatformApiReportLinter {
   }
 
   async lint() {
+    const unsupported = this.unsupportedTargets();
+    if (unsupported.length > 0) {
+      return unsupported;
+    }
     const keys = this.codeKeys();
     if (keys.length === 0) {
       return [`${SOURCE_EXPORTS} holds no code key: the check would pass vacuously`];

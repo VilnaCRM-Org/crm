@@ -243,6 +243,28 @@ describe('the platform-module closure walk', () => {
     ]);
   });
 
+  it.each([
+    ['loader.ts', 'export const load = (name: string) => import(name);', 'import(name)'],
+    [
+      'template.ts',
+      'export const load = (name: string) => import(`./${name}`);',
+      'import(`./${name}`)',
+    ],
+    ['loader.js', 'module.exports = (name) => require(name);', 'require(name)'],
+  ])('fails a platform source %s whose import is computed', (file, text, specifier) => {
+    const files: FileMap = { ...BASE_FIXTURE, [`src/platform/lib/sample/${file}`]: `${text}\n` };
+
+    expect(validateTree(files).findings).toEqual([
+      { importer: `src/lib/sample/${file}`, line: 1, specifier, reason: REASONS.unresolved },
+    ]);
+  });
+
+  it('leaves a computed jest.mock in a moved test to the platform repository test run', () => {
+    const files = withImport("const name = './helper';\njest.mock(name);");
+
+    expect(validateTree(files).findings).toEqual([]);
+  });
+
   it('resets a path.resolve from import.meta.dirname at an absolute segment', () => {
     const files: FileMap = {
       ...BASE_FIXTURE,
@@ -329,6 +351,40 @@ describe('the platform-module closure walk', () => {
         specifier: 'eslint',
         reason: REASONS.package,
       },
+    ]);
+  });
+
+  it('reads a createRequire(...).resolve literal as the package it names', () => {
+    const files = {
+      ...BASE_FIXTURE,
+      'scripts/platform-module/overlay/jest.mutation.config.ts':
+        "export const runner = createRequire(import.meta.url).resolve('jest');\n" +
+        "export const lint = createRequire(import.meta.url).resolve('eslint');\n",
+    };
+
+    expect(validateTree(files).findings).toEqual([
+      {
+        importer: 'jest.mutation.config.ts',
+        line: 2,
+        specifier: 'eslint',
+        reason: REASONS.package,
+      },
+    ]);
+  });
+
+  it.each([
+    'require.resolve(runner)',
+    'require.resolve(`./tests/${runner}.cjs`)',
+    'createRequire(import.meta.url).resolve(runner)',
+  ])('fails an overlay config that resolves %s', (call) => {
+    const text = `const runner = 'jest';\nexport const env = ${call};\n`;
+    const files = {
+      ...BASE_FIXTURE,
+      'scripts/platform-module/overlay/jest.mutation.config.ts': text,
+    };
+
+    expect(validateTree(files).findings).toEqual([
+      { importer: 'jest.mutation.config.ts', line: 2, specifier: call, reason: REASONS.unresolved },
     ]);
   });
 

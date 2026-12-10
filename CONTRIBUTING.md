@@ -298,7 +298,9 @@ enough for a required check.
 On top of that, the `static testing` workflow runs `make check-adr-drift`: a pull request that
 changes an architecturally significant surface — `.dependency-cruiser.js`, `rsbuild.config.ts`,
 `config/browser-support.json`, `src/config/**`, the route registry or composer, or the
-`dependencies` map in `package.json` — must also add or update a file under `docs/adr/`.
+`dependencies` map in `package.json` — must also add or modify an ADR record, a
+`docs/adr/NNN-kebab-case-slug.md` file that still exists at the pull request's head. An edit to
+`docs/adr/README.md` or `docs/adr/template.md` does not count, nor does deleting an ADR.
 
 To record a decision, copy [`docs/adr/template.md`](docs/adr/template.md) to
 `docs/adr/NNN-kebab-case-slug.md`, fill every section, and add the row to `docs/adr/README.md`.
@@ -902,7 +904,12 @@ the deployable image to `ghcr.io/vilnacrm-org/crm:<version>` and `:sha-<commit>`
 artifact can always be traced back to its release, its commit, and — through commitlint's
 `(#N)` scope — its issues. It also attaches the gate-policy pack that the extracted repositories
 pin their gate copies to (`make pack-gate-policies`): `crm-gate-policies-<version>.tgz` and its
-`crm-gate-policies-<version>.sha256` list. The `sbom` workflow then attaches the CycloneDX
+`crm-gate-policies-<version>.sha256` list. The changelog action writes the release App token into
+the `origin` URL in `.git/config`, so the step right after it resets `origin` to the token-free
+`https://github.com/<owner>/<repo>.git`, and the release push names its own authenticated remote.
+No step that runs `make` sees the token: the pack is built in a step without it, and the steps that
+receive it (`gh release create`, `gh release upload` and the cosign signing steps) run no `make`.
+The `sbom` workflow then attaches the CycloneDX
 documents, each with its cosign signature bundle, on the `release: published` event.
 
 The release commit (`chore(release): <version> [skip ci]`, the changelog action's default message

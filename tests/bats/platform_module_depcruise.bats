@@ -3,6 +3,8 @@
 load 'test_helper'
 
 OVERLAY="$PROJECT_ROOT/scripts/platform-module/overlay"
+LEAF='platform-is-leaf (repository file)'
+NESTED='platform-is-leaf (nested @apollo/client copy)'
 
 setup() {
   TREE="$BATS_TEST_TMPDIR/platform-module"
@@ -51,7 +53,24 @@ setup() {
   run node scripts/check-depcruise-rules.mjs
 
   [ "$status" -eq 1 ]
-  [ "$output" = 'check-depcruise-rules: platform-is-leaf: must-fail fixture fired []' ]
+  [ "$output" = "check-depcruise-rules: $LEAF: must-fail fixture fired []
+check-depcruise-rules: $NESTED: must-fail fixture fired []" ]
+}
+
+@test "a leaf rule that lets a nested @apollo/client copy through fails the guard, naming it" {
+  cd "$TREE"
+  node -e '
+    const fs = require("fs");
+    const file = "config/platform-boundary-rules.js";
+    const fixed = "^(?!(?:.*/|)node_modules/@apollo/client/)(?:.*/|)node_modules/";
+    const text = fs.readFileSync(file, "utf8");
+    if (!text.includes(fixed)) process.exit(1);
+    fs.writeFileSync(file, text.replace(fixed, "(?:^|/)node_modules/(?!@apollo/client/)"));
+  '
+  run node scripts/check-depcruise-rules.mjs
+
+  [ "$status" -eq 1 ]
+  [ "$output" = "check-depcruise-rules: $NESTED: must-fail fixture fired []" ]
 }
 
 @test "a rule that drops the second platform tests root fails the guard, naming the root" {
@@ -73,7 +92,8 @@ check-depcruise-rules: tests-feature-allowed-folders (tests/integration/platform
   run node scripts/check-depcruise-rules.mjs
 
   [ "$status" -eq 1 ]
-  [ "$output" = 'check-depcruise-rules: platform-is-leaf: must-fail fixture fired []' ]
+  [ "$output" = "check-depcruise-rules: $LEAF: must-fail fixture fired []
+check-depcruise-rules: $NESTED: must-fail fixture fired []" ]
 }
 
 @test "a module-shape testsRoots that misses the moved platform tests fails the tree" {

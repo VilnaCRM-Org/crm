@@ -90,15 +90,24 @@ export class PackedExportsValidator {
     const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind);
     const findings = [];
     const visit = (node) => {
-      const specifier = this.classifier.classify(node)?.specifier;
-      const reason = specifier === undefined ? null : this.reasonFor(file, specifier, context);
-      if (reason) {
-        findings.push(`${file}: '${specifier}' ${reason}`);
+      const finding = this.findingAt(node, { ...context, file, source });
+      if (finding) {
+        findings.push(finding);
       }
       ts.forEachChild(node, visit);
     };
     visit(source);
     return findings;
+  }
+
+  findingAt(node, context) {
+    const { file, source } = context;
+    const hit = this.classifier.classify(node);
+    if (hit?.unresolved) {
+      return `${file}: '${node.getText(source)}' is computed and cannot be resolved`;
+    }
+    const reason = hit ? this.reasonFor(file, hit.specifier, context) : null;
+    return reason ? `${file}: '${hit.specifier}' ${reason}` : null;
   }
 
   reasonFor(file, specifier, context) {

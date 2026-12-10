@@ -3,9 +3,11 @@
 This document is the single, enforced rule for how the frontend talks to the backend
 (issue #111). It defines which transport a feature uses, how the request/response types are
 generated, and how both boundaries are runtime-validated. Every agent applies the same rule so 50+
-pages do not each guess a different transport or hand-write drifting types. `src/api/` (the
-`contracts/` pins and the `generated/` types) is the user module's generated user-service contract
-(Story 2.12 of issue #419): it stays at this path in crm and leaves with the module.
+pages do not each guess a different transport or hand-write drifting types. `src/api/` is the
+user module's user-service contract: `contracts/` holds the approved-break lists and the
+`pending/` documents, and `generated/` the generated types. The version pins themselves live in
+`.env.example` and `Mockoon.Dockerfile`. The folder is in crm at this path today, and the pull
+request that deletes the user module from crm removes it (ADR-007).
 
 ## Single source of truth per transport
 

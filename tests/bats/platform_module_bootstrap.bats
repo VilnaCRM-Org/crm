@@ -58,10 +58,13 @@ EOF
   printf '#!/bin/sh\nexit 0\n' > "$STUB_BIN_DIR/git-filter-repo"
   chmod +x "$STUB_BIN_DIR/git-filter-repo"
 
+  printf 'kept\n' > "$BATS_TEST_TMPDIR/platform-module/owned.txt"
+
   run "$BOOTSTRAP" "$FIXTURE" "$BATS_TEST_TMPDIR/platform-module"
 
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
   [[ "$output" == *"already exists"* ]]
+  [ "$(cat "$BATS_TEST_TMPDIR/platform-module/owned.txt")" = kept ]
 }
 
 @test "the bootstrap prints its usage without arguments" {
@@ -324,8 +327,95 @@ STUB
   stage_bootstrap "$BATS_TEST_TMPDIR/keep.list" "$BATS_TEST_TMPDIR/docs.list"
   run "$STAGE/bootstrap.sh" "$FIXTURE" "$target"
 
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
   [[ "$output" == *"docs tooling file scripts/docs/absent.ts is not in the source tree"* ]]
+  [ ! -e "$target" ]
+}
+
+stub_blocking_filter_repo() {
+  setup_stub_dir
+  cat > "$STUB_BIN_DIR/git-filter-repo" <<STUB
+#!/bin/sh
+[ "\$1" != --version ] || exit 0
+: > "$BATS_TEST_TMPDIR/filtering"
+for _ in \$(seq 200); do
+  [ ! -e "$BATS_TEST_TMPDIR/release" ] || exit 0
+  sleep 0.05
+done
+exit 1
+STUB
+  chmod +x "$STUB_BIN_DIR/git-filter-repo"
+}
+
+wait_for_file() {
+  for _ in $(seq 200); do
+    [ ! -e "$1" ] || return 0
+    sleep 0.05
+  done
+  return 1
+}
+
+@test "a bootstrap terminated mid-filter removes the clone it made" {
+  commit_file src/platform/lib/sample.ts
+  printf '%s\n' src/platform/ > "$BATS_TEST_TMPDIR/keep.list"
+  : > "$BATS_TEST_TMPDIR/docs.list"
+  stub_blocking_filter_repo
+  local target="$BATS_TEST_TMPDIR/platform-module"
+  stage_bootstrap "$BATS_TEST_TMPDIR/keep.list" "$BATS_TEST_TMPDIR/docs.list"
+
+  "$STAGE/bootstrap.sh" "$FIXTURE" "$target" > "$BATS_TEST_TMPDIR/run.log" 2>&1 3>&- &
+  local pid=$!
+  wait_for_file "$BATS_TEST_TMPDIR/filtering"
+  [ -d "$target/.git" ]
+  kill -TERM "$pid"
+  : > "$BATS_TEST_TMPDIR/release"
+  local rc=0
+  wait "$pid" || rc=$?
+
+  [ "$rc" -eq 143 ]
+  [ ! -e "$target" ]
+}
+
+@test "a failed history check removes the clone it made, so a rerun starts clean" {
+  install_filter_repo
+  commit_file src/platform/package.json '{}'
+  commit_file src/modules/notifications/x.ts
+  commit_patched_configs
+  printf '%s\n' src/platform/ src/modules/notifications/ eslint.config.mjs .storybook/main.ts \
+    > "$BATS_TEST_TMPDIR/keep.list"
+  : > "$BATS_TEST_TMPDIR/docs.list"
+  local target="$BATS_TEST_TMPDIR/platform-module"
+
+  stage_bootstrap "$BATS_TEST_TMPDIR/keep.list" "$BATS_TEST_TMPDIR/docs.list"
+  run "$STAGE/bootstrap.sh" "$FIXTURE" "$target"
+
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"notifications path: src/modules/notifications/x.ts"* ]]
+  [ ! -e "$target" ]
+
+  git -C "$FIXTURE" rm -q src/modules/notifications/x.ts
+  git -C "$FIXTURE" commit -q -m "drop the notifications file"
+  printf '%s\n' src/platform/ eslint.config.mjs .storybook/main.ts > "$STAGE/keep.list"
+  run "$STAGE/bootstrap.sh" "$FIXTURE" "$target"
+
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"platform-module bootstrap: $target is ready"* ]]
+}
+
+@test "the bootstrap removes the clone it made when the overlay step fails" {
+  install_filter_repo
+  commit_file src/platform/lib/sample.ts 'export const sample = 1;'
+  commit_patched_configs
+  printf '%s\n' src/platform/ eslint.config.mjs .storybook/main.ts > "$BATS_TEST_TMPDIR/keep.list"
+  : > "$BATS_TEST_TMPDIR/docs.list"
+  local target="$BATS_TEST_TMPDIR/platform-module"
+
+  stage_bootstrap "$BATS_TEST_TMPDIR/keep.list" "$BATS_TEST_TMPDIR/docs.list"
+  run "$STAGE/bootstrap.sh" "$FIXTURE" "$target"
+
+  [ "$status" -eq 128 ]
+  [[ "$output" == *"pathspec 'src/package.json' did not match any files"* ]]
+  [ ! -e "$target" ]
 }
 
 write_patch_root() {

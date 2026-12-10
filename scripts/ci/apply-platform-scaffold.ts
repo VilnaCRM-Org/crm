@@ -73,10 +73,17 @@ const current: PlatformEntryFiles = {
 };
 const applied = applyPlatformEntries(current, entries);
 
-await Promise.all(
-  (Object.keys(FILES) as (keyof PlatformEntryFiles)[]).map(async (file) => {
-    const options = await resolveConfig(FILES[file]);
-    writeFileSync(FILES[file], await format(applied[file], { ...options, filepath: FILES[file] }));
-  })
+const formatManifest = async (
+  file: keyof PlatformEntryFiles
+): Promise<readonly [keyof PlatformEntryFiles, string]> => {
+  const options = await resolveConfig(FILES[file]);
+  return [file, await format(applied[file], { ...options, filepath: FILES[file] })];
+};
+
+const formatted = await Promise.all(
+  (Object.keys(FILES) as (keyof PlatformEntryFiles)[]).map(formatManifest)
+).catch((error: unknown) =>
+  refuse(`apply-platform-scaffold: no manifest was written: ${(error as Error).message}`, 1)
 );
+formatted.forEach(([file, text]) => writeFileSync(FILES[file], text));
 process.stdout.write(`applied ${Object.keys(entries).join(', ')}\n`);

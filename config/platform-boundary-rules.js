@@ -37,7 +37,10 @@ class PlatformBoundaryRuleBuilder {
       from: { path: this.rootPattern() },
       to: {
         path: '.',
-        pathNot: [this.rootPattern(), '(?:^|/)node_modules/(?!@apollo/client/)'],
+        pathNot: [
+          this.rootPattern(),
+          '^(?!(?:.*/|)node_modules/@apollo/client/)(?:.*/|)node_modules/',
+        ],
         dependencyTypesNot: ['core'],
         couldNotResolve: false,
       },

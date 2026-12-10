@@ -113,6 +113,11 @@ jobs:
           version-file: 'package.json'
           git-push: false
 
+      - name: Strip the release token from origin
+        env:
+          REPOSITORY: ${{ github.repository }}
+        run: git remote set-url origin "https://github.com/${REPOSITORY}.git"
+
       - name: Push the release commit, then its tag
         if: ${{ steps.changelog.outputs.skipped == 'false' }}
         env:
@@ -238,6 +243,14 @@ jobs:
           cosign sign-blob --yes --bundle "$bundle" "${tarballs[0]}"
           gh release upload "$RELEASE_TAG" "$bundle"
 
+      - name: Pack the gate policies
+        if: ${{ steps.changelog.outputs.skipped == 'false' }}
+        run: |
+          set -euo pipefail
+
+          make start-dev
+          make pack-gate-policies
+
       - name: Attach the gate-policy pack
         if: ${{ steps.changelog.outputs.skipped == 'false' }}
         env:
@@ -248,14 +261,11 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
 
-          make start-dev
-          make pack-gate-policies
-
           packs=(release/crm-gate-policies-*.tgz)
           lists=(release/crm-gate-policies-*.sha256)
           if [ "${#packs[@]}" -ne 1 ] || [ "${#lists[@]}" -ne 1 ]; then
             echo "::error::expected one gate-policy pack and one sha256 list in release/;" \
-              "the make pack-gate-policies step did not produce them"
+              "the Pack the gate policies step did not produce them"
             exit 1
           fi
 

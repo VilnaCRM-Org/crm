@@ -20,7 +20,9 @@ const MESSAGES = {
   leaf: 'leaves the platform through',
   outside: 'reaches the platform through',
   key: 'names',
+  computed: 'is computed, so the check cannot resolve',
 };
+const COMPUTED_TARGET = 'its target';
 
 export class PlatformImportSpecifierValidator {
   constructor(root) {
@@ -124,6 +126,17 @@ export class PlatformImportSpecifierValidator {
       .sort();
   }
 
+  breachOf(file, hit, scope) {
+    if (hit === null) {
+      return null;
+    }
+    if (hit.unresolved) {
+      const exempt = scope === 'outside' && file.startsWith('tests/');
+      return exempt ? null : { rule: 'computed', alias: COMPUTED_TARGET };
+    }
+    return this.breach(file, hit.specifier, scope);
+  }
+
   breach(file, specifier, scope) {
     const boundary =
       scope === 'leaf' ? this.leafOf(file, specifier) : this.outsideOf(file, specifier);
@@ -140,14 +153,14 @@ export class PlatformImportSpecifierValidator {
     const findings = [];
     const visit = (node) => {
       const hit = this.classifier.classify(node);
-      const breach = hit ? this.breach(file, hit.specifier, scope) : null;
+      const breach = this.breachOf(file, hit, scope);
       if (breach) {
         const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
         findings.push({
           file,
           line: line + 1,
           form: hit.form,
-          specifier: hit.specifier,
+          specifier: hit.unresolved ? node.getText(source) : hit.specifier,
           ...breach,
         });
       }

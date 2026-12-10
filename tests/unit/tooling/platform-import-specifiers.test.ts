@@ -98,6 +98,57 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
     expect(result.stderr).toContain(`${file}:2: ${form}`);
   });
 
+  it.each([
+    [
+      'src/platform/probe/computed.ts',
+      'export const load = (name: string) => import(name);',
+      'import()',
+      'import(name)',
+    ],
+    [
+      'src/platform/probe/computed.js',
+      'module.exports = (name) => require(`@/${name}`);',
+      'require()',
+      'require(`@/${name}`)',
+    ],
+  ])('fails %s, whose import is computed and cannot be resolved', (file, text, form, call) => {
+    const result = runOn({ [file]: `${text}\n` });
+
+    expect(result.status).toBe(1);
+    expect(result.findings).toEqual([
+      { file, line: 1, form, specifier: call, rule: 'computed', alias: 'its target' },
+    ]);
+    expect(result.stderr).toContain(
+      `${file}:1: ${form} '${call}' is computed, so the check cannot resolve its target.`
+    );
+  });
+
+  it.each([
+    ['src/modules/probe/computed.ts', 'import()', 'import(`@/platform/${name}`)'],
+    ['.storybook/computed.ts', 'import()', 'import(`@/platform/${name}`)'],
+    ['src/modules/probe/computed.js', 'require()', 'require(`@/platform/${name}`)'],
+  ])('fails %s, which reaches the platform through a computed import', (file, form, call) => {
+    const result = runOn({
+      'src/platform/lib/api-errors/index.ts': 'export {};\n',
+      [file]: `export const load = (name) => ${call};\n`,
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.findings).toEqual([
+      { file, line: 1, form, specifier: call, rule: 'computed', alias: 'its target' },
+    ]);
+  });
+
+  it('stays silent on a computed import in a test file outside the platform', () => {
+    const result = runOn({
+      'src/platform/lib/api-errors/index.ts': 'export {};\n',
+      'tests/unit/modules/probe.test.ts':
+        'export const load = (name: string) => import(`@/platform/${name}`);\n',
+    });
+
+    expect(result).toEqual({ status: 0, stderr: '', vacuous: false, findings: [] });
+  });
+
   it('covers the nine forms R-1 lists', () => {
     expect(new Set(FORMS.map(([form]) => form)).size).toBe(9);
   });

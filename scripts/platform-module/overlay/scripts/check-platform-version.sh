@@ -51,6 +51,15 @@ keys_of() {
   node -e 'Object.keys(JSON.parse(require("fs").readFileSync(0, "utf8"))).forEach((k) => console.log(k))'
 }
 
+sorted_keys() {
+  keys_of < "$1" > "$work/keys" || fail "$2 is not a valid JSON object"
+  LC_ALL=C sort "$work/keys"
+}
+
+report_lines() {
+  grep -v '^$' "$1" | LC_ALL=C sort
+}
+
 slug_of() {
   printf '%s\n' "$1" | sed 's|^\./||; s|/|-|g'
 }
@@ -82,18 +91,21 @@ the public API stable"
 }
 
 check_keys() {
-  git show "$merge_base:config/source-exports.json" | keys_of | sort > "$work/base-keys"
-  keys_of < config/source-exports.json | sort > "$work/head-keys"
-  comm -23 "$work/base-keys" "$work/head-keys" | while read -r key; do
+  git show "$merge_base:config/source-exports.json" > "$work/base-exports" 2>/dev/null ||
+    fail "cannot read config/source-exports.json at $merge_base"
+  sorted_keys "$work/base-exports" "config/source-exports.json at $merge_base" \
+    > "$work/base-keys"
+  sorted_keys config/source-exports.json config/source-exports.json > "$work/head-keys"
+  LC_ALL=C comm -23 "$work/base-keys" "$work/head-keys" | while read -r key; do
     printf 'exports key %s was removed or renamed|major\n' "$key"
   done >> "$work/findings"
-  comm -13 "$work/base-keys" "$work/head-keys" | while read -r key; do
+  LC_ALL=C comm -13 "$work/base-keys" "$work/head-keys" | while read -r key; do
     printf 'exports key %s was added|minor\n' "$key"
   done >> "$work/findings"
 }
 
 check_reports() {
-  comm -12 "$work/base-keys" "$work/head-keys" | while read -r key; do
+  LC_ALL=C comm -12 "$work/base-keys" "$work/head-keys" | while read -r key; do
     report="api/$(slug_of "$key").api.md"
     git show "$merge_base:$report" > "$work/base-report" 2>/dev/null || continue
     if [ ! -f "$report" ]; then
@@ -101,7 +113,9 @@ check_reports() {
       continue
     fi
     cmp -s "$work/base-report" "$report" && continue
-    if grep -Fvxq -f "$report" "$work/base-report"; then
+    report_lines "$work/base-report" > "$work/base-lines"
+    report_lines "$report" > "$work/head-lines"
+    if [ -n "$(LC_ALL=C comm -23 "$work/base-lines" "$work/head-lines")" ]; then
       printf 'the API report of %s narrows|major\n' "$key"
     else
       printf 'the API report of %s widens|minor\n' "$key"

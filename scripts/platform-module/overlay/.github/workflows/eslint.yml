@@ -11,8 +11,8 @@ on:
 permissions: {}
 
 concurrency:
-  group: eslint-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: eslint-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   eslint:

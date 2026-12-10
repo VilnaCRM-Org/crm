@@ -588,8 +588,25 @@ export const FIXTURES = {
         'src/platform/lib/thing/index.ts':
           "import type { ApolloError } from '@apollo/client';\n\nexport type Failure = ApolloError;\n",
       },
+      'nested-apollo-copy': {
+        'package.json': manifest({ dependencies: { 'fx-wrapper': '1.0.0' } }),
+        'node_modules/fx-wrapper/package.json': npmPackage('fx-wrapper'),
+        'node_modules/fx-wrapper/index.js': npmBody,
+        'node_modules/fx-wrapper/node_modules/@apollo/client/package.json':
+          npmPackage('@apollo/client'),
+        'node_modules/fx-wrapper/node_modules/@apollo/client/index.js': npmBody,
+        'src/platform/lib/thing/index.ts': useNpm('fx-wrapper/node_modules/@apollo/client'),
+      },
     },
     silent: {
+      'nested-third-party': {
+        'package.json': manifest({ dependencies: { 'fx-wrapper': '1.0.0' } }),
+        'node_modules/fx-wrapper/package.json': npmPackage('fx-wrapper'),
+        'node_modules/fx-wrapper/index.js': npmBody,
+        'node_modules/fx-wrapper/node_modules/fx-inner/package.json': npmPackage('fx-inner'),
+        'node_modules/fx-wrapper/node_modules/fx-inner/index.js': npmBody,
+        'src/platform/lib/thing/index.ts': useNpm('fx-wrapper/node_modules/fx-inner'),
+      },
       'inside-the-platform': edgeCase(
         'src/platform/lib/thing/index.ts',
         '../other/index',

@@ -12,11 +12,19 @@ target=$2
 tarball=$3
 sbom=$4
 
-if [ "$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || true)" = true ]; then
-  printf 'publish-platform-release: resuming the draft %s\n' "$tag"
-else
-  gh release create "$tag" --draft --target "$target" --title "$tag" --generate-notes
-fi
+draft=$(gh release view "$tag" --json isDraft,targetCommitish \
+  --jq '"\(.isDraft) \(.targetCommitish)"' 2>/dev/null || true)
+case $draft in
+  "true $target")
+    printf 'publish-platform-release: resuming the draft %s\n' "$tag"
+    ;;
+  "true "*)
+    fail "the draft $tag targets ${draft#true }, not $target; delete the draft and rerun"
+    ;;
+  *)
+    gh release create "$tag" --draft --target "$target" --title "$tag" --generate-notes
+    ;;
+esac
 
 missing=""
 for asset in "$tarball" "$tarball.sha256" "$tarball.sigstore.json" "$sbom"; do

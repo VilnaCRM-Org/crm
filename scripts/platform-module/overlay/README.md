@@ -20,13 +20,29 @@ bun add https://github.com/VilnaCRM-Org/platform-module/releases/download/v0.1.0
 Every third-party package the platform imports is a `peerDependency`, so the shell and each remote
 share one copy of React, MUI, tsyringe and the rest.
 
+## Lockfile
+
+`bun.lock` does not travel from crm: crm's lockfile resolves crm's manifest, not this one, so
+neither the extracted history nor the overlay carries it. The first pull request of this repository
+runs `bun install` over `package.json` and commits the `bun.lock` it writes together with the
+tree. The install steps do not catch a missing lockfile: with no `bun.lock`,
+`bun install --frozen-lockfile` resolves `package.json` afresh, installs, exits 0 and writes no
+lockfile (measured with Bun 1.3.5), so a job that only installs stays green on an unpinned tree.
+Three gates fail closed instead: `make lint-lockfile` (the `lockfile` workflow) exits 2 with
+`FATAL: bun.lock missing`, and `make scan-dependencies` (the `trivy` workflow) and
+`make platform-sbom` (the release) fail because Trivy cannot walk a `bun.lock` that does not
+exist. After that, a dependency change commits its `bun.lock` update in the same pull request.
+
 ## API reports
 
 Every code key of `exports` has a committed API report, `api/<key>.api.md`. After changing a
 public API, run `make platform-api-reports`: it rebuilds `dist/` and rewrites each report from the
 current API, so the diff can be reviewed and committed with the change. `make platform-package`
 and `make lint-platform-api` only check the reports: they fail when a key's API differs from its
-committed report or has none, and never rewrite one.
+committed report or has none, and never rewrite one. A `config/source-exports.json` target must be
+a `./src` `.ts`/`.tsx` code target or a `./src` `.json` data target, and a type an entry point uses
+without exporting it (`ae-forgotten-export`) fails `make lint-platform-api`. A bare `make` prints
+every target with what it does.
 
 ## Versioning
 

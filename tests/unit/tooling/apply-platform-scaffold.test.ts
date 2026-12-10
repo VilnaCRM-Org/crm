@@ -118,6 +118,39 @@ describe('apply-platform-scaffold (#419)', () => {
     expect(manifests(root)).toEqual(before);
   });
 
+  it('writes no manifest when formatting one of them fails after the others formatted', () => {
+    const root = fixture({
+      ...AREA,
+      '.prettierrc.json': json({
+        overrides: [
+          {
+            files: 'README.md',
+            options: { plugins: ['./refusing-plugin.mjs'], parser: 'refusing' },
+          },
+        ],
+      }),
+      'refusing-plugin.mjs': [
+        'await new Promise((settle) => setTimeout(settle, 500));',
+        'export const parsers = {',
+        '  refusing: {',
+        "    astFormat: 'refusing',",
+        '    locStart: () => 0,',
+        '    locEnd: () => 0,',
+        "    parse: () => { throw new Error('refused'); },",
+        '  },',
+        '};',
+        '',
+      ].join('\n'),
+    });
+    const before = manifests(root);
+
+    const run = apply(root, ['area', 'flags', 'lib', 'no']);
+
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('apply-platform-scaffold: no manifest was written:');
+    expect(manifests(root)).toEqual(before);
+  });
+
   it('prints its usage and exits 2 without a kind and a name', () => {
     const run = apply(fixture({}), ['area']);
 

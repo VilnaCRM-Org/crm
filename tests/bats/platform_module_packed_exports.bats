@@ -189,6 +189,15 @@ export const tokenOf = __decorate;"
   [[ "$output" == *"dist/hooks/token.js: 'tslib' names no peerDependency of the packed package.json"* ]]
 }
 
+@test "a packed JS file whose import is computed fails naming the file and the call" {
+  put dist/hooks/token.js 'export const load = (name) => import(name);'
+
+  check_pack
+
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"dist/hooks/token.js: 'import(name)' is computed and cannot be resolved"* ]]
+}
+
 @test "an extensionless JS import with no file, .js file or index.js beside it fails" {
   put dist/lib/di/container-provider.js "import './errors/missing';
 export default {};"

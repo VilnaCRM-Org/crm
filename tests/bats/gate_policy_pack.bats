@@ -17,6 +17,14 @@ paths_half_packed() {
   grep -q 'di-collaborator-paths' "$1"
 }
 
+names_release_token() {
+  printf '%s\n' "$1" | grep -qE 'GH_TOKEN|generate_token'
+}
+
+runs_make() {
+  printf '%s\n' "$1" | grep -qE '^[0-9]+: +make '
+}
+
 step_code() {
   workflow_code | awk -v name="$1" '
     $0 ~ ("^[0-9]+: +- name: " name "$") { inside = 1; print; next }
@@ -77,16 +85,24 @@ EOF
 }
 
 @test "autorelease packs the gate policies and attaches the tgz and its list to the release (#419, Story 2.24)" {
-  local step
+  local pack step
+  pack="$(step_code 'Pack the gate policies')"
   step="$(step_code 'Attach the gate-policy pack')"
+  [ -n "$pack" ]
   [ -n "$step" ]
+  printf '%s\n' "$pack" | grep -qE '^[0-9]+: +make start-dev$'
+  printf '%s\n' "$pack" | grep -qE '^[0-9]+: +make pack-gate-policies$'
+  run names_release_token "$pack"
+  [ "$status" -eq 1 ]
   printf '%s\n' "$step" | grep -qE "^[0-9]+: +if: \\\$\{\{ steps\.changelog\.outputs\.skipped == 'false' \}\}$"
-  printf '%s\n' "$step" | grep -qE '^[0-9]+: +make start-dev$'
-  printf '%s\n' "$step" | grep -qE '^[0-9]+: +make pack-gate-policies$'
   printf '%s\n' "$step" | grep -qF 'gh release upload "$RELEASE_TAG" "${packs[0]}" "${lists[0]}"'
   printf '%s\n' "$step" | grep -qF 'RELEASE_TAG: ${{ steps.changelog.outputs.tag }}'
+  names_release_token "$step"
+  run runs_make "$step"
+  [ "$status" -eq 1 ]
   local create attach
   create="$(workflow_code | grep -E 'gh release create' | head -n 1 | cut -d: -f1)"
-  attach="$(printf '%s\n' "$step" | head -n 1 | cut -d: -f1)"
+  attach="$(printf '%s\n' "$pack" | head -n 1 | cut -d: -f1)"
   [ "$attach" -gt "$create" ]
+  [ "$(printf '%s\n' "$step" | head -n 1 | cut -d: -f1)" -gt "$attach" ]
 }

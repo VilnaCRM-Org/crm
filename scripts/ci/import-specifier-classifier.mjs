@@ -58,7 +58,7 @@ export class ImportSpecifierClassifier {
 
   hit(form, specifierNode) {
     return specifierNode && ts.isStringLiteralLike(specifierNode)
-      ? { form, specifier: specifierNode.text }
-      : null;
+      ? { form, specifier: specifierNode.text, unresolved: false }
+      : { form, specifier: undefined, unresolved: true };
   }
 }

@@ -101,6 +101,11 @@ apply_overlay() {
   git -C "$target" commit -q -m "chore(#419): apply the platform-module overlay"
 }
 
+discard_partial() {
+  [ -z "$2" ] || rm -rf "$2"
+  [ "$ready" = yes ] || rm -rf "$1"
+}
+
 bootstrap() {
   source_repository=$1
   target=$2
@@ -113,13 +118,19 @@ bootstrap() {
   else
     git clone -q --no-local --single-branch "$source_repository" "$target"
   fi
+  ready=no
+  holding=
+  trap 'discard_partial "$target" "$holding"' EXIT
+  trap 'exit 129' HUP
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
   holding=$(mktemp -d)
-  trap 'rm -rf "$holding"' EXIT
   hold_docs_tooling "$target" "$holding"
   git -C "$target" filter-repo --force --quiet --paths-from-file "$keep_list"
   verify_history "$target"
   git -C "$target" filter-repo --force --quiet --path-rename src/platform/:src/
   apply_overlay "$target" "$holding"
+  ready=yes
   printf 'platform-module bootstrap: %s is ready\n' "$target"
 }
 

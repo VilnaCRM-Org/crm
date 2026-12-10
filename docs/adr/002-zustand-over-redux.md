@@ -93,9 +93,9 @@ categories, and the category decides the primitive:
   through a selector and written with `setState(patch)`. No logic lives in the store.
 - **Session state** — the platform `sessionStore` (`src/platform/features/session/`) holds the
   token, the refresh token and the e-mail, read through `useSessionToken`; `useAuthStore` in
-  `src/modules/user/features/auth/stores/`, read through `useAuthState`, keeps the pending
-  two-factor session id, the remaining recovery-code count and the loading and error flags; the
-  account's two-factor status lives in the user module's `twoFactorStatusStore`
+  `src/modules/user/features/auth/stores/`, read through `useAuthState`, keeps the signed-in
+  `user`, the pending two-factor session id, the remaining recovery-code count and the loading and
+  error flags; the account's two-factor status lives in the user module's `twoFactorStatusStore`
   (`src/modules/user/lib/two-factor/`). The auth store is registered by value under
   `AUTH_TOKENS.AuthStore` (`StoreApi<AuthState>`) and reaches `AuthStoreActions` as
   `deps.authState` through the `AUTH_TOKENS.AuthStoreActionsDeps` factory, so the paint path stays
@@ -119,8 +119,8 @@ read once, by `SessionSeedSource` before the first render, so the seed-gate inva
   [#419](https://github.com/VilnaCRM-Org/crm/issues/419), decided as D3 of
   [ADR-007](./007-user-module-federated-remote.md). The access token, the refresh token and the
   e-mail moved out of `useAuthStore` into the platform `sessionStore`, which the shell and the user
-  module share; `useAuthStore` keeps the user module's pending two-factor session id,
-  recovery-code count and loading and error flags, and the two-factor status moved to
+  module share; `useAuthStore` keeps the user module's signed-in `user`, pending two-factor
+  session id, recovery-code count and loading and error flags, and the two-factor status moved to
   `twoFactorStatusStore`. The preloaded-auth-token seed is now read by `SessionSeedSource`, and
   the sandbox demo restore is named as an exception to the memory-only rule. The three
   categories, the Zustand primitive and the no-middleware rule are unchanged; "Current rules"

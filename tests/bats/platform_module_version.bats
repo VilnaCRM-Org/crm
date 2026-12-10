@@ -51,6 +51,17 @@ rebase_at() {
   git -C "$REPO" checkout -q -B head
 }
 
+base_change() {
+  git -C "$REPO" checkout -q main
+  "$@"
+  commit "chore: change the base"
+  git -C "$REPO" checkout -q -B head
+}
+
+break_exports() {
+  printf '{ "./di": \n' > "$REPO/config/source-exports.json"
+}
+
 check() {
   run sh -c 'cd "$1" && sh "$2" main' _ "$REPO" "$CHECK"
 }
@@ -110,6 +121,68 @@ check() {
 
   [ "$status" -eq 1 ]
   [[ "$output" == *"the API report of ./di narrows: requires a minor release (breaking on 0.x), but 0.1.0 → 0.1.1 is a patch bump"* ]]
+}
+
+@test "on 0.x a report that drops one of two identical lines with a patch bump fails" {
+  base_change write_report di 'export interface Reader {
+    read(): string;
+}
+
+export interface Writer {
+    read(): string;
+}'
+  write_report di 'export interface Reader {
+    read(): string;
+}
+
+export interface Writer {
+}'
+  write_manifest 0.1.1
+  commit "refactor: empty the writer"
+
+  check
+
+  [ "$status" -eq 1 ]
+  local reason='the API report of ./di narrows: requires a minor release (breaking on 0.x)'
+  [[ "$output" == *"$reason, but 0.1.0 → 0.1.1 is a patch bump"* ]]
+}
+
+@test "a base ref with no source-exports.json fails closed instead of skipping the reports" {
+  base_change git -C "$REPO" rm -q config/source-exports.json
+  write_keys '"./di": "./src/hooks/use-service.ts", "./errors": "./src/lib/errors/index.ts"'
+  write_report di 'export function useService(token: string): unknown;'
+  write_manifest 0.1.1
+  commit "refactor: restore the exports map and take string tokens"
+
+  check
+
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"check-platform-version: cannot read config/source-exports.json at "* ]]
+}
+
+@test "a base ref whose source-exports.json is not valid JSON fails closed" {
+  base_change break_exports
+  write_keys '"./di": "./src/hooks/use-service.ts", "./errors": "./src/lib/errors/index.ts"'
+  write_manifest 0.1.1
+  commit "refactor: repair the exports map"
+
+  check
+
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"check-platform-version: config/source-exports.json at "* ]]
+  [[ "$output" == *" is not a valid JSON object"* ]]
+}
+
+@test "a head whose source-exports.json is not valid JSON fails closed" {
+  break_exports
+  write_manifest 0.2.0
+  commit "refactor: break the exports map"
+
+  check
+
+  [ "$status" -eq 1 ]
+  local finding='config/source-exports.json is not a valid JSON object'
+  [[ "$output" == *"check-platform-version: $finding"* ]]
 }
 
 @test "on 0.x a removed report of a kept key with a patch bump fails naming the minor" {
