@@ -10,10 +10,10 @@ import routeComposer from '@/routes/route-composer';
 import ROUTE_PATHS from '@/routes/route-paths';
 import { InMemoryNotificationRepository, NOTIFICATION_SEED } from '@notifications/repositories';
 import notificationsRoutes from '@notifications/routes';
-import { buildEmail, buildToken } from '@tests/builders';
+import { buildEmail, buildToken } from '@tests/builders/primitives';
 import createBellLocaleI18n from '@tests/unit/utils/create-bell-locale-i18n';
 import stubViewportWidth from '@tests/unit/utils/stub-viewport-width';
-import { resetClientStores } from '@tests/utils/reset-client-stores';
+import resetPlatformStores from '@tests/utils/reset-platform-stores';
 import seedSessionToken from '@tests/utils/seed-session-token';
 import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
 import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
@@ -152,7 +152,7 @@ describe('the composed shell around a raised outcome', () => {
     stubViewportWidth(1440);
     repository = new InMemoryNotificationRepository(NOTIFICATION_SEED);
     act(() => {
-      resetClientStores();
+      resetPlatformStores();
       seedSessionToken(buildToken());
     });
   });

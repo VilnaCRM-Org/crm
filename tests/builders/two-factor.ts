@@ -2,7 +2,7 @@ import { faker } from '@faker-js/faker';
 
 import type { RecoveryCodeSet } from '@/modules/user/types/user/two-factor-settings-entity';
 
-import { buildEmail } from './user';
+import { buildEmail } from './primitives';
 
 const CROCKFORD_BASE32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const ULID_FIRST_CHARACTERS = '01234567';

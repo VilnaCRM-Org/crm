@@ -24,7 +24,7 @@ import createBellLocaleI18n from '@tests/unit/utils/create-bell-locale-i18n';
 import FakeEventSource from '@tests/unit/utils/fake-event-source';
 import SessionOutlet from '@tests/unit/utils/session-outlet';
 import { clearConfigBlock, writeConfigBlock } from '@tests/utils/config-block';
-import { resetClientStores } from '@tests/utils/reset-client-stores';
+import resetPlatformStores from '@tests/utils/reset-platform-stores';
 import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
 import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
 import type { ShellSlotModule, ProtectedSession } from '@vilnacrm/platform-module/routes';
@@ -131,7 +131,7 @@ const badge = (): string[] =>
   screen.queryAllByText(/^\d+$/u).map((digits) => digits.textContent ?? '');
 
 describe('NotificationsShellSlot', () => {
-  beforeEach(() => resetClientStores());
+  beforeEach(() => resetPlatformStores());
 
   afterEach(() => {
     clearConfigBlock();

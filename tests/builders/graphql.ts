@@ -1,5 +1,5 @@
 import { buildClientMutationId, buildUserId } from './auth';
-import { buildEmail, buildFullName } from './user';
+import { buildEmail, buildFullName } from './primitives';
 
 export interface CreateUserInputData {
   email: string;

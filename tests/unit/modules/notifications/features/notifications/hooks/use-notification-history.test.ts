@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 
 import useList from '@notifications/hooks/use-notification-history';
 import { InMemoryNotificationRepository, NOTIFICATION_SEED } from '@notifications/repositories';
-import { buildNotificationRecordDraftSet } from '@tests/builders';
+import { buildNotificationRecordDraftSet } from '@tests/builders/notification-record';
 
 let mockRepository = new InMemoryNotificationRepository(NOTIFICATION_SEED);
 

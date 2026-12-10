@@ -3,7 +3,7 @@ import { renderHook } from '@testing-library/react';
 import type { RefObject } from 'react';
 
 import useRetiringNotificationViews from '@notifications/hooks/use-retiring-notification-views';
-import { resetClientStores } from '@tests/utils/reset-client-stores';
+import resetPlatformStores from '@tests/utils/reset-platform-stores';
 import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
 import type {
   NotificationView,
@@ -38,7 +38,7 @@ const renderViews = (
   );
 
 describe('useRetiringNotificationViews', () => {
-  beforeEach(() => resetClientStores());
+  beforeEach(() => resetPlatformStores());
 
   afterEach(() => {
     bellRef.current = null;

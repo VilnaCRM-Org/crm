@@ -9,8 +9,8 @@ import {
   NOTIFICATION_SEED,
   SessionNotificationRepository,
 } from '@notifications/repositories';
-import { buildEmail } from '@tests/builders';
-import { resetClientStores } from '@tests/utils/reset-client-stores';
+import { buildEmail } from '@tests/builders/primitives';
+import resetPlatformStores from '@tests/utils/reset-platform-stores';
 import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
 import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
 import type {
@@ -50,7 +50,7 @@ const unreadBecomes = (flow: { current: Flow }, change: number, from: number): P
   waitFor(() => expect(flow.current.history.unread).toBe(from + change));
 
 describe('notification flow from a raised outcome into the history', () => {
-  beforeEach(() => resetClientStores());
+  beforeEach(() => resetPlatformStores());
 
   afterEach(() => jest.restoreAllMocks());
 

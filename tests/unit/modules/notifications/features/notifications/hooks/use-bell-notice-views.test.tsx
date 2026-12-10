@@ -5,7 +5,7 @@ import { I18nextProvider } from 'react-i18next';
 
 import useViews from '@notifications/hooks/use-bell-notice-views';
 import createI18n from '@tests/unit/utils/create-notification-center-locale-i18n';
-import { resetClientStores } from '@tests/utils/reset-client-stores';
+import resetPlatformStores from '@tests/utils/reset-platform-stores';
 import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
 import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
 
@@ -22,7 +22,7 @@ const NO_BELL = { current: null };
 const saved = { kind: 'success', messageKey: 'settings.toasts.saved' } as const;
 
 describe('useBellNoticeViews', () => {
-  beforeEach(() => resetClientStores());
+  beforeEach(() => resetPlatformStores());
 
   it('returns no views before anything is shown', () => {
     const { result } = renderHook(() => useViews(OPTIONS, NO_BELL), { wrapper });

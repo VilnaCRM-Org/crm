@@ -5,7 +5,7 @@ import { I18nextProvider } from 'react-i18next';
 
 import useNotificationViews from '@notifications/hooks/use-notification-views';
 import createLocaleI18n from '@tests/unit/utils/create-locale-i18n';
-import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
+import createCenterI18n from '@tests/unit/utils/create-notification-center-locale-i18n';
 import type { ShownNotificationSet } from '@vilnacrm/platform-module/notifications/types';
 
 const RAISED_AT = 1_790_000_000_000;
@@ -123,7 +123,7 @@ describe('useNotificationViews', () => {
       ],
     };
     const { result } = renderHook(() => useNotificationViews(set), {
-      wrapper: wrapperFor(createSettingsLocaleI18n(locale)),
+      wrapper: wrapperFor(createCenterI18n(locale)),
     });
 
     expect(result.current.items[0]?.message).toBe(expected);
@@ -142,7 +142,7 @@ describe('useNotificationViews', () => {
       ],
     };
     const { result } = renderHook(() => useNotificationViews(set), {
-      wrapper: wrapperFor(createSettingsLocaleI18n('en', [])),
+      wrapper: wrapperFor(createCenterI18n('en', [])),
     });
 
     expect(result.current.items[0]?.message).toBe('You have linked GitHub');

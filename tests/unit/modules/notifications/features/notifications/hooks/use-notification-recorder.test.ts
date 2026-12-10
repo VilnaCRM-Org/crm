@@ -1,8 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
 
 import useLog from '@notifications/hooks/use-notification-recorder';
-import { buildNotificationDraft, buildNotificationDraftSet } from '@tests/builders';
-import { resetClientStores } from '@tests/utils/reset-client-stores';
+import {
+  buildNotificationDraft,
+  buildNotificationDraftSet,
+} from '@tests/builders/notification-draft';
+import resetPlatformStores from '@tests/utils/reset-platform-stores';
 import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
 import OutletActions from '@vilnacrm/platform-module/notifications/notification-outlet-actions';
 
@@ -33,7 +36,7 @@ describe('useNotificationRecorder', () => {
   const report = jest.fn();
 
   beforeEach(() => {
-    resetClientStores();
+    resetPlatformStores();
     jest.clearAllMocks();
     mockRepository.record.mockResolvedValue({ items: [] });
   });

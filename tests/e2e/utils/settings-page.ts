@@ -1,11 +1,10 @@
 import type { Locator, Page } from '@playwright/test';
 
-import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
-import ROUTE_PATHS from '@/routes/route-paths';
 import { bellOf, sidebarSettingsOf } from '@tests/e2e/utils/app-shell';
 import fillInput from '@tests/e2e/utils/fill-input';
 import { expect } from '@tests/e2e/utils/fixtures';
 import { t } from '@tests/e2e/utils/initialize-localization';
+import { PLATFORM_ROUTE_PATHS } from '@vilnacrm/platform-module/routes';
 
 import {
   PROFILE_NODE,
@@ -86,18 +85,18 @@ export const outcomeIn = (page: Page, message: string): Locator =>
   page.getByRole('banner').getByText(message, { exact: true });
 
 export async function openSettingsFromHome(page: Page): Promise<void> {
-  await page.goto(ROUTE_PATHS.home, { waitUntil: 'domcontentloaded' });
+  await page.goto(PLATFORM_ROUTE_PATHS.home, { waitUntil: 'domcontentloaded' });
   await sidebarSettingsOf(page).click();
 }
 
 export async function openLoadedSettings(page: Page): Promise<void> {
   await openSettingsFromHome(page);
-  await expect(page).toHaveURL(USER_ROUTE_PATHS.settings);
+  await expect(page).toHaveURL(PLATFORM_ROUTE_PATHS.settings);
   await expect(nameField(page)).toHaveValue(PROFILE_NODE.initials);
 }
 
 export async function openLoadedSettingsDirectly(page: Page): Promise<void> {
-  await page.goto(USER_ROUTE_PATHS.settings, { waitUntil: 'domcontentloaded' });
+  await page.goto(PLATFORM_ROUTE_PATHS.settings, { waitUntil: 'domcontentloaded' });
   await expect(nameField(page)).toHaveValue(PROFILE_NODE.initials);
 }
 

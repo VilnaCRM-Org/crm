@@ -8,7 +8,7 @@ import {
   buildNotificationRecordDraft,
   buildNotificationRecordDraftSet,
   buildNotificationRecordSet,
-} from '@tests/builders';
+} from '@tests/builders/notification-record';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 
 const TEN_MINUTES_MS = 10 * 60 * 1000;

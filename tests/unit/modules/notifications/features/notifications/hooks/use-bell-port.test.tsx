@@ -8,7 +8,7 @@ import Notice from '@notifications/components/bell-outcome-notice';
 import useDisclose from '@notifications/hooks/use-bell-disclosure';
 import useViews from '@notifications/hooks/use-bell-notice-views';
 import createI18n from '@tests/unit/utils/create-notification-center-locale-i18n';
-import { resetClientStores } from '@tests/utils/reset-client-stores';
+import resetPlatformStores from '@tests/utils/reset-platform-stores';
 import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
 import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
 import type { NotificationsPort } from '@vilnacrm/platform-module/notifications/types';
@@ -42,7 +42,7 @@ const NO_BELL = { current: null };
 
 describe('the bell hooks when the notifications port changes', () => {
   beforeEach(() => {
-    resetClientStores();
+    resetPlatformStores();
     usePort.mockReset();
   });
 

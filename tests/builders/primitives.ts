@@ -1,7 +1,5 @@
 import { faker } from '@faker-js/faker';
 
-import type { SignUpDto } from '@/modules/user';
-
 const NAME_PART = /[A-Za-z]{3,10}/;
 
 export function buildNamePart(): string {
@@ -24,11 +22,6 @@ export function buildPassword(): string {
   return faker.helpers.shuffle(`${upper}${lower}${digit}${rest}`.split('')).join('');
 }
 
-export function buildUser(overrides: Partial<SignUpDto> = {}): SignUpDto {
-  return {
-    fullName: buildFullName(),
-    email: buildEmail(),
-    password: buildPassword(),
-    ...overrides,
-  };
+export function buildToken(): string {
+  return faker.internet.jwt();
 }

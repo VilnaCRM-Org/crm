@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { buildFullName } from '@tests/builders';
+import { buildFullName } from '@tests/builders/primitives';
 import { expectShellReady } from '@tests/e2e/utils/app-shell';
 import { test, expect } from '@tests/e2e/utils/fixtures';
 import {

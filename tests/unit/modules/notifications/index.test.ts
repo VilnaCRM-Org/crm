@@ -1,7 +1,7 @@
 // @jest-environment @stryker-mutator/jest-runner/jest-env/node
 
-import { readFileSync, readdirSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join, normalize, relative, resolve } from 'node:path';
 
 const root = resolve(__dirname, '..', '..', '..', '..');
 const SELF = relative(root, __filename);
@@ -19,7 +19,7 @@ const CONFIG_TESTS = [
 
 const COMPOSED_TEST = 'tests/unit/routes/notification-shell.composed.test.tsx';
 
-const USER_MODULE_TIES = ['@auth', 'modules/user/', 'features/settings'];
+const USER_MODULE_TIES = ['@auth', '@/modules/user', 'modules/user/', 'features/settings'];
 
 const walk = (path: string): string[] =>
   readdirSync(join(root, path), { withFileTypes: true }).flatMap((entry) =>
@@ -30,6 +30,50 @@ const movedTests = (): string[] => [
   ...MODULE_TEST_ROOTS.flatMap(walk).filter((file) => file !== SELF),
   ...CONFIG_TESTS,
 ];
+
+const IMPORT_SPECIFIER = /(?:\bfrom|\bimport)\s*\(?\s*['"]([^'"]+)['"]/g;
+
+const SUFFIXES = ['', '.ts', '.tsx', '.js', '.json', '/index.ts', '/index.tsx'];
+
+const isFile = (path: string): boolean =>
+  existsSync(join(root, path)) && statSync(join(root, path)).isFile();
+
+const resolveTestImport = (file: string, specifier: string): string | undefined => {
+  const base = specifier.startsWith('@tests/')
+    ? specifier.replace('@tests/', 'tests/')
+    : specifier.startsWith('.')
+      ? normalize(join(dirname(file), specifier))
+      : undefined;
+
+  return base === undefined
+    ? undefined
+    : SUFFIXES.map((suffix) => `${base}${suffix}`).find(
+        (candidate) => candidate.startsWith('tests/') && isFile(candidate)
+      );
+};
+
+const testImportsOf = (file: string): string[] =>
+  [...readFileSync(join(root, file), 'utf8').matchAll(IMPORT_SPECIFIER)].flatMap((match) => {
+    const resolved = resolveTestImport(file, match[1] ?? '');
+
+    return resolved === undefined ? [] : [resolved];
+  });
+
+const withTestHelpers = (files: readonly string[]): string[] => {
+  const reached = new Set(files);
+  const queue = [...files];
+
+  for (let file = queue.shift(); file !== undefined; file = queue.shift()) {
+    testImportsOf(file)
+      .filter((helper) => !reached.has(helper))
+      .forEach((helper) => {
+        reached.add(helper);
+        queue.push(helper);
+      });
+  }
+
+  return [...reached];
+};
 
 const tiesIn = (file: string): string[] => {
   const text = readFileSync(join(root, file), 'utf8');
@@ -46,17 +90,42 @@ describe('notifications module barrel', () => {
 });
 
 describe('notifications tests stay free of the user module', () => {
-  it('reads all 58 moved test files: 56 under the module and the two config tests', () => {
+  it('reads all 59 moved test files: 57 under the module and the two config tests', () => {
     const files = movedTests();
 
-    expect(files).toHaveLength(58);
+    expect(files).toHaveLength(59);
     expect(files.filter((file) => file.startsWith('tests/unit/config/'))).toEqual(CONFIG_TESTS);
   });
 
-  it('finds no user-module tie in the moved tests or the composed shell test', () => {
-    const ties = [...movedTests(), COMPOSED_TEST].flatMap(tiesIn);
+  it('finds no user-module tie in the moved tests, the composed test or their helpers', () => {
+    const ties = withTestHelpers([...movedTests(), COMPOSED_TEST]).flatMap(tiesIn);
 
     expect(ties).toEqual([]);
+  });
+
+  it('follows @tests and relative helper imports transitively', () => {
+    const reached = withTestHelpers(['tests/utils/reset-client-stores.ts']);
+
+    expect(reached).toContain('tests/utils/reset-platform-stores.ts');
+    expect(withTestHelpers(['tests/unit/utils/create-settings-locale-i18n.ts'])).toEqual(
+      expect.arrayContaining([
+        'tests/unit/utils/add-test-catalog.ts',
+        'tests/unit/utils/create-locale-i18n.ts',
+      ])
+    );
+  });
+
+  it('would report a tie hidden in a helper', () => {
+    const ties = withTestHelpers(['tests/utils/reset-platform-stores.ts']).flatMap(tiesIn);
+    const hidden = withTestHelpers(['tests/utils/reset-client-stores.ts']).flatMap(tiesIn);
+
+    expect(ties).toEqual([]);
+    expect(hidden).toEqual(
+      expect.arrayContaining([
+        'tests/utils/reset-client-stores.ts: @auth',
+        'tests/utils/reset-client-stores.ts: modules/user/',
+      ])
+    );
   });
 
   it('would report a tie the scan meets', () => {
