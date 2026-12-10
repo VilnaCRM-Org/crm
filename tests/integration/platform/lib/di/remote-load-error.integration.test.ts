@@ -1,8 +1,8 @@
 import '../../../setup';
 import { ContainerProvider } from '@/platform/lib/di/container-provider';
 import recoveryStrategyDetector from '@/platform/lib/reliability/recovery-strategy-detector';
-import type { ModuleRegistrarSet } from '@vilnacrm/crm-platform/di/types';
-import RemoteLoadError from '@vilnacrm/crm-platform/reliability/remote-load-error';
+import type { ModuleRegistrarSet } from '@vilnacrm/platform-module/di/types';
+import RemoteLoadError from '@vilnacrm/platform-module/reliability/remote-load-error';
 
 describe('a failed remote registrar source (integration with the recovery model)', () => {
   it('rejects the user load with a reload-classified RemoteLoadError', async () => {

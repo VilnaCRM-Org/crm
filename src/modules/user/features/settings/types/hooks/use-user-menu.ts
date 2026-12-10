@@ -1,6 +1,6 @@
 import type { Dispatch, KeyboardEvent, RefObject, SetStateAction } from 'react';
 
-import type { ShellLayout } from '@vilnacrm/crm-platform/ui/types';
+import type { ShellLayout } from '@vilnacrm/platform-module/ui/types';
 
 export type UserChipKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => void;
 

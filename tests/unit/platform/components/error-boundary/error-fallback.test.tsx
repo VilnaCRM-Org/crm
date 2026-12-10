@@ -8,9 +8,12 @@ import i18next from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 
 import errorBoundaryUk from '@/platform/components/error-boundary/i18n/uk.json';
-import type { RecoverableError, RecoveryStrategy } from '@vilnacrm/crm-platform/reliability/types';
-import ErrorFallback from '@vilnacrm/crm-platform/ui/error-boundary/error-fallback';
-import type { ErrorFallbackProps } from '@vilnacrm/crm-platform/ui/error-boundary/types';
+import type {
+  RecoverableError,
+  RecoveryStrategy,
+} from '@vilnacrm/platform-module/reliability/types';
+import ErrorFallback from '@vilnacrm/platform-module/ui/error-boundary/error-fallback';
+import type { ErrorFallbackProps } from '@vilnacrm/platform-module/ui/error-boundary/types';
 
 import { mediaStyleRuleFor, styleRuleFor } from '../../../utils/emotion-style-rules';
 import createPlatformI18n from '../../utils/create-platform-i18n';

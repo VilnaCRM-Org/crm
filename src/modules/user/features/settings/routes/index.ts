@@ -1,6 +1,6 @@
 import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
-import containerProvider from '@vilnacrm/crm-platform/di/container';
-import type { RouteModule } from '@vilnacrm/crm-platform/routes';
+import containerProvider from '@vilnacrm/platform-module/di/container';
+import type { RouteModule } from '@vilnacrm/platform-module/routes';
 
 const settingsRoutes: RouteModule = {
   id: 'user.settings',

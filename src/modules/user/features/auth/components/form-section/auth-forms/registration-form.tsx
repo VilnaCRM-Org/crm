@@ -12,7 +12,7 @@ import type {
   RegistrationNotificationPanelProps,
 } from '@auth/types/auth-forms/registration-form';
 import registrationNotificationLoader from '@auth/utils/load-registration-notification';
-import RouteFallback from '@vilnacrm/crm-platform/ui/route-fallback';
+import RouteFallback from '@vilnacrm/platform-module/ui/route-fallback';
 
 import RegistrationFormFields from './registration-form-fields';
 

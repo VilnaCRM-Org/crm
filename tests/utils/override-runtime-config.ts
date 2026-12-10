@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
-import { APP_CONFIG_ELEMENT_ID } from '@vilnacrm/crm-platform/runtime-config';
-import type { AppConfigValues } from '@vilnacrm/crm-platform/runtime-config/types';
+import { APP_CONFIG_ELEMENT_ID } from '@vilnacrm/platform-module/runtime-config';
+import type { AppConfigValues } from '@vilnacrm/platform-module/runtime-config/types';
 
 type PageRouteTarget = Pick<Page, 'route'>;
 

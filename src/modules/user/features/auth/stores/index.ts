@@ -3,9 +3,9 @@ import type { DependencyContainer, InjectionToken } from 'tsyringe';
 import type { SignUpDto } from '@/modules/user/types/user/sign-up-dto';
 import type { AuthError } from '@auth/types/auth-error';
 import type { AuthActions, AuthStateWriter } from '@auth/types/auth-store';
-import containerProvider from '@vilnacrm/crm-platform/di/container';
-import observabilityCore from '@vilnacrm/crm-platform/observability';
-import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
+import containerProvider from '@vilnacrm/platform-module/di/container';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
 
 import type AuthStoreActions from './auth-store-actions';
 import useAuthState from './use-auth-state';

@@ -7,7 +7,7 @@ import en from '@auth/routes/email-token-catalog/i18n/en.json';
 import uk from '@auth/routes/email-token-catalog/i18n/uk.json';
 import type { EmailTokenAction } from '@auth/types/email-token/email-token-action';
 import type { EmailTokenPageProps } from '@auth/types/email-token/view';
-import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
+import lazyCatalogLoader from '@vilnacrm/platform-module/locale-catalog';
 
 import EmailTokenSection from './email-token-section';
 

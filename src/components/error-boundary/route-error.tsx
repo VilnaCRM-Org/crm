@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import { useRouteError } from 'react-router';
 
-import type { RouteErrorProps } from '@vilnacrm/crm-platform/ui/error-boundary/types';
+import type { RouteErrorProps } from '@vilnacrm/platform-module/ui/error-boundary/types';
 
 import errorPageStatusDetector from './error-page-status-detector';
 import RouteErrorFallback from './route-error-fallback';

@@ -1,14 +1,14 @@
 import { createRef } from 'react';
 
 import CLEARED from '@/platform/features/notification-outlet/stores/cleared-notification-outlet';
-import ALTERNATING_MARK from '@vilnacrm/crm-platform/live-region/alternating-mark';
-import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
-import OutletActions from '@vilnacrm/crm-platform/notifications/notification-outlet-actions';
+import ALTERNATING_MARK from '@vilnacrm/platform-module/live-region/alternating-mark';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
+import OutletActions from '@vilnacrm/platform-module/notifications/notification-outlet-actions';
 import type {
   NotificationFocusReturn,
   NotificationOutletState,
   NotificationTranslate,
-} from '@vilnacrm/crm-platform/notifications/types';
+} from '@vilnacrm/platform-module/notifications/types';
 
 import { buildNotificationDraft, buildNotificationDraftSet } from '../../../utils/builders';
 import resetPlatformStores from '../../../utils/reset-platform-stores';

@@ -4,8 +4,8 @@ import { type JSX, useEffect } from 'react';
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router';
 
 import useArrivalNotice from '@/modules/user/hooks/use-arrival-notice';
-import useArrivalFocus from '@vilnacrm/crm-platform/hooks/use-arrival-focus';
-import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
+import useArrivalFocus from '@vilnacrm/platform-module/hooks/use-arrival-focus';
+import type { RedirectNavigationState } from '@vilnacrm/platform-module/routes';
 
 function Arrival(): JSX.Element {
   const focusOnArrival = useArrivalFocus();

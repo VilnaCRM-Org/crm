@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box';
 import { forwardRef, type JSX } from 'react';
 
-import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 import type { UIOfflineNoticeProps } from '../types/ui-offline-notice';
 

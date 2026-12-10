@@ -1,16 +1,18 @@
 import contrast from '@tests/unit/utils/contrast-ratio';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 
-type Ring = (typeof import('@vilnacrm/crm-platform/ui/theme/focus-ring'))['focusVisibleRing'];
-type Palette = (typeof import('@vilnacrm/crm-platform/ui/theme/colors'))['paletteColors'];
+type Ring = (typeof import('@vilnacrm/platform-module/ui/theme/focus-ring'))['focusVisibleRing'];
+type Palette = (typeof import('@vilnacrm/platform-module/ui/theme/colors'))['paletteColors'];
 
 const loadRing = (): Promise<Ring> =>
   loadIsolated(
-    async () => (await import('@vilnacrm/crm-platform/ui/theme/focus-ring')).focusVisibleRing
+    async () => (await import('@vilnacrm/platform-module/ui/theme/focus-ring')).focusVisibleRing
   );
 
 const loadPalette = (): Promise<Palette> =>
-  loadIsolated(async () => (await import('@vilnacrm/crm-platform/ui/theme/colors')).paletteColors);
+  loadIsolated(
+    async () => (await import('@vilnacrm/platform-module/ui/theme/colors')).paletteColors
+  );
 
 describe('focusVisibleRing', () => {
   it('paints a 2px solid #404142 outline offset by 2px under :focus-visible', async () => {

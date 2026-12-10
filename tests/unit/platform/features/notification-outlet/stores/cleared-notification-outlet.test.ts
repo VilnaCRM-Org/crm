@@ -1,5 +1,5 @@
 import loadIsolated from '@tests/unit/utils/isolated-module';
-import type { NotificationOutletState } from '@vilnacrm/crm-platform/notifications/types';
+import type { NotificationOutletState } from '@vilnacrm/platform-module/notifications/types';
 
 const loadCleared = (): Promise<NotificationOutletState> =>
   loadIsolated(

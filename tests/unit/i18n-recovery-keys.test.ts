@@ -1,5 +1,5 @@
 import localization from '@/i18n/localization.json';
-import { RECOVERIES } from '@vilnacrm/crm-platform/reliability/recovery-strategy-detector';
+import { RECOVERIES } from '@vilnacrm/platform-module/reliability/recovery-strategy-detector';
 
 type Catalog = Record<string, unknown>;
 

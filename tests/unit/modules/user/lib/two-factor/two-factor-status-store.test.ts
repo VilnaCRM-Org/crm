@@ -10,9 +10,9 @@ import { buildToken } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import { NO_SESSION_RENEWAL } from '@tests/utils/session-fixtures';
-import { SessionStore } from '@vilnacrm/crm-platform/session';
-import * as demoRestore from '@vilnacrm/crm-platform/session/sandbox-demo-restore-source';
-import type { PlatformSession, SessionState } from '@vilnacrm/crm-platform/session/types';
+import { SessionStore } from '@vilnacrm/platform-module/session';
+import * as demoRestore from '@vilnacrm/platform-module/session/sandbox-demo-restore-source';
+import type { PlatformSession, SessionState } from '@vilnacrm/platform-module/session/types';
 
 const platformSession = (): PlatformSession =>
   new SessionStore(
@@ -107,7 +107,7 @@ describe('TwoFactorStatusStore', () => {
 
   it('clears the served store when its platform session ends, before a new sign-in', async () => {
     const loaded = await loadIsolated(async () => ({
-      session: (await import('@vilnacrm/crm-platform/session')).default,
+      session: (await import('@vilnacrm/platform-module/session')).default,
       store: (await import('@/modules/user/lib/two-factor/two-factor-status-store')).default,
       state: (await import('@/modules/user/lib/two-factor/use-two-factor-status-state')).default,
     }));

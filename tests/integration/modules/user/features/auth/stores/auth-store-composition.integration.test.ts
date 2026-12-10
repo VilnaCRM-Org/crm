@@ -8,7 +8,7 @@ import { useAuthStore, authActions, useAuthState } from '@auth/stores';
 import { buildToken, buildUser } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import { signOutInIsolation } from '@tests/utils/sign-out-session';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import server from '../../../../../mocks/server';
 
@@ -44,10 +44,10 @@ describe('auth stores composition root integration', () => {
         jest.doMock('@/modules/user/config/tokens', () => {
           throw failure;
         });
-        const { default: core } = await import('@vilnacrm/crm-platform/observability');
+        const { default: core } = await import('@vilnacrm/platform-module/observability');
         const capture = jest.spyOn(core, 'captureError').mockImplementation(() => undefined);
         const { default: adapter } = await import('@auth/data-providers/session-renewal-adapter');
-        const { default: session } = await import('@vilnacrm/crm-platform/session');
+        const { default: session } = await import('@vilnacrm/platform-module/session');
         session.provide(adapter);
         session.establish({ token: buildToken(), refreshToken: buildToken() });
 

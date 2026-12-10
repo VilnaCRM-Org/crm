@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 import type { AuthState } from '@auth/types/auth-store';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import SessionEndHandler from './session-end-handler';
 

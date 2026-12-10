@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 
 import layoutStyles from '@/components/layouts/app-layout.styles';
-import type { NotificationViewSet } from '@vilnacrm/crm-platform/notifications/types';
+import type { NotificationViewSet } from '@vilnacrm/platform-module/notifications/types';
 
 import type { NoticeTargetRef } from '../../types/ui-bell-notice';
 

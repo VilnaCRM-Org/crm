@@ -16,8 +16,8 @@ import {
 import { assertInstanceOf } from '@tests/utils/assert-result';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import container from '@tests/utils/shell-container';
-import UnseenFailureReporter from '@vilnacrm/crm-platform/observability/unseen-failure-reporter';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import UnseenFailureReporter from '@vilnacrm/platform-module/observability/unseen-failure-reporter';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import { answerProfileOperation } from '../../../../mocks/profile-operations';
 import server from '../../../../mocks/server';

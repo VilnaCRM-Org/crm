@@ -1,6 +1,6 @@
 import sessionRenewalProvider from '@/platform/features/session/utils/session-renewal-provider';
-import sessionStore from '@vilnacrm/crm-platform/session';
-import type { SessionRenewer } from '@vilnacrm/crm-platform/session/types';
+import sessionStore from '@vilnacrm/platform-module/session';
+import type { SessionRenewer } from '@vilnacrm/platform-module/session/types';
 
 import { buildToken } from '../../../../unit/platform/utils/builders';
 

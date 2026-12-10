@@ -9,7 +9,7 @@ import { ImportSpecifierClassifier } from './import-specifier-classifier.mjs';
 const PLATFORM_FOLDER = 'src/platform';
 const SOURCE_EXTENSIONS = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const PATHS_FILE = 'tsconfig.paths.json';
-const PLATFORM_KEY_PREFIX = '@vilnacrm/crm-platform/';
+const PLATFORM_KEY_PREFIX = '@vilnacrm/platform-module/';
 const OUTSIDE_SRC = 'a relative path outside src/';
 const INTO_PLATFORM = 'a relative path into src/platform/';
 const EXPORTS_FILE = 'src/platform/package.json';

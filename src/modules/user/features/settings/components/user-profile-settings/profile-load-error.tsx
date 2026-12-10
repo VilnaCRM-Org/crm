@@ -2,8 +2,8 @@ import Box from '@mui/material/Box';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import useFocusOnMount from '@vilnacrm/crm-platform/hooks/use-focus-on-mount';
-import UIButton from '@vilnacrm/crm-platform/ui/ui-button';
+import useFocusOnMount from '@vilnacrm/platform-module/hooks/use-focus-on-mount';
+import UIButton from '@vilnacrm/platform-module/ui/ui-button';
 
 import type { ProfileLoadErrorProps } from '../../types/components/user-profile-settings';
 

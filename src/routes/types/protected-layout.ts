@@ -8,7 +8,7 @@ import type {
   ShellSlot,
   ShellSlotLoad,
   ShellSlotSource,
-} from '@vilnacrm/crm-platform/routes';
+} from '@vilnacrm/platform-module/routes';
 
 export interface ShellSlotRequest {
   readonly load: ShellSlotLoad;

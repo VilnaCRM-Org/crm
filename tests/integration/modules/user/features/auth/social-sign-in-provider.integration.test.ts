@@ -9,11 +9,11 @@ import { AuthProviderLoader, useAuthStore } from '@auth/stores';
 import { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import { buildAppConfigReader, buildToken, buildUserId } from '@tests/builders';
 import container from '@tests/utils/shell-container';
-import HTTP_TOKENS from '@vilnacrm/crm-platform/https-client';
-import observabilityCore from '@vilnacrm/crm-platform/observability';
-import type DeadlineFactory from '@vilnacrm/crm-platform/reliability/request-deadline-factory';
-import sessionStore from '@vilnacrm/crm-platform/session';
-import sandboxDemoRestoreSource from '@vilnacrm/crm-platform/session/sandbox-demo-restore-source';
+import HTTP_TOKENS from '@vilnacrm/platform-module/https-client';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import type DeadlineFactory from '@vilnacrm/platform-module/reliability/request-deadline-factory';
+import sessionStore from '@vilnacrm/platform-module/session';
+import demoRestoreSource from '@vilnacrm/platform-module/session/sandbox-demo-restore-source';
 
 import server from '../../../../mocks/server';
 
@@ -147,7 +147,7 @@ describe('SocialSignInProvider over the container and msw', () => {
   });
 
   it('ends an earlier session, a demo one included, before the social one starts', async () => {
-    const demoForget = jest.spyOn(sandboxDemoRestoreSource, 'forget');
+    const demoForget = jest.spyOn(demoRestoreSource, 'forget');
     twoFactorStatusStore.record('enabled');
     sessionStore.establish({
       token: 'demo-token',

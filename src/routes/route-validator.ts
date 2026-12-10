@@ -3,7 +3,7 @@ import type {
   RouteModule,
   RouteModuleRegistry,
   ShellSlotKey,
-} from '@vilnacrm/crm-platform/routes';
+} from '@vilnacrm/platform-module/routes';
 
 class RouteValidator {
   public validate({ items: modules }: RouteModuleRegistry): void {

@@ -1,8 +1,8 @@
 import type { Theme } from '@mui/material/styles';
 
 import type { MessageButtonTextStyle } from '@auth/types/auth-forms/notification-shared-styles';
-import { paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
-import breakpointsTheme, { heightBreakpoints } from '@vilnacrm/crm-platform/ui/ui-breakpoints';
+import { paletteColors } from '@vilnacrm/platform-module/ui/theme/colors';
+import breakpointsTheme, { heightBreakpoints } from '@vilnacrm/platform-module/ui/ui-breakpoints';
 
 const compactMaxWidth = breakpointsTheme.breakpoints.values.sm - 1;
 

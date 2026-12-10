@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box';
 import { type JSX, Suspense } from 'react';
 
-import RouteFallback from '@vilnacrm/crm-platform/ui/route-fallback';
+import RouteFallback from '@vilnacrm/platform-module/ui/route-fallback';
 
 import type { UINotificationHistoryFrameProps } from '../../types/ui-notification-history';
 

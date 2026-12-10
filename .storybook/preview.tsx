@@ -10,8 +10,8 @@ import policyUk from '@/modules/user/components/ui-password-policy-rules/i18n/uk
 import notificationContentEn from '@/modules/notifications/features/notifications/components/ui-notification-content/i18n/en.json';
 import notificationContentUk from '@/modules/notifications/features/notifications/components/ui-notification-content/i18n/uk.json';
 import SidebarCollapseSource from '@/components/ui-sidebar/sidebar-collapse-source';
-import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
-import containerProvider from '@vilnacrm/crm-platform/di/container';
+import lazyCatalogLoader from '@vilnacrm/platform-module/locale-catalog';
+import containerProvider from '@vilnacrm/platform-module/di/container';
 import shellRegistrarSource from '@/config/shell-registrar-source';
 import userMenuEn from '@/modules/user/features/settings/components/user-menu/i18n/en.json';
 import userMenuUk from '@/modules/user/features/settings/components/user-menu/i18n/uk.json';
@@ -31,7 +31,7 @@ import { initReactI18next } from 'react-i18next';
 import i18next from 'i18next';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
-import theme from '@vilnacrm/crm-platform/ui/theme';
+import theme from '@vilnacrm/platform-module/ui/theme';
 import '../src/styles/fonts.css';
 
 const mainLanguage = process.env.REACT_APP_MAIN_LANGUAGE || 'uk';

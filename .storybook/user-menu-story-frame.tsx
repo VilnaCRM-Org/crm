@@ -2,7 +2,7 @@ import Box from '@mui/material/Box';
 import type { Decorator } from '@storybook/react-webpack5';
 import type { JSX } from 'react';
 
-import type { ShellLayout } from '@vilnacrm/crm-platform/ui/types';
+import type { ShellLayout } from '@vilnacrm/platform-module/ui/types';
 import userMenuStyles from '../src/modules/user/features/settings/components/user-menu/styles';
 
 interface UserMenuFrameArgs {

@@ -107,7 +107,7 @@ describe('the platform generators (#419, Story 2.23)', () => {
     };
 
     expect(manifest.exports['./flags']).toBe('./lib/flags/index.ts');
-    expect(tsconfig.compilerOptions.paths['@vilnacrm/crm-platform/flags/types']).toEqual([
+    expect(tsconfig.compilerOptions.paths['@vilnacrm/platform-module/flags/types']).toEqual([
       './src/platform/types/flags/index.ts',
     ]);
     expect(applied.readme).toContain('### `lib/flags/`');
@@ -118,16 +118,16 @@ describe('the platform generators (#419, Story 2.23)', () => {
     const entries = platformAreaEntries('lib', 'flags', true);
     const withRegistrar = platformInstructions(entries, {
       name: 'flagsRegistrar',
-      specifier: '@vilnacrm/crm-platform/flags/di',
+      specifier: '@vilnacrm/platform-module/flags/di',
     });
 
     expect(withRegistrar).toContain('    "./flags/di": "./lib/flags/di.ts",');
     expect(withRegistrar).toContain(
-      '    "@vilnacrm/crm-platform/flags": ["./src/platform/lib/flags/index.ts"],'
+      '    "@vilnacrm/platform-module/flags": ["./src/platform/lib/flags/index.ts"],'
     );
     expect(withRegistrar).toContain('    under ### `lib/flags/`: | `./flags` | `index.ts` |');
     expect(withRegistrar).toContain(
-      "    import flagsRegistrar from '@vilnacrm/crm-platform/flags/di';"
+      "    import flagsRegistrar from '@vilnacrm/platform-module/flags/di';"
     );
     expect(platformInstructions(entries, null)).not.toContain('dependency-injection-config');
   });

@@ -1,6 +1,6 @@
 import { matchPath, useLocation } from 'react-router';
 
-import type { NavigationItemId, NavigationItemSet } from '@vilnacrm/crm-platform/ui/types';
+import type { NavigationItemId, NavigationItemSet } from '@vilnacrm/platform-module/ui/types';
 
 export default function useCurrentNavigationItem(set: NavigationItemSet): NavigationItemId | null {
   const { pathname } = useLocation();

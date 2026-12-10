@@ -1,0 +1,15 @@
+{
+  "lockfileVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "@vilnacrm/platform-module",
+      "devDependencies": {
+        "@vilnacrm/ui-toolkit": "https://github.com/VilnaCRM-Org/ui-toolkit/releases/download/v0.8.0/vilnacrm-ui-toolkit-0.8.0.tgz",
+        "left-pad": "https://example.com/left-pad-1.3.0.tgz"
+      }
+    }
+  },
+  "packages": {
+    "left-pad": ["left-pad@https://example.com/left-pad-1.3.0.tgz", {}, "sha512-qhXZepHbCUz/MgeH31KRJ4uc85+4mnwRZtf8bcnjJpiDjlgbLQrO+Yg69BdEuLPbvdmfTmQxyULN1Jv2ReaTpA=="]
+  }
+}

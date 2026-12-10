@@ -6,8 +6,8 @@ import AUTH_TOKENS from '@/modules/user/config/tokens';
 import ApolloLinkFactory from '@/modules/user/lib/apollo/apollo-link-factory';
 import apolloLinkRegistrar from '@/modules/user/lib/apollo/di';
 import type { ApolloLinkDeps } from '@/modules/user/types/lib/apollo/apollo-link-deps';
-import HTTP_TOKENS from '@vilnacrm/crm-platform/https-client';
-import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';
+import HTTP_TOKENS from '@vilnacrm/platform-module/https-client';
+import OBSERVABILITY_TOKENS from '@vilnacrm/platform-module/observability/tokens';
 
 const buildChild = (): ReturnType<typeof container.createChildContainer> => {
   const child = container.createChildContainer();

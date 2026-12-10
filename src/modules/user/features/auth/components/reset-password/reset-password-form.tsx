@@ -12,7 +12,7 @@ import type {
   ResetPasswordEmailFieldProps,
   ResetPasswordFormProps,
 } from '@auth/types/password-recovery/components';
-import useFocusOnMount from '@vilnacrm/crm-platform/hooks/use-focus-on-mount';
+import useFocusOnMount from '@vilnacrm/platform-module/hooks/use-focus-on-mount';
 
 function EmailField({ failure, failureOccurrence }: ResetPasswordEmailFieldProps): JSX.Element {
   const { t } = useTranslation();

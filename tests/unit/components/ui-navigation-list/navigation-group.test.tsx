@@ -9,7 +9,7 @@ import NavigationGroup from '@/components/ui-navigation-list/navigation-group';
 import useGroupDisclosure from '@/components/ui-navigation-list/use-group-disclosure';
 import renderShell from '@tests/unit/utils/render-shell';
 import ShellLocation from '@tests/unit/utils/shell-location';
-import type { NavigationGroup as Group } from '@vilnacrm/crm-platform/ui/types';
+import type { NavigationGroup as Group } from '@vilnacrm/platform-module/ui/types';
 
 const icon = 'svg' as unknown as Group['icon'];
 

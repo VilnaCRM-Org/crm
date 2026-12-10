@@ -1,5 +1,5 @@
 import { buildAppConfigReader, buildHttpUrl } from '@tests/builders';
-import type { AppConfigReader } from '@vilnacrm/crm-platform/runtime-config/types';
+import type { AppConfigReader } from '@vilnacrm/platform-module/runtime-config/types';
 
 describe('getGraphQLUrl', () => {
   const ORIGINAL_ENV = { ...process.env };

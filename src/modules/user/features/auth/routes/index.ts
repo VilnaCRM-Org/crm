@@ -1,8 +1,8 @@
 import '@/modules/user/lib/user-text-scrubbers';
 import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import sessionRenewalAdapter from '@auth/data-providers/session-renewal-adapter';
-import type { RouteModule } from '@vilnacrm/crm-platform/routes';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import type { RouteModule } from '@vilnacrm/platform-module/routes';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import socialRoutes from './social-routes';
 

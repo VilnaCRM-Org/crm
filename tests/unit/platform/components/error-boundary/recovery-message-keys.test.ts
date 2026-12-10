@@ -1,6 +1,6 @@
 import errorBoundaryEn from '@/platform/components/error-boundary/i18n/en.json';
 import errorBoundaryUk from '@/platform/components/error-boundary/i18n/uk.json';
-import { RECOVERIES } from '@vilnacrm/crm-platform/reliability/recovery-strategy-detector';
+import { RECOVERIES } from '@vilnacrm/platform-module/reliability/recovery-strategy-detector';
 
 type Catalog = Record<string, unknown>;
 

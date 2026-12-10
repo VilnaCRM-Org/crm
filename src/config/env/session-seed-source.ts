@@ -1,4 +1,4 @@
-import sandboxDemoRestoreSource from '@vilnacrm/crm-platform/session/sandbox-demo-restore-source';
+import demoRestoreSource from '@vilnacrm/platform-module/session/sandbox-demo-restore-source';
 
 import preloadedAuthTokenSeed from './preloaded-auth-token';
 import type { SessionRestoreSource, SessionTokenSeed } from './types/session-seed';
@@ -14,6 +14,6 @@ export class SessionSeedSource {
   }
 }
 
-const sessionSeedSource = new SessionSeedSource(sandboxDemoRestoreSource, preloadedAuthTokenSeed);
+const sessionSeedSource = new SessionSeedSource(demoRestoreSource, preloadedAuthTokenSeed);
 
 export default sessionSeedSource;

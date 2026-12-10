@@ -1,5 +1,5 @@
 import loadIsolated from '@tests/unit/utils/isolated-module';
-import ReloadOnceGuard from '@vilnacrm/crm-platform/reliability/reload-once-guard';
+import ReloadOnceGuard from '@vilnacrm/platform-module/reliability/reload-once-guard';
 
 import { buildToken } from '../../utils/builders';
 
@@ -28,7 +28,7 @@ describe('ReloadOnceGuard', () => {
   it('records the reload under a namespaced session-storage key', async () => {
     const key = buildToken();
     const Guard = await loadIsolated(
-      async () => (await import('@vilnacrm/crm-platform/reliability/reload-once-guard')).default
+      async () => (await import('@vilnacrm/platform-module/reliability/reload-once-guard')).default
     );
 
     new Guard().allow(key);

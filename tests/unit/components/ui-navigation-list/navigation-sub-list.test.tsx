@@ -3,7 +3,7 @@ import { screen, within } from '@testing-library/react';
 
 import NavigationSubList from '@/components/ui-navigation-list/navigation-sub-list';
 import renderShell from '@tests/unit/utils/render-shell';
-import type { NavigationLeafSet } from '@vilnacrm/crm-platform/ui/types';
+import type { NavigationLeafSet } from '@vilnacrm/platform-module/ui/types';
 
 const icon = 'svg' as unknown as NavigationLeafSet['items'][number]['icon'];
 

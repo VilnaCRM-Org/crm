@@ -1,7 +1,7 @@
 import type { i18n as I18nType } from 'i18next';
 
 import i18nMod from '@/i18n';
-import localeFormatter from '@vilnacrm/crm-platform/locale';
+import localeFormatter from '@vilnacrm/platform-module/locale';
 
 const i18n = i18nMod as unknown as I18nType;
 const JANUARY_15_2026_13_45 = new Date(2026, 0, 15, 13, 45);

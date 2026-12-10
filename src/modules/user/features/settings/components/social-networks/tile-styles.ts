@@ -1,4 +1,4 @@
-import { customColors, paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
+import { customColors, paletteColors } from '@vilnacrm/platform-module/ui/theme/colors';
 
 import { SETTINGS_DESKTOP, SETTINGS_FOCUS_RING, SETTINGS_TABLET } from '../profile-form/styles';
 

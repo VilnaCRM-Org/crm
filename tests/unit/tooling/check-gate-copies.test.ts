@@ -86,8 +86,8 @@ const DEFINITION = {
     { path: 'tests/load/config.json.dist', scope: 'crm', prefixes: ['endpoints.homepage.'] },
   ],
   consumers: {
-    'crm-platform': { skipScopes: ['crm', 'app'], platformBlock: 'required' },
-    'crm-user': { skipScopes: ['crm'], platformBlock: 'forbidden' },
+    'platform-module': { skipScopes: ['crm', 'app'], platformBlock: 'required' },
+    'user-module': { skipScopes: ['crm'], platformBlock: 'forbidden' },
   },
 };
 
@@ -132,7 +132,7 @@ const check = (
 const consumerTree = (consumer: string, edit: Edit = () => undefined): string => {
   const root = tempDir(consumer);
   writeTree(root, FIXTURE);
-  if (consumer === 'crm-user')
+  if (consumer === 'user-module')
     writeTree(root, { 'config/module-shape.json': json(SHAPE_WITHOUT_PLATFORM) });
   edit(root);
   return root;
@@ -153,7 +153,7 @@ const eslintFile = (rules: Record<string, readonly unknown[]>): string => {
 };
 
 describe('check-gate-copies over a fixture pack (#419, Story 2.24)', () => {
-  it.each(['crm-platform', 'crm-user'])('passes an unmodified %s copy (AC 1)', (consumer) => {
+  it.each(['platform-module', 'user-module'])('passes an unmodified %s copy (AC 1)', (consumer) => {
     expect(check(consumerTree(consumer), consumer)).toEqual({
       status: 0,
       findings: [],
@@ -198,14 +198,14 @@ describe('check-gate-copies over a fixture pack (#419, Story 2.24)', () => {
       },
     ],
   ])('fails %s, naming the file and key (AC 2)', (_label, edit, finding) => {
-    const run = check(consumerTree('crm-platform', edit), 'crm-platform');
+    const run = check(consumerTree('platform-module', edit), 'platform-module');
 
     expect(run.status).toBe(1);
     expect(run.findings).toEqual([finding]);
   });
 
   it('fails an ESLint rule resolved one severity lower (AC 2)', () => {
-    const run = check(consumerTree('crm-platform'), 'crm-platform', {
+    const run = check(consumerTree('platform-module'), 'platform-module', {
       eslint: eslintFile({ 'no-eval': ['warn'], eqeqeq: ['warn'] }),
     });
 
@@ -216,12 +216,12 @@ describe('check-gate-copies over a fixture pack (#419, Story 2.24)', () => {
 
   it('passes a stricter (b) file: a lower ceiling and a rule raised to error (AC 3)', () => {
     const root = consumerTree(
-      'crm-platform',
+      'platform-module',
       rewrite('.jscpd.json', (config) => ({ ...config, minTokens: 50, ignore: [] }))
     );
 
     expect(
-      check(root, 'crm-platform', { eslint: eslintFile({ 'no-eval': [2], eqeqeq: ['error'] }) })
+      check(root, 'platform-module', { eslint: eslintFile({ 'no-eval': [2], eqeqeq: ['error'] }) })
     ).toEqual({ status: 0, findings: [], error: undefined });
   });
 
@@ -232,15 +232,17 @@ describe('check-gate-copies over a fixture pack (#419, Story 2.24)', () => {
         endpoints: { ...LOAD.endpoints, [endpoint]: { smoke: { threshold: 9000 } } },
       }))(root);
 
-  it('passes a crm-scoped difference and skips app entries for crm-platform (AC 5)', () => {
-    expect(check(consumerTree('crm-user', relaxEndpoint('homepage')), 'crm-user').status).toBe(0);
+  it('passes a crm-scoped difference and skips app entries for platform-module (AC 5)', () => {
     expect(
-      check(consumerTree('crm-platform', relaxEndpoint('signup')), 'crm-platform').status
+      check(consumerTree('user-module', relaxEndpoint('homepage')), 'user-module').status
+    ).toBe(0);
+    expect(
+      check(consumerTree('platform-module', relaxEndpoint('signup')), 'platform-module').status
     ).toBe(0);
   });
 
   it('fails the same difference on an unscoped key (AC 5)', () => {
-    const run = check(consumerTree('crm-user', relaxEndpoint('signup')), 'crm-user');
+    const run = check(consumerTree('user-module', relaxEndpoint('signup')), 'user-module');
 
     expect(run.findings).toEqual([
       {
@@ -252,24 +254,26 @@ describe('check-gate-copies over a fixture pack (#419, Story 2.24)', () => {
   });
 
   it.each(['crm', 'nobody', ''])('fails closed on the unknown consumer "%s" (AC 5)', (consumer) => {
-    const run = check(consumerTree('crm-platform'), consumer);
+    const run = check(consumerTree('platform-module'), consumer);
 
     expect(run.status).toBe(1);
-    expect(run.error).toMatch(/^unknown consumer ".*"; the pack names: crm-platform, crm-user$/);
+    expect(run.error).toMatch(
+      /^unknown consumer ".*"; the pack names: platform-module, user-module$/
+    );
   });
 
-  it('passes a crm-platform module shape that differs only in its platform block (AC 8)', () => {
+  it('passes a platform-module module shape that differs only in its platform block (AC 8)', () => {
     const root = consumerTree(
-      'crm-platform',
+      'platform-module',
       rewrite('config/module-shape.json', () => ({ ...SHAPE, platform: { root: 'src' } }))
     );
 
-    expect(check(root, 'crm-platform').status).toBe(0);
+    expect(check(root, 'platform-module').status).toBe(0);
   });
 
   it.each<[string, string, Edit, Finding]>([
     [
-      'crm-platform',
+      'platform-module',
       'a differing key outside the platform block',
       rewrite('config/module-shape.json', () => ({
         ...SHAPE,
@@ -282,13 +286,13 @@ describe('check-gate-copies over a fixture pack (#419, Story 2.24)', () => {
       },
     ],
     [
-      'crm-platform',
+      'platform-module',
       'no platform block',
       rewrite('config/module-shape.json', () => SHAPE_WITHOUT_PLATFORM),
       { file: 'config/module-shape.json', key: 'platform', reason: 'block missing' },
     ],
     [
-      'crm-user',
+      'user-module',
       'a platform block',
       rewrite('config/module-shape.json', () => SHAPE),
       { file: 'config/module-shape.json', key: 'platform', reason: 'block not allowed' },
@@ -329,7 +333,7 @@ describe('check-gate-copies over a fixture pack (#419, Story 2.24)', () => {
           {
             id: 'src/a.ts',
             scope: 'shared',
-            paths: { 'crm-platform': 'src/a.ts', 'crm-user': 'src/a.ts' },
+            paths: { 'platform-module': 'src/a.ts', 'user-module': 'src/a.ts' },
           },
         ],
         scopes: {
@@ -364,7 +368,7 @@ describe('check-gate-copies over the crm pack (#419, Story 2.24)', () => {
   });
 
   const overlay = (): string => {
-    const root = tempDir('crm-user-overlay');
+    const root = tempDir('user-module-overlay');
     readdirSync(repo)
       .filter((entry) => entry !== 'config')
       .forEach((entry) => symlinkSync(join(repo, entry), join(root, entry)));
@@ -376,16 +380,16 @@ describe('check-gate-copies over the crm pack (#419, Story 2.24)', () => {
     return root;
   };
 
-  it('passes crm itself as crm-platform, with the resolved ESLint severities (AC 1)', () => {
-    expect(check(repo, 'crm-platform', { pack: crmPack, eslint: null })).toEqual({
+  it('passes crm itself as platform-module, with the resolved ESLint severities (AC 1)', () => {
+    expect(check(repo, 'platform-module', { pack: crmPack, eslint: null })).toEqual({
       status: 0,
       findings: [],
       error: undefined,
     });
   });
 
-  it('passes a crm-user tree that holds the packed module shape (AC 1)', () => {
-    expect(check(overlay(), 'crm-user', { pack: crmPack, eslint: null })).toEqual({
+  it('passes a user-module tree that holds the packed module shape (AC 1)', () => {
+    expect(check(overlay(), 'user-module', { pack: crmPack, eslint: null })).toEqual({
       status: 0,
       findings: [],
       error: undefined,
@@ -393,9 +397,9 @@ describe('check-gate-copies over the crm pack (#419, Story 2.24)', () => {
   });
 
   const PLATFORM_INPUTS = [
-    'scripts/crm-platform/overlay',
-    'scripts/crm-platform/patches',
-    'scripts/crm-platform/keep.list',
+    'scripts/platform-module/overlay',
+    'scripts/platform-module/patches',
+    'scripts/platform-module/keep.list',
   ];
 
   const inputSize = (input: string): number => {
@@ -414,8 +418,8 @@ describe('check-gate-copies over the crm pack (#419, Story 2.24)', () => {
         (input) => `${input} is missing or empty`
       )
     ).toEqual([]);
-    const root = tempDir('crm-platform-tree');
-    readFileSync(join(repo, 'scripts/crm-platform/keep.list'), 'utf8')
+    const root = tempDir('platform-module-tree');
+    readFileSync(join(repo, 'scripts/platform-module/keep.list'), 'utf8')
       .split('\n')
       .filter((entry) => /^(?:\.|config\/|scripts\/ci\/|[^/]+$)/.test(entry))
       .filter((entry) => existsSync(join(repo, entry)) && !entry.endsWith('/'))
@@ -426,7 +430,7 @@ describe('check-gate-copies over the crm pack (#419, Story 2.24)', () => {
     );
     const materialize = spawnSync(
       'sh',
-      [join(repo, 'scripts/crm-platform/bootstrap.sh'), '--materialize-overlay', repo, root],
+      [join(repo, 'scripts/platform-module/bootstrap.sh'), '--materialize-overlay', repo, root],
       { encoding: 'utf8' }
     );
     expect(materialize.stderr).toBe('');
@@ -445,8 +449,8 @@ describe('check-gate-copies over the crm pack (#419, Story 2.24)', () => {
       id: 'src/platform/lib/https-client/fetch-https-client.ts',
       scope: 'shared',
       paths: {
-        'crm-platform': 'src/lib/https-client/fetch-https-client.ts',
-        'crm-user': 'src/platform/lib/https-client/fetch-https-client.ts',
+        'platform-module': 'src/lib/https-client/fetch-https-client.ts',
+        'user-module': 'src/platform/lib/https-client/fetch-https-client.ts',
       },
     });
     expect(byId['src/routes/route-composer.tsx'].scope).toBe('crm');
@@ -454,14 +458,14 @@ describe('check-gate-copies over the crm pack (#419, Story 2.24)', () => {
     expect(byId['src/modules/user/types/user/sign-in-dto.ts'].scope).toBe('app');
   });
 
-  it('checks a crm-platform-shaped tree against the crm pack with no false ESLint finding', () => {
-    const run = check(platformTree(), 'crm-platform', { pack: crmPack, eslint: null });
+  it('checks a platform-module-shaped tree against the crm pack, no false ESLint finding', () => {
+    const run = check(platformTree(), 'platform-module', { pack: crmPack, eslint: null });
 
     expect(run.error).toBeUndefined();
     expect(run.findings.filter(({ file }) => file === 'eslint.config.mjs')).toEqual([]);
   });
 
-  it('lists each platform-bound tooling test with its crm-platform counterpart (AC 7)', () => {
+  it('lists each platform-bound tooling test with its platform-module counterpart (AC 7)', () => {
     const bound = JSON.parse(
       readFileSync(join(repo, 'tests/unit/tooling/platform-bound-paths.json'), 'utf8')
     ) as Record<string, string[]>;
@@ -482,7 +486,7 @@ describe('check-gate-copies over the crm pack (#419, Story 2.24)', () => {
       Object.entries(bound).map(([name, paths]) => ({
         test: `tests/unit/tooling/${name}.test.ts`,
         paths,
-        crmPlatform: {
+        platformModule: {
           test: `tests/unit/tooling/${name}.test.ts`,
           paths: paths.map((file) =>
             file === 'src/platform/package.json'

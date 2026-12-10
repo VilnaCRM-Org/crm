@@ -64,12 +64,12 @@ export const CRM_PACK_DEFINITION = {
     { prefix: 'tests/e2e/', scope: 'app' },
   ],
   consumers: {
-    'crm-platform': {
+    'platform-module': {
       skipScopes: ['crm', 'app'],
       platformBlock: 'required',
       sampleRoots: { 'src/platform/': 'src/' },
     },
-    'crm-user': { skipScopes: ['crm'], platformBlock: 'forbidden' },
+    'user-module': { skipScopes: ['crm'], platformBlock: 'forbidden' },
   },
 };
 
@@ -154,7 +154,7 @@ export class GatePolicyPacker {
     };
     return Object.entries(lists).map(([name, paths]) => {
       const test = `${bound.testFolder}/${name}.test.ts`;
-      return { test, paths, crmPlatform: { test, paths: paths.map(counterpart) } };
+      return { test, paths, platformModule: { test, paths: paths.map(counterpart) } };
     });
   }
 

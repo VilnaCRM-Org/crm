@@ -1,4 +1,4 @@
-import type { RouteModule } from '@vilnacrm/crm-platform/routes';
+import type { RouteModule } from '@vilnacrm/platform-module/routes';
 
 const notificationsRoutes: RouteModule = {
   id: 'notifications.notifications',

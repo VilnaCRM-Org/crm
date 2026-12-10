@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 
 import NavigationRailItem from '@/components/ui-navigation-list/navigation-rail-item';
 import renderShell from '@tests/unit/utils/render-shell';
-import type { NavigationIcon } from '@vilnacrm/crm-platform/ui/types';
+import type { NavigationIcon } from '@vilnacrm/platform-module/ui/types';
 
 const icon = 'svg' as unknown as NavigationIcon;
 

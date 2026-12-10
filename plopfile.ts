@@ -114,7 +114,7 @@ export const FEATURE_FILES: ScaffoldFile[] = [
 
 const PLATFORM_ROOT = 'src/platform';
 const PLATFORM_UNIT_ROOT = 'tests/unit/platform';
-const PLATFORM_SPECIFIER = '@vilnacrm/crm-platform';
+const PLATFORM_SPECIFIER = '@vilnacrm/platform-module';
 
 export const PLATFORM_LAYERS = ['lib', 'utils', 'config'];
 

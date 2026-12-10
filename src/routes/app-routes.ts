@@ -1,4 +1,4 @@
-import type { RouteModule } from '@vilnacrm/crm-platform/routes';
+import type { RouteModule } from '@vilnacrm/platform-module/routes';
 
 import comingSoonRoutes from './coming-soon-routes';
 import ROUTE_PATHS from './route-paths';

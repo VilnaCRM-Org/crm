@@ -31,7 +31,7 @@ const REAL_EXPORTS = readFileSync(join(root, EXPORTS_FILE), 'utf8');
 const REAL_ALIASES = Object.keys(
   (JSON.parse(REAL_PATHS) as { compilerOptions: { paths: Record<string, string[]> } })
     .compilerOptions.paths
-).filter((alias) => !alias.startsWith('@vilnacrm/crm-platform/'));
+).filter((alias) => !alias.startsWith('@vilnacrm/platform-module/'));
 
 const tempRoots: string[] = [];
 
@@ -195,7 +195,7 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
     const result = runOn({
       'src/platform/components/types/ui-app-shell/index.ts':
         "import type { ShellSlot } from '../../../../routes/types/shell-slot';\n" +
-        "export { ApiError } from '@vilnacrm/crm-platform/api-errors';\n",
+        "export { ApiError } from '@vilnacrm/platform-module/api-errors';\n",
     });
 
     expect(result).toEqual({ status: 0, stderr: '', vacuous: false, findings: [] });
@@ -225,7 +225,7 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
     const result = runOn({
       'src/platform/lib/api-errors/conflict-error.ts':
         "import ApiError from './api-error';\nimport type T from '../types/t';\n" +
-        "export { ApiError } from '@vilnacrm/crm-platform/api-errors';\n" +
+        "export { ApiError } from '@vilnacrm/platform-module/api-errors';\n" +
         "export const load = () => import('./api-error');\n",
     });
 
@@ -268,7 +268,7 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
   it.each([
     ['src/modules/user/probe.ts', '@/platform', '@/platform'],
     ['src/modules/user/probe.ts', '@/platform/lib/theme', '@/platform/*'],
-    ['src/modules/user/probe.ts', '@vilnacrm/crm-platform', '@vilnacrm/crm-platform'],
+    ['src/modules/user/probe.ts', '@vilnacrm/platform-module', '@vilnacrm/platform-module'],
     ['src/modules/user/probe.ts', '../../platform/errors', 'a relative path into src/platform/'],
     ['src/routes/probe.ts', '../platform', 'a relative path into src/platform/'],
     ['src/routes/probe.ts', '../platform/x', 'a relative path into src/platform/'],
@@ -309,7 +309,7 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
     'fails the %s form naming a platform key that does not exist',
     (form, file, text) => {
       const outside = file.replace('src/platform/probe/', 'src/modules/user/probe/');
-      const specifier = '@vilnacrm/crm-platform/not-a-key';
+      const specifier = '@vilnacrm/platform-module/not-a-key';
       const result = runOn({
         'src/platform/lib/api-errors/index.ts': 'export {};\n',
         [outside]: `\n${text.replace(/'@\/[^']*'/, `'${specifier}'`)}`,
@@ -333,7 +333,7 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
   it.each(['src/modules/user/probe.ts', 'src/platform/components/probe.ts', '.storybook/probe.ts'])(
     'fails a platform specifier in %s that names no exports key',
     (file) => {
-      const specifier = '@vilnacrm/crm-platform/di/container-provider';
+      const specifier = '@vilnacrm/platform-module/di/container-provider';
       const result = runOn({
         'src/platform/lib/api-errors/index.ts': 'export {};\n',
         [file]: `import x from '${specifier}';\n`,
@@ -358,15 +358,15 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
     const result = runOn({
       'src/platform/lib/api-errors/index.ts': 'export {};\n',
       'src/modules/user/probe.ts':
-        "import en from '@vilnacrm/crm-platform/ui/ui-footer/i18n/en.json';\n" +
-        "import uk from '@vilnacrm/crm-platform/ui/ui-footer/i18n/uk.json';\n" +
-        "import yaml from '@vilnacrm/crm-platform/ui/ui-footer/i18n/en.yaml';\n" +
-        "import bare from '@vilnacrm/crm-platform/ui/ui-footer/i18n/.json';\n",
+        "import en from '@vilnacrm/platform-module/ui/ui-footer/i18n/en.json';\n" +
+        "import uk from '@vilnacrm/platform-module/ui/ui-footer/i18n/uk.json';\n" +
+        "import yaml from '@vilnacrm/platform-module/ui/ui-footer/i18n/en.yaml';\n" +
+        "import bare from '@vilnacrm/platform-module/ui/ui-footer/i18n/.json';\n",
     });
 
     expect(result.findings.map(({ line, specifier, rule }) => [line, specifier, rule])).toEqual([
-      [3, '@vilnacrm/crm-platform/ui/ui-footer/i18n/en.yaml', 'key'],
-      [4, '@vilnacrm/crm-platform/ui/ui-footer/i18n/.json', 'key'],
+      [3, '@vilnacrm/platform-module/ui/ui-footer/i18n/en.yaml', 'key'],
+      [4, '@vilnacrm/platform-module/ui/ui-footer/i18n/.json', 'key'],
     ]);
   });
 
@@ -374,9 +374,9 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
     const result = runOn({
       'src/platform/lib/api-errors/index.ts': 'export {};\n',
       'src/modules/user/probe.ts':
-        "import type { RegistrarSource } from '@vilnacrm/crm-platform/di/types';\n" +
-        "import { ApiError } from '@vilnacrm/crm-platform/api-errors';\n",
-      '.storybook/probe.ts': "import { ApiError } from '@vilnacrm/crm-platform/api-errors';\n",
+        "import type { RegistrarSource } from '@vilnacrm/platform-module/di/types';\n" +
+        "import { ApiError } from '@vilnacrm/platform-module/api-errors';\n",
+      '.storybook/probe.ts': "import { ApiError } from '@vilnacrm/platform-module/api-errors';\n",
     });
 
     expect(result).toEqual({ status: 0, stderr: '', vacuous: false, findings: [] });
@@ -386,7 +386,7 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
     ['tests/unit/modules/user/probe.test.ts', '@/platform/lib/theme', '@/platform/*'],
     ['tests/integration/probe.test.tsx', '@/platform', '@/platform'],
     ['tests/utils/probe.ts', '../../src/platform/x', 'a relative path into src/platform/'],
-    ['tests/e2e/probe.spec.ts', '@vilnacrm/crm-platform', '@vilnacrm/crm-platform'],
+    ['tests/e2e/probe.spec.ts', '@vilnacrm/platform-module', '@vilnacrm/platform-module'],
     ['tests/unit/platformish/probe.test.ts', '@/platform/x', '@/platform/*'],
   ])(
     'fails the test file %s importing %s as %s (#419, R-1 tests rule)',
@@ -405,7 +405,7 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
 
   it('fails a test file naming a platform key that does not exist', () => {
     const file = 'tests/unit/probe.test.ts';
-    const specifier = '@vilnacrm/crm-platform/not-a-key';
+    const specifier = '@vilnacrm/platform-module/not-a-key';
     const result = runOn({
       'src/platform/lib/api-errors/index.ts': 'export {};\n',
       [file]: `import x from '${specifier}';\n`,

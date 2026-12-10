@@ -40,7 +40,7 @@ jest.mock('@/components/layouts/app-layout', () => {
   return { __esModule: true, default: (): JSX.Element => <Outlet /> };
 });
 
-jest.mock('@vilnacrm/crm-platform/ui/theme/mui-theme-shell-loader', () => ({
+jest.mock('@vilnacrm/platform-module/ui/theme/mui-theme-shell-loader', () => ({
   __esModule: true,
   default: {
     load: (): Promise<unknown> =>

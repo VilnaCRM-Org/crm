@@ -1,6 +1,6 @@
 import Adapter from '@/platform/features/connectivity/utils/browser-connectivity-adapter';
-import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
-import type { ConnectivityHost } from '@vilnacrm/crm-platform/connectivity/types';
+import useConnectivityStore from '@vilnacrm/platform-module/connectivity';
+import type { ConnectivityHost } from '@vilnacrm/platform-module/connectivity/types';
 
 import resetPlatformStores from '../../../utils/reset-platform-stores';
 

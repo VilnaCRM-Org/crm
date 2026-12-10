@@ -10,8 +10,8 @@ import { useLocation, useNavigate } from 'react-router';
 
 import type { OAuthProvider } from '@auth/types/auth-provider-buttons/oauth-providers';
 import socialSignInNavigator from '@auth/utils/social-sign-in-navigator';
-import UIButton from '@vilnacrm/crm-platform/ui/ui-button';
-import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
+import UIButton from '@vilnacrm/platform-module/ui/ui-button';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 import oauthProviders from './oauth-providers';
 import styles from './styles';

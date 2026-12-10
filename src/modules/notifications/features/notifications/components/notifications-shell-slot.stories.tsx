@@ -7,7 +7,7 @@ import { storySession } from '@stories/current-user-decorators';
 import { withFreshNotificationRepository } from '@stories/notification-story-decorators';
 import { withProtectedOutlet } from '@stories/router-decorators';
 import { noop } from '@stories/story-callbacks';
-import type { ShellLayout } from '@vilnacrm/crm-platform/ui/types';
+import type { ShellLayout } from '@vilnacrm/platform-module/ui/types';
 
 import NotificationsShellSlot from './notifications-shell-slot';
 

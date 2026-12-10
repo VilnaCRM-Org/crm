@@ -13,7 +13,7 @@ import type RequestRetryService from '@/platform/lib/resilience/request-retry-se
 import securityEventCore from '@/platform/lib/security-events/security-event-core';
 import type { RetryOperation, RetryOptions } from '@/platform/types/resilience/request-retry';
 import { assertInstanceOf } from '@tests/utils/assert-result';
-import RequestDeadlineFactory from '@vilnacrm/crm-platform/reliability/request-deadline-factory';
+import RequestDeadlineFactory from '@vilnacrm/platform-module/reliability/request-deadline-factory';
 
 // Transport and parsing run one attempt per request here; the retry chain is exercised in
 // resilience/request-retry-chain.integration.test.ts.

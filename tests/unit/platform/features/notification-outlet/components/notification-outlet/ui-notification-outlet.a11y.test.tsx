@@ -3,8 +3,8 @@ import { type JSX, type ReactNode, useRef } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
-import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
-import UINotificationOutlet from '@vilnacrm/crm-platform/ui/notification-outlet';
+import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
+import UINotificationOutlet from '@vilnacrm/platform-module/ui/notification-outlet';
 
 import createPlatformI18n from '../../../../utils/create-platform-i18n';
 import resetPlatformStores from '../../../../utils/reset-platform-stores';

@@ -1,4 +1,4 @@
-import type { SessionRefreshResult } from '@vilnacrm/crm-platform/session/types';
+import type { SessionRefreshResult } from '@vilnacrm/platform-module/session/types';
 
 export interface SessionRefreshFlight {
   readonly refreshToken: string | null;

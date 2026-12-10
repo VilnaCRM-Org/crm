@@ -7,7 +7,7 @@ import SvgIcon from '@mui/material/SvgIcon';
 import { type ChangeEvent, type JSX, type MouseEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UILiveStatus from '@vilnacrm/crm-platform/ui/ui-live-status';
+import UILiveStatus from '@vilnacrm/platform-module/ui/ui-live-status';
 
 import { ReactComponent as EditIcon } from '../../assets/edit-02.svg';
 import type {

@@ -11,12 +11,12 @@ import {
 } from '@notifications/repositories';
 import { buildEmail } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
-import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
+import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
 import type {
   NotificationDraft,
   NotificationOutletState,
-} from '@vilnacrm/crm-platform/notifications/types';
+} from '@vilnacrm/platform-module/notifications/types';
 
 type Port = ReturnType<typeof useNotifications>;
 type History = ReturnType<typeof useList>;

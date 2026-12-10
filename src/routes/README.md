@@ -237,7 +237,7 @@ not in it either: the auth contract's `shell.banner` slot renders it (Story 2.17
 
 `ProtectedRoute` (`src/components/layouts/protected-route.tsx`, Story 2.20 of #419) is a shell
 component that reads only the platform session: `useSessionToken`, `useSessionRefresh`, `useSignOut`
-and `useSessionRedirectState` (`@vilnacrm/crm-platform/session/use-session-redirect-state`). A
+and `useSessionRedirectState` (`@vilnacrm/platform-module/session/use-session-redirect-state`). A
 signed-out visit redirects to `PLATFORM_ROUTE_PATHS.signIn` with `state.from`; the
 `protected-layout` chunk re-exports it.
 

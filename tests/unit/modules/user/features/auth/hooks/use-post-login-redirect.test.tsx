@@ -5,7 +5,7 @@ import type { JSX } from 'react';
 import { MemoryRouter } from 'react-router';
 
 import usePostLoginRedirect from '@auth/hooks/use-post-login-redirect';
-import useSessionToken from '@vilnacrm/crm-platform/session/use-session-token';
+import useSessionToken from '@vilnacrm/platform-module/session/use-session-token';
 
 const mockNavigate = jest.fn();
 
@@ -14,7 +14,7 @@ jest.mock('react-router', () => ({
   useNavigate: (): jest.Mock => mockNavigate,
 }));
 
-jest.mock('@vilnacrm/crm-platform/session/use-session-token', () => ({
+jest.mock('@vilnacrm/platform-module/session/use-session-token', () => ({
   __esModule: true,
   default: jest.fn(),
 }));

@@ -18,8 +18,8 @@ import shellUk from '@/components/ui-app-shell/i18n/uk.json';
 import routeComposer from '@/routes/route-composer';
 import addTestCatalog from '@tests/unit/utils/add-test-catalog';
 import stubViewportWidth from '@tests/unit/utils/stub-viewport-width';
-import { boundaryErrorReporter } from '@vilnacrm/crm-platform/error-reporting';
-import type { FallbackLandmark } from '@vilnacrm/crm-platform/ui/error-boundary/types';
+import { boundaryErrorReporter } from '@vilnacrm/platform-module/error-reporting';
+import type { FallbackLandmark } from '@vilnacrm/platform-module/ui/error-boundary/types';
 
 import createLocaleI18n from '../../utils/create-locale-i18n';
 
@@ -27,7 +27,7 @@ jest.mock('@/assets/illustrations/error-page/curve.svg', () => ({ ReactComponent
 jest.mock('@/assets/illustrations/error-page/diamond.svg', () => ({ ReactComponent: 'svg' }));
 jest.mock('@/assets/illustrations/error-page/dot-columns.svg', () => ({ ReactComponent: 'svg' }));
 jest.mock('@/assets/illustrations/error-page/dot-rows.svg', () => ({ ReactComponent: 'svg' }));
-jest.mock('@vilnacrm/crm-platform/ui/ui-footer', () => ({
+jest.mock('@vilnacrm/platform-module/ui/ui-footer', () => ({
   __esModule: true,
   default: (): JSX.Element => <footer>footer</footer>,
 }));

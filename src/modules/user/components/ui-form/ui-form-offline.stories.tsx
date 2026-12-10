@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-webpack5';
 import type { JSX } from 'react';
 import { useFormContext } from 'react-hook-form';
 
-import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
+import useConnectivityStore from '@vilnacrm/platform-module/connectivity';
 
 import UIFormInputField from '../ui-form-input-field';
 

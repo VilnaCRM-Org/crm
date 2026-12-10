@@ -28,7 +28,7 @@ const mockProvider = {
 };
 const mockUseService = jest.fn((_token?: symbol): object => mockProvider);
 
-jest.mock('@vilnacrm/crm-platform/di', () => ({
+jest.mock('@vilnacrm/platform-module/di', () => ({
   __esModule: true,
   useService: (token: symbol): object => mockUseService(token),
 }));

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-webpack5';
 import { createRef, type JSX, type RefCallback, useEffect, useState } from 'react';
 import { useFormContext } from 'react-hook-form';
 
-import UIButton from '@vilnacrm/crm-platform/ui/ui-button';
+import UIButton from '@vilnacrm/platform-module/ui/ui-button';
 
 import UIFormInputField from '../ui-form-input-field';
 

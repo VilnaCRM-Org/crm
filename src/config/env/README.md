@@ -1,7 +1,7 @@
 # Seed and sandbox session files (`src/config/env/`)
 
 The build-time environment layer is the platform package's
-[`@vilnacrm/crm-platform/env`](../../platform/config/env/README.md). This folder holds what
+[`@vilnacrm/platform-module/env`](../../platform/config/env/README.md). This folder holds what
 stays in crm when that package leaves (#419): the preloaded-auth-token seed seam
 (`preloaded-auth-token.ts`, `types/preloaded-auth-token.ts`) and `session-seed-source.ts`, the
 reader `src/index.tsx` hands to the platform `sessionStore.seed`. The seed is shell source by
@@ -50,7 +50,7 @@ against the wrong artifact.
 The demo login is split in two halves (Story 2.15 of #419): the restore half is
 `src/platform/features/session/utils/sandbox-demo-restore-source.ts`
 (`SandboxDemoRestoreSource`, served as
-`@vilnacrm/crm-platform/session/sandbox-demo-restore-source`) and the credential half is
+`@vilnacrm/platform-module/session/sandbox-demo-restore-source`) and the credential half is
 `src/modules/user/lib/sandbox/sandbox-demo-session-provider.ts` (`SandboxDemoSessionProvider`).
 Together they give a pull-request sandbox — a static S3 website with no backend — a working login.
 They are **runtime**-gated, unlike the seed above: the production bundle carries them, and they are

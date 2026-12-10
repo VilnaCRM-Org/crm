@@ -1,6 +1,6 @@
 import { keyframes } from '@emotion/react';
 
-import { customColors, paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
+import { customColors, paletteColors } from '@vilnacrm/platform-module/ui/theme/colors';
 
 const DESKTOP = '@media (min-width:1440px)';
 

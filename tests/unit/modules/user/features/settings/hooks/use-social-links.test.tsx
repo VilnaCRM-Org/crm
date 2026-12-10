@@ -11,7 +11,7 @@ import type {
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 import FakeBroadcastChannel from '@tests/unit/utils/fake-broadcast-channel';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
 
 import { github, google } from './social-link-test-deps';
 
@@ -23,7 +23,7 @@ const mockProvider = {
 };
 const mockUseService = jest.fn((_token: symbol) => mockProvider);
 
-jest.mock('@vilnacrm/crm-platform/di', () => ({
+jest.mock('@vilnacrm/platform-module/di', () => ({
   __esModule: true,
   useService: (token: symbol): object => mockUseService(token),
 }));

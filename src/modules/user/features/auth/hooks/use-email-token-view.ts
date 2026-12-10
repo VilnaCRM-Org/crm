@@ -11,8 +11,8 @@ import type {
   EmailTokenViewState,
 } from '@auth/types/email-token/view';
 import type { RecoveryResultViewAction } from '@auth/types/password-recovery/components';
-import { PLATFORM_ROUTE_PATHS } from '@vilnacrm/crm-platform/routes';
-import useSessionToken from '@vilnacrm/crm-platform/session/use-session-token';
+import { PLATFORM_ROUTE_PATHS } from '@vilnacrm/platform-module/routes';
+import useSessionToken from '@vilnacrm/platform-module/session/use-session-token';
 
 const PENDING_KEYS: Readonly<Record<EmailTokenAction, string>> = {
   confirm_email: 'email_token.confirm_email.pending',

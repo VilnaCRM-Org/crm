@@ -1,6 +1,6 @@
 import loadIsolated from '@tests/unit/utils/isolated-module';
-import { paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
-import breakpointsTheme, { heightBreakpoints } from '@vilnacrm/crm-platform/ui/ui-breakpoints';
+import { paletteColors } from '@vilnacrm/platform-module/ui/theme/colors';
+import breakpointsTheme, { heightBreakpoints } from '@vilnacrm/platform-module/ui/ui-breakpoints';
 
 const { sm, md } = breakpointsTheme.breakpoints.values;
 const COMPACT = `@media (max-width:${sm - 1}px) and (max-height:${heightBreakpoints.compact}px)`;

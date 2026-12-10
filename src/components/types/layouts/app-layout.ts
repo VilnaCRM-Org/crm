@@ -1,4 +1,4 @@
-import type { ShellBanner, ShellFailureHandler, ShellSlot } from '@vilnacrm/crm-platform/routes';
+import type { ShellBanner, ShellFailureHandler, ShellSlot } from '@vilnacrm/platform-module/routes';
 
 export interface AppLayoutProps {
   readonly userMenu?: ShellSlot | undefined;

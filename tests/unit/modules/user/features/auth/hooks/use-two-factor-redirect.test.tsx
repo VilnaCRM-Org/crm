@@ -7,7 +7,7 @@ import useTwoFactorRedirect from '@auth/hooks/use-two-factor-redirect';
 import useAuthStore from '@auth/stores/use-auth-store';
 import { buildPendingSessionId } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 interface WrapperProps {
   readonly children: ReactNode;

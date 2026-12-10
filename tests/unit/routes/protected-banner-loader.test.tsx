@@ -5,7 +5,7 @@ import { type JSX, Suspense } from 'react';
 import protectedBannerLoader from '@/routes/protected-banner-loader';
 import ShellSlotFactory from '@/routes/shell-slot-factory';
 import type { ProtectedLayoutModule } from '@/routes/types/protected-layout';
-import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
+import ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
 
 function GuardStub(): null {
   return null;

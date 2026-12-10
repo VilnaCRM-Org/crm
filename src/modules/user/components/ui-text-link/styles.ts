@@ -1,4 +1,4 @@
-import { paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
+import { paletteColors } from '@vilnacrm/platform-module/ui/theme/colors';
 
 export default {
   link: {

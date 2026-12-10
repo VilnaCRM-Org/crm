@@ -5,9 +5,9 @@ import { useTranslation } from 'react-i18next';
 
 import useRecoveryNoticeMessage from '@auth/hooks/use-recovery-notice-message';
 import type { RecoveryCodesNoticeProps } from '@auth/types/two-factor/recovery-codes-notice';
-import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
-import UIButton from '@vilnacrm/crm-platform/ui/ui-button';
-import UIShellContent from '@vilnacrm/crm-platform/ui/ui-shell-content';
+import lazyCatalogLoader from '@vilnacrm/platform-module/locale-catalog';
+import UIButton from '@vilnacrm/platform-module/ui/ui-button';
+import UIShellContent from '@vilnacrm/platform-module/ui/ui-shell-content';
 
 import en from './i18n/en.json';
 import uk from './i18n/uk.json';

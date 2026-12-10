@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 
 import useConnectivity from '@/modules/user/hooks/use-connectivity';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
+import useConnectivityStore from '@vilnacrm/platform-module/connectivity';
 
 describe('useConnectivity', () => {
   beforeEach(() => resetClientStores());

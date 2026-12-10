@@ -9,13 +9,13 @@ import type * as Bell from '@notifications/types/bell-disclosure';
 import { buildNotificationDraftSet } from '@tests/builders';
 import testI18n from '@tests/i18n/test-i18n';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
-import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
+import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
 import type {
   NotificationsPort,
   NotificationOutletState,
-} from '@vilnacrm/crm-platform/notifications/types';
-import type { ShellLayout } from '@vilnacrm/crm-platform/ui/types';
+} from '@vilnacrm/platform-module/notifications/types';
+import type { ShellLayout } from '@vilnacrm/platform-module/ui/types';
 
 const { inMemoryNotificationRepository } = repositories;
 

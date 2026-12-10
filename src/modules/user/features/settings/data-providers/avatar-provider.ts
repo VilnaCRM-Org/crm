@@ -1,7 +1,7 @@
 import { inject, injectable } from 'tsyringe';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import type { SessionRejection } from '@vilnacrm/crm-platform/routes';
+import type { SessionRejection } from '@vilnacrm/platform-module/routes';
 
 import type {
   AvatarChangeOutcome,

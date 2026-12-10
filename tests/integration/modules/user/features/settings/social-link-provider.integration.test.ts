@@ -10,11 +10,11 @@ import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import { buildAppConfigReader, buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import container from '@tests/utils/shell-container';
-import HTTP_TOKENS from '@vilnacrm/crm-platform/https-client';
-import DeadlineFetchAdapter from '@vilnacrm/crm-platform/https-client/deadline-fetch-adapter';
-import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
-import type { HttpsClient } from '@vilnacrm/crm-platform/https-client/types';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import HTTP_TOKENS from '@vilnacrm/platform-module/https-client';
+import DeadlineFetchAdapter from '@vilnacrm/platform-module/https-client/deadline-fetch-adapter';
+import { HttpError } from '@vilnacrm/platform-module/https-client/http-error';
+import type { HttpsClient } from '@vilnacrm/platform-module/https-client/types';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import server, { userServiceGraphql } from '../../../../mocks/server';
 

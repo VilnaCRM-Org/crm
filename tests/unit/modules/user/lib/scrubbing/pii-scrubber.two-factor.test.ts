@@ -12,8 +12,8 @@ import {
   buildTotpSecret,
 } from '@tests/builders';
 import { buildUserPiiScrubber, itRedactsEachMessage } from '@tests/utils/user-scrubbers';
-import { PiiScrubber } from '@vilnacrm/crm-platform/observability/pii-scrubber';
-import type { TextScrubber } from '@vilnacrm/crm-platform/observability/types';
+import { PiiScrubber } from '@vilnacrm/platform-module/observability/pii-scrubber';
+import type { TextScrubber } from '@vilnacrm/platform-module/observability/types';
 
 const LABELLED_URI = 'scan "otpauth://totp/VilnaCRM:a@b.c?secret=ABC" next';
 

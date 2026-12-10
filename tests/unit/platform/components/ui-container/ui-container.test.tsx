@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 
 import { mediaStyleRuleFor, styleRuleFor } from '@tests/unit/utils/emotion-style-rules';
 import { elementAt } from '@tests/utils/assert-result';
-import UIContainer from '@vilnacrm/crm-platform/ui/ui-container';
+import UIContainer from '@vilnacrm/platform-module/ui/ui-container';
 
 const mountContainer = (): HTMLElement => {
   render(

@@ -1,4 +1,4 @@
-import errorFallbackStyles from '@vilnacrm/crm-platform/ui/error-boundary/styles';
+import errorFallbackStyles from '@vilnacrm/platform-module/ui/error-boundary/styles';
 
 /**
  * Style modules are design contracts: the literal IS the test case, so these are pinned values

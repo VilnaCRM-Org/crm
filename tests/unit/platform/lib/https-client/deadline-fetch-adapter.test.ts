@@ -5,7 +5,7 @@ import 'reflect-metadata';
 import DeadlineFetchAdapter from '@/platform/lib/https-client/deadline-fetch-adapter';
 import { HttpError } from '@/platform/lib/https-client/http-error';
 import ResponseMessages from '@/platform/lib/https-client/response-messages';
-import RequestDeadlineFactory from '@vilnacrm/crm-platform/reliability/request-deadline-factory';
+import RequestDeadlineFactory from '@vilnacrm/platform-module/reliability/request-deadline-factory';
 
 const TIMEOUT_MS = 500;
 

@@ -8,7 +8,7 @@ import type { ErrorPageProps } from '@/components/types/error-page';
 import type {
   FallbackLandmark,
   RouteErrorProps,
-} from '@vilnacrm/crm-platform/ui/error-boundary/types';
+} from '@vilnacrm/platform-module/ui/error-boundary/types';
 
 let mockRouteError: unknown;
 

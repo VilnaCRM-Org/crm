@@ -2,13 +2,13 @@ import type { DependencyContainer } from 'tsyringe';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import type { ApolloLinkDeps } from '@/modules/user/types/lib/apollo/apollo-link-deps';
-import type { ModuleRegistrar } from '@vilnacrm/crm-platform/di/types';
-import HTTP_TOKENS from '@vilnacrm/crm-platform/https-client';
-import type DeadlineFetchAdapter from '@vilnacrm/crm-platform/https-client/deadline-fetch-adapter';
-import type * as Correlation from '@vilnacrm/crm-platform/observability/correlation-id-provider';
-import type { SessionCorrelation } from '@vilnacrm/crm-platform/observability/session-correlation';
-import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';
-import type { ObservabilityService } from '@vilnacrm/crm-platform/observability/types';
+import type { ModuleRegistrar } from '@vilnacrm/platform-module/di/types';
+import HTTP_TOKENS from '@vilnacrm/platform-module/https-client';
+import type DeadlineFetch from '@vilnacrm/platform-module/https-client/deadline-fetch-adapter';
+import type * as Correlation from '@vilnacrm/platform-module/observability/correlation-id-provider';
+import type * as SessionIds from '@vilnacrm/platform-module/observability/session-correlation';
+import OBSERVABILITY_TOKENS from '@vilnacrm/platform-module/observability/tokens';
+import type { ObservabilityService } from '@vilnacrm/platform-module/observability/types';
 
 import ApolloLinkFactory from './apollo-link-factory';
 
@@ -26,8 +26,10 @@ class ApolloLinkRegistrar implements ModuleRegistrar {
       correlationIds: c.resolve<Correlation.CorrelationIdProvider>(
         OBSERVABILITY_TOKENS.CorrelationIdProvider
       ),
-      sessionCorrelation: c.resolve<SessionCorrelation>(OBSERVABILITY_TOKENS.SessionCorrelation),
-      deadlineFetch: c.resolve<DeadlineFetchAdapter>(HTTP_TOKENS.DeadlineFetchAdapter),
+      sessionCorrelation: c.resolve<SessionIds.SessionCorrelation>(
+        OBSERVABILITY_TOKENS.SessionCorrelation
+      ),
+      deadlineFetch: c.resolve<DeadlineFetch>(HTTP_TOKENS.DeadlineFetchAdapter),
     };
   }
 }

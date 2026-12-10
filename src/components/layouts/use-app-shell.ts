@@ -1,8 +1,8 @@
 import { type ComponentType, lazy, useLayoutEffect, useRef, useState } from 'react';
 
 import type { AppShellModuleLoader } from '@/components/types/layouts/app-layout-frame';
-import type { ShellFailureHandler } from '@vilnacrm/crm-platform/routes';
-import type { UIAppShellProps } from '@vilnacrm/crm-platform/ui/types';
+import type { ShellFailureHandler } from '@vilnacrm/platform-module/routes';
+import type { UIAppShellProps } from '@vilnacrm/platform-module/ui/types';
 
 import AppShellPlaceholders from './app-shell-placeholders';
 

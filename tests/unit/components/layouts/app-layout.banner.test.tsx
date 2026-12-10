@@ -8,9 +8,9 @@ import AppLayout from '@/components/layouts/app-layout';
 import ShellSlotFactory from '@/routes/shell-slot-factory';
 import testI18n from '@tests/i18n/test-i18n';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
-import type { ProtectedOutletContext, ShellBanner } from '@vilnacrm/crm-platform/routes';
+import type { ProtectedOutletContext, ShellBanner } from '@vilnacrm/platform-module/routes';
 
-jest.mock('@vilnacrm/crm-platform/ui/ui-footer', () => ({
+jest.mock('@vilnacrm/platform-module/ui/ui-footer', () => ({
   __esModule: true,
   default: (): ReactElement => <footer>shell footer</footer>,
 }));

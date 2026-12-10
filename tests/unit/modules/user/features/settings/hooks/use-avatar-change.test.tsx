@@ -15,12 +15,12 @@ import {
 } from '@tests/builders';
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
 
 const mockChange = jest.fn<Promise<AvatarChangeOutcome>, [unknown, AbortSignal]>();
 const mockResolvedTokens: unknown[] = [];
 
-jest.mock('@vilnacrm/crm-platform/di', () => ({
+jest.mock('@vilnacrm/platform-module/di', () => ({
   __esModule: true,
   useService: (token: unknown): unknown => {
     mockResolvedTokens.push(token);

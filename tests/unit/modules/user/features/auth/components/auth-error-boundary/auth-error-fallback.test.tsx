@@ -8,7 +8,10 @@ import type { AuthErrorFallbackProps } from '@auth/types/auth-error-boundary';
 import createLocaleI18n from '@tests/unit/utils/create-locale-i18n';
 import { mediaStyleRuleFor, styleRuleFor } from '@tests/unit/utils/emotion-style-rules';
 import renderWithProviders from '@tests/unit/utils/render-with-providers';
-import type { RecoverableError, RecoveryStrategy } from '@vilnacrm/crm-platform/reliability/types';
+import type {
+  RecoverableError,
+  RecoveryStrategy,
+} from '@vilnacrm/platform-module/reliability/types';
 
 const EN = {
   title: 'Something went wrong',

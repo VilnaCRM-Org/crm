@@ -1,5 +1,5 @@
 import { buildHttpUrl } from '@tests/builders';
-import { APP_CONFIG_ELEMENT_ID } from '@vilnacrm/crm-platform/runtime-config';
+import { APP_CONFIG_ELEMENT_ID } from '@vilnacrm/platform-module/runtime-config';
 
 import { overrideRuntimeConfig } from '../../utils/override-runtime-config';
 

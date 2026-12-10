@@ -1,6 +1,9 @@
 import { faker } from '@faker-js/faker';
 
-import type { AppConfigReader, AppConfigValues } from '@vilnacrm/crm-platform/runtime-config/types';
+import type {
+  AppConfigReader,
+  AppConfigValues,
+} from '@vilnacrm/platform-module/runtime-config/types';
 
 export function buildHttpUrl(path = ''): string {
   return `${faker.internet.url({ appendSlash: false })}${path}`;

@@ -1,10 +1,10 @@
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
-import OutletActions from '@vilnacrm/crm-platform/notifications/notification-outlet-actions';
-import valuesAdapter from '@vilnacrm/crm-platform/notifications/notification-values-adapter';
-import type { NotificationDraftSet } from '@vilnacrm/crm-platform/notifications/types';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
+import OutletActions from '@vilnacrm/platform-module/notifications/notification-outlet-actions';
+import valuesAdapter from '@vilnacrm/platform-module/notifications/notification-values-adapter';
+import type { NotificationDraftSet } from '@vilnacrm/platform-module/notifications/types';
 
 import type { NotificationsPort } from '../types/notifications-port';
 

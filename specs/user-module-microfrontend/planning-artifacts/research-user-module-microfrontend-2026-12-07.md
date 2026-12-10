@@ -51,24 +51,24 @@ with a decision, the decision wins.
   - "shell" as their home in §3 and the §6 builder row: they are a crm module (D8 as amended by
     RP-1 and RP-2);
   - the §7.7 keep-list, which must exclude both `src/modules/notifications/**` and the pre-move
-    `src/modules/user/features/notifications/**`, with their tests (RP-5). The crm-platform
+    `src/modules/user/features/notifications/**`, with their tests (RP-5). The platform-module
     extraction carries no notifications path either, but keeps the listed pre-move history of
     platform files, such as `src/modules/user/lib/api-errors/**` (RP-5).
   - The counts in the executive summary and §6 include notifications. Without the 48-file
     feature the module is 662 files, 25,304 TypeScript lines and 362 unit test files (`find`,
     2026-12-08).
 - **Platform package → RP-6, RP-7.** The platform moves to its own repository,
-  `VilnaCRM-Org/crm-platform`, before the user module is federated (O3). This supersedes:
-  - §7.8: the platform package follows the ui-toolkit pipeline, but in `crm-platform`, never in
+  `VilnaCRM-Org/platform-module`, before the user module is federated (O3). This supersedes:
+  - §7.8: the platform package follows the ui-toolkit pipeline, but in `platform-module`, never in
     this repository (D4 as amended, RP-6). Its pin verifier adds a cosign identity check and a
     list of check runs that must be green on the tagged commit (RP-7);
-  - §7.8's "either works" on the build tool: crm-platform builds with tsc per-file ESM output and
+  - §7.8's "either works" on the build tool: platform-module builds with tsc per-file ESM output and
     api-extractor. esbuild is not used, because it cannot emit the `design:paramtypes` metadata
     tsyringe needs (RP-7; ADR-008, Context);
   - the Bun workspace package of §7.2 and the workspace half of B10: crm installs the platform as
     a release tarball by URL (RP-7), and each host share key imports a path inside the installed
     package (RP-8);
-  - §7.7 now covers `crm-platform` too (D11, RP-6).
+  - §7.7 now covers `platform-module` too (D11, RP-6).
 
 ## Executive summary
 

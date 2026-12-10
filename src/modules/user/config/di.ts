@@ -36,12 +36,12 @@ import type { SessionLinkDeps } from '@auth/types/session-link-deps';
 import AuthErrorHandler from '@auth/utils/auth-error-handler';
 import AuthRequestErrors from '@auth/utils/auth-request-errors';
 import AuthSecuritySignals from '@auth/utils/auth-security-signals';
-import type { ModuleRegistrar } from '@vilnacrm/crm-platform/di/types';
-import type AbortErrorDetector from '@vilnacrm/crm-platform/error-parsing/abort-error-detector';
-import ERROR_UTILS_TOKENS from '@vilnacrm/crm-platform/error-parsing/tokens';
-import type { RejectableSession } from '@vilnacrm/crm-platform/routes';
-import sessionStore from '@vilnacrm/crm-platform/session';
-import type { PlatformSession } from '@vilnacrm/crm-platform/session/types';
+import type { ModuleRegistrar } from '@vilnacrm/platform-module/di/types';
+import type AbortErrorDetector from '@vilnacrm/platform-module/error-parsing/abort-error-detector';
+import ERROR_UTILS_TOKENS from '@vilnacrm/platform-module/error-parsing/tokens';
+import type { RejectableSession } from '@vilnacrm/platform-module/routes';
+import sessionStore from '@vilnacrm/platform-module/session';
+import type { PlatformSession } from '@vilnacrm/platform-module/session/types';
 
 import AUTH_TOKENS from './tokens';
 

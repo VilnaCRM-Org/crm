@@ -3,7 +3,7 @@ import { screen, within } from '@testing-library/react';
 
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 import renderUserProfile from '@tests/unit/utils/render-user-profile';
-import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
 
 const mockUseSocialLinks = jest.fn((..._args: unknown[]): unknown => ({
   status: 'ready',

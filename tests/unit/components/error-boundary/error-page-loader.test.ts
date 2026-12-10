@@ -4,8 +4,8 @@ import { createElement, type ReactElement } from 'react';
 
 import errorPageLoader from '@/components/error-boundary/error-page-loader';
 import type { ErrorPageProps } from '@/components/types/error-page';
-import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
-import { paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
+import ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
+import { paletteColors } from '@vilnacrm/platform-module/ui/theme/colors';
 
 jest.mock('@/components/error-page', () => ({
   __esModule: true,

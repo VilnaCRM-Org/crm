@@ -11,9 +11,9 @@ import type {
   SuccessDescriptionProps,
   SuccessTitleProps,
 } from '@auth/types/auth-forms/registration-success-view';
-import useFocusOnMount from '@vilnacrm/crm-platform/hooks/use-focus-on-mount';
-import UIButton from '@vilnacrm/crm-platform/ui/ui-button';
-import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
+import useFocusOnMount from '@vilnacrm/platform-module/hooks/use-focus-on-mount';
+import UIButton from '@vilnacrm/platform-module/ui/ui-button';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 import styles from './registration-notification.success-styles';
 

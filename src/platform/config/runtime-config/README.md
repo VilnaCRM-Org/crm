@@ -1,9 +1,9 @@
-# Runtime configuration (`@vilnacrm/crm-platform/runtime-config`)
+# Runtime configuration (`@vilnacrm/platform-module/runtime-config`)
 
 Deployment-time configuration that an administrator can change **without a rebuild**, plus the
 typed feature-flag service that reads it (issue #145).
 
-`@vilnacrm/crm-platform/env` (issue #112) is the **build-time** layer: `REACT_APP_*` values are
+`@vilnacrm/platform-module/env` (issue #112) is the **build-time** layer: `REACT_APP_*` values are
 inlined into the JS bundle by RSBuild, so changing one requires a new build. This module is the
 **runtime** layer: its values live in the HTML shell, which the production container rewrites at
 start-up. Build-time values remain as defaults; runtime values win.
@@ -37,7 +37,7 @@ router construction in `src/routes/routes.tsx` working unchanged.
 
 ## Why two layers
 
-Same reasoning as `@vilnacrm/crm-platform/env`, and measured on this codebase before choosing:
+Same reasoning as `@vilnacrm/platform-module/env`, and measured on this codebase before choosing:
 
 | File                   | Deps  | Reads          | Use it from                            |
 | ---------------------- | ----- | -------------- | -------------------------------------- |
@@ -52,8 +52,8 @@ against a hard 470 kB `raw.maxInitialEntrypointBytes` budget. Both fit the byte 
 extra parse and evaluation work lands on the critical path that the 0.84 mobile floor cannot
 absorb. So the split mirrors `raw-env.ts` / `env.ts` exactly.
 
-- **`appConfigSource`** (`@vilnacrm/crm-platform/runtime-config`) — dependency-free singleton and the
-  only place that touches the DOM block. It memoizes on the block's text, so repeated reads are
+- **`appConfigSource`** (`@vilnacrm/platform-module/runtime-config`) — dependency-free singleton and
+  the only place that touches the DOM block. It memoizes on the block's text, so repeated reads are
   free and a test that rewrites the block is picked up. Import it **directly** on the paint path.
 - **`appConfig`** (`@/platform/runtime-config/app-config`) — validates the same raw block, received
   through `appConfigSource.validated`, against the zod schema **once** at module load, freezes it,
@@ -177,13 +177,13 @@ nests a quantifier. `appConfigSource.remotePath('user')` returns
 the path unchanged or `undefined`; `appConfig` fails fast on an invalid one.
 
 The accepted and rejected rows live in one table, `remote-path-cases.json`, served as
-`@vilnacrm/crm-platform/runtime-config/remote-path-cases`, so the tests of the renderer that writes
+`@vilnacrm/platform-module/runtime-config/remote-path-cases`, so the tests of the renderer that writes
 the setting at container start (Story 3.2 of #419) and those of the remote read the same rows as
 the tests here. Nothing reads the table at run time.
 
 ## Feature flags
 
-`featureFlagService` (`@vilnacrm/crm-platform/runtime-config/feature-flag-service`) is a
+`featureFlagService` (`@vilnacrm/platform-module/runtime-config/feature-flag-service`) is a
 container-free class exported as a module singleton and registered as
 `RUNTIME_TOKENS.FeatureFlagService`, mirroring the observability render-path leaves (issue #115).
 Registering the instance as a value is what lets container-resolved classes inject it instead of

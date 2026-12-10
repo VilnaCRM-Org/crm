@@ -10,7 +10,7 @@ import { buildToken } from '@tests/builders';
 import testI18n from '@tests/i18n/test-i18n';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import seedSessionToken from '@tests/utils/seed-session-token';
-import type { ProtectedSessionContext } from '@vilnacrm/crm-platform/routes';
+import type { ProtectedSessionContext } from '@vilnacrm/platform-module/routes';
 
 function ContextProbe(): JSX.Element {
   const context = useOutletContext<ProtectedSessionContext>();

@@ -3,11 +3,11 @@ import { inject, injectable } from 'tsyringe';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import type { SessionRefreshFlight } from '@auth/types/session/session-refresh';
 import type { SessionTokenProviderDeps } from '@auth/types/session/session-token-provider-deps';
-import type { ProtectedSession, SessionRejection } from '@vilnacrm/crm-platform/routes';
+import type { ProtectedSession, SessionRejection } from '@vilnacrm/platform-module/routes';
 import type {
   SessionRefreshResult,
   SessionRefreshTransientOutcome,
-} from '@vilnacrm/crm-platform/session/types';
+} from '@vilnacrm/platform-module/session/types';
 
 const SUPERSEDED: SessionRefreshTransientOutcome = { kind: 'transient' };
 

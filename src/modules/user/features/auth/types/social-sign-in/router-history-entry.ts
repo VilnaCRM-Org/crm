@@ -1,4 +1,4 @@
-import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
+import type { RedirectNavigationState } from '@vilnacrm/platform-module/routes';
 
 export interface RouterHistoryEntry {
   readonly usr?: RedirectNavigationState | null;

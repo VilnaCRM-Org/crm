@@ -8,7 +8,7 @@ describe('UIButton display name', () => {
   });
 
   it('pins the forwardRef display name React DevTools and error messages show', async () => {
-    const { default: UIButton } = await import('@vilnacrm/crm-platform/ui/ui-button');
+    const { default: UIButton } = await import('@vilnacrm/platform-module/ui/ui-button');
 
     expect(UIButton.displayName).toBe('UIButton');
   });

@@ -4,7 +4,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import i18n from '@/i18n';
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 import renderUserProfile from '@tests/unit/utils/render-user-profile';
-import UIShellContent from '@vilnacrm/crm-platform/ui/ui-shell-content';
+import UIShellContent from '@vilnacrm/platform-module/ui/ui-shell-content';
 
 jest.mock('@/modules/user/features/settings/hooks/use-social-links', () =>
   jest.requireActual('@tests/unit/utils/social-links-stub')

@@ -1,4 +1,4 @@
-import type { ProtectedSession } from '@vilnacrm/crm-platform/routes';
+import type { ProtectedSession } from '@vilnacrm/platform-module/routes';
 
 export type SocialLinkSessionEnder = Pick<ProtectedSession, 'token' | 'rejected'>;
 

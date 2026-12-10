@@ -1,4 +1,4 @@
-import { customColors, paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
+import { customColors, paletteColors } from '@vilnacrm/platform-module/ui/theme/colors';
 
 const FONT = 'Inter, sans-serif';
 const DISABLED_FILL = paletteColors.background.subtle;

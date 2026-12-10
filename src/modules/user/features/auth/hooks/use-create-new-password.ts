@@ -19,7 +19,7 @@ import type {
   RecordedRecoveryFailure,
   RecoveryProviderStep,
 } from '@auth/types/password-recovery/state';
-import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
+import type { RedirectNavigationState } from '@vilnacrm/platform-module/routes';
 
 const PASSWORD_RESET_ARRIVAL: RedirectNavigationState = {
   focusMain: true,

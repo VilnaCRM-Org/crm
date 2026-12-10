@@ -1,5 +1,5 @@
 import type { AuthState, AuthStateWriter } from '@auth/types/auth-store';
-import type { PlatformSession, SessionUnsubscribe } from '@vilnacrm/crm-platform/session/types';
+import type { PlatformSession, SessionUnsubscribe } from '@vilnacrm/platform-module/session/types';
 
 export default class SessionEndHandler {
   private held: string | null;

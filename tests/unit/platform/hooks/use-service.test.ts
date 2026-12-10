@@ -4,9 +4,9 @@ import 'reflect-metadata';
 import { injectable } from 'tsyringe';
 
 import ERROR_REPORTING_TOKENS from '@/platform/lib/error-reporting/tokens';
-import useServiceDefault, { useService } from '@vilnacrm/crm-platform/di';
-import containerProvider from '@vilnacrm/crm-platform/di/container';
-import type { ErrorReporter } from '@vilnacrm/crm-platform/error-reporting';
+import useServiceDefault, { useService } from '@vilnacrm/platform-module/di';
+import containerProvider from '@vilnacrm/platform-module/di/container';
+import type { ErrorReporter } from '@vilnacrm/platform-module/error-reporting';
 
 import * as platformTest from '../../../integration/platform/helpers/platform-test-container';
 

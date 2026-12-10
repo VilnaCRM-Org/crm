@@ -3,7 +3,7 @@ import { createRef } from 'react';
 
 import useCopyAnnouncement from '@/modules/user/features/settings/hooks/use-copy-announcement';
 import { buildTotpSecret } from '@tests/builders';
-import ALTERNATING_MARK from '@vilnacrm/crm-platform/live-region/alternating-mark';
+import ALTERNATING_MARK from '@vilnacrm/platform-module/live-region/alternating-mark';
 
 const mockCopy = jest.fn();
 type MockStatus = 'idle' | 'copied' | 'failed';

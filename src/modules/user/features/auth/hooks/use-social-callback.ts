@@ -20,7 +20,7 @@ import type {
 } from '@auth/types/social-sign-in/social-callback-view';
 import socialCallbackViewMapper from '@auth/utils/social-callback-view-mapper';
 import socialSignInNavigator from '@auth/utils/social-sign-in-navigator';
-import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
+import type { RedirectNavigationState } from '@vilnacrm/platform-module/routes';
 
 // Decided once, from how the page was opened; StrictMode may call the initializer twice, so it
 // only reads, and the query and the start marker are dropped in a layout effect.

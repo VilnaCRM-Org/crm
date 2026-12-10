@@ -4,8 +4,8 @@ import { touchRippleClasses } from '@mui/material/ButtonBase';
 import ERROR_PAGE_GEOMETRY from '@/components/error-page/config/error-page-geometry';
 import ERROR_PAGE_MEDIA from '@/components/error-page/config/error-page-media';
 import type { ErrorPageActionStyleSheet, ErrorPageGeometry } from '@/components/types/error-page';
-import { customColors, paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
-import UI_BUTTON_PHONE_MEDIA from '@vilnacrm/crm-platform/ui/ui-button/phone-media';
+import { customColors, paletteColors } from '@vilnacrm/platform-module/ui/theme/colors';
+import UI_BUTTON_PHONE_MEDIA from '@vilnacrm/platform-module/ui/ui-button/phone-media';
 
 import responsiveStyles from './responsive-styles';
 

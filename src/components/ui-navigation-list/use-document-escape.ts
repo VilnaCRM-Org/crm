@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import type { ActivateHandler } from '@vilnacrm/crm-platform/ui/types';
+import type { ActivateHandler } from '@vilnacrm/platform-module/ui/types';
 
 export default function useDocumentEscape(active: boolean, onEscape: ActivateHandler): void {
   useEffect(() => {

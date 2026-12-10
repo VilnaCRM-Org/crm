@@ -1,6 +1,6 @@
 import type { FocusEventHandler, RefObject } from 'react';
 
-import type { ShellLayout } from '@vilnacrm/crm-platform/ui/types';
+import type { ShellLayout } from '@vilnacrm/platform-module/ui/types';
 
 export interface BellDisclosureControls {
   readonly show: () => void;

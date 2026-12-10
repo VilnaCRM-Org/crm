@@ -2,7 +2,7 @@ import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import RecoveryCodesBanner from '@auth/components/recovery-codes-banner';
 import TwoFactorChallenge from '@auth/routes/two-factor';
 import loadIsolated from '@tests/unit/utils/isolated-module';
-import type { RouteModule } from '@vilnacrm/crm-platform/routes';
+import type { RouteModule } from '@vilnacrm/platform-module/routes';
 
 jest.mock('@auth/assets/chevron-left.svg', () => ({
   __esModule: true,
@@ -21,7 +21,7 @@ const loadAuthRoutes = (): Promise<RouteModule> =>
 describe('auth route contract', () => {
   it('provides the user renewer to the platform session when the contract loads', async () => {
     const loaded = await loadIsolated(async () => {
-      const session = (await import('@vilnacrm/crm-platform/session')).default;
+      const session = (await import('@vilnacrm/platform-module/session')).default;
       const provide = jest.spyOn(session, 'provide');
       const adapter = (await import('@auth/data-providers/session-renewal-adapter')).default;
       await import('@auth/routes');

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import logoMobile from '@/assets/icons/shell/logo-mobile.svg';
 import { ReactComponent as CloseIcon } from '@/assets/icons/shell/x-close.svg';
 import type { DrawerHeaderProps } from '@/components/types/ui-navigation-drawer';
-import useFocusOnMount from '@vilnacrm/crm-platform/hooks/use-focus-on-mount';
+import useFocusOnMount from '@vilnacrm/platform-module/hooks/use-focus-on-mount';
 
 import DrawerHeaderCopies from './drawer-header-copies';
 import styles from './styles';

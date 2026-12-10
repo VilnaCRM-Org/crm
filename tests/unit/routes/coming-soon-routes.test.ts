@@ -1,5 +1,5 @@
 import loadIsolated from '@tests/unit/utils/isolated-module';
-import type { AppRouteSet } from '@vilnacrm/crm-platform/routes';
+import type { AppRouteSet } from '@vilnacrm/platform-module/routes';
 
 jest.mock('@/components/coming-soon', () => ({
   __esModule: true,

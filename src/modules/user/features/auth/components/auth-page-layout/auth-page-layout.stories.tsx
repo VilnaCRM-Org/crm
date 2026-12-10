@@ -3,7 +3,7 @@ import { type JSX, lazy } from 'react';
 
 import AuthPageLayout from '@auth/components/auth-page-layout';
 import { withMemoryRouter } from '@stories/router-decorators';
-import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 const PendingFormSection = lazy(
   (): Promise<{ default: () => JSX.Element }> => new Promise<never>(() => undefined)

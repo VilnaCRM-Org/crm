@@ -3,7 +3,7 @@ import { type JSX, lazy } from 'react';
 
 import RootLayout from '@/components/layouts/root-layout';
 import { DataRouterStory } from '@stories/router-decorators';
-import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 function LoadedPage(): JSX.Element {
   return (

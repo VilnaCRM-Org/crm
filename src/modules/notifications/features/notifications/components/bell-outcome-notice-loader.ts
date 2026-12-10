@@ -1,4 +1,4 @@
-import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
+import ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
 
 import type { BellOutcomeNoticeModule, BellOutcomeNoticeProps } from '../types/components';
 

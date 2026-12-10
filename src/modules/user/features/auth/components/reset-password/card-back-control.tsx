@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { ReactComponent as ChevronLeft } from '@auth/assets/chevron-left.svg';
 import type { CardBackControlProps } from '@auth/types/password-recovery/components';
-import UIButton from '@vilnacrm/crm-platform/ui/ui-button';
+import UIButton from '@vilnacrm/platform-module/ui/ui-button';
 
 import InCardLink from './in-card-link';
 import styles from './styles';

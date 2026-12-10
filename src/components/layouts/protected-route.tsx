@@ -1,12 +1,15 @@
 import type { JSX } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 
-import { PLATFORM_ROUTE_PATHS, type ProtectedSessionContext } from '@vilnacrm/crm-platform/routes';
-import sessionStore from '@vilnacrm/crm-platform/session';
-import useSessionRedirectState from '@vilnacrm/crm-platform/session/use-session-redirect-state';
-import useSessionRefresh from '@vilnacrm/crm-platform/session/use-session-refresh';
-import useSessionToken from '@vilnacrm/crm-platform/session/use-session-token';
-import useSignOut from '@vilnacrm/crm-platform/session/use-sign-out';
+import {
+  PLATFORM_ROUTE_PATHS,
+  type ProtectedSessionContext,
+} from '@vilnacrm/platform-module/routes';
+import sessionStore from '@vilnacrm/platform-module/session';
+import useSessionRedirectState from '@vilnacrm/platform-module/session/use-session-redirect-state';
+import useSessionRefresh from '@vilnacrm/platform-module/session/use-session-refresh';
+import useSessionToken from '@vilnacrm/platform-module/session/use-session-token';
+import useSignOut from '@vilnacrm/platform-module/session/use-sign-out';
 
 export default function ProtectedRoute(): JSX.Element {
   const token = useSessionToken();

@@ -13,8 +13,8 @@ import type {
 } from '@/modules/user/features/settings/types/social-link/social-links';
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
-import type { NotificationDraft } from '@vilnacrm/crm-platform/notifications/types';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
+import type { NotificationDraft } from '@vilnacrm/platform-module/notifications/types';
 
 import { google } from './social-link-test-deps';
 

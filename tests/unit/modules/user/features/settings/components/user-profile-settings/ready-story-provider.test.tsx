@@ -10,8 +10,8 @@ import ProfileProvider from '@/modules/user/features/settings/data-providers/pro
 import { STORY_USER } from '@stories/profile-provider-decorators';
 import { elementAt } from '@tests/utils/assert-result';
 import container from '@tests/utils/shell-container';
-import { useService } from '@vilnacrm/crm-platform/di';
-import containerProvider from '@vilnacrm/crm-platform/di/container';
+import { useService } from '@vilnacrm/platform-module/di';
+import containerProvider from '@vilnacrm/platform-module/di/container';
 
 const STORY_MODULE =
   '@/modules/user/features/settings/components/user-profile-settings/user-profile-settings.stories';

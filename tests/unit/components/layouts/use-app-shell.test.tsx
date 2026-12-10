@@ -3,7 +3,7 @@ import { type ReactElement, Suspense } from 'react';
 
 import useAppShell from '@/components/layouts/use-app-shell';
 import type { AppShellModuleLoader } from '@/components/types/layouts/app-layout-frame';
-import type { ShellFailureHandler } from '@vilnacrm/crm-platform/routes';
+import type { ShellFailureHandler } from '@vilnacrm/platform-module/routes';
 
 function LoadedShell(): ReactElement {
   return <header>loaded shell</header>;

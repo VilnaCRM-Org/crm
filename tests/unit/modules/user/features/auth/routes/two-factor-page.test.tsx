@@ -25,7 +25,7 @@ import signInSubmitProcessor from '@auth/utils/sign-in-submit-processor';
 import { buildEmail, buildPassword, buildPendingSessionId, buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import seedSessionToken from '@tests/utils/seed-session-token';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 const mockLoadSection = jest.fn();
 const mockLayout = jest.fn();

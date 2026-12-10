@@ -2,7 +2,7 @@ import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
 import type { JSX } from 'react';
 
-import useFocusOnMount from '@vilnacrm/crm-platform/hooks/use-focus-on-mount';
+import useFocusOnMount from '@vilnacrm/platform-module/hooks/use-focus-on-mount';
 
 const CONFIRM_LABEL = 'Confirm';
 const CANCEL_LABEL = 'Cancel';

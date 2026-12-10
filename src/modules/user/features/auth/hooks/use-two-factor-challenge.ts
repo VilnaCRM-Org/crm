@@ -15,7 +15,7 @@ import type {
   TwoFactorChallengeCallbacks,
   TwoFactorChallengeProps,
 } from '@auth/types/two-factor/challenge-view';
-import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
+import type { RedirectNavigationState } from '@vilnacrm/platform-module/routes';
 
 function useChallengeSubmitter(loader: AuthProviderLoader): ChallengeSubmitter {
   const navigate = useNavigate();

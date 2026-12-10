@@ -11,7 +11,7 @@ import HeaderLogo from '@/components/ui-app-header/header-logo';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import renderShell from '@tests/unit/utils/render-shell';
 import ShellLocation from '@tests/unit/utils/shell-location';
-import useArrivalFocus from '@vilnacrm/crm-platform/hooks/use-arrival-focus';
+import useArrivalFocus from '@vilnacrm/platform-module/hooks/use-arrival-focus';
 
 function Probe(): JSX.Element {
   const location = useLocation();

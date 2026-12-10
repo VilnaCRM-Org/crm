@@ -19,7 +19,7 @@ const TOTP = '123456';
 const mockUpdate = jest.fn();
 const mockProvider = { update: mockUpdate, resend: jest.fn() };
 
-jest.mock('@vilnacrm/crm-platform/di', () => ({
+jest.mock('@vilnacrm/platform-module/di', () => ({
   __esModule: true,
   useService: (): object => mockProvider,
 }));

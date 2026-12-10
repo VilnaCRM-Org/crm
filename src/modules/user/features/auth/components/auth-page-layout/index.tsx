@@ -5,8 +5,8 @@ import AuthSkeleton from '@/modules/user/components/skeletons/auth-skeleton';
 import UIBackToMain from '@/modules/user/components/ui-back-to-main';
 import AuthErrorBoundary from '@auth/components/auth-error-boundary';
 import type { AuthPageLayoutProps } from '@auth/types/auth-page-layout';
-import useArrivalFocus from '@vilnacrm/crm-platform/hooks/use-arrival-focus';
-import UIFooter from '@vilnacrm/crm-platform/ui/ui-footer';
+import useArrivalFocus from '@vilnacrm/platform-module/hooks/use-arrival-focus';
+import UIFooter from '@vilnacrm/platform-module/ui/ui-footer';
 
 export default function AuthPageLayout({ children }: AuthPageLayoutProps): JSX.Element {
   const focusOnArrival = useArrivalFocus();

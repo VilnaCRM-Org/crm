@@ -7,7 +7,7 @@ import type { GraphQLSignInRepository } from '@auth/repositories';
 import type GraphQLSignInTransformer from '@auth/transformers/graphql-sign-in-transformer';
 import type { ChallengeResult, TwoFactorChallengeInput } from '@auth/types/two-factor/challenge';
 import type { SignInResult } from '@auth/types/two-factor/sign-in';
-import type { SessionRefreshResult } from '@vilnacrm/crm-platform/session/types';
+import type { SessionRefreshResult } from '@vilnacrm/platform-module/session/types';
 
 @injectable()
 export default class GraphQLSignInProvider {

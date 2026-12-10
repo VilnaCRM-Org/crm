@@ -20,8 +20,8 @@ import {
 import createTwoFactorLocaleI18n from '@tests/unit/utils/create-two-factor-locale-i18n';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import useConnectivityStore from '@vilnacrm/platform-module/connectivity';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 const completeChallenge = jest.fn();
 const challengeSettled = jest.fn();

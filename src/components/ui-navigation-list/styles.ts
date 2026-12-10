@@ -1,6 +1,6 @@
 import layoutStyles from '@/components/layouts/app-layout.styles';
 import type { NavigationRowId } from '@/components/types/ui-navigation-list';
-import { customColors, paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
+import { customColors, paletteColors } from '@vilnacrm/platform-module/ui/theme/colors';
 
 const FONT = 'Inter, sans-serif';
 

@@ -7,8 +7,8 @@ import { AuthProviderLoader } from '@auth/stores';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import { buildToken } from '@tests/builders';
 import container from '@tests/utils/shell-container';
-import type { RejectableSession } from '@vilnacrm/crm-platform/routes';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import type { RejectableSession } from '@vilnacrm/platform-module/routes';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import server from '../../../../mocks/server';
 import { answerRefresh } from '../../../../mocks/sign-in-operations';

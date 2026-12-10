@@ -14,8 +14,8 @@ import {
   buildViolation,
   TAKEN_EMAIL_CODE,
 } from '@tests/builders';
-import observabilityCore from '@vilnacrm/crm-platform/observability';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import { answerEmailTokenOperation } from '../../../../mocks/email-token-operations';
 import server from '../../../../mocks/server';

@@ -1,11 +1,11 @@
 import { type RefObject, useCallback } from 'react';
 
-import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
+import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
 import type {
   NotificationViewsOptions,
   NotificationView,
   NotificationViewSet,
-} from '@vilnacrm/crm-platform/notifications/types';
+} from '@vilnacrm/platform-module/notifications/types';
 
 import useNotificationViews from './use-notification-views';
 import useRetiringNotificationViews from './use-retiring-notification-views';

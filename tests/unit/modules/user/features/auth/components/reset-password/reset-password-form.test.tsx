@@ -13,7 +13,7 @@ import { styleRuleFor } from '@tests/unit/utils/emotion-style-rules';
 import fieldGrid from '@tests/unit/utils/field-grid';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
+import useConnectivityStore from '@vilnacrm/platform-module/connectivity';
 
 jest.mock('@/modules/user/components/ui-password-field/assets/eye.svg', () => ({
   __esModule: true,

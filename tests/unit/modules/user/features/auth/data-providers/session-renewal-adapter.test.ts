@@ -8,7 +8,7 @@ import type {
   SessionRenewalTokens,
 } from '@auth/types/session/session-renewal-deps';
 import { buildToken } from '@tests/builders';
-import observabilityCore from '@vilnacrm/crm-platform/observability';
+import observabilityCore from '@vilnacrm/platform-module/observability';
 
 const TOKENS: SessionRenewalTokens = {
   SessionTokenProvider: Symbol('provider'),

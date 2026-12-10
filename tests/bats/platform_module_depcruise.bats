@@ -1,0 +1,72 @@
+#!/usr/bin/env bats
+
+load 'test_helper'
+
+OVERLAY="$PROJECT_ROOT/scripts/platform-module/overlay"
+
+setup() {
+  TREE="$BATS_TEST_TMPDIR/platform-module"
+  mkdir -p "$TREE/config" "$TREE/scripts/ci"
+  cp "$OVERLAY/.dependency-cruiser.js" "$OVERLAY/package.json" "$TREE/"
+  cp "$OVERLAY/config/module-shape.json" "$OVERLAY/config/source-exports.json" \
+    "$OVERLAY/config/di-collaborator-paths.js" "$TREE/config/"
+  cp "$PROJECT_ROOT/config/module-shape-rules.js" "$PROJECT_ROOT/config/platform-boundary-rules.js" \
+    "$PROJECT_ROOT/config/paint-path-bridge-rule.js" "$PROJECT_ROOT/config/di-collaborator-policy.js" \
+    "$TREE/config/"
+  cp "$PROJECT_ROOT/scripts/ci/depcruise-rule-fixtures.mjs" "$TREE/scripts/ci/"
+  cp "$OVERLAY/scripts/check-depcruise-rules.mjs" "$TREE/scripts/"
+  ln -s "$PROJECT_ROOT/node_modules" "$TREE/node_modules"
+}
+
+@test "every overlay rule fires on its must-fail fixture and stays silent on the corrected one" {
+  cd "$TREE"
+  run node scripts/check-depcruise-rules.mjs
+
+  [ "$status" -eq 0 ]
+  [ "$output" = 'check-depcruise-rules: every rule fires on its fixture and only there' ]
+}
+
+@test "the overlay runs the platform boundary, the paint-path bridge, the DI rule and the module rules" {
+  cd "$TREE"
+  run node -e "console.log(require('./.dependency-cruiser.js').forbidden.map((r) => r.name).join(' '))"
+
+  [ "$status" -eq 0 ]
+  [ "$output" = 'platform-is-leaf platform-declared-entries-only no-paint-path-import-di-bridge injectable-classes-no-value-imports feature-hooks-file-convention no-cross-feature-imports no-feature-internal-imports no-components-to-repositories no-components-to-store no-store-to-feature-ui no-lib-to-features platform-shared-layers-no-feature-import module-allowed-folders feature-allowed-folders tests-module-allowed-folders tests-feature-allowed-folders' ]
+}
+
+@test "a rule with no must-fail fixture fails the guard, naming it" {
+  cd "$TREE"
+  sed -i "s|    ...MODULE_SHAPE_RULES.rules(),|    ...MODULE_SHAPE_RULES.rules(),\n    { name: 'unfixtured-rule', severity: 'error', from: { path: '^src/x/' }, to: {} },|" \
+    .dependency-cruiser.js
+  run node scripts/check-depcruise-rules.mjs
+
+  [ "$status" -eq 1 ]
+  [ "$output" = 'check-depcruise-rules: unfixtured-rule: no must-fail fixture' ]
+}
+
+@test "a weakened rule that no longer fires fails the guard, naming it" {
+  cd "$TREE"
+  sed -i "s|    PLATFORM_BOUNDARY.platformIsLeaf(),|    { ...PLATFORM_BOUNDARY.platformIsLeaf(), from: { path: '^nowhere/' } },|" \
+    .dependency-cruiser.js
+  run node scripts/check-depcruise-rules.mjs
+
+  [ "$status" -eq 1 ]
+  [ "$output" = 'check-depcruise-rules: platform-is-leaf: must-fail fixture fired []' ]
+}
+
+@test "a module-shape testsRoots that misses the moved platform tests fails the tree" {
+  cp "$OVERLAY/tsconfig.json" "$OVERLAY/tsconfig.paths.json" "$TREE/"
+  cd "$TREE"
+  mkdir -p tests/unit/platform/lib/sample src/lib/sample
+  printf "import x from '../../../../../src/lib/sample/x';\n\nexport default x;\n" \
+    > tests/unit/platform/lib/sample/x.test.ts
+  printf "export default 1;\n" > src/lib/sample/x.ts
+  run ./node_modules/.bin/depcruise --config .dependency-cruiser.js src tests
+  [ "$status" -eq 0 ]
+
+  sed -i 's|"tests/unit/platform", "tests/integration/platform"|"tests/unit", "tests/integration"|' \
+    config/module-shape.json
+  run ./node_modules/.bin/depcruise --config .dependency-cruiser.js src tests
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"tests-module-allowed-folders: tests/unit/platform/lib/sample/x.test.ts"* ]]
+}

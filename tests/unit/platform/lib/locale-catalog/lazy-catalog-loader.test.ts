@@ -1,7 +1,7 @@
 import i18next, { type i18n as I18nInstance } from 'i18next';
 
 import type { LocaleCatalogPair } from '@/platform/types/locale-catalog/locale-catalog-pair';
-import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
+import lazyCatalogLoader from '@vilnacrm/platform-module/locale-catalog';
 
 import createPlatformI18n from '../../utils/create-platform-i18n';
 

@@ -11,7 +11,7 @@ import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import { buildToken } from '@tests/builders';
 import container from '@tests/utils/shell-container';
 import { signOutSession } from '@tests/utils/sign-out-session';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import server from '../../../../mocks/server';
 import { answerRefresh, answerSignOut } from '../../../../mocks/sign-in-operations';

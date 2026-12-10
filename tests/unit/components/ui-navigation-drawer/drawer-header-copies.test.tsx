@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 
 import DrawerHeaderCopies from '@/components/ui-navigation-drawer/drawer-header-copies';
-import { customColors } from '@vilnacrm/crm-platform/ui/theme/colors';
+import { customColors } from '@vilnacrm/platform-module/ui/theme/colors';
 
 jest.mock('@/assets/icons/shell/bell-01.svg', () => ({
   ReactComponent: ({

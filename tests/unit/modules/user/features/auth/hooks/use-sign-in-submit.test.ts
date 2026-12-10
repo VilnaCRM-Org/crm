@@ -13,8 +13,8 @@ import signInSubmitProcessor from '@auth/utils/sign-in-submit-processor';
 import { buildEmail, buildPassword } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 const LOAD_FAILURE: AuthError = {
   kind: 'network',

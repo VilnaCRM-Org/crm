@@ -10,10 +10,10 @@ import type { AuthState } from '@auth/types/auth-store';
 import type { SocialSignInDeps } from '@auth/types/social-sign-in/social-sign-in-deps';
 import { buildToken, buildUserId } from '@tests/builders';
 import { NO_SESSION_RENEWAL, SIGNED_OUT_SESSION } from '@tests/utils/session-fixtures';
-import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
-import { SessionStore } from '@vilnacrm/crm-platform/session';
-import * as demoRestore from '@vilnacrm/crm-platform/session/sandbox-demo-restore-source';
-import type { SessionState } from '@vilnacrm/crm-platform/session/types';
+import { HttpError } from '@vilnacrm/platform-module/https-client/http-error';
+import { SessionStore } from '@vilnacrm/platform-module/session';
+import * as demoRestore from '@vilnacrm/platform-module/session/sandbox-demo-restore-source';
+import type { SessionState } from '@vilnacrm/platform-module/session/types';
 
 const PARAMS = { code: 'code-1', state: 'state-1' };
 

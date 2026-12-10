@@ -9,8 +9,8 @@ import usePostLoginRedirect from '@auth/hooks/use-post-login-redirect';
 import en from '@auth/routes/two-factor-catalog/i18n/en.json';
 import uk from '@auth/routes/two-factor-catalog/i18n/uk.json';
 import useAuthStore from '@auth/stores/use-auth-store';
-import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
-import useSessionToken from '@vilnacrm/crm-platform/session/use-session-token';
+import lazyCatalogLoader from '@vilnacrm/platform-module/locale-catalog';
+import useSessionToken from '@vilnacrm/platform-module/session/use-session-token';
 
 import TwoFactorFormSectionLoader from './form-section-loader';
 

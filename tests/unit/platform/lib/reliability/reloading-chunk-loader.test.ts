@@ -1,7 +1,7 @@
-import type ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
-import pageReloadNavigator from '@vilnacrm/crm-platform/reliability/page-reload-navigator';
-import type ReloadOnceGuard from '@vilnacrm/crm-platform/reliability/reload-once-guard';
-import ReloadingChunkLoader from '@vilnacrm/crm-platform/reliability/reloading-chunk-loader';
+import type ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
+import pageReloadNavigator from '@vilnacrm/platform-module/reliability/page-reload-navigator';
+import type ReloadOnceGuard from '@vilnacrm/platform-module/reliability/reload-once-guard';
+import ReloadingChunkLoader from '@vilnacrm/platform-module/reliability/reloading-chunk-loader';
 
 import { buildToken } from '../../utils/builders';
 

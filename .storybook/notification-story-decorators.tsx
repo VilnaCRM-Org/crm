@@ -2,10 +2,10 @@ import type { Decorator } from '@storybook/react-webpack5';
 import { type JSX, useEffect, useState } from 'react';
 
 import i18n from '@/i18n';
-import OutletActions from '@vilnacrm/crm-platform/notifications/notification-outlet-actions';
-import type { NotificationDraftSet } from '@vilnacrm/crm-platform/notifications/types';
-import type { NotificationClock } from '@vilnacrm/crm-platform/notifications/types';
-import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
+import OutletActions from '@vilnacrm/platform-module/notifications/notification-outlet-actions';
+import type { NotificationDraftSet } from '@vilnacrm/platform-module/notifications/types';
+import type { NotificationClock } from '@vilnacrm/platform-module/notifications/types';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
 import type { NotificationRecordSet } from '@/modules/notifications/features/notifications';
 import { NotificationRepositoryContext } from '@/modules/notifications/features/notifications/hooks/use-notification-repository';
 import {

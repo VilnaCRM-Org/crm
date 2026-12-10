@@ -1,5 +1,5 @@
 import loadIsolated from '@tests/unit/utils/isolated-module';
-import type { RecoverableError } from '@vilnacrm/crm-platform/reliability/types';
+import type { RecoverableError } from '@vilnacrm/platform-module/reliability/types';
 
 import { buildToken } from '../../utils/builders';
 

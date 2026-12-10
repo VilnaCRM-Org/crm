@@ -2,7 +2,7 @@ import Grid from '@mui/material/Grid';
 import type { JSX } from 'react';
 import { FieldValues, Path, PathValue, RegisterOptions, useFormContext } from 'react-hook-form';
 
-import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 import type { FormFieldProps, FormFieldSlotProps } from '../types/ui-form-field';
 import type { FormTextFieldInputSlotProps } from '../types/ui-form-input-field';

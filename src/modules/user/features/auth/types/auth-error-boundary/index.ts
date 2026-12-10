@@ -1,6 +1,6 @@
 import type { ErrorInfo, ReactNode } from 'react';
 
-import type { ErrorFallbackProps } from '@vilnacrm/crm-platform/ui/error-boundary/types';
+import type { ErrorFallbackProps } from '@vilnacrm/platform-module/ui/error-boundary/types';
 
 export interface AuthFallbackRenderArgs {
   error?: Error | undefined;

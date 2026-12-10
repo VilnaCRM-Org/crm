@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useLinkClickHandler } from 'react-router';
 
 import type { AuthSwitcherProps } from '@auth/types/auth-switcher';
-import UIButton from '@vilnacrm/crm-platform/ui/ui-button';
+import UIButton from '@vilnacrm/platform-module/ui/ui-button';
 
 import styles from './styles';
 

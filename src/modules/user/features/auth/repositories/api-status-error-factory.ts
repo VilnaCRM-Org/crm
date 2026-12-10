@@ -11,7 +11,7 @@ import {
   AuthenticationError,
   ConflictError,
   ValidationError,
-} from '@vilnacrm/crm-platform/api-errors';
+} from '@vilnacrm/platform-module/api-errors';
 
 const STATUS_ERROR_SPECS: Record<number, StatusErrorSpec> = {
   400: { kind: 'validation', prefix: 'Invalid', status: 400 },

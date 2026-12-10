@@ -1,6 +1,6 @@
 import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
-import { PLATFORM_ROUTE_PATHS } from '@vilnacrm/crm-platform/routes';
-import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
+import { PLATFORM_ROUTE_PATHS } from '@vilnacrm/platform-module/routes';
+import type { RedirectNavigationState } from '@vilnacrm/platform-module/routes';
 
 class LoginRedirectTarget {
   public resolve(state: unknown): string {

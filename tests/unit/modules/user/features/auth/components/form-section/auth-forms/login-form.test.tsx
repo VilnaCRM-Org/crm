@@ -119,7 +119,7 @@ jest.mock('@/modules/user/components/ui-form-field', () => ({
   },
 }));
 
-jest.mock('@vilnacrm/crm-platform/ui/route-fallback', () => ({
+jest.mock('@vilnacrm/platform-module/ui/route-fallback', () => ({
   __esModule: true,
   default: ({ message }: { message: string }): ReactElement => <p role="status">{message}</p>,
 }));

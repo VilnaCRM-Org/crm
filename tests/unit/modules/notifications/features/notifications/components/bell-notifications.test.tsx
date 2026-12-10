@@ -18,10 +18,10 @@ import { InMemoryNotificationRepository, NOTIFICATION_SEED } from '@notification
 import createBellLocaleI18n from '@tests/unit/utils/create-bell-locale-i18n';
 import findBellWrapper from '@tests/unit/utils/find-bell-wrapper';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
-import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
-import type { NotificationDraft } from '@vilnacrm/crm-platform/notifications/types';
-import type { ShellLayout } from '@vilnacrm/crm-platform/ui/types';
+import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
+import type { NotificationDraft } from '@vilnacrm/platform-module/notifications/types';
+import type { ShellLayout } from '@vilnacrm/platform-module/ui/types';
 
 interface DefaultModule<T> {
   readonly default: T;

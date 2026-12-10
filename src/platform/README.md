@@ -1,19 +1,19 @@
-# `@vilnacrm/crm-platform` staging folder
+# `@vilnacrm/platform-module` staging folder
 
 This folder is a **staging area only** (#419, ADR-008, phase A of RP-6). It collects the shared
 infrastructure that the shell and the user module both use, under the package name
-`@vilnacrm/crm-platform`, so that every import already reads the way it will once crm installs the
+`@vilnacrm/platform-module`, so that every import already reads the way it will once crm installs the
 real package. crm never packs, versions for release or publishes this folder: Story 8.1 extracts it
-with its history into `VilnaCRM-Org/crm-platform`, and Story 8.5 deletes it and switches crm to the
-installed package. crm-platform releases start at `1.0.0` (Story 8.2); the `0.0.0` version in
+with its history into `VilnaCRM-Org/platform-module`, and Story 8.5 deletes it and switches crm to the
+installed package. platform-module releases start at `1.0.0` (Story 8.2); the `0.0.0` version in
 `package.json` here is never released.
 
 ## How code reaches it
 
-Code outside this folder imports it only as `@vilnacrm/crm-platform/<key>`, where `<key>` is an
-entry of the `exports` map in this package's `package.json`. The bare `@vilnacrm/crm-platform`
+Code outside this folder imports it only as `@vilnacrm/platform-module/<key>`, where `<key>` is an
+entry of the `exports` map in this package's `package.json`. The bare `@vilnacrm/platform-module`
 specifier is never an entry. A key does not have to follow the file path, so every tool gets one
-exact alias per key rather than a `@vilnacrm/crm-platform/*` path pattern:
+exact alias per key rather than a `@vilnacrm/platform-module/*` path pattern:
 
 - `tsconfig.paths.json` holds one static entry per key;
 - `rsbuild.config.ts`, `jest.config.ts` and `.storybook/main.ts` generate theirs from the

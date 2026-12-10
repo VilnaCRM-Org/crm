@@ -2,10 +2,10 @@ import { lazy } from 'react';
 import type { RouteObject } from 'react-router';
 
 import RouteError from '@/components/error-boundary/route-error';
-import observabilityCore from '@vilnacrm/crm-platform/observability';
-import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
-import ReloadOnceGuard from '@vilnacrm/crm-platform/reliability/reload-once-guard';
-import ReloadingChunkLoader from '@vilnacrm/crm-platform/reliability/reloading-chunk-loader';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
+import ReloadOnceGuard from '@vilnacrm/platform-module/reliability/reload-once-guard';
+import ReloadingChunkLoader from '@vilnacrm/platform-module/reliability/reloading-chunk-loader';
 import type {
   AppRouteObject,
   PageLoader,
@@ -13,10 +13,10 @@ import type {
   ShellChunkFailureHandler,
   ShellChunkSource,
   ShellFailureHandler,
-} from '@vilnacrm/crm-platform/routes';
-import type { FallbackLandmark } from '@vilnacrm/crm-platform/ui/error-boundary/types';
-import muiThemeShellLoader from '@vilnacrm/crm-platform/ui/theme/mui-theme-shell-loader';
-import ThemedChunkLoader from '@vilnacrm/crm-platform/ui/theme/themed-chunk-loader';
+} from '@vilnacrm/platform-module/routes';
+import type { FallbackLandmark } from '@vilnacrm/platform-module/ui/error-boundary/types';
+import muiThemeShellLoader from '@vilnacrm/platform-module/ui/theme/mui-theme-shell-loader';
+import ThemedChunkLoader from '@vilnacrm/platform-module/ui/theme/themed-chunk-loader';
 
 class RouteMapper {
   private readonly reloadGuard = new ReloadOnceGuard();

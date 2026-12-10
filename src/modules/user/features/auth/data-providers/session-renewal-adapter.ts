@@ -4,9 +4,9 @@ import type {
   SessionRenewalResolver,
   SessionRenewalTokens,
 } from '@auth/types/session/session-renewal-deps';
-import observabilityCore from '@vilnacrm/crm-platform/observability';
-import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
-import type { SessionRefreshKind, SessionRenewer } from '@vilnacrm/crm-platform/session/types';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
+import type { SessionRefreshKind, SessionRenewer } from '@vilnacrm/platform-module/session/types';
 
 import type SessionTokenProvider from './session-token-provider';
 

@@ -1,10 +1,10 @@
-import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
-import muiThemeShellLoader from '@vilnacrm/crm-platform/ui/theme/mui-theme-shell-loader';
-import ThemedChunkLoader from '@vilnacrm/crm-platform/ui/theme/themed-chunk-loader';
+import ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
+import muiThemeShellLoader from '@vilnacrm/platform-module/ui/theme/mui-theme-shell-loader';
+import ThemedChunkLoader from '@vilnacrm/platform-module/ui/theme/themed-chunk-loader';
 
 const footerLoader = new ThemedChunkLoader(
   new ChunkRetryLoader(
-    () => import(/* webpackChunkName: "ui-footer" */ '@vilnacrm/crm-platform/ui/ui-footer')
+    () => import(/* webpackChunkName: "ui-footer" */ '@vilnacrm/platform-module/ui/ui-footer')
   ),
   muiThemeShellLoader
 );

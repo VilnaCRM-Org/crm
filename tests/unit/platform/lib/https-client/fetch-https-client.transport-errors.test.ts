@@ -13,7 +13,7 @@ import sessionCorrelation from '@/platform/lib/observability/session-correlation
 import type RequestRetryService from '@/platform/lib/resilience/request-retry-service';
 import securityEventCore from '@/platform/lib/security-events/security-event-core';
 import type { RetryOperation, RetryOptions } from '@/platform/types/resilience/request-retry';
-import RequestDeadlineFactory from '@vilnacrm/crm-platform/reliability/request-deadline-factory';
+import RequestDeadlineFactory from '@vilnacrm/platform-module/reliability/request-deadline-factory';
 
 jest.mock('uuid', () => ({ v4: (): string => 'test-request-id' }));
 

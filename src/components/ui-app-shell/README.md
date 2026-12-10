@@ -18,7 +18,7 @@ drawer. Its surfaces are user-agnostic `UI*` components in `src/components/`; no
   failed shell, and `Layouts/AppShellPlaceholders` shows the reserved boxes at 320, 768, 1024
   and 1440 px. The sidebar breakpoint is a number in
   `app-layout.styles.ts`, pinned by test to the toolkit's `md` (768), because the frame cannot
-  import `@vilnacrm/crm-platform/ui/ui-breakpoints` without pulling the toolkit into `protected-layout`.
+  import `@vilnacrm/platform-module/ui/ui-breakpoints` without pulling the toolkit into `protected-layout`.
 - **The grid places items by line, not by area name.** A sticky element is limited to its grid
   area, so the header slot spans every row (`grid-row: 1 / -1`, `align-self: start`, 64 px tall)
   and sticks for the whole page. The navigation slot and `<main>` share row 2; the loaded sidebar
@@ -444,7 +444,7 @@ sandbox demo marker.
 
 The toolkit `UIContainer` pads 32 px at 1024 and 124 px at 1440, which put the title at x 283 and
 at x 374. Both pages now render inside the shared `UIShellContent`
-(`src/platform/components/ui-shell-content/`, served as `@vilnacrm/crm-platform/ui/ui-shell-content`),
+(`src/platform/components/ui-shell-content/`, served as `@vilnacrm/platform-module/ui/ui-shell-content`),
 whose insets are 15 px below 768 px and 12 px from 768 px, where the sidebar appears (OQ-5,
 amended 2026-11-05: tablet metrics apply from 768 to 1439), so the title starts 12 px from the
 sidebar at every width that has one. Figma draws the tablet shell only at 1024 (`377:20163`:

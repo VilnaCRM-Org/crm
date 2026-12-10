@@ -6,7 +6,7 @@ import UINotificationHistory from '@notifications/components/ui-notification-his
 import HistoryFrame from '@notifications/components/ui-notification-history/history-frame';
 import createContentI18n from '@tests/unit/utils/create-notification-content-locale-i18n';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
-import type { NotificationViewSet } from '@vilnacrm/crm-platform/notifications/types';
+import type { NotificationViewSet } from '@vilnacrm/platform-module/notifications/types';
 
 const Never = lazy(() => new Promise<{ default: () => JSX.Element }>(() => undefined));
 

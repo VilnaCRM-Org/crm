@@ -8,7 +8,7 @@ import type {
   NoticeFocus,
   NoticeTargetRef,
 } from '@notifications/types/ui-bell-notice';
-import type { NotificationViewSet } from '@vilnacrm/crm-platform/notifications/types';
+import type { NotificationViewSet } from '@vilnacrm/platform-module/notifications/types';
 
 const views: NotificationViewSet = {
   items: ['one', 'two', 'three'].map((id) => ({

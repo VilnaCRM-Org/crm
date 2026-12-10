@@ -7,8 +7,8 @@ import ApiStatusErrorFactory from '@auth/repositories/api-status-error-factory';
 import RegistrationAPI from '@auth/repositories/registration-api';
 import { buildUser } from '@tests/builders';
 import { assertInstanceOf } from '@tests/utils/assert-result';
-import { ApiError, ApiErrorCodes, ConflictError } from '@vilnacrm/crm-platform/api-errors';
-import HttpErrorGuard from '@vilnacrm/crm-platform/https-client/http-error-guard';
+import { ApiError, ApiErrorCodes, ConflictError } from '@vilnacrm/platform-module/api-errors';
+import HttpErrorGuard from '@vilnacrm/platform-module/https-client/http-error-guard';
 
 type ApolloClientLike = import('@apollo/client').ApolloClient<
   import('@apollo/client').NormalizedCacheObject

@@ -1,0 +1,4 @@
+title = "VilnaCRM platform-module secret-scanning policy"
+
+[extend]
+useDefault = true

@@ -5,7 +5,7 @@ import type {
   NavigationItemSet,
   ActivateHandler,
   SignOutHandler,
-} from '@vilnacrm/crm-platform/ui/types';
+} from '@vilnacrm/platform-module/ui/types';
 
 import type { ShellBadgeCounts } from './shell-badge-counts';
 

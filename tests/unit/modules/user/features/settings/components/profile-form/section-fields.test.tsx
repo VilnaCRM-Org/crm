@@ -23,7 +23,7 @@ type ProfileSectionFieldsProps = ComponentProps<typeof SectionFields>;
 
 const mockResend = jest.fn();
 
-jest.mock('@vilnacrm/crm-platform/di', () => ({
+jest.mock('@vilnacrm/platform-module/di', () => ({
   __esModule: true,
   useService: (): object => ({ update: jest.fn(), resend: mockResend }),
 }));

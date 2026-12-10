@@ -3,8 +3,8 @@ import { act, renderHook } from '@testing-library/react';
 import useLog from '@notifications/hooks/use-notification-recorder';
 import { buildNotificationDraft, buildNotificationDraftSet } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
-import OutletActions from '@vilnacrm/crm-platform/notifications/notification-outlet-actions';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
+import OutletActions from '@vilnacrm/platform-module/notifications/notification-outlet-actions';
 
 const mockRepository = {
   record: jest.fn(),

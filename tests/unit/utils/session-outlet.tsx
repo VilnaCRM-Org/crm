@@ -1,7 +1,7 @@
 import type { JSX, ReactNode } from 'react';
 import { Outlet, Route, Routes } from 'react-router';
 
-import type { ProtectedSession, ProtectedSessionContext } from '@vilnacrm/crm-platform/routes';
+import type { ProtectedSession, ProtectedSessionContext } from '@vilnacrm/platform-module/routes';
 
 export const inertSession: ProtectedSession = {
   token: () => null,

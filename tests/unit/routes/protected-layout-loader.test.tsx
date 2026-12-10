@@ -19,14 +19,14 @@ import ShellSlotFactory from '@/routes/shell-slot-factory';
 import type { ProtectedLayoutModule } from '@/routes/types/protected-layout';
 import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
-import pageReloadNavigator from '@vilnacrm/crm-platform/reliability/page-reload-navigator';
+import ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
+import pageReloadNavigator from '@vilnacrm/platform-module/reliability/page-reload-navigator';
 import type {
   ShellSlotProps,
   ProtectedSessionContext,
   RedirectNavigationState,
-} from '@vilnacrm/crm-platform/routes';
-import sessionStore from '@vilnacrm/crm-platform/session';
+} from '@vilnacrm/platform-module/routes';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 const chunkFailure = (): Error =>
   Object.assign(new Error('Loading chunk protected-layout failed.'), { name: 'ChunkLoadError' });

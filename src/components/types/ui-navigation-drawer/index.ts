@@ -4,7 +4,7 @@ import type {
   NavigationItemSet,
   ActivateHandler,
   SignOutHandler,
-} from '@vilnacrm/crm-platform/ui/types';
+} from '@vilnacrm/platform-module/ui/types';
 
 export interface UINavigationDrawerProps {
   readonly open: boolean;

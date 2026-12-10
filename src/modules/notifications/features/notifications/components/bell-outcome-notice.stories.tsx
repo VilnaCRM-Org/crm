@@ -4,8 +4,8 @@ import { type JSX, useRef } from 'react';
 import { StageHeader, StageMain, StagePage } from '@stories/bell-notice-stage';
 import { storyClock, withRaisedNotifications } from '@stories/notification-story-decorators';
 import { noop } from '@stories/story-callbacks';
-import type { NotificationDraftSet } from '@vilnacrm/crm-platform/notifications/types';
-import UINotificationOutlet from '@vilnacrm/crm-platform/ui/notification-outlet';
+import type { NotificationDraftSet } from '@vilnacrm/platform-module/notifications/types';
+import UINotificationOutlet from '@vilnacrm/platform-module/ui/notification-outlet';
 
 import Notice from './bell-outcome-notice';
 

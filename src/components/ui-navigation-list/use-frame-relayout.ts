@@ -1,6 +1,6 @@
 import { useLayoutEffect } from 'react';
 
-import type { ActivateHandler } from '@vilnacrm/crm-platform/ui/types';
+import type { ActivateHandler } from '@vilnacrm/platform-module/ui/types';
 
 class FrameRelayoutAdapter {
   private frame = 0;

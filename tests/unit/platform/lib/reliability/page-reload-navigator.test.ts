@@ -8,14 +8,14 @@
  */
 import loadIsolated from '@tests/unit/utils/isolated-module';
 
-type NavigatorModule = typeof import('@vilnacrm/crm-platform/reliability/page-reload-navigator');
+type NavigatorModule = typeof import('@vilnacrm/platform-module/reliability/page-reload-navigator');
 
 type FakeWindowHost = { window?: { location: { reload: jest.Mock } } };
 
 const host = globalThis as unknown as FakeWindowHost;
 
 const loadNavigator = (): Promise<NavigatorModule> =>
-  loadIsolated(() => import('@vilnacrm/crm-platform/reliability/page-reload-navigator'));
+  loadIsolated(() => import('@vilnacrm/platform-module/reliability/page-reload-navigator'));
 
 describe('PageReloadNavigator', () => {
   afterEach(() => {

@@ -11,13 +11,15 @@ describe('ui-breakpoints theme', () => {
   });
 
   it('pins every custom breakpoint width, overriding the Material UI defaults', async () => {
-    const { default: breakpointsTheme } = await import('@vilnacrm/crm-platform/ui/ui-breakpoints');
+    const { default: breakpointsTheme } =
+      await import('@vilnacrm/platform-module/ui/ui-breakpoints');
 
     expect(breakpointsTheme.breakpoints.values).toEqual(CUSTOM_BREAKPOINT_VALUES);
   });
 
   it('builds min-width media queries from the custom widths', async () => {
-    const { default: breakpointsTheme } = await import('@vilnacrm/crm-platform/ui/ui-breakpoints');
+    const { default: breakpointsTheme } =
+      await import('@vilnacrm/platform-module/ui/ui-breakpoints');
 
     expect(breakpointsTheme.breakpoints.up('xs')).toBe('@media (min-width:320px)');
     expect(breakpointsTheme.breakpoints.up('sm')).toBe('@media (min-width:480px)');
@@ -27,19 +29,20 @@ describe('ui-breakpoints theme', () => {
   });
 
   it('keeps the breakpoint keys in ascending width order', async () => {
-    const { default: breakpointsTheme } = await import('@vilnacrm/crm-platform/ui/ui-breakpoints');
+    const { default: breakpointsTheme } =
+      await import('@vilnacrm/platform-module/ui/ui-breakpoints');
 
     expect(breakpointsTheme.breakpoints.keys).toEqual(['xs', 'sm', 'md', 'lg', 'xl']);
   });
 
   it('pins the viewport-height breakpoints', async () => {
-    const { heightBreakpoints } = await import('@vilnacrm/crm-platform/ui/ui-breakpoints');
+    const { heightBreakpoints } = await import('@vilnacrm/platform-module/ui/ui-breakpoints');
 
     expect(heightBreakpoints).toEqual({ compact: 550, medium: 700 });
   });
 
   it('re-exports the toolkit CRM breakpoints theme and height map by identity', async () => {
-    const seam = await import('@vilnacrm/crm-platform/ui/ui-breakpoints');
+    const seam = await import('@vilnacrm/platform-module/ui/ui-breakpoints');
     const toolkit = await import('@vilnacrm/ui-toolkit/ui-breakpoints');
 
     expect(seam.default).toBe(toolkit.crmBreakpointsTheme);

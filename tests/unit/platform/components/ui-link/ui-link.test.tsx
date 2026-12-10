@@ -2,7 +2,7 @@ import type { LinkProps } from '@mui/material/Link';
 import { render } from '@testing-library/react';
 import type { JSX } from 'react';
 
-import UILink from '@vilnacrm/crm-platform/ui/ui-link';
+import UILink from '@vilnacrm/platform-module/ui/ui-link';
 
 const linkMock = jest.fn((props: LinkProps) => <a data-testid="mui-link">{props.children}</a>);
 

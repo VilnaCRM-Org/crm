@@ -1,10 +1,10 @@
 import { type JSX, useCallback, useEffect } from 'react';
 import { isRouteErrorResponse, useLocation, useNavigate, useRouteError } from 'react-router';
 
-import pageReloadNavigator from '@vilnacrm/crm-platform/reliability/page-reload-navigator';
-import strategyDetector from '@vilnacrm/crm-platform/reliability/recovery-strategy-detector';
-import ErrorFallback from '@vilnacrm/crm-platform/ui/error-boundary/error-fallback';
-import type { RouteErrorProps } from '@vilnacrm/crm-platform/ui/error-boundary/types';
+import pageReloadNavigator from '@vilnacrm/platform-module/reliability/page-reload-navigator';
+import strategyDetector from '@vilnacrm/platform-module/reliability/recovery-strategy-detector';
+import ErrorFallback from '@vilnacrm/platform-module/ui/error-boundary/error-fallback';
+import type { RouteErrorProps } from '@vilnacrm/platform-module/ui/error-boundary/types';
 
 function toError(routeError: unknown): Error {
   if (routeError instanceof Error) return routeError;

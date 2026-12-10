@@ -1,9 +1,9 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
 import '../../../setup';
-import sessionStore from '@vilnacrm/crm-platform/session';
-import type { SessionRenewer } from '@vilnacrm/crm-platform/session/types';
-import useSignOut from '@vilnacrm/crm-platform/session/use-sign-out';
+import sessionStore from '@vilnacrm/platform-module/session';
+import type { SessionRenewer } from '@vilnacrm/platform-module/session/types';
+import useSignOut from '@vilnacrm/platform-module/session/use-sign-out';
 
 import { buildToken } from '../../../../unit/platform/utils/builders';
 import resetPlatformStores from '../../../../unit/platform/utils/reset-platform-stores';

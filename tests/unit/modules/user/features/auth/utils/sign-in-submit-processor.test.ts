@@ -17,10 +17,10 @@ import {
 } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import observabilityCore from '@vilnacrm/crm-platform/observability';
-import sessionStore from '@vilnacrm/crm-platform/session';
-import sandboxDemoRestoreSource from '@vilnacrm/crm-platform/session/sandbox-demo-restore-source';
-import type { PlatformSession } from '@vilnacrm/crm-platform/session/types';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import sessionStore from '@vilnacrm/platform-module/session';
+import demoRestoreSource from '@vilnacrm/platform-module/session/sandbox-demo-restore-source';
+import type { PlatformSession } from '@vilnacrm/platform-module/session/types';
 
 const DEMO = { email: 'demo@vilnacrm.com', password: 'Demo1234' };
 const DEMO_TOKEN = 'sandbox-demo-session-token';
@@ -154,7 +154,7 @@ describe('SignInSubmitProcessor', () => {
     twoFactorStatusStore.record('enabled');
     const s = stubs({ ok: true, value: { kind: 'session', email, token, refreshToken } });
     const clearUser = jest.spyOn(observabilityCore, 'clearUser');
-    const demoForget = jest.spyOn(sandboxDemoRestoreSource, 'forget');
+    const demoForget = jest.spyOn(demoRestoreSource, 'forget');
     const setState = jest.spyOn(useAuthStore, 'setState');
     const end = jest.spyOn(sessionStore, 'end');
     const establish = jest.spyOn(sessionStore, 'establish');
@@ -187,7 +187,7 @@ describe('SignInSubmitProcessor', () => {
     useAuthStore.setState({ recoveryCodesRemaining: buildRecoveryCodeSet().items.length });
     const s = stubs({ ok: true, value: { kind: 'session', email, token, refreshToken } });
     const clearUser = jest.spyOn(observabilityCore, 'clearUser');
-    const demoForget = jest.spyOn(sandboxDemoRestoreSource, 'forget');
+    const demoForget = jest.spyOn(demoRestoreSource, 'forget');
     const setState = jest.spyOn(useAuthStore, 'setState');
     const end = jest.spyOn(sessionStore, 'end');
     const establish = jest.spyOn(sessionStore, 'establish');
@@ -208,11 +208,11 @@ describe('SignInSubmitProcessor', () => {
     const token = buildToken();
     const refreshToken = buildToken();
     await runWith(stubs(), DEMO);
-    expect(sandboxDemoRestoreSource.restore()).not.toBeNull();
+    expect(demoRestoreSource.restore()).not.toBeNull();
 
     await runWith(stubs({ ok: true, value: { kind: 'session', email, token, refreshToken } }));
 
-    expect(sandboxDemoRestoreSource.restore()).toBeNull();
+    expect(demoRestoreSource.restore()).toBeNull();
     expect(useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
     expect(held()).toEqual({ token, refreshToken });
   });
@@ -254,7 +254,7 @@ describe('SignInSubmitProcessor', () => {
     twoFactorStatusStore.record('enabled');
     const s = stubs({ ok: true, value: { kind: 'challenge', email, pendingSessionId } });
     const clearUser = jest.spyOn(observabilityCore, 'clearUser');
-    const demoForget = jest.spyOn(sandboxDemoRestoreSource, 'forget');
+    const demoForget = jest.spyOn(demoRestoreSource, 'forget');
     const setState = jest.spyOn(useAuthStore, 'setState');
     const establish = jest.spyOn(sessionStore, 'establish');
 
@@ -276,11 +276,11 @@ describe('SignInSubmitProcessor', () => {
       value: { kind: 'challenge', email: buildEmail(), pendingSessionId: buildPendingSessionId() },
     });
     await runWith(stubs(), DEMO);
-    expect(sandboxDemoRestoreSource.restore()).not.toBeNull();
+    expect(demoRestoreSource.restore()).not.toBeNull();
 
     await runWith(s);
 
-    expect(sandboxDemoRestoreSource.restore()).toBeNull();
+    expect(demoRestoreSource.restore()).toBeNull();
     expect(sessionStore.token()).toBeNull();
   });
 
@@ -290,7 +290,7 @@ describe('SignInSubmitProcessor', () => {
     useAuthStore.setState({ recoveryCodesRemaining: buildRecoveryCodeSet().items.length });
     const s = stubs({ ok: true, value: { kind: 'challenge', email, pendingSessionId } });
     const clearUser = jest.spyOn(observabilityCore, 'clearUser');
-    const demoForget = jest.spyOn(sandboxDemoRestoreSource, 'forget');
+    const demoForget = jest.spyOn(demoRestoreSource, 'forget');
     const setState = jest.spyOn(useAuthStore, 'setState');
     const record = jest.spyOn(twoFactorStatusStore, 'record');
 
@@ -311,7 +311,7 @@ describe('SignInSubmitProcessor', () => {
     useAuthStore.setState({ recoveryCodesRemaining });
     twoFactorStatusStore.record('enabled');
     const clearUser = jest.spyOn(observabilityCore, 'clearUser');
-    const demoForget = jest.spyOn(sandboxDemoRestoreSource, 'forget');
+    const demoForget = jest.spyOn(demoRestoreSource, 'forget');
 
     await runWith(stubs({ ok: false, error: invalid }));
 
@@ -524,7 +524,7 @@ describe('SignInSubmitProcessor', () => {
         email: DEMO.email,
       });
       expect(held()).toEqual({ token: DEMO_TOKEN, refreshToken: null });
-      sandboxDemoRestoreSource.forget();
+      demoRestoreSource.forget();
     });
 
     it('ends an earlier real session before recording the demo session', async () => {
@@ -537,12 +537,12 @@ describe('SignInSubmitProcessor', () => {
       await runWith(stubs(), DEMO);
 
       expect(clearUser).toHaveBeenCalledTimes(1);
-      expect(sandboxDemoRestoreSource.restore()).toBe(DEMO_TOKEN);
+      expect(demoRestoreSource.restore()).toBe(DEMO_TOKEN);
       expect(useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
       expect(twoFactorStatusStore.status()).toBe('disabled');
       expect(establish).toHaveBeenCalledTimes(1);
       expect(held()).toEqual({ token: DEMO_TOKEN, refreshToken: null });
-      sandboxDemoRestoreSource.forget();
+      demoRestoreSource.forget();
     });
 
     it('keeps the demo session remembered when the demo signs in over itself', async () => {
@@ -552,9 +552,9 @@ describe('SignInSubmitProcessor', () => {
       await runWith(stubs(), DEMO);
 
       expect(clearUser).toHaveBeenCalledTimes(1);
-      expect(sandboxDemoRestoreSource.restore()).toBe(DEMO_TOKEN);
+      expect(demoRestoreSource.restore()).toBe(DEMO_TOKEN);
       expect(sessionStore.token()).toBe(DEMO_TOKEN);
-      sandboxDemoRestoreSource.forget();
+      demoRestoreSource.forget();
     });
 
     it('records the demo session as a settled successful sign-in', async () => {
@@ -567,7 +567,7 @@ describe('SignInSubmitProcessor', () => {
         ok: true,
         value: { kind: 'session', email: DEMO.email, token: DEMO_TOKEN, refreshToken: null },
       });
-      sandboxDemoRestoreSource.forget();
+      demoRestoreSource.forget();
     });
 
     it('keeps the demo session when the signals fail to load', async () => {
@@ -579,7 +579,7 @@ describe('SignInSubmitProcessor', () => {
       expect(s.loginSettled).not.toHaveBeenCalled();
       expect(useAuthStore.getState()).toMatchObject({ loginLoading: false });
       expect(sessionStore.token()).toBe(DEMO_TOKEN);
-      sandboxDemoRestoreSource.forget();
+      demoRestoreSource.forget();
     });
 
     it('does not use the demo session for an aborted signal', async () => {

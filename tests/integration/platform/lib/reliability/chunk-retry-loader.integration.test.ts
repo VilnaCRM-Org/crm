@@ -1,5 +1,5 @@
 import '../../../setup';
-import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
+import ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
 
 const chunkFailure = (): Error =>
   Object.assign(new TypeError('Failed to fetch dynamically imported module: /page.js'), {

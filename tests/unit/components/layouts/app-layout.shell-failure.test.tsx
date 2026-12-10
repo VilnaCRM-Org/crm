@@ -5,7 +5,7 @@ import { MemoryRouter, Outlet, Route, Routes } from 'react-router';
 
 import AppLayout from '@/components/layouts/app-layout';
 import testI18n from '@tests/i18n/test-i18n';
-import pageReloadNavigator from '@vilnacrm/crm-platform/reliability/page-reload-navigator';
+import pageReloadNavigator from '@vilnacrm/platform-module/reliability/page-reload-navigator';
 
 const mockShellLoad = jest.fn();
 

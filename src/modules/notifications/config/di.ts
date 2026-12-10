@@ -1,6 +1,6 @@
 import type { DependencyContainer } from 'tsyringe';
 
-import type { ModuleRegistrar } from '@vilnacrm/crm-platform/di/types';
+import type { ModuleRegistrar } from '@vilnacrm/platform-module/di/types';
 
 import type { NotificationRepository } from '../features/notifications';
 import { inMemoryNotificationRepository } from '../features/notifications/repositories';

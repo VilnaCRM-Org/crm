@@ -4,7 +4,7 @@ import { MemoryRouter, useLocation, useNavigate } from 'react-router';
 
 import useUserMenu from '@/modules/user/features/settings/hooks/use-user-menu';
 import type { UserMenuState } from '@/modules/user/features/settings/types/hooks/use-user-menu';
-import type { ShellLayout } from '@vilnacrm/crm-platform/ui/types';
+import type { ShellLayout } from '@vilnacrm/platform-module/ui/types';
 
 interface Harness {
   readonly menu: UserMenuState;

@@ -9,8 +9,8 @@ import type {
   ModuleRegistrar,
   ModuleRegistrarSet,
   RegistrarSource,
-} from '@vilnacrm/crm-platform/di/types';
-import RemoteLoadError from '@vilnacrm/crm-platform/reliability/remote-load-error';
+} from '@vilnacrm/platform-module/di/types';
+import RemoteLoadError from '@vilnacrm/platform-module/reliability/remote-load-error';
 
 interface CountingSource extends RegistrarSource {
   readonly calls: () => number;

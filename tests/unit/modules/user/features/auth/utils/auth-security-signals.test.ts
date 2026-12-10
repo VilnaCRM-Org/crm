@@ -4,10 +4,10 @@ import type { AuthError } from '@auth/types/auth-error';
 import AuthSecuritySignals from '@auth/utils/auth-security-signals';
 import { buildEmail, buildPassword, buildPendingSessionId, buildToken } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
-import observabilityCore from '@vilnacrm/crm-platform/observability';
-import type { ObservabilityService } from '@vilnacrm/crm-platform/observability/types';
-import securityEventCore from '@vilnacrm/crm-platform/security-events';
-import type { SecurityEventRecorder } from '@vilnacrm/crm-platform/security-events/types';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import type { ObservabilityService } from '@vilnacrm/platform-module/observability/types';
+import securityEventCore from '@vilnacrm/platform-module/security-events';
+import type { SecurityEventRecorder } from '@vilnacrm/platform-module/security-events/types';
 
 const buildRecorder = (): SecurityEventRecorder => ({
   authFailure: jest.fn(),

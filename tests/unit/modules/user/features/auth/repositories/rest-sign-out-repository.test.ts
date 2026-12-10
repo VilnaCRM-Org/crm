@@ -4,7 +4,7 @@ import type UserServiceApiUrl from '@/modules/user/lib/user-service/user-service
 import RestSignOutRepository from '@auth/repositories/rest-sign-out-repository';
 import { SignOutResponseSchema } from '@auth/utils/response-schemas';
 import { buildToken } from '@tests/builders';
-import type { HttpsClient } from '@vilnacrm/crm-platform/https-client/types';
+import type { HttpsClient } from '@vilnacrm/platform-module/https-client/types';
 
 const API_ORIGIN = 'https://user-service.example';
 

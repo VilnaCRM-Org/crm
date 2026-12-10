@@ -7,7 +7,7 @@ import sessionRenewalAdapter from '@auth/data-providers/session-renewal-adapter'
 import { AuthProviderLoader } from '@auth/stores';
 import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 const FALLBACK_DELAY = 14 * 60_000;
 

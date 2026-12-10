@@ -3,8 +3,8 @@ import { circularProgressClasses } from '@mui/material/CircularProgress';
 
 import buttonTheme from '@/platform/components/ui-button/theme';
 import loadIsolated from '@tests/unit/utils/isolated-module';
-import { customColors, paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
-import UI_BUTTON_PHONE_MEDIA from '@vilnacrm/crm-platform/ui/ui-button/phone-media';
+import { customColors, paletteColors } from '@vilnacrm/platform-module/ui/theme/colors';
+import UI_BUTTON_PHONE_MEDIA from '@vilnacrm/platform-module/ui/ui-button/phone-media';
 
 type CssBlock = Record<string, unknown>;
 

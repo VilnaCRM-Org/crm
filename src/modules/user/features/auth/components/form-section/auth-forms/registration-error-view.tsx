@@ -12,9 +12,9 @@ import type {
   ErrorMessageProps,
   Props,
 } from '@auth/types/auth-forms/registration-error-view';
-import UIButton from '@vilnacrm/crm-platform/ui/ui-button';
-import UILiveStatus from '@vilnacrm/crm-platform/ui/ui-live-status';
-import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
+import UIButton from '@vilnacrm/platform-module/ui/ui-button';
+import UILiveStatus from '@vilnacrm/platform-module/ui/ui-live-status';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 import styles from './registration-notification.error-styles';
 

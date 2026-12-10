@@ -1,4 +1,4 @@
-import { ApiError } from '@vilnacrm/crm-platform/api-errors';
+import { ApiError } from '@vilnacrm/platform-module/api-errors';
 
 import type ApiErrorFactory from './api-error-factory';
 

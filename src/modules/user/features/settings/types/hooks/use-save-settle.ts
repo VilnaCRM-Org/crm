@@ -1,7 +1,7 @@
 import type { Dispatch, RefObject } from 'react';
 
 import type { UserEntity } from '@/modules/user/types/user/user-entity';
-import type { NotificationDraftSet } from '@vilnacrm/crm-platform/notifications/types';
+import type { NotificationDraftSet } from '@vilnacrm/platform-module/notifications/types';
 
 import type { ProfileUpdateOutcome } from '../user-profile/outcome';
 import type { ProfileChange } from '../user-profile/profile-change';

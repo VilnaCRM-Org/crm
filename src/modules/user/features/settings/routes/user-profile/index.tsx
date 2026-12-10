@@ -5,12 +5,12 @@ import { useTranslation } from 'react-i18next';
 import { useOutletContext } from 'react-router';
 
 import useTwoFactorStatus from '@/modules/user/hooks/use-two-factor-status';
-import usePageTitle from '@vilnacrm/crm-platform/hooks/use-page-title';
-import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
-import type { ProtectedOutletContext } from '@vilnacrm/crm-platform/routes';
-import UINotificationOutlet from '@vilnacrm/crm-platform/ui/notification-outlet';
-import UIShellContent from '@vilnacrm/crm-platform/ui/ui-shell-content';
-import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
+import usePageTitle from '@vilnacrm/platform-module/hooks/use-page-title';
+import lazyCatalogLoader from '@vilnacrm/platform-module/locale-catalog';
+import type { ProtectedOutletContext } from '@vilnacrm/platform-module/routes';
+import UINotificationOutlet from '@vilnacrm/platform-module/ui/notification-outlet';
+import UIShellContent from '@vilnacrm/platform-module/ui/ui-shell-content';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 import SettingsGrid from '../../components/settings-grid';
 import SocialNetworks from '../../components/social-networks';

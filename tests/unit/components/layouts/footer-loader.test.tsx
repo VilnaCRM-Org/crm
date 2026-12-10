@@ -3,9 +3,9 @@ import { render, screen } from '@testing-library/react';
 import type { JSX } from 'react';
 
 import footerLoader from '@/components/layouts/footer-loader';
-import { paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
+import { paletteColors } from '@vilnacrm/platform-module/ui/theme/colors';
 
-jest.mock('@vilnacrm/crm-platform/ui/ui-footer', () => ({
+jest.mock('@vilnacrm/platform-module/ui/ui-footer', () => ({
   __esModule: true,
   default: function FooterStub(): JSX.Element {
     return <footer>{useTheme().palette.primary.main}</footer>;

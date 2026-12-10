@@ -90,7 +90,7 @@ jest.mock('@/modules/user/components/ui-back-to-main', () => ({
   default: (): ReactElement => <div data-testid="auth-shell-header" />,
 }));
 
-jest.mock('@vilnacrm/crm-platform/ui/ui-footer', () => ({
+jest.mock('@vilnacrm/platform-module/ui/ui-footer', () => ({
   __esModule: true,
   default: (): ReactElement => <div data-testid="auth-shell-footer" />,
 }));

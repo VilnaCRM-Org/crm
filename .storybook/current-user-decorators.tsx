@@ -1,7 +1,7 @@
 import type { Decorator } from '@storybook/react-webpack5';
 import { type JSX, useLayoutEffect } from 'react';
 
-import type { ProtectedSessionContext } from '@vilnacrm/crm-platform/routes';
+import type { ProtectedSessionContext } from '@vilnacrm/platform-module/routes';
 
 import { STORY_USER } from './profile-provider-decorators';
 import { noop } from './story-callbacks';

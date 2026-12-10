@@ -26,7 +26,7 @@ import {
   text,
   unreadDescription,
 } from '@tests/e2e/utils/settings-page';
-import { PLATFORM_ROUTE_PATHS } from '@vilnacrm/crm-platform/routes';
+import { PLATFORM_ROUTE_PATHS } from '@vilnacrm/platform-module/routes';
 
 const DESKTOP = { width: 1440, height: 900 };
 

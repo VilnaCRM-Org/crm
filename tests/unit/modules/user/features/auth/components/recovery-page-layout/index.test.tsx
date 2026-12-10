@@ -13,7 +13,7 @@ jest.mock('@/modules/user/components/ui-back-to-main', () => ({
   default: (): JSX.Element => <div>auth shell header</div>,
 }));
 
-jest.mock('@vilnacrm/crm-platform/ui/ui-footer', () => ({
+jest.mock('@vilnacrm/platform-module/ui/ui-footer', () => ({
   __esModule: true,
   default: (): JSX.Element => <div>auth shell footer</div>,
 }));

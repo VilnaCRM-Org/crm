@@ -1,5 +1,5 @@
 import type { EarlierSession } from '@auth/types/earlier-session';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import useAuthStore, { CLEARED_AUTH_STATE } from './use-auth-store';
 

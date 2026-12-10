@@ -8,7 +8,7 @@ import NavigationRow from '@/components/ui-navigation-list/navigation-row';
 import { styleRuleFor } from '@tests/unit/utils/emotion-style-rules';
 import renderShell from '@tests/unit/utils/render-shell';
 import ShellLocation from '@tests/unit/utils/shell-location';
-import type { NavigationIcon } from '@vilnacrm/crm-platform/ui/types';
+import type { NavigationIcon } from '@vilnacrm/platform-module/ui/types';
 
 const icon = 'svg' as unknown as NavigationIcon;
 

@@ -3,7 +3,7 @@ import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-statu
 import authSessionProvider from '@auth/stores/auth-session-provider';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import { buildToken } from '@tests/builders';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 describe('authSessionProvider over the platform session (integration)', () => {
   afterEach(() => {

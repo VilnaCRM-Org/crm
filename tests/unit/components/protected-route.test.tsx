@@ -7,13 +7,13 @@ import shellRegistrarSource from '@/config/shell-registrar-source';
 import authSessionProvider from '@auth/stores/auth-session-provider';
 import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import containerProvider from '@vilnacrm/crm-platform/di/container';
+import containerProvider from '@vilnacrm/platform-module/di/container';
 import {
   PLATFORM_ROUTE_PATHS,
   type ProtectedSessionContext,
   type RedirectNavigationState,
-} from '@vilnacrm/crm-platform/routes';
-import sessionStore from '@vilnacrm/crm-platform/session';
+} from '@vilnacrm/platform-module/routes';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 function seedToken(token: string | null): void {
   act(() => {

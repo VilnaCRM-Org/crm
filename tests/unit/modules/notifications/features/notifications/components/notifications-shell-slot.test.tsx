@@ -25,11 +25,11 @@ import FakeEventSource from '@tests/unit/utils/fake-event-source';
 import SessionOutlet from '@tests/unit/utils/session-outlet';
 import { clearConfigBlock, writeConfigBlock } from '@tests/utils/config-block';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
-import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
-import type { ShellSlotModule, ProtectedSession } from '@vilnacrm/crm-platform/routes';
-import UINotificationOutlet from '@vilnacrm/crm-platform/ui/notification-outlet';
-import type { ShellLayout } from '@vilnacrm/crm-platform/ui/types';
+import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
+import type { ShellSlotModule, ProtectedSession } from '@vilnacrm/platform-module/routes';
+import UINotificationOutlet from '@vilnacrm/platform-module/ui/notification-outlet';
+import type { ShellLayout } from '@vilnacrm/platform-module/ui/types';
 
 interface DefaultModule<T> {
   readonly default: T;

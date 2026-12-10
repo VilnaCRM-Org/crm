@@ -1,6 +1,6 @@
 import * as barrel from '@/platform/lib/api-errors';
 import ErrorParser from '@/platform/utils/error-parsing/error-parser';
-import type { ParsedError } from '@vilnacrm/crm-platform/error-parsing/types';
+import type { ParsedError } from '@vilnacrm/platform-module/error-parsing/types';
 
 import MockResponse from './mock-response';
 

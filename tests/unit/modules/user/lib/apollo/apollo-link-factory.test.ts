@@ -1,13 +1,13 @@
 import { ApolloLink, Observable, execute, gql } from '@apollo/client';
 
 import ApolloLinkFactory from '@/modules/user/lib/apollo/apollo-link-factory';
-import DeadlineFetchAdapter from '@vilnacrm/crm-platform/https-client/deadline-fetch-adapter';
+import DeadlineFetchAdapter from '@vilnacrm/platform-module/https-client/deadline-fetch-adapter';
 import correlationIdProvider, {
   CorrelationIdProvider,
-} from '@vilnacrm/crm-platform/observability/correlation-id-provider';
-import sessionCorrelation from '@vilnacrm/crm-platform/observability/session-correlation';
-import type { ObservabilityService } from '@vilnacrm/crm-platform/observability/types';
-import RequestDeadlineFactory from '@vilnacrm/crm-platform/reliability/request-deadline-factory';
+} from '@vilnacrm/platform-module/observability/correlation-id-provider';
+import sessionCorrelation from '@vilnacrm/platform-module/observability/session-correlation';
+import type { ObservabilityService } from '@vilnacrm/platform-module/observability/types';
+import RequestDeadlineFactory from '@vilnacrm/platform-module/reliability/request-deadline-factory';
 
 const query = gql`
   query {

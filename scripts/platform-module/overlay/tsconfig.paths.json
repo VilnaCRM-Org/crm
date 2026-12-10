@@ -1,0 +1,201 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@vilnacrm/platform-module/api-errors": ["./src/lib/api-errors/index.ts"],
+      "@vilnacrm/platform-module/error-parsing/tokens": ["./src/utils/error-parsing/tokens.ts"],
+      "@vilnacrm/platform-module/error-parsing/abort-error-detector": [
+        "./src/utils/error-parsing/abort-error-detector.ts"
+      ],
+      "@vilnacrm/platform-module/error-parsing/di": ["./src/utils/error-parsing/di.ts"],
+      "@vilnacrm/platform-module/error-parsing/types": ["./src/types/error-parsing/index.ts"],
+      "@vilnacrm/platform-module/runtime-config": [
+        "./src/config/runtime-config/app-config-source.ts"
+      ],
+      "@vilnacrm/platform-module/runtime-config/di": ["./src/config/runtime-config/di.ts"],
+      "@vilnacrm/platform-module/runtime-config/tokens": ["./src/config/runtime-config/tokens.ts"],
+      "@vilnacrm/platform-module/runtime-config/feature-flag-service": [
+        "./src/config/runtime-config/feature-flag-service.ts"
+      ],
+      "@vilnacrm/platform-module/runtime-config/types": ["./src/types/runtime-config/index.ts"],
+      "@vilnacrm/platform-module/runtime-config/remote-path-cases": [
+        "./src/config/runtime-config/remote-path-cases.json"
+      ],
+      "@vilnacrm/platform-module/env": ["./src/config/env/index.ts"],
+      "@vilnacrm/platform-module/env/raw-env": ["./src/config/env/raw-env.ts"],
+      "@vilnacrm/platform-module/config/zod": ["./src/config/zod.ts"],
+      "@vilnacrm/platform-module/di/types": ["./src/types/di/index.ts"],
+      "@vilnacrm/platform-module/https-client": ["./src/lib/https-client/tokens.ts"],
+      "@vilnacrm/platform-module/https-client/http-error": ["./src/lib/https-client/http-error.ts"],
+      "@vilnacrm/platform-module/https-client/http-error-guard": [
+        "./src/lib/https-client/http-error-guard.ts"
+      ],
+      "@vilnacrm/platform-module/https-client/deadline-fetch-adapter": [
+        "./src/lib/https-client/deadline-fetch-adapter.ts"
+      ],
+      "@vilnacrm/platform-module/https-client/di": ["./src/lib/https-client/di.ts"],
+      "@vilnacrm/platform-module/resilience": ["./src/lib/resilience/request-retry-service.ts"],
+      "@vilnacrm/platform-module/resilience/di": ["./src/lib/resilience/di.ts"],
+      "@vilnacrm/platform-module/error-handling": ["./src/lib/error-handling/index.ts"],
+      "@vilnacrm/platform-module/error-handling/tokens": ["./src/lib/error-handling/tokens.ts"],
+      "@vilnacrm/platform-module/error-handling/di": ["./src/lib/error-handling/di.ts"],
+      "@vilnacrm/platform-module/error-reporting": ["./src/lib/error-reporting/index.ts"],
+      "@vilnacrm/platform-module/error-reporting/di": ["./src/lib/error-reporting/di.ts"],
+      "@vilnacrm/platform-module/security-events": [
+        "./src/lib/security-events/security-event-core.ts"
+      ],
+      "@vilnacrm/platform-module/security-events/tokens": ["./src/lib/security-events/tokens.ts"],
+      "@vilnacrm/platform-module/security-events/di": ["./src/lib/security-events/di.ts"],
+      "@vilnacrm/platform-module/locale": ["./src/lib/locale-formatter/locale-formatter-core.ts"],
+      "@vilnacrm/platform-module/locale-formatter/di": ["./src/lib/locale-formatter/di.ts"],
+      "@vilnacrm/platform-module/https-client/types": ["./src/types/https-client/index.ts"],
+      "@vilnacrm/platform-module/security-events/types": ["./src/types/security-events/index.ts"],
+      "@vilnacrm/platform-module/observability": ["./src/lib/observability/observability-core.ts"],
+      "@vilnacrm/platform-module/observability/di": ["./src/lib/observability/di.ts"],
+      "@vilnacrm/platform-module/observability/tokens": ["./src/lib/observability/tokens.ts"],
+      "@vilnacrm/platform-module/observability/correlation-id-provider": [
+        "./src/lib/observability/correlation-id-provider.ts"
+      ],
+      "@vilnacrm/platform-module/observability/session-correlation": [
+        "./src/lib/observability/session-correlation.ts"
+      ],
+      "@vilnacrm/platform-module/observability/unseen-failure-reporter": [
+        "./src/lib/observability/unseen-failure-reporter.ts"
+      ],
+      "@vilnacrm/platform-module/observability/pii-scrubber": [
+        "./src/lib/observability/pii-scrubber.ts"
+      ],
+      "@vilnacrm/platform-module/observability/types": ["./src/types/observability/index.ts"],
+      "@vilnacrm/platform-module/reliability": ["./src/lib/reliability/chunk-retry-loader.ts"],
+      "@vilnacrm/platform-module/reliability/page-reload-navigator": [
+        "./src/lib/reliability/page-reload-navigator.ts"
+      ],
+      "@vilnacrm/platform-module/reliability/recovery-strategy-detector": [
+        "./src/lib/reliability/recovery-strategy-detector.ts"
+      ],
+      "@vilnacrm/platform-module/reliability/reload-once-guard": [
+        "./src/lib/reliability/reload-once-guard.ts"
+      ],
+      "@vilnacrm/platform-module/reliability/reloading-chunk-loader": [
+        "./src/lib/reliability/reloading-chunk-loader.ts"
+      ],
+      "@vilnacrm/platform-module/reliability/font-face-loader": [
+        "./src/lib/reliability/font-face-loader.ts"
+      ],
+      "@vilnacrm/platform-module/reliability/post-load-prefetcher": [
+        "./src/lib/reliability/post-load-prefetcher.ts"
+      ],
+      "@vilnacrm/platform-module/reliability/request-deadline-factory": [
+        "./src/lib/reliability/request-deadline-factory.ts"
+      ],
+      "@vilnacrm/platform-module/reliability/types": ["./src/types/reliability/index.ts"],
+      "@vilnacrm/platform-module/reliability/remote-load-error": [
+        "./src/lib/reliability/remote-load-error.ts"
+      ],
+      "@vilnacrm/platform-module/connectivity": [
+        "./src/features/connectivity/stores/use-connectivity-store.ts"
+      ],
+      "@vilnacrm/platform-module/connectivity/browser-connectivity-adapter": [
+        "./src/features/connectivity/utils/browser-connectivity-adapter.ts"
+      ],
+      "@vilnacrm/platform-module/connectivity/types": [
+        "./src/features/connectivity/types/index.ts"
+      ],
+      "@vilnacrm/platform-module/locale-catalog": [
+        "./src/lib/locale-catalog/lazy-catalog-loader.ts"
+      ],
+      "@vilnacrm/platform-module/live-region/alternating-mark": [
+        "./src/utils/live-region/alternating-mark.ts"
+      ],
+      "@vilnacrm/platform-module/notifications": [
+        "./src/features/notification-outlet/stores/use-notification-outlet-store.ts"
+      ],
+      "@vilnacrm/platform-module/notifications/notification-values-adapter": [
+        "./src/features/notification-outlet/utils/notification-values-adapter.ts"
+      ],
+      "@vilnacrm/platform-module/notifications/notification-outlet-actions": [
+        "./src/features/notification-outlet/stores/notification-outlet-actions.ts"
+      ],
+      "@vilnacrm/platform-module/notifications/types": [
+        "./src/features/notification-outlet/types/index.ts"
+      ],
+      "@vilnacrm/platform-module/hooks/use-page-title": ["./src/hooks/use-page-title.ts"],
+      "@vilnacrm/platform-module/hooks/use-arrival-focus": ["./src/hooks/use-arrival-focus.ts"],
+      "@vilnacrm/platform-module/hooks/use-notifications": [
+        "./src/features/notification-outlet/hooks/use-notifications.ts"
+      ],
+      "@vilnacrm/platform-module/hooks/use-focus-on-mount": ["./src/hooks/use-focus-on-mount.ts"],
+      "@vilnacrm/platform-module/routes": ["./src/lib/routing/index.ts"],
+      "@vilnacrm/platform-module/di": ["./src/hooks/use-service.ts"],
+      "@vilnacrm/platform-module/di/container": ["./src/lib/di/container-provider.ts"],
+      "@vilnacrm/platform-module/ui/ui-button": ["./src/components/ui-button/index.tsx"],
+      "@vilnacrm/platform-module/ui/ui-button/phone-media": [
+        "./src/components/ui-button/phone-media.ts"
+      ],
+      "@vilnacrm/platform-module/ui/ui-live-status": ["./src/components/ui-live-status/index.tsx"],
+      "@vilnacrm/platform-module/ui/ui-link": ["./src/components/ui-link/index.tsx"],
+      "@vilnacrm/platform-module/ui/route-fallback": ["./src/components/route-fallback/index.tsx"],
+      "@vilnacrm/platform-module/ui/route-fallback/i18n/*.json": [
+        "./src/components/route-fallback/i18n/*.json"
+      ],
+      "@vilnacrm/platform-module/ui/ui-breakpoints": ["./src/components/ui-breakpoints/index.ts"],
+      "@vilnacrm/platform-module/ui/ui-typography": ["./src/components/ui-typography/index.tsx"],
+      "@vilnacrm/platform-module/ui/ui-container": ["./src/components/ui-container/index.tsx"],
+      "@vilnacrm/platform-module/ui/ui-footer": ["./src/components/ui-footer/index.tsx"],
+      "@vilnacrm/platform-module/ui/ui-footer/i18n/*.json": [
+        "./src/components/ui-footer/i18n/*.json"
+      ],
+      "@vilnacrm/platform-module/ui/ui-shell-content": [
+        "./src/components/ui-shell-content/index.tsx"
+      ],
+      "@vilnacrm/platform-module/ui/render-with-theme": ["./src/components/render-with-theme.tsx"],
+      "@vilnacrm/platform-module/ui/error-boundary": [
+        "./src/components/error-boundary/ui-error-boundary.tsx"
+      ],
+      "@vilnacrm/platform-module/ui/error-boundary/error-fallback": [
+        "./src/components/error-boundary/error-fallback.tsx"
+      ],
+      "@vilnacrm/platform-module/ui/error-boundary/styles": [
+        "./src/components/error-boundary/styles.ts"
+      ],
+      "@vilnacrm/platform-module/ui/error-boundary/types": [
+        "./src/components/types/error-boundary/index.ts"
+      ],
+      "@vilnacrm/platform-module/ui/error-boundary/i18n/*.json": [
+        "./src/components/error-boundary/i18n/*.json"
+      ],
+      "@vilnacrm/platform-module/ui/notification-outlet": [
+        "./src/features/notification-outlet/components/notification-outlet/index.tsx"
+      ],
+      "@vilnacrm/platform-module/ui/types": ["./src/components/types/index.ts"],
+      "@vilnacrm/platform-module/ui/theme": ["./src/lib/theme/theme.ts"],
+      "@vilnacrm/platform-module/ui/theme/colors": ["./src/lib/theme/colors.ts"],
+      "@vilnacrm/platform-module/ui/theme/focus-ring": ["./src/lib/theme/focus-ring.ts"],
+      "@vilnacrm/platform-module/ui/theme/mui-theme-shell-loader": [
+        "./src/lib/theme/mui-theme-shell-loader.ts"
+      ],
+      "@vilnacrm/platform-module/ui/theme/themed-chunk-loader": [
+        "./src/lib/theme/themed-chunk-loader.ts"
+      ],
+      "@vilnacrm/platform-module/ui/theme/types": ["./src/types/theme/index.ts"],
+      "@vilnacrm/platform-module/session": ["./src/features/session/stores/session-store.ts"],
+      "@vilnacrm/platform-module/session/use-session-token": [
+        "./src/features/session/hooks/use-session-token.ts"
+      ],
+      "@vilnacrm/platform-module/session/types": ["./src/features/session/types/index.ts"],
+      "@vilnacrm/platform-module/session/use-session-refresh": [
+        "./src/features/session/hooks/use-session-refresh.ts"
+      ],
+      "@vilnacrm/platform-module/session/use-sign-out": [
+        "./src/features/session/hooks/use-sign-out.ts"
+      ],
+      "@vilnacrm/platform-module/session/use-session-redirect-state": [
+        "./src/features/session/hooks/use-session-redirect-state.ts"
+      ],
+      "@vilnacrm/platform-module/session/sandbox-demo-restore-source": [
+        "./src/features/session/utils/sandbox-demo-restore-source.ts"
+      ],
+      "@tests/*": ["./tests/*"],
+      "@/platform/*": ["./src/*"]
+    }
+  }
+}

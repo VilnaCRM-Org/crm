@@ -4,10 +4,10 @@ import { Component, type JSX, type ReactNode, Suspense } from 'react';
 
 import routeMapper from '@/routes/route-mapper';
 import { buildToken } from '@tests/builders';
-import pageReloadNavigator from '@vilnacrm/crm-platform/reliability/page-reload-navigator';
-import type { AppRouteObject } from '@vilnacrm/crm-platform/routes';
-import theme from '@vilnacrm/crm-platform/ui/theme';
-import { paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
+import pageReloadNavigator from '@vilnacrm/platform-module/reliability/page-reload-navigator';
+import type { AppRouteObject } from '@vilnacrm/platform-module/routes';
+import theme from '@vilnacrm/platform-module/ui/theme';
+import { paletteColors } from '@vilnacrm/platform-module/ui/theme/colors';
 
 const mockShellLoad = jest.fn();
 
@@ -15,7 +15,7 @@ const AppThemeShell = ({ children }: { children: ReactNode }): JSX.Element => (
   <ThemeProvider theme={theme}>{children}</ThemeProvider>
 );
 
-jest.mock('@vilnacrm/crm-platform/ui/theme/mui-theme-shell-loader', () => ({
+jest.mock('@vilnacrm/platform-module/ui/theme/mui-theme-shell-loader', () => ({
   __esModule: true,
   default: { load: (): Promise<unknown> => mockShellLoad() },
 }));

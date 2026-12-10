@@ -205,7 +205,7 @@ const classNamingSelectors = classNamingPolicy.classNamingSelectors();
 
 // Source (issue #128): the React-layer counterpart of the #100/#180 bans above. A component must
 // obtain a behavioral collaborator through the sanctioned DI bridge `useService(TOKENS.X)` from
-// `@vilnacrm/crm-platform/di`, never by `new`-ing it at the call site — a `new` binds it
+// `@vilnacrm/platform-module/di`, never by `new`-ing it at the call site — a `new` binds it
 // statically and cannot be swapped for a mock in a component test, the exact substitutability
 // defeat #100 banned for non-React code. Built-in constructors are allowlisted out of the
 // selector; the companion dependency-cruiser rule `components-no-direct-injectable-import` covers
@@ -225,15 +225,15 @@ const noNewBehavioralClassInComponentSelectors = [
       'BigInt64Array|BigUint64Array)$/])',
     message:
       'Do not `new` a behavioral class in a component — resolve it via the DI bridge ' +
-      'useService(TOKENS.X) from @vilnacrm/crm-platform/di so it stays swappable/mockable in ' +
+      'useService(TOKENS.X) from @vilnacrm/platform-module/di so it stays swappable/mockable in ' +
       'tests (issue #128; cf. #100). The container-free carve-outs — auth render path, route ' +
       'composer/mapper, app entrypoint — are the only exemptions.',
   },
 ];
 
 // Source (issue #112): non-React application code must not read `process.env` directly —
-// import the validated, typed configuration from `@vilnacrm/crm-platform/env` (or the paint-safe
-// `@vilnacrm/crm-platform/env/raw-env`) instead. The `src/platform/config/env/**` module and the two seam
+// import the validated, typed configuration from `@vilnacrm/platform-module/env` (or the paint-safe
+// `@vilnacrm/platform-module/env/raw-env`) instead. The `src/platform/config/env/**` module and the two seam
 // files left in `src/config/env/` are the only places that touch `process.env`; they are
 // exempted by the override below. Re-included in the non-React `.ts` block because flat config
 // replaces (does not merge) `no-restricted-syntax`.
@@ -246,7 +246,7 @@ const noProcessEnvSelectors = [
       "MemberExpression[object.name='process'][property.value='env']",
     message:
       'No raw process.env reads in non-React source — import the validated env from ' +
-      '@vilnacrm/crm-platform/env (or @vilnacrm/crm-platform/env/raw-env on the paint path) ' +
+      '@vilnacrm/platform-module/env (or @vilnacrm/platform-module/env/raw-env on the paint path) ' +
       '(issue #112).',
   },
 ];
@@ -276,21 +276,21 @@ const noRawIntlSelectors = [
     selector: 'CallExpression[callee.property.name=/^toLocale(String|DateString|TimeString)$/]',
     message:
       'No raw toLocale* formatting — use the LocaleFormatter service ' +
-      '(@vilnacrm/crm-platform/locale) or an i18next formatter such as ' +
+      '(@vilnacrm/platform-module/locale) or an i18next formatter such as ' +
       '{{value, datetime}} (issue #155).',
   },
   {
     selector: 'CallExpression[callee.property.value=/^toLocale(String|DateString|TimeString)$/]',
     message:
       'No raw toLocale* formatting via computed access — use the LocaleFormatter service ' +
-      '(@vilnacrm/crm-platform/locale) or an i18next formatter such as ' +
+      '(@vilnacrm/platform-module/locale) or an i18next formatter such as ' +
       '{{value, datetime}} (issue #155).',
   },
   {
     selector: "MemberExpression[object.name='Intl']",
     message:
       'No raw Intl.* usage — use the LocaleFormatter service ' +
-      '(@vilnacrm/crm-platform/locale) or an i18next formatter such as ' +
+      '(@vilnacrm/platform-module/locale) or an i18next formatter such as ' +
       '{{value, currency}}, extending the service when it lacks a needed ' +
       'Intl capability (issue #155).',
   },
@@ -315,7 +315,7 @@ const suspenseFallbackSelectors = [
       'Literal[value=true], Literal[value=""])',
     message:
       'A Suspense fallback must render something — pass a real loading element such as ' +
-      '<RouteFallback /> (@vilnacrm/crm-platform/ui/route-fallback), ' +
+      '<RouteFallback /> (@vilnacrm/platform-module/ui/route-fallback), ' +
       'never null/undefined/false/true/"" (issue #116).',
   },
   {
@@ -324,7 +324,7 @@ const suspenseFallbackSelectors = [
       ':not(:has(JSXAttribute[name.name="fallback"]))',
     message:
       'A Suspense boundary must declare a fallback — pass a real loading element such as ' +
-      '<RouteFallback /> (@vilnacrm/crm-platform/ui/route-fallback) (issue #116).',
+      '<RouteFallback /> (@vilnacrm/platform-module/ui/route-fallback) (issue #116).',
   },
 ];
 
@@ -748,7 +748,7 @@ export default [
     },
     settings: {
       react: { version: 'detect' },
-      'import/internal-regex': '^@(?:/|stories/|vilnacrm/crm-platform/)',
+      'import/internal-regex': '^@(?:/|stories/|vilnacrm/platform-module/)',
       'import/resolver': {
         node: { extensions: ['.ts', '.tsx', '.js', '.jsx', '.mjs'] },
         typescript: { project: tsconfigPath, alwaysTryTypes: true },

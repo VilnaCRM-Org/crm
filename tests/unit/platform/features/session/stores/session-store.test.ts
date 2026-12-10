@@ -3,9 +3,9 @@ import { create, type StoreApi } from 'zustand';
 import * as demoRestore from '@/platform/features/session/utils/sandbox-demo-restore-source';
 import { SessionRenewalProvider } from '@/platform/features/session/utils/session-renewal-provider';
 import loadIsolated from '@tests/unit/utils/isolated-module';
-import observabilityCore from '@vilnacrm/crm-platform/observability';
-import sessionStore, { SessionStore } from '@vilnacrm/crm-platform/session';
-import type { PlatformSession, SessionState } from '@vilnacrm/crm-platform/session/types';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import sessionStore, { SessionStore } from '@vilnacrm/platform-module/session';
+import type { PlatformSession, SessionState } from '@vilnacrm/platform-module/session/types';
 
 import resetPlatformStores from '../../../utils/reset-platform-stores';
 

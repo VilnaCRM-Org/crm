@@ -8,7 +8,7 @@ import currentUserSource from '@/modules/user/features/settings/utils/current-us
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
 import { buildAvatarUrl, buildFullName, buildUserIri } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import type { ProtectedSession, ProtectedSessionContext } from '@vilnacrm/crm-platform/routes';
+import type { ProtectedSession, ProtectedSessionContext } from '@vilnacrm/platform-module/routes';
 
 type CurrentUserReadOutcome = Awaited<ReturnType<typeof currentUserSource.read>>;
 

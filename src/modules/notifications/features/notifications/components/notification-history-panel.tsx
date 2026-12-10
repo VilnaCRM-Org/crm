@@ -2,11 +2,11 @@ import type { TFunction } from 'i18next';
 import { type JSX, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import valuesAdapter from '@vilnacrm/crm-platform/notifications/notification-values-adapter';
+import valuesAdapter from '@vilnacrm/platform-module/notifications/notification-values-adapter';
 import type {
   NotificationView,
   NotificationViewSet,
-} from '@vilnacrm/crm-platform/notifications/types';
+} from '@vilnacrm/platform-module/notifications/types';
 
 import type { NotificationHistoryPanelProps } from '../types/components';
 import type { NotificationRecord, NotificationRecordSet } from '../types/notification-record';

@@ -4,7 +4,7 @@ import type {
   NotificationView,
   NotificationViewSet,
   ShownNotificationSet,
-} from '@vilnacrm/crm-platform/notifications/types';
+} from '@vilnacrm/platform-module/notifications/types';
 
 import type { NotificationClose } from '../ui-notification-content';
 

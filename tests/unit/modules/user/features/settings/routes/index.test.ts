@@ -1,5 +1,5 @@
 import loadIsolated from '@tests/unit/utils/isolated-module';
-import type { RouteModule } from '@vilnacrm/crm-platform/routes';
+import type { RouteModule } from '@vilnacrm/platform-module/routes';
 
 jest.mock('@/modules/user/features/settings/routes/user-profile', () => ({
   __esModule: true,
@@ -17,7 +17,7 @@ jest.mock('@/modules/user/features/settings/components/user-menu/user-menu-slot'
 
 const shellLoad = jest.fn<Promise<unknown>, [string]>();
 
-jest.mock('@vilnacrm/crm-platform/di/container', () => ({
+jest.mock('@vilnacrm/platform-module/di/container', () => ({
   __esModule: true,
   default: { load: (name: string): Promise<unknown> => shellLoad(name) },
 }));

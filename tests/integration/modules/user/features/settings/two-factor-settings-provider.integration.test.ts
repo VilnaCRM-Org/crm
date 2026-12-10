@@ -18,13 +18,13 @@ import {
   buildTotpSecret,
 } from '@tests/builders';
 import container from '@tests/utils/shell-container';
-import DeadlineFetchAdapter from '@vilnacrm/crm-platform/https-client/deadline-fetch-adapter';
-import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
-import observabilityCore from '@vilnacrm/crm-platform/observability';
-import securityEventCore from '@vilnacrm/crm-platform/security-events';
-import SECURITY_EVENT_TOKENS from '@vilnacrm/crm-platform/security-events/tokens';
-import type { SecurityEventRecorder } from '@vilnacrm/crm-platform/security-events/types';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import DeadlineFetchAdapter from '@vilnacrm/platform-module/https-client/deadline-fetch-adapter';
+import { HttpError } from '@vilnacrm/platform-module/https-client/http-error';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import securityEventCore from '@vilnacrm/platform-module/security-events';
+import SECURITY_EVENT_TOKENS from '@vilnacrm/platform-module/security-events/tokens';
+import type { SecurityEventRecorder } from '@vilnacrm/platform-module/security-events/types';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import server from '../../../../mocks/server';
 import {

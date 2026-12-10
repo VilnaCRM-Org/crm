@@ -23,12 +23,12 @@ import {
   TAKEN_EMAIL_CODE,
 } from '@tests/builders';
 import container from '@tests/utils/shell-container';
-import DeadlineFetchAdapter from '@vilnacrm/crm-platform/https-client/deadline-fetch-adapter';
-import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
-import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';
-import type { ObservabilityService } from '@vilnacrm/crm-platform/observability/types';
-import UnseenFailureReporter from '@vilnacrm/crm-platform/observability/unseen-failure-reporter';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import DeadlineFetchAdapter from '@vilnacrm/platform-module/https-client/deadline-fetch-adapter';
+import { HttpError } from '@vilnacrm/platform-module/https-client/http-error';
+import OBSERVABILITY_TOKENS from '@vilnacrm/platform-module/observability/tokens';
+import type { ObservabilityService } from '@vilnacrm/platform-module/observability/types';
+import UnseenFailureReporter from '@vilnacrm/platform-module/observability/unseen-failure-reporter';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import {
   answerProfileOperation,

@@ -141,7 +141,7 @@ describe('useAuthStore', () => {
 
   it('clears itself when the platform session it was loaded with ends', async () => {
     const loaded = await loadIsolated(async () => ({
-      session: (await import('@vilnacrm/crm-platform/session')).default,
+      session: (await import('@vilnacrm/platform-module/session')).default,
       store: (await import('@auth/stores/use-auth-store')).default,
     }));
     loaded.session.establish({ token: buildToken(), refreshToken: null });

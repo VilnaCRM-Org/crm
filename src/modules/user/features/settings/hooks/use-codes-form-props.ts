@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import useFocusOnMount from '@vilnacrm/crm-platform/hooks/use-focus-on-mount';
+import useFocusOnMount from '@vilnacrm/platform-module/hooks/use-focus-on-mount';
 
 import type { CodesFormProps } from '../types/components/two-factor-settings';
 import type { TwoFactorSettingsProps } from '../types/two-factor/settings-view';

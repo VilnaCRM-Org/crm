@@ -1,7 +1,7 @@
 import CLEARED from '@/platform/features/notification-outlet/stores/cleared-notification-outlet';
 import loadIsolated from '@tests/unit/utils/isolated-module';
-import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
-import OutletActions from '@vilnacrm/crm-platform/notifications/notification-outlet-actions';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
+import OutletActions from '@vilnacrm/platform-module/notifications/notification-outlet-actions';
 
 import { buildNotificationDraftSet } from '../../../utils/builders';
 import resetPlatformStores from '../../../utils/reset-platform-stores';
@@ -11,7 +11,7 @@ describe('useNotificationOutletStore', () => {
 
   it('starts from the cleared value in a freshly loaded module', async () => {
     const fresh = await loadIsolated(
-      async () => (await import('@vilnacrm/crm-platform/notifications')).default
+      async () => (await import('@vilnacrm/platform-module/notifications')).default
     );
 
     expect(fresh.getState()).toEqual({

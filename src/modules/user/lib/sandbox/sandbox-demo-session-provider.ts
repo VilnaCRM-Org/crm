@@ -5,7 +5,7 @@ import type {
 } from '@/modules/user/types/sandbox/sandbox-demo-session';
 import sandboxDemoRestoreSource, {
   type SandboxDemoRestoreSource,
-} from '@vilnacrm/crm-platform/session/sandbox-demo-restore-source';
+} from '@vilnacrm/platform-module/session/sandbox-demo-restore-source';
 
 export class SandboxDemoSessionProvider implements SandboxDemoSignIn {
   private readonly session: SandboxDemoSession = {

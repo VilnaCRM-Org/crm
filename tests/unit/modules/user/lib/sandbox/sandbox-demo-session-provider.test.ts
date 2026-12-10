@@ -4,7 +4,7 @@ import sandboxDemoSessionProvider, {
 import { buildEmail, buildPassword } from '@tests/builders';
 import sandboxDemoRestoreSource, {
   SandboxDemoRestoreSource,
-} from '@vilnacrm/crm-platform/session/sandbox-demo-restore-source';
+} from '@vilnacrm/platform-module/session/sandbox-demo-restore-source';
 
 const DEMO_EMAIL = 'demo@vilnacrm.com';
 const DEMO_PASSWORD = 'Demo1234';

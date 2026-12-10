@@ -2,12 +2,12 @@ import { act, render, screen } from '@testing-library/react';
 import type { JSX } from 'react';
 
 import appShellLoader from '@/components/layouts/app-shell-loader';
-import ThemedChunkLoader from '@vilnacrm/crm-platform/ui/theme/themed-chunk-loader';
+import ThemedChunkLoader from '@vilnacrm/platform-module/ui/theme/themed-chunk-loader';
 
 const mockShellLoad = jest.fn();
 const mockShellImport = { failures: 0, attempts: 0 };
 
-jest.mock('@vilnacrm/crm-platform/ui/theme/mui-theme-shell-loader', () => ({
+jest.mock('@vilnacrm/platform-module/ui/theme/mui-theme-shell-loader', () => ({
   __esModule: true,
   default: { load: (): Promise<unknown> => mockShellLoad() },
 }));

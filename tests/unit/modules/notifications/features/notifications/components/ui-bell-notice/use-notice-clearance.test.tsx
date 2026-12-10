@@ -3,7 +3,7 @@ import type { RefObject } from 'react';
 
 import useNoticeClearance from '@notifications/components/ui-bell-notice/use-notice-clearance';
 import stubResizeObserver, { removeResizeObserver } from '@tests/unit/utils/stub-resize-observer';
-import type { NotificationViewSet } from '@vilnacrm/crm-platform/notifications/types';
+import type { NotificationViewSet } from '@vilnacrm/platform-module/notifications/types';
 
 const root = document.documentElement;
 

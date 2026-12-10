@@ -12,7 +12,7 @@ import {
   useNavigationType,
 } from 'react-router';
 
-import useArrivalFocus from '@vilnacrm/crm-platform/hooks/use-arrival-focus';
+import useArrivalFocus from '@vilnacrm/platform-module/hooks/use-arrival-focus';
 
 type Entry = NonNullable<Parameters<typeof MemoryRouter>[0]['initialEntries']>;
 

@@ -22,8 +22,8 @@ union. A container-resolved class injects the service instead:
 // In a container-resolved class
 import { inject, injectable } from 'tsyringe';
 
-import RUNTIME_TOKENS from '@vilnacrm/crm-platform/runtime-config/tokens';
-import type { FeatureFlagService } from '@vilnacrm/crm-platform/runtime-config/feature-flag-service';
+import RUNTIME_TOKENS from '@vilnacrm/platform-module/runtime-config/tokens';
+import type { FeatureFlagService } from '@vilnacrm/platform-module/runtime-config/feature-flag-service';
 
 @injectable()
 export default class SomeService {

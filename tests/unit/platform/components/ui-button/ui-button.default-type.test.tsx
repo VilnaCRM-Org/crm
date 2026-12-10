@@ -2,7 +2,7 @@ import '@testing-library/jest-dom';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { JSX, FormEvent } from 'react';
 
-import UIButton from '@vilnacrm/crm-platform/ui/ui-button';
+import UIButton from '@vilnacrm/platform-module/ui/ui-button';
 
 function mountInsideForm(button: JSX.Element): jest.Mock {
   const onSubmit = jest.fn((event: FormEvent<HTMLFormElement>) => event.preventDefault());

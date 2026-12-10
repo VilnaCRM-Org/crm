@@ -9,7 +9,7 @@ import RecoveryCodesBanner from '@auth/components/recovery-codes-banner';
 import useAuthStore from '@auth/stores/use-auth-store';
 import testI18n from '@tests/i18n/test-i18n';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import observabilityCore from '@vilnacrm/crm-platform/observability';
+import observabilityCore from '@vilnacrm/platform-module/observability';
 
 let navigate: ReturnType<typeof useNavigate> | undefined;
 
@@ -24,7 +24,7 @@ jest.mock('@auth/components/recovery-codes-notice', () => ({
   ),
 }));
 
-jest.mock('@vilnacrm/crm-platform/ui/theme/mui-theme-shell-loader', () => ({
+jest.mock('@vilnacrm/platform-module/ui/theme/mui-theme-shell-loader', () => ({
   __esModule: true,
   default: { load: (): Promise<unknown> => mockLoad() },
 }));

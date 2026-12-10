@@ -5,7 +5,7 @@ import path from 'path';
 
 import AppConfigSchema from '@/platform/config/runtime-config/app-config-schema';
 import PlatformBoundPathGuard from '@tests/utils/platform-bound-path-guard';
-import featureFlagService from '@vilnacrm/crm-platform/runtime-config/feature-flag-service';
+import featureFlagService from '@vilnacrm/platform-module/runtime-config/feature-flag-service';
 
 import { FLAG_ENV_PREFIX, renderAppConfig, toCamelCase } from '../../../scripts/render-app-config';
 

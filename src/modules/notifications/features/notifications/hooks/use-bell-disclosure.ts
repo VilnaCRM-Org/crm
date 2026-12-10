@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 
-import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
-import type { ShellLayout } from '@vilnacrm/crm-platform/ui/types';
+import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
+import type { ShellLayout } from '@vilnacrm/platform-module/ui/types';
 
 import type { BellDisclosure } from '../types/bell-disclosure';
 

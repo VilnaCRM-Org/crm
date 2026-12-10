@@ -3,7 +3,7 @@
 import '@testing-library/jest-dom';
 import { act, render, screen } from '@testing-library/react';
 
-import RouteFallback from '@vilnacrm/crm-platform/ui/route-fallback';
+import RouteFallback from '@vilnacrm/platform-module/ui/route-fallback';
 
 const ANNOUNCE_DELAY_MS = 150;
 

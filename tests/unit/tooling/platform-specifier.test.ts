@@ -147,7 +147,7 @@ const fixtureRoot = (exportsMap: PlatformExportMap | null): string => {
 };
 
 const PACKING = /\b(?:pack|tar|upload(?:-artifact)?)\b/;
-const PLATFORM_PATH = /src\/platform|crm-platform/;
+const PLATFORM_PATH = /src\/platform|platform-module/;
 
 const packingLines = (text: string): string[] =>
   text.split('\n').filter((line) => PACKING.test(line) && PLATFORM_PATH.test(line));
@@ -163,9 +163,9 @@ describe('platform staging package (Story 2.1)', () => {
   const reader = new PlatformStagingAliasReader(root);
   const exportsMap = reader.exportsMap();
 
-  it('declares @vilnacrm/crm-platform as a private 0.0.0 staging package', () => {
+  it('declares @vilnacrm/platform-module as a private 0.0.0 staging package', () => {
     expect(manifest).toEqual({
-      name: '@vilnacrm/crm-platform',
+      name: '@vilnacrm/platform-module',
       version: '0.0.0',
       private: true,
       exports: manifest.exports,
@@ -239,168 +239,180 @@ describe('platform staging package (Story 2.1)', () => {
   });
 
   it.each([
-    ['@vilnacrm/crm-platform/api-errors', 'lib/api-errors/index.ts'],
-    ['@vilnacrm/crm-platform/error-parsing/tokens', 'utils/error-parsing/tokens.ts'],
+    ['@vilnacrm/platform-module/api-errors', 'lib/api-errors/index.ts'],
+    ['@vilnacrm/platform-module/error-parsing/tokens', 'utils/error-parsing/tokens.ts'],
     [
-      '@vilnacrm/crm-platform/error-parsing/abort-error-detector',
+      '@vilnacrm/platform-module/error-parsing/abort-error-detector',
       'utils/error-parsing/abort-error-detector.ts',
     ],
-    ['@vilnacrm/crm-platform/error-parsing/di', 'utils/error-parsing/di.ts'],
-    ['@vilnacrm/crm-platform/error-parsing/types', 'types/error-parsing/index.ts'],
-    ['@vilnacrm/crm-platform/runtime-config', 'config/runtime-config/app-config-source.ts'],
-    ['@vilnacrm/crm-platform/runtime-config/di', 'config/runtime-config/di.ts'],
-    ['@vilnacrm/crm-platform/runtime-config/tokens', 'config/runtime-config/tokens.ts'],
+    ['@vilnacrm/platform-module/error-parsing/di', 'utils/error-parsing/di.ts'],
+    ['@vilnacrm/platform-module/error-parsing/types', 'types/error-parsing/index.ts'],
+    ['@vilnacrm/platform-module/runtime-config', 'config/runtime-config/app-config-source.ts'],
+    ['@vilnacrm/platform-module/runtime-config/di', 'config/runtime-config/di.ts'],
+    ['@vilnacrm/platform-module/runtime-config/tokens', 'config/runtime-config/tokens.ts'],
     [
-      '@vilnacrm/crm-platform/runtime-config/feature-flag-service',
+      '@vilnacrm/platform-module/runtime-config/feature-flag-service',
       'config/runtime-config/feature-flag-service.ts',
     ],
-    ['@vilnacrm/crm-platform/runtime-config/types', 'types/runtime-config/index.ts'],
-    ['@vilnacrm/crm-platform/env', 'config/env/index.ts'],
-    ['@vilnacrm/crm-platform/env/raw-env', 'config/env/raw-env.ts'],
-    ['@vilnacrm/crm-platform/config/zod', 'config/zod.ts'],
-    ['@vilnacrm/crm-platform/di/types', 'types/di/index.ts'],
-    ['@vilnacrm/crm-platform/https-client', 'lib/https-client/tokens.ts'],
-    ['@vilnacrm/crm-platform/https-client/http-error', 'lib/https-client/http-error.ts'],
+    ['@vilnacrm/platform-module/runtime-config/types', 'types/runtime-config/index.ts'],
+    ['@vilnacrm/platform-module/env', 'config/env/index.ts'],
+    ['@vilnacrm/platform-module/env/raw-env', 'config/env/raw-env.ts'],
+    ['@vilnacrm/platform-module/config/zod', 'config/zod.ts'],
+    ['@vilnacrm/platform-module/di/types', 'types/di/index.ts'],
+    ['@vilnacrm/platform-module/https-client', 'lib/https-client/tokens.ts'],
+    ['@vilnacrm/platform-module/https-client/http-error', 'lib/https-client/http-error.ts'],
     [
-      '@vilnacrm/crm-platform/https-client/http-error-guard',
+      '@vilnacrm/platform-module/https-client/http-error-guard',
       'lib/https-client/http-error-guard.ts',
     ],
     [
-      '@vilnacrm/crm-platform/https-client/deadline-fetch-adapter',
+      '@vilnacrm/platform-module/https-client/deadline-fetch-adapter',
       'lib/https-client/deadline-fetch-adapter.ts',
     ],
-    ['@vilnacrm/crm-platform/https-client/di', 'lib/https-client/di.ts'],
-    ['@vilnacrm/crm-platform/resilience', 'lib/resilience/request-retry-service.ts'],
-    ['@vilnacrm/crm-platform/resilience/di', 'lib/resilience/di.ts'],
-    ['@vilnacrm/crm-platform/error-handling', 'lib/error-handling/index.ts'],
-    ['@vilnacrm/crm-platform/error-handling/tokens', 'lib/error-handling/tokens.ts'],
-    ['@vilnacrm/crm-platform/error-handling/di', 'lib/error-handling/di.ts'],
-    ['@vilnacrm/crm-platform/error-reporting', 'lib/error-reporting/index.ts'],
-    ['@vilnacrm/crm-platform/error-reporting/di', 'lib/error-reporting/di.ts'],
-    ['@vilnacrm/crm-platform/security-events', 'lib/security-events/security-event-core.ts'],
-    ['@vilnacrm/crm-platform/security-events/tokens', 'lib/security-events/tokens.ts'],
-    ['@vilnacrm/crm-platform/security-events/di', 'lib/security-events/di.ts'],
-    ['@vilnacrm/crm-platform/locale', 'lib/locale-formatter/locale-formatter-core.ts'],
-    ['@vilnacrm/crm-platform/locale-formatter/di', 'lib/locale-formatter/di.ts'],
-    ['@vilnacrm/crm-platform/https-client/types', 'types/https-client/index.ts'],
-    ['@vilnacrm/crm-platform/security-events/types', 'types/security-events/index.ts'],
-    ['@vilnacrm/crm-platform/observability', 'lib/observability/observability-core.ts'],
-    ['@vilnacrm/crm-platform/observability/di', 'lib/observability/di.ts'],
-    ['@vilnacrm/crm-platform/observability/tokens', 'lib/observability/tokens.ts'],
+    ['@vilnacrm/platform-module/https-client/di', 'lib/https-client/di.ts'],
+    ['@vilnacrm/platform-module/resilience', 'lib/resilience/request-retry-service.ts'],
+    ['@vilnacrm/platform-module/resilience/di', 'lib/resilience/di.ts'],
+    ['@vilnacrm/platform-module/error-handling', 'lib/error-handling/index.ts'],
+    ['@vilnacrm/platform-module/error-handling/tokens', 'lib/error-handling/tokens.ts'],
+    ['@vilnacrm/platform-module/error-handling/di', 'lib/error-handling/di.ts'],
+    ['@vilnacrm/platform-module/error-reporting', 'lib/error-reporting/index.ts'],
+    ['@vilnacrm/platform-module/error-reporting/di', 'lib/error-reporting/di.ts'],
+    ['@vilnacrm/platform-module/security-events', 'lib/security-events/security-event-core.ts'],
+    ['@vilnacrm/platform-module/security-events/tokens', 'lib/security-events/tokens.ts'],
+    ['@vilnacrm/platform-module/security-events/di', 'lib/security-events/di.ts'],
+    ['@vilnacrm/platform-module/locale', 'lib/locale-formatter/locale-formatter-core.ts'],
+    ['@vilnacrm/platform-module/locale-formatter/di', 'lib/locale-formatter/di.ts'],
+    ['@vilnacrm/platform-module/https-client/types', 'types/https-client/index.ts'],
+    ['@vilnacrm/platform-module/security-events/types', 'types/security-events/index.ts'],
+    ['@vilnacrm/platform-module/observability', 'lib/observability/observability-core.ts'],
+    ['@vilnacrm/platform-module/observability/di', 'lib/observability/di.ts'],
+    ['@vilnacrm/platform-module/observability/tokens', 'lib/observability/tokens.ts'],
     [
-      '@vilnacrm/crm-platform/observability/correlation-id-provider',
+      '@vilnacrm/platform-module/observability/correlation-id-provider',
       'lib/observability/correlation-id-provider.ts',
     ],
     [
-      '@vilnacrm/crm-platform/observability/session-correlation',
+      '@vilnacrm/platform-module/observability/session-correlation',
       'lib/observability/session-correlation.ts',
     ],
     [
-      '@vilnacrm/crm-platform/observability/unseen-failure-reporter',
+      '@vilnacrm/platform-module/observability/unseen-failure-reporter',
       'lib/observability/unseen-failure-reporter.ts',
     ],
-    ['@vilnacrm/crm-platform/observability/pii-scrubber', 'lib/observability/pii-scrubber.ts'],
-    ['@vilnacrm/crm-platform/observability/types', 'types/observability/index.ts'],
-    ['@vilnacrm/crm-platform/reliability', 'lib/reliability/chunk-retry-loader.ts'],
+    ['@vilnacrm/platform-module/observability/pii-scrubber', 'lib/observability/pii-scrubber.ts'],
+    ['@vilnacrm/platform-module/observability/types', 'types/observability/index.ts'],
+    ['@vilnacrm/platform-module/reliability', 'lib/reliability/chunk-retry-loader.ts'],
     [
-      '@vilnacrm/crm-platform/reliability/page-reload-navigator',
+      '@vilnacrm/platform-module/reliability/page-reload-navigator',
       'lib/reliability/page-reload-navigator.ts',
     ],
     [
-      '@vilnacrm/crm-platform/reliability/recovery-strategy-detector',
+      '@vilnacrm/platform-module/reliability/recovery-strategy-detector',
       'lib/reliability/recovery-strategy-detector.ts',
     ],
     [
-      '@vilnacrm/crm-platform/reliability/reload-once-guard',
+      '@vilnacrm/platform-module/reliability/reload-once-guard',
       'lib/reliability/reload-once-guard.ts',
     ],
     [
-      '@vilnacrm/crm-platform/reliability/reloading-chunk-loader',
+      '@vilnacrm/platform-module/reliability/reloading-chunk-loader',
       'lib/reliability/reloading-chunk-loader.ts',
     ],
-    ['@vilnacrm/crm-platform/reliability/font-face-loader', 'lib/reliability/font-face-loader.ts'],
     [
-      '@vilnacrm/crm-platform/reliability/post-load-prefetcher',
+      '@vilnacrm/platform-module/reliability/font-face-loader',
+      'lib/reliability/font-face-loader.ts',
+    ],
+    [
+      '@vilnacrm/platform-module/reliability/post-load-prefetcher',
       'lib/reliability/post-load-prefetcher.ts',
     ],
     [
-      '@vilnacrm/crm-platform/reliability/request-deadline-factory',
+      '@vilnacrm/platform-module/reliability/request-deadline-factory',
       'lib/reliability/request-deadline-factory.ts',
     ],
-    ['@vilnacrm/crm-platform/reliability/types', 'types/reliability/index.ts'],
+    ['@vilnacrm/platform-module/reliability/types', 'types/reliability/index.ts'],
     [
-      '@vilnacrm/crm-platform/connectivity',
+      '@vilnacrm/platform-module/connectivity',
       'features/connectivity/stores/use-connectivity-store.ts',
     ],
     [
-      '@vilnacrm/crm-platform/connectivity/browser-connectivity-adapter',
+      '@vilnacrm/platform-module/connectivity/browser-connectivity-adapter',
       'features/connectivity/utils/browser-connectivity-adapter.ts',
     ],
-    ['@vilnacrm/crm-platform/connectivity/types', 'features/connectivity/types/index.ts'],
-    ['@vilnacrm/crm-platform/locale-catalog', 'lib/locale-catalog/lazy-catalog-loader.ts'],
+    ['@vilnacrm/platform-module/connectivity/types', 'features/connectivity/types/index.ts'],
+    ['@vilnacrm/platform-module/locale-catalog', 'lib/locale-catalog/lazy-catalog-loader.ts'],
     [
-      '@vilnacrm/crm-platform/live-region/alternating-mark',
+      '@vilnacrm/platform-module/live-region/alternating-mark',
       'utils/live-region/alternating-mark.ts',
     ],
     [
-      '@vilnacrm/crm-platform/notifications',
+      '@vilnacrm/platform-module/notifications',
       'features/notification-outlet/stores/use-notification-outlet-store.ts',
     ],
     [
-      '@vilnacrm/crm-platform/notifications/notification-values-adapter',
+      '@vilnacrm/platform-module/notifications/notification-values-adapter',
       'features/notification-outlet/utils/notification-values-adapter.ts',
     ],
     [
-      '@vilnacrm/crm-platform/notifications/notification-outlet-actions',
+      '@vilnacrm/platform-module/notifications/notification-outlet-actions',
       'features/notification-outlet/stores/notification-outlet-actions.ts',
     ],
-    ['@vilnacrm/crm-platform/notifications/types', 'features/notification-outlet/types/index.ts'],
-    ['@vilnacrm/crm-platform/hooks/use-page-title', 'hooks/use-page-title.ts'],
-    ['@vilnacrm/crm-platform/hooks/use-arrival-focus', 'hooks/use-arrival-focus.ts'],
     [
-      '@vilnacrm/crm-platform/hooks/use-notifications',
+      '@vilnacrm/platform-module/notifications/types',
+      'features/notification-outlet/types/index.ts',
+    ],
+    ['@vilnacrm/platform-module/hooks/use-page-title', 'hooks/use-page-title.ts'],
+    ['@vilnacrm/platform-module/hooks/use-arrival-focus', 'hooks/use-arrival-focus.ts'],
+    [
+      '@vilnacrm/platform-module/hooks/use-notifications',
       'features/notification-outlet/hooks/use-notifications.ts',
     ],
-    ['@vilnacrm/crm-platform/hooks/use-focus-on-mount', 'hooks/use-focus-on-mount.ts'],
-    ['@vilnacrm/crm-platform/routes', 'lib/routing/index.ts'],
-    ['@vilnacrm/crm-platform/di', 'hooks/use-service.ts'],
-    ['@vilnacrm/crm-platform/di/container', 'lib/di/container-provider.ts'],
-    ['@vilnacrm/crm-platform/ui/ui-button', 'components/ui-button/index.tsx'],
-    ['@vilnacrm/crm-platform/ui/ui-button/phone-media', 'components/ui-button/phone-media.ts'],
-    ['@vilnacrm/crm-platform/ui/ui-live-status', 'components/ui-live-status/index.tsx'],
-    ['@vilnacrm/crm-platform/ui/ui-link', 'components/ui-link/index.tsx'],
-    ['@vilnacrm/crm-platform/ui/route-fallback', 'components/route-fallback/index.tsx'],
-    ['@vilnacrm/crm-platform/ui/ui-breakpoints', 'components/ui-breakpoints/index.ts'],
-    ['@vilnacrm/crm-platform/ui/ui-typography', 'components/ui-typography/index.tsx'],
-    ['@vilnacrm/crm-platform/ui/ui-container', 'components/ui-container/index.tsx'],
-    ['@vilnacrm/crm-platform/ui/render-with-theme', 'components/render-with-theme.tsx'],
-    ['@vilnacrm/crm-platform/ui/error-boundary', 'components/error-boundary/ui-error-boundary.tsx'],
+    ['@vilnacrm/platform-module/hooks/use-focus-on-mount', 'hooks/use-focus-on-mount.ts'],
+    ['@vilnacrm/platform-module/routes', 'lib/routing/index.ts'],
+    ['@vilnacrm/platform-module/di', 'hooks/use-service.ts'],
+    ['@vilnacrm/platform-module/di/container', 'lib/di/container-provider.ts'],
+    ['@vilnacrm/platform-module/ui/ui-button', 'components/ui-button/index.tsx'],
+    ['@vilnacrm/platform-module/ui/ui-button/phone-media', 'components/ui-button/phone-media.ts'],
+    ['@vilnacrm/platform-module/ui/ui-live-status', 'components/ui-live-status/index.tsx'],
+    ['@vilnacrm/platform-module/ui/ui-link', 'components/ui-link/index.tsx'],
+    ['@vilnacrm/platform-module/ui/route-fallback', 'components/route-fallback/index.tsx'],
+    ['@vilnacrm/platform-module/ui/ui-breakpoints', 'components/ui-breakpoints/index.ts'],
+    ['@vilnacrm/platform-module/ui/ui-typography', 'components/ui-typography/index.tsx'],
+    ['@vilnacrm/platform-module/ui/ui-container', 'components/ui-container/index.tsx'],
+    ['@vilnacrm/platform-module/ui/render-with-theme', 'components/render-with-theme.tsx'],
     [
-      '@vilnacrm/crm-platform/ui/error-boundary/error-fallback',
+      '@vilnacrm/platform-module/ui/error-boundary',
+      'components/error-boundary/ui-error-boundary.tsx',
+    ],
+    [
+      '@vilnacrm/platform-module/ui/error-boundary/error-fallback',
       'components/error-boundary/error-fallback.tsx',
     ],
-    ['@vilnacrm/crm-platform/ui/error-boundary/styles', 'components/error-boundary/styles.ts'],
-    ['@vilnacrm/crm-platform/ui/error-boundary/types', 'components/types/error-boundary/index.ts'],
+    ['@vilnacrm/platform-module/ui/error-boundary/styles', 'components/error-boundary/styles.ts'],
     [
-      '@vilnacrm/crm-platform/ui/notification-outlet',
+      '@vilnacrm/platform-module/ui/error-boundary/types',
+      'components/types/error-boundary/index.ts',
+    ],
+    [
+      '@vilnacrm/platform-module/ui/notification-outlet',
       'features/notification-outlet/components/notification-outlet/index.tsx',
     ],
-    ['@vilnacrm/crm-platform/ui/types', 'components/types/index.ts'],
-    ['@vilnacrm/crm-platform/ui/theme', 'lib/theme/theme.ts'],
-    ['@vilnacrm/crm-platform/ui/theme/colors', 'lib/theme/colors.ts'],
-    ['@vilnacrm/crm-platform/ui/theme/focus-ring', 'lib/theme/focus-ring.ts'],
+    ['@vilnacrm/platform-module/ui/types', 'components/types/index.ts'],
+    ['@vilnacrm/platform-module/ui/theme', 'lib/theme/theme.ts'],
+    ['@vilnacrm/platform-module/ui/theme/colors', 'lib/theme/colors.ts'],
+    ['@vilnacrm/platform-module/ui/theme/focus-ring', 'lib/theme/focus-ring.ts'],
     [
-      '@vilnacrm/crm-platform/ui/theme/mui-theme-shell-loader',
+      '@vilnacrm/platform-module/ui/theme/mui-theme-shell-loader',
       'lib/theme/mui-theme-shell-loader.ts',
     ],
-    ['@vilnacrm/crm-platform/ui/theme/themed-chunk-loader', 'lib/theme/themed-chunk-loader.ts'],
-    ['@vilnacrm/crm-platform/ui/theme/types', 'types/theme/index.ts'],
+    ['@vilnacrm/platform-module/ui/theme/themed-chunk-loader', 'lib/theme/themed-chunk-loader.ts'],
+    ['@vilnacrm/platform-module/ui/theme/types', 'types/theme/index.ts'],
     [
-      '@vilnacrm/crm-platform/reliability/remote-load-error',
+      '@vilnacrm/platform-module/reliability/remote-load-error',
       'lib/reliability/remote-load-error.ts',
     ],
     [
-      '@vilnacrm/crm-platform/runtime-config/remote-path-cases',
+      '@vilnacrm/platform-module/runtime-config/remote-path-cases',
       'config/runtime-config/remote-path-cases.json',
     ],
   ])('maps %s to its own staging target in every config (Story 2.4)', (specifier, target) => {
@@ -417,48 +429,54 @@ describe('platform staging package (Story 2.1)', () => {
   });
 
   it.each([
-    ['@vilnacrm/crm-platform/runtime-config/types', 'config/runtime-config/app-config-source.ts'],
-    ['@vilnacrm/crm-platform/di/types', null],
     [
-      '@vilnacrm/crm-platform/runtime-config/app-config',
+      '@vilnacrm/platform-module/runtime-config/types',
       'config/runtime-config/app-config-source.ts',
     ],
-    ['@vilnacrm/crm-platform/di', null],
-    ['@vilnacrm/crm-platform/https-client/fetch-https-client', 'lib/https-client/tokens.ts'],
-    ['@vilnacrm/crm-platform/resilience/tokens', 'lib/resilience/request-retry-service.ts'],
-    ['@vilnacrm/crm-platform/error-reporting/boundary-error-reporter', 'error-reporting/index.ts'],
+    ['@vilnacrm/platform-module/di/types', null],
     [
-      '@vilnacrm/crm-platform/security-events/security-event-signal',
+      '@vilnacrm/platform-module/runtime-config/app-config',
+      'config/runtime-config/app-config-source.ts',
+    ],
+    ['@vilnacrm/platform-module/di', null],
+    ['@vilnacrm/platform-module/https-client/fetch-https-client', 'lib/https-client/tokens.ts'],
+    ['@vilnacrm/platform-module/resilience/tokens', 'lib/resilience/request-retry-service.ts'],
+    [
+      '@vilnacrm/platform-module/error-reporting/boundary-error-reporter',
+      'error-reporting/index.ts',
+    ],
+    [
+      '@vilnacrm/platform-module/security-events/security-event-signal',
       'lib/security-events/security-event-core.ts',
     ],
-    ['@vilnacrm/crm-platform/locale/tokens', 'lib/locale-formatter/locale-formatter-core.ts'],
-    ['@vilnacrm/crm-platform/observability/tokens', 'lib/observability/observability-core.ts'],
+    ['@vilnacrm/platform-module/locale/tokens', 'lib/locale-formatter/locale-formatter-core.ts'],
+    ['@vilnacrm/platform-module/observability/tokens', 'lib/observability/observability-core.ts'],
     [
-      '@vilnacrm/crm-platform/observability/sentry-client',
+      '@vilnacrm/platform-module/observability/sentry-client',
       'lib/observability/observability-core.ts',
     ],
-    ['@vilnacrm/crm-platform/hooks/use-page-title', null],
-    ['@vilnacrm/crm-platform/reliability/types', 'lib/reliability/chunk-retry-loader.ts'],
+    ['@vilnacrm/platform-module/hooks/use-page-title', null],
+    ['@vilnacrm/platform-module/reliability/types', 'lib/reliability/chunk-retry-loader.ts'],
     [
-      '@vilnacrm/crm-platform/reliability/remote-load-error',
+      '@vilnacrm/platform-module/reliability/remote-load-error',
       'lib/reliability/chunk-retry-loader.ts',
     ],
     [
-      '@vilnacrm/crm-platform/reliability/chunk-load-error-detector',
+      '@vilnacrm/platform-module/reliability/chunk-load-error-detector',
       'lib/reliability/chunk-retry-loader.ts',
     ],
     [
-      '@vilnacrm/crm-platform/notifications/types',
+      '@vilnacrm/platform-module/notifications/types',
       'features/notification-outlet/stores/use-notification-outlet-store.ts',
     ],
-    ['@vilnacrm/crm-platform/hooks/use-async-list', null],
-    ['@vilnacrm/crm-platform/routes/types', 'lib/routing/index.ts'],
-    ['@vilnacrm/crm-platform/di/container', 'hooks/use-service.ts'],
-    ['@vilnacrm/crm-platform/di/use-service', 'hooks/use-service.ts'],
+    ['@vilnacrm/platform-module/hooks/use-async-list', null],
+    ['@vilnacrm/platform-module/routes/types', 'lib/routing/index.ts'],
+    ['@vilnacrm/platform-module/di/container', 'hooks/use-service.ts'],
+    ['@vilnacrm/platform-module/di/use-service', 'hooks/use-service.ts'],
   ])('never resolves %s as a subpath of a shorter key', (specifier, shorterTarget) => {
     const mapper = jestConfig.moduleNameMapper as Record<string, string>;
     const aliases = reader.bundlerAliases(exportsMap);
-    const own = exportsMap[`./${specifier.slice('@vilnacrm/crm-platform/'.length)}`];
+    const own = exportsMap[`./${specifier.slice('@vilnacrm/platform-module/'.length)}`];
     const expected = own === undefined ? undefined : `src/platform/${own.slice(2)}`;
 
     expect(resolveJest(mapper, specifier)).toBe(expected && `<rootDir>/${expected}`);
@@ -470,9 +488,11 @@ describe('platform staging package (Story 2.1)', () => {
     const mapper = jestConfig.moduleNameMapper as Record<string, string>;
     const aliases = reader.bundlerAliases(exportsMap);
 
-    expect(resolveJest(mapper, '@vilnacrm/crm-platform/api-errors/api-error')).toBeUndefined();
-    expect(resolveBundler(aliases, '@vilnacrm/crm-platform/api-errors/api-error')).toBeUndefined();
-    expect(resolveJest(mapper, '@vilnacrm/crm-platform/api-errors/tokens')).not.toBe(
+    expect(resolveJest(mapper, '@vilnacrm/platform-module/api-errors/api-error')).toBeUndefined();
+    expect(
+      resolveBundler(aliases, '@vilnacrm/platform-module/api-errors/api-error')
+    ).toBeUndefined();
+    expect(resolveJest(mapper, '@vilnacrm/platform-module/api-errors/tokens')).not.toBe(
       '<rootDir>/src/platform/lib/api-errors/index.ts'
     );
   });
@@ -481,7 +501,7 @@ describe('platform staging package (Story 2.1)', () => {
     const bundler = reader.bundlerAliases(exportsMap);
     const actual = Object.fromEntries(
       Object.entries(bundler).map(([key, value]) => [
-        key === '@vilnacrm/crm-platform/di$' ? '@vilnacrm/crm-platform/di' : key,
+        key === '@vilnacrm/platform-module/di$' ? '@vilnacrm/platform-module/di' : key,
         value,
       ])
     );
@@ -489,11 +509,11 @@ describe('platform staging package (Story 2.1)', () => {
     expect(
       aliasErrors({ file: 'rsbuild.config.ts', flavor: 'bundler', actual, expected: bundler })
     ).toEqual([
-      'rsbuild.config.ts: @vilnacrm/crm-platform/di$ is missing',
-      'rsbuild.config.ts: @vilnacrm/crm-platform/di is not an exports key',
-      'rsbuild.config.ts: @vilnacrm/crm-platform/di lacks the $ exact-match suffix',
+      'rsbuild.config.ts: @vilnacrm/platform-module/di$ is missing',
+      'rsbuild.config.ts: @vilnacrm/platform-module/di is not an exports key',
+      'rsbuild.config.ts: @vilnacrm/platform-module/di lacks the $ exact-match suffix',
     ]);
-    expect(resolveBundler(actual, '@vilnacrm/crm-platform/di/container')).toBe(
+    expect(resolveBundler(actual, '@vilnacrm/platform-module/di/container')).toBe(
       `${join(root, 'src/platform/hooks/use-service.ts')}/container`
     );
   });
@@ -517,9 +537,9 @@ describe('platform alias generator on a fixture exports map', () => {
 
   it('writes one exact tsconfig path per key', () => {
     expect(reader.tsconfigPaths(FIXTURE_EXPORTS)).toEqual({
-      '@vilnacrm/crm-platform/di': ['./src/platform/di/use-service.ts'],
-      '@vilnacrm/crm-platform/di/container': ['./src/platform/di/container-provider.ts'],
-      '@vilnacrm/crm-platform/ui/ui-footer/i18n/*.json': [
+      '@vilnacrm/platform-module/di': ['./src/platform/di/use-service.ts'],
+      '@vilnacrm/platform-module/di/container': ['./src/platform/di/container-provider.ts'],
+      '@vilnacrm/platform-module/ui/ui-footer/i18n/*.json': [
         './src/platform/ui/ui-footer/i18n/*.json',
       ],
     });
@@ -527,13 +547,16 @@ describe('platform alias generator on a fixture exports map', () => {
 
   it('writes $-exact bundler aliases and expands a one-* key to its files', () => {
     expect(reader.bundlerAliases(FIXTURE_EXPORTS)).toEqual({
-      '@vilnacrm/crm-platform/di$': join(folder, 'src/platform/di/use-service.ts'),
-      '@vilnacrm/crm-platform/di/container$': join(folder, 'src/platform/di/container-provider.ts'),
-      '@vilnacrm/crm-platform/ui/ui-footer/i18n/en.json$': join(
+      '@vilnacrm/platform-module/di$': join(folder, 'src/platform/di/use-service.ts'),
+      '@vilnacrm/platform-module/di/container$': join(
+        folder,
+        'src/platform/di/container-provider.ts'
+      ),
+      '@vilnacrm/platform-module/ui/ui-footer/i18n/en.json$': join(
         folder,
         'src/platform/ui/ui-footer/i18n/en.json'
       ),
-      '@vilnacrm/crm-platform/ui/ui-footer/i18n/uk.json$': join(
+      '@vilnacrm/platform-module/ui/ui-footer/i18n/uk.json$': join(
         folder,
         'src/platform/ui/ui-footer/i18n/uk.json'
       ),
@@ -542,9 +565,9 @@ describe('platform alias generator on a fixture exports map', () => {
 
   it('writes anchored jest patterns, the one-* key as a capture group', () => {
     expect(reader.jestModuleNameMapper(FIXTURE_EXPORTS)).toEqual({
-      '^@vilnacrm/crm-platform/di$': '<rootDir>/src/platform/di/use-service.ts',
-      '^@vilnacrm/crm-platform/di/container$': '<rootDir>/src/platform/di/container-provider.ts',
-      '^@vilnacrm/crm-platform/ui/ui-footer/i18n/(.*)\\.json$':
+      '^@vilnacrm/platform-module/di$': '<rootDir>/src/platform/di/use-service.ts',
+      '^@vilnacrm/platform-module/di/container$': '<rootDir>/src/platform/di/container-provider.ts',
+      '^@vilnacrm/platform-module/ui/ui-footer/i18n/(.*)\\.json$':
         '<rootDir>/src/platform/ui/ui-footer/i18n/$1.json',
     });
     expect(reader.jestModuleNameMapper(FIXTURE_EXPORTS)).toEqual(expectedJest(FIXTURE_EXPORTS));
@@ -554,31 +577,31 @@ describe('platform alias generator on a fixture exports map', () => {
     const mapper = reader.jestModuleNameMapper(FIXTURE_EXPORTS);
     const aliases = reader.bundlerAliases(FIXTURE_EXPORTS);
 
-    expect(resolveJest(mapper, '@vilnacrm/crm-platform/di')).toBe(
+    expect(resolveJest(mapper, '@vilnacrm/platform-module/di')).toBe(
       '<rootDir>/src/platform/di/use-service.ts'
     );
-    expect(resolveJest(mapper, '@vilnacrm/crm-platform/di/container')).toBe(
+    expect(resolveJest(mapper, '@vilnacrm/platform-module/di/container')).toBe(
       '<rootDir>/src/platform/di/container-provider.ts'
     );
-    expect(resolveJest(mapper, '@vilnacrm/crm-platform/ui/ui-footer/i18n/uk.json')).toBe(
+    expect(resolveJest(mapper, '@vilnacrm/platform-module/ui/ui-footer/i18n/uk.json')).toBe(
       '<rootDir>/src/platform/ui/ui-footer/i18n/uk.json'
     );
-    expect(resolveJest(mapper, '@vilnacrm/crm-platform')).toBeUndefined();
-    expect(resolveBundler(aliases, '@vilnacrm/crm-platform/di')).toBe(
+    expect(resolveJest(mapper, '@vilnacrm/platform-module')).toBeUndefined();
+    expect(resolveBundler(aliases, '@vilnacrm/platform-module/di')).toBe(
       join(folder, 'src/platform/di/use-service.ts')
     );
-    expect(resolveBundler(aliases, '@vilnacrm/crm-platform/di/container')).toBe(
+    expect(resolveBundler(aliases, '@vilnacrm/platform-module/di/container')).toBe(
       join(folder, 'src/platform/di/container-provider.ts')
     );
-    expect(resolveBundler(aliases, '@vilnacrm/crm-platform')).toBeUndefined();
+    expect(resolveBundler(aliases, '@vilnacrm/platform-module')).toBeUndefined();
   });
 
   it('holds the generated bundler aliases to the independent expansion of a one-* key', () => {
     expect(Object.keys(expectedBundler(folder, FIXTURE_EXPORTS)).sort()).toEqual([
-      '@vilnacrm/crm-platform/di$',
-      '@vilnacrm/crm-platform/di/container$',
-      '@vilnacrm/crm-platform/ui/ui-footer/i18n/en.json$',
-      '@vilnacrm/crm-platform/ui/ui-footer/i18n/uk.json$',
+      '@vilnacrm/platform-module/di$',
+      '@vilnacrm/platform-module/di/container$',
+      '@vilnacrm/platform-module/ui/ui-footer/i18n/en.json$',
+      '@vilnacrm/platform-module/ui/ui-footer/i18n/uk.json$',
     ]);
     expect(
       bundlerAliasErrors(
@@ -592,25 +615,31 @@ describe('platform alias generator on a fixture exports map', () => {
 
   it('fails a bundler alias set whose one-* key is left unexpanded', () => {
     const unexpanded = {
-      '@vilnacrm/crm-platform/di$': join(folder, 'src/platform/di/use-service.ts'),
-      '@vilnacrm/crm-platform/di/container$': join(folder, 'src/platform/di/container-provider.ts'),
-      '@vilnacrm/crm-platform/ui/ui-footer/i18n/*.json$': join(
+      '@vilnacrm/platform-module/di$': join(folder, 'src/platform/di/use-service.ts'),
+      '@vilnacrm/platform-module/di/container$': join(
+        folder,
+        'src/platform/di/container-provider.ts'
+      ),
+      '@vilnacrm/platform-module/ui/ui-footer/i18n/*.json$': join(
         folder,
         'src/platform/ui/ui-footer/i18n/*.json'
       ),
     };
 
     expect(bundlerAliasErrors('rsbuild.config.ts', unexpanded, folder, FIXTURE_EXPORTS)).toEqual([
-      'rsbuild.config.ts: @vilnacrm/crm-platform/ui/ui-footer/i18n/en.json$ is missing',
-      'rsbuild.config.ts: @vilnacrm/crm-platform/ui/ui-footer/i18n/uk.json$ is missing',
-      'rsbuild.config.ts: @vilnacrm/crm-platform/ui/ui-footer/i18n/*.json$ is not an exports key',
+      'rsbuild.config.ts: @vilnacrm/platform-module/ui/ui-footer/i18n/en.json$ is missing',
+      'rsbuild.config.ts: @vilnacrm/platform-module/ui/ui-footer/i18n/uk.json$ is missing',
+      'rsbuild.config.ts: @vilnacrm/platform-module/ui/ui-footer/i18n/*.json$ ' +
+        'is not an exports key',
     ]);
   });
 
   it('lets a $-less alias capture the subpath, which is why the checker demands $', () => {
-    const inexact = { '@vilnacrm/crm-platform/di': join(folder, 'src/platform/di/use-service.ts') };
+    const inexact = {
+      '@vilnacrm/platform-module/di': join(folder, 'src/platform/di/use-service.ts'),
+    };
 
-    expect(resolveBundler(inexact, '@vilnacrm/crm-platform/di/container')).toBe(
+    expect(resolveBundler(inexact, '@vilnacrm/platform-module/di/container')).toBe(
       `${join(folder, 'src/platform/di/use-service.ts')}/container`
     );
   });
@@ -621,7 +650,7 @@ describe('platform alias checker must-fail table', () => {
   const reader = new PlatformStagingAliasReader(folder);
   const tsconfig = expectedTsconfig(FIXTURE_EXPORTS);
   const bundler = reader.bundlerAliases(FIXTURE_EXPORTS);
-  const container = '@vilnacrm/crm-platform/di/container';
+  const container = '@vilnacrm/platform-module/di/container';
 
   it('passes the unmodified copies', () => {
     expect(
@@ -655,15 +684,15 @@ describe('platform alias checker must-fail table', () => {
     ],
     [
       'a wildcard entry that is not an exports key',
-      { ...tsconfig, '@vilnacrm/crm-platform/*': ['./src/platform/*'] },
-      ['tsconfig.paths.json: @vilnacrm/crm-platform/* is not an exports key'],
+      { ...tsconfig, '@vilnacrm/platform-module/*': ['./src/platform/*'] },
+      ['tsconfig.paths.json: @vilnacrm/platform-module/* is not an exports key'],
     ],
     [
       'the bare specifier',
-      { ...tsconfig, '@vilnacrm/crm-platform': ['./src/platform/index.ts'] },
+      { ...tsconfig, '@vilnacrm/platform-module': ['./src/platform/index.ts'] },
       [
-        'tsconfig.paths.json: @vilnacrm/crm-platform is not an exports key',
-        'tsconfig.paths.json: @vilnacrm/crm-platform maps the bare specifier',
+        'tsconfig.paths.json: @vilnacrm/platform-module is not an exports key',
+        'tsconfig.paths.json: @vilnacrm/platform-module maps the bare specifier',
       ],
     ],
   ])('fails tsconfig.paths.json with %s', (_name, actual, errors) => {
@@ -711,7 +740,9 @@ describe('nothing packs src/platform (Story 2.1 AC 4)', () => {
 
     expect(packingLines(fixture)).toEqual(['\ttar -czf platform.tgz src/platform']);
     expect(packingLines('      - run: bun pm pack --cwd src/platform\n')).toHaveLength(1);
-    expect(packingLines('      - uses: actions/upload-artifact # crm-platform\n')).toHaveLength(1);
+    expect(packingLines('      - uses: actions/upload-artifact # platform-module\n')).toHaveLength(
+      1
+    );
   });
 });
 

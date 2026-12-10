@@ -14,7 +14,7 @@ import type {
   SocialProblem,
 } from '@auth/types/social-sign-in/social-sign-in-result';
 import { SocialProblemSchema } from '@auth/utils/response-schemas';
-import type { AuthFailureReason } from '@vilnacrm/crm-platform/security-events/types';
+import type { AuthFailureReason } from '@vilnacrm/platform-module/security-events/types';
 
 const ERROR_KINDS = new Map<string, SocialSignInErrorKind>([
   ['missing_oauth_parameters', 'missing_parameters'],

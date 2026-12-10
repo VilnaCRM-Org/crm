@@ -30,11 +30,11 @@ import SocialSignInTransformer from '@auth/transformers/social-sign-in-transform
 import type { AuthStoreActionsDeps } from '@auth/types/auth-store-actions-deps';
 import type { SessionLinkDeps } from '@auth/types/session-link-deps';
 import { buildToken } from '@tests/builders';
-import HTTP_TOKENS from '@vilnacrm/crm-platform/https-client';
-import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';
-import type { RejectableSession } from '@vilnacrm/crm-platform/routes';
-import runtimeConfigRegistrar from '@vilnacrm/crm-platform/runtime-config/di';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import HTTP_TOKENS from '@vilnacrm/platform-module/https-client';
+import OBSERVABILITY_TOKENS from '@vilnacrm/platform-module/observability/tokens';
+import type { RejectableSession } from '@vilnacrm/platform-module/routes';
+import runtimeConfigRegistrar from '@vilnacrm/platform-module/runtime-config/di';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 const GRAPHQL_CLIENT_TOKENS = [AUTH_TOKENS.GraphQLUrl, AUTH_TOKENS.ApolloClient];
 const ERROR_FACTORY_TOKENS = [AUTH_TOKENS.ApiStatusErrorFactory, AUTH_TOKENS.ApiErrorFactory];

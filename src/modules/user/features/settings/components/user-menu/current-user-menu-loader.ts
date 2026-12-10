@@ -1,4 +1,4 @@
-import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
+import ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
 
 const currentUserMenuLoader = new ChunkRetryLoader(
   () => import(/* webpackChunkName: "current-user" */ './current-user-menu')

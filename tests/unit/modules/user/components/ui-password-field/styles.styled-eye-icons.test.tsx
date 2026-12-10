@@ -2,7 +2,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import { render, screen } from '@testing-library/react';
 
 import { mediaStyleRuleFor, styleRuleFor } from '@tests/unit/utils/emotion-style-rules';
-import breakpointsTheme from '@vilnacrm/crm-platform/ui/ui-breakpoints';
+import breakpointsTheme from '@vilnacrm/platform-module/ui/ui-breakpoints';
 
 jest.mock('@/modules/user/components/ui-password-field/assets/eye.svg', () => ({
   __esModule: true,

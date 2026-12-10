@@ -1,6 +1,6 @@
 import recoverableErrorGuard from '@/platform/lib/reliability/recoverable-error-guard';
 import recoveryStrategyDetector from '@/platform/lib/reliability/recovery-strategy-detector';
-import RemoteLoadError from '@vilnacrm/crm-platform/reliability/remote-load-error';
+import RemoteLoadError from '@vilnacrm/platform-module/reliability/remote-load-error';
 
 describe('RemoteLoadError', () => {
   it('carries the reload recovery, the chunk-load message key and its cause', () => {

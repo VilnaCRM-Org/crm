@@ -25,7 +25,7 @@ inputDocuments:
   - specs/user-module-microfrontend/planning-artifacts/architecture-user-module-microfrontend-2026-12-07.md
   - specs/user-module-microfrontend/planning-artifacts/epics-user-module-microfrontend-2026-12-07.md
   - docs/adr/007-user-module-federated-remote.md
-  - docs/adr/008-crm-platform-package.md
+  - docs/adr/008-platform-module-package.md
 ---
 
 # Implementation readiness: user module as a federated remote (round 11)
@@ -34,7 +34,7 @@ Round 11 re-checks the bundle after the fix pass on round 10. Round 10 reported 
 R10-2, and its re-checks added three blockers: the MUI augmentation file (ruled RP-26), the
 non-code asset `vilna-logo.svg` (RP-27) and the sequencing of moved stories and forward imports
 (RP-28, which also folds R10-3). The main agent ruled on R10-1 and R10-2 as RP-25 and RP-23, ran a
-closure census of the extracted crm-platform tree (G1–G16) and folded the round-10 warnings. This
+closure census of the extracted platform-module tree (G1–G16) and folded the round-10 warnings. This
 run read the brief, PRD, architecture, epics, both ADRs and the run summary as they stand now,
 plus the round-10 result JSON, the census output and the first-pass critique (G1–G10). The binding
 spec is the run summary section "Owner review, 2026-12-08 (re-plan)" and its "Readiness rulings":
@@ -44,7 +44,7 @@ non-interactively.
 Each round-10 finding was checked against the files themselves, not against the fix reports.
 
 Short paths: **epics**, **prd**, **arch**, **brief** and **summary** are the bundle files in this
-folder; `p/` is `src/platform/`; `nm/` is `node_modules/@vilnacrm/crm-platform/`; `u/` is
+folder; `p/` is `src/platform/`; `nm/` is `node_modules/@vilnacrm/platform-module/`; `u/` is
 `src/modules/user/`.
 
 ## 1. Verdict
@@ -56,10 +56,10 @@ stories that already own the files, so no wave changes.
   are resolved in substance (§3).
 - **R11-1.** Fourteen tests that the epics move under `tests/**/platform/` import the shell DI
   aggregator, crm's merged catalog, a shell hook, module catalogs or a module scrubber. No story
-  rewrites them, so Story 8.1 AC 7 (`crm-platform-closure.test.ts`) fails on the real tree at W23,
-  and crm-platform's coverage and integration families (Story 8.4) cannot run them.
+  rewrites them, so Story 8.1 AC 7 (`platform-module-closure.test.ts`) fails on the real tree at
+  W23, and platform-module's coverage and integration families (Story 8.4) cannot run them.
 - **R11-2.** Moved tests and listed helpers reach `@apollo/client` and `@playwright/test`. Neither
-  is a crm-platform devDependency, and Story 8.1 AC 7 accepts any specifier that "names a
+  is a platform-module devDependency, and Story 8.1 AC 7 accepts any specifier that "names a
   package", so the gap surfaces only in the companion pull request (Story 8.4), after the key set
   is frozen.
 - **R11-3.** Story 3.12's block split says the user variant's `files` "name
@@ -90,17 +90,17 @@ ran on the amendments, so this note records them and changes no verdict.
 
 - **crm#417 alignment (owner decisions OD1–OD6, run summary RP-30–RP-36).** Every rebase onto `main`
   re-homes a #417 commit until Story 8.5, after which a #417 change to runtime config, env or
-  flags is a `crm-platform` release plus a pin bump (RP-30). PR #420 merges after the #417
+  flags is a `platform-module` release plus a pin bump (RP-30). PR #420 merges after the #417
   S18.6 origin switch and its 14-day soak, with no waiver (RP-31). Until D13 the pin is the
   image's own build-recorded version (RP-32). Promotion is a new `deploy/prod` commit through
   the canary (RP-33). Flags live in the platform behind `./runtime-config/flags` (RP-34, RP-35).
   The FR-21 404 on static-web-server is #417's S18.1 decision (RP-36). "DNS switch" is renamed
   "S18.6 origin switch" across the bundle.
-- **Platform reshape (owner O5, RP-37).** A new Story 2.23 reshapes `src/platform/` to the
-  module shape alone in W22. The gate-policy pack becomes Story 2.24 (W23), Epic 8 moves to
-  W24–W27 and Epic 3 onward moves one wave, for 65 stories in 47 waves. Stories 2.16–2.22 keep
-  their text on today's paths; architecture §4 maps old paths to new. The dependency-cruiser
-  rule count after Story 2.23 is 55.
+- **Platform reshape (owner O5, RP-37; names superseded by O6).** A new Story 2.23 reshapes
+  `src/platform/` to the module shape alone in W22. The gate-policy pack becomes Story 2.24 (W23),
+  Epic 8 moves to W24–W27 and Epic 3 onward moves one wave, for 65 stories in 47 waves. Stories
+  2.16–2.22 keep their text on today's paths; architecture §4 maps old paths to new. The
+  dependency-cruiser rule count after Story 2.23 is 55.
 - **Not re-checked.** The counts in §1 and §5 (64 stories, 46 waves, 341 acceptance criteria,
   78 traceability rows) and the wave-collision table are round 11's and were not recounted.
   Every wave number from W22 on in §1, §5 and the wave-collision list is round 11's and moves one
@@ -153,14 +153,14 @@ Lighthouse, Stryker or Docker run was made.
     `two-factor-text-scrubber`, which Story 2.7 moves into the user module (2.7).
 - Why it blocks. The Story 2.10 and 2.19 test bullets (:1702-1708, :2217-2220) swap only the four
   R-1 helpers. Nothing rewrites the imports above, so Story 8.1 AC 7 cannot pass at W23 on the
-  real tree, and a test that reaches the aggregator cannot run in crm-platform at all. Both fail
+  real tree, and a test that reaches the aggregator cannot run in platform-module at all. Both fail
   closed, so no gate drops silently; the plan just cannot be implemented as written.
 - Correction (inside the moving stories; no wave changes):
   1. Story 2.4 creates `tests/integration/platform/utils/platform-test-container.ts`, which builds
      a child container from the platform registrars only; Stories 2.5, 2.6 and 2.9 extend it. The
      seven aggregator tests import it. Where a test checks the shell composition itself
      (`runtime-di`, `use-service`), the shell half stays in crm and a platform counterpart keeps
-     crm-platform at 100 % coverage.
+     platform-module at 100 % coverage.
   2. Stories 2.8, 2.10 and 2.19 replace `@/i18n/localization.json` and `@/i18n` with
      `create-platform-i18n.ts` and the moved platform catalogs, and replace
      `tests/i18n/test-i18n.ts` with that helper; R-1 lists `test-i18n.ts` as a fifth helper.
@@ -171,12 +171,12 @@ Lighthouse, Stryker or Docker run was made.
   5. Story 8.1 AC 7 gains must-fail fixture rows for an aggregator import and a
      `@/i18n/localization.json` import.
 
-**R11-2. crm-platform's devDependencies miss two packages that moved tests or helpers import.**
+**R11-2. platform-module's devDependencies miss two packages that moved tests or helpers import.**
 
 - Where:
   - `tests/unit/services/observability/unseen-failure-reporter.test.ts:3`
     (`import { ApolloError } from '@apollo/client'`, constructed at :20, :24, :48), moved by
-    Story 2.7, whose G1 text (:1297, :1320, :2305) says crm-platform needs no `@apollo/client`;
+    Story 2.7, whose G1 text (:1297, :1320, :2305) says platform-module needs no `@apollo/client`;
   - `tests/utils/override-runtime-config.ts:1` (`import type { Page } from '@playwright/test'`), on
     `test-utils.list` (epics :5357-5359, arch :676); Story 2.5 (:1084) calls its unit test moved;
   - epics Story 8.1 devDependencies (:4975-5014): neither package is listed; crm's
@@ -185,8 +185,8 @@ Lighthouse, Stryker or Docker run was made.
     `tests/utils/**` is left to Story 8.3 AC 4.
 - Why it blocks. AC 7 passes in crm, where both packages are installed. The overlay install in the
   companion pull request (Story 8.4) then fails to resolve them, after Story 8.4 has frozen the
-  1.0.0 key set (RP-6). Adding either package then needs an AC 5 row and a lockfile change in a
-  repository whose first release is already cut.
+  first-release (0.1.0) key set (RP-6). Adding either package then needs an AC 5 row and a lockfile
+  change in a repository whose first release is already cut.
 - Correction:
   1. Story 2.7 rewrites the moved `unseen-failure-reporter.test.ts` with plain `LinkFailure`
      literals; an `ApolloError` row stays module-side in crm.
@@ -232,7 +232,7 @@ Lighthouse, Stryker or Docker run was made.
   now. Suggested fix: carry 4 data keys and the footer key into arch, PRD, ADR-008 and RP-23, and
   name every data key in Story 8.2.
 
-**R11-5. The bundle disagrees on where crm-platform's `*.svg` declaration comes from.**
+**R11-5. The bundle disagrees on where platform-module's `*.svg` declaration comes from.**
 
 - The epics (Story 2.19 :2214-2216, the Story 8.1 `keep.list` and AC 6) copy
   `src/assets/icons/svg.d.ts` through the `keep.list`.
@@ -277,7 +277,7 @@ Minor, pre-existing: Story 2.13 AC 3 compares `PLATFORM_ROUTE_PATHS.settings` wi
 **R10-2 → RP-23 (`./reliability/remote-load-error`): resolved.**
 
 - Story 2.22 (:2393-2471) adds the code key with its alias rows and an AC 4 row; Story 3.3 imports
-  `@vilnacrm/crm-platform/reliability/remote-load-error`.
+  `@vilnacrm/platform-module/reliability/remote-load-error`.
 - Every code-key count is now 98: epics :809, A83, the Validation item, arch, ADR-008 and PRD
   FR-1. Recount from the key list: 84 explicit keys, 7 seam keys and 7 reliability per-file keys,
   98 in all, the conditional `./session/sandbox-demo-restore-source` included.
@@ -437,7 +437,7 @@ These are round 11's waves, before RP-37; see the amendment note in §1.
   `eslint-gate-fixtures.mjs`: 2.3 and 3.12 only.
 - The four alias configs: 2.1 (W1), every key-adding story in W3–W21, alone in its wave, and 8.5
   (W26).
-- `scripts/crm-user/bootstrap.sh` and the crm-platform lists: 8.1 (W23) writes them; 8.3 (W25)
+- `scripts/user-module/bootstrap.sh` and the platform-module lists: 8.1 (W23) writes them; 8.3 (W25)
   edits the copy step after it.
 - The other multi-editor files keep their one-editor-per-wave layout (epics :5800-5900).
 
@@ -450,7 +450,7 @@ These are round 11's waves, before RP-37; see the amendment note in §1.
 - Every story has a Files block; 5.1–5.4 are "Moved" stubs that share Story 5.5's block (:4290).
 - Every new criterion names its home: 2.7 AC 5 the scrubber unit test; 2.10 AC 7 the route-path
   unit test; 2.10 AC 8–9 `platform-import-specifiers.test.ts` and `make lint-tsc`; 2.19 AC 4
-  `make lint-i18n`; 8.1 AC 6 the recorded dry run; 8.1 AC 7 `crm-platform-closure.test.ts`; 8.2
+  `make lint-i18n`; 8.1 AC 6 the recorded dry run; 8.1 AC 7 `platform-module-closure.test.ts`; 8.2
   AC 9 bats on a fixture tarball.
 
 ### Owner decisions
@@ -458,8 +458,8 @@ These are round 11's waves, before RP-37; see the amendment note in §1.
 - **O1, O2 (notifications).** Unchanged. Epic 1 makes `src/modules/notifications` a crm module;
   neither keep-list carries a notifications path (Story 6.1 AC 5, Story 8.1 AC 2).
 - **O3 (platform first).** crm never packs the staging folder (Story 2.1 AC 4, Story 8.5 AC 10),
-  and crm-platform releases it (8.2). R11-1 and R11-2 matter here: both surface in the companion
-  pull request after the 1.0.0 key set is frozen.
+  and platform-module releases it (8.2). R11-1 and R11-2 matter here: both surface in the companion
+  pull request after the first-release (0.1.0) key set is frozen.
 - **O4 (no AWS).** Unchanged. Kubernetes serving is the Story 7.1 hand-off.
 
 ## 6. Feasibility checks
@@ -496,7 +496,7 @@ resolver facts.
 ## 7. Gates in effect
 
 - **depcruise.** 52 → 51 (1.1) → 54 (2.21) → 53 (8.5) → 54 (3.12). Verdict: holds.
-- **Coverage 100 %.** crm-platform gates the platform at 100 (8.1 configs, 8.3 families). R11-1's
+- **Coverage 100 %.** platform-module gates the platform at 100 (8.1 configs, 8.3 families). R11-1's
   correction keeps a platform counterpart for every test that stays in crm. Verdict: holds once
   R11-1 is fixed.
 - **Mutation `break` 100.** Unchanged (8.1 mutation-scope copies, 8.3). Verdict: holds.
@@ -504,7 +504,7 @@ resolver facts.
   keep each block's glob (R11-3). Verdict: holds once R11-3 is fixed.
 - **Platform import specifiers.** Inside rule from W3, widened in W9; outside and key rules from
   W20; nine forms, must-fail rows per form and vacuity guards. Verdict: fails closed.
-- **crm-platform closure.** New in Story 8.1 AC 7. It must also check bare packages (R11-2).
+- **platform-module closure.** New in Story 8.1 AC 7. It must also check bare packages (R11-2).
   Verdict: fails closed for local paths.
 - **Published exports and packed imports.** Every packed key resolves, the SVG asset is copied,
   `tslib` and `"type"` have must-fail rows, one API report per code key. Verdict: fails closed.
@@ -532,14 +532,14 @@ resolver facts.
 
 - **Suppressions and allowlists.** No story adds an `eslint-disable`, depcruise ignore,
   `.trivyignore`, gitleaks allowlist entry, markdownlint ignore or Stryker annotation. The only
-  allowlist growth is the RP-7 lockfile pair, plus the toolkit pair in crm-platform's own copy.
+  allowlist growth is the RP-7 lockfile pair, plus the toolkit pair in platform-module's own copy.
 - **ADR drift.** No story in PR #420 takes `[no-adr]` or `adr:not-required`.
 - **The critique's gate risks:**
 
 | Risk | Handled by                                                                          |
 | ---- | ----------------------------------------------------------------------------------- |
 | G1   | 8.1 tools, peers and configs, 8.3 families, 8.5 AC 3; closure gaps R11-1, R11-2     |
-| G2   | 2.24 AC 7, 3.2 AC 5, 8.5 AC 11 and AC 15: non-vacuity plus crm-platform rows        |
+| G2   | 2.24 AC 7, 3.2 AC 5, 8.5 AC 11 and AC 15: non-vacuity plus platform-module rows     |
 | G3   | Story 8.5 AC 3: cosign `--certificate-identity` and OIDC issuer                     |
 | G4   | Story 8.5: `lockfile-sanctioned-tarballs.test.ts`; 8.3 copy admits the toolkit pair |
 | G5   | Story 3.6: floors in SWS at merge (AC 14); escalate, never relax FR-21              |
@@ -551,10 +551,10 @@ resolver facts.
 
 ## 9. External dependencies and owner questions
 
-- **Org admin.** Creates `crm-platform` first. This blocks Story 8.4, so Story 8.5, Epic 3 and
-  the merge of PR #420 wait behind it (RP-6). It then creates `crm-user`, which blocks Story 6.6
+- **Org admin.** Creates `platform-module` first. This blocks Story 8.4, so Story 8.5, Epic 3 and
+  the merge of PR #420 wait behind it (RP-6). It then creates `user-module`, which blocks Story 6.6
   only.
-- **crm-platform 1.0.0.** Story 8.5 and Epic 6 install it by URL. Its lockfile, overlay tsc,
+- **platform-module 0.1.0 (O7).** Story 8.5 and Epic 6 install it by URL. Its lockfile, overlay tsc,
   ESLint and Storybook runs, the packed-import check and the per-key API reports first run in the
   companion pull request (Story 8.4). R11-1 and R11-2 must be settled before then.
 - **crm's first release after merge.** Provides the gate-policy pack and the harness image.
@@ -567,13 +567,17 @@ resolver facts.
   and the bun peer behaviour (Story 8.5 AC 4).
 
 **Owner questions.** Non-blocking; each assumption stands until the owner answers (run summary,
-"Owner questions"): Q-A (the names `crm-platform`, `crm-user`, `@vilnacrm/crm-platform`); RP-9
-(start at 1.0.0); RP-15 (renumber #418's ADR); RP-11 (values pull request owner, retention 5,
-`crm-user` previews); the ui-toolkit peer range `^0.8.0` (PRD §9); approval of ADR-007 and ADR-008
-(Story 7.4). RP-16 and RP-14 were answered on 2026-12-09 (RP-31, RP-36). New from R11-2: keep
-`override-runtime-config.test.ts` in crm, or add `@playwright/test` to crm-platform. Answered by the
-owner on 2026-12-08: RP-18 — crm-infrastructure#62 is rewritten in place for Kubernetes as a
-sub-issue of #417, and crm#430 is closed as a duplicate (run summary, RP-18 as amended).
+"Owner questions"): RP-15 (renumber #418's ADR); RP-11 (values pull request owner, retention 5,
+`user-module` previews); the ui-toolkit peer range `^0.8.0` (PRD §9); approval of ADR-007 and
+ADR-008 (Story 7.4). RP-16 and RP-14 were answered on 2026-12-09 (RP-31, RP-36). Answered by the
+owner on 2026-12-10: Q-A (names, O6: each extracted repository and package is `<name>-module`) and
+RP-9 (O7: platform-module starts at 0.1.0 and stays on 0.x until the owner declares its API stable,
+which reverses the 1.0.0 start; a breaking change then needs a minor bump, graduation needs a
+`Release-As` trailer, and every minor is a coordinated shell-and-remote release while patches stay
+host first). New from R11-2: keep `override-runtime-config.test.ts` in crm, or add
+`@playwright/test` to platform-module. Answered by the owner on 2026-12-08: RP-18 —
+crm-infrastructure#62 is rewritten in place for Kubernetes as a sub-issue of #417, and crm#430 is
+closed as a duplicate (run summary, RP-18 as amended).
 
 ## 10. BMAD checklist
 

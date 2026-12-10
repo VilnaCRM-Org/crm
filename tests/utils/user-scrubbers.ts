@@ -2,7 +2,7 @@ import type { Event as SentryEvent } from '@sentry/react';
 
 import SocialCallbackTextScrubber from '@/modules/user/lib/scrubbing/social-callback-text-scrubber';
 import TwoFactorTextScrubber from '@/modules/user/lib/scrubbing/two-factor-text-scrubber';
-import { PiiScrubber } from '@vilnacrm/crm-platform/observability/pii-scrubber';
+import { PiiScrubber } from '@vilnacrm/platform-module/observability/pii-scrubber';
 
 type MessageRedactionCase = [name: string, input: string, expected: string];
 

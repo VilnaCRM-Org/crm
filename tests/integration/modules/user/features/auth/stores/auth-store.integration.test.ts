@@ -19,7 +19,7 @@ import {
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import { PRELOADED_AUTH_TOKEN_WINDOW_KEY } from '@tests/utils/seed-preloaded-auth-token';
 import container from '@tests/utils/shell-container';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import server, { GRAPHQL_URL } from '../../../../../mocks/server';
 
@@ -335,7 +335,7 @@ describe('Auth Store Integration', () => {
       try {
         await jest.isolateModulesAsync(async () => {
           const mod = await import('@auth/stores');
-          const { default: session } = await import('@vilnacrm/crm-platform/session');
+          const { default: session } = await import('@vilnacrm/platform-module/session');
           expect(mod.useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
           expect(session.token()).toBeNull();
         });
@@ -353,7 +353,7 @@ describe('Auth Store Integration', () => {
         window[PRELOADED_AUTH_TOKEN_WINDOW_KEY] = buildToken();
         try {
           const mod = await import('@auth/stores');
-          const { default: session } = await import('@vilnacrm/crm-platform/session');
+          const { default: session } = await import('@vilnacrm/platform-module/session');
           expect(mod.useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
           expect(session.token()).toBeNull();
         } finally {

@@ -12,7 +12,7 @@ import type { ChallengeSubmitHookDeps } from '@auth/types/two-factor/challenge-v
 import { buildPendingSessionId, buildToken, buildTotpCode } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 const CODE = buildTotpCode();
 const dto = { twoFactorCode: CODE };
@@ -421,7 +421,7 @@ const loadSubmit = (): Promise<{
     return {
       useSubmit: (await import('@auth/hooks/use-challenge-submit')).default,
       store: (await import('@auth/stores/use-auth-store')).default,
-      session: (await import('@vilnacrm/crm-platform/session')).default,
+      session: (await import('@vilnacrm/platform-module/session')).default,
       twoFactorStatus: (await import('@/modules/user/lib/two-factor/two-factor-status-store'))
         .default,
       tokens: (await import('@/modules/user/config/tokens')).default,

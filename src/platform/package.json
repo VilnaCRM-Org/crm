@@ -1,5 +1,5 @@
 {
-  "name": "@vilnacrm/crm-platform",
+  "name": "@vilnacrm/platform-module",
   "version": "0.0.0",
   "private": true,
   "exports": {

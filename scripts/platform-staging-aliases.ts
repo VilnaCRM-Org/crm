@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-export const PLATFORM_SPECIFIER = '@vilnacrm/crm-platform';
+export const PLATFORM_SPECIFIER = '@vilnacrm/platform-module';
 export const PLATFORM_STAGING_FOLDER = 'src/platform';
 
 export type PlatformExportMap = Readonly<Record<string, string>>;

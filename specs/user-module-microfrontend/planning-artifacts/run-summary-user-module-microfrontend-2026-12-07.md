@@ -181,7 +181,7 @@ this section.
   meets that rule when its own extraction is planned, which is out of scope here.
 
   `notificationEventsUrl` stays in the runtime-config schema, which moves to the platform. The
-  accepted cost is that changing a notification-only setting needs a crm-platform release. The
+  accepted cost is that changing a notification-only setting needs a platform-module release. The
   four-place runtime-config contract is split: the platform owns the flag union, the defaults and
   the schema; crm owns the committed block, and its contract test reads the installed package.
 
@@ -205,10 +205,10 @@ this section.
   `src/routes/README.md`, `src/components/ui-app-shell/README.md`, AGENTS.md, CLAUDE.md,
   `src/modules/user/README.md` and the architecture skill.
 
-- **RP-5. History exclusion.** The crm-user keep-list (Story 6.1) excludes both
+- **RP-5. History exclusion.** The user-module keep-list (Story 6.1) excludes both
   `src/modules/notifications/**` and the pre-move `src/modules/user/features/notifications/**`,
   plus every notifications test path under either name. The extraction check asserts those paths
-  are absent. The crm-platform extraction (Epic 8) carries no notifications path either. It
+  are absent. The platform-module extraction (Epic 8) carries no notifications path either. It
   deliberately keeps the listed pre-move history of platform files, such as
   `src/modules/user/lib/api-errors/**`.
 
@@ -216,7 +216,7 @@ this section.
 
 - **RP-6. Sequence.** The work runs in five phases.
   - **A.** Epic 2 carves the platform into `src/platform/` as a staging folder behind the
-    `@vilnacrm/crm-platform/<entry>` alias. crm never packs or releases it.
+    `@vilnacrm/platform-module/<entry>` alias. crm never packs or releases it.
     - New Story 2.22 brings forward the platform halves Epic 3 would otherwise add after the
       platform has left: runtime-config, `RemoteLoadError`, the container-provider mapping and the
       `ui` catalogs.
@@ -224,25 +224,25 @@ this section.
       renumbers it 2.24 (W23); Story 2.23 is now the reshape to the module shape (W22).
   - **B.** New Epic 8 creates the repository and its first release.
     - Story 8.1: a bootstrap script using `git filter-repo` with a pinned, checksum-verified
-      installer, plus a reviewed overlay under `scripts/crm-platform/overlay/`.
+      installer, plus a reviewed overlay under `scripts/platform-module/overlay/`.
     - Story 8.2: the release overlay, which is the old Stories 5.1–5.3. It covers tsc per-file ESM
       output, the api-extractor report, the version rule, and an autorelease that attaches the
       tarball, `.sha256` and `.sigstore.json` before the immutable release, with SLSA provenance,
       cosign and an SBOM.
     - Story 8.3: the gates overlay.
-    - Story 8.4: the companion pull request and the first release. It is externally blocked on the
-      org admin creating the repository.
+    - Story 8.4: the companion pull request and the first release (v0.1.0, O7). It is externally
+      blocked on the org admin creating the repository.
   - **C.** Story 8.5 switches crm to the installed package:
-    - install the release tarball by URL and commit `config/crm-platform-checksums.json`;
-    - add `make lint-crm-platform` and `make update-crm-platform`;
+    - install the release tarball by URL and commit `config/platform-module-checksums.json`;
+    - add `make lint-platform-module` and `make update-platform-module`;
     - delete `src/platform/**` and remove the staging aliases.
 
-    Every `@vilnacrm/crm-platform/<entry>` import stays byte-identical.
+    Every `@vilnacrm/platform-module/<entry>` import stays byte-identical from the O6 rename on.
 
   - **D.** Epic 3 federates against the installed package.
-  - **E.** Epic 6's crm-user installs the platform from the crm-platform release URL.
+  - **E.** Epic 6's user-module installs the platform from the platform-module release URL.
 
-  PR #420 (issue #419) cannot merge before the first crm-platform release exists. Epic 3 has no
+  PR #420 (issue #419) cannot merge before the first platform-module release exists. Epic 3 has no
   staging-folder fallback, because federating against the staging folder would contradict O3.
   ADR-007's fallback C (a build-time package if the Lighthouse floors fail) is a different
   fallback and is unchanged.
@@ -256,68 +256,83 @@ this section.
   - **Pin verifier.** The ui-toolkit verifier is generalised behind an injected policy. It keeps
     the `release.immutable` and asset-digest rules, and adds the same cosign
     `--certificate-identity` and OIDC-issuer check the toolkit pin gets after #418 S20.2. It also
-    requires a named list of check runs to be green on the tagged crm-platform commit.
+    requires a named list of check runs to be green on the tagged platform-module commit.
   - **Package manifest.** `license: CC0-1.0`, public, not `private`. Every third-party import is a
-    peerDependency, so the scored production closure gains nothing. `lint-crm-platform` fails if
+    peerDependency, so the scored production closure gains nothing. `lint-platform-module` fails if
     the install nests a `node_modules`.
   - **Drift.** Dependabot cannot bump a URL dependency, so a weekly platform-drift job reports
     newer releases, following the contract-drift pattern.
   - **ADR drift on bumps.** A routine pin bump takes the existing documented ADR escape hatch, as a
     ui-toolkit bump does.
-  - **Build tools (corrected after the revision critique).** crm-platform builds with tsc
+  - **Build tools (corrected after the revision critique).** platform-module builds with tsc
     per-file ESM output and api-extractor. esbuild is not used, because it cannot emit the
     `design:paramtypes` metadata tsyringe needs (ADR-008 Context). Neither tool becomes a new crm
     devDependency. This supersedes the esbuild assumption in architecture §1, NFR-22 and D4.
-  - **Dependencies map.** crm's `dependencies` gains `@vilnacrm/crm-platform` by URL. M2 still
+  - **Dependencies map.** crm's `dependencies` gains `@vilnacrm/platform-module` by URL. M2 still
     holds as "`@module-federation/runtime` is the only new Module Federation production
     dependency".
 - **RP-8. Federation against the installed package.** The share keys are unchanged
-  (`@vilnacrm/crm-platform/<entry>`, explicit keys only).
+  (`@vilnacrm/platform-module/<entry>`, explicit keys only).
   - **Host import.** Each host `import` becomes a path request into the installed package,
-    `./node_modules/@vilnacrm/crm-platform/<exports default target>`. A path request is still
+    `./node_modules/@vilnacrm/platform-module/<exports default target>`. A path request is still
     force-included (`@module-federation/enhanced` 2.9.4
     `dist/src/lib/sharing/ProvideSharedPlugin.js:97-102, 185-200`), so `version` is written from
     the installed manifest.
   - **Story 3.4.** The share-scope check and its must-fail fixture keep their intent. "The remote
     bundles no `src/platform` file" becomes "the remote bundles no file under
-    `node_modules/@vilnacrm/crm-platform/`", and Story 3.5 changes the same way.
+    `node_modules/@vilnacrm/platform-module/`", and Story 3.5 changes the same way.
   - **Still unverified.** That rspack's native share plugin force-includes a path request stays
     UNVERIFIED (A29). The share-anchor fallback now names installed paths.
   - **Env folding.** crm no longer compiles platform code from source. Its `process.env.NODE_ENV`
     and `REACT_APP_*` reads must ship unfolded and fold in crm's `source.define`. Story 8.5 proves
     this with a test, because nobody has checked yet that a define reaches a `node_modules` module.
-- **RP-9. Version line.** crm-platform starts at 1.0.0. Under `strictVersion` singletons with caret
-  ranges, a 0.x line turns every minor release into a lockstep shell-and-remote release, which
-  defeats independent deploys. The api-extractor report and the conventional-commit version rule
-  make any breaking change a major release. The shell upgrades first and remotes follow.
+- **RP-9. Version line (reversed by O7, 2026-12-10).** platform-module starts at 0.1.0 (tag
+  `v0.1.0`, tarball `vilnacrm-platform-module-0.1.0.tgz`) and stays on 0.x until the owner declares
+  its public API stable. RP-9 had chosen 1.0.0 so that no minor release would be a lockstep
+  release; O7 reverses that and accepts the cost.
+  - While the base version's major is 0, the api-extractor report and the conventional-commit
+    version rule require at least a minor bump for a breaking change (a removed or renamed
+    `exports` key, a narrowed API report, a `type!:` header or a `BREAKING CHANGE:` footer), at
+    least a patch bump for a compatible change (an added key, a widened report, a `feat` commit)
+    and a patch bump for a `fix` commit.
+  - A bump from 0.x to 1.0.0 or above passes only when a commit in the checked range carries the
+    git trailer line `Release-As: <head version>` (for example `Release-As: 1.0.0`), the owner's
+    explicit declaration that the API is stable; without it the check fails naming the trailer.
+    From 1.0.0 on the rules are unchanged: breaking is a major, compatible a minor, a fix a patch.
+  - Under `strictVersion` singletons, `requiredVersion` stays `^<installed version>`, and a caret
+    on 0.x admits only that minor (`^0.1.0` admits `0.1.x`). So on 0.x every minor release, which is
+    a breaking one, is a coordinated release in which the shell and every remote move together.
+    Patches stay host first: the shell takes a patch before any remote built on it. The 1.0.0 start
+    existed to avoid exactly this; the owner accepts the cost until the API is stable.
 - **RP-10. Gate parity for a third repository.** Moving platform code out of crm removes it from
   crm's coverage, mutation, ESLint, depcruise, CodeQL, jscpd, rust-code-analysis and Storybook
   gates. The ratchet cannot see that change. So:
-  - crm-platform runs the same gate set from the gate-policy pack. Until crm's first release
+  - platform-module runs the same gate set from the gate-policy pack. Until crm's first release
     publishes the pack, it is pinned to the #419 head SHA and its digests. The pack includes:
     - a resolved-severity ESLint snapshot, compared with no downgrade allowed;
     - the paint-path DI-bridge reach rule;
     - `config/browser-support.json`.
   - Every crm tooling test that reads a platform-bound path as text gains a non-vacuity assertion,
-    and gets a counterpart in crm-platform in the same change.
-  - Shared test utilities are copied into crm-platform as a declared, closed set.
+    and gets a counterpart in platform-module in the same change.
+  - Shared test utilities are copied into platform-module as a declared, closed set.
   - The mutation cache is keyed by path, so the first run after a move is cold. If a shard nears
     the kill switch, raise `MUTATION_SHARD_TOTAL`, never `timeout-minutes` or `break`.
   - **Amended by RP-37 (2026-12-09).** The platform root is one constant in
     `config/module-shape.json` (`platform.root`, with `platform.testsRoots`). It also drives the
-    shape rules: `src/platform` in crm, `src` in crm-platform's Story 8.1 overlay copy. The pack
+    shape rules: `src/platform` in crm, `src` in platform-module's Story 8.1 overlay copy. The pack
     (Story 2.24) carries `config/module-shape.json` without that block, which each repository
     owns, and its checker fails a consumer that should carry the block and does not, or the
     reverse. The parameterised rules and the platform generators are not packed: they reach
-    crm-platform through Story 8.1's keep-list and Story 8.3's overlay, which runs the rules with
-    the root `src`. `crm-user` gets the packed module shape without the block, runs its own module
-    rules (Story 6.2), and gets no platform rule or generator, because it has no platform tree.
+    platform-module through Story 8.1's keep-list and Story 8.3's overlay, which runs the rules with
+    the root `src`. `user-module` gets the packed module shape without the block, runs its own
+    module rules (Story 6.2), and gets no platform rule or generator, because it has no platform
+    tree.
 
 ### Kubernetes (O4)
 
 - **RP-11. Serving.** crm's static-web-server pods serve the remote on the same origin, behind the
   same `HTTPRoute` and CSP.
-  - **Artifact.** Each crm-user build publishes a signed, digest-pinned artifact image that holds
+  - **Artifact.** Each user-module build publishes a signed, digest-pinned artifact image that holds
     only `/remotes/user/<version>/`, through the org `service-publish.yml`.
   - **Pins.** crm's chart values pin `remotes.user.current {version, digest}` and
     `remotes.user.retained[]`. Five versions are retained, matching CRM-AD-7.
@@ -392,9 +407,9 @@ this section.
     its wave starts.
     - If #417 S18.2 and S18.3 have landed, the move carries the final code.
     - If not, the move carries the current code, and #417's tasks are re-targeted at the
-      crm-platform and crm-user paths in a comment on #417.
+      platform-module and user-module paths in a comment on #417.
     - Amended by RP-30: the check runs on every rebase onto, or merge of, `main`, and from W27
-      a #417 change to runtime config, env or flags is a crm-platform release plus a pin bump.
+      a #417 change to runtime config, env or flags is a platform-module release plus a pin bump.
   - **ADR numbers.** PR #420 keeps 007 and 008. #418's planned "ADR 007" takes the next free
     number.
   - **Story 5.5.** It publishes the harness image through whichever pipeline is live. After #418
@@ -411,7 +426,7 @@ this section.
   O4 is read strictly: #419 merges after the #417 S18.6 origin switch, the end of its 14-day
   soak and the Terraform destroy (E11, which T18.6.4 follows), with no waiver (RP-31). The
   deletion pull request (D13) follows the Kubernetes serving issue and the first admitted
-  crm-user release.
+  user-module release.
 
 - **RP-17. CloudFront.** Org ADR-27 keeps `cloudfront.enabled` as a values switch, ON for VilnaCRM
   prod. The remote design is correct either way: `immutable` comes only from exact file lists, and
@@ -421,7 +436,7 @@ this section.
   - **Where it lives.** The surrogate choice was to move the deliverable from crm-infrastructure
     (archived under E11) to a new crm issue under #417 (E18), filed as crm#430; the owner
     overturned that. The deliverable is crm-infrastructure#62, reopened and rewritten in place for
-    Kubernetes (crm static-web-server pods, the init-copied signed `crm-user` artifact, the chart
+    Kubernetes (crm static-web-server pods, the init-copied signed `user-module` artifact, the chart
     values pin, canary, rollback) and linked as a sub-issue of crm#417 (E18). Its old AWS scope
     (bucket layout, `routing.js`, `deploy_content.py`, buildspec) is dropped. The Kubernetes
     program puts the Dockerfile, the chart, the values and the deploy workflows in the service
@@ -429,7 +444,7 @@ this section.
   - **Assumption.** crm-infrastructure is archived under E11, so #62 is tracked there until the
     archive and then moves with the program if needed.
   - **Prerequisites, linked in bootstrap-infrastructure:**
-    - E6 and E8 admitting an artifact-only crm-user image;
+    - E6 and E8 admitting an artifact-only user-module image;
     - E7 S7.8 library-chart support for init containers ordered before the render init;
     - E3 CloudFront behaviour, if CloudFront stays on.
   - **#62 and #430.** The surrogate plan closed #62 as not planned and refiled it as a crm issue;
@@ -445,7 +460,7 @@ These settle findings from readiness rounds 8 and 9 and their re-checks. The bun
 - **RP-20. Staging aliases per key (round 8 MISSED-1).** A story that adds an `exports` key adds
   that key's alias rows. `tsconfig.paths.json` has one static exact entry per key. rspack, Jest and
   Storybook generate theirs from `src/platform/package.json` through one shared reader. There is
-  no `@vilnacrm/crm-platform/*` wildcard.
+  no `@vilnacrm/platform-module/*` wildcard.
 - **RP-21. Platform import specifiers are a tooling test, not an ESLint block (round 8 MISSED-2,
   round 9 R9-1).** ESLint flat config replaces `no-restricted-syntax` and `no-restricted-imports`
   block by block. A new `src/platform/**` block would drop or break the per-file-kind selector sets,
@@ -455,13 +470,13 @@ These settle findings from readiness rounds 8 and 9 and their re-checks. The bun
   dynamic `import()`, `import('x').T`, and `import x = require()`.
   - Story 2.4 adds the inside rule: a file under `src/platform/` uses no `@/` specifier.
   - Story 2.21 adds the outside rule. A file outside the folder uses no `@/platform` or
-    `@/platform/…`, no bare `@vilnacrm/crm-platform`, and no relative path into `src/platform/`.
-    Every `@vilnacrm/crm-platform/<key>` it uses must be a key of the exports map.
+    `@/platform/…`, no bare `@vilnacrm/platform-module`, and no relative path into `src/platform/`.
+    Every `@vilnacrm/platform-module/<key>` it uses must be a key of the exports map.
   - Story 8.5 points that check at the installed manifest.
   - Each rule and each specifier form has a must-fail row.
 - **RP-22. Import classification (round 9 re-check MISSED-A).** Story 2.4 adds
-  `vilnacrm/crm-platform/` to `import/internal-regex` in `eslint.config.mjs`. The specifier is then
-  `internal` by name from the first key until after Story 8.5. As a result,
+  `vilnacrm/platform-module/` to `import/internal-regex` in `eslint.config.mjs`. The specifier is
+  then `internal` by name from the first key until after Story 8.5. As a result,
   `import/no-extraneous-dependencies` never reads a module file's own `package.json` for it, and
   `import/order` never regroups it when the package is installed.
 - **RP-23. Every outside-imported platform file has a key (round 9 re-check MISSED-B, round 10
@@ -514,7 +529,7 @@ These settle findings from readiness rounds 8 and 9 and their re-checks. The bun
   api-extractor runs once per code key, with one committed report per key. Story 8.2's
   packed-import check resolves a relative specifier by trying `<s>`, `<s>.js`, `<s>/index.js`, and
   `.d.ts` and `/index.d.ts` for declarations. crm does not type-check or lint the overlay; the
-  crm-platform companion pull request in Story 8.4 does.
+  platform-module companion pull request in Story 8.4 does.
 - **RP-25. Platform route paths exist before the error fallback moves (round 10 R10-1).** Story
   2.10 creates `src/platform/routes/platform-route-paths.ts` with `PLATFORM_ROUTE_PATHS.home`, and
   `ErrorFallback` imports it relatively. A unit row pins it equal to the shell
@@ -530,7 +545,7 @@ These settle findings from readiness rounds 8 and 9 and their re-checks. The bun
     dropped from the `.d.ts`. A bare side-effect import ships an empty runtime module and breaks
     `type-files-imported-as-type-only`.
   - **The `*.svg` declaration.** crm keeps `src/assets/icons/svg.d.ts`, because the shell and the
-    module import many SVGs. crm-platform gets its own copy through the Story 8.1 overlay. That
+    module import many SVGs. platform-module gets its own copy through the Story 8.1 overlay. That
     copy is outside crm's program, so the ambient module is never declared twice. Emitted
     declarations never name an SVG.
   - Story 8.1 adds an AC: the extracted tree type-checks with no file from outside it, with a
@@ -545,12 +560,12 @@ These settle findings from readiness rounds 8 and 9 and their re-checks. The bun
   must fail on a tarball that lacks the asset.
 - **RP-28. Aliases inside the platform (round 10 re-check, R10-3).**
   - **Story 2.10 widens the inside rule.** A `src/platform/` file uses no `tsconfig.paths.json`
-    alias except `@vilnacrm/crm-platform/<key>`, so not `@/`, `@auth`, `@stories/`, `@tests/` or
+    alias except `@vilnacrm/platform-module/<key>`, so not `@/`, `@auth`, `@stories/`, `@tests/` or
     `@scripts/`. It also uses no relative specifier that resolves outside `src/`. Each alias gets a
     must-fail row.
   - **Two moved stories are rewritten.** They import nothing under `.storybook/`: the outlet story
     uses a decorator local to `src/platform/`, and the fallback story uses a local no-op.
-    crm-platform's overlay `preview` supplies the global decorators.
+    platform-module's overlay `preview` supplies the global decorators.
   - **Interim edges.** Until its target moves, an edge from a platform file to a source file that a
     later story moves is a relative path. The moving story rewrites it, and `platform-is-leaf`
     proves at W20 that none remain. Each story lists its interim edges.
@@ -595,12 +610,13 @@ These settle findings from readiness rounds 8 and 9 and their re-checks. The bun
     gains the aggregator and merged-catalog must-fail rows.
   - **Warnings folded:**
     - R11-4: four data keys, adding `./ui/ui-footer/i18n/*.json`.
-    - R11-5: crm-platform's `*.svg` declaration comes from the overlay, not the keep.list.
+    - R11-5: platform-module's `*.svg` declaration comes from the overlay, not the keep.list.
     - R11-6: Story 2.15's importer list gains `session-renewal-loader.ts:5`.
 
 ### Owner rulings (2026-12-09)
 
-RP-30 to RP-36 align this plan with crm#417 (plan in PR #418). RP-37 records owner decision O5.
+RP-30 to RP-36 align this plan with crm#417 (plan in PR #418). RP-37 records owner decision O5. On
+2026-12-10 the owner decided O6 (naming) and O7 (version line); see "Owner decisions (2026-12-10)".
 RP-37 shifts Story 8.5 from W26 to W27, so the rulings below name W27 where the #417 alignment
 draft named W26. Where they name a platform folder, they give today's path and the path after
 Story 2.23 (W22); a staging key is the same before and after.
@@ -632,8 +648,9 @@ Story 2.23 (W22); a staging key is the same before and after.
     RP-37's key forms. The moves already made are `00712b581`, `797c0e4d4` and `24e22acc5`.
 
   - **From W27 on.** `src/platform/` and the staging aliases are gone. A #417 change to runtime
-    config, env or flags is made and released in `VilnaCRM-Org/crm-platform`; crm takes it through
-    a pin bump by Story 8.5's release-pin machinery. Nothing is re-added under `src/platform/`.
+    config, env or flags is made and released in `VilnaCRM-Org/platform-module`; crm takes it
+    through a pin bump by Story 8.5's release-pin machinery. Nothing is re-added under
+    `src/platform/`.
   - **Comment.** The #417 path-mapping comment states both halves (OD6).
 - **RP-31. Merge gate: the S18.6 origin switch and its soak (OD1).** Amends RP-16.
   - PR #420 merges only after #417 S18.6, the crm origin switch (a CloudFront alias move), and
@@ -659,7 +676,7 @@ Story 2.23 (W22); a staging key is the same before and after.
   - **Served, never selected.** Earlier version directories that #417's CRM-AD-7 stages copy in
     answer 200 for documents still open on them. The render never pins them.
   - **Chart.** The chart leaves `APP_CONFIG_REMOTE_USER_ENTRY` unset. `remotes.user.current` and
-    `remotes.user.retained[]` apply only after D13, when the remote comes from the `crm-user`
+    `remotes.user.retained[]` apply only after D13, when the remote comes from the `user-module`
     artifact (RP-11).
   - **Rollback image.** #417's `release-assets.json` and `release-retained.json` carry
     `remotes/user/<version>/**` beside `static/**`, so a rollback image still holds the remote it
@@ -683,7 +700,7 @@ Story 2.23 (W22); a staging key is the same before and after.
     token goes in `./runtime-config/tokens` and its types in `./runtime-config/types`. Before
     Story 2.23 the folder is `src/platform/runtime-config/flags/`, and from Story 2.23 on
     `src/platform/config/runtime-config/flags/`, with its alias rows (R-4). From W27 it is the
-    crm-platform repository, released before crm imports it.
+    platform-module repository, released before crm imports it.
   - The shell bootstraps the provider from `src/index.tsx`, so the host provides it.
   - The remote reads flags through the platform token. It never calls `setProvider` and never
     imports `@openfeature/*`. An ESLint `no-restricted-imports` ban on `@openfeature/*` under
@@ -712,7 +729,7 @@ Story 2.23 (W22); a staging key is the same before and after.
   rather than relaxing FR-21.
 
 - **RP-37. The platform follows the module shape; package and repository stay (owner O5).**
-  Amends RP-10, RP-23 and RP-26. `@vilnacrm/crm-platform` and `VilnaCRM-Org/crm-platform` (O3)
+  Amends RP-10, RP-23 and RP-26. `@vilnacrm/platform-module` and `VilnaCRM-Org/platform-module` (O3)
   are unchanged; the inside of `src/platform/` changes. ADR-008 "Internal layout" holds the tree.
   - **Layout.** `src/platform/` follows `config/module-shape.json` as `src/modules/user` does:
     - `config/` holds `zod.ts`, `env/` and `runtime-config/`;
@@ -761,10 +778,10 @@ Story 2.23 (W22); a staging key is the same before and after.
     2.23 moves anything.
   - **Rejected.** Option B, `src/modules/core`: every shell and module edge into it fires the
     module-isolation rules, which would need carve-outs in exactly the rules that define a module.
-    Option C, no package with the shell exposing shared code: it reverses O3 and runs `crm-user`'s
-    tests on doubles. Rename-only in the flat layout gives no shape parity; it stays the fallback
-    if the move is declined. Running the reshape and the pack together in W22 breaks the
-    one-story-per-file-per-wave rule.
+    Option C, no package with the shell exposing shared code: it reverses O3 and runs
+    `user-module`'s tests on doubles. Rename-only in the flat layout gives no shape parity; it stays
+    the fallback if the move is declined. Running the reshape and the pack together in W22 breaks
+    the one-story-per-file-per-wave rule.
   - **Facts at `e53aec66a` (Story 2.15 landed).** The staging map holds 94 keys, and
     `tsconfig.paths.json` 94 static entries; RP-23's 98 code keys and 4 data keys are the count
     after Story 2.22. `src/platform/` has 22 top-level folders. Five platform code files import
@@ -777,13 +794,15 @@ Story 2.23 (W22); a staging key is the same before and after.
 
 ### Superseded and amended decisions
 
-- **D4** holds for the pipeline shape, but the pipeline runs in crm-platform. The remote installs
-  the platform from a crm-platform release, never from a crm asset.
+- **D4** holds for the pipeline shape, but the pipeline runs in platform-module. The remote installs
+  the platform from a platform-module release, never from a crm asset.
 - **D7** is superseded by RP-11. **D14** is superseded by RP-18.
 - **RP-16** is amended by RP-31 (OD1, 2026-12-09): no waiver, and the merge waits for the
   end of the S18.6 soak. **RP-11** "Promotion" is amended by RP-33. **RP-12** "After #417" is
   amended by RP-32. **RP-14**'s server choice is settled as RP-36. **RP-15**'s wave-start check
   is amended by RP-30.
+- **RP-9** is reversed by O7 (owner, 2026-12-10): the platform starts at 0.1.0 and graduates only
+  with a `Release-As` trailer. **Q-A** is answered by O6, which supersedes O5's names.
 - **RP-10**, **RP-23** and **RP-26** are amended by RP-37 (owner O5, 2026-12-09): the platform
   root drives the shape rules, keys follow the key-form policy with the listed renames, and the
   MUI augmentation type file moves under `types/theme/`. **RP-6**'s Story 2.23 is now Story 2.24.
@@ -791,27 +810,29 @@ Story 2.23 (W22); a staging key is the same before and after.
   Kubernetes as a sub-issue of crm#417, rather than closed as not planned and refiled under #417;
   crm#430 is closed as a duplicate of #62.
 - **D8** is amended by RP-1 and RP-2: notifications is a crm module, not "a shell module".
-- **D11** now also covers crm-platform (Story 8.1).
+- **D11** now also covers platform-module (Story 8.1).
 - **D13** is unchanged; the deletion waits for the Kubernetes serving issue, crm-infrastructure#62
   (RP-16, RP-18).
 - **M1** keeps its rule; its path text changes per RP-8. **M2** holds as narrowed in RP-7.
 - **W1** shrinks to the harness image and the gate-policy pack.
 - **RP-2 addendum.** Epic 2 moves `@/lib/notifications` (the outlet store) into the platform.
-  After Story 8.5 the notifications module imports it as `@vilnacrm/crm-platform/notifications`.
+  After Story 8.5 the notifications module imports it as `@vilnacrm/platform-module/notifications`.
 - **Research file.** The research is dated evidence. Its superseded passages stay, each marked
   inline with the RP decision that supersedes it.
 
 ### Owner questions (the assumptions above stand until answered)
 
-- **Q-A.** Repository names `crm-platform` and `crm-user`; package `@vilnacrm/crm-platform`.
-- **RP-9.** Start crm-platform at 1.0.0 rather than 0.1.0.
+- **Q-A.** Answered 2026-12-10 (O6): repositories `platform-module` and `user-module`, packages
+  `@vilnacrm/platform-module` and `@vilnacrm/user-module`.
+- **RP-9.** Answered 2026-12-10 (O7): no. platform-module starts at 0.1.0 and stays on 0.x until the
+  owner declares its API stable.
 - **RP-16.** Answered 2026-12-09 (OD1, RP-31): no. The merge waits for the S18.6 origin switch
   and the end of its soak.
 - **RP-15.** Renumber #418's planned ADR rather than #420's.
 - **RP-14.** Answered 2026-12-09 (OD5, RP-36): #417 decides it before S18.1 is implemented.
 - **RP-11.** Who opens the crm values pull request that bumps `remotes.user`: Renovate or the
-  crm-user release App. Is a retention count of 5 right? Do crm-user pull requests get previews?
-  Org ADR-28 covers crm and website only.
+  user-module release App. Is a retention count of 5 right? Do user-module pull requests get
+  previews? Org ADR-28 covers crm and website only.
 
 ### Owner answers (2026-12-08)
 
@@ -832,7 +853,7 @@ OD1–OD6 are owner decisions of 2026-12-09. They are separate from the design d
   served but never selected. `remotes.user.current` and `retained` apply only after D13.
 - **OD3 (RP-30).** #419 stays one pull request. #417 tasks that land on `main` before W27 keep
   `main`'s paths, and #420 re-homes them on every rebase. #417 tasks touching runtime config, env
-  or flags that land after W27 are made and released in crm-platform, and crm bumps the pin.
+  or flags that land after W27 are made and released in platform-module, and crm bumps the pin.
 - **OD4 (RP-34, RP-35).** #417's provider factory, latch and `waitForFlag` live in the platform
   behind `./runtime-config/flags`. The shell bootstraps it, and the remote reads flags through the
   platform token and never imports `@openfeature/*`. A flag the remote gates on is removed only
@@ -845,11 +866,31 @@ OD1–OD6 are owner decisions of 2026-12-09. They are separate from the design d
   two links in the PR #420 note once they exist.
 - **O5 (RP-37).** "The platform follows the module shape; package and repository stay." The
   inside of `src/platform/` follows `config/module-shape.json` with the same rules as a module.
-  The package `@vilnacrm/crm-platform` and the repository `VilnaCRM-Org/crm-platform` stay.
+  The package and the repository stay separate from crm; O6 supersedes the names O5 used.
 - **O3's waves (RP-37).** O3 is unchanged in substance: the platform moves to its own repository
   before the user module does. The owner accepted the one-wave shift of its wave numbers: Story
   8.1 creates the repository at W24 (was W23), and Story 8.5 installs the package at W27 (was
   W26).
+
+### Owner decisions (2026-12-10)
+
+- **O6 (naming; supersedes O5's names).** VilnaCRM uses Module Federation, and each extracted
+  repository and package is named `<name>-module`: `VilnaCRM-Org/platform-module` with package
+  `@vilnacrm/platform-module`, and `VilnaCRM-Org/user-module` with package `@vilnacrm/user-module`.
+  O5's "package and repository stay" still holds for keeping them separate from crm; the earlier
+  names `crm-platform` and `crm-user` are superseded, and every specifier is fixed from this
+  rename on. The Module Federation container identifiers (`crm_shell`, `user`) are not renamed.
+  This answers Q-A.
+- **O7 (version line; reverses RP-9).** platform-module's first release is 0.1.0 (tag `v0.1.0`,
+  tarball `vilnacrm-platform-module-0.1.0.tgz`), not 1.0.0, and it stays on 0.x until the owner
+  declares its public API stable. user-module also starts at 0.1.0 under the same rules. While the
+  base major is 0, a breaking change needs at least a minor bump, a compatible change at least a
+  patch bump and a fix a patch bump. A bump from 0.x to 1.0.0 or above passes only with a
+  `Release-As: <head version>` trailer on a commit in the checked range. From 1.0.0 the existing
+  rules apply. The consequence, recorded honestly: `requiredVersion` stays `^<installed version>`
+  with `singleton` and `strictVersion`, and `^0.1.0` admits only `0.1.x`, so every minor
+  (breaking) platform release is a coordinated release in which the shell and every remote move
+  together; patches stay host first.
 
 ## Subagent Execution Log
 
@@ -876,9 +917,9 @@ numbers CLAUDE.md cites (003 browser matrix, 008, 009, 011, 017) predate the ADR
 
 ### Surrogate answers to the brief's open questions
 
-- **Q-A, names.** The repository is `VilnaCRM-Org/crm-user` and the platform package is
-  `@vilnacrm/crm-platform`. Both are provisional until the owner confirms them; renaming before
-  the bootstrap story costs nothing.
+- **Q-A, names.** The repository was `VilnaCRM-Org/crm-user` and the platform package
+  `@vilnacrm/crm-platform`, both provisional. O6 (2026-12-10) superseded them with
+  `VilnaCRM-Org/user-module` and `@vilnacrm/platform-module` under the `<name>-module` rule.
 - **Q-E, user route paths.** The remote owns its route paths and declares them in its route
   contract. The shell keeps only its own paths plus one platform contract constant, the sign-in
   path that `ProtectedRoute` redirects to. The route-coverage gate reads the composed route set.
@@ -967,9 +1008,9 @@ back into the upstream artifacts:
   `no-grow` (`scripts/ci/gate-ratchet/compare.mjs:42-54`) and reads as "exclusion added", or drop
   it, which would pull 20 generated GraphQL document constants into coverage and the Stryker scope
   under `break: 100`. The FR-6 rule names `src/api/generated/` as the module's one generated
-  dependency and FR-7's rule bans every other `src/**` file from it; `crm-user` keeps the same paths,
-  and the deletion pull request removes the folder and its exclusion from crm. This replaces the
-  epics stage's A1 (drop the exclusion) and the architecture's §4 move. Story 2.12, FR-6, and
+  dependency and FR-7's rule bans every other `src/**` file from it; `user-module` keeps the same
+  paths, and the deletion pull request removes the folder and its exclusion from crm. This replaces
+  the epics stage's A1 (drop the exclusion) and the architecture's §4 move. Story 2.12, FR-6, and
   architecture §4, §10 and §12 now say so.
 - C2: `PLATFORM_ROUTE_PATHS` carries `settings` as well as `signIn`, because the shell navigation
   links it (`navigation-items.ts:47`); FR-24 and architecture §5 updated.
@@ -1013,7 +1054,7 @@ Main-agent decisions for the iteration-1 correction pass:
 - R-1: a piece the module or platform renders directly becomes a platform `ui/*` entry; a shell
   prop or slot only where a platform entry would import shell code.
 - R-4: one pack, built by `pack-gate-policies`: repository-agnostic policy files by digest, and the
-  extracted threshold values of every ratchet-guarded file, compared in `crm-user` with the
+  extracted threshold values of every ratchet-guarded file, compared in `user-module` with the
   ratchet's own extractors and per-key direction (equal or stricter passes), so "same thresholds"
   does not require byte-identical repository-specific configs. An Epic 6 story builds the weekly
   drift job.
@@ -1021,7 +1062,7 @@ Main-agent decisions for the iteration-1 correction pass:
   The fix adds must-fail fixtures that the FR-6 rule admits it and the FR-7 rule rejects shell use.
 - R-10: one name, "fallback C (ADR-007 option C)": the shell imports the user route registry and
   DI registrar at build time instead of through federation; from source in this pull request, from
-  the `crm-user` package after the split.
+  the `user-module` package after the split.
 
 Iteration-1 correction pass (Opus subagent): the move map was rebuilt and re-checked import by
 import (none unplaced; 11 boundary edges remain, each removed by a named story). `error-boundary`
@@ -1178,7 +1219,7 @@ sequencing lens. From iteration 4 on, a read-only census ran before the fixes.
 the bundle `in-progress`. The six open blockers all fail closed: each would turn a gate red, and
 none would ship a defect. They sit in two narrow areas:
 
-- **crm-platform extraction closure** (R11-1, R11-2, the mutation script, the SVG loader, Story
+- **platform-module extraction closure** (R11-1, R11-2, the mutation script, the SVG loader, Story
   8.1 AC 6). Some moved tests and copied tooling still reach crm-only files or packages. The fixes
   are named in `readiness` round 11 and in the re-check results.
 - **Story 3.12's ESLint block split** (R11-3), the same flat-config replacement class as R9-1.
@@ -1213,7 +1254,7 @@ substance but not as worded; the pull request body and an issue comment must sta
 - **AC7, "the new repository runs the same gates".** Its gate set lands in the companion pull
   request, but its browser and contract lanes need crm release assets (harness image, gate-policy
   pack) that exist only after this pull request merges. The platform tarball comes from the
-  `crm-platform` release, not from crm (RP-6). The companion stays a draft until crm's first
+  `platform-module` release, not from crm (RP-6). The companion stays a draft until crm's first
   release after the merge (**W1**).
 - **Infrastructure.** crm-infrastructure changes are a written handoff to the team lead, not a pull
   request (D14); until they land, production keeps serving the remote the shell image builds (D13).
@@ -1225,7 +1266,7 @@ story before that story's wave starts.
   HTTP-only and listing is now off. Add the container-side listing step and the findings helper to
   the story's files, and start a real `serve` on a fixture tree for the Bats 404 and directory
   cases (`security_headers.bats` stubs `docker` and `curl` today).
-- **R6-2, Epic 6 (FR-42, FR-44).** No story names the `crm-user` overlay for coverage, mutation,
+- **R6-2, Epic 6 (FR-42, FR-44).** No story names the `user-module` overlay for coverage, mutation,
   Lighthouse, the byte budget, supply-chain and CodeQL, or the content of `copy.list`. Inert for
   this pull request: the companion repository is externally blocked (W1).
 - **R6-3, Story 3.13 AC 2.** Add the mirrored must-fail fixture: a module `t()` whose key exists
@@ -1235,17 +1276,17 @@ story before that story's wave starts.
   re-pin `initial-load-set.spec.ts`; A47 and A54 are provable only on the first CI run; some
   serve-handler line citations are off by one or two.
 
-**External dependencies.** An org admin creates `VilnaCRM-Org/crm-user` with its App, secrets and
-branch protection; the team lead applies the handoff after the merge; @kravalg confirms the
-provisional names (`crm-user`, `@vilnacrm/crm-platform`, Q-A) and approves both ADRs. No
+**External dependencies.** An org admin creates `VilnaCRM-Org/user-module` with its App, secrets and
+branch protection; the team lead applies the handoff after the merge; @kravalg approves both ADRs;
+the names (`user-module`, `@vilnacrm/platform-module`, Q-A) are settled by O6. No
 ui-toolkit release is needed.
 
 ## Recommended next step
 
 1. Owner review of the bundle and of ADR-007 and ADR-008 (both Proposed, Deciders @kravalg), plus
-   confirmation of the provisional names `crm-user` and `@vilnacrm/crm-platform` (Q-A) and of
-   the surrogate re-plan choices (RP-9, RP-11, RP-12). RP-18 is answered (rewrite in place), and
-   RP-14 and RP-16 were answered on 2026-12-09 (RP-36, RP-31).
+   confirmation of the surrogate re-plan choices (RP-11, RP-12). Q-A and RP-9 were answered on
+   2026-12-10 (O6, O7). RP-18 is answered (rewrite in place), and RP-14 and RP-16 were answered
+   on 2026-12-09 (RP-36, RP-31).
 2. Push the folded bundle to pull request #420 and re-sync its body and #419's body: the round-11
    FAIL, the RP-29 fold and the R-21 deviations.
 3. Done by the owner on 2026-12-08: crm-infrastructure#62 was reopened and rewritten for
@@ -1253,5 +1294,5 @@ ui-toolkit release is needed.
    amended). Story 7.1 writes the requirements doc #62 links.
 4. Implement with `/fe-sdlc-implement` against `specs/user-module-microfrontend`, wave by wave;
    the platform repository (Epic 8) comes before the user module moves, Epic 6 stays blocked on
-   the org admin creating `VilnaCRM-Org/crm-user`, and readiness re-runs on the final head
+   the org admin creating `VilnaCRM-Org/user-module`, and readiness re-runs on the final head
    (Story 7.5).

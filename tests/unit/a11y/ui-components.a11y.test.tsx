@@ -21,17 +21,17 @@ import createAppShellLocaleI18n from '@tests/unit/utils/create-app-shell-locale-
 import renderWithProviders from '@tests/unit/utils/render-with-providers';
 import stubViewportWidth from '@tests/unit/utils/stub-viewport-width';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
-import UIButton from '@vilnacrm/crm-platform/ui/ui-button';
-import UILink from '@vilnacrm/crm-platform/ui/ui-link';
-import UILiveStatus from '@vilnacrm/crm-platform/ui/ui-live-status';
-import UIShellContent from '@vilnacrm/crm-platform/ui/ui-shell-content';
-import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
+import UIButton from '@vilnacrm/platform-module/ui/ui-button';
+import UILink from '@vilnacrm/platform-module/ui/ui-link';
+import UILiveStatus from '@vilnacrm/platform-module/ui/ui-live-status';
+import UIShellContent from '@vilnacrm/platform-module/ui/ui-shell-content';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 jest.mock(
   '@/modules/user/components/ui-back-to-main/assets/back-arrow.svg',
   () => 'back-arrow-mock.svg'
 );
-jest.mock('@vilnacrm/crm-platform/ui/ui-footer', () => ({
+jest.mock('@vilnacrm/platform-module/ui/ui-footer', () => ({
   __esModule: true,
   default: (): JSX.Element => <footer>footer</footer>,
 }));

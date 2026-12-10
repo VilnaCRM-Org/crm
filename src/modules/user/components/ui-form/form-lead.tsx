@@ -1,6 +1,6 @@
 import { type JSX, useState } from 'react';
 
-import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 import type { FormHeaderSectionProps, FormLeadSectionProps } from '../types/ui-form';
 import UIOfflineNotice from '../ui-offline-notice';

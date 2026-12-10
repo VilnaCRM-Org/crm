@@ -2,11 +2,11 @@ import { container } from 'tsyringe';
 
 import type AuthErrorFactoryClass from '@auth/repositories/auth-error-factory';
 import loadIsolated from '@tests/unit/utils/isolated-module';
-import { ApiError } from '@vilnacrm/crm-platform/api-errors';
-import type { ConflictError as ConflictErrorClass } from '@vilnacrm/crm-platform/api-errors';
-import errorsRegistrar from '@vilnacrm/crm-platform/error-parsing/di';
-import ERROR_UTILS_TOKENS from '@vilnacrm/crm-platform/error-parsing/tokens';
-import type { ErrorParser } from '@vilnacrm/crm-platform/error-parsing/types';
+import { ApiError } from '@vilnacrm/platform-module/api-errors';
+import type { ConflictError as ConflictErrorClass } from '@vilnacrm/platform-module/api-errors';
+import errorsRegistrar from '@vilnacrm/platform-module/error-parsing/di';
+import ERROR_UTILS_TOKENS from '@vilnacrm/platform-module/error-parsing/tokens';
+import type { ErrorParser } from '@vilnacrm/platform-module/error-parsing/types';
 
 const UI_ERROR = { displayMessage: 'Boom', retryable: true };
 
@@ -16,9 +16,9 @@ const parser = errorsContainer.resolve<ErrorParser>(ERROR_UTILS_TOKENS.ErrorPars
 
 const resolveParser = async (): Promise<ErrorParser> => {
   const { container } = await import('tsyringe');
-  const { default: errorsRegistrar } = await import('@vilnacrm/crm-platform/error-parsing/di');
+  const { default: errorsRegistrar } = await import('@vilnacrm/platform-module/error-parsing/di');
   const { default: ERROR_UTILS_TOKENS } =
-    await import('@vilnacrm/crm-platform/error-parsing/tokens');
+    await import('@vilnacrm/platform-module/error-parsing/tokens');
   const errors = container.createChildContainer();
   errorsRegistrar.register(errors);
   return errors.resolve<ErrorParser>(ERROR_UTILS_TOKENS.ErrorParser);
@@ -42,7 +42,7 @@ interface IsolatedConflict {
 const loadWithConflict = (): Promise<IsolatedConflict> =>
   loadIsolated(async () => {
     const { default: AuthErrorFactory } = await import('@auth/repositories/auth-error-factory');
-    const { ConflictError } = await import('@vilnacrm/crm-platform/api-errors');
+    const { ConflictError } = await import('@vilnacrm/platform-module/api-errors');
     return { factory: new AuthErrorFactory(await resolveParser()), Conflict: ConflictError };
   });
 

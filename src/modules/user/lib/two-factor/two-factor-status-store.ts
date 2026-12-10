@@ -5,8 +5,8 @@ import type {
   TwoFactorStatusRecorder,
   TwoFactorStatusState,
 } from '@/modules/user/types/two-factor/two-factor-status';
-import sessionStore from '@vilnacrm/crm-platform/session';
-import type { PlatformSession, SessionUnsubscribe } from '@vilnacrm/crm-platform/session/types';
+import sessionStore from '@vilnacrm/platform-module/session';
+import type { PlatformSession, SessionUnsubscribe } from '@vilnacrm/platform-module/session/types';
 
 import useTwoFactorStatusState, { UNKNOWN_TWO_FACTOR_STATUS } from './use-two-factor-status-state';
 

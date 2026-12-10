@@ -1,11 +1,11 @@
 import CLEARED from '@/platform/features/notification-outlet/stores/cleared-notification-outlet';
 import builder from '@/platform/features/notification-outlet/utils/notification-raise-builder';
 import loadIsolated from '@tests/unit/utils/isolated-module';
-import ALTERNATING_MARK from '@vilnacrm/crm-platform/live-region/alternating-mark';
+import ALTERNATING_MARK from '@vilnacrm/platform-module/live-region/alternating-mark';
 import type {
   NotificationOutletState,
   NotificationMessageValues,
-} from '@vilnacrm/crm-platform/notifications/types';
+} from '@vilnacrm/platform-module/notifications/types';
 
 import { buildNotificationDraft } from '../../../utils/builders';
 

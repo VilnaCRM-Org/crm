@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import HeaderIconButton from '@/components/ui-app-header/header-icon-button';
 import i18n from '@/i18n';
-import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
+import lazyCatalogLoader from '@vilnacrm/platform-module/locale-catalog';
 
 import useBellDisclosure from '../hooks/use-bell-disclosure';
 import useNotificationHistory from '../hooks/use-notification-history';

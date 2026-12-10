@@ -9,7 +9,7 @@ import type {
   ActivateHandler,
   SidebarLayout,
   SignOutHandler,
-} from '@vilnacrm/crm-platform/ui/types';
+} from '@vilnacrm/platform-module/ui/types';
 
 export type NavigationLayout = SidebarLayout | 'drawer';
 

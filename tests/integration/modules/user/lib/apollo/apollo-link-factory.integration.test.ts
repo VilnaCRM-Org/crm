@@ -5,8 +5,8 @@ import { ApolloLink, Observable, execute, gql } from '@apollo/client';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import type ApolloLinkFactory from '@/modules/user/lib/apollo/apollo-link-factory';
 import container from '@tests/utils/shell-container';
-import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';
-import type { ObservabilityService } from '@vilnacrm/crm-platform/observability/types';
+import OBSERVABILITY_TOKENS from '@vilnacrm/platform-module/observability/tokens';
+import type { ObservabilityService } from '@vilnacrm/platform-module/observability/types';
 
 const query = gql`
   query {

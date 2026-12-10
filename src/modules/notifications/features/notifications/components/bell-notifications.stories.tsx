@@ -12,9 +12,9 @@ import {
 import { withMemoryRouter } from '@stories/router-decorators';
 import { noop } from '@stories/story-callbacks';
 import waitForText from '@stories/wait-for-text';
-import type { NotificationDraftSet } from '@vilnacrm/crm-platform/notifications/types';
-import UINotificationOutlet from '@vilnacrm/crm-platform/ui/notification-outlet';
-import type { ShellLayout } from '@vilnacrm/crm-platform/ui/types';
+import type { NotificationDraftSet } from '@vilnacrm/platform-module/notifications/types';
+import UINotificationOutlet from '@vilnacrm/platform-module/ui/notification-outlet';
+import type { ShellLayout } from '@vilnacrm/platform-module/ui/types';
 
 import useNotificationRecorder from '../hooks/use-notification-recorder';
 

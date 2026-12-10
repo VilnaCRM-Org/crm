@@ -1,8 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 
 import useSpoken from '@/platform/features/notification-outlet/hooks/use-notification-announcement';
-import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
-import OutletActions from '@vilnacrm/crm-platform/notifications/notification-outlet-actions';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
+import OutletActions from '@vilnacrm/platform-module/notifications/notification-outlet-actions';
 
 import resetPlatformStores from '../../../utils/reset-platform-stores';
 

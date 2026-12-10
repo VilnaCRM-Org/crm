@@ -1,5 +1,5 @@
-import featureFlagService from '@vilnacrm/crm-platform/runtime-config/feature-flag-service';
-import type { FeatureFlag } from '@vilnacrm/crm-platform/runtime-config/types';
+import featureFlagService from '@vilnacrm/platform-module/runtime-config/feature-flag-service';
+import type { FeatureFlag } from '@vilnacrm/platform-module/runtime-config/types';
 
 // The runtime configuration is immutable for the lifetime of the document (it is rendered into
 // the HTML shell at container start), so this is a plain synchronous read rather than a

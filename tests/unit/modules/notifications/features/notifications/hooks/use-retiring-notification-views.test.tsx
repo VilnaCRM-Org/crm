@@ -4,11 +4,11 @@ import type { RefObject } from 'react';
 
 import useRetiringNotificationViews from '@notifications/hooks/use-retiring-notification-views';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
 import type {
   NotificationView,
   NotificationViewSet,
-} from '@vilnacrm/crm-platform/notifications/types';
+} from '@vilnacrm/platform-module/notifications/types';
 
 interface HookInput {
   readonly views: NotificationViewSet;

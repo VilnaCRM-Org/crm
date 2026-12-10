@@ -6,8 +6,8 @@ import SessionLinkFactory from '@auth/repositories/session-link-factory';
 import { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import type { AuthState } from '@auth/types/auth-store';
 import { buildToken } from '@tests/builders';
-import type { SessionRejection } from '@vilnacrm/crm-platform/routes';
-import type { PlatformSession } from '@vilnacrm/crm-platform/session/types';
+import type { SessionRejection } from '@vilnacrm/platform-module/routes';
+import type { PlatformSession } from '@vilnacrm/platform-module/session/types';
 
 const operationOf = (name: string): ReturnType<typeof gql> => gql`
   query ${name} {

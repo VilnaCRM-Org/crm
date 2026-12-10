@@ -14,8 +14,8 @@ import type {
 import type AuthSecuritySignals from '@auth/utils/auth-security-signals';
 import { buildPendingSessionId, buildToken, buildTotpCode } from '@tests/builders';
 import container from '@tests/utils/shell-container';
-import observabilityCore from '@vilnacrm/crm-platform/observability';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import server from '../../../../mocks/server';
 import { answerChallenge } from '../../../../mocks/sign-in-operations';

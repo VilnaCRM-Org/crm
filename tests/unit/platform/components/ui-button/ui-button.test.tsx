@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 
-import UIButton from '@vilnacrm/crm-platform/ui/ui-button';
+import UIButton from '@vilnacrm/platform-module/ui/ui-button';
 
 describe('UIButton Component', () => {
   beforeEach(() => {

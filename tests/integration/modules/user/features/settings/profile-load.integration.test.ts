@@ -16,7 +16,7 @@ import {
 } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import container from '@tests/utils/shell-container';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import { answerProfileOperation } from '../../../../mocks/profile-operations';
 import server, { userServiceGraphql } from '../../../../mocks/server';

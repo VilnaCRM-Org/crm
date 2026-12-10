@@ -8,7 +8,7 @@ import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations'
 import type {
   NotificationView,
   NotificationViewSet,
-} from '@vilnacrm/crm-platform/notifications/types';
+} from '@vilnacrm/platform-module/notifications/types';
 
 const retry = { label: 'Повторити', onActivate: jest.fn() };
 

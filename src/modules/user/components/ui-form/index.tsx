@@ -1,9 +1,9 @@
 import type { JSX } from 'react';
 import { SubmitHandler, FieldValues } from 'react-hook-form';
 
-import UIButton from '@vilnacrm/crm-platform/ui/ui-button';
-import UILiveStatus from '@vilnacrm/crm-platform/ui/ui-live-status';
-import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
+import UIButton from '@vilnacrm/platform-module/ui/ui-button';
+import UILiveStatus from '@vilnacrm/platform-module/ui/ui-live-status';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 import type {
   BlockedReasonProps,

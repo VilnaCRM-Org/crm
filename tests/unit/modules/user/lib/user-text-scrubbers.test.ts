@@ -1,13 +1,13 @@
 import type { Event as SentryEvent } from '@sentry/react';
 
-import type { PiiScrubber } from '@vilnacrm/crm-platform/observability/pii-scrubber';
+import type { PiiScrubber } from '@vilnacrm/platform-module/observability/pii-scrubber';
 
 const MESSAGE = 'retry twoFactorCode=123456 at /cb?code=c-1&state=s-1';
 
 const loadScrubber = async (registered: boolean): Promise<PiiScrubber> => {
   let scrubber: PiiScrubber | undefined;
   await jest.isolateModulesAsync(async () => {
-    scrubber = (await import('@vilnacrm/crm-platform/observability/pii-scrubber')).default;
+    scrubber = (await import('@vilnacrm/platform-module/observability/pii-scrubber')).default;
     if (registered) {
       await import('@/modules/user/lib/user-text-scrubbers');
     }

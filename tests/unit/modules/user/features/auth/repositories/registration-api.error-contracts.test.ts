@@ -6,9 +6,9 @@ import ApiErrorFactory from '@auth/repositories/api-error-factory';
 import ApiStatusErrorFactory from '@auth/repositories/api-status-error-factory';
 import RegistrationAPI from '@auth/repositories/registration-api';
 import { buildUser } from '@tests/builders';
-import { ApiError, ApiErrorCodes } from '@vilnacrm/crm-platform/api-errors';
-import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
-import HttpErrorGuard from '@vilnacrm/crm-platform/https-client/http-error-guard';
+import { ApiError, ApiErrorCodes } from '@vilnacrm/platform-module/api-errors';
+import { HttpError } from '@vilnacrm/platform-module/https-client/http-error';
+import HttpErrorGuard from '@vilnacrm/platform-module/https-client/http-error-guard';
 
 type ApolloClientLike = import('@apollo/client').ApolloClient<
   import('@apollo/client').NormalizedCacheObject

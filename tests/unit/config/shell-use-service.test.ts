@@ -3,10 +3,10 @@ import { renderHook } from '@testing-library/react';
 import 'reflect-metadata';
 
 import shellRegistrarSource from '@/config/shell-registrar-source';
-import { useService } from '@vilnacrm/crm-platform/di';
-import containerProvider from '@vilnacrm/crm-platform/di/container';
-import type { ErrorHandler } from '@vilnacrm/crm-platform/error-handling';
-import ERROR_TOKENS from '@vilnacrm/crm-platform/error-handling/tokens';
+import { useService } from '@vilnacrm/platform-module/di';
+import containerProvider from '@vilnacrm/platform-module/di/container';
+import type { ErrorHandler } from '@vilnacrm/platform-module/error-handling';
+import ERROR_TOKENS from '@vilnacrm/platform-module/error-handling/tokens';
 
 describe('useService over the shell registrar source', () => {
   it('resolves the aggregator ErrorHandler once the shell source loads', async () => {

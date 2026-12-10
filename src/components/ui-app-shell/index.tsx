@@ -4,9 +4,9 @@ import { type JSX, type ReactNode, useState } from 'react';
 import UIAppHeader from '@/components/ui-app-header';
 import UISidebar from '@/components/ui-sidebar';
 import i18n from '@/i18n';
-import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
-import type { ShellSlot, ShellSlotHostProps } from '@vilnacrm/crm-platform/routes';
-import type { UIAppShellProps } from '@vilnacrm/crm-platform/ui/types';
+import lazyCatalogLoader from '@vilnacrm/platform-module/locale-catalog';
+import type { ShellSlot, ShellSlotHostProps } from '@vilnacrm/platform-module/routes';
+import type { UIAppShellProps } from '@vilnacrm/platform-module/ui/types';
 
 import en from './i18n/en.json';
 import uk from './i18n/uk.json';

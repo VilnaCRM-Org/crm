@@ -1,11 +1,11 @@
 import { render } from '@testing-library/react';
 import { createRef, type JSX } from 'react';
 
-import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
-import type { NotificationsPort } from '@vilnacrm/crm-platform/notifications/types';
-import UINotificationOutlet from '@vilnacrm/crm-platform/ui/notification-outlet';
+import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
+import type { NotificationsPort } from '@vilnacrm/platform-module/notifications/types';
+import UINotificationOutlet from '@vilnacrm/platform-module/ui/notification-outlet';
 
-jest.mock('@vilnacrm/crm-platform/hooks/use-notifications', () => ({
+jest.mock('@vilnacrm/platform-module/hooks/use-notifications', () => ({
   __esModule: true,
   default: jest.fn(),
 }));

@@ -7,7 +7,7 @@ import type {
 import type {
   NotificationMessageKey,
   NotificationKind,
-} from '@vilnacrm/crm-platform/notifications/types';
+} from '@vilnacrm/platform-module/notifications/types';
 
 import type { SocialLinkProvider } from '../../data-providers';
 

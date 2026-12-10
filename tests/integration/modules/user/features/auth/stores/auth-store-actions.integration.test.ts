@@ -6,7 +6,7 @@ import type AuthErrorHandler from '@auth/utils/auth-error-handler';
 import AuthRequestErrors from '@auth/utils/auth-request-errors';
 import AuthSecuritySignals from '@auth/utils/auth-security-signals';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import type { ObservabilityService } from '@vilnacrm/crm-platform/observability/types';
+import type { ObservabilityService } from '@vilnacrm/platform-module/observability/types';
 
 const authRequestErrors = new AuthRequestErrors({
   handle: (e: unknown) => ({ displayMessage: String(e), retryable: false }),

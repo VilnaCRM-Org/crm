@@ -3,7 +3,7 @@ import type { JSX, ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 
 import useCurrentNavigationItem from '@/components/ui-navigation-list/use-current-navigation-item';
-import type { NavigationItemSet } from '@vilnacrm/crm-platform/ui/types';
+import type { NavigationItemSet } from '@vilnacrm/platform-module/ui/types';
 
 const icon = 'svg' as unknown as NavigationItemSet['items'][number]['icon'];
 

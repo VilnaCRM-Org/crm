@@ -2,15 +2,15 @@ import { type ClientOnErrorFunction, isRouteErrorResponse, type RouteObject } fr
 
 import RouteError from '@/components/error-boundary/route-error';
 import RootLayout from '@/components/layouts/root-layout';
-import { boundaryErrorReporter } from '@vilnacrm/crm-platform/error-reporting';
+import { boundaryErrorReporter } from '@vilnacrm/platform-module/error-reporting';
 import type {
   AppRouteObject,
   ComposedRoutes,
   RouteModuleRegistry,
   RouteModuleShell,
   ShellSlotKey,
-} from '@vilnacrm/crm-platform/routes';
-import type { FallbackLandmark } from '@vilnacrm/crm-platform/ui/error-boundary/types';
+} from '@vilnacrm/platform-module/routes';
+import type { FallbackLandmark } from '@vilnacrm/platform-module/ui/error-boundary/types';
 
 import protectedLayoutLoader from './protected-layout-loader';
 import routeMapper from './route-mapper';

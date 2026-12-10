@@ -6,8 +6,8 @@ import { MemoryRouter, Outlet, Route, Routes } from 'react-router';
 import AppLayoutFrame from '@/components/layouts/app-layout-frame';
 import type { AppShellModuleLoader } from '@/components/types/layouts/app-layout-frame';
 import testI18n from '@tests/i18n/test-i18n';
-import type { ShellBanner, ShellFailureHandler, ShellSlot } from '@vilnacrm/crm-platform/routes';
-import type { UIAppShellProps } from '@vilnacrm/crm-platform/ui/types';
+import type { ShellBanner, ShellFailureHandler, ShellSlot } from '@vilnacrm/platform-module/routes';
+import type { UIAppShellProps } from '@vilnacrm/platform-module/ui/types';
 
 jest.mock('@/components/layouts/footer-loader', () => ({
   __esModule: true,

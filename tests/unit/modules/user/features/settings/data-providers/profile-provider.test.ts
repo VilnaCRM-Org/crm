@@ -20,8 +20,8 @@ import {
   buildUserEntityFromNode,
   buildUserNode,
 } from '@tests/builders';
-import type { ObservabilityService } from '@vilnacrm/crm-platform/observability/types';
-import UnseenFailureReporter from '@vilnacrm/crm-platform/observability/unseen-failure-reporter';
+import type { ObservabilityService } from '@vilnacrm/platform-module/observability/types';
+import UnseenFailureReporter from '@vilnacrm/platform-module/observability/unseen-failure-reporter';
 
 interface FakeRepository {
   readonly read: jest.Mock;

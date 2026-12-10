@@ -4,7 +4,7 @@ import { createRef, type JSX } from 'react';
 import UIForm from '@/modules/user/components/ui-form';
 import renderWithI18n from '@tests/unit/utils/render-with-i18n';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
+import useConnectivityStore from '@vilnacrm/platform-module/connectivity';
 
 type Values = { name: string };
 

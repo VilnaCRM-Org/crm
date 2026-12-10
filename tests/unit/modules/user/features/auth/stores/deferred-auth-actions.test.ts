@@ -4,7 +4,7 @@ import loadIsolated from '@tests/unit/utils/isolated-module';
 
 const resolveMock = jest.fn();
 
-jest.mock('@vilnacrm/crm-platform/di/container', () => ({
+jest.mock('@vilnacrm/platform-module/di/container', () => ({
   __esModule: true,
   default: {
     load: async (): Promise<unknown> => ({

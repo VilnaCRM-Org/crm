@@ -37,7 +37,7 @@ React reaches a repository through `useService` and a feature hook; it never imp
 
 ```typescript
 // src/modules/contacts/features/contact-list/hooks/use-contact-list.ts
-import { useService } from '@vilnacrm/crm-platform/di';
+import { useService } from '@vilnacrm/platform-module/di';
 import CONTACTS_TOKENS from '@/modules/contacts/config/tokens';
 import useAsyncList from '@/hooks/use-async-list';
 import type { AsyncListState } from '@/hooks/types/use-async-list';
@@ -136,7 +136,7 @@ The reference implementation is `src/modules/user/features/auth/stores/` — `us
 ## Session state
 
 Session state is its own category, not a kind of client/UI state: the platform `sessionStore`
-(`src/platform/features/session/`, served as `@vilnacrm/crm-platform/session`) holds the token,
+(`src/platform/features/session/`, served as `@vilnacrm/platform-module/session`) holds the token,
 the refresh token and the e-mail in a store built the same way as any other, while two-factor, pending-session,
 loading and error flags stay in `useAuthStore`. The token has a written persistence contract that no
 other store carries — the access token and the refresh token beside it are in memory only, live as

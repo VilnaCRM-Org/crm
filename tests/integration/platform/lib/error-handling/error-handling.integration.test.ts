@@ -9,10 +9,10 @@ import {
   ConflictError,
   ValidationError,
   ApiErrorCodes,
-} from '@vilnacrm/crm-platform/api-errors';
-import errorsRegistrar from '@vilnacrm/crm-platform/error-parsing/di';
-import ERROR_UTILS_TOKENS from '@vilnacrm/crm-platform/error-parsing/tokens';
-import type { ErrorParser } from '@vilnacrm/crm-platform/error-parsing/types';
+} from '@vilnacrm/platform-module/api-errors';
+import errorsRegistrar from '@vilnacrm/platform-module/error-parsing/di';
+import ERROR_UTILS_TOKENS from '@vilnacrm/platform-module/error-parsing/tokens';
+import type { ErrorParser } from '@vilnacrm/platform-module/error-parsing/types';
 
 const createObservability = (): jest.Mocked<ObservabilityService> => ({
   init: jest.fn(),

@@ -17,7 +17,7 @@ import renderWithProviders, { testI18n, testTheme } from '@tests/unit/utils/rend
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import seedSessionToken from '@tests/utils/seed-session-token';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 jest.mock('@auth/components/form-section/auth-forms/use-login-submitter', () => ({
   __esModule: true,
@@ -60,7 +60,7 @@ jest.mock('@/modules/user/components/ui-back-to-main', () => ({
   default: (): ReactElement => <div>auth shell header</div>,
 }));
 
-jest.mock('@vilnacrm/crm-platform/ui/ui-footer', () => ({
+jest.mock('@vilnacrm/platform-module/ui/ui-footer', () => ({
   __esModule: true,
   default: (): ReactElement => <div>auth shell footer</div>,
 }));

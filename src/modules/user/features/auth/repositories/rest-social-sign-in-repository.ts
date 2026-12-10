@@ -7,8 +7,8 @@ import type { SocialProvider } from '@auth/types/social-sign-in/social-provider'
 import type { SocialCallbackParams } from '@auth/types/social-sign-in/social-sign-in-outcome';
 import type { SocialCallbackPayload } from '@auth/types/social-sign-in/social-sign-in-result';
 import { SocialCallbackPayloadSchema } from '@auth/utils/response-schemas';
-import HTTP_TOKENS from '@vilnacrm/crm-platform/https-client';
-import type { HttpsClient } from '@vilnacrm/crm-platform/https-client/types';
+import HTTP_TOKENS from '@vilnacrm/platform-module/https-client';
+import type { HttpsClient } from '@vilnacrm/platform-module/https-client/types';
 
 @injectable()
 export default class RestSocialSignInRepository {

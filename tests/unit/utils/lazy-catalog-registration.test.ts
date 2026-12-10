@@ -14,7 +14,7 @@ import contentEn from '@notifications/components/ui-notification-content/i18n/en
 import contentUk from '@notifications/components/ui-notification-content/i18n/uk.json';
 import addTestCatalog from '@tests/unit/utils/add-test-catalog';
 import createLocaleI18n from '@tests/unit/utils/create-locale-i18n';
-import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
+import lazyCatalogLoader from '@vilnacrm/platform-module/locale-catalog';
 
 type LocaleCatalogPair = Parameters<typeof lazyCatalogLoader.register>[1];
 

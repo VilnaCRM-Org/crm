@@ -5,7 +5,7 @@ import { useLinkClickHandler } from 'react-router';
 
 import type { NavigationRowProps } from '@/components/types/ui-navigation-list';
 import ROUTE_PATHS from '@/routes/route-paths';
-import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
+import type { RedirectNavigationState } from '@vilnacrm/platform-module/routes';
 
 import NavigationRowLabel from './navigation-row-label';
 import railStyles from './rail-styles';

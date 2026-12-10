@@ -5,10 +5,10 @@ import { container, type DependencyContainer } from 'tsyringe';
 import userModuleRegistrar from '@/modules/user/config/di';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import ApolloLinkFactory from '@/modules/user/lib/apollo/apollo-link-factory';
-import httpClientRegistrar from '@vilnacrm/crm-platform/https-client/di';
-import observabilityRegistrar from '@vilnacrm/crm-platform/observability/di';
-import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';
-import type { ObservabilityService } from '@vilnacrm/crm-platform/observability/types';
+import httpClientRegistrar from '@vilnacrm/platform-module/https-client/di';
+import observabilityRegistrar from '@vilnacrm/platform-module/observability/di';
+import OBSERVABILITY_TOKENS from '@vilnacrm/platform-module/observability/tokens';
+import type { ObservabilityService } from '@vilnacrm/platform-module/observability/types';
 
 const PROBE_QUERY = gql`
   query {

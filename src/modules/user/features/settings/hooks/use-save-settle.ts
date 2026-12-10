@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef } from 'react';
 
-import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
+import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
 import type {
   NotificationAction,
   NotificationDraft,
   NotificationDraftSet,
-} from '@vilnacrm/crm-platform/notifications/types';
+} from '@vilnacrm/platform-module/notifications/types';
 
 import type {
   ProfileEditContext,

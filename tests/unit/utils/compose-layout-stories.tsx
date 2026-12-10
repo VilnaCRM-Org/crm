@@ -1,7 +1,7 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react-webpack5';
 import type { ComponentType, JSX } from 'react';
 
-import type { ShellLayout } from '@vilnacrm/crm-platform/ui/types';
+import type { ShellLayout } from '@vilnacrm/platform-module/ui/types';
 
 interface LayoutStageArgs {
   readonly layout: ShellLayout;

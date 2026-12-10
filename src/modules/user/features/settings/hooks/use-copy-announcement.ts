@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import ALTERNATING_MARK from '@vilnacrm/crm-platform/live-region/alternating-mark';
+import ALTERNATING_MARK from '@vilnacrm/platform-module/live-region/alternating-mark';
 
 import type { CopyAnnouncement, CopyAnnouncementRequest } from '../types/hooks/copy-announcement';
 

@@ -4,7 +4,7 @@ import ERROR_PAGE_GEOMETRY from '@/components/error-page/config/error-page-geome
 import responsiveStyles from '@/components/error-page/styles/responsive-styles';
 import type { ComingSoonStyleSheet } from '@/components/types/coming-soon';
 import type { ErrorPageGeometry } from '@/components/types/error-page';
-import { customColors } from '@vilnacrm/crm-platform/ui/theme/colors';
+import { customColors } from '@vilnacrm/platform-module/ui/theme/colors';
 
 class ComingSoonStyles {
   public build(): ComingSoonStyleSheet {

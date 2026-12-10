@@ -11,17 +11,17 @@ import { buildUserEntity } from '@tests/builders';
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
 import type {
   NotificationOutletState,
   NotificationDraft,
-} from '@vilnacrm/crm-platform/notifications/types';
+} from '@vilnacrm/platform-module/notifications/types';
 
 const mockResend = jest.fn();
 const mockProvider = { resend: mockResend };
 const mockSubmitRuns: unknown[] = [];
 
-jest.mock('@vilnacrm/crm-platform/di', () => ({
+jest.mock('@vilnacrm/platform-module/di', () => ({
   __esModule: true,
   useService: (): object => mockProvider,
 }));
@@ -197,7 +197,7 @@ describe('useEmailResend', () => {
         jest.doMock('react-i18next', () => ReactI18next);
         return {
           hook: (await import('@/modules/user/features/settings/hooks/use-email-resend')).default,
-          store: (await import('@vilnacrm/crm-platform/notifications')).default,
+          store: (await import('@vilnacrm/platform-module/notifications')).default,
         };
       });
       mockResend.mockResolvedValue({ kind: 'failed', reason });

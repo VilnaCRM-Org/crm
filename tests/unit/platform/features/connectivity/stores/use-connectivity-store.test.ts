@@ -1,5 +1,5 @@
 import loadIsolated from '@tests/unit/utils/isolated-module';
-import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
+import useConnectivityStore from '@vilnacrm/platform-module/connectivity';
 
 import resetPlatformStores from '../../../utils/reset-platform-stores';
 
@@ -8,7 +8,7 @@ describe('useConnectivityStore', () => {
 
   it('starts online in a freshly loaded module', async () => {
     const fresh = await loadIsolated(
-      async () => (await import('@vilnacrm/crm-platform/connectivity')).default
+      async () => (await import('@vilnacrm/platform-module/connectivity')).default
     );
 
     expect(fresh.getState()).toEqual({ online: true });

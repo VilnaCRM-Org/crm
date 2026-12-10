@@ -6,8 +6,8 @@ import { useLinkClickHandler } from 'react-router';
 import { ERROR_PAGE_ACTIONS_ID } from '@/components/error-page/config/error-page-variants';
 import actionStyles from '@/components/error-page/styles/action-styles';
 import ROUTE_PATHS from '@/routes/route-paths';
-import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
-import UIButton from '@vilnacrm/crm-platform/ui/ui-button';
+import type { RedirectNavigationState } from '@vilnacrm/platform-module/routes';
+import UIButton from '@vilnacrm/platform-module/ui/ui-button';
 
 const styles = actionStyles.build();
 

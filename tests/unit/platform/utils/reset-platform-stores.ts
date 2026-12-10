@@ -1,7 +1,7 @@
 import sessionRenewalProvider from '@/platform/features/session/utils/session-renewal-provider';
-import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
-import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import useConnectivityStore from '@vilnacrm/platform-module/connectivity';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 const resetPlatformStores = (): void => {
   useConnectivityStore.setState(useConnectivityStore.getInitialState(), true);

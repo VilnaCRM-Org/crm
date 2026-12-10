@@ -6,9 +6,9 @@ import type { AuthState } from '@auth/types/auth-store';
 import { buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import { NO_SESSION_RENEWAL } from '@tests/utils/session-fixtures';
-import sessionStore, { SessionStore } from '@vilnacrm/crm-platform/session';
-import * as demoRestore from '@vilnacrm/crm-platform/session/sandbox-demo-restore-source';
-import type { PlatformSession, SessionState } from '@vilnacrm/crm-platform/session/types';
+import sessionStore, { SessionStore } from '@vilnacrm/platform-module/session';
+import * as demoRestore from '@vilnacrm/platform-module/session/sandbox-demo-restore-source';
+import type { PlatformSession, SessionState } from '@vilnacrm/platform-module/session/types';
 
 const STALE: AuthState = {
   ...CLEARED_AUTH_STATE,

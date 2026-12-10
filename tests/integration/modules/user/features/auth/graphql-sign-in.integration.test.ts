@@ -10,7 +10,7 @@ import GraphQLSignInTransformer from '@auth/transformers/graphql-sign-in-transfo
 import type { SignInResult } from '@auth/types/two-factor/sign-in';
 import { buildEmail, buildPassword, buildPendingSessionId, buildToken } from '@tests/builders';
 import container from '@tests/utils/shell-container';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import server, { userServiceGraphql } from '../../../../mocks/server';
 import { answerSignIn } from '../../../../mocks/sign-in-operations';

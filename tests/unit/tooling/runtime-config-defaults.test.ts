@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import AppConfigSchema from '@/platform/config/runtime-config/app-config-schema';
-import { APP_CONFIG_ELEMENT_ID } from '@vilnacrm/crm-platform/runtime-config';
-import featureFlagService from '@vilnacrm/crm-platform/runtime-config/feature-flag-service';
+import { APP_CONFIG_ELEMENT_ID } from '@vilnacrm/platform-module/runtime-config';
+import featureFlagService from '@vilnacrm/platform-module/runtime-config/feature-flag-service';
 
 const BLOCK_PATTERN = new RegExp(
   `<script id="${APP_CONFIG_ELEMENT_ID}" type="application/json">([\\s\\S]*?)</script>`

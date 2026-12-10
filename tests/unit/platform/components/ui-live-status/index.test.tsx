@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 
-import UILiveStatus from '@vilnacrm/crm-platform/ui/ui-live-status';
+import UILiveStatus from '@vilnacrm/platform-module/ui/ui-live-status';
 
 describe('UILiveStatus', () => {
   it('renders one polite status region carrying the message', () => {

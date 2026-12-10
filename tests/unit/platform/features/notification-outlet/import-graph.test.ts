@@ -5,7 +5,7 @@ const PLATFORM_ROOT = resolve(__dirname, '../../../../../src/platform');
 const FEATURE_ROOT = join(PLATFORM_ROOT, 'features/notification-outlet');
 const LOGIC_LAYERS = ['stores', 'utils', 'types'].map((layer) => join(FEATURE_ROOT, layer));
 const LEAF_ROOTS = [...LOGIC_LAYERS, join(PLATFORM_ROOT, 'utils/live-region')];
-const FORBIDDEN_ALIAS = /^(@\/|@auth(\/|$)|@vilnacrm\/crm-platform(?!\/live-region\/))/;
+const FORBIDDEN_ALIAS = /^(@\/|@auth(\/|$)|@vilnacrm\/platform-module(?!\/live-region\/))/;
 const SPECIFIER_PATTERNS = [
   /\b(?:import|export)\b[^'"`;]*?\bfrom\s*['"]([^'"]+)['"]/g,
   /\bimport\s*['"]([^'"]+)['"]/g,
@@ -54,8 +54,8 @@ describe('src/platform/features/notification-outlet logic import graph', () => {
       ["import { x } from '@/modules/user';"],
       ["import type { X } from '@/platform/components/types/ui-sidebar';"],
       ["import useY from '@/hooks/use-y';"],
-      ["export { z } from '@vilnacrm/crm-platform/di';"],
-      ["import '@vilnacrm/crm-platform/error-handling';"],
+      ["export { z } from '@vilnacrm/platform-module/di';"],
+      ["import '@vilnacrm/platform-module/error-handling';"],
       ["const lazy = import('@/modules/user');"],
       ["import { x } from '@auth/stores';"],
       ["import { x } from '../hooks/use-x';"],
@@ -70,7 +70,7 @@ describe('src/platform/features/notification-outlet logic import graph', () => {
     it.each([
       ["import { create } from 'zustand';"],
       ["import type { RefObject } from 'react';"],
-      ["import ALTERNATING_MARK from '@vilnacrm/crm-platform/live-region/alternating-mark';"],
+      ["import ALTERNATING_MARK from '@vilnacrm/platform-module/live-region/alternating-mark';"],
       ["import type { A } from './types/a';"],
       ["import type { B } from '../types/b';"],
       ["import builder from '../utils/notification-raise-builder';"],

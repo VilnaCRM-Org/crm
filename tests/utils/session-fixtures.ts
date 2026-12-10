@@ -1,4 +1,4 @@
-import type { SessionRenewal, SessionState } from '@vilnacrm/crm-platform/session/types';
+import type { SessionRenewal, SessionState } from '@vilnacrm/platform-module/session/types';
 
 export const SIGNED_OUT_SESSION: SessionState = { token: null, refreshToken: null, email: '' };
 

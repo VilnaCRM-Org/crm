@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 
 import SubmitSpinner from '@/modules/user/components/ui-form/submit-spinner';
-import { paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
+import { paletteColors } from '@vilnacrm/platform-module/ui/theme/colors';
 
 function mockViewport(matches: boolean): void {
   window.matchMedia = ((query: string) => ({

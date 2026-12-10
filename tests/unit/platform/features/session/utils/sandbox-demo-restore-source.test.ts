@@ -1,7 +1,7 @@
 import sandboxDemoRestoreSource, {
   SandboxDemoRestoreSource,
-} from '@vilnacrm/crm-platform/session/sandbox-demo-restore-source';
-import type { SandboxDemoHost } from '@vilnacrm/crm-platform/session/types';
+} from '@vilnacrm/platform-module/session/sandbox-demo-restore-source';
+import type { SandboxDemoHost } from '@vilnacrm/platform-module/session/types';
 
 import { buildEmail } from '../../../utils/builders';
 

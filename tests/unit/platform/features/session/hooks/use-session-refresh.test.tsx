@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 
 import useSessionState from '@/platform/features/session/hooks/use-session-state';
-import sessionStore from '@vilnacrm/crm-platform/session';
-import type { SessionRefreshKind } from '@vilnacrm/crm-platform/session/types';
-import useSessionRefresh from '@vilnacrm/crm-platform/session/use-session-refresh';
+import sessionStore from '@vilnacrm/platform-module/session';
+import type { SessionRefreshKind } from '@vilnacrm/platform-module/session/types';
+import useSessionRefresh from '@vilnacrm/platform-module/session/use-session-refresh';
 
 import { buildToken } from '../../../utils/builders';
 import resetPlatformStores from '../../../utils/reset-platform-stores';

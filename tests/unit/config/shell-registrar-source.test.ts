@@ -1,5 +1,5 @@
 import loadIsolated from '@tests/unit/utils/isolated-module';
-import type { ModuleRegistrarSet } from '@vilnacrm/crm-platform/di/types';
+import type { ModuleRegistrarSet } from '@vilnacrm/platform-module/di/types';
 
 const AGGREGATOR = '@/config/dependency-injection-config';
 

@@ -1,8 +1,8 @@
 import { inject, injectable } from 'tsyringe';
 
-import { env } from '@vilnacrm/crm-platform/env';
-import RUNTIME_TOKENS from '@vilnacrm/crm-platform/runtime-config/tokens';
-import type { AppConfigReader } from '@vilnacrm/crm-platform/runtime-config/types';
+import { env } from '@vilnacrm/platform-module/env';
+import RUNTIME_TOKENS from '@vilnacrm/platform-module/runtime-config/tokens';
+import type { AppConfigReader } from '@vilnacrm/platform-module/runtime-config/types';
 
 @injectable()
 export default class GraphQLUrl {

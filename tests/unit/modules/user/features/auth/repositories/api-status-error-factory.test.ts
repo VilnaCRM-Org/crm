@@ -5,7 +5,7 @@ import {
   AuthenticationError,
   ConflictError,
   ValidationError,
-} from '@vilnacrm/crm-platform/api-errors';
+} from '@vilnacrm/platform-module/api-errors';
 
 const factory = new ApiStatusErrorFactory();
 

@@ -1,7 +1,7 @@
 import type { ComponentType, RefObject } from 'react';
 
-import type { ShellChunkFailureHandler, ShellSlotProps } from '@vilnacrm/crm-platform/routes';
-import type { ShellLayout } from '@vilnacrm/crm-platform/ui/types';
+import type { ShellChunkFailureHandler, ShellSlotProps } from '@vilnacrm/platform-module/routes';
+import type { ShellLayout } from '@vilnacrm/platform-module/ui/types';
 
 import type { BellDisclosure } from './bell-disclosure';
 import type { NotificationRecordSet } from './notification-record';

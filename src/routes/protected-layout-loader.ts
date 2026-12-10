@@ -1,7 +1,7 @@
 import { lazy, type LazyExoticComponent } from 'react';
 
-import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
-import type { ShellChunkFailureHandler, ShellSlot } from '@vilnacrm/crm-platform/routes';
+import ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
+import type { ShellChunkFailureHandler, ShellSlot } from '@vilnacrm/platform-module/routes';
 
 import protectedBannerLoader from './protected-banner-loader';
 import type {

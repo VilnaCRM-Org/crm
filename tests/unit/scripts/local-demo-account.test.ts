@@ -6,8 +6,8 @@ import sandboxDemoSessionProvider, {
 } from '@/modules/user/lib/sandbox/sandbox-demo-session-provider';
 import LocalDemoAccount from '@scripts/local-stack/local-demo-account.mjs';
 import { buildEmail, buildPassword } from '@tests/builders';
-import * as demoRestore from '@vilnacrm/crm-platform/session/sandbox-demo-restore-source';
-import type { SandboxDemoHost } from '@vilnacrm/crm-platform/session/types';
+import * as demoRestore from '@vilnacrm/platform-module/session/sandbox-demo-restore-source';
+import type { SandboxDemoHost } from '@vilnacrm/platform-module/session/types';
 
 const START_SCRIPT = resolve(__dirname, '../../../scripts/local-stack/start.sh');
 

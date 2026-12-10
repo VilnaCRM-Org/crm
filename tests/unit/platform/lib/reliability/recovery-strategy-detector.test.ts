@@ -1,15 +1,15 @@
 import loadIsolated from '@tests/unit/utils/isolated-module';
-import type { RecoverableError } from '@vilnacrm/crm-platform/reliability/types';
+import type { RecoverableError } from '@vilnacrm/platform-module/reliability/types';
 
 import { buildToken } from '../../utils/builders';
 
 type DetectorModule =
-  typeof import('@vilnacrm/crm-platform/reliability/recovery-strategy-detector');
+  typeof import('@vilnacrm/platform-module/reliability/recovery-strategy-detector');
 
 // The recovery table is a module-level literal, so the module is loaded inside each test to keep
 // a mutant in it reachable by an assertion (issue #171).
 const loadDetector = (): Promise<DetectorModule> =>
-  loadIsolated(() => import('@vilnacrm/crm-platform/reliability/recovery-strategy-detector'));
+  loadIsolated(() => import('@vilnacrm/platform-module/reliability/recovery-strategy-detector'));
 
 const RETRYABLE: RecoverableError = {
   recoverable: true,

@@ -916,19 +916,19 @@ cast, an allowlist entry or a narrower glob.
 
 ### Runtime Configuration and Feature Flags (issue #145)
 
-`@vilnacrm/crm-platform/env` is build-time (`REACT_APP_*` inlined by RSBuild — changing one needs a
-rebuild). `@vilnacrm/crm-platform/runtime-config` is runtime: an inline JSON block in
+`@vilnacrm/platform-module/env` is build-time (`REACT_APP_*` inlined by RSBuild — changing one needs
+a rebuild). `@vilnacrm/platform-module/runtime-config` is runtime: an inline JSON block in
 `public/index.html` that the production container entrypoint rewrites from `APP_CONFIG_*` variables
 at start-up, so the same tested artifact is promoted across environments. Runtime values win over
 build-time defaults.
 
-It is split in two layers for the same reason `@vilnacrm/crm-platform/env` is — `zod` must not reach
+It is split in two layers for the same reason `@vilnacrm/platform-module/env` is — `zod` must not reach
 the auth paint path (measured: `zod` adds 62 kB raw to the eager entrypoint, `zod/mini` 45 kB,
 against a 470 kB budget and a mobile Lighthouse floor of 0.84):
 
 ```typescript
 // Paint path / any zod-free code — dependency-free, synchronous, memoized
-import appConfigSource from '@vilnacrm/crm-platform/runtime-config';
+import appConfigSource from '@vilnacrm/platform-module/runtime-config';
 
 // Container-resolved code — zod-validated, frozen, fails fast
 @injectable()
@@ -982,7 +982,7 @@ How to format, by context:
   issue #109) and call `date` / `dateTime` / `number` / `currency` / `percent` /
   `relativeTime`.
 - **Paint-path / container-free code** → import the `localeFormatterCore` module
-  singleton from `@vilnacrm/crm-platform/locale` (the same two-layer
+  singleton from `@vilnacrm/platform-module/locale` (the same two-layer
   split as observability: the core is tsyringe-free, so `src/i18n.js` stays light).
 
 The core caches `Intl.DateTimeFormat`, `Intl.NumberFormat` (decimal, currency, percent),
@@ -1013,7 +1013,7 @@ register it in that area's `di.ts` (issue #109), and `@inject(TOKENS.X)` it. If 
 only an annotation, make it `import type` (issue #88).
 
 Allowed value imports: `import type` (always), the base class you `extend`, `tsyringe` /
-`reflect-metadata`, token modules, config data (`@vilnacrm/crm-platform/env`,
+`reflect-metadata`, token modules, config data (`@vilnacrm/platform-module/env`,
 `@/routes/route-paths`), domain/transport error classes, constant maps (`response-messages`,
 `error-codes`), runtime data contracts (`response-schemas`, `*-mutation` / `*-query`), the
 module/feature public barrels (`@/modules/<m>`, `@auth`), and pure leaf libraries (`uuid`).
@@ -1064,7 +1064,7 @@ literal's method, and wiring that registers the wrong implementation behind the 
 Per-module / per-infra composition roots (issue #109): tokens and registrations are
 owned by each area, not centralized. `src/config/dependency-injection-config.ts` is a
 thin aggregator that only collects the registrars; `ShellRegistrarSource` hands them to the
-platform holder `containerProvider` (`@vilnacrm/crm-platform/di/container`), which applies them on
+platform holder `containerProvider` (`@vilnacrm/platform-module/di/container`), which applies them on
 `load('shell')` (issue #419). The notifications module owns its own root,
 `src/modules/notifications/config/{di,tokens}.ts` (`NOTIFICATION_TOKENS`, issues #391, #419),
 which `DI_COMPOSITION_ROOTS` matches like every other module root.
@@ -1088,7 +1088,7 @@ export class MyService {
 
 // 3. Register it in that area's composition root, src/services/my-area/di.ts
 import type { DependencyContainer } from 'tsyringe';
-import type { ModuleRegistrar } from '@vilnacrm/crm-platform/di/types';
+import type { ModuleRegistrar } from '@vilnacrm/platform-module/di/types';
 import MyService from './my-service';
 import MY_AREA_TOKENS from './tokens';
 
@@ -1109,11 +1109,11 @@ export const useMyStore = myStoreFactory.create(container.resolve(MyStoreActions
 #### Components: `useService(token)` is the only bridge (issue #128)
 
 A `.tsx` component obtains a behavioral collaborator through `useService` from
-`@vilnacrm/crm-platform/di` — never `new MyService()`, never a value-import of an injectable class
+`@vilnacrm/platform-module/di` — never `new MyService()`, never a value-import of an injectable class
 (`import type` is fine for annotations):
 
 ```typescript
-import { useService } from '@vilnacrm/crm-platform/di';
+import { useService } from '@vilnacrm/platform-module/di';
 import MY_AREA_TOKENS from '@/services/my-area/tokens';
 
 export default function MyWidget(): JSX.Element {
@@ -1130,7 +1130,7 @@ resolving it — an unregistered token throws, and the route that renders the co
 ad-hoc module singleton of a behavioral class for a component. In component
 tests, swap the collaborator by registering a mock against the token
 (`container.register(TOKENS.X, { useValue: mock })`) or by jest-mocking
-`@vilnacrm/crm-platform/di`.
+`@vilnacrm/platform-module/di`.
 
 Two `make lint` gates enforce this on `src/**/*.tsx`: an ESLint `no-restricted-syntax`
 selector (built-in constructors allowlisted) and dependency-cruiser
@@ -1180,11 +1180,11 @@ on the first action and hands the injected actions class the store instance — 
 ### API Error Handling Pattern
 
 The error classes live in the platform staging package (`src/platform/lib/api-errors/`, issue #419).
-Shell and module code alike import them through the `@vilnacrm/crm-platform/api-errors` key and
+Shell and module code alike import them through the `@vilnacrm/platform-module/api-errors` key and
 narrow with `instanceof`:
 
 ```typescript
-import { ApiError } from '@vilnacrm/crm-platform/api-errors';
+import { ApiError } from '@vilnacrm/platform-module/api-errors';
 
 if (error instanceof ApiError) {
   console.error(error.code, error.status, error.message);
@@ -1196,7 +1196,7 @@ instance in `src/platform/lib/api-errors/is-api-error.ts`, so the call is `apiEr
 a bare function:
 
 ```typescript
-import { ValidationError } from '@vilnacrm/crm-platform/api-errors';
+import { ValidationError } from '@vilnacrm/platform-module/api-errors';
 import apiErrorGuard from '@/platform/lib/api-errors/is-api-error';
 
 if (error instanceof ValidationError) {
@@ -1796,7 +1796,7 @@ build goes red. Know them before you touch a config file:
 ### API Authentication
 
 - Access and refresh tokens are stored only in the in-memory platform session store
-  (`sessionStore` from `@vilnacrm/crm-platform/session`, read through `useSessionToken`);
+  (`sessionStore` from `@vilnacrm/platform-module/session`, read through `useSessionToken`);
   neither is persisted to `localStorage`, cookies, or disk (ADR-002). The session is refreshed
   with `refreshTokenUser` shortly before the 900 s access token expires — one flight per held
   refresh token, rotating both tokens; a transient failure is

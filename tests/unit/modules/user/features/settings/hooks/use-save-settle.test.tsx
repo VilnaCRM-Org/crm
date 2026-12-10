@@ -17,8 +17,8 @@ import {
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
-import type { NotificationDraft } from '@vilnacrm/crm-platform/notifications/types';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
+import type { NotificationDraft } from '@vilnacrm/platform-module/notifications/types';
 
 type SaveSettleOptions = Parameters<typeof useSaveSettle>[0];
 
@@ -263,7 +263,7 @@ describe('useSaveSettle', () => {
           jest.doMock('react-i18next', () => ReactI18next);
           return Promise.all([
             import('@/modules/user/features/settings/hooks/use-save-settle'),
-            import('@vilnacrm/crm-platform/notifications'),
+            import('@vilnacrm/platform-module/notifications'),
           ]);
         }
       );

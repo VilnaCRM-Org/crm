@@ -8,9 +8,9 @@ import {
   ConflictError,
   ValidationError,
   ApiErrorCodes,
-} from '@vilnacrm/crm-platform/api-errors';
-import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
-import HttpErrorGuard from '@vilnacrm/crm-platform/https-client/http-error-guard';
+} from '@vilnacrm/platform-module/api-errors';
+import { HttpError } from '@vilnacrm/platform-module/https-client/http-error';
+import HttpErrorGuard from '@vilnacrm/platform-module/https-client/http-error-guard';
 
 // Test class that extends BaseAPI to expose the protected method
 class TestAPI extends BaseAPI {

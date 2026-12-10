@@ -1,5 +1,5 @@
 import loadIsolated from '@tests/unit/utils/isolated-module';
-import ALTERNATING_MARK from '@vilnacrm/crm-platform/live-region/alternating-mark';
+import ALTERNATING_MARK from '@vilnacrm/platform-module/live-region/alternating-mark';
 
 describe('ALTERNATING_MARK', () => {
   it('is the single zero-width space that makes a repeated status text differ', () => {
@@ -12,7 +12,7 @@ describe('ALTERNATING_MARK', () => {
 
   it('is evaluated as the zero-width space when the module loads inside the test', async () => {
     const mark = await loadIsolated(
-      async () => (await import('@vilnacrm/crm-platform/live-region/alternating-mark')).default
+      async () => (await import('@vilnacrm/platform-module/live-region/alternating-mark')).default
     );
 
     expect(mark).toBe('\u200b');

@@ -1,5 +1,5 @@
 import loadIsolated from '@tests/unit/utils/isolated-module';
-import type { RouteModule } from '@vilnacrm/crm-platform/routes';
+import type { RouteModule } from '@vilnacrm/platform-module/routes';
 
 jest.mock('@notifications/components/notifications-shell-slot', () => ({
   __esModule: true,

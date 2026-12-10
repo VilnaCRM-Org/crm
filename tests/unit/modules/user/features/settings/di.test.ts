@@ -22,9 +22,9 @@ import GraphQLProfileTransformer, {
   SocialLinkStartTransformer,
 } from '@/modules/user/features/settings/transformers';
 import UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
-import HTTP_TOKENS from '@vilnacrm/crm-platform/https-client';
-import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';
-import RUNTIME_TOKENS from '@vilnacrm/crm-platform/runtime-config/tokens';
+import HTTP_TOKENS from '@vilnacrm/platform-module/https-client';
+import OBSERVABILITY_TOKENS from '@vilnacrm/platform-module/observability/tokens';
+import RUNTIME_TOKENS from '@vilnacrm/platform-module/runtime-config/tokens';
 
 describe('user settings registrar', () => {
   it('registers the profile, two-factor settings and social link layers as singletons', () => {

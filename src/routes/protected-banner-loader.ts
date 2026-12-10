@@ -1,11 +1,11 @@
 import { lazy } from 'react';
 
-import type ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
+import type ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
 import type {
   ShellBanner,
   ShellBannerLoad,
   ShellChunkFailureHandler,
-} from '@vilnacrm/crm-platform/routes';
+} from '@vilnacrm/platform-module/routes';
 
 import type { ProtectedLayoutModule } from './types/protected-layout';
 

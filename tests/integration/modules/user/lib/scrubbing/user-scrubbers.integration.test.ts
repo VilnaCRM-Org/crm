@@ -10,7 +10,7 @@ describe('user scrubbers registered by the user module (integration)', () => {
   const scrubAfterRegistration = async (event: SentryEvent): Promise<SentryEvent> => {
     await import('@/modules/user/lib/user-text-scrubbers');
     const { default: piiScrubber } =
-      await import('@vilnacrm/crm-platform/observability/pii-scrubber');
+      await import('@vilnacrm/platform-module/observability/pii-scrubber');
     return piiScrubber.scrub(event);
   };
 
@@ -36,7 +36,7 @@ describe('user scrubbers registered by the user module (integration)', () => {
 
   it('leaves both values in place before the module registers them', async () => {
     const { default: piiScrubber } =
-      await import('@vilnacrm/crm-platform/observability/pii-scrubber');
+      await import('@vilnacrm/platform-module/observability/pii-scrubber');
 
     expect(
       piiScrubber.scrub({ message: 'at /auth/callback/google?code=c-1 twoFactorCode=123456' })

@@ -14,7 +14,7 @@ This template is used for all VilnaCRM microservices.
 - **State Management**: three categories with one primitive each (ADR-002, issues #110, #334) —
   server state behind repositories over Apollo Client / `HttpsClient`, client/UI state in
   Zustand stores (`create`, no middleware) read through selectors, and the in-memory session
-  token in the platform `sessionStore` (`@vilnacrm/crm-platform/session`); see
+  token in the platform `sessionStore` (`@vilnacrm/platform-module/session`); see
   `docs/state-architecture.md`
 - **Routing**: React Router v7 (the `react-router` package; `react-router-dom` was folded into it)
 - **DI Container**: tsyringe with reflect-metadata decorators
@@ -1602,7 +1602,7 @@ complement.
 
 ### Gate-policy pack (#419, Story 2.24)
 
-`crm-platform` and `crm-user` run crm's gates at crm's thresholds from one pack, which each crm
+`platform-module` and `user-module` run crm's gates at crm's thresholds from one pack, which each crm
 release attaches: `make pack-gate-policies` writes `crm-gate-policies-<version>.tgz` and its sha256
 list into `release/` through [`scripts/ci/pack-gate-policies.mjs`](scripts/ci/pack-gate-policies.mjs).
 Part (a) holds the path-free policy files, compared byte for byte (`config/module-shape.json`
@@ -1610,13 +1610,13 @@ without its `platform` block). Part (b), in `pack-manifest.json`, holds the gate
 of every file the manifest guards and the resolved ESLint severities, compared by direction, so a
 copy may tighten a value but never loosen it.
 [`scripts/ci/check-gate-copies.mjs`](scripts/ci/check-gate-copies.mjs)`--consumer <name>` is the
-consumer's check. Snapshot entries are scoped `shared`, `app` (skipped by `crm-platform`) or, item
+consumer's check. Snapshot entries are scoped `shared`, `app` (skipped by `platform-module`) or, item
 by item, `crm` (skipped by both). The ESLint severity samples carry the same scopes (`src/routes/`
 `crm`, `src/modules/` and `tests/e2e/` `app`) and the path each consumer holds them at, so
-`crm-platform` resolves a `src/platform/` sample at `src/`. Every tooling test that reads a
+`platform-module` resolves a `src/platform/` sample at `src/`. Every tooling test that reads a
 platform-bound path first checks it exists and is not empty, from the one list in
 [`tests/unit/tooling/platform-bound-paths.json`](tests/unit/tooling/platform-bound-paths.json),
-which the pack publishes with each test's `crm-platform` counterpart.
+which the pack publishes with each test's `platform-module` counterpart.
 
 ### Architecture gate integrity (issue #181)
 
@@ -2347,7 +2347,7 @@ The project uses tsyringe for DI with **per-module / per-infra composition roots
    `container.register*` calls — it default-exports the registrars as a `ModuleRegistrarSet`.
    `ShellRegistrarSource` (`src/config/shell-registrar-source.ts`) is its one importer: the entry
    registers it as the `shell` source of the platform container holder `containerProvider`
-   (`@vilnacrm/crm-platform/di/container`, issue #419), whose `load('shell')` imports the
+   (`@vilnacrm/platform-module/di/container`, issue #419), whose `load('shell')` imports the
    aggregator on first use and applies every registrar to the tsyringe container. Adding a module =
    one import + one array entry there, plus that module's own `config/{di,tokens}.ts`.
 3. `reflect-metadata` is imported once, at the top of the aggregator
@@ -2383,7 +2383,7 @@ Auth state pattern (`src/modules/user/features/auth/stores/`):
 // tsyringe in the auth chunk). React reads it through selectors; writers hold it as an
 // `AuthStateWriter`, whose `setState` takes an `AuthStatePatch`. The DI graph receives it by value
 // as `AUTH_TOKENS.AuthStore`. The session itself (token, refresh token, email) lives in the
-// platform `sessionStore` (`@vilnacrm/crm-platform/session`, Story 2.14 of #419), which
+// platform `sessionStore` (`@vilnacrm/platform-module/session`, Story 2.14 of #419), which
 // `src/index.tsx` seeds with `sessionStore.seed(sessionSeedSource.read())` before the first render.
 export const CLEARED_AUTH_STATE: AuthState = {/* cleared fields */};
 const useAuthStore = create<AuthState>()(() => CLEARED_AUTH_STATE);
@@ -2403,10 +2403,10 @@ export default new AuthStoreSelectors();
 A React component (`src/**/*.tsx`) obtains a behavioral collaborator — service, repository,
 mapper, factory, error handler — **only** through the single sanctioned bridge
 [`src/platform/hooks/use-service.ts`](src/platform/hooks/use-service.ts), imported as
-`@vilnacrm/crm-platform/di` (issue #419):
+`@vilnacrm/platform-module/di` (issue #419):
 
 ```typescript
-import { useService } from '@vilnacrm/crm-platform/di';
+import { useService } from '@vilnacrm/platform-module/di';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 
 export default function ProfileCard(): JSX.Element {
@@ -2424,7 +2424,7 @@ every route whose page calls `useService` awaits `containerProvider.load('shell'
 (the settings route today). In component tests the collaborator is swapped by registering a mock
 against the same token (`container.register(TOKENS.X, { useValue: mock })`, after
 `tests/utils/shell-container.ts` filled the holder) or by jest-mocking
-`@vilnacrm/crm-platform/di` — never by monkey-patching module exports. That is the
+`@vilnacrm/platform-module/di` — never by monkey-patching module exports. That is the
 substitutability #100 guarantees for non-React code, now extended to the React layer.
 
 A component must **not** `new` a behavioral class, and must not value-import an injectable
@@ -2678,18 +2678,18 @@ exactly the allowed carve-outs.
 
 **Allowed value imports inside a logic class:**
 
-| Carve-out            | Examples                                                                 |
-| -------------------- | ------------------------------------------------------------------------ |
-| `import type`        | any annotation-only import (issue #88)                                   |
-| `extends` base class | `BaseAPI` — inheritance cannot be injected                               |
-| DI mechanism         | `tsyringe`, `reflect-metadata`                                           |
-| DI tokens            | `**/tokens.ts`                                                           |
-| Config data          | `@vilnacrm/crm-platform/env`, `@/routes/route-paths`                     |
-| Error classes        | `@vilnacrm/crm-platform/api-errors`, `http-error` (thrown, `instanceof`) |
-| Constant maps        | `response-messages`, `error-codes`                                       |
-| Data contracts       | `**/response-schemas.ts` (zod), `*-mutation.ts` / `*-query.ts`           |
-| Public barrels       | `@/modules/<m>`, `@auth` — the only cross-boundary path (issue #107)     |
-| Pure leaf libraries  | `uuid`                                                                   |
+| Carve-out            | Examples                                                             |
+| -------------------- | -------------------------------------------------------------------- |
+| `import type`        | any annotation-only import (issue #88)                               |
+| `extends` base class | `BaseAPI` — inheritance cannot be injected                           |
+| DI mechanism         | `tsyringe`, `reflect-metadata`                                       |
+| DI tokens            | `**/tokens.ts`                                                       |
+| Config data          | `@vilnacrm/platform-module/env`, `@/routes/route-paths`              |
+| Error classes        | `@vilnacrm/platform-module/api-errors`, `http-error` (thrown)        |
+| Constant maps        | `response-messages`, `error-codes`                                   |
+| Data contracts       | `**/response-schemas.ts` (zod), `*-mutation.ts` / `*-query.ts`       |
+| Public barrels       | `@/modules/<m>`, `@auth` — the only cross-boundary path (issue #107) |
+| Pure leaf libraries  | `uuid`                                                               |
 
 **Third-party policy — position (A), adapter + token.** A behavioral library is wrapped behind an
 `@injectable()` adapter and a token rather than called from a feature class: Apollo through
@@ -2834,9 +2834,9 @@ These aliases are configured in:
 
 ### Runtime configuration and feature flags (issue #145)
 
-Everything under `@vilnacrm/crm-platform/env` is **build-time** configuration: RSBuild inlines
+Everything under `@vilnacrm/platform-module/env` is **build-time** configuration: RSBuild inlines
 `REACT_APP_*` into the bundle, so changing one needs a rebuild.
-`@vilnacrm/crm-platform/runtime-config` is the **runtime** layer — an administrator changes a value
+`@vilnacrm/platform-module/runtime-config` is the **runtime** layer — an administrator changes a value
 and restarts the container, and the _same_ built artifact is promoted across environments ("build
 once, deploy many"). Build-time values remain the defaults; runtime values win.
 
@@ -2851,7 +2851,7 @@ headroom. A config request is not preload-scanner-discoverable — it can only s
 The inline block is read synchronously at zero request cost, which also keeps the module-eval
 router construction in `src/routes/routes.tsx` working unchanged.
 
-**Two layers, mirroring `@vilnacrm/crm-platform/env`** (measured, not assumed: importing `zod` from
+**Two layers, mirroring `@vilnacrm/platform-module/env`** (measured, not assumed: importing `zod` from
 the boot path grows the eager entrypoint from 373 kB to 436 kB raw, or 418 kB with `zod/mini`,
 against the 470 kB `raw.maxInitialEntrypointBytes` budget):
 
@@ -2889,7 +2889,7 @@ and callback (ADR-006), the social link start, and the profile-photo upload — 
 empty by default: the bell then opens no stream; broadcast events only, issue #391),
 `flags.<name>` (`APP_CONFIG_FLAG_<UPPER_SNAKE_NAME>`), and `remotes.user`, the user remote's
 `/remotes/user/<version>/mf-manifest.json` path, optional and checked by one rule in every layer
-against the rows of `@vilnacrm/crm-platform/runtime-config/remote-path-cases` (Story 2.22 of #419;
+against the rows of `@vilnacrm/platform-module/runtime-config/remote-path-cases` (Story 2.22 of #419;
 the container renderer writes it from Story 3.2). Languages stay build-time — `src/i18n.js`
 initializes i18next at module evaluation and `src/config/i18n-config.js` is `require`d by node
 tooling without a TypeScript loader, so that is an i18n boot-path restructuring, not a config
@@ -2926,7 +2926,7 @@ composer builds the `createBrowserRouter` tree. `src/routes/routes.tsx` is pure
 wiring — it contains no route-array literal and no feature/module page imports.
 
 - **Contract types** — `src/platform/types/routing/{app-route,route-module,shell-slot}.ts`, served
-  as `@vilnacrm/crm-platform/routes` (`AppRouteObject`:
+  as `@vilnacrm/platform-module/routes` (`AppRouteObject`:
   `path`/`index`, lazy `load`, declarative `guard`, `meta`; `RouteModule`: `id` + `routes` + an
   optional `shell.userMenu`, `shell.notifications` and `shell.banner` lazy slot loader). Type-only files
   (issue #88). The composer hands the one declared loader of each slot (`routeValidator` rejects a
@@ -3458,7 +3458,7 @@ override replaces.
 1. **API Error Handling**: Typed API error **classes** live in the platform
    staging package, `src/platform/lib/api-errors/` (`ApiError`, `ValidationError`,
    `AuthenticationError`, `ConflictError`, `ApiErrorCodes`, with `ErrorParser`),
-   imported as `@vilnacrm/crm-platform/api-errors` (issue #419); their **option
+   imported as `@vilnacrm/platform-module/api-errors` (issue #419); their **option
    types** (`ApiErrorOptions`, `ValidationErrorOptions`) stay in
    `src/platform/types/api-errors/` (type-only — see pattern 6).
    - Check with the `apiErrorGuard.is()` singleton (`src/platform/lib/api-errors/is-api-error.ts`)
@@ -3553,7 +3553,7 @@ override replaces.
    in `AGENTS.md` for the full convention and review guideline.
 
 9. **Observability (issue #115)**: A single DI-managed boundary in
-   `src/platform/lib/observability/` (`@vilnacrm/crm-platform/observability`, issue #419) is the
+   `src/platform/lib/observability/` (`@vilnacrm/platform-module/observability`, issue #419) is the
    **only** sanctioned path for error capture,
    web-vitals reporting, and identity tagging. It has two layers so the auth paint path stays
    tsyringe- and SDK-free: (a) container-free module singletons (`observabilityCore`,

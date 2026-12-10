@@ -5,7 +5,7 @@ import { FormProvider, useForm } from 'react-hook-form';
 import type { FormSubmission, FormSubmitProps } from '@/modules/user/components/types/ui-form';
 import useFormSubmission from '@/modules/user/components/ui-form/use-form-submission';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
+import useConnectivityStore from '@vilnacrm/platform-module/connectivity';
 
 interface Values {
   name: string;

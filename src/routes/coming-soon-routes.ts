@@ -1,4 +1,4 @@
-import type { AppRouteSet } from '@vilnacrm/crm-platform/routes';
+import type { AppRouteSet } from '@vilnacrm/platform-module/routes';
 
 import ROUTE_PATHS from './route-paths';
 

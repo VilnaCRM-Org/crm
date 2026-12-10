@@ -1,10 +1,13 @@
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
-import type { ModuleLoader } from '@vilnacrm/crm-platform/reliability/types';
-import type { FallbackLandmark } from '@vilnacrm/crm-platform/ui/error-boundary/types';
-import ThemedChunkLoader from '@vilnacrm/crm-platform/ui/theme/themed-chunk-loader';
-import type { ComponentModule, MuiThemeShellModule } from '@vilnacrm/crm-platform/ui/theme/types';
+import type { ModuleLoader } from '@vilnacrm/platform-module/reliability/types';
+import type { FallbackLandmark } from '@vilnacrm/platform-module/ui/error-boundary/types';
+import ThemedChunkLoader from '@vilnacrm/platform-module/ui/theme/themed-chunk-loader';
+import type {
+  ComponentModule,
+  MuiThemeShellModule,
+} from '@vilnacrm/platform-module/ui/theme/types';
 
 import { buildToken } from '../../utils/builders';
 

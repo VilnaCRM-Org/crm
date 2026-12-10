@@ -9,7 +9,7 @@ This index lists the Architecture Decision Records for this repository.
 - [ADR-005: Link social accounts over GraphQL, with a REST link start and a public relay route](./005-social-account-linking-transport.md)
 - [ADR-006: Sign in with social providers over user-service's REST flow](./006-social-sign-in-over-rest.md)
 - [ADR-007: Ship the user module as a federated remote from its own repository](./007-user-module-federated-remote.md)
-- [ADR-008: A versioned platform package shared by the shell and every remote](./008-crm-platform-package.md)
+- [ADR-008: A versioned platform package shared by the shell and every remote](./008-platform-module-package.md)
 
 ## Writing a new ADR
 

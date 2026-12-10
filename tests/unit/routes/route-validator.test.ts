@@ -6,7 +6,7 @@ import type {
   RouteModule,
   ShellBannerModule,
   ShellSlotModule,
-} from '@vilnacrm/crm-platform/routes';
+} from '@vilnacrm/platform-module/routes';
 
 const page = (): Promise<{ default: ComponentType }> =>
   Promise.resolve({ default: (): null => null });

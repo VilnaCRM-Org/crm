@@ -1,4 +1,4 @@
-import type { AuthFailureReason } from '@vilnacrm/crm-platform/security-events/types';
+import type { AuthFailureReason } from '@vilnacrm/platform-module/security-events/types';
 
 export interface SocialFailureSignal {
   readonly kind: AuthFailureReason;

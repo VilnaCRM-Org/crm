@@ -3,9 +3,9 @@ import type {
   PrefetchHostEvent,
   PrefetchListenerOptions,
 } from '@/platform/types/reliability/prefetch-host';
-import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
-import PostLoadPrefetcher from '@vilnacrm/crm-platform/reliability/post-load-prefetcher';
-import type { ModuleLoader } from '@vilnacrm/crm-platform/reliability/types';
+import ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
+import PostLoadPrefetcher from '@vilnacrm/platform-module/reliability/post-load-prefetcher';
+import type { ModuleLoader } from '@vilnacrm/platform-module/reliability/types';
 
 import { buildToken } from '../../utils/builders';
 

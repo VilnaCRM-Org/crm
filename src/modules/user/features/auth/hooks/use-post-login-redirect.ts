@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router';
 
 import type { PostLoginRedirect } from '@auth/types/sign-in/post-login-redirect';
 import loginRedirectTarget from '@auth/utils/login-redirect-target';
-import useSessionToken from '@vilnacrm/crm-platform/session/use-session-token';
+import useSessionToken from '@vilnacrm/platform-module/session/use-session-token';
 
 function useSignedInTransition(token: string | null): boolean {
   const previousTokenRef = useRef<string | null>(token);

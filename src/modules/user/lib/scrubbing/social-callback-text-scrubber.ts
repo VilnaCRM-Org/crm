@@ -1,4 +1,4 @@
-import type { TextScrubber } from '@vilnacrm/crm-platform/observability/types';
+import type { TextScrubber } from '@vilnacrm/platform-module/observability/types';
 
 export default class SocialCallbackTextScrubber implements TextScrubber {
   public readonly stage = 'after-tokens';

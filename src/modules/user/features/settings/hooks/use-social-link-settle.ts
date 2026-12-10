@@ -1,10 +1,10 @@
 import { useLayoutEffect, useState } from 'react';
 
-import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
+import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
 import type {
   NotificationMessageKey,
   NotificationKind,
-} from '@vilnacrm/crm-platform/notifications/types';
+} from '@vilnacrm/platform-module/notifications/types';
 
 import type { SocialLinkFailureKind } from '../types/social-link/outcome';
 import type {

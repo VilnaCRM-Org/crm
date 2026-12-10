@@ -1,5 +1,5 @@
 import RequestDeadline from '@/platform/lib/reliability/request-deadline';
-import RequestDeadlineFactory from '@vilnacrm/crm-platform/reliability/request-deadline-factory';
+import RequestDeadlineFactory from '@vilnacrm/platform-module/reliability/request-deadline-factory';
 
 describe('RequestDeadlineFactory', () => {
   beforeEach(() => {

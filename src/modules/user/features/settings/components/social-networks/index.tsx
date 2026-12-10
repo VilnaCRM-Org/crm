@@ -2,8 +2,8 @@ import Box from '@mui/material/Box';
 import { type JSX, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UILiveStatus from '@vilnacrm/crm-platform/ui/ui-live-status';
-import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
+import UILiveStatus from '@vilnacrm/platform-module/ui/ui-live-status';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 import { ReactComponent as Facebook } from '../../assets/social/facebook-color.svg';
 import { ReactComponent as GitHub } from '../../assets/social/github-color.svg';

@@ -11,7 +11,7 @@ import observabilityRegistrar from '@/platform/lib/observability/di';
 import resilienceRegistrar from '@/platform/lib/resilience/di';
 import securityEventRegistrar from '@/platform/lib/security-events/di';
 import errorsRegistrar from '@/platform/utils/error-parsing/di';
-import type { RegistrarSource } from '@vilnacrm/crm-platform/di/types';
+import type { RegistrarSource } from '@vilnacrm/platform-module/di/types';
 
 const PLATFORM_REGISTRARS = [
   runtimeConfigRegistrar,

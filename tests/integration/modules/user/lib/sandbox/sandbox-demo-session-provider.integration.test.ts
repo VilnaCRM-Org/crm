@@ -8,9 +8,9 @@ import {
   PRELOADED_AUTH_TOKEN_WINDOW_KEY,
   preloadedAuthTokenEnvVar,
 } from '@tests/utils/seed-preloaded-auth-token';
-import sessionStore from '@vilnacrm/crm-platform/session';
-import * as demoRestore from '@vilnacrm/crm-platform/session/sandbox-demo-restore-source';
-import type { SandboxDemoStorage } from '@vilnacrm/crm-platform/session/types';
+import sessionStore from '@vilnacrm/platform-module/session';
+import * as demoRestore from '@vilnacrm/platform-module/session/sandbox-demo-restore-source';
+import type { SandboxDemoStorage } from '@vilnacrm/platform-module/session/types';
 
 const STORAGE_KEY = 'vilnacrm.sandbox-demo-session';
 const demoCredentials = { email: 'demo@vilnacrm.com', password: 'Demo1234' };

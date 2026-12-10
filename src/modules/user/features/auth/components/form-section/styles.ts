@@ -4,8 +4,8 @@ import {
   formWrapper as sharedFormWrapper,
   formWrapperBottomPadding as sharedFormWrapperBottomPadding,
 } from '@/modules/user/components/skeletons/base/auth-form-shared-styles';
-import { customColors } from '@vilnacrm/crm-platform/ui/theme/colors';
-import breakpointsTheme from '@vilnacrm/crm-platform/ui/ui-breakpoints';
+import { customColors } from '@vilnacrm/platform-module/ui/theme/colors';
+import breakpointsTheme from '@vilnacrm/platform-module/ui/ui-breakpoints';
 
 // Re-exported for existing consumers (form-section/components/styles.ts).
 export const fieldGapMargins = sharedFieldGapMargins;

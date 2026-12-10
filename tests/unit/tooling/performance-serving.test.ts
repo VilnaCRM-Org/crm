@@ -170,7 +170,7 @@ describe('performance serving config', () => {
     const entryCode = entrySource.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
 
     expect(entrySource).toContain(
-      "import appConfigSource from '@vilnacrm/crm-platform/runtime-config';"
+      "import appConfigSource from '@vilnacrm/platform-module/runtime-config';"
     );
     expect(entrySource).toContain('appConfigSource.load()');
 
@@ -289,7 +289,7 @@ describe('performance serving config', () => {
     expect(readFile('src/components/layouts/footer-loader.ts')).toMatch(
       new RegExp(
         String.raw`import\(\s*/\* webpackChunkName: "ui-footer" \*/\s*` +
-          String.raw`'@vilnacrm/crm-platform/ui/ui-footer'\s*\)`
+          String.raw`'@vilnacrm/platform-module/ui/ui-footer'\s*\)`
       )
     );
     expect(readFile('src/routes/shell-slot-factory.ts')).toContain(

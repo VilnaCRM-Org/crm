@@ -3,7 +3,7 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import UINavigationList from '@/components/ui-navigation-list';
-import type { UISidebarProps } from '@vilnacrm/crm-platform/ui/types';
+import type { UISidebarProps } from '@vilnacrm/platform-module/ui/types';
 
 import CollapseHandle from './collapse-handle';
 import styles from './styles';

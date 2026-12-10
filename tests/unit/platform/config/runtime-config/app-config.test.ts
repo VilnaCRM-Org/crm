@@ -1,5 +1,5 @@
 import { clearConfigBlock, writeConfigBlock } from '@tests/utils/config-block';
-import cases from '@vilnacrm/crm-platform/runtime-config/remote-path-cases';
+import cases from '@vilnacrm/platform-module/runtime-config/remote-path-cases';
 
 import { buildAppConfigValues, buildHttpUrl } from '../../utils/builders';
 

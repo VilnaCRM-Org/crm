@@ -15,7 +15,7 @@ import type {
 import registrationNotificationLoader, {
   RegistrationNotificationPrefetcher,
 } from '@auth/utils/load-registration-notification';
-import RouteFallback from '@vilnacrm/crm-platform/ui/route-fallback';
+import RouteFallback from '@vilnacrm/platform-module/ui/route-fallback';
 
 import LoginFormFields from './login-form-fields';
 import useLoginSubmitter from './use-login-submitter';

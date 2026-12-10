@@ -1,6 +1,6 @@
-import { boundaryErrorReporter } from '@vilnacrm/crm-platform/error-reporting';
-import type { ErrorReporter } from '@vilnacrm/crm-platform/error-reporting';
-import type { CaptureContext } from '@vilnacrm/crm-platform/observability/types';
+import { boundaryErrorReporter } from '@vilnacrm/platform-module/error-reporting';
+import type { ErrorReporter } from '@vilnacrm/platform-module/error-reporting';
+import type { CaptureContext } from '@vilnacrm/platform-module/observability/types';
 
 export class AuthErrorReporter implements ErrorReporter {
   public report(error: Error, context?: CaptureContext): void {

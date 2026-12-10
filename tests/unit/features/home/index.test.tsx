@@ -8,7 +8,7 @@ import Home from '@/features/home';
 import localization from '@/i18n/localization.json';
 import createLocaleI18n from '@tests/unit/utils/create-locale-i18n';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
-import UIShellContent from '@vilnacrm/crm-platform/ui/ui-shell-content';
+import UIShellContent from '@vilnacrm/platform-module/ui/ui-shell-content';
 
 const { en, uk } = {
   en: localization.en.translation.home,

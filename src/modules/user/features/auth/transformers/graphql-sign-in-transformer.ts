@@ -22,7 +22,7 @@ import {
   RefreshTokenUserResultSchema,
   SignInUserResultSchema,
 } from '@auth/utils/response-schemas';
-import type { SessionRefreshResult } from '@vilnacrm/crm-platform/session/types';
+import type { SessionRefreshResult } from '@vilnacrm/platform-module/session/types';
 
 const ABORTED_ERROR: AuthError = {
   kind: 'network',

@@ -11,7 +11,7 @@ import authSessionProvider from '@auth/stores/auth-session-provider';
 import { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import SocialSignInTransformer from '@auth/transformers/social-sign-in-transformer';
 import { buildToken } from '@tests/builders';
-import type { RejectableSession } from '@vilnacrm/crm-platform/routes';
+import type { RejectableSession } from '@vilnacrm/platform-module/routes';
 
 describe('auth feature registrar', () => {
   it('registers the social sign-in and session classes as singletons', () => {

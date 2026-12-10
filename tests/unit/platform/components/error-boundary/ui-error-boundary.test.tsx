@@ -6,10 +6,10 @@ import { fireEvent, render, type RenderResult, screen } from '@testing-library/r
 import React, { type JSX, type ReactElement, type ReactNode, useEffect } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
-import type { ErrorReporter } from '@vilnacrm/crm-platform/error-reporting';
-import pageReloadNavigator from '@vilnacrm/crm-platform/reliability/page-reload-navigator';
-import UIErrorBoundary from '@vilnacrm/crm-platform/ui/error-boundary';
-import type { ErrorFallbackProps } from '@vilnacrm/crm-platform/ui/error-boundary/types';
+import type { ErrorReporter } from '@vilnacrm/platform-module/error-reporting';
+import pageReloadNavigator from '@vilnacrm/platform-module/reliability/page-reload-navigator';
+import UIErrorBoundary from '@vilnacrm/platform-module/ui/error-boundary';
+import type { ErrorFallbackProps } from '@vilnacrm/platform-module/ui/error-boundary/types';
 
 import createPlatformI18n from '../../utils/create-platform-i18n';
 

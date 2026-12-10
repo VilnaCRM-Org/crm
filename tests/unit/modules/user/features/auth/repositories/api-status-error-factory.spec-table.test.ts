@@ -1,9 +1,9 @@
 import type ApiStatusErrorFactory from '@auth/repositories/api-status-error-factory';
-import { ApiErrorCodes } from '@vilnacrm/crm-platform/api-errors';
+import { ApiErrorCodes } from '@vilnacrm/platform-module/api-errors';
 
 type ApiErrorClassName = 'ApiError' | 'AuthenticationError' | 'ConflictError' | 'ValidationError';
 
-type ApiErrorClass = (typeof import('@vilnacrm/crm-platform/api-errors'))[ApiErrorClassName];
+type ApiErrorClass = (typeof import('@vilnacrm/platform-module/api-errors'))[ApiErrorClassName];
 
 const CONTEXT = 'Profile';
 
@@ -86,7 +86,7 @@ const loadFactory = async (): Promise<ApiStatusErrorFactory> => {
 };
 
 const loadErrorClass = async (name: ApiErrorClassName): Promise<ApiErrorClass> => {
-  const errors = await import('@vilnacrm/crm-platform/api-errors');
+  const errors = await import('@vilnacrm/platform-module/api-errors');
 
   return errors[name];
 };

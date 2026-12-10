@@ -32,7 +32,7 @@ this codebase:
   paths, not through the `@auth` barrel.** Routing the module barrel through `@auth`
   once formed a `module ↔ feature` cycle through the shared `error-parser`, which read
   `ApiError` from this barrel; that edge is gone since the error classes moved to
-  `@vilnacrm/crm-platform/errors` (issue #419), and the leaf-type re-exports stay. The
+  `@vilnacrm/platform-module/errors` (issue #419), and the leaf-type re-exports stay. The
   module root `index` is the module's sanctioned composition point (`no-feature-internal-imports`
   intentionally exempts it), so it re-exports the feature's **leaf type files**
   directly — matching the issue's own example.
@@ -104,7 +104,7 @@ free-for-all.
 
 ## What the module may import (Story 2.21 of #419)
 
-The module reaches only itself, the platform (`@vilnacrm/crm-platform/<key>`), the generated
+The module reaches only itself, the platform (`@vilnacrm/platform-module/<key>`), the generated
 user-service contract (`@/api/generated/…`), the ui-toolkit and third-party packages. It
 translates through the shared `i18next` default instance, never `@/i18n`. Three rules hold it
 there:
@@ -115,8 +115,8 @@ there:
   `src/platform/package.json` `exports` targets, and `platform-is-leaf` keeps the platform from
   importing anything outside itself, `@apollo/client` included;
 - `tests/unit/tooling/platform-import-specifiers.test.ts` fails a file outside the platform that
-  spells it `@/platform/…`, bare `@vilnacrm/crm-platform` or a relative path, and any
-  `@vilnacrm/crm-platform/<key>` that names no `exports` key.
+  spells it `@/platform/…`, bare `@vilnacrm/platform-module` or a relative path, and any
+  `@vilnacrm/platform-module/<key>` that names no `exports` key.
 
 `tests/unit/tooling/module-boundary-census.test.ts` keeps the list of shell paths the module
 imports empty.
@@ -126,7 +126,7 @@ imports empty.
 `signInUser` and `completeTwoFactorUser` return a `refreshToken` beside the `accessToken`. Both are
 handed to the platform `sessionStore` together through `sessionStore.establish`
 (`AuthSessionTokens`, `@auth/types/session/session-tokens.ts`; the store is
-`@vilnacrm/crm-platform/session`, Story 2.14 of #419) and cleared together by `sessionStore.end`.
+`@vilnacrm/platform-module/session`, Story 2.14 of #419) and cleared together by `sessionStore.end`.
 The sign-in form sends `rememberMe` from its checkbox (`false` when unchecked).
 
 `ProtectedRoute` mounts `useSessionRefresh`, which arms one timer while both tokens are in memory:
@@ -179,7 +179,7 @@ reaches protected pages through react-router **outlet context**: the shell's `Pr
 renders `<Outlet context={…} />` typed as `ProtectedOutletContext`
 (`src/platform/types/routing/protected-outlet-context.ts`), and `AppLayout` forwards it. The context
 `ProtectedRoute` builds is a `ProtectedSessionContext`: beside `signOut` it carries `session`, the
-platform `sessionStore` (`@vilnacrm/crm-platform/session`, Story 2.15 of #419), whose `token()`
+platform `sessionStore` (`@vilnacrm/platform-module/session`, Story 2.15 of #419), whose `token()`
 reads the in-memory token and whose `rejected(token)` answers a `401` for that token through the
 renewer the auth route contract provides (`SessionRenewalAdapter`, which loads
 `SessionTokenProvider` on demand): it refreshes the session while the store still holds the token
@@ -202,7 +202,7 @@ settings route contract declares them as `shell.userMenu` (a lazy `user-menu` ch
 route composer hands `AppLayout` the loaded component as a prop (see "Shell slots" in
 `src/routes/README.md`). The shell user-menu code stays out of every public page's chunks.
 
-`signOut` comes from the platform `useSignOut` hook (`@vilnacrm/crm-platform/session/use-sign-out`,
+`signOut` comes from the platform `useSignOut` hook (`@vilnacrm/platform-module/session/use-sign-out`,
 Story 2.15 of #419), which runs `SessionSignOutHandler`: it hands the in-memory token to the
 provided renewer's `signOut(token)` — `SessionRenewalAdapter` resolves `RestSignOutRepository`
 (`AUTH_TOKENS.RestSignOutRepository`) from the lazily loaded container, which sends
@@ -241,7 +241,7 @@ options it rejected. The full design is
 
 **Context.** The board's User/Auth frame draws a root page component, React hooks, a
 `[Data provider]`, `[Transformer]`s and a `[Repository]`; it draws no frontend controller or
-service. The auth tree cannot reach `@vilnacrm/crm-platform/di` (the paint-path carve-out).
+service. The auth tree cannot reach `@vilnacrm/platform-module/di` (the paint-path carve-out).
 
 **Decision.** A root page `[component]<route>` renders React hooks built on the shared
 `useAbortableSubmit`. The hooks reach the Data provider `PasswordRecoveryProvider` through one
@@ -260,7 +260,7 @@ repository (the board puts it on the Data provider ⇄ Transformer edge).
 
 ### The Data provider loads through `AuthProviderLoader`
 
-**Context.** The auth render path cannot reach `@vilnacrm/crm-platform/di` (`useService`), and
+**Context.** The auth render path cannot reach `@vilnacrm/platform-module/di` (`useService`), and
 only the feature's composition root, `@auth/stores/index.ts`, may import the DI container. Sign-in already
 solves this with `DeferredAuthActions`, which loads the container on the first auth action.
 

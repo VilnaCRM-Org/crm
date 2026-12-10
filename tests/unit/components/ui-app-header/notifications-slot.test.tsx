@@ -7,7 +7,7 @@ import UIAppHeader from '@/components/ui-app-header';
 import navigationItems from '@/components/ui-app-shell/navigation-items';
 import renderShell from '@tests/unit/utils/render-shell';
 import stubMotionPreference from '@tests/unit/utils/stub-motion-preference';
-import { customColors } from '@vilnacrm/crm-platform/ui/theme/colors';
+import { customColors } from '@vilnacrm/platform-module/ui/theme/colors';
 
 const LIVE_BELL = 'Live bell';
 

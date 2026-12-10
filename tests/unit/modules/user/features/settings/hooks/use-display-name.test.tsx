@@ -6,7 +6,7 @@ import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper
 
 const mockUseService = jest.fn();
 
-jest.mock('@vilnacrm/crm-platform/di', () => ({
+jest.mock('@vilnacrm/platform-module/di', () => ({
   __esModule: true,
   useService: (token: symbol): unknown => mockUseService(token),
 }));

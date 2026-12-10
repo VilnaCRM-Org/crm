@@ -1,10 +1,12 @@
 import contrast from '@tests/unit/utils/contrast-ratio';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 
-type Colors = (typeof import('@vilnacrm/crm-platform/ui/theme/colors'))['paletteColors'];
+type Colors = (typeof import('@vilnacrm/platform-module/ui/theme/colors'))['paletteColors'];
 
 const loadPalette = (): Promise<Colors> =>
-  loadIsolated(async () => (await import('@vilnacrm/crm-platform/ui/theme/colors')).paletteColors);
+  loadIsolated(
+    async () => (await import('@vilnacrm/platform-module/ui/theme/colors')).paletteColors
+  );
 
 describe('paletteColors.error', () => {
   it('keeps error.main for borders and adds error.text for field-error text', async () => {
@@ -35,14 +37,16 @@ describe('paletteColors.success', () => {
   });
 });
 
-type ColorsModule = typeof import('@vilnacrm/crm-platform/ui/theme/colors');
+type ColorsModule = typeof import('@vilnacrm/platform-module/ui/theme/colors');
 type CustomColors = ColorsModule['customColors'];
 
 const loadCustomColors = (): Promise<CustomColors> =>
-  loadIsolated(async () => (await import('@vilnacrm/crm-platform/ui/theme/colors')).customColors);
+  loadIsolated(
+    async () => (await import('@vilnacrm/platform-module/ui/theme/colors')).customColors
+  );
 
 const loadColors = (): Promise<ColorsModule> =>
-  loadIsolated(async () => import('@vilnacrm/crm-platform/ui/theme/colors'));
+  loadIsolated(async () => import('@vilnacrm/platform-module/ui/theme/colors'));
 
 describe('surface tokens', () => {
   it('names the page surface and the Figma linked-tile tint', async () => {

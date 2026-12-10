@@ -17,7 +17,7 @@ import {
   buildFullName,
 } from '@tests/builders';
 import container from '@tests/utils/shell-container';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import { answerProfileOperation } from '../../../../mocks/profile-operations';
 import server from '../../../../mocks/server';

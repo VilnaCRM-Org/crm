@@ -6,7 +6,7 @@ import currentUserSource from '@/modules/user/features/settings/utils/current-us
 import sessionRenewalAdapter from '@auth/data-providers/session-renewal-adapter';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import { buildToken, buildUserNode } from '@tests/builders';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import { answerProfileOperation } from '../../../../mocks/profile-operations';
 import server from '../../../../mocks/server';

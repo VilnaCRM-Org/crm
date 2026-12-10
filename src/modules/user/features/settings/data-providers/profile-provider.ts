@@ -3,8 +3,8 @@ import { inject, injectable } from 'tsyringe';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import type { UserEntity } from '@/modules/user/types/user/user-entity';
 import type { UserServiceFailure } from '@/modules/user/types/user-service/user-service-failure';
-import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';
-import type * as UnseenFailure from '@vilnacrm/crm-platform/observability/unseen-failure-reporter';
+import OBSERVABILITY_TOKENS from '@vilnacrm/platform-module/observability/tokens';
+import type * as Unseen from '@vilnacrm/platform-module/observability/unseen-failure-reporter';
 
 import type GraphQLProfileRepository from '../repositories';
 import type GraphQLProfileTransformer from '../transformers';
@@ -24,7 +24,7 @@ export default class ProfileProvider {
     @inject(AUTH_TOKENS.GraphQLProfileTransformer)
     private readonly transformer: GraphQLProfileTransformer,
     @inject(OBSERVABILITY_TOKENS.UnseenFailureReporter)
-    private readonly unseenFailures: UnseenFailure.default
+    private readonly unseenFailures: Unseen.default
   ) {}
 
   public async read(signal: AbortSignal): Promise<ProfileReadOutcome> {

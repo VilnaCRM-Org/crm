@@ -3,7 +3,7 @@ import { renderHook } from '@testing-library/react';
 
 import useNotificationFocusReturn from '@notifications/hooks/use-notification-focus-return';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
 
 const button = (): HTMLButtonElement => {
   const element = document.createElement('button');

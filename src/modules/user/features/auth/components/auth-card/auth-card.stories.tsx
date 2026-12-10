@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
 import AuthCard from '@auth/components/auth-card';
-import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 const meta: Meta<typeof AuthCard> = {
   title: 'Auth/Components/AuthCard',

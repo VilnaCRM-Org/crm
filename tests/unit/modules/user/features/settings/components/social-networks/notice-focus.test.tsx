@@ -9,8 +9,8 @@ import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i
 import FakeBroadcastChannel from '@tests/unit/utils/fake-broadcast-channel';
 import OutcomeNoticeHeader from '@tests/unit/utils/outcome-notice-header';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
-import UINotificationOutlet from '@vilnacrm/crm-platform/ui/notification-outlet';
+import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
+import UINotificationOutlet from '@vilnacrm/platform-module/ui/notification-outlet';
 
 const mockProvider = {
   linked: jest.fn(),
@@ -19,7 +19,7 @@ const mockProvider = {
   unlink: jest.fn(),
 };
 
-jest.mock('@vilnacrm/crm-platform/di', () => ({
+jest.mock('@vilnacrm/platform-module/di', () => ({
   __esModule: true,
   useService: (): object => mockProvider,
 }));

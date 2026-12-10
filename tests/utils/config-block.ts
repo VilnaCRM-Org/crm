@@ -1,4 +1,4 @@
-import { APP_CONFIG_ELEMENT_ID } from '@vilnacrm/crm-platform/runtime-config';
+import { APP_CONFIG_ELEMENT_ID } from '@vilnacrm/platform-module/runtime-config';
 
 /**
  * Test-side counterpart of the inline `<script id="app-runtime-config">` block that

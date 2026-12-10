@@ -1,5 +1,5 @@
 import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
-import type { AppRouteSet } from '@vilnacrm/crm-platform/routes';
+import type { AppRouteSet } from '@vilnacrm/platform-module/routes';
 
 const socialRoutes: AppRouteSet = {
   items: [

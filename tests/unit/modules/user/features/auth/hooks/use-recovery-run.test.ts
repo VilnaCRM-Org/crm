@@ -8,8 +8,8 @@ import type { AuthProviderLoader } from '@auth/stores';
 import type { RecoveryProviderStep } from '@auth/types/password-recovery/state';
 import { buildEmail } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
-import observabilityCore from '@vilnacrm/crm-platform/observability';
-import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
 
 interface StepCall {
   readonly dto: string;

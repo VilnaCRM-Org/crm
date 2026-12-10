@@ -10,11 +10,11 @@ import type { AuthState } from '@auth/types/auth-store';
 import { buildToken } from '@tests/builders';
 import { NO_SESSION_RENEWAL, SIGNED_OUT_SESSION } from '@tests/utils/session-fixtures';
 import container from '@tests/utils/shell-container';
-import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';
-import type { SessionRejection } from '@vilnacrm/crm-platform/routes';
-import { SessionStore } from '@vilnacrm/crm-platform/session';
-import * as demoRestore from '@vilnacrm/crm-platform/session/sandbox-demo-restore-source';
-import type { SessionState } from '@vilnacrm/crm-platform/session/types';
+import OBSERVABILITY_TOKENS from '@vilnacrm/platform-module/observability/tokens';
+import type { SessionRejection } from '@vilnacrm/platform-module/routes';
+import { SessionStore } from '@vilnacrm/platform-module/session';
+import * as demoRestore from '@vilnacrm/platform-module/session/sandbox-demo-restore-source';
+import type { SessionState } from '@vilnacrm/platform-module/session/types';
 
 import server, { userServiceGraphql } from '../../../../mocks/server';
 

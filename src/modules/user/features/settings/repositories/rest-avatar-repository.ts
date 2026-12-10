@@ -2,8 +2,8 @@ import { inject, injectable } from 'tsyringe';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import type UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
-import HTTP_TOKENS from '@vilnacrm/crm-platform/https-client';
-import type { HttpsClient, RequestHeaders } from '@vilnacrm/crm-platform/https-client/types';
+import HTTP_TOKENS from '@vilnacrm/platform-module/https-client';
+import type { HttpsClient, RequestHeaders } from '@vilnacrm/platform-module/https-client/types';
 
 import type { AvatarUploadRequest, AvatarUploadResult } from '../types/avatar';
 import type { SocialLinkSession } from '../types/social-link/session';

@@ -21,11 +21,11 @@ import {
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
 import type {
   NotificationOutletState,
   NotificationDraft,
-} from '@vilnacrm/crm-platform/notifications/types';
+} from '@vilnacrm/platform-module/notifications/types';
 
 const NEW_FULL_NAME = buildFullName();
 const NEW_EMAIL = buildEmail();
@@ -35,7 +35,7 @@ const mockUpdate = jest.fn();
 const mockProvider = { update: mockUpdate };
 const mockSubmitRuns: unknown[] = [];
 
-jest.mock('@vilnacrm/crm-platform/di', () => ({
+jest.mock('@vilnacrm/platform-module/di', () => ({
   __esModule: true,
   useService: (): object => mockProvider,
 }));
@@ -755,7 +755,7 @@ describe('useProfileSave', () => {
         }));
         return {
           hook: (await import('@/modules/user/features/settings/hooks/use-profile-save')).default,
-          store: (await import('@vilnacrm/crm-platform/notifications')).default,
+          store: (await import('@vilnacrm/platform-module/notifications')).default,
         };
       });
 

@@ -6,7 +6,7 @@ import type {
   ErrorPageDotStyleSheet,
   ErrorPageGeometry,
 } from '@/components/types/error-page';
-import { customColors } from '@vilnacrm/crm-platform/ui/theme/colors';
+import { customColors } from '@vilnacrm/platform-module/ui/theme/colors';
 
 import responsiveStyles from './responsive-styles';
 

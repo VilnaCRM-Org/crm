@@ -2,9 +2,9 @@ import Box from '@mui/material/Box';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import usePageTitle from '@vilnacrm/crm-platform/hooks/use-page-title';
-import UIShellContent from '@vilnacrm/crm-platform/ui/ui-shell-content';
-import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
+import usePageTitle from '@vilnacrm/platform-module/hooks/use-page-title';
+import UIShellContent from '@vilnacrm/platform-module/ui/ui-shell-content';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 import styles from './styles';
 

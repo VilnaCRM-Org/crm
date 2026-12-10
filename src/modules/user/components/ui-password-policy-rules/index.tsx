@@ -6,7 +6,7 @@ import type { JSX } from 'react';
 import { useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
+import lazyCatalogLoader from '@vilnacrm/platform-module/locale-catalog';
 
 import type {
   PasswordRuleItemProps,

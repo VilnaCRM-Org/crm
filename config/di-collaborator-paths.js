@@ -218,34 +218,35 @@ const PLATFORM_ERROR_CLASSES =
 const ALLOWED_TARGET_LOCATIONS = {
   'di-tokens': {
     path: '/tokens[.]ts$',
-    specifier: '(?:^|/)tokens$|^@vilnacrm/crm-platform/https-client$',
+    specifier: '(?:^|/)tokens$|^@vilnacrm/platform-module/https-client$',
     sample: 'src/platform/lib/https-client/tokens.ts',
     sampleSpecifier: './tokens',
   },
   'typed-env': {
     path: '^src/platform/config/env/',
-    specifier: '^@vilnacrm/crm-platform/env(?:/raw-env)?$',
+    specifier: '^@vilnacrm/platform-module/env(?:/raw-env)?$',
     sample: 'src/platform/config/env/env.ts',
-    sampleSpecifier: '@vilnacrm/crm-platform/env',
+    sampleSpecifier: '@vilnacrm/platform-module/env',
   },
   'route-paths': {
     path:
       '^src/(?:routes/route-paths|modules/[^/]+/lib/route-paths|' +
       'platform/lib/routing/index)[.]ts$',
     specifier:
-      '^(?:@/routes/route-paths|@/modules/[^/]+/lib/route-paths|@vilnacrm/crm-platform/routes)$',
+      '^(?:@/routes/route-paths|@/modules/[^/]+/lib/route-paths|@vilnacrm/platform-module/routes)$',
     sample: 'src/routes/route-paths.ts',
     sampleSpecifier: '@/routes/route-paths',
   },
   'domain-error-classes': {
     path: `^src/platform/lib/api-errors/(?:${PLATFORM_ERROR_CLASSES}|index)[.]ts$`,
-    specifier: `^@vilnacrm/crm-platform/api-errors$|${RELATIVE}(?:${PLATFORM_ERROR_CLASSES})$`,
+    specifier: `^@vilnacrm/platform-module/api-errors$|${RELATIVE}(?:${PLATFORM_ERROR_CLASSES})$`,
     sample: 'src/platform/lib/api-errors/api-error.ts',
-    sampleSpecifier: '@vilnacrm/crm-platform/api-errors',
+    sampleSpecifier: '@vilnacrm/platform-module/api-errors',
   },
   'transport-error-class': {
     path: '^src/platform/lib/https-client/http-error[.]ts$',
-    specifier: '^[.][.]?/(?:[^/]+/)*http-error$|^@vilnacrm/crm-platform/https-client/http-error$',
+    specifier:
+      '^[.][.]?/(?:[^/]+/)*http-error$|^@vilnacrm/platform-module/https-client/http-error$',
     sample: 'src/platform/lib/https-client/http-error.ts',
     sampleSpecifier: './http-error',
   },
@@ -304,7 +305,7 @@ const RESTRICTED_LIBRARY_ADAPTERS = [
   },
 ];
 
-const PROJECT_SPECIFIER = '^(?:@/|@auth(?:$|/)|@vilnacrm/crm-platform/|[.][.]?/)';
+const PROJECT_SPECIFIER = '^(?:@/|@auth(?:$|/)|@vilnacrm/platform-module/|[.][.]?/)';
 
 module.exports = {
   ALLOWED_TARGET_LOCATIONS,

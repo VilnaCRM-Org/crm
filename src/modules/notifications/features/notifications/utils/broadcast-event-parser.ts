@@ -1,4 +1,4 @@
-import type { NotificationMessageKey } from '@vilnacrm/crm-platform/notifications/types';
+import type { NotificationMessageKey } from '@vilnacrm/platform-module/notifications/types';
 
 import type { BroadcastEvent, BroadcastEventReader } from '../types/broadcast-event';
 import type { NotificationRecordDraft } from '../types/notification-record';

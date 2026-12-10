@@ -8,7 +8,7 @@ import formFieldStyles from '@/modules/user/components/ui-form-field/styles';
 import providerStyles from '@auth/components/form-section/components/auth-provider-buttons/styles';
 import authFormSectionStyles, { fieldGapMargins } from '@auth/components/form-section/styles';
 import { mediaStyleRuleFor, styleRuleFor } from '@tests/unit/utils/emotion-style-rules';
-import breakpointsTheme from '@vilnacrm/crm-platform/ui/ui-breakpoints';
+import breakpointsTheme from '@vilnacrm/platform-module/ui/ui-breakpoints';
 
 jest.mock('@/modules/user/components/ui-password-field/assets/eye-off.svg', () => ({
   ReactComponent: 'svg',

@@ -25,7 +25,7 @@ interface Workflow {
 
 const LOCAL_WORKFLOW = /^\.\/\.github\/workflows\/([^/]+\.ya?ml)$/;
 
-const CRM_PLATFORM_WORKFLOWS = 'scripts/crm-platform/overlay/.github/workflows';
+const PLATFORM_MODULE_WORKFLOWS = 'scripts/platform-module/overlay/.github/workflows';
 
 const workflowsIn = (folder: string, prefix: string): [string, Workflow][] =>
   fs.existsSync(path.join(repoRoot, folder))
@@ -41,11 +41,13 @@ const workflowsIn = (folder: string, prefix: string): [string, Workflow][] =>
 
 const workflows = (): [string, Workflow][] => [
   ...workflowsIn('.github/workflows', ''),
-  ...workflowsIn(CRM_PLATFORM_WORKFLOWS, `${CRM_PLATFORM_WORKFLOWS}/`),
+  ...workflowsIn(PLATFORM_MODULE_WORKFLOWS, `${PLATFORM_MODULE_WORKFLOWS}/`),
 ];
 
 const calleeKey = (caller: string, callee: string): string =>
-  caller.startsWith(`${CRM_PLATFORM_WORKFLOWS}/`) ? `${CRM_PLATFORM_WORKFLOWS}/${callee}` : callee;
+  caller.startsWith(`${PLATFORM_MODULE_WORKFLOWS}/`)
+    ? `${PLATFORM_MODULE_WORKFLOWS}/${callee}`
+    : callee;
 
 const jobsOf = (): { file: string; id: string; job: WorkflowJob }[] =>
   workflows().flatMap(([file, workflow]) =>

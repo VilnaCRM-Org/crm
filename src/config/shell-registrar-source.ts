@@ -1,5 +1,5 @@
-import type { ModuleRegistrarSet, RegistrarSource } from '@vilnacrm/crm-platform/di/types';
-import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
+import type { ModuleRegistrarSet, RegistrarSource } from '@vilnacrm/platform-module/di/types';
+import ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
 
 export class ShellRegistrarSource implements RegistrarSource {
   private readonly aggregator = new ChunkRetryLoader(

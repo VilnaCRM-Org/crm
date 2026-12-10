@@ -8,7 +8,7 @@ import type { FailureCapture } from '@auth/types/failure-capture';
 import type { RecoveryFailedOutcome } from '@auth/types/password-recovery/outcome';
 import type { AuthTokensLoader } from '@auth/types/password-recovery/recovery-run';
 import type { RecoveryProviderStep } from '@auth/types/password-recovery/state';
-import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
+import ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
 
 const LOAD_FAILURE: RecoveryFailedOutcome = {
   kind: 'failed',

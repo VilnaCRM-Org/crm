@@ -7,7 +7,7 @@ import { buildToken } from '@tests/builders';
 import restRepositoryHarness, {
   type RestRepositoryHarness,
 } from '@tests/unit/utils/rest-repository-harness';
-import type { HttpsClient } from '@vilnacrm/crm-platform/https-client/types';
+import type { HttpsClient } from '@vilnacrm/platform-module/https-client/types';
 
 const { signal } = new AbortController();
 

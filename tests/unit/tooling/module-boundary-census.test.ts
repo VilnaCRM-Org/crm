@@ -184,7 +184,7 @@ describe('module boundary census (issue #419, KPI-3, KPI-4)', () => {
         ...cleanTree,
         'src/routes/probe.ts': "import type { X } from '@auth/types/x';\n",
         'src/modules/user/store/probe.ts':
-          "import { ApiError } from '@vilnacrm/crm-platform/api-errors';\n",
+          "import { ApiError } from '@vilnacrm/platform-module/api-errors';\n",
       };
 
       expect(censusErrors(tree, fixtureLists)).toEqual([
@@ -196,7 +196,7 @@ describe('module boundary census (issue #419, KPI-3, KPI-4)', () => {
 
 type PlatformExports = Readonly<Record<string, string>>;
 
-const PLATFORM_KEY = '@vilnacrm/crm-platform/';
+const PLATFORM_KEY = '@vilnacrm/platform-module/';
 const TYPE_BARREL = /\/types\/index\.ts$/;
 
 const stemOf = (path: string): string =>
@@ -285,9 +285,9 @@ describe('platform ui and hooks keys serve the shell (issue #419, D4, Story 2.11
       'src/platform/components/types/index.ts': "export type { Z } from './z';\n",
       'src/platform/components/types/z.ts': 'export type Z = 1;\n',
       'src/modules/user/a.tsx':
-        "import X from '@vilnacrm/crm-platform/ui/x';\n" +
-        "import useY from '@vilnacrm/crm-platform/hooks/use-y';\n" +
-        "import type { Z } from '@vilnacrm/crm-platform/ui/types';\n",
+        "import X from '@vilnacrm/platform-module/ui/x';\n" +
+        "import useY from '@vilnacrm/platform-module/hooks/use-y';\n" +
+        "import type { Z } from '@vilnacrm/platform-module/ui/types';\n",
     };
 
     it('fails every ./ui and ./hooks entry whose only importers are in the user module', () => {
@@ -301,7 +301,7 @@ describe('platform ui and hooks keys serve the shell (issue #419, D4, Story 2.11
     it('passes entries a shell file, a platform file or a re-exported file import', () => {
       const tree = {
         ...platform,
-        'src/components/b.stories.tsx': "import X from '@vilnacrm/crm-platform/ui/x';\n",
+        'src/components/b.stories.tsx': "import X from '@vilnacrm/platform-module/ui/x';\n",
         'src/platform/components/x/use.ts': "import useY from '../../hooks/use-y';\n",
         'src/components/types/c.ts':
           "import type { Z } from '../../platform/components/types/z';\n",

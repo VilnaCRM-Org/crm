@@ -9,9 +9,9 @@ import { AvatarTransformer } from '@/modules/user/features/settings/transformers
 import UserServiceErrorTransformer from '@/modules/user/transformers';
 import FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
 import { buildAvatarFile, buildAvatarUrl, buildUserIri } from '@tests/builders';
-import { HttpError } from '@vilnacrm/crm-platform/https-client/http-error';
-import type * as UnseenFailure from '@vilnacrm/crm-platform/observability/unseen-failure-reporter';
-import type { SessionRejection } from '@vilnacrm/crm-platform/routes';
+import { HttpError } from '@vilnacrm/platform-module/https-client/http-error';
+import type * as Unseen from '@vilnacrm/platform-module/observability/unseen-failure-reporter';
+import type { SessionRejection } from '@vilnacrm/platform-module/routes';
 
 const { signal } = new AbortController();
 const startToken = 'token-at-start';
@@ -35,7 +35,7 @@ const build = (): {
     profile: profile as unknown as GraphQLProfileRepository,
     transformer: new AvatarTransformer(errors),
     session: { token: (): string => startToken, rejected },
-    unseenFailures: { report } as unknown as UnseenFailure.default,
+    unseenFailures: { report } as unknown as Unseen.default,
   });
   return { provider, rest, profile, report, rejected };
 };

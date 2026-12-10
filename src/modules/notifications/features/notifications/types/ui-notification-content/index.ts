@@ -4,7 +4,7 @@ import type {
   NotificationKind,
   NotificationView,
   NotificationViewAction,
-} from '@vilnacrm/crm-platform/notifications/types';
+} from '@vilnacrm/platform-module/notifications/types';
 
 export type NotificationIconKind = NotificationKind | 'close';
 

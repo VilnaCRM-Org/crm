@@ -7,9 +7,9 @@ import SessionTokenProvider from '@auth/data-providers/session-token-provider';
 import type SessionLinkFactory from '@auth/repositories/session-link-factory';
 import { buildToken } from '@tests/builders';
 import { NO_SESSION_RENEWAL, SIGNED_OUT_SESSION } from '@tests/utils/session-fixtures';
-import { SessionStore } from '@vilnacrm/crm-platform/session';
-import * as demoRestore from '@vilnacrm/crm-platform/session/sandbox-demo-restore-source';
-import type { SessionRefreshResult, SessionState } from '@vilnacrm/crm-platform/session/types';
+import { SessionStore } from '@vilnacrm/platform-module/session';
+import * as demoRestore from '@vilnacrm/platform-module/session/sandbox-demo-restore-source';
+import type { SessionRefreshResult, SessionState } from '@vilnacrm/platform-module/session/types';
 
 interface Harness {
   readonly session: SessionTokenProvider;

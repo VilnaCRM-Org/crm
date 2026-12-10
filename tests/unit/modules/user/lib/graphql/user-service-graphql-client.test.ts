@@ -1,9 +1,9 @@
 import UserServiceGraphQLClient from '@/modules/user/lib/graphql/user-service-graphql-client';
 import { buildToken } from '@tests/builders';
-import { ApiErrorCodes, ApiError } from '@vilnacrm/crm-platform/api-errors';
-import rawEnv from '@vilnacrm/crm-platform/env/raw-env';
-import sessionCorrelation from '@vilnacrm/crm-platform/observability/session-correlation';
-import appConfigSource from '@vilnacrm/crm-platform/runtime-config';
+import { ApiErrorCodes, ApiError } from '@vilnacrm/platform-module/api-errors';
+import rawEnv from '@vilnacrm/platform-module/env/raw-env';
+import sessionCorrelation from '@vilnacrm/platform-module/observability/session-correlation';
+import appConfigSource from '@vilnacrm/platform-module/runtime-config';
 
 const BODY = '{"query":"{ __typename }"}';
 

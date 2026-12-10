@@ -9,22 +9,22 @@ import ErrorPage from '@/components/error-page';
 import type { ErrorPageVariantId } from '@/components/types/error-page';
 import createLocaleI18n from '@tests/unit/utils/create-locale-i18n';
 import renderWithProviders from '@tests/unit/utils/render-with-providers';
-import usePageTitle from '@vilnacrm/crm-platform/hooks/use-page-title';
-import type { FallbackLandmark } from '@vilnacrm/crm-platform/ui/error-boundary/types';
+import usePageTitle from '@vilnacrm/platform-module/hooks/use-page-title';
+import type { FallbackLandmark } from '@vilnacrm/platform-module/ui/error-boundary/types';
 
 jest.mock('@/assets/illustrations/error-page/curve.svg', () => ({ ReactComponent: 'svg' }));
 jest.mock('@/assets/illustrations/error-page/diamond.svg', () => ({ ReactComponent: 'svg' }));
 jest.mock('@/assets/illustrations/error-page/dot-columns.svg', () => ({ ReactComponent: 'svg' }));
 jest.mock('@/assets/illustrations/error-page/dot-rows.svg', () => ({ ReactComponent: 'svg' }));
-jest.mock('@vilnacrm/crm-platform/ui/ui-footer', () => ({
+jest.mock('@vilnacrm/platform-module/ui/ui-footer', () => ({
   __esModule: true,
   default: (): JSX.Element => <footer>footer</footer>,
 }));
 
-jest.mock('@vilnacrm/crm-platform/hooks/use-page-title', () => {
-  const actual = jest.requireActual<typeof import('@vilnacrm/crm-platform/hooks/use-page-title')>(
-    '@vilnacrm/crm-platform/hooks/use-page-title'
-  );
+jest.mock('@vilnacrm/platform-module/hooks/use-page-title', () => {
+  const actual = jest.requireActual<
+    typeof import('@vilnacrm/platform-module/hooks/use-page-title')
+  >('@vilnacrm/platform-module/hooks/use-page-title');
   return { __esModule: true, default: jest.fn(actual.default) };
 });
 

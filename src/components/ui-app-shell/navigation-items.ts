@@ -8,8 +8,8 @@ import { ReactComponent as BillingIcon } from '@/assets/icons/shell/receipt.svg'
 import { ReactComponent as SettingsIcon } from '@/assets/icons/shell/settings-02.svg';
 import { ReactComponent as OrdersIcon } from '@/assets/icons/shell/shopping-bag-01.svg';
 import ROUTE_PATHS from '@/routes/route-paths';
-import { PLATFORM_ROUTE_PATHS } from '@vilnacrm/crm-platform/routes';
-import type { NavigationItemSet } from '@vilnacrm/crm-platform/ui/types';
+import { PLATFORM_ROUTE_PATHS } from '@vilnacrm/platform-module/routes';
+import type { NavigationItemSet } from '@vilnacrm/platform-module/ui/types';
 
 const navigationItems: NavigationItemSet = {
   items: [

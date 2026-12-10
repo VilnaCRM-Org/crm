@@ -18,9 +18,11 @@ describe('client security instrumentation (#159)', () => {
 
     expect(entry).toMatch(/<UIErrorBoundary surface="app" reporter={boundaryErrorReporter}>/);
     expect(entry).toContain(
-      "import { boundaryErrorReporter } from '@vilnacrm/crm-platform/error-reporting'"
+      "import { boundaryErrorReporter } from '@vilnacrm/platform-module/error-reporting'"
     );
-    expect(entry).toContain("import observabilityCore from '@vilnacrm/crm-platform/observability'");
+    expect(entry).toContain(
+      "import observabilityCore from '@vilnacrm/platform-module/observability'"
+    );
   });
 
   it('binds a non-noop ErrorReporter in the production composition root', () => {
@@ -35,7 +37,7 @@ describe('client security instrumentation (#159)', () => {
     const aggregator = readFile('src/config/dependency-injection-config.ts');
 
     expect(aggregator).toContain(
-      "import securityEventRegistrar from '@vilnacrm/crm-platform/security-events/di'"
+      "import securityEventRegistrar from '@vilnacrm/platform-module/security-events/di'"
     );
     expect(aggregator).toMatch(/^\s*securityEventRegistrar,$/m);
   });

@@ -1,7 +1,7 @@
 import type { Decorator } from '@storybook/react-webpack5';
 import { type JSX, useEffect, useState } from 'react';
 
-import containerProvider from '@vilnacrm/crm-platform/di/container';
+import containerProvider from '@vilnacrm/platform-module/di/container';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import { SocialLinkProvider } from '@/modules/user/features/settings/data-providers';
 

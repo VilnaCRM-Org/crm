@@ -3,7 +3,7 @@ import type { JSX, ReactNode } from 'react';
 import { MemoryRouter, type NavigateFunction, useNavigate } from 'react-router';
 
 import useClose from '@notifications/hooks/use-bell-context-close';
-import type { ShellLayout } from '@vilnacrm/crm-platform/ui/types';
+import type { ShellLayout } from '@vilnacrm/platform-module/ui/types';
 
 interface HookProps {
   readonly layout: ShellLayout;

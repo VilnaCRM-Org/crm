@@ -1,8 +1,8 @@
 import { createTheme } from '@mui/material/styles';
 
-import theme from '@vilnacrm/crm-platform/ui/theme';
-import { customColors, paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
-import breakpointsTheme from '@vilnacrm/crm-platform/ui/ui-breakpoints';
+import theme from '@vilnacrm/platform-module/ui/theme';
+import { customColors, paletteColors } from '@vilnacrm/platform-module/ui/theme/colors';
+import breakpointsTheme from '@vilnacrm/platform-module/ui/ui-breakpoints';
 
 export default createTheme({
   components: {

@@ -8,7 +8,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import ComingSoonHomeLink from '@/components/coming-soon/coming-soon-home-link';
 import createComingSoonLocaleI18n from '@tests/unit/utils/create-coming-soon-locale-i18n';
 import ShellLocation from '@tests/unit/utils/shell-location';
-import useArrivalFocus from '@vilnacrm/crm-platform/hooks/use-arrival-focus';
+import useArrivalFocus from '@vilnacrm/platform-module/hooks/use-arrival-focus';
 
 function ArrivalFrame(): JSX.Element {
   const focusOnArrival = useArrivalFocus();

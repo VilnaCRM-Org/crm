@@ -12,7 +12,7 @@ import RequestRetryService from '@/platform/lib/resilience/request-retry-service
 import TransientErrorDetector from '@/platform/lib/resilience/transient-error-detector';
 import type { RequestMethod } from '@/platform/types/https-client/https-client';
 import loadIsolated from '@tests/unit/utils/isolated-module';
-import RequestDeadlineFactory from '@vilnacrm/crm-platform/reliability/request-deadline-factory';
+import RequestDeadlineFactory from '@vilnacrm/platform-module/reliability/request-deadline-factory';
 
 // The client and every collaborator that throws or matches `HttpError` come from one isolated
 // registry: the idempotent-method table in the client is a module-level literal that has to be

@@ -11,9 +11,9 @@ import createI18n from '@tests/unit/utils/create-notification-center-locale-i18n
 import findLiveRegions from '@tests/unit/utils/find-live-regions';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
-import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
-import UINotificationOutlet from '@vilnacrm/crm-platform/ui/notification-outlet';
+import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
+import UINotificationOutlet from '@vilnacrm/platform-module/ui/notification-outlet';
 
 const { inMemoryNotificationRepository } = repositories;
 

@@ -6,14 +6,14 @@
  *
  * @jest-environment @stryker-mutator/jest-runner/jest-env/node
  */
-import type { AppConfigValues } from '@vilnacrm/crm-platform/runtime-config/types';
+import type { AppConfigValues } from '@vilnacrm/platform-module/runtime-config/types';
 
-type AppConfigSourceModule = typeof import('@vilnacrm/crm-platform/runtime-config');
+type AppConfigSourceModule = typeof import('@vilnacrm/platform-module/runtime-config');
 type AppConfigSourceSingleton = AppConfigSourceModule['default'];
 
 async function loadSource(): Promise<AppConfigSourceSingleton> {
   jest.resetModules();
-  const runtimeModule = await import('@vilnacrm/crm-platform/runtime-config');
+  const runtimeModule = await import('@vilnacrm/platform-module/runtime-config');
 
   return runtimeModule.default;
 }

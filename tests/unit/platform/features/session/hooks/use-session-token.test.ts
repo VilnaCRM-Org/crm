@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 
-import sessionStore from '@vilnacrm/crm-platform/session';
-import useSessionToken from '@vilnacrm/crm-platform/session/use-session-token';
+import sessionStore from '@vilnacrm/platform-module/session';
+import useSessionToken from '@vilnacrm/platform-module/session/use-session-token';
 
 import resetPlatformStores from '../../../utils/reset-platform-stores';
 

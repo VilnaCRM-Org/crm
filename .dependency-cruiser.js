@@ -467,7 +467,7 @@ module.exports = {
       comment:
         'React components must obtain behavioral collaborators (services, repositories, ' +
         'data providers, transformers, module store, factories, mappers, error handlers) ' +
-        'through the DI bridge useService(TOKENS.X) from @vilnacrm/crm-platform/di — never by ' +
+        'through the DI bridge useService(TOKENS.X) from @vilnacrm/platform-module/di — never by ' +
         'value-importing the class and calling it directly, which binds the collaborator ' +
         'at the call site and cannot be ' +
         'swapped for a mock in a component test (issue #128; cf. #100). `import type` stays ' +
@@ -506,14 +506,14 @@ module.exports = {
     {
       name: 'no-eager-shell-import-di-bridge',
       comment:
-        'The eagerly evaluated app shell — entrypoint, root component, and route registry — ' +
-        'must not itself import the component DI bridge (@vilnacrm/crm-platform/di), which would ' +
-        'put the composition root in the initial bundle instead of the lazily loaded route ' +
-        'chunk that actually needs it (issue #128). Unlike the auth rule above this is ' +
-        'deliberately a DIRECT-edge rule: the route registry dynamically imports every page in ' +
-        'the app, so demanding reachability here would forbid the bridge in every lazily routed ' +
-        'component — precisely the use case it exists for. The code-split boundary is where ' +
-        'the cost stops, so only the shell own static imports are gated.',
+        'The eagerly evaluated app shell — entrypoint, root component, and route registry — must ' +
+        'not itself import the component DI bridge (@vilnacrm/platform-module/di), which would ' +
+        'put the composition root in the initial bundle instead of the lazily loaded route chunk ' +
+        'that actually needs it (issue #128). Unlike the auth rule above this is deliberately a ' +
+        'DIRECT-edge rule: the route registry dynamically imports every page in the app, so ' +
+        'demanding reachability here would forbid the bridge in every lazily routed component — ' +
+        'precisely the use case it exists for. The code-split boundary is where the cost stops, ' +
+        'so only the shell own static imports are gated.',
       severity: 'error',
       from: {
         path: ['^src/index[.]tsx$', '^src/app[.]tsx$', '^src/routes/'],

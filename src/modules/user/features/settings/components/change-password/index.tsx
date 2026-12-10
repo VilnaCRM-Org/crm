@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import UIPasswordField from '@/modules/user/components/ui-password-field';
 import UIPasswordPolicyRules from '@/modules/user/components/ui-password-policy-rules';
-import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 import useBlurHold from '../../hooks/use-blur-hold';
 import type {

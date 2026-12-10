@@ -19,9 +19,9 @@ import type { EarlierSession } from '@auth/types/earlier-session';
 import type { SessionTokenProviderDeps } from '@auth/types/session/session-token-provider-deps';
 import type { SocialSignInDeps } from '@auth/types/social-sign-in/social-sign-in-deps';
 import type AuthSecuritySignals from '@auth/utils/auth-security-signals';
-import type { ModuleRegistrar } from '@vilnacrm/crm-platform/di/types';
-import type { RejectableSession, SessionRejection } from '@vilnacrm/crm-platform/routes';
-import type { PlatformSession } from '@vilnacrm/crm-platform/session/types';
+import type { ModuleRegistrar } from '@vilnacrm/platform-module/di/types';
+import type { RejectableSession, SessionRejection } from '@vilnacrm/platform-module/routes';
+import type { PlatformSession } from '@vilnacrm/platform-module/session/types';
 
 // The social sign-in and session bindings (specs/social-sign-in,
 // specs/user-service-v292-wiring).

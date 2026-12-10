@@ -11,8 +11,8 @@ import routeMapper from '@/routes/route-mapper';
 import ROUTE_PATHS from '@/routes/route-paths';
 import type { ProtectedLayout, ProtectedShell } from '@/routes/types/protected-layout';
 import { buildToken } from '@tests/builders';
-import { boundaryErrorReporter } from '@vilnacrm/crm-platform/error-reporting';
-import type { RouteModule } from '@vilnacrm/crm-platform/routes';
+import { boundaryErrorReporter } from '@vilnacrm/platform-module/error-reporting';
+import type { RouteModule } from '@vilnacrm/platform-module/routes';
 
 type ErrorInfoArg = Parameters<ClientOnErrorFunction>[1];
 

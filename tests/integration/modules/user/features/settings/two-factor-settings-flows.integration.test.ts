@@ -21,8 +21,8 @@ import {
   buildUserNode,
 } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import type { ProtectedSessionContext } from '@vilnacrm/crm-platform/routes';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import type { ProtectedSessionContext } from '@vilnacrm/platform-module/routes';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import { answerProfileOperation } from '../../../../mocks/profile-operations';
 import server from '../../../../mocks/server';

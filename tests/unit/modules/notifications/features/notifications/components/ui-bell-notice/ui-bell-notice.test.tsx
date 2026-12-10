@@ -10,7 +10,7 @@ import findSvg from '@tests/unit/utils/find-svg';
 import type {
   NotificationView,
   NotificationViewSet,
-} from '@vilnacrm/crm-platform/notifications/types';
+} from '@vilnacrm/platform-module/notifications/types';
 
 const root = document.documentElement;
 

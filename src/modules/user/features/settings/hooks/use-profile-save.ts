@@ -4,7 +4,7 @@ import AUTH_TOKENS from '@/modules/user/config/tokens';
 import useAbortableSubmit from '@/modules/user/hooks/use-abortable-submit';
 import TwoFactorCodeNormalizer from '@/modules/user/lib/two-factor-code-normalizer';
 import type { AbortableSubmit } from '@/modules/user/types/hooks/use-abortable-submit';
-import { useService } from '@vilnacrm/crm-platform/di';
+import { useService } from '@vilnacrm/platform-module/di';
 
 import type ProfileProvider from '../data-providers/profile-provider';
 import type {

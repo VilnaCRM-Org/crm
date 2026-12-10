@@ -448,7 +448,7 @@ In-repository documentation:
 - [Contributing guide](CONTRIBUTING.md)
 - [Feature flags — lifecycle and rollout](docs/feature-flags.md)
 - [Where does my state go? — server, client and session state](docs/state-architecture.md)
-- [Runtime configuration (`@vilnacrm/crm-platform/runtime-config`)](src/platform/config/runtime-config/README.md)
+- [Runtime configuration (`@vilnacrm/platform-module/runtime-config`)](src/platform/config/runtime-config/README.md)
 - [Operational runbooks — what each automated tracking issue means and how it closes](docs/runbooks/README.md)
 - [Branch protection and repository rulesets](docs/governance/branch-protection.md)
 

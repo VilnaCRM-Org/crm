@@ -28,7 +28,7 @@ const mockProvider = {
     ).default)().fromFullName(fullName),
 };
 
-jest.mock('@vilnacrm/crm-platform/di', () => ({
+jest.mock('@vilnacrm/platform-module/di', () => ({
   __esModule: true,
   useService: (): object => mockProvider,
 }));

@@ -9,8 +9,8 @@ import {
   buildToken,
 } from '@tests/builders';
 import container from '@tests/utils/shell-container';
-import observabilityCore from '@vilnacrm/crm-platform/observability';
-import securityEventCore from '@vilnacrm/crm-platform/security-events';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import securityEventCore from '@vilnacrm/platform-module/security-events';
 
 const ALERT_WINDOW_MS = 60_000;
 const ALERT_THRESHOLD = 5;

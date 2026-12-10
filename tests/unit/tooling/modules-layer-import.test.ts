@@ -22,7 +22,7 @@ describe('modulesLayerImport (issue #362)', () => {
   });
 
   it.each([
-    ["import UIButton from '@vilnacrm/crm-platform/ui/ui-button';"],
+    ["import UIButton from '@vilnacrm/platform-module/ui/ui-button';"],
     ["import('@/components/coming-soon')"],
     ["const label = 'see @/modules/user in the docs';"],
     ["import authors from '@authors/list';"],

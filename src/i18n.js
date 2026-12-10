@@ -1,9 +1,9 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
-import rawEnv from '@vilnacrm/crm-platform/env/raw-env';
+import rawEnv from '@vilnacrm/platform-module/env/raw-env';
 import localization from './i18n/localization.json';
-import localeFormatter from '@vilnacrm/crm-platform/locale';
+import localeFormatter from '@vilnacrm/platform-module/locale';
 
 const MAIN_LANGUAGE = rawEnv.mainLanguage();
 const FALLBACK_LANGUAGE = (process.env.REACT_APP_FALLBACK_LANGUAGE || '').trim() || 'en';

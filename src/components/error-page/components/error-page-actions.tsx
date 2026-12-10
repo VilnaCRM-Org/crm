@@ -10,7 +10,7 @@ import ERROR_PAGE_VARIANTS, {
 import actionStyles from '@/components/error-page/styles/action-styles';
 import type { ErrorPageVariantProps } from '@/components/types/error-page';
 import ROUTE_PATHS from '@/routes/route-paths';
-import UIButton from '@vilnacrm/crm-platform/ui/ui-button';
+import UIButton from '@vilnacrm/platform-module/ui/ui-button';
 
 const styles = actionStyles.build();
 

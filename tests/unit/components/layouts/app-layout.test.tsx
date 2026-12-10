@@ -5,13 +5,13 @@ import { MemoryRouter, Outlet, Route, Routes, useNavigate, useOutletContext } fr
 
 import AppLayout from '@/components/layouts/app-layout';
 import testI18n from '@tests/i18n/test-i18n';
-import type { ProtectedOutletContext, ShellSlot } from '@vilnacrm/crm-platform/routes';
-import type { UIAppShellProps } from '@vilnacrm/crm-platform/ui/types';
+import type { ProtectedOutletContext, ShellSlot } from '@vilnacrm/platform-module/routes';
+import type { UIAppShellProps } from '@vilnacrm/platform-module/ui/types';
 
 let mockFooterPending = false;
 const mockNeverSettles = new Promise<never>(() => undefined);
 
-jest.mock('@vilnacrm/crm-platform/ui/ui-footer', () => ({
+jest.mock('@vilnacrm/platform-module/ui/ui-footer', () => ({
   __esModule: true,
   default: (): ReactElement => {
     if (mockFooterPending) throw mockNeverSettles;

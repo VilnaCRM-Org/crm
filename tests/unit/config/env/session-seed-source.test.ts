@@ -1,7 +1,7 @@
 import preloadedAuthTokenSeed from '@/config/env/preloaded-auth-token';
 import sessionSeedSource, { SessionSeedSource } from '@/config/env/session-seed-source';
 import type { SessionRestoreSource, SessionTokenSeed } from '@/config/env/types/session-seed';
-import sandboxDemoRestoreSource from '@vilnacrm/crm-platform/session/sandbox-demo-restore-source';
+import demoRestoreSource from '@vilnacrm/platform-module/session/sandbox-demo-restore-source';
 
 const DEMO_TOKEN = 'restored-token';
 
@@ -31,7 +31,7 @@ describe('SessionSeedSource', () => {
 
   it('reads the restore token, the seed and null in turn from the shell singletons', () => {
     const restore = jest
-      .spyOn(sandboxDemoRestoreSource, 'restore')
+      .spyOn(demoRestoreSource, 'restore')
       .mockReturnValueOnce(DEMO_TOKEN)
       .mockReturnValue(null);
     const read = jest

@@ -15,12 +15,12 @@ import createBellLocaleI18n from '@tests/unit/utils/create-bell-locale-i18n';
 import stubViewportWidth from '@tests/unit/utils/stub-viewport-width';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import seedSessionToken from '@tests/utils/seed-session-token';
-import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
-import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
-import observabilityCore from '@vilnacrm/crm-platform/observability';
-import { PLATFORM_ROUTE_PATHS } from '@vilnacrm/crm-platform/routes';
-import type { RouteModule } from '@vilnacrm/crm-platform/routes';
-import UINotificationOutlet from '@vilnacrm/crm-platform/ui/notification-outlet';
+import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import { PLATFORM_ROUTE_PATHS } from '@vilnacrm/platform-module/routes';
+import type { RouteModule } from '@vilnacrm/platform-module/routes';
+import UINotificationOutlet from '@vilnacrm/platform-module/ui/notification-outlet';
 
 const {
   NotificationRepositoryContext,
@@ -43,7 +43,7 @@ const DRAFTS = {
 const shellChunks = (): Promise<unknown>[] => [
   import('@/routes/protected-layout'),
   import('@/components/ui-app-shell'),
-  import('@vilnacrm/crm-platform/ui/ui-footer'),
+  import('@vilnacrm/platform-module/ui/ui-footer'),
   import('@notifications/components/notifications-shell-slot'),
   import('@notifications/components/bell-outcome-notice'),
   import('@notifications/components/notification-history-panel'),

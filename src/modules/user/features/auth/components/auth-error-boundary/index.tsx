@@ -2,8 +2,8 @@ import { type JSX, useCallback } from 'react';
 
 import type { AuthErrorBoundaryProps } from '@auth/types/auth-error-boundary';
 import authErrorReporter from '@auth/utils/auth-error-reporter';
-import UIErrorBoundary from '@vilnacrm/crm-platform/ui/error-boundary';
-import type { ErrorFallbackProps } from '@vilnacrm/crm-platform/ui/error-boundary/types';
+import UIErrorBoundary from '@vilnacrm/platform-module/ui/error-boundary';
+import type { ErrorFallbackProps } from '@vilnacrm/platform-module/ui/error-boundary/types';
 
 import AuthErrorFallback from './auth-error-fallback';
 

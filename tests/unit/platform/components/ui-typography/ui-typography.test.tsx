@@ -2,8 +2,8 @@ import { ThemeProvider } from '@mui/material/styles';
 import { render, screen } from '@testing-library/react';
 
 import { styleRuleFor } from '@tests/unit/utils/emotion-style-rules';
-import crmTheme from '@vilnacrm/crm-platform/ui/theme';
-import UITypography from '@vilnacrm/crm-platform/ui/ui-typography';
+import crmTheme from '@vilnacrm/platform-module/ui/theme';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 const KIT_H4 = { fontSize: '1.875rem', fontWeight: '600', color: '#484848' };
 

@@ -2,8 +2,8 @@ import 'reflect-metadata';
 
 import { container } from 'tsyringe';
 
-import runtimeConfigRegistrar from '@vilnacrm/crm-platform/runtime-config/di';
-import RUNTIME_TOKENS from '@vilnacrm/crm-platform/runtime-config/tokens';
+import runtimeConfigRegistrar from '@vilnacrm/platform-module/runtime-config/di';
+import RUNTIME_TOKENS from '@vilnacrm/platform-module/runtime-config/tokens';
 
 describe('the aggregator composes the platform runtime registrar', () => {
   const registrarOnly = container.createChildContainer();

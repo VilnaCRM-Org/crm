@@ -1,7 +1,7 @@
 import type { AppLayoutProps } from '@/components/types/layouts/app-layout';
-import type { ModuleLoader } from '@vilnacrm/crm-platform/reliability/types';
-import type { ComponentModule } from '@vilnacrm/crm-platform/ui/theme/types';
-import type { UIAppShellProps } from '@vilnacrm/crm-platform/ui/types';
+import type { ModuleLoader } from '@vilnacrm/platform-module/reliability/types';
+import type { ComponentModule } from '@vilnacrm/platform-module/ui/theme/types';
+import type { UIAppShellProps } from '@vilnacrm/platform-module/ui/types';
 
 export type AppShellModuleLoader = ModuleLoader<ComponentModule<UIAppShellProps>>;
 

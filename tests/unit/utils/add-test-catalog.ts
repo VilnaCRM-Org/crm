@@ -1,6 +1,6 @@
 import type { i18n as I18nType } from 'i18next';
 
-import type lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
+import type lazyCatalogLoader from '@vilnacrm/platform-module/locale-catalog';
 
 type LocaleCatalogPair = Parameters<typeof lazyCatalogLoader.register>[1];
 

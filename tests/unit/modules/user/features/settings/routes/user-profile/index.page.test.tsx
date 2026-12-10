@@ -25,8 +25,8 @@ import OutcomeNoticeHeader from '@tests/unit/utils/outcome-notice-header';
 import SessionOutlet from '@tests/unit/utils/session-outlet';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import seedSessionToken from '@tests/utils/seed-session-token';
-import useConnectivityStore from '@vilnacrm/crm-platform/connectivity';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import useConnectivityStore from '@vilnacrm/platform-module/connectivity';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 jest.mock('@/modules/user/features/settings/hooks/use-social-links', () =>
   jest.requireActual('@tests/unit/utils/social-links-stub')

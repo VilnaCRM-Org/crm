@@ -4,8 +4,8 @@ import { useOutletContext } from 'react-router';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import useTwoFactorStatus from '@/modules/user/hooks/use-two-factor-status';
 import TwoFactorCodeNormalizer from '@/modules/user/lib/two-factor-code-normalizer';
-import { useService } from '@vilnacrm/crm-platform/di';
-import type { ProtectedOutletContext } from '@vilnacrm/crm-platform/routes';
+import { useService } from '@vilnacrm/platform-module/di';
+import type { ProtectedOutletContext } from '@vilnacrm/platform-module/routes';
 
 import type { TwoFactorSettingsProvider } from '../data-providers';
 import type { TransitionStore, TwoFactorOperations } from '../types/hooks/two-factor-submit';

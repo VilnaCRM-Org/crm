@@ -4,7 +4,7 @@ import type { SocialLinkStartTransformer } from '@/modules/user/features/setting
 import type UserServiceErrorTransformer from '@/modules/user/transformers';
 import type { UserServiceFailure } from '@/modules/user/types/user-service/user-service-failure';
 import loadIsolated from '@tests/unit/utils/isolated-module';
-import type { HttpError as HttpErrorClass } from '@vilnacrm/crm-platform/https-client/http-error';
+import type { HttpError as HttpErrorCtor } from '@vilnacrm/platform-module/https-client/http-error';
 
 const failureOf = (reason: UserServiceFailure['reason']): UserServiceFailure => ({
   reason,
@@ -16,23 +16,23 @@ const errors = { normalize: jest.fn((): UserServiceFailure => failureOf('unknown
 
 interface Isolated {
   readonly transformer: SocialLinkStartTransformer;
-  readonly HttpError: typeof HttpErrorClass;
+  readonly HttpError: typeof HttpErrorCtor;
 }
 
 const isolated = (): Promise<Isolated> =>
   loadIsolated(async () => {
     const { SocialLinkStartTransformer: Transformer } =
       await import('@/modules/user/features/settings/transformers');
-    const { HttpError } = await import('@vilnacrm/crm-platform/https-client/http-error');
+    const { HttpError } = await import('@vilnacrm/platform-module/https-client/http-error');
     return {
       transformer: new Transformer(errors as unknown as UserServiceErrorTransformer),
       HttpError,
     };
   });
 
-let HttpError: typeof HttpErrorClass;
+let HttpError: typeof HttpErrorCtor;
 
-const problem = (status: number, body?: unknown): HttpErrorClass =>
+const problem = (status: number, body?: unknown): HttpErrorCtor =>
   new HttpError({
     status,
     message: `${status}`,

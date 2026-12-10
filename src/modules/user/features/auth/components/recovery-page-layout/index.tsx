@@ -6,7 +6,7 @@ import usePageTitle from '@auth/hooks/use-page-title';
 import en from '@auth/routes/recovery-catalog/i18n/en.json';
 import uk from '@auth/routes/recovery-catalog/i18n/uk.json';
 import type { RecoveryPageLayoutProps } from '@auth/types/recovery-page-layout';
-import lazyCatalogLoader from '@vilnacrm/crm-platform/locale-catalog';
+import lazyCatalogLoader from '@vilnacrm/platform-module/locale-catalog';
 
 lazyCatalogLoader.register(i18n, { en, uk });
 

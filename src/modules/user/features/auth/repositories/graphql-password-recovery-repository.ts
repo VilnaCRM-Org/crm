@@ -17,8 +17,8 @@ import AUTH_TOKENS from '@/modules/user/config/tokens';
 import type { CreateNewPasswordDto } from '@/modules/user/types/user/create-new-password-dto';
 import type { RestorePasswordDto } from '@/modules/user/types/user/restore-password-dto';
 import type { RecoveryStep } from '@auth/types/password-recovery/outcome';
-import OBSERVABILITY_TOKENS from '@vilnacrm/crm-platform/observability/tokens';
-import type * as UnseenFailure from '@vilnacrm/crm-platform/observability/unseen-failure-reporter';
+import OBSERVABILITY_TOKENS from '@vilnacrm/platform-module/observability/tokens';
+import type * as Unseen from '@vilnacrm/platform-module/observability/unseen-failure-reporter';
 
 import CONFIRM_PASSWORD_RESET from './confirm-password-reset-mutation';
 import REQUEST_PASSWORD_RESET from './request-password-reset-mutation';
@@ -29,7 +29,7 @@ export default class GraphQLPasswordRecoveryRepository {
     @inject(AUTH_TOKENS.ApolloClient)
     private readonly apolloClient: ApolloClient<NormalizedCacheObject>,
     @inject(OBSERVABILITY_TOKENS.UnseenFailureReporter)
-    private readonly unseenFailures: UnseenFailure.default
+    private readonly unseenFailures: Unseen.default
   ) {}
 
   public async requestReset(dto: RestorePasswordDto, signal: AbortSignal): Promise<void> {

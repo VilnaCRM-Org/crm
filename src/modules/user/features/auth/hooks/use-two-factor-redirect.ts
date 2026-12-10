@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router';
 
 import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import useAuthStore from '@auth/stores/use-auth-store';
-import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
+import type { RedirectNavigationState } from '@vilnacrm/platform-module/routes';
 
 function onPendingChange(
   before: boolean | null,

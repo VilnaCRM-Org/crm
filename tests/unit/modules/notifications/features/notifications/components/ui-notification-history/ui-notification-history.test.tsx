@@ -7,7 +7,7 @@ import { I18nextProvider } from 'react-i18next';
 import UINotificationHistory from '@notifications/components/ui-notification-history';
 import type { NotificationHistoryCopy } from '@notifications/types/ui-notification-history';
 import createContentI18n from '@tests/unit/utils/create-notification-content-locale-i18n';
-import type { NotificationViewSet } from '@vilnacrm/crm-platform/notifications/types';
+import type { NotificationViewSet } from '@vilnacrm/platform-module/notifications/types';
 
 const copy: NotificationHistoryCopy = {
   heading: 'Сповіщення',

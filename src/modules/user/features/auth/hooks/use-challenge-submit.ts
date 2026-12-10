@@ -18,8 +18,8 @@ import type {
 } from '@auth/types/two-factor/challenge';
 import type { ChallengeSubmitHookDeps } from '@auth/types/two-factor/challenge-view';
 import type AuthSecuritySignals from '@auth/utils/auth-security-signals';
-import type { ArrivalNotice } from '@vilnacrm/crm-platform/routes';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import type { ArrivalNotice } from '@vilnacrm/platform-module/routes';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 const LOAD_FAILURE: ChallengeFailedOutcome = { kind: 'failed', reason: 'network' };
 

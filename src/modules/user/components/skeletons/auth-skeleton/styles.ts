@@ -1,4 +1,4 @@
-import breakpointsTheme from '@vilnacrm/crm-platform/ui/ui-breakpoints';
+import breakpointsTheme from '@vilnacrm/platform-module/ui/ui-breakpoints';
 
 import { fieldGapMargins, formSection, formWrapper } from '../base/auth-form-shared-styles';
 import {

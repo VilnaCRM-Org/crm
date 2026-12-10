@@ -10,9 +10,9 @@ import EmailTokenTransformer from '@auth/transformers/email-token-transformer';
 import type { EmailTokenAction } from '@auth/types/email-token/email-token-action';
 import type { EmailTokenMutation } from '@auth/types/email-token/email-token-mutation';
 import type { EmailTokenOutcome } from '@auth/types/email-token/outcome';
-import { ApiError } from '@vilnacrm/crm-platform/api-errors';
-import observabilityCore from '@vilnacrm/crm-platform/observability';
-import correlationIdProvider from '@vilnacrm/crm-platform/observability/correlation-id-provider';
+import { ApiError } from '@vilnacrm/platform-module/api-errors';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import correlationIdProvider from '@vilnacrm/platform-module/observability/correlation-id-provider';
 
 const MUTATIONS: Readonly<Record<EmailTokenAction, EmailTokenMutation>> = {
   confirm_email: {

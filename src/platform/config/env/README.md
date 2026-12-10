@@ -1,15 +1,15 @@
-# Environment configuration (`@vilnacrm/crm-platform/env`)
+# Environment configuration (`@vilnacrm/platform-module/env`)
 
 Single, typed, validated source of truth for the environment-derived configuration that
 `src/` consumes. Replaces the scattered, contradictory raw `process.env` reads that used to
 live in `url-builder`, `get-graphql-url`, and the auth store (issue #112).
 
-The folder sits in the `@vilnacrm/crm-platform` staging package (#419). The seed and sandbox files
+The folder sits in the `@vilnacrm/platform-module` staging package (#419). The seed and sandbox files
 that stay in crm are listed in "Seed and sandbox files that stay in crm" below.
 
 This is the **build-time** layer: `REACT_APP_*` values are inlined into the bundle, so changing one
 requires a rebuild. Configuration an administrator can change **without** a rebuild lives in the
-sibling **runtime** layer, `@vilnacrm/crm-platform/runtime-config` (issue #145), which reuses the
+sibling **runtime** layer, `@vilnacrm/platform-module/runtime-config` (issue #145), which reuses the
 two-layer split below for the same paint-path reason. Where both define a setting (`graphqlUrl`),
 the runtime value wins and the build-time value is the default. `APP_CONFIG_API_BASE_URL` bases
 user-service's REST paths (the social link start and the profile-photo upload) and widens the CSP
@@ -34,12 +34,12 @@ The module is therefore split in two:
 | `types/env.ts`            | none (type) | —              | the hand-authored `Env` interface    |
 | `preloaded-auth-token.ts` | none        | lazy, per call | the auth store's initial seed (only) |
 
-- **`raw-env`** (`@vilnacrm/crm-platform/env/raw-env`) — a dependency-free singleton and, with the
+- **`raw-env`** (`@vilnacrm/platform-module/env/raw-env`) — a dependency-free singleton and, with the
   seed seam below, one of the two sanctioned places that touch `process.env`. Accessors are lazy
   (read on each call) so the build-inlined literals stay static and tests can mutate `process.env`
   per case. Import it **directly** (not via the barrel) on the paint path so the barrel's `zod` edge
   is not pulled in.
-- **`env`** (`@vilnacrm/crm-platform/env`) — parses `raw-env`'s snapshot through the zod schema
+- **`env`** (`@vilnacrm/platform-module/env`) — parses `raw-env`'s snapshot through the zod schema
   **once** at module load, freezes it, and **fails fast** with an aggregated (`z.prettifyError`)
   message naming every offending variable. It is consumed by `get-graphql-url` (which lives behind
   the dynamic-import Apollo/DI composition root, where `zod` already resides), so validation runs
@@ -79,8 +79,8 @@ exemptions. Intentionally **out of this `.ts` scope**:
   (CommonJS, `require`d by the e2e/memory-leak node tooling without a TS loader, so it cannot import
   the `.ts` config). Their `uk`/`en` default-vs-throw policies are left as-is here.
 
-**Paint-path caveat:** the barrel `@vilnacrm/crm-platform/env` re-exports `env`/`EnvSchema`, which
-pull `zod`. Paint-reachable code must import `@vilnacrm/crm-platform/env/raw-env` **directly**,
+**Paint-path caveat:** the barrel `@vilnacrm/platform-module/env` re-exports `env`/`EnvSchema`, which
+pull `zod`. Paint-reachable code must import `@vilnacrm/platform-module/env/raw-env` **directly**,
 never the barrel. This is a convention today (no gate enforces it — a dependency-cruiser guard is
 deferred to avoid editing `.dependency-cruiser.js` while the route-registry PR owns it).
 

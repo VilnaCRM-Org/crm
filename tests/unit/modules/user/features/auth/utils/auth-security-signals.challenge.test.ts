@@ -4,9 +4,9 @@ import type { ChallengeFailureReason, ChallengeResult } from '@auth/types/two-fa
 import AuthSecuritySignals from '@auth/utils/auth-security-signals';
 import { buildToken } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
-import type observabilityCoreInstance from '@vilnacrm/crm-platform/observability';
-import type { ObservabilityService } from '@vilnacrm/crm-platform/observability/types';
-import type { SecurityEventRecorder } from '@vilnacrm/crm-platform/security-events/types';
+import type observabilityCoreInstance from '@vilnacrm/platform-module/observability';
+import type { ObservabilityService } from '@vilnacrm/platform-module/observability/types';
+import type { SecurityEventRecorder } from '@vilnacrm/platform-module/security-events/types';
 
 const buildRecorder = (): SecurityEventRecorder => ({
   authFailure: jest.fn(),
@@ -69,8 +69,8 @@ describe('AuthSecuritySignals.challengeSettled', () => {
 
   it('makes the fifth invalid code inside the window an auth_failure_burst', async () => {
     const { signals, report } = await loadIsolated(async () => {
-      const core = (await import('@vilnacrm/crm-platform/observability')).default;
-      const recorder = (await import('@vilnacrm/crm-platform/security-events')).default;
+      const core = (await import('@vilnacrm/platform-module/observability')).default;
+      const recorder = (await import('@vilnacrm/platform-module/security-events')).default;
       const Signals = (await import('@auth/utils/auth-security-signals')).default;
       return {
         signals: new Signals(recorder, buildObservability()),

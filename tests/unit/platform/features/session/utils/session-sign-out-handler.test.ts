@@ -4,8 +4,8 @@ import sessionRenewalProvider, {
 import sessionSignOutHandler, {
   SessionSignOutHandler,
 } from '@/platform/features/session/utils/session-sign-out-handler';
-import observabilityCore from '@vilnacrm/crm-platform/observability';
-import sessionStore from '@vilnacrm/crm-platform/session';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import { buildToken } from '../../../utils/builders';
 import resetPlatformStores from '../../../utils/reset-platform-stores';

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useOutletContext } from 'react-router';
 
-import type { ProtectedSessionContext } from '@vilnacrm/crm-platform/routes';
+import type { ProtectedSessionContext } from '@vilnacrm/platform-module/routes';
 
 import { SessionNotificationRepository } from '../repositories';
 import type { NotificationRepository } from '../types/notification-repository';

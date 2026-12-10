@@ -1,5 +1,5 @@
-import { customColors, paletteColors } from '@vilnacrm/crm-platform/ui/theme/colors';
-import { focusVisibleRing } from '@vilnacrm/crm-platform/ui/theme/focus-ring';
+import { customColors, paletteColors } from '@vilnacrm/platform-module/ui/theme/colors';
+import { focusVisibleRing } from '@vilnacrm/platform-module/ui/theme/focus-ring';
 
 import {
   SETTINGS_DESKTOP,

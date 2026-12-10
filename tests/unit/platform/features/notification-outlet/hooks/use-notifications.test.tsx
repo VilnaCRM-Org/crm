@@ -3,9 +3,9 @@ import type { i18n as I18nType } from 'i18next';
 import type { JSX, ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
-import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
-import ALTERNATING_MARK from '@vilnacrm/crm-platform/live-region/alternating-mark';
-import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
+import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
+import ALTERNATING_MARK from '@vilnacrm/platform-module/live-region/alternating-mark';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
 
 import createPlatformI18n from '../../../utils/create-platform-i18n';
 import resetPlatformStores from '../../../utils/reset-platform-stores';

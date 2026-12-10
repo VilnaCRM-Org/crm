@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
 
-import FontFaceLoader from '@vilnacrm/crm-platform/reliability/font-face-loader';
-import type { FontFaceSource } from '@vilnacrm/crm-platform/reliability/types';
+import FontFaceLoader from '@vilnacrm/platform-module/reliability/font-face-loader';
+import type { FontFaceSource } from '@vilnacrm/platform-module/reliability/types';
 
 const faces = { items: [{ descriptor: '400 1em Golos' }, { descriptor: '700 1em Golos' }] };
 

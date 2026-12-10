@@ -10,7 +10,7 @@ import AuthRequestErrors from '@auth/utils/auth-request-errors';
 import AuthSecuritySignals from '@auth/utils/auth-security-signals';
 import { buildEmail, buildFullName, buildPassword } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
-import type { ObservabilityService } from '@vilnacrm/crm-platform/observability/types';
+import type { ObservabilityService } from '@vilnacrm/platform-module/observability/types';
 
 const email = buildEmail();
 const password = buildPassword();

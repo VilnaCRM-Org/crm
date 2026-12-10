@@ -7,10 +7,10 @@ import useFailureCapture from '@auth/stores/use-failure-capture';
 import type { AuthState, AuthStatePatch } from '@auth/types/auth-store';
 import type { FailureCapture } from '@auth/types/failure-capture';
 import type { RecoveryCodesNoticeProps } from '@auth/types/two-factor/recovery-codes-notice';
-import ChunkRetryLoader from '@vilnacrm/crm-platform/reliability';
-import RouteFallback from '@vilnacrm/crm-platform/ui/route-fallback';
-import muiThemeShellLoader from '@vilnacrm/crm-platform/ui/theme/mui-theme-shell-loader';
-import ThemedChunkLoader from '@vilnacrm/crm-platform/ui/theme/themed-chunk-loader';
+import ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
+import RouteFallback from '@vilnacrm/platform-module/ui/route-fallback';
+import muiThemeShellLoader from '@vilnacrm/platform-module/ui/theme/mui-theme-shell-loader';
+import ThemedChunkLoader from '@vilnacrm/platform-module/ui/theme/themed-chunk-loader';
 
 function NoticeUnavailable(): null {
   return null;

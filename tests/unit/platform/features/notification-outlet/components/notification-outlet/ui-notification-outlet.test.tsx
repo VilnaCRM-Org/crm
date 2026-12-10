@@ -3,10 +3,10 @@ import { act, render, renderHook, screen } from '@testing-library/react';
 import { createRef, type JSX, type ReactNode, type RefObject, useRef } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
-import useNotifications from '@vilnacrm/crm-platform/hooks/use-notifications';
-import ALTERNATING_MARK from '@vilnacrm/crm-platform/live-region/alternating-mark';
-import useNotificationOutletStore from '@vilnacrm/crm-platform/notifications';
-import UINotificationOutlet from '@vilnacrm/crm-platform/ui/notification-outlet';
+import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
+import ALTERNATING_MARK from '@vilnacrm/platform-module/live-region/alternating-mark';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
+import UINotificationOutlet from '@vilnacrm/platform-module/ui/notification-outlet';
 
 import createPlatformI18n from '../../../../utils/create-platform-i18n';
 import resetPlatformStores from '../../../../utils/reset-platform-stores';

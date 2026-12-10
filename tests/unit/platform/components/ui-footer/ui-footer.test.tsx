@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
-import UIFooter from '@vilnacrm/crm-platform/ui/ui-footer';
+import UIFooter from '@vilnacrm/platform-module/ui/ui-footer';
 
 import createPlatformI18n from '../../utils/create-platform-i18n';
 

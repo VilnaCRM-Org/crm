@@ -9,7 +9,7 @@ import { createMemoryRouter, RouterProvider, useLocation } from 'react-router';
 import InCardLink from '@auth/components/reset-password/in-card-link';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
-import type { RedirectNavigationState } from '@vilnacrm/crm-platform/routes';
+import type { RedirectNavigationState } from '@vilnacrm/platform-module/routes';
 
 function Arrival(): JSX.Element {
   const state = useLocation().state as RedirectNavigationState | null;

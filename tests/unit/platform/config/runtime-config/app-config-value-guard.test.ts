@@ -1,7 +1,7 @@
 import appConfigValueGuard, {
   AppConfigValueGuard,
 } from '@/platform/config/runtime-config/app-config-value-guard';
-import cases from '@vilnacrm/crm-platform/runtime-config/remote-path-cases';
+import cases from '@vilnacrm/platform-module/runtime-config/remote-path-cases';
 
 describe('AppConfigValueGuard', () => {
   it('exports the guard as a module singleton', () => {

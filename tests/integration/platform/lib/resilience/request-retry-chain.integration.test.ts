@@ -11,7 +11,7 @@ import RESILIENCE_TOKENS from '@/platform/lib/resilience/tokens';
 import type TransientErrorDetector from '@/platform/lib/resilience/transient-error-detector';
 import type { HttpsClient } from '@/platform/types/https-client/https-client';
 import { assertInstanceOf } from '@tests/utils/assert-result';
-import RequestDeadlineFactory from '@vilnacrm/crm-platform/reliability/request-deadline-factory';
+import RequestDeadlineFactory from '@vilnacrm/platform-module/reliability/request-deadline-factory';
 
 import server from '../../../mocks/server';
 import container from '../../helpers/platform-test-container';
