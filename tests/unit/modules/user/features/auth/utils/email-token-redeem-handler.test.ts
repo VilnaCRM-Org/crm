@@ -13,6 +13,7 @@ import emailTokenRedeemHandler, {
   EmailTokenRedeemHandler,
 } from '@auth/utils/email-token-redeem-handler';
 import { buildCodedError, buildEmailToken } from '@tests/builders';
+import loadIsolated from '@tests/unit/utils/isolated-module';
 import { ApiError } from '@vilnacrm/platform-module/api-errors';
 import observabilityCore from '@vilnacrm/platform-module/observability';
 import sessionCorrelation from '@vilnacrm/platform-module/observability/session-correlation';
@@ -70,6 +71,23 @@ describe('emailTokenRedeemHandler', () => {
         query: print(document),
       });
       expect(capture).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(DOCUMENTS)(
+    'builds the %s request from the %s literals evaluated inside the test',
+    async (action, operationName, document) => {
+      const handler = await loadIsolated(
+        async () => (await import('@auth/utils/email-token-redeem-handler')).default
+      );
+      const fetchSpy = answer('{"data":{}}');
+
+      await expect(handler.redeem(action, buildEmailToken())).resolves.toEqual(REDEEMED);
+
+      expect(JSON.parse(String(sentInit(fetchSpy).body))).toMatchObject({
+        operationName,
+        query: print(document),
+      });
     }
   );
 
