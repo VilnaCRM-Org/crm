@@ -45,6 +45,8 @@ const KEEP_LIST_SUPPORT = [
   'tests/unit/utils/setup-bun-dom.ts',
   'tests/console-gate/',
   'scripts/ci/mutation-scope.mjs',
+  'scripts/ci/import-specifier-classifier.mjs',
+  '.nvmrc',
   'scripts/ci/mutation-related-tests.mjs',
   'config/typed-boundary-policy.js',
   'config/class-naming-policy.js',

@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import ts from 'typescript';
 
-import { PlatformImportSpecifierValidator } from './platform-import-specifiers.mjs';
+import { ImportSpecifierClassifier } from './import-specifier-classifier.mjs';
 
 const SCRIPT_REPOSITORY = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PLATFORM_FOLDER = 'src/platform/';
@@ -42,7 +42,7 @@ const REASONS = {
 export class CrmPlatformClosureValidator {
   constructor(root) {
     this.root = root;
-    this.parser = new PlatformImportSpecifierValidator(SCRIPT_REPOSITORY);
+    this.parser = new ImportSpecifierClassifier();
   }
 
   validate() {

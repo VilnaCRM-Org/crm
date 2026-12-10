@@ -1,5 +1,6 @@
 import { paletteColors } from '../../../lib/theme/colors';
 import theme from '../../../lib/theme/theme';
+import type { UIFooterContentStyleSheet } from '../../types/ui-footer';
 import breakpointsTheme from '../../ui-breakpoints';
 
 const centeredFlex = {
@@ -13,7 +14,7 @@ const LOGO_DIMENSIONS = {
   xl: { width: '9rem', height: '3rem' },
 } as const;
 
-export default {
+const styles: UIFooterContentStyleSheet = {
   footerDesktopWrapper: {
     [breakpointsTheme.breakpoints.up('md')]: {
       display: 'flex',
@@ -86,3 +87,5 @@ export default {
     },
   },
 };
+
+export default styles;

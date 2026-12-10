@@ -4,6 +4,8 @@ import { pathToFileURL } from 'node:url';
 
 import ts from 'typescript';
 
+import { ImportSpecifierClassifier } from './import-specifier-classifier.mjs';
+
 const PLATFORM_FOLDER = 'src/platform';
 const SOURCE_EXTENSIONS = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const PATHS_FILE = 'tsconfig.paths.json';
@@ -14,7 +16,6 @@ const EXPORTS_FILE = 'src/platform/package.json';
 const NOT_A_KEY = 'no key of src/platform/package.json';
 const CONSUMER_FOLDERS = ['src', '.storybook', 'tests'];
 const TOOLING_TESTS = 'tests/unit/tooling/';
-const JEST_MODULE_CALLS = new Set(['mock', 'doMock', 'unmock', 'requireActual', 'requireMock']);
 const MESSAGES = {
   leaf: 'leaves the platform through',
   outside: 'reaches the platform through',
@@ -24,6 +25,7 @@ const MESSAGES = {
 export class PlatformImportSpecifierValidator {
   constructor(root) {
     this.root = root;
+    this.classifier = new ImportSpecifierClassifier();
     this.aliases = this.readAliases();
     this.keys = this.readKeys();
   }
@@ -137,7 +139,7 @@ export class PlatformImportSpecifierValidator {
     const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
     const findings = [];
     const visit = (node) => {
-      const hit = this.classify(node);
+      const hit = this.classifier.classify(node);
       const breach = hit ? this.breach(file, hit.specifier, scope) : null;
       if (breach) {
         const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
@@ -153,56 +155,6 @@ export class PlatformImportSpecifierValidator {
     };
     visit(source);
     return findings;
-  }
-
-  classify(node) {
-    if (ts.isImportDeclaration(node)) {
-      return this.hit(
-        node.importClause?.isTypeOnly ? 'import type' : 'import',
-        node.moduleSpecifier
-      );
-    }
-    if (ts.isExportDeclaration(node) && node.moduleSpecifier) {
-      return this.hit(this.exportForm(node), node.moduleSpecifier);
-    }
-    if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
-      return this.hit("import('x').T", node.argument.literal);
-    }
-    if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
-      return this.hit('import x = require', node.moduleReference.expression);
-    }
-    return ts.isCallExpression(node) ? this.callHit(node) : null;
-  }
-
-  exportForm(node) {
-    if (node.isTypeOnly) {
-      return 'export type … from';
-    }
-    return node.exportClause ? 'export … from' : 'export * from';
-  }
-
-  callHit(node) {
-    const [argument] = node.arguments;
-    if (node.expression.kind === ts.SyntaxKind.ImportKeyword) {
-      return this.hit('import()', argument);
-    }
-    const isRequire = ts.isIdentifier(node.expression) && node.expression.text === 'require';
-    return isRequire ? this.hit('require()', argument) : this.jestHit(node.expression, argument);
-  }
-
-  jestHit(callee, argument) {
-    const isJestCall =
-      ts.isPropertyAccessExpression(callee) &&
-      ts.isIdentifier(callee.expression) &&
-      callee.expression.text === 'jest' &&
-      JEST_MODULE_CALLS.has(callee.name.text);
-    return isJestCall ? this.hit(`jest.${callee.name.text}()`, argument) : null;
-  }
-
-  hit(form, specifierNode) {
-    return specifierNode && ts.isStringLiteralLike(specifierNode)
-      ? { form, specifier: specifierNode.text }
-      : null;
   }
 }
 

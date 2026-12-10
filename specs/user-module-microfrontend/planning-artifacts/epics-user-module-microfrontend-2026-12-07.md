@@ -6599,6 +6599,35 @@ files; no overlay workflow, overlay lint or overlay type-check runs in crm, RP-2
 `bats testing`, `make lint-actionlint` and CI `workflow security`; crm-platform's own gates run in
 Story 8.4.
 
+Code facts (2026-12-10): the overlay holds `make/release.mk` (`platform-package`,
+`lint-platform-api`, `check-platform-version`, `platform-sbom`), `config/api-extractor.json`,
+`scripts/{pack-platform,lint-platform-api,check-packed-exports}.mjs`,
+`scripts/{check-platform-version,publish-platform-release}.sh` and
+`.github/workflows/autorelease.yml`. Their bats files live in crm's `tests/bats/`
+(`crm_platform_{packed_exports,release,version,publish}.bats`), the precedent the `crm-user`
+overlay stories use, so crm's `bats testing` runs them. The nine-form classifier moved out of
+`platform-import-specifiers.mjs` into `scripts/ci/import-specifier-classifier.mjs`, which crm's
+validator, the Story 8.1 closure walk and the two overlay scripts share; it and `.nvmrc` (the
+release workflow's `setup-node` reads it) join `keep.list`, now 463 entries. `make lint-shell`
+also covers `scripts/crm-platform/overlay/scripts/*.sh`. api-extractor reports each key's
+`ae-missing-release-tag` message inside its report (`addToApiReportFile`), because the platform
+has no release tags and adding them would add source comments (R-5). The version rule reads a
+removed or renamed key, or a report that loses or changes any line, as a major; a report that
+only grows, a new key, or a `feat` commit as a minor; a `fix` commit as a patch; and fails closed
+with no merge base. The signing job holds only `contents: write` and `id-token: write`;
+provenance runs in its own job with `attestations: write`, and the build and SBOM job reads
+only. The release workflow checks the version only when an earlier `v*` tag exists, so the first
+release (1.0.0) is not compared with a base. A dry run of `make platform-package` on a tree
+bootstrapped from HEAD wrote 97 API reports, a 101-key tarball and its sha256, and passed the
+packed check; the build keeps `design:paramtypes` in 13 files, imports no `tslib`, and the `di`
+entry imports `@vilnacrm/crm-platform/di/container` without a `ContainerProvider` copy. It also
+found two packaging defects, fixed here in `src/platform` with type-only changes: api-extractor
+cannot extract the `typeof import(...)` type of `mui-theme-shell-loader` (it now takes the
+existing `MuiThemeShellModule`), and the footer stylesheet's declaration named `csstype`, which
+is not a peer (it now has a named `UIFooterContentStyleSheet` over emotion's `CSSObject`). The
+dry run passes `--preserveSymlinks` to `tsc` only because its `node_modules` is a symlink; the
+real build in the Story 8.4 companion pull request runs on an installed tree.
+
 ### Story 8.3: Write the crm-platform gates overlay
 
 As a platform maintainer,

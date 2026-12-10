@@ -2,6 +2,7 @@ src/platform/
 tests/unit/platform/
 tests/integration/platform/
 .jscpd.json
+.nvmrc
 .prettierrc
 .storybook/main.ts
 .storybook/svg-url-loader.cjs
@@ -13,6 +14,7 @@ config/typed-boundary-policy.js
 eslint.config.mjs
 plopfile.ts
 scripts/ci/apply-platform-scaffold.ts
+scripts/ci/import-specifier-classifier.mjs
 scripts/ci/mutation-related-tests.mjs
 scripts/ci/mutation-scope.mjs
 scripts/templates/platform/

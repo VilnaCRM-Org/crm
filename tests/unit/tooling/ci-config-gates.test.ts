@@ -67,7 +67,9 @@ describe('workflow-security gate (issue #174)', () => {
         '$(CRM_PLATFORM_WORKFLOWS))\n'
     );
     expect(makefile).toMatch(/^SHELL_LINT_PATHS\s+=.* scripts\/crm-platform\/\*\.sh /m);
+    const shellLintPaths = /^SHELL_LINT_PATHS\s+=.*$/m.exec(makefile)?.[0] ?? '';
     expect(makefile).toMatch(/^SHELL_LINT_PATHS\s+=.* scripts\/bootstrap\/\*\.sh /m);
+    expect(shellLintPaths).toContain(' scripts/crm-platform/overlay/scripts/*.sh ');
     expect(makefile).toContain(
       "depcruise --exclude '^\\.stryker-tmp/|^src/api/generated/|^scripts/crm-platform/overlay/' ."
     );
