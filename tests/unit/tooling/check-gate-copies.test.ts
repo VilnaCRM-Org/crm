@@ -9,6 +9,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -391,7 +392,28 @@ describe('check-gate-copies over the crm pack (#419, Story 2.24)', () => {
     });
   });
 
+  const PLATFORM_INPUTS = [
+    'scripts/crm-platform/overlay',
+    'scripts/crm-platform/patches',
+    'scripts/crm-platform/keep.list',
+  ];
+
+  const inputSize = (input: string): number => {
+    const absolute = join(repo, input);
+    if (!existsSync(absolute)) {
+      return -1;
+    }
+    return statSync(absolute).isDirectory()
+      ? readdirSync(absolute).length
+      : statSync(absolute).size;
+  };
+
   const platformTree = (): string => {
+    expect(
+      PLATFORM_INPUTS.filter((input) => inputSize(input) <= 0).map(
+        (input) => `${input} is missing or empty`
+      )
+    ).toEqual([]);
     const root = tempDir('crm-platform-tree');
     readFileSync(join(repo, 'scripts/crm-platform/keep.list'), 'utf8')
       .split('\n')
