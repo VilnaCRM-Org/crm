@@ -19,6 +19,27 @@ const realSources = (): MutationSources => ({
 const shardJob = (workflow: string): string =>
   workflow.slice(workflow.indexOf('\n  shard:'), workflow.indexOf('\n  mutation:'));
 
+const SHARD_RESULT_GUARD = "needs.shard.result != 'success'";
+const MERGE_ALWAYS_RUNS = '\n    if: always()\n';
+
+const mergeJobHeader = (merge: string): string => merge.slice(0, merge.indexOf('\n    steps:'));
+
+const mergeGuardsShardResult = (workflow: string): boolean => {
+  const merge = workflow.slice(workflow.indexOf('\n  mutation:'));
+  const guard = merge.indexOf(SHARD_RESULT_GUARD);
+  const runsAfterFailedShard = mergeJobHeader(merge).includes(MERGE_ALWAYS_RUNS);
+  return runsAfterFailedShard && guard >= 0 && guard < merge.indexOf('make mutation ');
+};
+
+const GUARD_STEP_START = '      - name: Fail if any mutation shard did not succeed\n';
+const MERGE_RUN_LINE = /^ {8}run: make mutation [^\n]*\n/m;
+
+const moveGuardAfterMerge = (workflow: string): string => {
+  const start = workflow.indexOf(GUARD_STEP_START);
+  const step = workflow.slice(start, workflow.indexOf('      - name: ', start + 1));
+  return workflow.replace(step, '').replace(MERGE_RUN_LINE, (line) => `${line}\n${step}`);
+};
+
 const matrixIndexes = (workflow: string): number[] =>
   (/index: \[([^\]]*)\]/.exec(workflow)?.[1] ?? '')
     .split(',')
@@ -40,6 +61,9 @@ const mutationFindings = ({ workflow, stryker }: MutationSources): string[] => {
   }
   if (!new RegExp(`timeout-minutes: ${KILL_SWITCH_MINUTES}\\n`).test(shardJob(workflow))) {
     findings.push(`the shard kill switch is not ${KILL_SWITCH_MINUTES} minutes`);
+  }
+  if (!mergeGuardsShardResult(workflow)) {
+    findings.push('the merge does not fail before scoring when a shard did not succeed');
   }
   if (!stryker.includes('thresholds: { high: 100, low: 100, break: 100 }')) {
     findings.push('the Stryker break is not 100');
@@ -81,6 +105,35 @@ describe('the mutation gate copy (Story 8.3 AC 3, RP-10, G8)', () => {
       } shards`,
       'the shard kill switch is not 15 minutes',
       'the Stryker break is not 100',
+    ]);
+  });
+
+  it('fails a merge job that would score the reports of a shard that did not succeed', () => {
+    const { workflow, stryker } = realSources();
+    expect(
+      mutationFindings({ workflow: workflow.replace(SHARD_RESULT_GUARD, 'true'), stryker })
+    ).toEqual(['the merge does not fail before scoring when a shard did not succeed']);
+  });
+
+  it('fails a merge job that is skipped, not failed, when a shard did not succeed', () => {
+    const { workflow, stryker } = realSources();
+    const header = mergeJobHeader(workflow.slice(workflow.indexOf('\n  mutation:')));
+    expect(header).toContain(MERGE_ALWAYS_RUNS);
+    const skipped = workflow.replace(header, header.replace(MERGE_ALWAYS_RUNS, '\n'));
+    expect(skipped).not.toContain(MERGE_ALWAYS_RUNS);
+    expect(mutationFindings({ workflow: skipped, stryker })).toEqual([
+      'the merge does not fail before scoring when a shard did not succeed',
+    ]);
+  });
+
+  it('fails a merge job whose shard guard runs only after the reports are scored', () => {
+    const { workflow, stryker } = realSources();
+    const moved = moveGuardAfterMerge(workflow);
+    expect(workflow).toContain(GUARD_STEP_START);
+    expect(moved).not.toBe(workflow);
+    expect(moved).toContain(SHARD_RESULT_GUARD);
+    expect(mutationFindings({ workflow: moved, stryker })).toEqual([
+      'the merge does not fail before scoring when a shard did not succeed',
     ]);
   });
 });

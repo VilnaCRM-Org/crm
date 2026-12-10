@@ -36,8 +36,8 @@ export class PlatformPackager {
     if (missing.length > 0) {
       return missing;
     }
-    Object.values(this.sourceExports).forEach((target) => this.copyData(target));
-    return this.writeTarball();
+    const unmatched = Object.values(this.sourceExports).flatMap((target) => this.copyData(target));
+    return unmatched.length > 0 ? unmatched : this.writeTarball();
   }
 
   emitted() {
@@ -64,6 +64,9 @@ export class PlatformPackager {
 
   copyAsset(file, specifier) {
     const packed = posix.normalize(posix.join(posix.dirname(file), specifier));
+    if (!packed.startsWith('dist/')) {
+      return [`${file} imports ${specifier}, which resolves outside dist/`];
+    }
     const origin = `src/${packed.slice('dist/'.length)}`;
     if (!existsSync(join(this.root, origin))) {
       return [`${file} imports ${specifier}, but ${origin} does not exist`];
@@ -75,14 +78,18 @@ export class PlatformPackager {
   copyData(target) {
     const match = DATA_TARGET.exec(target);
     if (match === null) {
-      return;
+      return [];
     }
     const [head, tail = ''] = match[1].split('*');
     const folder = head.slice(0, Math.max(head.lastIndexOf('/'), 0));
-    readdirSync(join(this.root, 'src', folder))
+    if (!existsSync(join(this.root, 'src', folder))) {
+      return [`${target} names the folder src/${folder}, which does not exist`];
+    }
+    const files = readdirSync(join(this.root, 'src', folder))
       .map((name) => posix.join(folder, name))
-      .filter((file) => file.startsWith(head) && file.endsWith(tail))
-      .forEach((file) => cpSync(join(this.root, 'src', file), join(this.root, 'dist', file)));
+      .filter((file) => file.startsWith(head) && file.endsWith(tail));
+    files.forEach((file) => cpSync(join(this.root, 'src', file), join(this.root, 'dist', file)));
+    return files.length > 0 ? [] : [`${target} matches no file under src/${folder}`];
   }
 
   exportsMap() {
@@ -123,6 +130,9 @@ export class PlatformPackager {
       const run = spawnSync('tar', ['-czf', this.tarball, '-C', stage, 'package'], {
         encoding: 'utf8',
       });
+      if (run.error !== undefined) {
+        return [`tar failed: ${run.error.message}`];
+      }
       return run.status === 0 ? [] : [`tar failed: ${run.stderr.trim()}`];
     } finally {
       rmSync(stage, { recursive: true, force: true });

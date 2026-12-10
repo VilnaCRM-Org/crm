@@ -1,6 +1,15 @@
 import ts from 'typescript';
 
-const JEST_MODULE_CALLS = new Set(['mock', 'doMock', 'unmock', 'requireActual', 'requireMock']);
+const JEST_MODULE_CALLS = new Set([
+  'mock',
+  'doMock',
+  'unmock',
+  'dontMock',
+  'setMock',
+  'createMockFromModule',
+  'requireActual',
+  'requireMock',
+]);
 
 export class ImportSpecifierClassifier {
   classify(node) {

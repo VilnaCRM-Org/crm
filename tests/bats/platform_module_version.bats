@@ -112,6 +112,17 @@ check() {
   [[ "$output" == *"the API report of ./di narrows: requires a minor release (breaking on 0.x), but 0.1.0 → 0.1.1 is a patch bump"* ]]
 }
 
+@test "on 0.x a removed report of a kept key with a patch bump fails naming the minor" {
+  git -C "$REPO" rm -q api/di.api.md
+  write_manifest 0.1.1
+  commit "refactor: drop the di report"
+
+  check
+
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"the API report of ./di was removed: requires a minor release (breaking on 0.x), but 0.1.0 → 0.1.1 is a patch bump"* ]]
+}
+
 @test "on 0.x a narrowed report passes with a minor bump" {
   write_report di 'export function useService(token: string): unknown;'
   write_manifest 0.2.0

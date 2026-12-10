@@ -5,6 +5,7 @@ pack_dir=gate-policies
 pack="$pack_dir/crm-gate-policies.tgz"
 list="$pack_dir/crm-gate-policies.sha256"
 pin="$pack_dir/PIN"
+marker=.gate-policies-extract
 release_base="${GATE_POLICY_RELEASE_BASE:-https://github.com/VilnaCRM-Org/crm/releases/download}"
 crm_repository="${CRM_REPOSITORY:-https://github.com/VilnaCRM-Org/crm.git}"
 
@@ -30,20 +31,37 @@ digest_of() {
   sha256sum "$1" | cut -d' ' -f1
 }
 
+check_output() {
+  if [ -e "$1" ] && [ ! -d "$1" ]; then
+    fail "$1 exists and is not a directory: name a new or empty one"
+  fi
+  if [ -d "$1" ] && [ -n "$(ls -A "$1")" ] && [ ! -f "$1/$marker" ]; then
+    fail "$1 holds files this script did not extract: name a new or empty directory"
+  fi
+}
+
 extract_verified() {
   tarball=$1
   sums="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
   out=$3
-  rm -rf "$out"
-  mkdir -p "$out"
-  tar -xzf "$tarball" -C "$out"
-  (cd "$out" && sha256sum -c --quiet "$sums") ||
+  check_output "$out"
+  stage="$work/stage"
+  rm -rf "$stage"
+  mkdir -p "$stage"
+  tar -xzf "$tarball" -C "$stage"
+  if ! checked=$(cd "$stage" && sha256sum -c "$sums" 2>&1); then
+    printf '%s\n' "$checked" | grep -v ': OK$' >&2
     fail "the pack does not match its sha256 list"
-  extra=$(cd "$out" && find . -type f | sed 's|^\./||' | LC_ALL=C sort |
+  fi
+  extra=$(cd "$stage" && find . ! -type d | sed 's|^\./||' | LC_ALL=C sort |
     while IFS= read -r file; do
       awk -v file="$file" '$2 == file { found = 1 } END { exit !found }' "$sums" || printf '%s\n' "$file"
     done)
   [ -z "$extra" ] || fail "the pack holds a file its sha256 list does not name: $extra"
+  rm -rf "$out"
+  mkdir -p "$out"
+  cp -R "$stage/." "$out/"
+  : > "$out/$marker"
 }
 
 verify() {
@@ -54,6 +72,8 @@ verify() {
   source=$(pin_value source)
   check_source "$source"
   [ "$(pin_value sha256)" = "$(digest_of "$list")" ] || fail "the sha256 list does not match the pin"
+  work=$(mktemp -d)
+  trap 'rm -rf "$work"' EXIT
   extract_verified "$pack" "$list" "$out"
   printf 'gate-policies: %s verified into %s\n' "$source" "$out"
 }

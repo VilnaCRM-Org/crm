@@ -93,15 +93,21 @@ categories, and the category decides the primitive:
   through a selector and written with `setState(patch)`. No logic lives in the store.
 - **Session state** — the platform `sessionStore` (`src/platform/features/session/`) holds the
   token, the refresh token and the e-mail, read through `useSessionToken`; `useAuthStore` in
-  `src/modules/user/features/auth/stores/`, read through `useAuthState`, keeps the two-factor,
-  loading and error flags. The auth store is registered by value under `AUTH_TOKENS.AuthStore`
-  (`StoreApi<AuthState>`) and reaches `AuthStoreActions` as `deps.authState` through the
-  `AUTH_TOKENS.AuthStoreActionsDeps` factory, so the paint path stays container-free.
+  `src/modules/user/features/auth/stores/`, read through `useAuthState`, keeps the pending
+  two-factor session id, the remaining recovery-code count and the loading and error flags; the
+  account's two-factor status lives in the user module's `twoFactorStatusStore`
+  (`src/modules/user/lib/two-factor/`). The auth store is registered by value under
+  `AUTH_TOKENS.AuthStore` (`StoreApi<AuthState>`) and reaches `AuthStoreActions` as
+  `deps.authState` through the `AUTH_TOKENS.AuthStoreActionsDeps` factory, so the paint path stays
+  container-free.
 
 **No middleware.** `persist`, `devtools`, `immer` and every other `zustand/*` subpath are rejected:
 the access token is memory-only (a reload clears it, and a sign-out ends it in `sessionStore` while
 the auth store's `SessionEndHandler` writes `CLEARED_AUTH_STATE`), and the rest add bytes the stores
-do not need. `zustand` is imported only from its root specifier. The preloaded-auth-token seed is
+do not need. The one exception is the host-gated sandbox demo login: on a sandbox S3 host (or a
+non-production build) `SandboxDemoRestoreSource` keeps the demo e-mail, never a token, in
+`localStorage` and restores the demo session after a reload (see "Sandbox demo login" in
+`CLAUDE.md`). `zustand` is imported only from its root specifier. The preloaded-auth-token seed is
 read once, by `SessionSeedSource` before the first render, so the seed-gate invariants hold.
 `useSyncExternalStore` stays banned in `src`: Zustand calls it inside `node_modules`.
 `docs/state-architecture.md` is the contributor guide, and
@@ -109,6 +115,16 @@ read once, by `SessionSeedSource` before the first render, so the seed-gate inva
 
 ## Update history
 
+- **2026-12-10** — Session state split for
+  [#419](https://github.com/VilnaCRM-Org/crm/issues/419), decided as D3 of
+  [ADR-007](./007-user-module-federated-remote.md). The access token, the refresh token and the
+  e-mail moved out of `useAuthStore` into the platform `sessionStore`, which the shell and the user
+  module share; `useAuthStore` keeps the user module's pending two-factor session id,
+  recovery-code count and loading and error flags, and the two-factor status moved to
+  `twoFactorStatusStore`. The preloaded-auth-token seed is now read by `SessionSeedSource`, and
+  the sandbox demo restore is named as an exception to the memory-only rule. The three
+  categories, the Zustand primitive and the no-middleware rule are unchanged; "Current rules"
+  only restates where each piece of state now lives.
 - **2026-10-12** — **Approved again** for
   [#334](https://github.com/VilnaCRM-Org/crm/issues/334). The bespoke reactive var that replaced
   the Zustand store in September is retired, and the stores above are the client-state

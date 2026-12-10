@@ -405,8 +405,11 @@ installed package.
     `@testing-library/react` and `jest-axe`). The Story 8.1 dry run (W24), whose overlay
     `tsconfig.json` keeps crm's `tests/**/*` include, therefore type-checks the moved tests that
     import them without waiting for a later wave. Story 8.3's `test-utils.list` copies nothing: it
-    is a closed-set check that fails when a helper a platform test imports is not in that declared
-    set. `tests/utils/override-runtime-config.ts` imports `@playwright/test` (`:1`) and serves
+    is a closed-set check that follows a platform test's imports through both shared roots,
+    `tests/utils/**` and `tests/unit/utils/**`, and fails when a helper it reaches is not in that
+    declared set, which also lists the `tests/unit/utils` helpers the platform tests use,
+    `{contrast-ratio,emotion-style-rules,isolated-module,setup-bun-dom}.ts`.
+    `tests/utils/override-runtime-config.ts` imports `@playwright/test` (`:1`) and serves
     crm's e2e harness, so it and its test stay in crm (readiness R11-2).
   - The keep-list also carries the listed pre-move path of every platform file, read with
     `git log --follow`, such as `src/modules/user/lib/api-errors/**`, so history from before the
@@ -508,7 +511,9 @@ installed package.
   - **One API report per code key (RP-24).** api-extractor 7.60.2 takes a single
     `mainEntryPointFilePath`, so it runs once per code key, read from the overlay's
     `config/source-exports.json`, with one committed report per key. A code key without a report
-    fails, with a must-fail row. `ae-forgotten-export` is an error.
+    fails, with a must-fail row. `ae-forgotten-export` is an error. The overlay's
+    `platform-api-reports` target writes the reports for review; its `platform-package` target
+    only checks them before it packs.
   - **Packed-import check (readiness R8 MISSED-2).** Beside the `exports` check, the pack fails
     unless every import and export specifier in `dist/**/*.js` and `dist/**/*.d.ts` is relative and
     reaches a file inside the tarball, or is bare and names a `peerDependency` or a self-referenced
@@ -629,9 +634,11 @@ installed package.
       `^0.8.0`, matching the 0.8.0 crm installs (`package.json:14`). The toolkit is not published
       to a registry (`docs/ui-toolkit.md:22`), so nothing can fetch it from that range:
       `platform-module`'s devDependency names crm's exact release URL, and `platform-module`'s
-      lockfile family (Story 8.3) admits that one toolkit pair, as crm's gate does: it runs crm's
-      own `scripts/ci/check-lockfile-registries.sh`, carried by the keep-list, whose one sanctioned
-      pair is that URL.
+      lockfile family (Story 8.3) runs crm's own `scripts/ci/check-lockfile-registries.sh`,
+      carried by the keep-list. Its sanctioned set is the toolkit pair today and, once Story 8.5
+      adds it, the toolkit pair plus the `@vilnacrm/platform-module` pair. Only the toolkit pair
+      can match in the platform's lockfile, which never resolves `@vilnacrm/platform-module`,
+      the package it builds, so the platform's run admits exactly that one URL.
     - That bun accepts crm's URL-installed 0.8.0 as satisfying the `^0.8.0` peer, without nesting
       a second copy under `node_modules/@vilnacrm/platform-module/`, is UNVERIFIED. Story 8.5 AC 4,
       the nesting check of `lint-platform-module`, proves it.
@@ -705,7 +712,9 @@ installed package.
   - The mutation cache is keyed by path, so the first run after a move is cold. If a shard nears
     the kill switch, `MUTATION_SHARD_TOTAL` rises; `timeout-minutes` and `break` never move.
 - **Gate-policy distribution (AD-15, Story 2.24, the old Story 2.23).** Each crm release attaches
-  `crm-gate-policies-<version>.tgz` and its sha256 list (the `pack-gate-policies` target).
+  `crm-gate-policies-<version>.tgz` and its sha256 list (the `pack-gate-policies` target), attests
+  the tarball with SLSA build provenance and signs it with keyless cosign into a
+  `crm-gate-policies-<version>.tgz.sigstore.json` bundle uploaded beside it.
   - Part (a) holds the files that name no repository path, compared byte for byte:
     `module-shape.json` without its `platform` block, `class-naming-policy.js`,
     `metrics-policy.json`, `performance-budget.json`, a repository-agnostic
@@ -738,6 +747,13 @@ installed package.
     stale-entry test.
   - A consumer checks both parts offline with its `lint-gate-copies` target, rewrites them only by
     a reviewed run of its `update-gate-copies` target, and runs a weekly drift job.
+  - The consumer's trust anchor is the sha256 of the list that its committed `gate-policies/PIN`
+    records: `lint-gate-copies` fails when the list differs from it or the pack from the list, and
+    a new pin lands only through review. `update-gate-copies` downloads only the tarball and the
+    list; it does not yet check the provenance or the cosign bundle. Verifying them there
+    (`cosign verify-blob --bundle` against the identity of crm's `autorelease.yml`) is a
+    follow-up, so the signature binds the pack to crm's release workflow for anyone who checks it
+    but no consumer enforces it yet.
   - Until the first crm release after PR #420 merges publishes the pack, `platform-module` pins its
     copies to the head SHA of PR #420 and their digests, then moves to the pack by a reviewed
     update (RP-10).
@@ -745,7 +761,7 @@ installed package.
     than imported from a package.
   - In crm, `scripts/ci/pack-gate-policies.mjs` writes `pack-manifest.json` and the part (a)
     copies, `make pack-gate-policies` packs them with the sha256 list, and `autorelease.yml`
-    attaches both to the release. A consumer runs
+    attaches both to the release, then attests and signs the tarball. A consumer runs
     `node scripts/ci/check-gate-copies.mjs --pack <dir> --consumer <name>`; an unknown consumer
     fails closed. Each snapshot entry carries a scope: `shared`, `app` (the Lighthouse and k6
     files, which `platform-module` skips) or, item by item, `crm` (the k6 `homepage` and

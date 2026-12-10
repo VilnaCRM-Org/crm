@@ -28,16 +28,14 @@ const LOCAL_WORKFLOW = /^\.\/\.github\/workflows\/([^/]+\.ya?ml)$/;
 const PLATFORM_MODULE_WORKFLOWS = 'scripts/platform-module/overlay/.github/workflows';
 
 const workflowsIn = (folder: string, prefix: string): [string, Workflow][] =>
-  fs.existsSync(path.join(repoRoot, folder))
-    ? fs
-        .readdirSync(path.join(repoRoot, folder))
-        .filter((entry) => entry.endsWith('.yml') || entry.endsWith('.yaml'))
-        .sort()
-        .map((entry) => [
-          `${prefix}${entry}`,
-          YAML.parse(readRepoFile(path.join(folder, entry))) as Workflow,
-        ])
-    : [];
+  fs
+    .readdirSync(path.join(repoRoot, folder))
+    .filter((entry) => entry.endsWith('.yml') || entry.endsWith('.yaml'))
+    .sort()
+    .map((entry) => [
+      `${prefix}${entry}`,
+      YAML.parse(readRepoFile(path.join(folder, entry))) as Workflow,
+    ]);
 
 const workflows = (): [string, Workflow][] => [
   ...workflowsIn('.github/workflows', ''),
@@ -65,7 +63,16 @@ const walk = (dir: string): string[] =>
 
 describe('CI job hygiene (issue #144)', () => {
   it('parses the known workflow count, so the guard cannot pass on an empty directory', () => {
-    expect(workflows().length).toBeGreaterThanOrEqual(38);
+    const overlay = workflows().filter(([file]) =>
+      file.startsWith(`${PLATFORM_MODULE_WORKFLOWS}/`)
+    );
+
+    expect(workflows().length - overlay.length).toBeGreaterThanOrEqual(38);
+    expect(overlay.length).toBeGreaterThanOrEqual(27);
+  });
+
+  it('fails rather than reads an empty list when a workflow folder is missing', () => {
+    expect(() => workflowsIn(`${PLATFORM_MODULE_WORKFLOWS}-missing`, '')).toThrow('ENOENT');
   });
 
   it('bounds every job with timeout-minutes so a hung job cannot burn the 6-hour default', () => {

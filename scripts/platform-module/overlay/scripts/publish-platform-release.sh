@@ -12,7 +12,11 @@ target=$2
 tarball=$3
 sbom=$4
 
-gh release create "$tag" --draft --target "$target" --title "$tag" --generate-notes
+if [ "$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || true)" = true ]; then
+  printf 'publish-platform-release: resuming the draft %s\n' "$tag"
+else
+  gh release create "$tag" --draft --target "$target" --title "$tag" --generate-notes
+fi
 
 missing=""
 for asset in "$tarball" "$tarball.sha256" "$tarball.sigstore.json" "$sbom"; do

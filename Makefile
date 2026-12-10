@@ -224,6 +224,9 @@ GATE_POLICY_NODE            = $(EXEC_DEV_TTYLESS) node
 GATE_POLICY_DIR             = $(RELEASE_DIR)/gate-policies
 GATE_POLICY_TARBALL         = $(RELEASE_DIR)/crm-gate-policies-$(RELEASE_VERSION).tgz
 GATE_POLICY_SHA256          = $(RELEASE_DIR)/crm-gate-policies-$(RELEASE_VERSION).sha256
+GATE_POLICY_SHA256SUM       = $$(command -v sha256sum || echo shasum -a 256)
+GATE_POLICY_CLEAR           = require('node:fs').rmSync('$(GATE_POLICY_DIR)', \
+                              { recursive: true, force: true })
 RELEASE_GIT_SHA             = $(shell git rev-parse --short=12 HEAD)
 # Locale-parity gate (issue #151). Pure Node over the working tree, so it runs on the host
 # like lint-lockfile and check-env-sync instead of inside the dev container.
@@ -565,9 +568,12 @@ release-tarball: build-out ## Pack the production bundle into $(RELEASE_DIR) for
 	@echo "✅ Release tarball written to $(RELEASE_TARBALL)"
 
 pack-gate-policies: ## Pack the gate policies and their copy checker for the extracted repositories, with a sha256 list (#419, Story 2.24)
-	rm -rf $(GATE_POLICY_DIR) $(GATE_POLICY_TARBALL) $(GATE_POLICY_SHA256)
+	rm -f $(GATE_POLICY_TARBALL) $(GATE_POLICY_SHA256) $(GATE_POLICY_SHA256).tmp
+	mkdir -p $(RELEASE_DIR)
+	$(GATE_POLICY_NODE) -e "$(GATE_POLICY_CLEAR)"
 	$(GATE_POLICY_NODE) scripts/ci/pack-gate-policies.mjs --root . --out $(GATE_POLICY_DIR)
-	cd $(GATE_POLICY_DIR) && find . -type f | sed 's|^\./||' | LC_ALL=C sort | xargs sha256sum > $(abspath $(GATE_POLICY_SHA256)).tmp
+	cd $(GATE_POLICY_DIR) && find . -type f | sed 's|^\./||' | LC_ALL=C sort \
+		| xargs $(GATE_POLICY_SHA256SUM) > $(abspath $(GATE_POLICY_SHA256)).tmp
 	tar -czf $(GATE_POLICY_TARBALL) -C $(GATE_POLICY_DIR) .
 	mv $(GATE_POLICY_SHA256).tmp $(GATE_POLICY_SHA256)
 	@echo "✅ Gate-policy pack written to $(GATE_POLICY_TARBALL) with $(GATE_POLICY_SHA256)"

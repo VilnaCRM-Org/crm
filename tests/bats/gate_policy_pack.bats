@@ -58,9 +58,20 @@ step_code() {
 }
 
 @test "pack-gate-policies fails and leaves no tgz when the packer fails (#419, Story 2.24)" {
-  run make -C "$PROJECT_ROOT" pack-gate-policies GATE_POLICY_NODE=false RELEASE_DIR="$OUT"
+  local packer="$BATS_TEST_TMPDIR/packer"
+  local log="$BATS_TEST_TMPDIR/packer.log"
+  cat > "$packer" <<EOF
+#!/bin/sh
+[ "\$1" = -e ] && exec node "\$@"
+echo packer-ran >> "$log"
+exit 1
+EOF
+  chmod +x "$packer"
+
+  run make -C "$PROJECT_ROOT" pack-gate-policies GATE_POLICY_NODE="$packer" RELEASE_DIR="$OUT"
 
   [ "$status" -ne 0 ]
+  grep -qx packer-ran "$log"
   [ ! -e "$TARBALL" ]
   [ ! -e "$LIST" ]
 }

@@ -1,13 +1,29 @@
 BIN = ./node_modules/.bin
 JEST_WORKERS ?= 2
 JEST = $(BIN)/jest --maxWorkers=$(JEST_WORKERS) --forceExit
+ESLINT_ONE_RULE = node --input-type=module -e 'import { ESLint } from "eslint"; \
+	const [rule, ...patterns] = process.argv.slice(1); \
+	const only = ({ ruleId }) => ruleId === rule; \
+	const eslint = new ESLint({ warnIgnored: false, ruleFilter: only }); \
+	const results = await eslint.lintFiles(patterns); \
+	const stylish = await eslint.loadFormatter("stylish"); \
+	process.stdout.write(await stylish.format(results)); \
+	const errors = results.reduce((sum, result) => sum + result.errorCount, 0); \
+	if (results.length === 0) console.error(rule + ": no file was linted"); \
+	process.exitCode = errors > 0 || results.length === 0 ? 1 : 0;'
 MUTATION_SHARD_INDEX ?= 0
 MUTATION_SHARD_TOTAL ?= 1
 STRYKER_CONFIG ?= stryker.shard.config.mjs
 STRYKER_ARGS ?=
 METRICS_POLICY_PATH = config/metrics-policy.json
 RCA_VERSION = 0.0.25
-RCA_BIN ?= ./bin/rust-code-analysis-cli
+RCA_SHA256 = 9ec2a217b8ff191e02dab5d5f2eee6158b63fd975c532b2c5d67c2e6c7249894
+RCA_RELEASES = https://github.com/mozilla/rust-code-analysis/releases/download
+RCA_URL = $(RCA_RELEASES)/v$(RCA_VERSION)/rust-code-analysis-linux-cli-x86_64.tar.gz
+RCA_DIR = node_modules/.cache/rust-code-analysis-$(RCA_VERSION)
+RCA_BIN ?= $(RCA_DIR)/rust-code-analysis-cli
+RCA_SCOPE = src/
+RCA_EXCLUDES = **/node_modules/** **/dist/** **/coverage/** **/.storybook/** **/tests/**
 ALLOWED_LICENSES = MIT;Apache-2.0;ISC;BSD-2-Clause;BSD-3-Clause;0BSD;CC-BY-4.0;CC0-1.0
 SHELLCHECK_IMAGE = koalaman/shellcheck:v0.10.0@sha256:2097951f02e735b613f4a34de20c40f937a6c8f18ecb170612c88c34517221fb
 SHELL_LINT_PATHS = $(wildcard scripts/*.sh scripts/ci/*.sh)
@@ -87,8 +103,8 @@ lint-di-rules: ## Run the DI collaborator rules in both layers, ESLint and depen
 	$(BIN)/eslint --no-warn-ignored 'src/**/*.ts'
 	$(BIN)/depcruise --config .dependency-cruiser.js src
 
-lint-compat: ## Run compat/compat over src against config/browser-support.json
-	$(BIN)/eslint --no-warn-ignored 'src/**/*.{ts,tsx}'
+lint-compat: ## Run compat/compat alone over src against config/browser-support.json
+	$(ESLINT_ONE_RULE) compat/compat 'src/**/*.{ts,tsx}'
 
 lint-tsc: ## Type-check under crm's strictness flags
 	$(BIN)/tsc --noEmit -p tsconfig.json
@@ -100,8 +116,21 @@ lint-deps: ## Run dependency-cruiser: platform-is-leaf, the paint-path bridge ru
 lint-dup: ## Run the jscpd duplication gate at the packed .jscpd.json values
 	$(BIN)/jscpd
 
-lint-metrics: ## Run rust-code-analysis with the packed config/metrics-policy.json
-	RCA_BIN="$(RCA_BIN)" RCA_VERSION="$(RCA_VERSION)" METRICS_POLICY="$(METRICS_POLICY_PATH)" sh scripts/lint-metrics.sh
+$(RCA_DIR)/rust-code-analysis-cli:
+	test "$$(uname -sm)" = 'Linux x86_64' || \
+		{ echo 'set RCA_BIN to a rust-code-analysis-cli $(RCA_VERSION)' >&2; exit 1; }
+	mkdir -p "$(RCA_DIR)"
+	curl --retry 5 --retry-delay 2 -fsSL "$(RCA_URL)" -o "$(RCA_DIR)/rca.tar.gz"
+	printf '%s  %s\n' "$(RCA_SHA256)" "$(RCA_DIR)/rca.tar.gz" | sha256sum -c -
+	tar -xzf "$(RCA_DIR)/rca.tar.gz" -C "$(RCA_DIR)"
+	rm -f "$(RCA_DIR)/rca.tar.gz"
+	chmod +x "$@"
+	"$@" --version
+
+lint-metrics: $(RCA_BIN) ## Run the checksum-pinned rust-code-analysis with metrics-policy.json
+	RCA_BIN="$(RCA_BIN)" RCA_VERSION="$(RCA_VERSION)" RCA_SCOPE="$(RCA_SCOPE)" \
+		RCA_EXCLUDES="$(RCA_EXCLUDES)" METRICS_POLICY="$(METRICS_POLICY_PATH)" \
+		sh scripts/lint-metrics.sh
 
 lint-i18n: ## Fail when a components/*/i18n catalog loses en/uk parity or a t() key resolves in neither
 	node scripts/check-catalog-parity.mjs

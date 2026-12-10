@@ -68,7 +68,7 @@ make test-mutation    # Stryker; the enforced floor is 100%
   through `new` or a value import of a service, repository, mapper, factory, or error handler. The
   auth render path, `src/routes/route-{composer,mapper}.tsx`, and the entrypoint are the only
   container-free carve-outs; the root `UIErrorBoundary` needs none because it takes its reporter by
-  prop and imports only `src/lib/**`.
+  prop and imports only `src/platform/lib/reliability/**`.
 - **Every Suspense boundary ships a real fallback and every route carries an `errorElement`**:
   ESLint fails `fallback={null|undefined|false|true|""}`, a `<Suspense>` with no `fallback`, a
   `create*Router` or `import * as` from `react-router` outside `src/routes/routes.tsx`, and a

@@ -2,9 +2,9 @@
 set -eu
 
 script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-keep_list="${PLATFORM_MODULE_KEEP_LIST:-$script_dir/keep.list}"
+keep_list="$script_dir/keep.list"
 moves_list="$script_dir/notifications-moves.list"
-docs_tooling_list="${PLATFORM_MODULE_DOCS_TOOLING_LIST:-$script_dir/docs-tooling.list}"
+docs_tooling_list="$script_dir/docs-tooling.list"
 overlay="$script_dir/overlay"
 patches="$script_dir/patches"
 installer="scripts/bootstrap/install-git-filter-repo.sh"

@@ -35,8 +35,33 @@ export const parseMakeTargets = (makefile: string): Set<string> => {
   return targets;
 };
 
+const GLOB_TOKEN = /\*|\?|\[([!^]?)([^\]/]+)\]|[.+^${}()|[\]\\]/g;
+
+const CLASS_ITEM = /(.)-(.)|./g;
+
+const classLiteral = (character: string): string => character.replace(/[\\[\]^-]/g, '\\$&');
+
+const classItem = (item: string, start?: string, end?: string): string => {
+  if (start === undefined || end === undefined) return classLiteral(item);
+  return start > end ? '' : `${classLiteral(start)}-${classLiteral(end)}`;
+};
+
+const globToken = (token: string, negation?: string, members?: string): string => {
+  if (token === '*') return '[^/]*';
+  if (token === '?') return '[^/]';
+  if (members === undefined) return `\\${token}`;
+  const items = members.replace(CLASS_ITEM, (item: string, start?: string, end?: string) =>
+    classItem(item, start, end)
+  );
+  return `[${negation === '' ? '' : '^'}${items}]`;
+};
+
 const globMatcher = (pattern: string): RegExp =>
-  new RegExp(`^${pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*')}$`);
+  new RegExp(
+    `^${pattern.replace(GLOB_TOKEN, (token: string, negation?: string, members?: string) =>
+      globToken(token, negation, members)
+    )}$`
+  );
 
 const expandWildcard = (root: string, pattern: string): string[] => {
   const folder = join(root, dirname(pattern));

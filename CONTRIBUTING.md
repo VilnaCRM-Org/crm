@@ -900,8 +900,10 @@ the section to `CHANGELOG.md`, commits both, tags the commit `v<version>`, and c
 Release with the production bundle attached as `crm-dist-<version>.tar.gz`. The same run pushes
 the deployable image to `ghcr.io/vilnacrm-org/crm:<version>` and `:sha-<commit>`, so a deployed
 artifact can always be traced back to its release, its commit, and — through commitlint's
-`(#N)` scope — its issues. The `sbom` workflow then attaches the CycloneDX documents, each with
-its cosign signature bundle, on the `release: published` event.
+`(#N)` scope — its issues. It also attaches the gate-policy pack that the extracted repositories
+pin their gate copies to (`make pack-gate-policies`): `crm-gate-policies-<version>.tgz` and its
+`crm-gate-policies-<version>.sha256` list. The `sbom` workflow then attaches the CycloneDX
+documents, each with its cosign signature bundle, on the `release: published` event.
 
 The release commit (`chore(release): <version> [skip ci]`, the changelog action's default message
 and `skip-ci` input) starts no workflow, so it is neither verified nor released again. That marker
@@ -909,29 +911,33 @@ replaced the old `paths-ignore` on `package.json` and `CHANGELOG.md`, with one b
 merged pull request that touches only those two files is now verified and, if its commits call
 for a bump, released like any other push.
 
-**Build provenance (issue #136).** The same job attests the tarball and the image with SLSA build
-provenance (`actions/attest-build-provenance`, signed through Sigstore with the workflow's OIDC
-identity). The image is attested by the manifest digest `docker push` reported for the tags it
-just pushed, which `make publish-image` records in `release/image-digest`, and that attestation is
-also pushed to GHCR. Verify a downloaded tarball or a pulled image before deploying it:
+**Build provenance (issue #136).** The same job attests the tarball, the image and the gate-policy
+pack with SLSA build provenance (`actions/attest-build-provenance`, signed through Sigstore with
+the workflow's OIDC identity). The image is attested by the manifest digest `docker push` reported
+for the tags it just pushed, which `make publish-image` records in `release/image-digest`, and that
+attestation is also pushed to GHCR. Verify a downloaded tarball, gate-policy pack or pulled image
+before using it:
 
 ```bash
 gh attestation verify crm-dist-<version>.tar.gz --repo VilnaCRM-Org/crm
+gh attestation verify crm-gate-policies-<version>.tgz --repo VilnaCRM-Org/crm
 gh attestation verify oci://ghcr.io/vilnacrm-org/crm:<version> --repo VilnaCRM-Org/crm
 ```
 
 A pass proves the artifact was built by this repository's `main verification` workflow from the
 commit the attestation names.
 
-**Signatures (issue #136).** After the attestations the job signs the same two artifacts with
+**Signatures (issue #136).** After the attestations the job signs the same three artifacts with
 keyless cosign (`sigstore/cosign-installer`, SHA-pinned, installing an exact cosign release): the
 image by the digest `make publish-image` recorded, with the signature pushed to GHCR beside it,
-and the tarball with `cosign sign-blob --bundle`, whose `crm-dist-<version>.tar.gz.sigstore.json`
-bundle is uploaded to the release next to the tarball. The `sbom` workflow's `attach to release`
-job signs each CycloneDX document the same way and uploads `<document>.sigstore.json` with it; a
-failed signature fails that job and files the `sbom-missing` issue like any other attach failure.
-No key or secret exists: Fulcio issues a short-lived certificate for the workflow's GitHub OIDC
-identity and Rekor logs the signature publicly, so verification pins that identity and issuer:
+and the tarball and the gate-policy pack with `cosign sign-blob --bundle`, whose
+`crm-dist-<version>.tar.gz.sigstore.json` and `crm-gate-policies-<version>.tgz.sigstore.json`
+bundles are uploaded to the release next to the files they sign. The `sbom` workflow's
+`attach to release` job signs each CycloneDX document the same way and uploads
+`<document>.sigstore.json` with it; a failed signature fails that job and files the
+`sbom-missing` issue like any other attach failure. No key or secret exists: Fulcio issues a
+short-lived certificate for the workflow's GitHub OIDC identity and Rekor logs the signature
+publicly, so verification pins that identity and issuer:
 
 ```bash
 workflows='https://github\.com/VilnaCRM-Org/crm/\.github/workflows'
@@ -942,6 +948,9 @@ issuer='https://token.actions.githubusercontent.com'
 cosign verify ghcr.io/vilnacrm-org/crm@sha256:<digest> \
   --certificate-identity-regexp "$release" --certificate-oidc-issuer "$issuer"
 cosign verify-blob crm-dist-<version>.tar.gz --bundle crm-dist-<version>.tar.gz.sigstore.json \
+  --certificate-identity-regexp "$release" --certificate-oidc-issuer "$issuer"
+cosign verify-blob crm-gate-policies-<version>.tgz \
+  --bundle crm-gate-policies-<version>.tgz.sigstore.json \
   --certificate-identity-regexp "$release" --certificate-oidc-issuer "$issuer"
 cosign verify-blob crm-image.cdx.json --bundle crm-image.cdx.json.sigstore.json \
   --certificate-identity-regexp "$sbom" --certificate-oidc-issuer "$issuer"

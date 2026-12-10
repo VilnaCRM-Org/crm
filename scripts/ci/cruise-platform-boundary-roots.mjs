@@ -52,6 +52,13 @@ const SCENARIOS = {
     root: 'lib/platform/',
     cases: casesFor('src/platform/', 'src/modules/user/thing.ts', 'src/routes/thing.ts'),
   },
+  'one-case-off-root': {
+    root: 'src/platform/',
+    cases: {
+      ...casesFor('src/platform/', 'src/modules/user/thing.ts', 'src/routes/thing.ts'),
+      'leaf/corrected': edge('src/routes/thing.ts', 'src/routes/other.ts'),
+    },
+  },
 };
 
 const materialize = (baseDir, files) => {
@@ -95,7 +102,7 @@ try {
         builder
       );
     }
-    const vacuous = Object.values(results).every((result) => result.rootModules === 0);
+    const vacuous = Object.values(results).some((result) => result.rootModules === 0);
     report[scenario] = {
       vacuous,
       fired: Object.fromEntries(Object.entries(results).map(([name, r]) => [name, r.fired])),

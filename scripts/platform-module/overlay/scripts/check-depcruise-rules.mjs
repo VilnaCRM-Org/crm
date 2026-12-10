@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import { cruise } from 'dependency-cruiser';
 
@@ -87,11 +88,24 @@ export class DepcruiseRuleGuard {
   }
 
   cases() {
-    const tests = `${this.shape.platform.testsRoots[0]}/`;
-    return {
-      ...moduleRootCases({ src: `${this.shape.platform.root}/`, tests }),
-      ...BOUNDARY_CASES,
-    };
+    const src = `${this.shape.platform.root}/`;
+    const cases = {};
+    this.shape.platform.testsRoots.forEach((root) =>
+      Object.entries(moduleRootCases({ src, tests: `${root}/` })).forEach(([rule, pair]) =>
+        this.addCase(cases, rule, { ...pair, label: root })
+      )
+    );
+    Object.entries(BOUNDARY_CASES).forEach(([rule, pair]) => this.addCase(cases, rule, pair));
+    return cases;
+  }
+
+  addCase(cases, rule, pair) {
+    const known = cases[rule] ?? [];
+    const fixture = JSON.stringify([pair.mustFail, pair.corrected]);
+    const seen = known.some(
+      (other) => JSON.stringify([other.mustFail, other.corrected]) === fixture
+    );
+    cases[rule] = seen ? known : [...known, pair];
   }
 
   async fired(sandbox, files) {
@@ -122,19 +136,27 @@ export class DepcruiseRuleGuard {
     ];
   }
 
+  async pairFindings(sandbox, rule, pairs) {
+    const expected = [rule, ...(ROOT_CO_FIRES[rule] ?? [])].sort().join(', ');
+    const findings = [];
+    for (const [index, { mustFail, corrected, label }] of pairs.entries()) {
+      const name = pairs.length > 1 ? `${rule} (${label})` : rule;
+      const fixture = path.join(sandbox, `${rule}-${index}`);
+      const failing = (await this.fired(`${fixture}-fail`, mustFail)).join(', ');
+      const passing = (await this.fired(`${fixture}-pass`, corrected)).join(', ');
+      if (failing !== expected) findings.push(`${name}: must-fail fixture fired [${failing}]`);
+      if (passing !== '') findings.push(`${name}: corrected fixture fired [${passing}]`);
+    }
+    return findings;
+  }
+
   async findings() {
     const cases = this.cases();
     const findings = this.coverageFindings(cases);
     const sandbox = mkdtempSync(path.join(os.tmpdir(), 'platform-module-depcruise-'));
     try {
-      for (const [rule, { mustFail, corrected }] of Object.entries(cases)) {
-        const expected = [rule, ...(ROOT_CO_FIRES[rule] ?? [])].sort().join(', ');
-        const failing = (await this.fired(path.join(sandbox, `${rule}-fail`), mustFail)).join(', ');
-        const passing = (await this.fired(path.join(sandbox, `${rule}-pass`), corrected)).join(
-          ', '
-        );
-        if (failing !== expected) findings.push(`${rule}: must-fail fixture fired [${failing}]`);
-        if (passing !== '') findings.push(`${rule}: corrected fixture fired [${passing}]`);
+      for (const [rule, pairs] of Object.entries(cases)) {
+        findings.push(...(await this.pairFindings(sandbox, rule, pairs)));
       }
     } finally {
       rmSync(sandbox, { recursive: true, force: true });
@@ -143,7 +165,7 @@ export class DepcruiseRuleGuard {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const findings = await new DepcruiseRuleGuard(path.resolve(process.argv[2] ?? '.')).findings();
   findings.forEach((finding) => process.stderr.write(`check-depcruise-rules: ${finding}\n`));
   if (findings.length === 0) {

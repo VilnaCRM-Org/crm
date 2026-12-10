@@ -93,6 +93,37 @@ setup() {
   [ "$status" -eq 0 ]
 }
 
+@test "a uk plural family that lacks a CLDR form fails, naming the forms" {
+  write_catalog '{"sample":{"items_one":"item","items_other":"items"}}' \
+    '{"sample":{"items_one":"a","items_other":"d"}}'
+  use_key sample.items
+
+  run node "$PARITY" "$SRC"
+
+  [ "$status" -eq 1 ]
+  [ "$output" = 'check-catalog-parity: components/sample/i18n: sample.items lacks the uk plural forms few, many' ]
+}
+
+@test "a used key that names one plural form resolves" {
+  write_catalog '{"sample":{"items_one":"item","items_other":"items"}}' \
+    '{"sample":{"items_one":"a","items_few":"b","items_many":"c","items_other":"d"}}'
+  use_key sample.items_one
+
+  run node "$PARITY" "$SRC"
+
+  [ "$status" -eq 0 ]
+}
+
+@test "a key declared twice in one locale fails, naming the file and the key" {
+  write_catalog '{"sample":{"title":"Title","title":"Other"}}' '{"sample":{"title":"Title"}}'
+  use_key sample.title
+
+  run node "$PARITY" "$SRC"
+
+  [ "$status" -eq 1 ]
+  [ "$output" = 'check-catalog-parity: components/sample/i18n/en.json: sample.title is declared more than once' ]
+}
+
 @test "a tree with no catalog, or no used key, fails as vacuous" {
   run node "$PARITY" "$SRC"
   [ "$status" -eq 1 ]

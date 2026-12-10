@@ -54,6 +54,28 @@ setup() {
   [ "$output" = 'check-depcruise-rules: platform-is-leaf: must-fail fixture fired []' ]
 }
 
+@test "a rule that drops the second platform tests root fails the guard, naming the root" {
+  cd "$TREE"
+  sed -i 's|MODULE_SHAPE.platform.testsRoots.map(escapeRegExp)|MODULE_SHAPE.platform.testsRoots.slice(0, 1).map(escapeRegExp)|' \
+    .dependency-cruiser.js
+  run node scripts/check-depcruise-rules.mjs
+
+  [ "$status" -eq 1 ]
+  [ "$output" = 'check-depcruise-rules: tests-module-allowed-folders (tests/integration/platform): must-fail fixture fired []
+check-depcruise-rules: tests-feature-allowed-folders (tests/integration/platform): must-fail fixture fired []' ]
+}
+
+@test "the guard runs its checks from a path that URL-encodes" {
+  cp -RP "$TREE" "$BATS_TEST_TMPDIR/platform module"
+  cd "$BATS_TEST_TMPDIR/platform module"
+  sed -i "s|    PLATFORM_BOUNDARY.platformIsLeaf(),|    { ...PLATFORM_BOUNDARY.platformIsLeaf(), from: { path: '^nowhere/' } },|" \
+    .dependency-cruiser.js
+  run node scripts/check-depcruise-rules.mjs
+
+  [ "$status" -eq 1 ]
+  [ "$output" = 'check-depcruise-rules: platform-is-leaf: must-fail fixture fired []' ]
+}
+
 @test "a module-shape testsRoots that misses the moved platform tests fails the tree" {
   cp "$OVERLAY/tsconfig.json" "$OVERLAY/tsconfig.paths.json" "$TREE/"
   cd "$TREE"

@@ -2039,9 +2039,11 @@ unlabelled.
 
 - **dependency-cruiser** (each with a fixture in `scripts/ci/depcruise-rule-fixtures.mjs`):
   `platform-is-leaf` (`^src/platform/` → nothing else under `src/`);
-  `user-module-platform-toolkit-only` (FR-6: `^src/modules/user/` → `^src/` only into itself,
-  `src/platform/` or `src/api/generated/`, M6); `shell-no-user-module` (FR-7: no `src/**` file
-  outside the module reaches it, no exemption);
+  `user-module-platform-toolkit-only` (FR-6: `^src/modules/user/` reaches no repository file
+  outside itself, `src/platform/` and `src/api/generated/`, `src/` or not; packages, Node core
+  modules and `.storybook/` stay allowed, M6); `user-module-storybook-from-stories-only` (FR-6:
+  only a module `*.stories.tsx` may import `.storybook/`; added by the #420 review, 2026-12-10);
+  `shell-no-user-module` (FR-7: no `src/**` file outside the module reaches it, no exemption);
   `platform-declared-entries-only` (NFR-17, §3: from `^src/` outside the platform into
   `^src/platform/`, `pathNot` the `exports` target files read from `src/platform/package.json`, so
   an undeclared deep import fails in both builds).
@@ -2083,7 +2085,8 @@ unlabelled.
     `^<root>/(config|lib|utils|hooks|components|types|store|transformers)/` to
     `^<root>/features/`. Platform features are reached only through `exports` keys, so shared
     platform layers never import them; it passes on today's graph. The count goes from 54 after
-    Story 2.21 to 55; `depcruise-rules.test.ts` and CLAUDE.md pin it.
+    Story 2.21 to 55; `depcruise-rules.test.ts` and CLAUDE.md pin it. Note (2026-12-10): the
+    #420 review added `user-module-storybook-from-stories-only`, so the live count is 56.
   - **Fixtures.** Each parameterised rule gains a must-fail row rooted at the platform root and a
     corrected row, as Story 2.21 AC 7 parameterises its own; the new rule gets a must-fail and a
     corrected fixture, and its co-firing with `no-lib-to-features` and

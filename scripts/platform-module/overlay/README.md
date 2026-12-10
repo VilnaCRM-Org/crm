@@ -20,6 +20,14 @@ bun add https://github.com/VilnaCRM-Org/platform-module/releases/download/v0.1.0
 Every third-party package the platform imports is a `peerDependency`, so the shell and each remote
 share one copy of React, MUI, tsyringe and the rest.
 
+## API reports
+
+Every code key of `exports` has a committed API report, `api/<key>.api.md`. After changing a
+public API, run `make platform-api-reports`: it rebuilds `dist/` and rewrites each report from the
+current API, so the diff can be reviewed and committed with the change. `make platform-package`
+and `make lint-platform-api` only check the reports: they fail when a key's API differs from its
+committed report or has none, and never rewrite one.
+
 ## Versioning
 
 The first release is `0.1.0`, and the package stays on `0.x` until the owner declares its public API

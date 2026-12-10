@@ -33,12 +33,30 @@ assert_stays_draft() {
 
   [ "$status" -eq 0 ]
   [[ "$output" == *"published v0.1.0 with every asset attached"* ]]
-  [ "$(cat "$COMMAND_LOG")" = "gh release create v0.1.0 --draft --target 0123abc --title v0.1.0 --generate-notes
+  [ "$(cat "$COMMAND_LOG")" = "gh release view v0.1.0 --json isDraft --jq .isDraft
+gh release create v0.1.0 --draft --target 0123abc --title v0.1.0 --generate-notes
 gh release upload v0.1.0 $TARBALL --clobber
 gh release upload v0.1.0 $TARBALL.sha256 --clobber
 gh release upload v0.1.0 $TARBALL.sigstore.json --clobber
 gh release upload v0.1.0 $SBOM --clobber
 gh release edit v0.1.0 --draft=false" ]
+}
+
+@test "a rerun after a failed publish resumes the existing draft" {
+  cat > "$STUB_BIN_DIR/gh" <<'STUB'
+#!/usr/bin/env bash
+printf 'gh %s\n' "$*" >> "${COMMAND_LOG:?}"
+[ "$1 $2" != "release view" ] || printf 'true\n'
+STUB
+  chmod +x "$STUB_BIN_DIR/gh"
+
+  publish
+
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"publish-platform-release: resuming the draft v0.1.0"* ]]
+  [ "$(tail -n 1 "$COMMAND_LOG")" = "gh release edit v0.1.0 --draft=false" ]
+  run grep -c 'release create' "$COMMAND_LOG"
+  [ "$output" = 0 ]
 }
 
 @test "a missing tarball fails the job and leaves the release a draft" {

@@ -154,6 +154,24 @@ commit_patched_configs() {
   git -C "$FIXTURE" commit -q -m "add the lint and storybook configs"
 }
 
+stage_bootstrap() {
+  STAGE="$BATS_TEST_TMPDIR/stage"
+  mkdir -p "$STAGE"
+  local source="$PROJECT_ROOT/scripts/platform-module"
+  cp "$BOOTSTRAP" "$source/notifications-moves.list" "$STAGE/"
+  cp -R "$source/overlay" "$source/patches" "$STAGE/"
+  cp "$1" "$STAGE/keep.list"
+  cp "$2" "$STAGE/docs-tooling.list"
+}
+
+checksum_free_path() {
+  TOOLS="$BATS_TEST_TMPDIR/tools"
+  mkdir -p "$TOOLS"
+  for tool in mktemp cp rm; do
+    ln -s "$(command -v "$tool")" "$TOOLS/$tool"
+  done
+}
+
 install_filter_repo() {
   GIT_FILTER_REPO_PREFIX="$BATS_TEST_TMPDIR/filter-repo" "$INSTALLER" >/dev/null
   export PATH="$BATS_TEST_TMPDIR/filter-repo/bin:$PATH"
@@ -179,6 +197,65 @@ install_filter_repo() {
   [ ! -e "$BATS_TEST_TMPDIR/prefix" ]
 }
 
+@test "the installer names GIT_FILTER_REPO_ARCHIVE when the download fails" {
+  setup_stub_dir
+  printf '#!/bin/sh\nexit 6\n' > "$STUB_BIN_DIR/curl"
+  chmod +x "$STUB_BIN_DIR/curl"
+
+  GIT_FILTER_REPO_ARCHIVE='' GIT_FILTER_REPO_PREFIX="$BATS_TEST_TMPDIR/prefix" run "$INSTALLER"
+
+  [ "$status" -ne 0 ]
+  local url='https://github.com/newren/git-filter-repo/releases/download/v2.47.0'
+  [[ "$output" == *"could not download $url/git-filter-repo-2.47.0.tar.xz;"* ]]
+  [[ "$output" == *"; set GIT_FILTER_REPO_ARCHIVE to a downloaded copy of it"* ]]
+  [ ! -e "$BATS_TEST_TMPDIR/prefix" ]
+}
+
+@test "the installer verifies the archive with shasum where sha256sum is not installed" {
+  checksum_free_path
+  cat > "$TOOLS/shasum" <<STUB
+#!/bin/sh
+printf 'shasum %s\n' "\$*" >> "$BATS_TEST_TMPDIR/shasum.log"
+[ "\$1" = -a ] && [ "\$2" = 256 ] && shift 2
+exec "$(command -v sha256sum)" "\$@"
+STUB
+  chmod +x "$TOOLS/shasum"
+  printf 'not the release\n' > "$BATS_TEST_TMPDIR/forged.tar.xz"
+
+  GIT_FILTER_REPO_ARCHIVE="$BATS_TEST_TMPDIR/forged.tar.xz" \
+    GIT_FILTER_REPO_PREFIX="$BATS_TEST_TMPDIR/prefix" run env PATH="$TOOLS" "$INSTALLER"
+
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"git-filter-repo-2.47.0.tar.xz does not match the pinned sha256"* ]]
+  grep -qx 'shasum -a 256 -c -' "$BATS_TEST_TMPDIR/shasum.log"
+  [ ! -e "$BATS_TEST_TMPDIR/prefix" ]
+}
+
+@test "the installer refuses to run without sha256sum or shasum" {
+  checksum_free_path
+  printf 'not the release\n' > "$BATS_TEST_TMPDIR/forged.tar.xz"
+
+  GIT_FILTER_REPO_ARCHIVE="$BATS_TEST_TMPDIR/forged.tar.xz" \
+    GIT_FILTER_REPO_PREFIX="$BATS_TEST_TMPDIR/prefix" run env PATH="$TOOLS" "$INSTALLER"
+
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"neither sha256sum nor shasum is installed, so git-filter-repo-2.47.0.tar.xz"* ]]
+  [[ "$output" == *"git-filter-repo-2.47.0.tar.xz cannot be verified"* ]]
+  [ ! -e "$BATS_TEST_TMPDIR/prefix" ]
+}
+
+@test "the history check ignores a keep list named in the environment" {
+  commit_file src/platform/lib/sample.ts
+  commit_file src/modules/user/features/auth/x.ts
+  printf 'src/\n' > "$BATS_TEST_TMPDIR/permissive.list"
+
+  PLATFORM_MODULE_KEEP_LIST="$BATS_TEST_TMPDIR/permissive.list" \
+    run "$BOOTSTRAP" --verify-history "$FIXTURE"
+
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"not in keep.list: src/modules/user/features/auth/x.ts"* ]]
+}
+
 @test "the bootstrap extracts the platform under src with its pre-move history and the overlay" {
   install_filter_repo
   commit_file src/modules/user/lib/api-errors/api-error.ts 'export class ApiError {}'
@@ -195,8 +272,8 @@ install_filter_repo() {
   : > "$BATS_TEST_TMPDIR/docs.list"
   local target="$BATS_TEST_TMPDIR/platform-module"
 
-  PLATFORM_MODULE_KEEP_LIST="$BATS_TEST_TMPDIR/keep.list" \
-    PLATFORM_MODULE_DOCS_TOOLING_LIST="$BATS_TEST_TMPDIR/docs.list" run "$BOOTSTRAP" "$FIXTURE" "$target"
+  stage_bootstrap "$BATS_TEST_TMPDIR/keep.list" "$BATS_TEST_TMPDIR/docs.list"
+  run "$STAGE/bootstrap.sh" "$FIXTURE" "$target"
 
   [ "$status" -eq 0 ]
   [[ "$output" == *"platform-module bootstrap: $target is ready"* ]]
@@ -226,8 +303,8 @@ install_filter_repo() {
   printf '%s\n' scripts/docs/lint-docs.ts scripts/ci/violation-table.ts > "$BATS_TEST_TMPDIR/docs.list"
   local target="$BATS_TEST_TMPDIR/platform-module"
 
-  PLATFORM_MODULE_KEEP_LIST="$BATS_TEST_TMPDIR/keep.list" \
-    PLATFORM_MODULE_DOCS_TOOLING_LIST="$BATS_TEST_TMPDIR/docs.list" run "$BOOTSTRAP" "$FIXTURE" "$target"
+  stage_bootstrap "$BATS_TEST_TMPDIR/keep.list" "$BATS_TEST_TMPDIR/docs.list"
+  run "$STAGE/bootstrap.sh" "$FIXTURE" "$target"
 
   [ "$status" -eq 0 ]
   [ "$(cat "$target/scripts/docs/lint-docs.ts")" = 'export const second = 2;' ]
@@ -244,8 +321,8 @@ install_filter_repo() {
   printf '%s\n' scripts/docs/absent.ts > "$BATS_TEST_TMPDIR/docs.list"
   local target="$BATS_TEST_TMPDIR/platform-module"
 
-  PLATFORM_MODULE_KEEP_LIST="$BATS_TEST_TMPDIR/keep.list" \
-    PLATFORM_MODULE_DOCS_TOOLING_LIST="$BATS_TEST_TMPDIR/docs.list" run "$BOOTSTRAP" "$FIXTURE" "$target"
+  stage_bootstrap "$BATS_TEST_TMPDIR/keep.list" "$BATS_TEST_TMPDIR/docs.list"
+  run "$STAGE/bootstrap.sh" "$FIXTURE" "$target"
 
   [ "$status" -ne 0 ]
   [[ "$output" == *"docs tooling file scripts/docs/absent.ts is not in the source tree"* ]]

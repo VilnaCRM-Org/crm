@@ -3,7 +3,8 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const LOCALES = ['en', 'uk'];
-const PLURAL = /_(?:zero|one|two|few|many|other)$/;
+const PLURAL = /^(.+)_(zero|one|two|few|many|other)$/;
+const JSON_TOKEN = /"(?:[^"\\]|\\.)*"|[{}[\]:,]/g;
 const KEY_SHAPE = '[a-z][a-z0-9_]*(?:\\.[a-z0-9_]+)+';
 const CALL = new RegExp(`\\bt\\(\\s*['"](${KEY_SHAPE})['"]`, 'g');
 const BOUND = new RegExp(`Key\\b\\s*(?::\\s*string\\s*)?[=:]\\s*['"](${KEY_SHAPE})['"]`, 'g');
@@ -38,9 +39,38 @@ export class CatalogTreeReader {
   }
 }
 
+export class JsonDuplicateKeyDetector {
+  duplicates(text) {
+    const tokens = text.match(JSON_TOKEN) ?? [];
+    const frames = [];
+    const found = [];
+    let pending = '';
+    tokens.forEach((token, index) => {
+      if (token === '{' || token === '[') {
+        const parent = frames.at(-1)?.path ?? [];
+        frames.push({ keys: new Set(), path: pending ? [...parent, pending] : parent });
+        pending = '';
+      } else if (token === '}' || token === ']' || token === ',') {
+        if (token !== ',') frames.pop();
+        pending = '';
+      } else if (token.startsWith('"') && tokens[index + 1] === ':') {
+        pending = this.record(frames.at(-1), JSON.parse(token), found);
+      }
+    });
+    return found;
+  }
+
+  record(frame, key, found) {
+    if (frame.keys.has(key)) found.push([...frame.path, key].join('.'));
+    frame.keys.add(key);
+    return key;
+  }
+}
+
 export class CatalogParityChecker {
   constructor(reader) {
     this.reader = reader;
+    this.detector = new JsonDuplicateKeyDetector();
     this.findings = [];
   }
 
@@ -51,7 +81,7 @@ export class CatalogParityChecker {
       if (typeof child !== 'string' || child.trim() === '') {
         this.findings.push(`${name}: not a non-empty string`);
       }
-      return [name.replace(PLURAL, '')];
+      return [name];
     });
   }
 
@@ -62,8 +92,43 @@ export class CatalogParityChecker {
       this.findings.push(`${label}: missing`);
       return new Set();
     }
-    const parsed = JSON.parse(readFileSync(file, 'utf8'));
+    const text = readFileSync(file, 'utf8');
+    const parsed = JSON.parse(text);
+    this.detector
+      .duplicates(text)
+      .forEach((key) => this.findings.push(`${label}: ${key} is declared more than once`));
     return new Set(this.leaves(parsed));
+  }
+
+  pluralBases(locales) {
+    const categories = new Map();
+    locales
+      .flatMap((keys) => [...keys])
+      .map((key) => PLURAL.exec(key))
+      .filter((match) => match !== null)
+      .forEach(([, base, category]) =>
+        categories.set(base, new Set([...(categories.get(base) ?? []), category]))
+      );
+    return new Set([...categories].filter(([, found]) => found.size > 1).map(([base]) => base));
+  }
+
+  family(key, bases) {
+    const match = PLURAL.exec(key);
+    return match !== null && bases.has(match[1]) ? match[1] : key;
+  }
+
+  pluralFindings(label, locale, keys, bases) {
+    const required = new Intl.PluralRules(locale).resolvedOptions().pluralCategories;
+    [...bases]
+      .filter((base) => [...keys].some((key) => this.family(key, bases) === base))
+      .forEach((base) => {
+        const missing = required.filter((category) => !keys.has(`${base}_${category}`));
+        if (missing.length > 0) {
+          this.findings.push(
+            `${label}: ${base} lacks the ${locale} plural forms ${missing.join(', ')}`
+          );
+        }
+      });
   }
 
   catalog(dir) {
@@ -73,15 +138,23 @@ export class CatalogParityChecker {
     extra.forEach((file) =>
       this.findings.push(`${this.reader.relative(path.join(dir, file))}: not a required locale`)
     );
-    const [en, uk] = LOCALES.map((locale) => this.locale(dir, locale));
+    const locales = LOCALES.map((locale) => this.locale(dir, locale));
     const label = this.reader.relative(dir);
+    const bases = this.pluralBases(locales);
+    LOCALES.forEach((locale, index) => this.pluralFindings(label, locale, locales[index], bases));
+    const [en, uk] = locales.map(
+      (keys) => new Set([...keys].map((key) => this.family(key, bases)))
+    );
     [...en]
       .filter((key) => !uk.has(key))
       .forEach((key) => this.findings.push(`${label}: ${key} is missing in uk`));
     [...uk]
       .filter((key) => !en.has(key))
       .forEach((key) => this.findings.push(`${label}: ${key} is missing in en`));
-    return new Set([...en].filter((key) => uk.has(key)));
+    return new Set([
+      ...[...en].filter((key) => uk.has(key)),
+      ...locales.flatMap((keys) => [...keys]),
+    ]);
   }
 
   usedKeys(namespaces) {

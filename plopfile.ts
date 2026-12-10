@@ -438,7 +438,7 @@ async function formatGenerated(root: string, paths: string[]): Promise<void> {
   );
 }
 
-function assertName(shape: ModuleShape, label: string, value: string): void {
+export function assertName(shape: ModuleShape, label: string, value: string): void {
   if (!new RegExp(shape.namePattern).test(value ?? '')) {
     throw new Error(`${label} "${value}" must be lowercase kebab-case (${shape.namePattern})`);
   }
@@ -546,7 +546,7 @@ async function finalize(
   }
 }
 
-function guardFreshKeys(root: string, entries: PlatformEntries): void {
+export function guardFreshKeys(root: string, entries: PlatformEntries): void {
   const manifest = JSON.parse(readFileSync(join(root, PLATFORM_ROOT, 'package.json'), 'utf8')) as {
     exports: Record<string, string>;
   };
@@ -578,7 +578,7 @@ function guardOwner(owner: string): void {
   }
 }
 
-function guardPlatformAreaAnswers(layer: string, di: string): void {
+export function guardPlatformAreaAnswers(layer: string, di: string): void {
   if (!PLATFORM_LAYERS.includes(layer) || !['yes', 'no'].includes(di)) {
     throw new Error(
       `layer must be one of ${PLATFORM_LAYERS.join(', ')} and di yes or no, ` +

@@ -96,9 +96,12 @@ check_reports() {
   comm -12 "$work/base-keys" "$work/head-keys" | while read -r key; do
     report="api/$(slug_of "$key").api.md"
     git show "$merge_base:$report" > "$work/base-report" 2>/dev/null || continue
-    [ -f "$report" ] || continue
-    diff "$work/base-report" "$report" > "$work/report-diff" && continue
-    if grep -q '^<' "$work/report-diff"; then
+    if [ ! -f "$report" ]; then
+      printf 'the API report of %s was removed|major\n' "$key"
+      continue
+    fi
+    cmp -s "$work/base-report" "$report" && continue
+    if grep -Fvxq -f "$report" "$work/base-report"; then
       printf 'the API report of %s narrows|major\n' "$key"
     else
       printf 'the API report of %s widens|minor\n' "$key"

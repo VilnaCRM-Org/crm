@@ -15,7 +15,13 @@ setup() {
   printf '%s\n' \
     'strict: ; test ! -e bad.txt && test "$(LEVEL)" != loose' \
     'lenient: ; true' \
-    'marked: ; test ! -e marker' > "$REPO/Makefile"
+    'marked: ; test ! -e marker' \
+    'reported: ; @test ! -e bad.txt || { echo "bad.txt is present"; false; }' \
+    'unrelated: ; @echo "curl: (6) Could not resolve host" >&2; false' \
+    'cached: ; test ! -e node_modules/.cache/rust-code-analysis-0.0.25/bin' \
+    'POLICY = node_modules/.cache/gate-policies' \
+    'isolated: ; mkdir -p $(POLICY) && touch $(POLICY)/written; false' \
+    > "$REPO/Makefile"
   git -C "$REPO" add .gitignore Makefile
   git -C "$REPO" -c user.name=f -c user.email=f@example.com commit -q -m 'add the gates'
 }
@@ -37,6 +43,39 @@ fixture() {
   [ ! -e "$REPO/bad.txt" ]
 }
 
+@test "a checkout with no node_modules/.bin still runs every fixture" {
+  fixture strict
+  rmdir "$REPO/node_modules/.bin"
+  cd "$REPO"
+  run sh "$RUNNER" strict=strict
+
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"gate-fixtures: strict (make strict) failed on its fixture, as it must"* ]]
+  [[ "$output" == *"gate-fixtures: every gate failed on its own fixture (1 cases)"* ]]
+}
+
+@test "the fixture tree reuses the checkout's rust-code-analysis download" {
+  mkdir -p "$REPO/node_modules/.cache/rust-code-analysis-0.0.25" "$REPO/tests/fixtures/gates/cached"
+  printf 'x\n' > "$REPO/node_modules/.cache/rust-code-analysis-0.0.25/bin"
+  cd "$REPO"
+  run sh "$RUNNER" cached=cached
+
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"gate-fixtures: cached (make cached) failed on its fixture, as it must"* ]]
+}
+
+@test "a gate writing node_modules/.cache/gate-policies never reaches the checkout's copy" {
+  mkdir -p "$REPO/node_modules/.cache/gate-policies" "$REPO/tests/fixtures/gates/isolated"
+  printf 'x\n' > "$REPO/node_modules/.cache/gate-policies/kept"
+  cd "$REPO"
+  run sh "$RUNNER" isolated=isolated
+
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"gate-fixtures: isolated (make isolated) failed on its fixture, as it must"* ]]
+  [ -f "$REPO/node_modules/.cache/gate-policies/kept" ]
+  [ ! -e "$REPO/node_modules/.cache/gate-policies/written" ]
+}
+
 @test "a gate that passes its must-fail fixture fails the run, naming the family" {
   fixture strict
   fixture lenient
@@ -45,7 +84,43 @@ fixture() {
 
   [ "$status" -ne 0 ]
   [[ "$output" == *"gate-fixtures: lenient (make lenient) passed its must-fail fixture"* ]]
-  [[ "$output" == *"gate-fixtures: these gates passed a must-fail fixture: lenient"* ]]
+  [[ "$output" == *"gate-fixtures: these gates did not fail on their own fixture: lenient"* ]]
+}
+
+@test "a gate that fails with the line its expect file names passes the run" {
+  fixture reported
+  printf 'bad.txt is present\n' > "$REPO/tests/fixtures/gates/reported/expect"
+  cd "$REPO"
+  run sh "$RUNNER" reported=reported
+
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"gate-fixtures: reported (make reported) failed on its fixture, as it must"* ]]
+}
+
+@test "a gate that fails without the line its expect file names fails the run" {
+  fixture unrelated
+  printf 'under breaking threshold 100,\n' > "$REPO/tests/fixtures/gates/unrelated/expect"
+  cd "$REPO"
+  run sh "$RUNNER" unrelated=unrelated
+
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"gate-fixtures: unrelated (make unrelated) failed, but not on its fixture"* ]]
+  [[ "$output" == *"curl: (6) Could not resolve host"* ]]
+  [[ "$output" == *"these gates did not fail on their own fixture: unrelated"* ]]
+  [[ "$output" != *"failed on its fixture, as it must"* ]]
+}
+
+@test "an expect file with a blank line fails the run before any gate runs" {
+  fixture unrelated
+  printf 'under breaking threshold 100,\n\n' > "$REPO/tests/fixtures/gates/unrelated/expect"
+  cd "$REPO"
+  run sh "$RUNNER" unrelated=unrelated
+
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"gate-fixtures: unrelated: the expect file has a blank line"* ]]
+  [[ "$output" != *"curl: (6) Could not resolve host"* ]]
+  [[ "$output" != *"failed on its fixture, as it must"* ]]
+  [ "$(git -C "$REPO" worktree list | wc -l)" -eq 1 ]
 }
 
 @test "make.args reach the gate, and setup.sh runs in the throwaway tree" {
@@ -80,7 +155,7 @@ fixture() {
   run sh "$RUNNER" strict=strict
 
   [ "$status" -ne 0 ]
-  [[ "$output" == *"gate-fixtures: these gates passed a must-fail fixture: strict/case-clean"* ]]
+  [[ "$output" == *"these gates did not fail on their own fixture: strict/case-clean"* ]]
 }
 
 @test "a family with no fixture directory and a malformed pair both fail" {

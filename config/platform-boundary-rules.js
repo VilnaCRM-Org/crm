@@ -8,7 +8,12 @@ class PlatformBoundaryRuleBuilder {
   }
 
   rules() {
-    return [this.platformIsLeaf(), this.userModuleOnly(), this.declaredEntriesOnly()];
+    return [
+      this.platformIsLeaf(),
+      this.userModuleOnly(),
+      this.storybookFromStoriesOnly(),
+      this.declaredEntriesOnly(),
+    ];
   }
 
   rootPattern() {
@@ -44,14 +49,36 @@ class PlatformBoundaryRuleBuilder {
       name: 'user-module-platform-toolkit-only',
       comment:
         'The user module reaches only itself, the platform and the generated user-service ' +
-        'contract under src/ (#419 Story 2.21, FR-6); the toolkit and third-party packages stay ' +
-        'allowed, so it can leave the repository as a remote.',
+        'contract in this repository, src/ or not (#419 Story 2.21, FR-6); the toolkit, ' +
+        'third-party packages, Node core modules and the Storybook decorators stay allowed, so ' +
+        'it can leave the repository as a remote; only its stories may reach those decorators.',
       severity: 'error',
       from: { path: '^src/modules/user/' },
       to: {
-        path: '^src/',
-        pathNot: ['^src/modules/user/', this.rootPattern(), '^src/api/generated/'],
+        path: '.',
+        pathNot: [
+          '^src/modules/user/',
+          this.rootPattern(),
+          '^src/api/generated/',
+          '^[.]storybook/',
+          '(?:^|/)node_modules/',
+        ],
+        dependencyTypesNot: ['core'],
+        couldNotResolve: false,
       },
+    };
+  }
+
+  storybookFromStoriesOnly() {
+    return {
+      name: 'user-module-storybook-from-stories-only',
+      comment:
+        'Only the stories of the user module may import the .storybook/ decorators (#419 ' +
+        'Story 2.21, FR-6); its other source may not, so the module still builds as a remote ' +
+        'without the Storybook folder of this repository.',
+      severity: 'error',
+      from: { path: '^src/modules/user/', pathNot: '[.]stories[.]tsx$' },
+      to: { path: '^[.]storybook/' },
     };
   }
 

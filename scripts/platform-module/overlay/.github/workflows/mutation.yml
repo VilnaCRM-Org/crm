@@ -67,6 +67,14 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Fail if any mutation shard did not succeed
+        if: ${{ !cancelled() && needs.shard.result != 'success' }}
+        env:
+          SHARD_RESULT: ${{ needs.shard.result }}
+        run: |
+          echo "::error::A mutation shard did not succeed (result=$SHARD_RESULT)."
+          exit 1
+
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

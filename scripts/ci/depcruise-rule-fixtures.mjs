@@ -435,6 +435,12 @@ export const FIXTURES = {
         '../features/f/components/y',
         'src/modules/user/features/f/components/y.tsx'
       ),
+      'module-transformers': edgeCase(
+        'src/modules/user/transformers/x.ts',
+        '../features/f/transformers/y',
+        'src/modules/user/features/f/transformers/y.ts',
+        typeReexport
+      ),
     },
   },
   'no-components-to-repositories': {
@@ -593,7 +599,19 @@ export const FIXTURES = {
   },
   'user-module-platform-toolkit-only': {
     files: edgeCase('src/modules/user/x.ts', '../../components/x', 'src/components/x.ts'),
+    variants: {
+      'repository-config': edgeCase(
+        'src/modules/user/x.ts',
+        '../../../config/policy',
+        'config/policy.ts'
+      ),
+    },
     silent: {
+      'storybook-decorators': edgeCase(
+        'src/modules/user/x.stories.tsx',
+        '../../../.storybook/decorators',
+        '.storybook/decorators.ts'
+      ),
       'toolkit-and-third-party': {
         'package.json': manifest({
           dependencies: { '@vilnacrm/ui-toolkit': '1.0.0', 'react-hook-form': '1.0.0' },
@@ -614,6 +632,13 @@ export const FIXTURES = {
         'src/api/generated/graphql.ts': 'export interface Graph {\n  readonly id: string;\n}\n',
       },
     },
+  },
+  'user-module-storybook-from-stories-only': {
+    files: edgeCase(
+      'src/modules/user/x.ts',
+      '../../../.storybook/decorators',
+      '.storybook/decorators.ts'
+    ),
   },
   'platform-declared-entries-only': {
     files: {

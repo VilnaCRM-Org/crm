@@ -58,19 +58,11 @@ jobs:
 
       - name: Check the version against the API reports and the commits
         if: steps.version.outputs.release == 'true'
-        run: |
-          previous="$(git describe --tags --abbrev=0 --match 'v*' 2> /dev/null || true)"
-          if [ -n "$previous" ]; then
-            make check-platform-version PLATFORM_VERSION_BASE="$previous"
-          else
-            echo "No earlier release tag: this is the first release."
-          fi
+        run: sh scripts/check-release-base.sh "$(node -p "require('./package.json').version")"
 
-      - name: Build, report and pack the platform
+      - name: Build, check the API reports and pack the platform
         if: steps.version.outputs.release == 'true'
-        run: |
-          make platform-package
-          make lint-platform-api
+        run: make platform-package
 
       - name: Write the SBOM
         if: steps.version.outputs.release == 'true'

@@ -75,6 +75,65 @@ setup() {
   [[ "$output" == *"the pack holds a file its sha256 list does not name: extra.json"* ]]
 }
 
+@test "verify fails a pack that carries a symlink its list does not name" {
+  local content="$BATS_TEST_TMPDIR/pack-content"
+  ln -s pack-manifest.json "$content/link.json"
+  tar -czf "$REPO/gate-policies/crm-gate-policies.tgz" -C "$content" .
+  cd "$REPO"
+  run "$POLICIES" verify "$OUT"
+
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"the pack holds a file its sha256 list does not name: link.json"* ]]
+}
+
+@test "verify refuses a non-empty directory it did not extract into and leaves it intact" {
+  mkdir -p "$OUT"
+  printf 'keep\n' > "$OUT/source.ts"
+  cd "$REPO"
+  run "$POLICIES" verify "$OUT"
+
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"$OUT holds files this script did not extract: name a new or empty directory"* ]]
+  [ "$(cat "$OUT/source.ts")" = 'keep' ]
+}
+
+@test "verify refuses a path that is a file and leaves it intact" {
+  printf 'keep\n' > "$OUT"
+  cd "$REPO"
+  run "$POLICIES" verify "$OUT"
+
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"$OUT exists and is not a directory: name a new or empty one"* ]]
+  [ "$(cat "$OUT")" = 'keep' ]
+}
+
+@test "verify re-extracts into a directory it extracted into before" {
+  cd "$REPO"
+  run "$POLICIES" verify "$OUT"
+  [ "$status" -eq 0 ]
+  printf 'stale\n' > "$OUT/stale.json"
+
+  run "$POLICIES" verify "$OUT"
+
+  [ "$status" -eq 0 ]
+  [ ! -e "$OUT/stale.json" ]
+  [ "$(cat "$OUT/config/metrics-policy.json")" = '{"hard":{"cyclomatic_max":10}}' ]
+}
+
+@test "a failed verify leaves the earlier extraction in place" {
+  cd "$REPO"
+  run "$POLICIES" verify "$OUT"
+  [ "$status" -eq 0 ]
+  local content="$BATS_TEST_TMPDIR/pack-content"
+  printf '{"hard":{"cyclomatic_max":15}}\n' > "$content/config/metrics-policy.json"
+  tar -czf "$REPO/gate-policies/crm-gate-policies.tgz" -C "$content" .
+
+  run "$POLICIES" verify "$OUT"
+
+  [ "$status" -ne 0 ]
+  [ "$(cat "$OUT/config/metrics-policy.json")" = '{"hard":{"cyclomatic_max":10}}' ]
+}
+
 @test "verify fails a pin with no source or an unknown source kind" {
   printf 'source=branch:main\nsha256=%s\n' "$(sha256sum "$REPO/gate-policies/crm-gate-policies.sha256" | cut -d' ' -f1)" \
     > "$REPO/gate-policies/PIN"

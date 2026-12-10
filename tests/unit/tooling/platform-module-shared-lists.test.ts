@@ -1,11 +1,15 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
+
+import { platformRuntimeImports } from '@tests/utils/platform-module-overlay-snapshot';
 
 const repoRoot = path.resolve(__dirname, '..', '..', '..');
 const listDir = path.join(repoRoot, 'scripts/platform-module');
 const PLATFORM_TEST_ROOTS = ['tests/unit/platform', 'tests/integration/platform'];
 const SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)['"]([^'"]+)['"]/g;
 const SOURCE_EXTENSIONS = ['.ts', '.tsx', '/index.ts', '/index.tsx'];
+const SHARED_UTILITY_ROOTS = ['tests/utils/', 'tests/unit/utils/'];
 
 interface ClosureInput {
   listed: string[];
@@ -45,16 +49,17 @@ const repoImportsOf = (file: string): string[] =>
     .map((specifier) => resolveSource(file, specifier))
     .filter((resolved): resolved is string => resolved !== null);
 
+const isSharedUtility = (file: string): boolean =>
+  SHARED_UTILITY_ROOTS.some((root) => file.startsWith(root));
+
 const sharedUtilities = (input: ClosureInput): string[] => {
   const seen = new Set<string>();
-  const queue = input.roots.flatMap((root) =>
-    input.importsOf(root).filter((file) => file.startsWith('tests/utils/'))
-  );
+  const queue = input.roots.flatMap((root) => input.importsOf(root).filter(isSharedUtility));
   while (queue.length > 0) {
     const file = String(queue.shift());
     if (!seen.has(file)) {
       seen.add(file);
-      queue.push(...input.importsOf(file).filter((next) => next.startsWith('tests/utils/')));
+      queue.push(...input.importsOf(file).filter(isSharedUtility));
     }
   }
   return [...seen].sort();
@@ -91,11 +96,19 @@ describe('platform-module shared test utilities (Story 8.3 AC 4, RP-29)', () => 
       'tests/utils/a11y/expect-no-a11y-violations.ts',
       'tests/utils/a11y/apply-a11y-exceptions.ts',
       'tests/utils/a11y/axe-config.ts',
+      'tests/unit/utils/contrast-ratio.ts',
+      'tests/unit/utils/emotion-style-rules.ts',
+      'tests/unit/utils/isolated-module.ts',
+      'tests/unit/utils/setup-bun-dom.ts',
     ]);
   });
 
   it('walks real platform tests that import shared utilities', () => {
     expect(sharedUtilities(realInput())).toEqual([
+      'tests/unit/utils/contrast-ratio.ts',
+      'tests/unit/utils/emotion-style-rules.ts',
+      'tests/unit/utils/isolated-module.ts',
+      'tests/unit/utils/setup-bun-dom.ts',
       'tests/utils/a11y/apply-a11y-exceptions.ts',
       'tests/utils/a11y/axe-config.ts',
       'tests/utils/a11y/expect-no-a11y-violations.ts',
@@ -118,6 +131,36 @@ describe('platform-module shared test utilities (Story 8.3 AC 4, RP-29)', () => 
     ).toEqual([
       'tests/utils/a11y/axe-config.ts: imported by a platform test but not on test-utils.list',
     ]);
+  });
+
+  it('fails a platform test that imports an unlisted tests/unit/utils helper, naming it', () => {
+    const importer = 'tests/unit/platform/probe.test.ts';
+    const helper = 'tests/unit/utils/x.ts';
+    expect(
+      testUtilsFindings({
+        listed: [],
+        keep: [],
+        exists: () => true,
+        importsOf: (file) => (file === importer ? [helper] : []),
+        roots: [importer],
+      })
+    ).toEqual([`${helper}: imported by a platform test but not on test-utils.list`]);
+  });
+
+  it('follows a tests/unit/utils helper into the shared utility it imports', () => {
+    const importer = 'tests/unit/platform/probe.test.ts';
+    const helper = 'tests/unit/utils/x.ts';
+    const shared = 'tests/utils/y.ts';
+    const imports: Record<string, string[]> = { [importer]: [helper], [helper]: [shared] };
+    expect(
+      sharedUtilities({
+        listed: [],
+        keep: [],
+        exists: () => true,
+        importsOf: (file) => imports[file] ?? [],
+        roots: [importer],
+      })
+    ).toEqual([helper, shared]);
   });
 
   it('fails a listed file that keep.list lacks or the tree lost, naming it', () => {
@@ -206,5 +249,32 @@ describe('platform-module counterparts of the platform-bound tooling tests (Stor
         .flat()
         .filter((file) => !exists(file))
     ).toEqual([]);
+  });
+});
+
+describe('platform-module runtime import scan', () => {
+  const EXTENSIONS = ['ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs'];
+
+  it('reads the imports of every source extension and skips stories', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'platform-module-imports-'));
+    try {
+      EXTENSIONS.forEach((extension) => {
+        fs.mkdirSync(path.join(root, extension));
+        fs.writeFileSync(
+          path.join(root, extension, `entry.${extension}`),
+          `import value from 'package-${extension}/entry';\nimport local from './local';\n`
+        );
+        fs.writeFileSync(
+          path.join(root, extension, `entry.stories.${extension}`),
+          `import story from 'story-${extension}';\n`
+        );
+      });
+
+      expect(platformRuntimeImports(root)).toEqual(
+        EXTENSIONS.map((extension) => `package-${extension}`).sort()
+      );
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 });

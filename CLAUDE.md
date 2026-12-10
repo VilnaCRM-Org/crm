@@ -949,7 +949,9 @@ production bundle attached (`make release-tarball`), pushes the deployable image
 version and commit tags (`make publish-image`, which records the pushed manifest digest through
 `scripts/ci/push-release-image.sh`), attests both with SLSA build provenance, and then signs
 both with keyless cosign — the image by that digest, the tarball into a
-`crm-dist-<version>.tar.gz.sigstore.json` bundle uploaded beside it. The release commit keeps the
+`crm-dist-<version>.tar.gz.sigstore.json` bundle uploaded beside it. It then attaches the
+gate-policy pack (`make pack-gate-policies`, see "Gate-policy pack"), attests it the same way and
+signs it into a `crm-gate-policies-<version>.tgz.sigstore.json` bundle. The release commit keeps the
 changelog action's default `[skip ci]` marker, so it starts no verification of its own; that is
 what replaced the old `paths-ignore` on `package.json` / `CHANGELOG.md`.
 `make check-release-health` (`release health`, daily) reads the `release / …` jobs of the newest
@@ -1605,6 +1607,10 @@ complement.
 `platform-module` and `user-module` run crm's gates at crm's thresholds from one pack, which each crm
 release attaches: `make pack-gate-policies` writes `crm-gate-policies-<version>.tgz` and its sha256
 list into `release/` through [`scripts/ci/pack-gate-policies.mjs`](scripts/ci/pack-gate-policies.mjs).
+The release attests the tarball with SLSA build provenance and signs it with keyless cosign into a
+`crm-gate-policies-<version>.tgz.sigstore.json` bundle beside it. A consumer's trust anchor is the
+list digest its committed `gate-policies/PIN` records, changed only by a reviewed run of its
+`update-gate-copies` target; checking the provenance or the bundle there is a follow-up.
 Part (a) holds the path-free policy files, compared byte for byte (`config/module-shape.json`
 without its `platform` block). Part (b), in `pack-manifest.json`, holds the gate-ratchet snapshot
 of every file the manifest guards and the resolved ESLint severities, compared by direction, so a
@@ -1621,7 +1627,7 @@ which the pack publishes with each test's `platform-module` counterpart.
 ### Architecture gate integrity (issue #181)
 
 `.dependency-cruiser.js` encodes the barrel/public-API contract, DI composition-root isolation,
-layer bans, type-file purity, and folder/naming conventions in 55 rules of hand-written path
+layer bans, type-file purity, and folder/naming conventions in 56 rules of hand-written path
 regexes. Nothing in CI distinguished "no violations because the code is clean" from "no violations
 because a regex went dead" — a typo'd anchor makes a rule match nothing and the gate passes
 **vacuously** for every future PR.

@@ -106,10 +106,12 @@ const isLocal = (specifier: string): boolean =>
 
 const SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)['"]([^'"]+)['"]/g;
 
-const platformRuntimeImports = (): string[] => {
-  const root = path.join(repoRoot, 'src/platform');
+const SOURCE_FILE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
+const STORY_FILE = /\.stories\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
+
+export const platformRuntimeImports = (root = path.join(repoRoot, 'src/platform')): string[] => {
   const names = listFiles(root)
-    .filter((file) => /\.tsx?$/.test(file) && !/\.stories\.tsx?$/.test(file))
+    .filter((file) => SOURCE_FILE.test(file) && !STORY_FILE.test(file))
     .flatMap((file) =>
       Array.from(fs.readFileSync(path.join(root, file), 'utf-8').matchAll(SPECIFIER), (match) =>
         String(match[1])

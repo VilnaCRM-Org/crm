@@ -1138,10 +1138,11 @@ selector (built-in constructors allowlisted) and dependency-cruiser
 and the app entrypoint — are container-free by design; leave their module singletons alone and
 never eager-import the container into the auth paint path (`no-paint-path-import-di-bridge`
 enforces that). The root error boundary is no longer a carve-out (issue #116): `UIErrorBoundary`
-takes its `reporter` by prop from `src/index.tsx` and value-imports only `src/lib/**`, so it
-passes both gates as written. Hooks (`use-*.ts`) are outside the static
-gate; that is not license to `new` a collaborator there — expect review to flag it. Never
-satisfy either gate with `eslint-disable`, a dependency-cruiser ignore, or `@ts-ignore`.
+takes its `reporter` by prop from `src/index.tsx` and value-imports only
+`src/platform/lib/reliability/**`, so it passes both gates as written. Hooks (`use-*.ts`) are
+outside the static gate; that is not license to `new` a collaborator there — expect review to
+flag it. Never satisfy either gate with `eslint-disable`, a dependency-cruiser ignore, or
+`@ts-ignore`.
 
 ### Client-state store pattern (Zustand, ADR-002)
 

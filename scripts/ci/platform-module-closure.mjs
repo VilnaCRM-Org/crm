@@ -18,7 +18,7 @@ const BOOTSTRAP = join(SCRIPT_REPOSITORY, 'scripts/platform-module/bootstrap.sh'
 const KEEP_LIST = 'scripts/platform-module/keep.list';
 const SELF = '@vilnacrm/platform-module';
 const SOURCE_FILE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
-const CRM_ONLY_ALIAS = /^@(?:\/|auth(?:\/|$)|stories\/|scripts\/|notifications(?:\/|$))/;
+const CRM_ONLY_ALIAS = /^@(?:$|\/|auth(?:\/|$)|stories\/|scripts\/|notifications(?:\/|$))/;
 const SUFFIXES = [
   '',
   '.ts',
@@ -37,7 +37,9 @@ const REASONS = {
   key: 'names no key of config/source-exports.json',
   alias: 'is a crm-only alias',
   package: 'names no devDependency or peerDependency of the overlay package.json',
+  unresolved: 'builds a path from a segment the walk cannot resolve statically',
 };
+const UNRESOLVED = Symbol('unresolved');
 
 export class PlatformModuleClosureValidator {
   constructor(root) {
@@ -135,11 +137,11 @@ export class PlatformModuleClosureValidator {
     const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
     const findings = [];
     const visit = (node) => {
-      const imported = this.parser.classify(node)?.specifier;
-      const resolved = imported === undefined ? this.resolveCall(node) : undefined;
-      const specifier = imported ?? resolved;
-      const lookup = { ...context, folders: resolved !== undefined };
-      const reason = specifier === undefined ? null : this.reasonFor(file, specifier, lookup);
+      const { specifier, resolved, unresolved } = this.specifierAt(node, source);
+      const lookup = { ...context, folders: resolved };
+      const reason = unresolved
+        ? 'unresolved'
+        : specifier !== undefined && this.reasonFor(file, specifier, lookup);
       if (reason) {
         const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
         findings.push({ importer: file, line: line + 1, specifier, reason: REASONS[reason] });
@@ -150,6 +152,17 @@ export class PlatformModuleClosureValidator {
     return findings;
   }
 
+  specifierAt(node, source) {
+    const imported = this.parser.classify(node)?.specifier;
+    if (imported !== undefined) {
+      return { specifier: imported, resolved: false, unresolved: false };
+    }
+    const resolved = this.resolveCall(node);
+    return resolved === UNRESOLVED
+      ? { specifier: node.getText(source), resolved: true, unresolved: true }
+      : { specifier: resolved, resolved: resolved !== undefined, unresolved: false };
+  }
+
   resolveCall(node) {
     if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) {
       return undefined;
@@ -158,25 +171,33 @@ export class PlatformModuleClosureValidator {
     if (name.text !== 'resolve' || !ts.isIdentifier(callee)) {
       return undefined;
     }
-    const literal = node.arguments[node.arguments.length - 1];
-    const isPathResolve = callee.text === 'path' && this.isDirnameCall(node.arguments);
+    if (callee.text === 'path') {
+      return this.dirnameTarget(node.arguments);
+    }
+    const [literal] = node.arguments;
     const isRequireResolve = /require/i.test(callee.text) && node.arguments.length === 1;
-    if (!(isPathResolve || isRequireResolve) || !literal || !ts.isStringLiteralLike(literal)) {
+    return isRequireResolve && ts.isStringLiteralLike(literal) ? literal.text : undefined;
+  }
+
+  dirnameTarget(args) {
+    const [first, ...segments] = args;
+    if (first?.getText() !== 'import.meta.dirname' || segments.length === 0) {
       return undefined;
     }
-    return isPathResolve ? this.asRelative(literal.text) : literal.text;
-  }
-
-  isDirnameCall(args) {
-    const [first] = args;
-    return args.length === 2 && first !== undefined && first.getText() === 'import.meta.dirname';
-  }
-
-  asRelative(path) {
-    return `./${path}`;
+    if (!segments.every((arg) => ts.isStringLiteralLike(arg))) {
+      return UNRESOLVED;
+    }
+    const target = segments.reduce(
+      (path, { text }) => (text.startsWith('/') ? text : posix.join(path, text)),
+      '.'
+    );
+    return target.startsWith('/') ? target : `./${target}`;
   }
 
   reasonFor(file, specifier, context) {
+    if (specifier.startsWith('/')) {
+      return 'local';
+    }
     if (specifier.startsWith('.')) {
       const target = posix.join(posix.dirname(file), specifier);
       return this.exists(target, context.tree, context.folders) ? null : 'local';
@@ -204,7 +225,7 @@ export class PlatformModuleClosureValidator {
     const [pattern, target] = entry;
     const [prefix = '', suffix = ''] = pattern.split('*');
     const resolved = pattern.includes('*')
-      ? target.replace('*', key.slice(prefix.length, key.length - suffix.length))
+      ? target.replaceAll('*', key.slice(prefix.length, key.length - suffix.length))
       : target;
     return this.exists(posix.normalize(resolved), context.tree) ? null : 'local';
   }

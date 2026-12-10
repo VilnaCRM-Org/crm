@@ -423,27 +423,33 @@ describe('PlatformImportSpecifierValidator (issue #419, R-1)', () => {
     ]);
   });
 
-  it.each(['mock', 'doMock', 'unmock', 'requireActual', 'requireMock'])(
-    'fails a jest.%s of a platform path from a test file',
-    (method) => {
-      const file = 'tests/unit/probe.test.ts';
-      const result = runOn({
-        'src/platform/lib/api-errors/index.ts': 'export {};\n',
-        [file]: `\njest.${method}('@/platform/lib/theme/x');\n`,
-      });
+  it.each([
+    'mock',
+    'doMock',
+    'unmock',
+    'dontMock',
+    'setMock',
+    'createMockFromModule',
+    'requireActual',
+    'requireMock',
+  ])('fails a jest.%s of a platform path from a test file', (method) => {
+    const file = 'tests/unit/probe.test.ts';
+    const result = runOn({
+      'src/platform/lib/api-errors/index.ts': 'export {};\n',
+      [file]: `\njest.${method}('@/platform/lib/theme/x');\n`,
+    });
 
-      expect(result.findings).toEqual([
-        {
-          file,
-          line: 2,
-          form: `jest.${method}()`,
-          specifier: '@/platform/lib/theme/x',
-          rule: 'outside',
-          alias: '@/platform/*',
-        },
-      ]);
-    }
-  );
+    expect(result.findings).toEqual([
+      {
+        file,
+        line: 2,
+        form: `jest.${method}()`,
+        specifier: '@/platform/lib/theme/x',
+        rule: 'outside',
+        alias: '@/platform/*',
+      },
+    ]);
+  });
 
   it('stays silent on a jest call that names no module', () => {
     const result = runOn({

@@ -433,7 +433,10 @@ describe('check-gate-copies over the crm pack (#419, Story 2.24)', () => {
       [join(repo, 'scripts/platform-module/bootstrap.sh'), '--materialize-overlay', repo, root],
       { encoding: 'utf8' }
     );
-    expect(materialize.stderr).toBe('');
+    expect({ status: materialize.status, stderr: materialize.stderr }).toEqual({
+      status: 0,
+      stderr: '',
+    });
     symlinkSync(join(repo, 'src/platform'), join(root, 'src'));
     symlinkSync(join(repo, 'node_modules'), join(root, 'node_modules'));
     return root;

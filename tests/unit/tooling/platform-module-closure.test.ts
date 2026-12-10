@@ -104,6 +104,7 @@ const REASONS: Record<string, string> = {
   alias: 'is a crm-only alias',
   package: 'names no devDependency or peerDependency of the overlay package.json',
   key: 'names no key of config/source-exports.json',
+  unresolved: 'builds a path from a segment the walk cannot resolve statically',
 };
 
 const FORBIDDEN_IMPORTS: Record<string, string> = {
@@ -113,6 +114,12 @@ const FORBIDDEN_IMPORTS: Record<string, string> = {
   '@/routes/route-paths': 'alias',
   '@/config/dependency-injection-config': 'alias',
   '@/i18n/localization.json': 'alias',
+  '@': 'alias',
+  '@auth': 'alias',
+  '@auth/stores': 'alias',
+  '@notifications/components/notification-bell': 'alias',
+  '@scripts/ci/mutation-scope.mjs': 'alias',
+  '@stories/preview': 'alias',
   '@apollo/client': 'package',
   '@playwright/test': 'package',
   '@vilnacrm/platform-module/missing': 'key',
@@ -143,7 +150,12 @@ const withImport = (line: string): FileMap => ({
   [IMPORTER]: `${line}\n`,
 });
 
-const keepList = (): string[] => fs.readFileSync(keepListFile, 'utf-8').split('\n').filter(Boolean);
+const keepList = (): string[] => {
+  const lines = fs.readFileSync(keepListFile, 'utf-8').split('\n');
+  return lines.at(-1) === '' ? lines.slice(0, -1) : lines;
+};
+
+const STORYBOOK_MAIN = 'scripts/platform-module/overlay/.storybook/main.ts';
 
 describe('the platform-module closure walk', () => {
   it('keeps every import of the real tree, keep.list and overlay inside the closure', () => {
@@ -171,6 +183,105 @@ describe('the platform-module closure walk', () => {
       ]);
     }
   );
+
+  it.each(['mts', 'cts', 'jsx', 'js', 'mjs', 'cjs', 'tsx'])(
+    'fails a moved .%s test that imports a crm-only alias',
+    (extension) => {
+      const importer = IMPORTER.replace(/\.ts$/, `.${extension}`);
+      const files = { ...BASE_FIXTURE, [importer]: "import paths from '@/routes/route-paths';\n" };
+
+      expect(validateTree(files).findings).toEqual([
+        { importer, line: 1, specifier: '@/routes/route-paths', reason: REASONS.alias },
+      ]);
+    }
+  );
+
+  it.each(['dontMock', 'setMock', 'createMockFromModule'])(
+    'fails a moved test whose jest.%s names a crm-only alias',
+    (method) => {
+      expect(validateTree(withImport(`jest.${method}('@auth/stores');`)).findings).toEqual([
+        { importer: IMPORTER, line: 1, specifier: '@auth/stores', reason: REASONS.alias },
+      ]);
+    }
+  );
+
+  it('resolves a multi-segment path.resolve from import.meta.dirname', () => {
+    const files: FileMap = {
+      ...BASE_FIXTURE,
+      [STORYBOOK_MAIN]:
+        "import path from 'node:path';\n" +
+        "export const a = path.resolve(import.meta.dirname, 'loaders', 'svg-url-loader.cjs');\n" +
+        "export const b = path.resolve(import.meta.dirname, '..', '.storybook', 'main.ts');\n",
+    };
+
+    expect(validateTree(files).findings).toEqual([
+      {
+        importer: '.storybook/main.ts',
+        line: 2,
+        specifier: './loaders/svg-url-loader.cjs',
+        reason: REASONS.local,
+      },
+    ]);
+    files['scripts/platform-module/overlay/.storybook/loaders/svg-url-loader.cjs'] = '\n';
+    expect(validateTree(files).findings).toEqual([]);
+  });
+
+  it.each([
+    'path.resolve(import.meta.dirname, loader)',
+    'path.resolve(import.meta.dirname, `loaders/${loader}.cjs`)',
+    "path.resolve(import.meta.dirname, 'loaders', loader)",
+  ])('fails a storybook config that resolves %s', (call) => {
+    const files: FileMap = {
+      ...BASE_FIXTURE,
+      [STORYBOOK_MAIN]:
+        "import path from 'node:path';\nconst loader = 'svg-url-loader';\n" +
+        `export const resolved = ${call};\n`,
+    };
+
+    expect(validateTree(files).findings).toEqual([
+      { importer: '.storybook/main.ts', line: 3, specifier: call, reason: REASONS.unresolved },
+    ]);
+  });
+
+  it('resets a path.resolve from import.meta.dirname at an absolute segment', () => {
+    const files: FileMap = {
+      ...BASE_FIXTURE,
+      [STORYBOOK_MAIN]:
+        "import path from 'node:path';\n" +
+        "export const a = path.resolve(import.meta.dirname, '/svg-url-loader.cjs');\n",
+    };
+
+    expect(validateTree(files).findings).toEqual([
+      {
+        importer: '.storybook/main.ts',
+        line: 2,
+        specifier: '/svg-url-loader.cjs',
+        reason: REASONS.local,
+      },
+    ]);
+  });
+
+  it('substitutes every * of a source-exports pattern target', () => {
+    const files: FileMap = {
+      ...BASE_FIXTURE,
+      'src/platform/lib/sample/sample.ts': 'export default 1;\n',
+      'scripts/platform-module/overlay/config/source-exports.json': JSON.stringify({
+        './twin/*': './src/lib/*/*.ts',
+      }),
+      [IMPORTER]:
+        "import found from '@vilnacrm/platform-module/twin/sample';\n" +
+        "import lost from '@vilnacrm/platform-module/twin/missing';\n",
+    };
+
+    expect(validateTree(files).findings).toEqual([
+      {
+        importer: IMPORTER,
+        line: 2,
+        specifier: '@vilnacrm/platform-module/twin/missing',
+        reason: REASONS.local,
+      },
+    ]);
+  });
 
   it('fails an overlay storybook config that loads a loader the overlay lacks', () => {
     const files = { ...BASE_FIXTURE };
@@ -322,6 +433,8 @@ describe('the platform-module keep.list', () => {
 
   it('lists each entry once, with no comment or blank line', () => {
     expect(new Set(entries).size).toBe(entries.length);
-    expect(entries.filter((entry) => entry.startsWith('#') || entry.trim() !== entry)).toEqual([]);
+    expect(
+      entries.filter((entry) => entry === '' || entry.startsWith('#') || entry.trim() !== entry)
+    ).toEqual([]);
   });
 });

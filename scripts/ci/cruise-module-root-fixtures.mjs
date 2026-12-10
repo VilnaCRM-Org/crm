@@ -22,13 +22,23 @@ const ROOT_PATTERN = new RegExp(
     ')/'
 );
 
+const MODULE_ROOTS = { src: 'src/modules/orders/', tests: 'tests/unit/modules/orders/' };
+
 const SCENARIOS = {
-  'src/modules/': { src: 'src/modules/orders/', tests: 'tests/unit/modules/orders/' },
+  'src/modules/': { roots: MODULE_ROOTS },
   'src/platform/': {
-    src: `${moduleShape.platform.root}/`,
-    tests: `${moduleShape.platform.testsRoots[0]}/`,
+    roots: {
+      src: `${moduleShape.platform.root}/`,
+      tests: `${moduleShape.platform.testsRoots[0]}/`,
+    },
   },
-  mismatched: { src: 'src/elsewhere/', tests: 'tests/unit/elsewhere/' },
+  mismatched: { roots: { src: 'src/elsewhere/', tests: 'tests/unit/elsewhere/' } },
+  'one-case-off-root': { roots: MODULE_ROOTS, offRoot: 'module-allowed-folders/corrected' },
+};
+
+const OFF_ROOT_FILES = {
+  'src/elsewhere/x.ts': "import subject from './helper';\n\nexport default subject;\n",
+  'src/elsewhere/helper.ts': "export default 'helper';\n",
 };
 
 const materialize = (baseDir, files) => {
@@ -60,19 +70,19 @@ const cruiseCase = async (baseDir, files) => {
 const sandbox = mkdtempSync(path.join(os.tmpdir(), 'module-root-fixtures-'));
 const report = {};
 try {
-  for (const [scenario, roots] of Object.entries(SCENARIOS)) {
+  for (const [scenario, { roots, offRoot }] of Object.entries(SCENARIOS)) {
     const results = {};
     for (const [rule, cases] of Object.entries(moduleRootCases(roots))) {
       for (const [kind, files] of Object.entries(cases)) {
         const name = `${rule}/${kind}`;
         results[name] = await cruiseCase(
           path.join(sandbox, scenario.replace(/\W/g, '_'), name.replace(/\W/g, '_')),
-          files
+          name === offRoot ? OFF_ROOT_FILES : files
         );
       }
     }
     report[scenario] = {
-      vacuous: Object.values(results).every((result) => result.rootModules === 0),
+      vacuous: Object.values(results).some((result) => result.rootModules === 0),
       fired: Object.fromEntries(Object.entries(results).map(([name, r]) => [name, r.fired])),
     };
   }

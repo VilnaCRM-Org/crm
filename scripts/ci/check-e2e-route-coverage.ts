@@ -69,10 +69,14 @@ async function loadRouteKeys(routePathsPath: string): Promise<string[]> {
   if (typeof routePaths !== 'object' || routePaths === null) {
     throw new TypeError(`"${routePathsPath}" must default-export an object of route paths.`);
   }
-  return Object.keys(routePaths);
+  const keys = Object.keys(routePaths);
+  if (keys.length === 0) {
+    throw new Error(`${routePathsPath} declares no routes; refusing to pass vacuously.`);
+  }
+  return keys;
 }
 
-/** The shell and user-module keys, failing on an empty table and on a key the two share. */
+/** The shell and user-module keys, failing on either table being empty and on a shared key. */
 async function loadComposedRouteKeys(): Promise<string[]> {
   const shellKeys = await loadRouteKeys(ROUTE_PATHS_PATH);
   const userKeys = await loadRouteKeys(USER_ROUTE_PATHS_PATH);
@@ -83,11 +87,7 @@ async function loadComposedRouteKeys(): Promise<string[]> {
         `${USER_ROUTE_PATHS_PATH}; a key belongs to one table.`
     );
   }
-  const keys = [...shellKeys, ...userKeys];
-  if (keys.length === 0) {
-    throw new Error(`${ROUTE_TABLES} declare no routes; refusing to pass vacuously.`);
-  }
-  return keys;
+  return [...shellKeys, ...userKeys];
 }
 
 /**

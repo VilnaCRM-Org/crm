@@ -106,11 +106,15 @@ free-for-all.
 
 The module reaches only itself, the platform (`@vilnacrm/platform-module/<key>`), the generated
 user-service contract (`@/api/generated/…`), the ui-toolkit and third-party packages. It
-translates through the shared `i18next` default instance, never `@/i18n`. Three rules hold it
+translates through the shared `i18next` default instance, never `@/i18n`. Four rules hold it
 there:
 
-- `user-module-platform-toolkit-only` (dependency-cruiser) fails an import of any other `src/`
-  file;
+- `user-module-platform-toolkit-only` (dependency-cruiser) fails an import of any repository file
+  outside the module, the platform and the generated contract, `src/` or not (`config/` and
+  `scripts/` included); packages, Node core modules and the `.storybook/` decorators stay allowed;
+- `user-module-storybook-from-stories-only` (dependency-cruiser) lets only the module's
+  `*.stories.tsx` files import `.storybook/`, so the rest of the module builds as a remote without
+  it;
 - `platform-declared-entries-only` fails an import of a platform file that no key of
   `src/platform/package.json` `exports` targets, and `platform-is-leaf` keeps the platform from
   importing anything outside itself, `@apollo/client` included;

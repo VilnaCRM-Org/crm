@@ -105,6 +105,55 @@ packed_manifest() {
   [ ! -e "$ROOT/platform.tgz" ]
 }
 
+@test "the packer fails an emitted import that resolves outside dist" {
+  put dist/components/ui-footer/index.js "import logo from '../../../outside.svg';
+export default logo;"
+  put outside.svg '<svg xmlns="http://www.w3.org/2000/svg"/>'
+  cd "$ROOT"
+
+  run node scripts/pack-platform.mjs platform.tgz
+
+  [ "$status" -ne 0 ]
+  [ "$output" = 'pack-platform: dist/components/ui-footer/index.js imports ../../../outside.svg, which resolves outside dist/' ]
+  [ ! -e "$ROOT/platform.tgz" ]
+}
+
+@test "the packer fails a data key whose source folder does not exist" {
+  put config/source-exports.json '{
+  "./di": "./src/hooks/use-service.ts",
+  "./missing/*.json": "./src/missing/i18n/*.json"
+}'
+  cd "$ROOT"
+
+  run node scripts/pack-platform.mjs platform.tgz
+
+  [ "$status" -ne 0 ]
+  [ "$output" = 'pack-platform: ./src/missing/i18n/*.json names the folder src/missing/i18n, which does not exist' ]
+  [ ! -e "$ROOT/platform.tgz" ]
+}
+
+@test "the packer fails a data key that matches no source file" {
+  rm "$ROOT/src/config/runtime-config/remote-path-cases.json"
+  cd "$ROOT"
+
+  run node scripts/pack-platform.mjs platform.tgz
+
+  [ "$status" -ne 0 ]
+  [ "$output" = 'pack-platform: ./src/config/runtime-config/remote-path-cases.json matches no file under src/config/runtime-config' ]
+  [ ! -e "$ROOT/platform.tgz" ]
+}
+
+@test "the packer reports why tar could not start" {
+  mkdir -p "$BATS_TEST_TMPDIR/node-only"
+  ln -s "$(command -v node)" "$BATS_TEST_TMPDIR/node-only/node"
+  cd "$ROOT"
+
+  run env PATH="$BATS_TEST_TMPDIR/node-only" node scripts/pack-platform.mjs platform.tgz
+
+  [ "$status" -ne 0 ]
+  [ "$output" = 'pack-platform: tar failed: spawnSync tar ENOENT' ]
+}
+
 @test "the API lint fails a code key with no committed report and names no data key" {
   mkdir -p "$ROOT/api"
   printf '# di\n' > "$ROOT/api/di.api.md"

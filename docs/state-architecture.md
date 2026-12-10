@@ -137,9 +137,11 @@ The reference implementation is `src/modules/user/features/auth/stores/` — `us
 
 Session state is its own category, not a kind of client/UI state: the platform `sessionStore`
 (`src/platform/features/session/`, served as `@vilnacrm/platform-module/session`) holds the token,
-the refresh token and the e-mail in a store built the same way as any other, while two-factor, pending-session,
-loading and error flags stay in `useAuthStore`. The token has a written persistence contract that no
-other store carries — the access token and the refresh token beside it are in memory only, live as
+the refresh token and the e-mail in a store built the same way as any other. The pending
+two-factor session id, the remaining recovery-code count and the loading and error flags stay in
+`useAuthStore`; the account's two-factor status lives in the user module's `twoFactorStatusStore`
+(`src/modules/user/lib/two-factor/`). The token has a written persistence contract that no other
+store carries — the access token and the refresh token beside it are in memory only, live as
 long as the page, are never written to storage or a cookie, and are cleared together by
 `sessionStore.end(…)` from the platform sign-out or from the session link on a transport `401`. A
 sign-in, a completed challenge, a social sign-in and a refresh each call
@@ -149,8 +151,12 @@ sign-in, a completed challenge, a social sign-in and a refresh each call
 expires (see "Session refresh" in `src/modules/user/README.md`); user-service's own `refresh_token`
 cookie is a server concern the client never reads. A `401` surfaces as an `AuthError` on the calling
 flow. Read it with `useSessionToken()` (re-renders only when the token changes) or
-`sessionStore.token()` outside React. Adding persistence is an architecture change that needs a new
-ADR, not a `localStorage` line.
+`sessionStore.token()` outside React. The one exception to the memory-only rule is the
+host-gated sandbox demo login: on a sandbox S3 host or a non-production build,
+`SandboxDemoRestoreSource` keeps the demo e-mail (never a token) in `localStorage`, so
+`SessionSeedSource` restores the demo session after a reload (see "Sandbox demo login" in
+`CLAUDE.md`). Adding persistence is an architecture change that needs a new ADR, not a
+`localStorage` line.
 
 ## What fails CI
 

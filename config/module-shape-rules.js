@@ -15,9 +15,14 @@ class ModuleShapeRuleBuilder {
     return [...this.featureRules(), ...this.layerRules(), ...this.folderRules()];
   }
 
+  sharedLayers() {
+    return this.shape.module.allowedFolders.filter((folder) => folder !== 'features');
+  }
+
   featureRules() {
     const MODULE_ROOT = this.moduleRoot;
     const DI_MODULE_COMPOSITION_ROOT = this.moduleCompositionRoot;
+    const SHARED_LAYERS = this.sharedLayers();
     return [
       {
         name: 'feature-hooks-file-convention',
@@ -49,8 +54,8 @@ class ModuleShapeRuleBuilder {
       {
         name: 'no-feature-internal-imports',
         comment:
-          'Module-level shared layers (store, types, lib, hooks, utils, config, components) must ' +
-          'import a feature through its public API (feature index barrel), not deep ' +
+          `Module-level shared layers (${listFolders(SHARED_LAYERS)}) must import a feature ` +
+          'through its public API (feature index barrel), not deep ' +
           'feature-internal files. (lib is additionally blocked from every feature ' +
           'import by no-lib-to-features.) Sibling-feature imports are handled by ' +
           'no-cross-feature-imports; outside-module imports by no-module-internal-imports. ' +
@@ -59,7 +64,7 @@ class ModuleShapeRuleBuilder {
           'no-composition-root-cross-module-imports.',
         severity: 'error',
         from: {
-          path: `^${MODULE_ROOT}/(?:store|types|lib|hooks|utils|config|components)/`,
+          path: `^${MODULE_ROOT}/(?:${SHARED_LAYERS.map(escapeRegExp).join('|')})/`,
           pathNot: [DI_MODULE_COMPOSITION_ROOT],
         },
         to: {
@@ -85,9 +90,7 @@ class ModuleShapeRuleBuilder {
   layerRules() {
     const MODULE_ROOT = this.moduleRoot;
     const PLATFORM_SHAPE_ROOT = escapeRegExp(this.shape.platform.root);
-    const PLATFORM_SHARED_LAYERS = this.shape.module.allowedFolders.filter(
-      (folder) => folder !== 'features'
-    );
+    const PLATFORM_SHARED_LAYERS = this.sharedLayers();
     const SHARED_LAYER_PATTERN = PLATFORM_SHARED_LAYERS.map(escapeRegExp).join('|');
     return [
       {

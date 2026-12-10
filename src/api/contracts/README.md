@@ -1,11 +1,11 @@
 # API contracts & the REST-vs-GraphQL boundary
 
 This document is the single, enforced rule for how the frontend talks to the backend
-(issue #111). `src/api/` (the `contracts/` pins and the `generated/` types) is the user module's
-generated user-service contract (Story 2.12 of issue #419): it stays at this path in crm and leaves
-with the module. It defines which transport a feature uses, how the request/response types are
+(issue #111). It defines which transport a feature uses, how the request/response types are
 generated, and how both boundaries are runtime-validated. Every agent applies the same rule so 50+
-pages do not each guess a different transport or hand-write drifting types.
+pages do not each guess a different transport or hand-write drifting types. `src/api/` (the
+`contracts/` pins and the `generated/` types) is the user module's generated user-service contract
+(Story 2.12 of issue #419): it stays at this path in crm and leaves with the module.
 
 ## Single source of truth per transport
 

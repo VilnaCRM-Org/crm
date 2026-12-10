@@ -21,15 +21,20 @@ trap cleanup EXIT INT TERM
 [ $# -gt 0 ] || fail "usage: run-gate-fixtures.sh <family>=<make target>..."
 
 link_dependencies() {
-  mkdir "$tree/node_modules"
+  mkdir -p "$tree/node_modules/.cache"
   for entry in "$root"/node_modules/* "$root"/node_modules/.bin; do
-    [ -e "$entry" ] && ln -s "$entry" "$tree/node_modules/"
+    [ -e "$entry" ] || continue
+    ln -s "$entry" "$tree/node_modules/"
+  done
+  for entry in "$root"/node_modules/.cache/rust-code-analysis-*; do
+    [ -e "$entry" ] || continue
+    ln -s "$entry" "$tree/node_modules/.cache/"
   done
 }
 
 place_fixture() {
   dir=$1
-  (cd "$dir" && find . -type f ! -name setup.sh ! -name make.args ! -name target) |
+  (cd "$dir" && find . -type f ! -name setup.sh ! -name make.args ! -name target ! -name expect) |
     while read -r file; do
       relative=${file#./}
       destination="$tree/${relative%.fixture}"
@@ -74,9 +79,16 @@ for pair in "$@"; do
     [ "$dir" = "$fixtures/$family" ] || label="$family/$(basename "$dir")"
     target=$family_target
     [ ! -f "$dir/target" ] || target=$(cat "$dir/target")
+    if [ -f "$dir/expect" ] && grep -q '^[[:space:]]*$' "$dir/expect"; then
+      fail "$label: the expect file has a blank line, which would match any gate output"
+    fi
     prepare_tree "$dir"
     if run_gate "$dir" "$target"; then
       printf 'gate-fixtures: %s (make %s) passed its must-fail fixture\n' "$label" "$target" >&2
+      cat "$work/gate.log" >&2
+      held="$held $label"
+    elif [ -f "$dir/expect" ] && ! grep -Fq -f "$dir/expect" "$work/gate.log"; then
+      printf 'gate-fixtures: %s (make %s) failed, but not on its fixture\n' "$label" "$target" >&2
       cat "$work/gate.log" >&2
       held="$held $label"
     else
@@ -87,5 +99,5 @@ for pair in "$@"; do
   done
 done
 
-[ -z "$held" ] || fail "these gates passed a must-fail fixture:$held"
+[ -z "$held" ] || fail "these gates did not fail on their own fixture:$held"
 printf 'gate-fixtures: every gate failed on its own fixture (%s cases)\n' "$count"

@@ -8,7 +8,8 @@ stepsCompleted:
   - step-04-final-validation
 project_name: crm
 date: 2026-12-07
-revised: 2026-12-08
+revised: 2026-12-10
+iteration: 4
 feature: user-module-microfrontend
 issue: 419
 issueUrl: https://github.com/VilnaCRM-Org/crm/issues/419
@@ -448,7 +449,7 @@ These apply to every story below and are not repeated in each "Gates" line.
   stays in crm and reaches the platform through keys. Each moving story lists its rewrites. A
   helper that imports nothing from the shell or the module travels to platform-module unchanged,
   through Story 8.1's `keep.list`; Story 8.3's `test-utils.list` is a closed-set check over the
-  `tests/utils/**` ones and copies nothing. **Moved tests reach
+  `tests/utils/**` and `tests/unit/utils/**` ones and copies nothing. **Moved tests reach
   platform sources as `@/platform/<rel>` (round-10 closure census, G16).** A test under
   `tests/**/platform/` imports the file it exercises as `@/platform/<path under p/>` or as
   `@vilnacrm/platform-module/<key>`, never by a relative path into `src/` and never by another shell
@@ -2937,15 +2938,21 @@ so that the boundary cannot regress before the module leaves the repository.
   and no `@apollo/client`: its `to` also names `node_modules/@apollo/client/` with no type-only
   exemption, round-10 closure census G1, so Story 2.7's `LinkFailure` cannot regress to
   `import type { ApolloError }`) and `user-module-platform-toolkit-only` (`^src/modules/user/`
-  reaches only itself, `src/platform/` and the generated contract `src/api/generated/` under `src/`,
-  run summary M6); `platform-declared-entries-only` (NFR-17, architecture §3: from `^src/` outside
+  reaches no repository file outside itself, `src/platform/` and the generated contract
+  `src/api/generated/`, `src/` or not, so `config/` or `scripts/` fails too; packages, Node core
+  modules and `.storybook/` stay allowed; run summary M6), with
+  `user-module-storybook-from-stories-only` (only a module `*.stories.tsx` may import
+  `.storybook/`, so the rest of the module builds without it; added by the #420 review,
+  2026-12-10); `platform-declared-entries-only` (NFR-17, architecture §3: from `^src/` outside
   `^src/platform/` into `^src/platform/`, `pathNot` the target files of `src/platform/package.json`
   `exports`, read when the config loads, so an import of an undeclared platform file fails and no
   second copy can be bundled into the remote); fixtures in `scripts/ci/depcruise-rule-fixtures.mjs`,
   overlaps in `alsoFires` and `DOCUMENTED_SUBSET_OVERLAPS` when one co-fires;
 - `CLAUDE.md` ("Architecture gate integrity"): "in 51 rules" → "in 54 rules" (three rules added;
   Story 1.1 left 51). `tests/unit/tooling/depcruise-rules.test.ts` pins the live count in
-  `CLAUDE.md` (its rule-count assertion) and fails closed otherwise (readiness R7-4);
+  `CLAUDE.md` (its rule-count assertion) and fails closed otherwise (readiness R7-4). Note
+  (2026-12-10): the #420 review added `user-module-storybook-from-stories-only`, so after
+  Story 2.23 the live count is 56, not 55, and `CLAUDE.md` says "in 56 rules";
 - `scripts/ci/platform-import-specifiers.mjs` and
   `tests/unit/tooling/platform-import-specifiers.test.ts` (Story 2.4) gain the **outside rule**
   and the **key rule** (standing rule R-1, RP-21). Outside rule: a file under `src/**` outside
@@ -3067,9 +3074,12 @@ After Story 8.5, `platform-is-leaf` runs in platform-module (Story 8.3), and crm
   check in `tests/unit/modules/notifications/index.test.ts`. That has been red since `08c80497b`.
   They now read `PLATFORM_ROUTE_PATHS.settings` from `@vilnacrm/platform-module/routes`.
 - (2026-12-10) The outside rule now also gates `tests/`, minus `tests/unit/tooling/` and any
-  `platform` folder under `tests/` (R-1 tests rule). It also reads `jest.mock`, `jest.doMock`,
-  `jest.unmock`, `jest.requireActual` and `jest.requireMock`, the tenth form a test uses. Tests
-  that needed platform internals were rewritten rather than given new keys:
+  `platform` folder under `tests/` (R-1 tests rule). It also reads the module argument of
+  `jest.mock`, `jest.doMock`, `jest.unmock`, `jest.dontMock`, `jest.setMock`,
+  `jest.createMockFromModule`, `jest.requireActual` and `jest.requireMock`
+  (`JEST_MODULE_CALLS` in `scripts/ci/import-specifier-classifier.mjs`): eight calls that make
+  one tenth form beside R-1's nine, used by tests. Tests that needed platform internals were
+  rewritten rather than given new keys:
   - `SessionStore` and `SessionSignOutHandler` take the new `SessionRenewal` interface, exported
     from `./session/types`. A test builds its own session from `./session`, the
     `./session/sandbox-demo-restore-source` key and `tests/utils/session-fixtures.ts`.
@@ -3292,7 +3302,8 @@ infrastructure slices without routes; and empty module-level `store/` and `trans
     `components` and `features`; the `use-service` rules → `^src/platform/hooks/use-service[.]ts$`;
     the `ui` and `ui/theme` exemptions → `components/` and `lib/theme/`;
 - `CLAUDE.md` ("Architecture gate integrity"): "in 54 rules" → "in 55 rules";
-  `depcruise-rules.test.ts` pins the count;
+  `depcruise-rules.test.ts` pins the count. Note (2026-12-10): the #420 review added
+  `user-module-storybook-from-stories-only` (Story 2.21), so the live count is now 56;
 - `scripts/ci/depcruise-rule-fixtures.mjs`: every parameterised rule gains a must-fail row rooted
   at `src/platform/` and a corrected row, parameterised over both roots as Story 2.21 AC 7 does;
   the new rule gets a must-fail and a corrected fixture; its co-firing with `no-lib-to-features`
@@ -4843,12 +4854,14 @@ so that KPI-4 stays at zero until the module is deleted.
 
 - `.dependency-cruiser.js` `shell-no-user-module` (no exemption), its fixture in
   `scripts/ci/depcruise-rule-fixtures.mjs`, `module-boundary-census.test.ts` (KPI-4 list empty);
-- `CLAUDE.md` ("Architecture gate integrity"): "in 53 rules" → "in 54 rules", which
+- `CLAUDE.md` ("Architecture gate integrity"): "in 54 rules" → "in 55 rules", which
   `tests/unit/tooling/depcruise-rules.test.ts` pins (its `CLAUDE.md` rule-count assertion,
   readiness R7-4). The count is the live one at this story's start: Story 1.1 left 51, Story 2.21
-  made it 54, Story 2.23 made it 55 (`platform-shared-layers-no-feature-import`, RP-37), and Story
-  8.5 removes `platform-is-leaf` and that rule (both run in platform-module from then on), leaving 53. If the rule-rot guard reads another count at the wave start, the edit writes that count plus
-  one;
+  made it 54, Story 2.23 made it 55 (`platform-shared-layers-no-feature-import`, RP-37), the #420
+  review made it 56 (`user-module-storybook-from-stories-only`, note 2026-12-10), and Story 8.5
+  removes `platform-is-leaf` and the platform-only rule (both run in platform-module from then
+  on), leaving 54. If the rule-rot guard reads another count at the wave start, the edit writes
+  that count plus one;
 - `eslint.config.mjs`: a `no-restricted-imports` entry for `@/api/generated`, `@/api/generated/*`
   and relative paths into `src/api/generated`, in every `src/**` block outside
   `src/modules/user/**` (run summary M6: the generated contract stays at `src/api/` and belongs to
@@ -6493,8 +6506,10 @@ a reviewed diff.
 **Files** (all under `scripts/platform-module/overlay/`):
 
 - `make/release.mk`: `platform-package` (`tsc -p tsconfig.build.json` per-file ESM output with
-  `emitDecoratorMetadata`, the Story 8.1 build config, G4; then the asset copy below; the
-  api-extractor report, the tarball and its sha256) and `lint-platform-api`;
+  `emitDecoratorMetadata`, the Story 8.1 build config, G4; then the check of the committed
+  api-extractor reports, the asset copy below, the tarball and its sha256),
+  `platform-api-reports` (rebuilds `dist/` and writes the `api/<key>.api.md` reports for review;
+  `platform-package` only checks them) and `lint-platform-api`;
 - **assets (RP-27).** tsc's per-file emit keeps a relative import of a non-code file but never
   copies the file, so `platform-package` copies every non-code file that an emitted `.js` file
   imports relatively to the same relative path under `dist/`; today that is the footer's
@@ -6573,10 +6588,11 @@ a reviewed diff.
 
 **Acceptance criteria:**
 
-1. (positive) **Given** the overlay applied to the Story 8.1 tree **When** `make platform-package`
-   runs **Then** it writes `vilnacrm-platform-module-0.1.0.tgz` and its sha256, every `exports`
-   entry has JS and `.d.ts`, a decorated injectable keeps its `design:paramtypes` metadata, and
-   `make lint-platform-api` passes. Verified by: bats in the overlay, run in the Story 8.4
+1. (positive) **Given** the overlay applied to the Story 8.1 tree **When**
+   `make platform-api-reports` writes the `api/*.api.md` reports and they are committed, and then
+   `make platform-package` runs **Then** it writes `vilnacrm-platform-module-0.1.0.tgz` and its
+   sha256, every `exports` entry has JS and `.d.ts`, a decorated injectable keeps its
+   `design:paramtypes` metadata, and `make lint-platform-api` passes. Verified by: bats in the overlay, run in the Story 8.4
    companion pull request.
 2. (negative) **Given** a base at `0.1.0` and fixture heads with an exported symbol removed, a key
    renamed or removed, a `type!:` commit or a `BREAKING CHANGE:` footer, each with only a patch
@@ -6653,16 +6669,16 @@ files; no overlay workflow, overlay lint or overlay type-check runs in crm, RP-2
 in Story 8.4.
 
 Code facts (2026-12-10): the overlay holds `make/release.mk` (`platform-package`,
-`lint-platform-api`, `check-platform-version`, `platform-sbom`), `config/api-extractor.json`,
-`scripts/{pack-platform,lint-platform-api,check-packed-exports}.mjs`,
-`scripts/{check-platform-version,publish-platform-release}.sh` and
+`platform-api-reports`, `lint-platform-api`, `check-platform-version`, `platform-sbom`),
+`config/api-extractor.json`, `scripts/{pack-platform,lint-platform-api,check-packed-exports}.mjs`,
+`scripts/{check-platform-version,check-release-base,publish-platform-release}.sh` and
 `.github/workflows/autorelease.yml`. Their bats files live in crm's `tests/bats/`
-(`platform_module_{packed_exports,release,version,publish}.bats`), the precedent the `user-module`
-overlay stories use, so crm's `bats testing` runs them. The nine-form classifier moved out of
-`platform-import-specifiers.mjs` into `scripts/ci/import-specifier-classifier.mjs`, which crm's
-validator, the Story 8.1 closure walk and the two overlay scripts share; it and `.nvmrc` (the
-release workflow's `setup-node` reads it) join `keep.list`, now 463 entries. `make lint-shell`
-also covers `scripts/platform-module/overlay/scripts/*.sh`. api-extractor reports each key's
+(`platform_module_{packed_exports,release,release_base,version,publish}.bats`), the precedent the
+`user-module` overlay stories use, so crm's `bats testing` runs them. The nine-form classifier
+moved out of `platform-import-specifiers.mjs` into `scripts/ci/import-specifier-classifier.mjs`,
+which crm's validator, the Story 8.1 closure walk and the two overlay scripts share; it and
+`.nvmrc` (the release workflow's `setup-node` reads it) join `keep.list`. `make lint-shell` also
+covers `scripts/platform-module/overlay/scripts/*.sh`. api-extractor reports each key's
 `ae-missing-release-tag` message inside its report (`addToApiReportFile`), because the platform
 has no release tags and adding them would add source comments (R-5). The version rule reads a
 removed or renamed key, a report that loses or changes any line, or a `type!:` or `BREAKING
@@ -6674,11 +6690,14 @@ range (O7, which reverses RP-9); from 1.0.0 they require a major and a minor. Th
 `check-platform-version.sh`, its bats file (AC 2, 10, 11) and the packer's `0.1.0` tarball name
 lands in this commit's code; Story 8.2 stays ticked. The signing job holds only `contents: write`
 and `id-token: write`; provenance runs in its own job with `attestations: write`, and the build and
-SBOM job reads only. The release workflow checks the version only when an earlier `v*` tag exists,
-so the first release (0.1.0) is not compared with a base. A dry run of `make platform-package` on a
-tree bootstrapped from HEAD wrote 97 API reports, a 101-key tarball and its sha256, and passed the
-packed check; the build keeps `design:paramtypes` in 13 files, imports no `tslib`, and the `di`
-entry imports `@vilnacrm/platform-module/di/container` without a `ContainerProvider` copy. It also
+SBOM job reads only. The release workflow runs `scripts/check-release-base.sh`, which compares the
+version with the latest `v*` tag and, with no such tag, passes only 0.1.0, the first release. The
+API reports are now written by `make platform-api-reports` and checked by `make platform-package`
+(#420 review; this split has not been dry-run). Before the split, a dry run of
+`make platform-package` on a tree bootstrapped from HEAD wrote 97 API reports, a 101-key tarball and
+its sha256, and passed the packed check; the build keeps `design:paramtypes` in 13 files, imports
+no `tslib`, and the `di` entry imports `@vilnacrm/platform-module/di/container` without a
+`ContainerProvider` copy. It also
 found two packaging defects, fixed here in `src/platform` with type-only changes: api-extractor
 cannot extract the `typeof import(...)` type of `mui-theme-shell-loader` (it now takes the
 existing `MuiThemeShellModule`), and the footer stylesheet's declaration named `csstype`, which
@@ -6769,16 +6788,19 @@ and a job in one gate workflow:
   which must fail; ADR-008 records the pair;
 - new `scripts/platform-module/docs-tooling.list` naming `scripts/docs/*.ts`, and
   `scripts/platform-module/test-utils.list`: the declared, closed set of shared test utilities,
-  which names the `tests/utils/**` files the moved platform tests import (round-10 closure census,
-  G12; RP-29): `tests/utils/{assert-result,config-block}.ts` and
-  `tests/utils/a11y/{expect-no-a11y-violations,apply-a11y-exceptions,axe-config}.ts`. It is a
-  closed-set check with no copy step: Story 8.1's `keep.list` carries those files and the
-  `tests/unit/utils/**` helpers, so Story 8.1 AC 6 type-checks them at W24 and AC 7 walks them.
+  which names the files under both shared roots, `tests/utils/**` and `tests/unit/utils/**`, that
+  the moved platform tests import (round-10 closure census, G12; RP-29):
+  `tests/utils/{assert-result,config-block}.ts`,
+  `tests/utils/a11y/{expect-no-a11y-violations,apply-a11y-exceptions,axe-config}.ts` and
+  `tests/unit/utils/{contrast-ratio,emotion-style-rules,isolated-module,setup-bun-dom}.ts`. It is
+  a closed-set check with no copy step: Story 8.1's `keep.list` carries those files, so Story 8.1
+  AC 6 type-checks them at W24 and AC 7 walks them, and the check follows a listed helper into
+  the shared utilities it imports under either root.
   `tests/utils/override-runtime-config.ts` is on neither list; it stays in crm with its test
   (R11-2, Story 2.5). The copy step this story adds to `scripts/platform-module/bootstrap.sh`
   (Story 8.1, W24) copies the `docs-tooling.list` files unchanged; a unit test in crm fails when
   a `test-utils.list` file is missing from the tree or from `keep.list`, or an unlisted
-  `tests/utils/**` file is imported by a platform test;
+  `tests/utils/**` or `tests/unit/utils/**` file is imported by a platform test;
 - the platform-module counterparts of every crm tooling test that reads a platform-bound path as
   text (the list Story 2.24 AC 7 pins), each with a non-vacuity assertion, and the counterparts
   Story 8.5 names for the assertions that leave `platform-specifier.test.ts`;
@@ -6801,9 +6823,10 @@ and a job in one gate workflow:
 3. (edge) **Given** the first mutation run after the move **When** a shard nears its kill switch
    **Then** the overlay raises `MUTATION_SHARD_TOTAL` and the matrix, never `timeout-minutes` or
    `break` (RP-10, G8). Verified by: `mutation-checker-config.test.ts` copy in the overlay.
-4. (negative, RP-29) **Given** a platform test that imports a `tests/utils/**` file not on
-   `test-utils.list`, or a listed file that `keep.list` lacks **When** the crm unit test runs
-   **Then** it fails naming the file. Verified by: unit.
+4. (negative, RP-29) **Given** a platform test that imports a `tests/utils/**` or
+   `tests/unit/utils/**` file not on `test-utils.list` (directly or through a listed helper), or a
+   listed file that `keep.list` lacks **When** the crm unit test runs **Then** it fails naming the
+   file. Verified by: unit.
 5. (negative, critique finding 2) **Given** the gate families above **When**
    `platform-module-gate-overlay.test.ts` runs in crm **Then** every family has a `make` target, a
    workflow job and a non-empty fixture directory under `tests/fixtures/gates/<family>/`, and the
@@ -6835,7 +6858,8 @@ of an overlay copy. The Story 8.1 overlay `module-shape.json` `testsRoots` of `t
 now `tests/unit/platform` and `tests/integration/platform`. The eleven parameterised rules and
 `platform-shared-layers-no-feature-import` moved verbatim into `config/module-shape-rules.js`, and
 the DI rule into `dependencyCruiserRule()` of `config/di-collaborator-policy.js`, so crm and the
-overlay build them from one source (crm's 55 resolved rules are byte-identical). `doc-references`
+overlay build them from one source (crm's 55 resolved rules were byte-identical; 56 since the #420
+review added `user-module-storybook-from-stories-only`, note 2026-12-10). `doc-references`
 reads one Makefile; it now also reads the files the Makefile includes by `$(wildcard ...)`, which is
 where platform-module's targets live. Three platform READMEs linked crm-only paths; they now use
 GitHub URLs or code spans. The pack mapped `src/platform/package.json` to `src/package.json`, which
@@ -6976,9 +7000,10 @@ wave-start check (RP-15): #418 T20.2.1 and T20.3.1 edit the same lockfile and to
   come back; the vacuity guard becomes "at least one file is walked and at least one
   `@vilnacrm/platform-module/<key>` specifier is checked against the installed map"; `CLAUDE.md`
   rule counts follow: `platform-is-leaf` leaves crm (it runs in platform-module), and so does
-  `platform-shared-layers-no-feature-import` (next bullet), so "in 55 rules" → "in 53 rules",
+  `platform-shared-layers-no-feature-import` (next bullet), so "in 56 rules" → "in 54 rules",
   which `depcruise-rules.test.ts` pins (its `CLAUDE.md` rule-count assertion; readiness R7-4,
-  RP-37);
+  RP-37; 56, not 55, since the #420 review added `user-module-storybook-from-stories-only`,
+  note 2026-12-10, and that rule stays in crm);
 - **the reshape's crm-only scaffolding leaves (RP-37).** With `src/platform/` gone it would turn
   vacuous, so this story deletes from crm the `platform` block of `config/module-shape.json` (and
   its `module-shape.test.ts` rows), the platform root of the `MODULE_ROOT` capture constant (the
@@ -7094,7 +7119,7 @@ wave-start check (RP-15): #418 T20.2.1 and T20.3.1 edit the same lockfile and to
     the vacuity guard. Verified by: unit.
 16. (negative, RP-37) **Given** the switch **When** `module-shape.test.ts`,
     `depcruise-rules.test.ts`, `di-collaborator-gate.test.ts` and `make verify-scaffold` run
-    **Then** none names `src/platform`, the rule count is 53, and no platform generator target
+    **Then** none names `src/platform`, the rule count is 54, and no platform generator target
     is left; a fixture copy of `config/module-shape.json` that keeps the `platform` block fails
     naming it. **And given** a fixture generator that reads a catalog from a `dist/` folder path
     rather than through the installed `exports` map **Then** the i18n test fails. Verified by:

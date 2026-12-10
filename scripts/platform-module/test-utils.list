@@ -3,3 +3,7 @@ tests/utils/config-block.ts
 tests/utils/a11y/expect-no-a11y-violations.ts
 tests/utils/a11y/apply-a11y-exceptions.ts
 tests/utils/a11y/axe-config.ts
+tests/unit/utils/contrast-ratio.ts
+tests/unit/utils/emotion-style-rules.ts
+tests/unit/utils/isolated-module.ts
+tests/unit/utils/setup-bun-dom.ts
