@@ -18,50 +18,11 @@ import type {
   TsConfig,
 } from '@tests/utils/crm-platform-overlay-snapshot';
 
-const REQUIRED_OVERLAY_FILES = [
-  'package.json',
-  'README.md',
-  'Makefile',
-  'tsconfig.json',
-  'tsconfig.paths.json',
-  'tsconfig.build.json',
-  'config/module-shape.json',
-  'config/source-exports.json',
-  '.ambient/svg.d.ts',
-  'scripts/source-export-aliases.ts',
-  'jest.config.ts',
-  'jest.setup.ts',
-  'jest.mutation.config.ts',
-  'stryker.config.mjs',
-  'tsconfig.stryker.json',
-  'tests/integration/setup.ts',
-  'tests/integration/mocks/server.ts',
-  'tests/mutation/setup.ts',
-  '.storybook/main.ts',
-  '.storybook/preview.ts',
-  '.storybook/svg-url-loader.cjs',
-  '.jscpd.json',
-  '.prettierrc',
-  '.prettierignore',
-  '.markdownlintignore',
-  'commitlint.config.js',
-  '.gitleaks.toml',
-  'config/gate-thresholds.manifest.json',
-  'config/di-collaborator-paths.js',
-  'eslint.config.mjs',
-];
+const { overlay: OVERLAY_FILES, kept: KEPT_CONFIGS } = JSON.parse(
+  fs.readFileSync(path.join(__dirname, 'crm-platform-overlay-files.json'), 'utf-8')
+) as { overlay: string[]; kept: string[] };
 
-const KEPT_CONFIGS = [
-  '.storybook/main.ts',
-  '.storybook/svg-url-loader.cjs',
-  '.jscpd.json',
-  '.prettierrc',
-  'commitlint.config.js',
-  'config/gate-thresholds.manifest.json',
-  'eslint.config.mjs',
-  'stryker.config.mjs',
-  'tests/mutation/setup.ts',
-];
+const REQUIRED_OVERLAY_FILES = [...OVERLAY_FILES, ...KEPT_CONFIGS];
 
 const INTERNAL_REGEX = "'import/internal-regex': '^@(?:/|stories/|vilnacrm/crm-platform/)'";
 

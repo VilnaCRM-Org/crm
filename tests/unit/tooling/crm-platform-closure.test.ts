@@ -97,6 +97,25 @@ const VALID_IMPORTS = [
   "jest.mock('@/platform/lib/sample/helper');",
 ].join('\n');
 
+const REASONS: Record<string, string> = {
+  local: 'resolves to no file in the tree, keep.list or the overlay',
+  alias: 'is a crm-only alias',
+  package: 'names no devDependency or peerDependency of the overlay package.json',
+  key: 'names no key of config/source-exports.json',
+};
+
+const FORBIDDEN_IMPORTS: Record<string, string> = {
+  '@tests/builders': 'local',
+  '@tests/unit/utils/render-with-providers': 'local',
+  '../../../../i18n/test-i18n': 'local',
+  '@/routes/route-paths': 'alias',
+  '@/config/dependency-injection-config': 'alias',
+  '@/i18n/localization.json': 'alias',
+  '@apollo/client': 'package',
+  '@playwright/test': 'package',
+  '@vilnacrm/crm-platform/missing': 'key',
+};
+
 const writeTree = (files: FileMap): string => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'crm-platform-closure-'));
   Object.entries(files).forEach(([file, text]) => {
@@ -142,40 +161,14 @@ describe('the crm-platform closure walk', () => {
     });
   });
 
-  it.each([
-    ["import { seed } from '@tests/builders';", '@tests/builders', 'local'],
-    [
-      "import render from '@tests/unit/utils/render-with-providers';",
-      '@tests/unit/utils/render-with-providers',
-      'local',
-    ],
-    ["import i18n from '../../../../i18n/test-i18n';", '../../../../i18n/test-i18n', 'local'],
-    ["import paths from '@/routes/route-paths';", '@/routes/route-paths', 'alias'],
-    [
-      "import registrars from '@/config/dependency-injection-config';",
-      '@/config/dependency-injection-config',
-      'alias',
-    ],
-    ["import catalog from '@/i18n/localization.json';", '@/i18n/localization.json', 'alias'],
-    ["import { gql } from '@apollo/client';", '@apollo/client', 'package'],
-    ["import { test } from '@playwright/test';", '@playwright/test', 'package'],
-    [
-      "import { missing } from '@vilnacrm/crm-platform/missing';",
-      '@vilnacrm/crm-platform/missing',
-      'key',
-    ],
-  ])('fails a moved test that imports %s', (line, specifier, kind) => {
-    const reasons: Record<string, string> = {
-      local: 'resolves to no file in the tree, keep.list or the overlay',
-      alias: 'is a crm-only alias',
-      package: 'names no devDependency or peerDependency of the overlay package.json',
-      key: 'names no key of config/source-exports.json',
-    };
-
-    expect(validateTree(withImport(line)).findings).toEqual([
-      { importer: IMPORTER, line: 1, specifier, reason: reasons[kind] },
-    ]);
-  });
+  it.each(Object.entries(FORBIDDEN_IMPORTS))(
+    'fails a moved test that imports %s',
+    (specifier, kind) => {
+      expect(validateTree(withImport(`import value from '${specifier}';`)).findings).toEqual([
+        { importer: IMPORTER, line: 1, specifier, reason: REASONS[kind] },
+      ]);
+    }
+  );
 
   it('fails an overlay storybook config that loads a loader the overlay lacks', () => {
     const files = { ...BASE_FIXTURE };
