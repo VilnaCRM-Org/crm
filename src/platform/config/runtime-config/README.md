@@ -39,27 +39,33 @@ router construction in `src/routes/routes.tsx` working unchanged.
 
 Same reasoning as `@vilnacrm/platform-module/env`, and measured on this codebase before choosing:
 
-| File                   | Deps  | Reads          | Use it from                            |
-| ---------------------- | ----- | -------------- | -------------------------------------- |
-| `app-config-source.ts` | none  | lazy, memoized | paint path / any zod-free code         |
-| `app-config.ts`        | `zod` | once, frozen   | container-resolved code wanting typing |
-| `app-config-schema.ts` | `zod` | —              | the zod contract (constraints)         |
-| `types/*.ts`           | none  | —              | the hand-authored interfaces           |
+| File                              | Deps  | Reads          | Use it from                    |
+| --------------------------------- | ----- | -------------- | ------------------------------ |
+| `app-config-source.ts`            | none  | lazy, memoized | paint path / any zod-free code |
+| `app-config.ts`                   | `zod` | once, frozen   | typed container-resolved code  |
+| `app-config-schema.ts`            | `zod` | —              | the zod contract (constraints) |
+| `../../types/runtime-config/*.ts` | none  | —              | the hand-authored interfaces   |
+
+The first three live in this folder; the interfaces live in
+[`src/platform/types/runtime-config/`](../../types/runtime-config/index.ts).
 
 Importing `zod` from the boot path was measured against a production build: the eager entrypoint
 grows from 373 kB to 436 kB raw (+62 kB) with `zod`, or to 418 kB (+45 kB) with `zod/mini`,
 against a hard 470 kB `raw.maxInitialEntrypointBytes` budget. Both fit the byte budget, but the
 extra parse and evaluation work lands on the critical path that the 0.84 mobile floor cannot
-absorb. So the split mirrors `raw-env.ts` / `env.ts` exactly.
+absorb. So the split mirrors `../env/raw-env.ts` / `../env/env.ts` exactly.
 
 - **`appConfigSource`** (`@vilnacrm/platform-module/runtime-config`) — dependency-free singleton and
   the only place that touches the DOM block. It memoizes on the block's text, so repeated reads are
   free and a test that rewrites the block is picked up. Import it **directly** on the paint path.
-- **`appConfig`** (`@/platform/runtime-config/app-config`) — validates the same raw block, received
+- **`appConfig`** (`app-config.ts` in this folder) — validates the same raw block, received
   through `appConfigSource.validated`, against the zod schema **once** at module load, freezes it,
-  and **fails fast** with an aggregated (`z.prettifyError`) message. It is registered as
-  `RUNTIME_TOKENS.AppConfig` and injected into `GraphQLUrl`, which lives behind the dynamic-import
-  DI composition root — so `zod` never reaches the auth paint path.
+  and **fails fast** with an aggregated (`z.prettifyError`) message. No export key serves the file:
+  the registrar behind `@vilnacrm/platform-module/runtime-config/di` registers it as
+  `RUNTIME_TOKENS.AppConfig` (`@vilnacrm/platform-module/runtime-config/tokens`), and consumers
+  inject it through that token, typed as `AppConfigReader`. It is injected into `GraphQLUrl` and
+  `UserServiceApiUrl`, which live behind the dynamic-import DI composition root — so `zod` never
+  reaches the auth paint path.
 
 The `AppConfigValues` interface is hand-authored rather than `z.infer`, because a `types/` file
 may not import the runtime schema (dependency-cruiser `type-files-no-runtime-imports`, issue #88).
@@ -177,9 +183,9 @@ nests a quantifier. `appConfigSource.remotePath('user')` returns
 the path unchanged or `undefined`; `appConfig` fails fast on an invalid one.
 
 The accepted and rejected rows live in one table, `remote-path-cases.json`, served as
-`@vilnacrm/platform-module/runtime-config/remote-path-cases`, so the tests of the renderer that writes
-the setting at container start (Story 3.2 of #419) and those of the remote read the same rows as
-the tests here. Nothing reads the table at run time.
+`@vilnacrm/platform-module/runtime-config/remote-path-cases`, so the tests of the renderer that
+writes the setting at container start (Story 3.2 of #419) and those of the remote read the same rows
+as the tests here. Nothing reads the table at run time.
 
 ## Feature flags
 
@@ -190,7 +196,7 @@ Registering the instance as a value is what lets container-resolved classes inje
 value-importing it (issue #130), while the auth paint path can still read a flag without loading
 tsyringe.
 
-React components read a flag through `useFeatureFlag(name)` (`@/hooks/use-feature-flag`).
+React components read a flag through crm's `useFeatureFlag(name)` (`src/hooks/use-feature-flag.ts`).
 The flag name is a `FeatureFlag` union member, so a typo is a compile error. Flag lifecycle —
 introduce, roll out, remove — is documented in `docs/feature-flags.md`.
 
@@ -198,12 +204,15 @@ introduce, roll out, remove — is documented in `docs/feature-flags.md`.
 
 1. Add the key to the JSON block in `public/index.html` (this block is the source of truth for
    which flags exist — `render-app-config.js` rejects any flag it does not find there).
-2. Add the field to `app-config-schema.ts` and to the matching interface in `types/`.
-3. For a flag: add the name to the `FeatureFlag` union in `types/feature-flag.ts` and to
+2. Add the field to `app-config-schema.ts` and to the matching interface in
+   [`../../types/runtime-config/app-config.ts`](../../types/runtime-config/app-config.ts).
+3. For a flag: add the name to the `FeatureFlag` union in
+   [`../../types/runtime-config/feature-flag.ts`](../../types/runtime-config/feature-flag.ts) and to
    `FEATURE_FLAG_DEFAULTS` in `feature-flag-service.ts`.
 4. For a URL setting: add the `APP_CONFIG_*` variable to `URL_SETTINGS` in
    `scripts/render-app-config.js`.
 5. Declare the environment variable in the tracked `.env.example` and in your local `.env`
-   (crm's `check-env-sync` target checks the pair), and pass it through the `prod` service in `docker-compose.test.yml`.
-6. Read it through `appConfigSource` (paint path) or `appConfig` (container-resolved code) — never
-   from the DOM directly.
+   (crm's `check-env-sync` target checks the pair), and pass it through the `prod` service in
+   `docker-compose.test.yml`.
+6. Read it through `appConfigSource` (paint path) or an `AppConfigReader` injected as
+   `RUNTIME_TOKENS.AppConfig` (container-resolved code) — never from the DOM directly.

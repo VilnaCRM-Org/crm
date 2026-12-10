@@ -249,9 +249,9 @@ installed package.
     that stay outside the platform import three moved files that no area entry targets, so each
     gets a key:
     - `config/zod` (Story 2.5) targets `src/platform/config/zod.ts`, the `z` that applies
-      `z.config({ jitless: true })` (`src/config/zod.ts` today), which the CSP needs because
-      `script-src` has no `'unsafe-eval'`. The auth and settings `response-schemas.ts` import it;
-      the platform's env and runtime-config files import it relatively.
+      `z.config({ jitless: true })` (`src/config/zod.ts` before the move), which the CSP needs
+      because `script-src` has no `'unsafe-eval'`. The auth and settings `response-schemas.ts`
+      import it; the platform's env and runtime-config files import it relatively.
     - `di/types` (Story 2.5) targets `src/platform/types/di/index.ts`, a type-only barrel.
       `src/config/types/module-registrar.ts` moves to `src/platform/types/di/module-registrar.ts`,
       not to `src/platform/config/types/`. Story 2.9 adds `RegistrarSource`
@@ -378,7 +378,7 @@ installed package.
     program file that imports the platform theme. In staging the type file is in crm's program;
     after Story 8.5, `theme.d.ts` carries it to every program that imports
     `@vilnacrm/platform-module/ui/theme`, as the user module's `ui-form-input-field/theme.ts` does
-    (`@/styles/theme` today, `src/components/ui-form-input-field/theme.ts:5`).
+    (`@/styles/theme` before the move, `src/components/ui-form-input-field/theme.ts:5`).
   - **The `*.svg` declaration.** crm keeps `src/assets/icons/svg.d.ts`, because the shell and the
     module import many SVGs; the platform imports one, the footer logo
     (`src/components/ui-footer/ui-footer-content/ui-footer.tsx:8`). `platform-module` gets its own
@@ -773,9 +773,9 @@ installed package.
     its pre-move path `src/modules/user/features/notifications/**`, enters the platform or its
     history (RP-5).
   - `notificationEventsUrl` stays in the platform's runtime-config schema
-    (`src/config/runtime/app-config-schema.ts:18` today), because the schema moves whole. The
-    accepted cost: changing a notification-only setting needs a `platform-module` release and a pin
-    bump in crm.
+    (`src/platform/config/runtime-config/app-config-schema.ts:26`), because the schema moves
+    whole. The accepted cost: changing a notification-only setting needs a `platform-module`
+    release and a pin bump in crm.
   - The four-place runtime-config contract splits. The platform owns the flag union, the defaults
     and the schema. crm owns the committed block in `public/index.html`, and
     `tests/unit/tooling/runtime-config-contract.test.ts` reads the installed package. That block

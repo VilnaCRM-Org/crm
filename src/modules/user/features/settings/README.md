@@ -115,9 +115,10 @@ decisions are recorded in `## User Settings decisions` of the [user module READM
   (`src/platform/lib/locale-catalog`) when the route module evaluates,
   before `usePageTitle('settings.title')` runs. The catalog is listed in
   `config/i18n-catalog-policy.json`, so the merged `localization.json` holds no `settings.*` key.
-- The page imports nothing from the auth feature: shared form pieces live in `src/components` and
-  `src/modules/user/lib`. `tests/unit/tooling/settings-layer-edges.test.ts` pins that no settings
-  source file imports `@auth` or `src/modules/user/features/auth`, and the layer edges below.
+- The page imports nothing from the auth feature: shared form pieces live in
+  `src/modules/user/components`, `src/modules/user/hooks` and `src/modules/user/lib`.
+  `tests/unit/tooling/settings-layer-edges.test.ts` pins that no settings source file imports
+  `@auth` or `src/modules/user/features/auth`, and the layer edges below.
 
 ## Shared pieces
 
@@ -139,11 +140,12 @@ Built here:
 - The `UI*` moves of #315's field pieces (`UIFormField`, `UIPasswordField`,
   `UIPasswordPolicyRules`, `UIServerFieldError`) and the policy catalog.
 - The outcome surface: every save and resend outcome is raised through the notifications port
-  (`useNotifications` in `src/hooks/`), as `settings.toasts.*` message keys, and the page renders
-  `UINotificationOutlet`, which announces it (a polite region for success texts and an assertive
-  one for error texts, both always mounted). The shell's bell shows it in its card: no timer, at
-  most three on screen. The page draws no outcome itself. The two-factor card reports inside its
-  own card.
+  (`useNotifications` from `@vilnacrm/platform-module/hooks/use-notifications`, in
+  `src/platform/features/notification-outlet/hooks/`), as `settings.toasts.*` message keys, and
+  the page renders `UINotificationOutlet` (`@vilnacrm/platform-module/ui/notification-outlet`),
+  which announces it (a polite region for success texts and an assertive one for error texts, both
+  always mounted). The shell's bell shows it in its card: no timer, at most three on screen. The
+  page draws no outcome itself. The two-factor card reports inside its own card.
 - The `SettingsGrid`, whose second slot holds the two-factor card.
 - The two-factor card itself (#331): `TwoFactorSettings` in that slot, the `TwoFactorSettingsEntity`,
   the `TwoFactorDto` and `TwoFactorCodeNormalizer` in the user module, and the module's

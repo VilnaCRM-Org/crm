@@ -1,8 +1,8 @@
-import shellRegistrarSource from '@/config/shell-registrar-source';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import sessionRenewalAdapter from '@auth/data-providers/session-renewal-adapter';
 import { AuthProviderLoader, useAuthStore, authActions } from '@auth/stores';
 import { buildToken } from '@tests/builders';
+import userRegistrarSource from '@tests/unit/modules/user/helpers/user-registrars';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import { signOutInIsolation, signOutSession } from '@tests/utils/sign-out-session';
 import containerProvider from '@vilnacrm/platform-module/di/container';
@@ -12,7 +12,7 @@ import sessionStore from '@vilnacrm/platform-module/session';
 describe('auth stores composition root', () => {
   let clearSpy: jest.SpyInstance;
 
-  beforeAll(() => containerProvider.use('shell', shellRegistrarSource));
+  beforeAll(() => containerProvider.use('shell', userRegistrarSource));
 
   beforeEach(() => {
     sessionStore.provide(sessionRenewalAdapter);

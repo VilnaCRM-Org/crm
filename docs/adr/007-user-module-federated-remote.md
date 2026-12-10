@@ -134,9 +134,9 @@ Where O1–O4 conflict with D4, D7, D8, D11, D14 or the path text of M1, they wi
 Notifications are outside this decision. They become `src/modules/notifications`, a crm module of
 their own (Epic 1), and stay in crm until a notifications module is implemented. They are not part
 of the user remote, of `user-module` or of `platform-module` (O1, O2, RP-1–RP-5). The shared
-notification-outlet store (`src/lib/notifications` today) is not the module: Epic 2 moves it into
-the platform's `notifications` entry, and after Story 8.5 the notifications module imports it as
-`@vilnacrm/platform-module/notifications` (RP-2 addendum).
+notification-outlet store (`src/lib/notifications` before Epic 2) is not the module: Epic 2 moves it
+into the platform's `notifications` entry, and after Story 8.5 the notifications module imports it
+as `@vilnacrm/platform-module/notifications` (RP-2 addendum).
 
 1. **What the remote exposes (D1).** `./routes` and `./di` only. `./routes` default-exports the
    module's route contracts with lazy pages; the user menu and the recovery-codes banner travel in

@@ -16,7 +16,6 @@ import {
 import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import sandboxDemoSessionProvider from '@/modules/user/lib/sandbox/sandbox-demo-session-provider';
 import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
-import ROUTE_PATHS from '@/routes/route-paths';
 import TwoFactorChallenge from '@auth/routes/two-factor';
 import type { AuthProviderLoader } from '@auth/stores';
 import authSessionProvider from '@auth/stores/auth-session-provider';
@@ -25,6 +24,7 @@ import signInSubmitProcessor from '@auth/utils/sign-in-submit-processor';
 import { buildEmail, buildPassword, buildPendingSessionId, buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 import seedSessionToken from '@tests/utils/seed-session-token';
+import { PLATFORM_ROUTE_PATHS } from '@vilnacrm/platform-module/routes';
 import sessionStore from '@vilnacrm/platform-module/session';
 
 const mockLoadSection = jest.fn();
@@ -147,7 +147,7 @@ describe('TwoFactorChallenge page', () => {
     act(() => completeChallenge());
 
     expect(
-      await screen.findByText(`${ROUTE_PATHS.home}|{"focusMain":true}|REPLACE`)
+      await screen.findByText(`${PLATFORM_ROUTE_PATHS.home}|{"focusMain":true}|REPLACE`)
     ).toBeInTheDocument();
   });
 
@@ -196,7 +196,7 @@ describe('TwoFactorChallenge page', () => {
     act(() => completeChallenge());
 
     expect(
-      await screen.findByText(`${ROUTE_PATHS.home}|{"focusMain":true}|REPLACE`)
+      await screen.findByText(`${PLATFORM_ROUTE_PATHS.home}|{"focusMain":true}|REPLACE`)
     ).toBeInTheDocument();
   });
 });

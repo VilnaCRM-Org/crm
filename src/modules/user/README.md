@@ -32,7 +32,7 @@ this codebase:
   paths, not through the `@auth` barrel.** Routing the module barrel through `@auth`
   once formed a `module ↔ feature` cycle through the shared `error-parser`, which read
   `ApiError` from this barrel; that edge is gone since the error classes moved to
-  `@vilnacrm/platform-module/errors` (issue #419), and the leaf-type re-exports stay. The
+  `@vilnacrm/platform-module/api-errors` (issue #419), and the leaf-type re-exports stay. The
   module root `index` is the module's sanctioned composition point (`no-feature-internal-imports`
   intentionally exempts it), so it re-exports the feature's **leaf type files**
   directly — matching the issue's own example.

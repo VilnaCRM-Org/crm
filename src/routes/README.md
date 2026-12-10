@@ -17,24 +17,34 @@ route set discoverable (audit, nav, sitemap).
 
 ## Files
 
-| File                    | Responsibility                                                     |
-| ----------------------- | ------------------------------------------------------------------ |
-| `types/app-route.ts`    | `AppRouteObject` (path/index, lazy `load`, `guard`, `meta`)        |
-| `types/route-module.ts` | `RouteModule` (`id` + `routes`) — a module's contract shape        |
-| `types/shell-slot.ts`   | `RouteModuleShell` (two slot loaders), slot props, `onAvatar`      |
-| `app-routes.ts`         | Shell contract: home, the coming-soon routes, 404, 403, 5xx        |
-| `coming-soon-routes.ts` | The eight coming-soon routes that `app-routes.ts` spreads in       |
-| `shell-slot-factory.ts` | Wraps a shell slot loader in a lazy, retrying slot component       |
-| `registry.ts`           | Collects every module contract into one list                       |
-| `route-validator.ts`    | Rejects an invalid contract when the router is built (rules below) |
-| `route-mapper.tsx`      | Maps one contract route → a lazy route with an `errorElement`      |
-| `route-composer.tsx`    | Validates, partitions by guard, assembles the tree, `onError`      |
-| `route-paths.ts`        | Shell URL constants; the user module's live in its `lib/`          |
-| `routes.tsx`            | Wiring only: `createBrowserRouter(...)` + `onRouteError`           |
+| File                         | Responsibility                                                   |
+| ---------------------------- | ---------------------------------------------------------------- |
+| `app-routes.ts`              | Shell contract: home, the coming-soon routes, 404, 403, 5xx      |
+| `coming-soon-routes.ts`      | The eight coming-soon routes that `app-routes.ts` spreads in     |
+| `protected-banner-loader.ts` | The lazy `shell.banner` slot over the `protected-layout` chunk   |
+| `protected-layout-loader.ts` | Lazy guard, layout and shell slots over one retried chunk        |
+| `protected-layout.ts`        | The `protected-layout` chunk: guard, layout, `ShellSlotFactory`  |
+| `registry.ts`                | Collects every module contract into one list                     |
+| `route-composer.tsx`         | Validates, partitions by guard, assembles the tree, `onError`    |
+| `route-mapper.tsx`           | Maps one contract route → a lazy route with an `errorElement`    |
+| `route-paths.ts`             | Shell URL constants; the user module's live in its `lib/`        |
+| `route-validator.ts`         | Rejects an invalid contract when the router is built (see below) |
+| `routes.tsx`                 | Wiring only: `createBrowserRouter(...)` + `onRouteError`         |
+| `shell-slot-factory.ts`      | Wraps a slot or banner loader in a lazy, retrying component      |
+| `types/protected-layout.ts`  | Types of the `protected-layout` chunk and its three shell loads  |
+
+The contract types are not in this folder. They live in the platform package, in
+`src/platform/types/routing/`, and every route file reaches them through
+`@vilnacrm/platform-module/routes` (`src/platform/lib/routing/index.ts`): `app-route.ts`
+(`AppRouteObject`: path/index, lazy `load`, `guard`, `meta`), `route-module.ts` (`RouteModule`,
+`id` + `routes` + optional `shell`, and `RouteModuleRegistry`) and `shell-slot.ts`
+(`RouteModuleShell` with three slot loaders, `userMenu`, `notifications` and `banner`, the slot
+props and `onAvatar`).
 
 `route-validator.ts` throws when two modules share an `id`, when more than one module declares
-`shell.userMenu` or more than one declares `shell.notifications`, when a nested route declares a
-`guard` (guards are top-level only), and when a route has neither a `path` nor `index: true`.
+`shell.userMenu`, more than one declares `shell.notifications` or more than one declares
+`shell.banner`, when a nested route declares a `guard` (guards are top-level only), and when a route
+has neither a `path` nor `index: true`.
 
 The composer, mapper, and validator are container-free **module singletons**
 (`export default new X()`), so no tsyringe is pulled into the auth page's paint
@@ -108,12 +118,13 @@ declares `userMenu` (`webpackChunkName: "user-menu"`) and the notifications cont
 (`notifications.notifications`) declares `notifications`
 (`webpackChunkName: "notifications-shell"`), which enables the bell on every
 protected page; without a declaring contract the header keeps its disabled bell. `RouteComposer`
-finds, per key, the one module that declares it and passes both loaders to
-`protectedLayoutLoader.create`, which hands `AppLayout` one slot per declared key, each built by
-`ShellSlotFactory.create(load, source)` in the `protected-layout` chunk: a lazy component wrapped
-like a page chunk (one re-import, the MUI theme shell loaded in parallel), reporting through
-`routeMapper.slotFailureReporter()`. `RouteValidator` rejects a registry in which two modules
-declare the same key (`Only one route module may declare shell.<key> (<ids>)`).
+finds, per key, the one module that declares it and passes the three loaders to
+`protectedLayoutLoader.create`, which hands `AppLayout` one slot per declared key; the `userMenu`
+and `notifications` slots are each built by `ShellSlotFactory.create(load, source)` in the
+`protected-layout` chunk: a lazy component wrapped like a page chunk (one re-import, the MUI theme
+shell loaded in parallel), reporting through `routeMapper.slotFailureReporter()`. `RouteValidator`
+rejects a registry in which two modules declare the same key
+(`Only one route module may declare shell.<key> (<ids>)`).
 
 The `banner` key (Story 2.17 of #419) is a loader of a component that takes no props
 (`ShellBannerLoad`). The auth contract declares it (`webpackChunkName: "recovery-codes-banner"`)
@@ -187,7 +198,8 @@ parent's protection context, so declaring a guard on a child is rejected by the
 
 Neither `ProtectedRoute` nor `AppLayout` is in the eager entrypoint, so a public page downloads
 neither. `protectedLayoutLoader` (`src/routes/protected-layout-loader.ts`) gives the composer two
-`React.lazy` components, one per element, that share one `ChunkRetryLoader` around a single
+`React.lazy` components, one per element, plus one per declared shell slot (the banner through
+`protectedBannerLoader`), that all share one `ChunkRetryLoader` around a single
 `import(/* webpackChunkName: "protected-layout" */ './protected-layout')`; that module re-exports
 the guard, the layout and `ShellSlotFactory`, so a protected page waits for one request, not a
 guard-then-layout waterfall. While it loads, `RootLayout`'s deferred `RouteFallback` shows, and a
@@ -205,8 +217,8 @@ size-holding placeholders, a header slot and a navigation column), the page's `<
 as a sibling, the shared `UIFooter`, so the footer keeps its `contentinfo` role and never sits
 inside `<main>`. A shell chunk that still fails after its retry resolves to the same placeholders
 and is reported through the `onShellFailure` callback the composer passes beside the optional
-`userMenu` and `notifications` slots (see "Shell slots"). The frame reserves the 64 px sticky header
-as `scroll-margin-top` on the sidebar, `<main>` and footer slots. With the shell's
+`userMenu`, `notifications` and `banner` slots (see "Shell slots"). The frame reserves the 64 px
+sticky header as `scroll-margin-top` on the sidebar, `<main>` and footer slots. With the shell's
 browser-specific focus clearance (`useStickyFocusClearance`), that keeps a control that receives
 keyboard focus from sitting under the header (WCAG 2.4.11); the shell README lists the Firefox
 cases where a partly visible control stays under it until that follow-up runs.
@@ -325,7 +337,8 @@ page.
   reach a feature only through its `routes/index` contract barrel; no feature
   component is exempt, because the `ProtectedRoute` guard is a shell component
   (`src/components/layouts/protected-route.tsx`, Story 2.20 of #419).
-  Deep-importing a page (`@auth/routes/sign-up`) fails the gate. Verified by `tests/unit/tooling/route-registry-boundary.test.ts`.
+  Deep-importing a page (`@auth/routes/sign-up`) fails the gate. Verified by
+  `tests/unit/tooling/route-registry-boundary.test.ts`.
 - **ESLint** (`no-restricted-syntax`, `make lint-eslint`, issue #116) — a named
   `create{Browser,Hash,Memory}Router` import or an `import * as` from
   `react-router` anywhere in `src/` except `routes.tsx`, the single sanctioned
@@ -340,8 +353,9 @@ page.
   single `RootLayout`, `protected`→`AppLayout`, public not; every route object
   in the composed tree carries a `RouteError` `errorElement` with the landmark
   its branch requires; `routeErrorHandler()` reports with `surface: 'route'`),
-  the validator (duplicate id / unlocatable route), and the registry; per-route
-  code splitting is asserted in `tests/unit/tooling/performance-serving.test.ts`.
+  the validator (duplicate id, duplicate shell slot key, nested guard, unlocatable
+  route), and the registry; per-route code splitting is asserted in
+  `tests/unit/tooling/performance-serving.test.ts`.
 - **Route coverage inventory** — `scripts/ci/check-e2e-route-coverage.ts` reads
   the route **keys** from `route-paths.ts` and the user module's `lib/route-paths.ts`,
   fails on a key both declare, and reconciles them against

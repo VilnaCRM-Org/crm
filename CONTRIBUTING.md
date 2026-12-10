@@ -558,23 +558,23 @@ that PR instead of letting it finish. The release and sandbox-lifecycle workflow
 `cancel-in-progress: false` so an in-flight release or sandbox trigger is never aborted.
 
 **Mutation testing is sharded and incremental, not slowed.** Stryker mutates the whole logic layer
-plus module UI — repositories, `src/services/**`, auth stores/state, validation policies, and the
-module `.tsx` surface — not just `src/components/**/*.tsx`. The mutated set is the single source of
-truth in [`scripts/ci/mutation-scope.mjs`](scripts/ci/mutation-scope.mjs), whose exclusions mirror
-`jest.config.ts` `collectCoverageFrom` (types, styles, stories, generated code, DI-free i18n);
-`stryker.config.mjs` (`mutate`) and `stryker.shard.config.mjs` (via `shardMutateFiles`) both consume
-it, so the scope equals every shard plus the `unsharded` files, those with no runnable mutant (see
-[`CLAUDE.md`](CLAUDE.md#mutation-testing-scope-and-baseline)). Stryker runs a dedicated Jest config
-([`jest.mutation.config.ts`](jest.mutation.config.ts)) that unions the unit **and** integration
-suites, so a repository/service/store mutant is killed by the integration test that actually asserts
-on it instead of being left uncovered. (Stryker's jest-runner can't use Jest `projects` with
-`perTest` coverage, so the suites are unioned into one flat config; `tests/mutation/setup.ts` keys
-off the test path so the unit fetch-stub and the integration MSW server never collide.) That config
-excludes the `tests/unit/{tooling,scripts,performance,load}` meta-tests — they read source files as
-text and break once Stryker instruments them — and runs ts-jest with `isolatedModules` (no per-file
-type-check). `stryker.config.mjs` sets `ignoreStatic: true`. Those three keep the run affordable:
-CI runners are 2-core, so parallelism comes from the shard count (currently 96), not from Stryker's
-in-process concurrency.
+plus module UI — repositories, `src/platform/lib/**`, auth stores/state, validation policies, and
+the module `.tsx` surface — not just `src/components/**/*.tsx`. The mutated set is the single source
+of truth in [`scripts/ci/mutation-scope.mjs`](scripts/ci/mutation-scope.mjs), whose exclusions
+mirror `jest.config.ts` `collectCoverageFrom` (types, styles, stories, generated code, DI-free
+i18n); `stryker.config.mjs` (`mutate`) and `stryker.shard.config.mjs` (via `shardMutateFiles`) both
+consume it, so the scope equals every shard plus the `unsharded` files, those with no runnable
+mutant (see [`CLAUDE.md`](CLAUDE.md#mutation-testing-scope-and-baseline)). Stryker runs a dedicated
+Jest config ([`jest.mutation.config.ts`](jest.mutation.config.ts)) that unions the unit **and**
+integration suites, so a repository/service/store mutant is killed by the integration test that
+actually asserts on it instead of being left uncovered. (Stryker's jest-runner can't use Jest
+`projects` with `perTest` coverage, so the suites are unioned into one flat config;
+`tests/mutation/setup.ts` keys off the test path so the unit fetch-stub and the integration MSW
+server never collide.) That config excludes the `tests/unit/{tooling,scripts,performance,load}`
+meta-tests — they read source files as text and break once Stryker instruments them — and runs
+ts-jest with `isolatedModules` (no per-file type-check). `stryker.config.mjs` sets `ignoreStatic:
+true`. Those three keep the run affordable: CI runners are 2-core, so parallelism comes from the
+shard count (currently 96), not from Stryker's in-process concurrency.
 
 **Every mutant is classified on its merits.** A score is only worth enforcing when each status was
 earned for the reason it names, so `stryker.config.mjs` runs the

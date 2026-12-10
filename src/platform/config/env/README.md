@@ -4,8 +4,8 @@ Single, typed, validated source of truth for the environment-derived configurati
 `src/` consumes. Replaces the scattered, contradictory raw `process.env` reads that used to
 live in `url-builder`, `get-graphql-url`, and the auth store (issue #112).
 
-The folder sits in the `@vilnacrm/platform-module` staging package (#419). The seed and sandbox files
-that stay in crm are listed in "Seed and sandbox files that stay in crm" below.
+The folder sits in the `@vilnacrm/platform-module` staging package (#419). The seed files that
+stay in crm are listed in "Seed and sandbox files that stay in crm" below.
 
 This is the **build-time** layer: `REACT_APP_*` values are inlined into the bundle, so changing one
 requires a rebuild. Configuration an administrator can change **without** a rebuild lives in the
@@ -26,27 +26,33 @@ off the paint path via the dynamic-import composition root. A single zod-backed 
 
 The module is therefore split in two:
 
-| File                      | Deps        | Reads          | Use it from                          |
-| ------------------------- | ----------- | -------------- | ------------------------------------ |
-| `raw-env.ts`              | none        | lazy, per call | paint path / any zod-free code       |
-| `env.ts`                  | `zod`       | once, frozen   | non-paint code wanting typed config  |
-| `env-schema.ts`           | `zod`       | —              | the zod contract (constraints)       |
-| `types/env.ts`            | none (type) | —              | the hand-authored `Env` interface    |
-| `preloaded-auth-token.ts` | none        | lazy, per call | the auth store's initial seed (only) |
+| File                     | Deps        | Reads          | Use it from                         |
+| ------------------------ | ----------- | -------------- | ----------------------------------- |
+| `raw-env.ts`             | none        | lazy, per call | paint path / any zod-free code      |
+| `env.ts`                 | `zod`       | once, frozen   | non-paint code wanting typed config |
+| `env-schema.ts`          | `zod`       | —              | the zod contract (constraints)      |
+| `../../types/env/env.ts` | none (type) | —              | the hand-authored `Env` interface   |
 
-- **`raw-env`** (`@vilnacrm/platform-module/env/raw-env`) — a dependency-free singleton and, with the
-  seed seam below, one of the two sanctioned places that touch `process.env`. Accessors are lazy
-  (read on each call) so the build-inlined literals stay static and tests can mutate `process.env`
-  per case. Import it **directly** (not via the barrel) on the paint path so the barrel's `zod` edge
-  is not pulled in.
+The first three live in this folder; `Env` lives in
+[`src/platform/types/env/env.ts`](../../types/env/env.ts).
+
+- **`raw-env`** (`@vilnacrm/platform-module/env/raw-env`) — a dependency-free singleton and the
+  only platform `.ts` file that reads `process.env`; crm's seed seam below is the other sanctioned
+  reader.
+  Accessors are lazy (read on each call) so the build-inlined literals stay static and tests can
+  mutate `process.env` per case. Import it **directly** (not via the barrel) on the paint path so
+  the barrel's `zod` edge is not pulled in.
 - **`env`** (`@vilnacrm/platform-module/env`) — parses `raw-env`'s snapshot through the zod schema
   **once** at module load, freezes it, and **fails fast** with an aggregated (`z.prettifyError`)
-  message naming every offending variable. It is consumed by `get-graphql-url` (which lives behind
-  the dynamic-import Apollo/DI composition root, where `zod` already resides), so validation runs
-  when that functional-core chunk loads — never on the auth paint path.
-- **`preloaded-auth-token`** — the test-only seed seam, see below. It reads `process.env` directly
-  and is deliberately **not** part of `raw-env`/`env`: routing it through either would inline the
-  token into every production bundle, because both are reachable from every chunk.
+  message naming every offending variable. It is consumed by the platform's `HttpClientRegistrar`
+  (`../../lib/https-client/di.ts`, the request timeout) and by `GraphQLUrl` and `UserServiceApiUrl`
+  (crm's `src/modules/user/lib/user-service/`). All three load behind the dynamic-import DI
+  composition root, where `zod` already resides, so validation runs when that functional-core chunk
+  loads — never on the auth paint path.
+- **crm's `src/config/env/preloaded-auth-token.ts`** — the test-only seed seam, not a platform
+  file (see below). It reads `process.env` directly and is deliberately **not** part of
+  `raw-env`/`env`: routing it through either would inline the token into every production bundle,
+  because both are reachable from every chunk.
 
 The hand-authored `Env` interface (not `z.infer`) mirrors the existing
 `api-responses.ts` ↔ `response-schemas.ts` split: a `types/` file may not import the runtime
@@ -72,17 +78,19 @@ same scope as the no-free-functions gate #100) via `no-restricted-syntax`.
 `src/platform/config/env/**` and `src/config/env/**` (the two seam files) are the only
 exemptions. Intentionally **out of this `.ts` scope**:
 
-- React components (`.tsx`) reading `NODE_ENV` — e.g. the error boundaries and
-  `auth-error-boundary/index.tsx`. `.tsx` is exempt from the non-React `.ts` boundary the ban
-  mirrors, and the auth error boundary is on the Lighthouse-budgeted paint path.
+- React components (`.tsx`) reading `NODE_ENV` — the platform's
+  `components/error-boundary/error-fallback.tsx` and the user module's
+  `auth-error-boundary/auth-error-fallback.tsx`. `.tsx` is exempt from the non-React `.ts` boundary
+  the ban mirrors, and the auth error boundary is on the Lighthouse-budgeted paint path.
 - `src/i18n.js` (app boot/paint path — must stay zod-free) and `src/config/i18n-config.js`
   (CommonJS, `require`d by the e2e/memory-leak node tooling without a TS loader, so it cannot import
   the `.ts` config). Their `uk`/`en` default-vs-throw policies are left as-is here.
 
-**Paint-path caveat:** the barrel `@vilnacrm/platform-module/env` re-exports `env`/`EnvSchema`, which
-pull `zod`. Paint-reachable code must import `@vilnacrm/platform-module/env/raw-env` **directly**,
-never the barrel. This is a convention today (no gate enforces it — a dependency-cruiser guard is
-deferred to avoid editing `.dependency-cruiser.js` while the route-registry PR owns it).
+**Paint-path caveat:** the barrel `@vilnacrm/platform-module/env` re-exports `env`/`EnvSchema`,
+which pull `zod`. Paint-reachable code must import `@vilnacrm/platform-module/env/raw-env`
+**directly**, never the barrel. This is a convention today (no gate enforces it — a
+dependency-cruiser guard is deferred to avoid editing `.dependency-cruiser.js` while the
+route-registry PR owns it).
 
 `.env.example` is the tracked template and the only versioned copy (issue #142): `.env` is
 gitignored and any `make` invocation copies it from the template when it is missing. `make
@@ -93,15 +101,22 @@ longer declares the template's keys, or when a contract pin in it differs. A sep
 
 ## Seed and sandbox files that stay in crm
 
-The preloaded-auth-token seed (issue #158), the session seed reader and the sandbox demo session
-(issue #309) are crm source, not platform source. Their invariants and gates are described in
+Only the preloaded-auth-token seed (issue #158, `src/config/env/preloaded-auth-token.ts`), the
+session seed reader (`src/config/env/session-seed-source.ts`) and their two type files
+(`src/config/env/types/preloaded-auth-token.ts`, `src/config/env/types/session-seed.ts`) stay in
+crm. The sandbox demo session
+(issue #309) is split: its restore half is platform source,
+[`sandbox-demo-restore-source.ts`](../../features/session/utils/sandbox-demo-restore-source.ts)
+(`@vilnacrm/platform-module/session/sandbox-demo-restore-source`), and only its credential half
+stays in crm, in the user module. Their invariants and gates are described in
 [`src/config/env/README.md`](https://github.com/VilnaCRM-Org/crm/blob/main/src/config/env/README.md).
 
 ## Adding a variable
 
 1. Add the `REACT_APP_*` key to `.env.example` (the tracked template) and to your local `.env`
    (same key set — the sync gate enforces it).
-2. Add the field to `env-schema.ts` (with its constraint) and to `Env` in `types/env.ts`.
+2. Add the field to `env-schema.ts` (with its constraint) and to `Env` in
+   [`../../types/env/env.ts`](../../types/env/env.ts).
 3. Read it in `raw-env.ts` as a **static** `process.env.<LITERAL>` (extend `snapshot()` and add a
    lazy accessor if a paint-path reader needs it), then expose a typed getter on `env.ts` for
    non-paint readers.
@@ -109,5 +124,5 @@ The preloaded-auth-token seed (issue #158), the session seed reader and the sand
 
 A variable whose **value must not reach a production bundle** is the exception: it does not belong
 in `raw-env`/`env` at all, because both are in every chunk's graph and the build-inlined literal
-ships regardless of who reads it. Follow `preloaded-auth-token.ts` instead — read it inside a single
-guarded method the bundler can fold away.
+ships regardless of who reads it. Follow crm's `src/config/env/preloaded-auth-token.ts` instead —
+read it inside a single guarded method the bundler can fold away.

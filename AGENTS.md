@@ -1367,8 +1367,8 @@ and [tests/console-gate/README.md](tests/console-gate/README.md).
 ### Unit Testing Best Practices
 
 1. **Test file location**: Mirror `src/` structure in `tests/unit/`
-   - Component test: `tests/unit/components/UIButton.test.tsx`
-   - Service test: `tests/unit/services/HttpsClient.test.ts`
+   - Component test: `tests/unit/platform/components/ui-button/ui-button.test.tsx`
+   - Service test: `tests/unit/platform/lib/https-client/fetch-https-client.test.ts`
 
 2. **Client vs Server tests**:
 
@@ -1383,8 +1383,8 @@ and [tests/console-gate/README.md](tests/console-gate/README.md).
 3. **Mock external dependencies**:
 
    ```typescript
-   jest.mock('@/services/HttpsClient');
-   const mockHttpsClient = HttpsClient as jest.MockedClass<typeof HttpsClient>;
+   jest.mock('@/platform/lib/https-client/fetch-https-client');
+   const mockHttpsClient = FetchHttpsClient as jest.MockedClass<typeof FetchHttpsClient>;
    ```
 
 4. **Test coverage requirements**: >80% line coverage on new code is a floor, not the

@@ -314,9 +314,9 @@ full flow and the branch-protection required-checks update.
 ### Mutation testing scope and baseline
 
 Stryker mutates the **logic layer across all modules**, not just `src/components/`: repositories
-(`src/modules/user/features/auth/repositories/**`), application services (`src/services/**`), auth
-stores/state, validation policies, and the module `.tsx` surface. The mutated file list is the single
-source of truth in `scripts/ci/mutation-scope.mjs`, whose exclusions mirror `jest.config.ts`
+(`src/modules/user/features/auth/repositories/**`), application services (`src/platform/lib/**`),
+auth stores/state, validation policies, and the module `.tsx` surface. The mutated file list is the
+single source of truth in `scripts/ci/mutation-scope.mjs`, whose exclusions mirror `jest.config.ts`
 `collectCoverageFrom` (types, styles, stories, generated code, DI-free i18n). Stryker runs unit **and**
 integration tests via `jest.mutation.config.ts` — a flat union of both suites, since Stryker's
 jest-runner cannot use Jest `projects` with `perTest` coverage — so repository/service/store mutants
@@ -2343,7 +2343,7 @@ The project uses tsyringe for DI with **per-module / per-infra composition roots
      `src/platform/lib/observability/{di,tokens}.ts` (`OBSERVABILITY_TOKENS`),
      `src/platform/lib/error-handling/{di,tokens}.ts` (`ERROR_TOKENS`),
      `src/platform/lib/error-reporting/{di,tokens}.ts` (`ERROR_REPORTING_TOKENS`),
-     `src/platform/lib/api-errors/{di,tokens}.ts` (`ERROR_UTILS_TOKENS`, issue #419),
+     `src/platform/utils/error-parsing/{di,tokens}.ts` (`ERROR_UTILS_TOKENS`, issue #419),
      `src/platform/config/runtime-config/{di,tokens}.ts` (`RUNTIME_TOKENS`).
    - Module: `src/modules/user/config/{di,tokens}.ts` (`AUTH_TOKENS`).
    - Module: `src/modules/notifications/config/{di,tokens}.ts` (`NOTIFICATION_TOKENS`,
@@ -2744,9 +2744,11 @@ fails the build when a policy entry goes stale, when the two layers disagree, wh
 starts hiding an `@injectable()` class, or when an allowlisted barrel starts re-exporting one.
 
 **Scope and carve-outs.** Gated: `src/services/**`, `src/utils/**`, the moved platform areas
-(`src/platform/{errors,https-client,resilience,error,error-reporting,security-events}/**`,
-`src/platform/lib/locale-formatter/**` and `src/platform/lib/observability/**`), the user module's Apollo
-link factory and text scrubbers (`src/modules/*/lib/{apollo,scrubbing}/**`),
+(`src/platform/lib/{api-errors,https-client,resilience,error-handling,error-reporting}/**`,
+`src/platform/lib/{security-events,locale-formatter,observability}/**`,
+`src/platform/utils/error-parsing/**` and `src/platform/features/*/{stores,transformers,utils}/**`),
+the user module's Apollo link factory, text scrubbers and user-service transport
+(`src/modules/*/lib/{apollo,scrubbing,user-service}/**`),
 `src/modules/*/store/**`, `src/modules/*/transformers/**`, and
 `src/modules/*/features/*/{data-providers,repositories,stores,transformers,utils}/**`.
 
@@ -2754,9 +2756,9 @@ Three different things are outside the gate, and the distinction matters when yo
 
 - **Never in scope** (no policy entry needed): anything outside those globs — a feature's
   `components/` folder, plus `src/components/**`, `src/styles/**`, `src/routes/**`,
-  `src/providers/**`, `src/config/**` and `src/modules/*/lib/**` — which is why the validator
-  singletons in `src/modules/user/lib/validations/` need no policy entry despite being
-  container-free: no `LOGIC_SOURCE_GLOBS` entry matches them.
+  `src/providers/**`, `src/config/**` and every `src/modules/*/lib/**` folder other than the three
+  gated above — which is why the validator singletons in `src/modules/user/lib/validations/` need
+  no policy entry despite being container-free: no `LOGIC_SOURCE_GLOBS` entry matches them.
 - **In scope but exempted by file kind** in `EXEMPT_PATTERNS`: React components (`.tsx`),
   tests/stories/`.d.ts`, type-only files, hooks (`use-*.ts` — `use-auth-state` sits inside the
   gated `stores/` folder), composition roots (`di.ts` — they must value-import every concrete
@@ -2805,7 +2807,7 @@ This project follows the Bulletproof React import convention:
 
 ```ts
 // Cross-feature: use the @/ alias
-import { Button } from '@/components/ui-button';
+import UITextField from '@/components/ui-text-field';
 
 // Same folder: use a relative import
 import { CommentsList } from './comments-list';
@@ -3724,21 +3726,22 @@ true` (no caller opts in today; a token issue would be the one safe case). **Nev
     Offline is client state (ADR-002): `useConnectivityStore` in
     `src/platform/features/connectivity/`, seeded and driven by
     `BrowserConnectivityAdapter.attach(window)` in `src/index.tsx`, read through `useConnectivity()`
-    (`src/hooks/`). `UIForm` disables its submit while offline and mounts `UIOfflineNotice` — an
-    **always-mounted** `role="status"` region inside the `<form>`, after the heading, whose text
-    toggles (a region created and filled in one commit is dropped by screen readers). It shows
-    `offline_notice.offline` while offline, `offline_notice.restored` for five seconds after a
-    reconnection, and nothing otherwise, so online rendering and the visual baselines are unchanged.
+    (`src/modules/user/hooks/`). `UIForm` disables its submit while offline and mounts
+    `UIOfflineNotice` — an **always-mounted** `role="status"` region inside the `<form>`, after the
+    heading, whose text toggles (a region created and filled in one commit is dropped by screen
+    readers). It shows `offline_notice.offline` while offline, `offline_notice.restored` for five
+    seconds after a reconnection, and nothing otherwise, so online rendering and the visual
+    baselines are unchanged.
     There is no Figma surface for it; it uses the palette tokens.
 
     Chunk recovery: `ChunkRetryLoader` (`src/platform/lib/reliability/`) memoizes one dynamic `import()`,
     forgets a failure, and re-imports once when `chunkLoadErrorDetector` recognises it; it wraps
     every page loader in `RouteMapper`, the footer loader, the app-shell loader
-    (`app-shell-loader.ts`), the user-menu and notifications shell slots (`ShellSlotFactory`), the
-    current-user, notice and history loaders, the `mui-theme` shell loader, the
-    registration-notification loader, and `DeferredAuthActions.load()`. A shell chunk that still
-    fails is never rethrown to a route `errorElement`: it renders the shell placeholders, an empty
-    user-menu slot or the identity-less menu, and is captured through
+    (`app-shell-loader.ts`), the user-menu, notifications and banner shell slots
+    (`ShellSlotFactory`), the current-user, notice and history loaders, the `mui-theme` shell
+    loader, the registration-notification loader, and `DeferredAuthActions.load()`. A shell chunk
+    that still fails is never rethrown to a route `errorElement`: it renders the shell placeholders,
+    an empty user-menu slot or the identity-less menu, and is captured through
     `observabilityCore.captureError` with its `ShellChunkSource`
     (`src/platform/types/routing/shell-slot.ts`). `ReloadingChunkLoader` — **public routes only** —
     then asks `ReloadOnceGuard` (a per-key `sessionStorage` flag, refusing when storage throws) and
