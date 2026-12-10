@@ -161,9 +161,18 @@ is captured with `'app-shell:banner'`; the header, the navigation and the page a
   (`source: 'app-shell:current-user'`); the shell
   chunk's reporter, `routeMapper.chunkFailureReporter('app-shell:load')`, is passed by
   `RouteComposer` to `AppLayout` as `onShellFailure`, and `AppLayout` only forwards it.
-- **Why the mapper captures:** a component under `src/components/` must not import
-  `src/services/`, and a settings component must not either (`no-feature-ui-to-services`), so the
-  route layer is the only place that reaches the observability boundary.
+- **Why the mapper captures:** capturing is a value import of the observability boundary
+  (`@vilnacrm/platform-module/observability`, under `src/platform/lib/observability/`), one of the
+  platform service areas `PLATFORM_SERVICES` lists in `.dependency-cruiser.js`: `https-client`,
+  `resilience`, `error-handling`, `error-reporting`, `security-events`, `locale-formatter` and
+  `observability` under `src/platform/lib/` or `src/platform/types/`, plus `error-parsing` under
+  `src/platform/utils/` or `src/platform/types/`. A `.tsx` component under `src/components/` must
+  not value-import one (`components-no-direct-injectable-import`). A settings component is held
+  by that rule too and by `no-feature-ui-to-services`, which covers only the `components/`,
+  `hooks/` and `routes/` folders of a module feature. `src/routes/route-mapper.tsx` is a named
+  carve-out of `components-no-direct-injectable-import` (with the entrypoint `src/index.tsx` and
+  the auth render path), so among the shell and settings components the route layer is the only
+  place that reaches the observability boundary.
 - **No ADR:** the composer change is recorded here and in the shell README rather than in
   `docs/adr/` (OQ-10), and the pull request carries the `adr:not-required` label (or a `[no-adr]`
   body line). Issue 362 supersedes enterprise-app-shell's prop-less `AppLayout` contract with an

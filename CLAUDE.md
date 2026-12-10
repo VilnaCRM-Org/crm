@@ -2282,11 +2282,10 @@ src/
 ├── components/      # Reusable UI components (prefixed with UI*)
 ├── lib/             # Container-free shared contracts (reliability, connectivity store)
 ├── features/        # Shared features
-├── services/        # Singleton services (HttpsClient, error handling)
+├── platform/        # @vilnacrm/platform-module: HTTP client, errors, observability, DI
 ├── config/          # DI configuration, tokens, API config
 ├── routes/          # Route registry + composer (module-owned route contracts)
-├── providers/       # React context providers
-└── utils/           # Shared utilities
+└── providers/       # React context providers
 ```
 
 ### Scaffolding a module or feature (issue #108)
@@ -2441,10 +2440,15 @@ service/repository/mapper/factory/handler. Two gates enforce it, both inside `ma
 
 - **ESLint** (`no-restricted-syntax` on `src/**/*.tsx`) fails a `new <PascalCaseClass>()`.
   Built-in constructors (`new Error/URL/Date/Map/…`) are allowlisted out of the selector.
-- **dependency-cruiser** `components-no-direct-injectable-import` fails a **value**-import of
-  `src/services/**`, `…/data-providers/**`, `…/repositories/**`, `…/transformers/**`,
-  `src/modules/*/store/**`, `src/modules/*/transformers/**`, `*-factory`, `*-mapper`, or
-  `*error-handler*` into a component. `import type` stays allowed — annotations bind nothing.
+- **dependency-cruiser** `components-no-direct-injectable-import` fails a **value**-import into a
+  component of the platform service areas its `PLATFORM_SERVICES` regex names
+  (`src/platform/{lib,types}/{https-client,resilience,error-handling,error-reporting}/**`,
+  `src/platform/{lib,types}/{security-events,locale-formatter,observability}/**` and
+  `src/platform/{utils,types}/error-parsing/**`), a module feature's
+  `{data-providers,repositories,transformers}/**`, `src/modules/*/store/**`,
+  `src/modules/*/transformers/**`, `src/modules/*/lib/scrubbing/**`, `*-factory`, `*-mapper`, or
+  `*error-handler*`. It also still lists `src/services/**`, a retained target with no files
+  today. `import type` stays allowed — annotations bind nothing.
 
 **Carve-outs** (container-free by design, not modernization debt): the auth render path
 (`src/modules/user/features/auth/**`, whose mobile Lighthouse budget forbids eager DI), the
@@ -2743,7 +2747,8 @@ scopes its `to` clause to `^src/`.
 fails the build when a policy entry goes stale, when the two layers disagree, when a carve-out
 starts hiding an `@injectable()` class, or when an allowlisted barrel starts re-exporting one.
 
-**Scope and carve-outs.** Gated: `src/services/**`, `src/utils/**`, the moved platform areas
+**Scope and carve-outs.** Gated (`LOGIC_SOURCE_GLOBS` in `config/di-collaborator-paths.js`): the
+moved platform areas
 (`src/platform/lib/{api-errors,https-client,resilience,error-handling,error-reporting}/**`,
 `src/platform/lib/{security-events,locale-formatter,observability}/**`,
 `src/platform/utils/error-parsing/**` and `src/platform/features/*/{stores,transformers,utils}/**`),
@@ -2751,6 +2756,8 @@ the user module's Apollo link factory, text scrubbers and user-service transport
 (`src/modules/*/lib/{apollo,scrubbing,user-service}/**`),
 `src/modules/*/store/**`, `src/modules/*/transformers/**`, and
 `src/modules/*/features/*/{data-providers,repositories,stores,transformers,utils}/**`.
+`src/services/**` and `src/utils/**` are still listed as retained globs for new code, but neither
+folder holds a file today.
 
 Three different things are outside the gate, and the distinction matters when you add a file:
 

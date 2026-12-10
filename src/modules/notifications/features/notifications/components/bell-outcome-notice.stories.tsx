@@ -9,15 +9,15 @@ import UINotificationOutlet from '@vilnacrm/platform-module/ui/notification-outl
 
 import Notice from './bell-outcome-notice';
 
-const saved = { kind: 'success', messageKey: 'settings.toasts.saved' } as const;
+const saved = { kind: 'success', messageKey: 'notification_center.seed.saved' } as const;
 
 const ONE: NotificationDraftSet = { items: [saved] };
 
 const THREE: NotificationDraftSet = {
   items: [
     saved,
-    { kind: 'success', messageKey: 'settings.toasts.email_sent' },
-    { kind: 'success', messageKey: 'settings.toasts.password_changed' },
+    { kind: 'success', messageKey: 'notification_center.seed.email_sent' },
+    { kind: 'success', messageKey: 'notification_center.seed.password_changed' },
   ],
 };
 
@@ -25,8 +25,8 @@ const TRANSIENT: NotificationDraftSet = {
   items: [
     {
       kind: 'error',
-      messageKey: 'settings.toasts.save_failed_transient',
-      action: { labelKey: 'notifications.error.retry_button', onActivate: noop },
+      messageKey: 'error_boundary.retryable',
+      action: { labelKey: 'error_boundary.try_again', onActivate: noop },
     },
   ],
 };

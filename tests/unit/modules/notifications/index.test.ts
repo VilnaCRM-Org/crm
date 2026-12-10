@@ -19,6 +19,18 @@ const CONFIG_TESTS = [
 
 const COMPOSED_TEST = 'tests/unit/routes/notification-shell.composed.test.tsx';
 
+const MODULE_SOURCE_ROOT = 'src/modules/notifications';
+
+const USER_STORY =
+  'src/modules/user/features/settings/components/user-menu/user-menu-slot.stories.tsx';
+
+const SCANNED_ROOTS = ['tests/', '.storybook/'];
+
+const IMPORT_ALIASES: readonly (readonly [string, string])[] = [
+  ['@tests/', 'tests/'],
+  ['@stories/', '.storybook/'],
+];
+
 const USER_MODULE_TIES = ['@auth', '@/modules/user', 'modules/user/', 'features/settings'];
 
 const walk = (path: string): string[] =>
@@ -31,6 +43,9 @@ const movedTests = (): string[] => [
   ...CONFIG_TESTS,
 ];
 
+const moduleStories = (): string[] =>
+  walk(MODULE_SOURCE_ROOT).filter((file) => file.endsWith('.stories.tsx'));
+
 const IMPORT_SPECIFIER = /(?:\bfrom|\bimport)\s*\(?\s*['"]([^'"]+)['"]/g;
 
 const SUFFIXES = ['', '.ts', '.tsx', '.js', '.json', '/index.ts', '/index.tsx'];
@@ -38,17 +53,22 @@ const SUFFIXES = ['', '.ts', '.tsx', '.js', '.json', '/index.ts', '/index.tsx'];
 const isFile = (path: string): boolean =>
   existsSync(join(root, path)) && statSync(join(root, path)).isFile();
 
+const isScanned = (path: string): boolean =>
+  SCANNED_ROOTS.some((scanned) => path.startsWith(scanned));
+
 const resolveTestImport = (file: string, specifier: string): string | undefined => {
-  const base = specifier.startsWith('@tests/')
-    ? specifier.replace('@tests/', 'tests/')
-    : specifier.startsWith('.')
-      ? normalize(join(dirname(file), specifier))
-      : undefined;
+  const alias = IMPORT_ALIASES.find(([prefix]) => specifier.startsWith(prefix));
+  const base =
+    alias !== undefined
+      ? `${alias[1]}${specifier.slice(alias[0].length)}`
+      : specifier.startsWith('.')
+        ? normalize(join(dirname(file), specifier))
+        : undefined;
 
   return base === undefined
     ? undefined
     : SUFFIXES.map((suffix) => `${base}${suffix}`).find(
-        (candidate) => candidate.startsWith('tests/') && isFile(candidate)
+        (candidate) => isScanned(candidate) && isFile(candidate)
       );
 };
 
@@ -124,6 +144,44 @@ describe('notifications tests stay free of the user module', () => {
       expect.arrayContaining([
         'tests/utils/reset-client-stores.ts: @auth',
         'tests/utils/reset-client-stores.ts: modules/user/',
+      ])
+    );
+  });
+
+  it('reads all 9 notifications stories', () => {
+    expect(moduleStories()).toHaveLength(9);
+  });
+
+  it('finds no user-module tie in the module stories or the Storybook files they reach', () => {
+    const reached = withTestHelpers(moduleStories());
+
+    expect(reached).toEqual(
+      expect.arrayContaining([
+        '.storybook/bell-notice-stage.tsx',
+        '.storybook/notification-story-decorators.tsx',
+        '.storybook/router-decorators.tsx',
+        '.storybook/story-callbacks.ts',
+        '.storybook/wait-for-text.ts',
+      ])
+    );
+    expect(reached).not.toContain('.storybook/current-user-decorators.tsx');
+    expect(reached.flatMap(tiesIn)).toEqual([]);
+  });
+
+  it('follows @stories and relative Storybook imports to a user-module tie', () => {
+    const reached = withTestHelpers([USER_STORY]);
+
+    expect(reached).toEqual(
+      expect.arrayContaining([
+        '.storybook/current-user-decorators.tsx',
+        '.storybook/profile-provider-decorators.tsx',
+        '.storybook/router-decorators.tsx',
+      ])
+    );
+    expect(reached.flatMap(tiesIn)).toEqual(
+      expect.arrayContaining([
+        '.storybook/profile-provider-decorators.tsx: @/modules/user',
+        '.storybook/profile-provider-decorators.tsx: features/settings',
       ])
     );
   });

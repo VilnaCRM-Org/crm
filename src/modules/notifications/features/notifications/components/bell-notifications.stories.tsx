@@ -22,9 +22,9 @@ import BellNotifications from './bell-notifications';
 
 const THREE: NotificationDraftSet = {
   items: [
-    { kind: 'success', messageKey: 'settings.toasts.saved' },
-    { kind: 'success', messageKey: 'settings.toasts.email_sent' },
-    { kind: 'success', messageKey: 'settings.toasts.password_changed' },
+    { kind: 'success', messageKey: 'notification_center.seed.saved' },
+    { kind: 'success', messageKey: 'notification_center.seed.email_sent' },
+    { kind: 'success', messageKey: 'notification_center.seed.password_changed' },
   ],
 };
 

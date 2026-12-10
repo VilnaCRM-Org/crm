@@ -1,11 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
-import {
-  storySession,
-  withCurrentUserAnswer,
-  withCurrentUserFailure,
-} from '@stories/current-user-decorators';
-import { withProtectedOutlet } from '@stories/router-decorators';
+import { withCurrentUserAnswer, withCurrentUserFailure } from '@stories/current-user-decorators';
+import { storySession, withProtectedOutlet } from '@stories/router-decorators';
 import { noop } from '@stories/story-callbacks';
 
 import UserMenuSlot from './user-menu-slot';

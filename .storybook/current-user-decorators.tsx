@@ -1,18 +1,7 @@
 import type { Decorator } from '@storybook/react-webpack5';
 import { type JSX, useLayoutEffect } from 'react';
 
-import type { ProtectedSessionContext } from '@vilnacrm/platform-module/routes';
-
 import { STORY_USER } from './profile-provider-decorators';
-import { noop } from './story-callbacks';
-
-export const storySession: ProtectedSessionContext = {
-  signOut: noop,
-  session: {
-    token: () => 'story-session-token',
-    rejected: () => Promise.resolve('transient'),
-  },
-};
 
 function currentUserAnswer(fullName: string): Response {
   const node = { ...STORY_USER, initials: fullName };

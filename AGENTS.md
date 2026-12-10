@@ -1004,10 +1004,20 @@ routing through the formatter — never with `eslint-disable`.
 
 ### Collaborators arrive through DI, never through a value import (issue #130)
 
-Inside a class in a logic directory (`src/services/**`, `src/utils/**`,
-`src/modules/*/store/**`, `src/modules/*/transformers/**`,
-`src/modules/*/features/*/{data-providers,repositories,stores,transformers,utils}/**`), the only
-behavioral collaborators a method may invoke are those received through DI. Never
+Inside a class in a logic directory, the only behavioral collaborators a method may invoke are
+those received through DI. The logic directories are `LOGIC_SOURCE_GLOBS` (with the matching
+`LOGIC_SOURCE_PATHS` regexes) in `config/di-collaborator-paths.js`: the platform areas
+`src/platform/lib/{api-errors,https-client,resilience,error-handling,error-reporting}/**`,
+`src/platform/lib/{security-events,locale-formatter,observability}/**`,
+`src/platform/utils/error-parsing/**` and `src/platform/features/*/{stores,transformers,utils}/**`;
+the user module's Apollo link factory, text scrubbers and user-service transport
+(`src/modules/*/lib/{apollo,scrubbing,user-service}/**`); `src/modules/*/store/**`,
+`src/modules/*/transformers/**` and
+`src/modules/*/features/*/{data-providers,repositories,stores,transformers,utils}/**`.
+`src/services/**` and `src/utils/**` are still listed as retained globs for new code, but neither
+folder holds a file today. The ESLint selector reads `LOGIC_SOURCE_GLOBS` and dependency-cruiser
+reads `LOGIC_SOURCE_PATHS`, so a new `src/platform/lib/<area>/` is fully gated only once both lists
+name it; new `src/platform/features/*/{stores,transformers,utils}` are covered already. Never
 `import SomeService from '…'` and call it — add a token to the owning area's `tokens.ts`,
 register it in that area's `di.ts` (issue #109), and `@inject(TOKENS.X)` it. If the import is
 only an annotation, make it `import type` (issue #88).
@@ -1070,7 +1080,7 @@ platform holder `containerProvider` (`@vilnacrm/platform-module/di/container`), 
 which `DI_COMPOSITION_ROOTS` matches like every other module root.
 
 ```typescript
-// 1. Declare the token in the owning area's token module, e.g. src/services/my-area/tokens.ts
+// 1. Declare the token in the owning area's token module, e.g. src/platform/lib/my-area/tokens.ts
 const MY_AREA_TOKENS = Object.freeze({
   MyService: Symbol('MyService'),
 } as const);
@@ -1086,7 +1096,7 @@ export class MyService {
   }
 }
 
-// 3. Register it in that area's composition root, src/services/my-area/di.ts
+// 3. Register it in that area's composition root, src/platform/lib/my-area/di.ts
 import type { DependencyContainer } from 'tsyringe';
 import type { ModuleRegistrar } from '@vilnacrm/platform-module/di/types';
 import MyService from './my-service';
@@ -1098,7 +1108,9 @@ class MyAreaRegistrar implements ModuleRegistrar {
   }
 }
 export default new MyAreaRegistrar();
-// then add `myAreaRegistrar` to the array in src/config/dependency-injection-config.ts (one line)
+// then add "./my-area/di" and "./my-area/tokens" to the "exports" map of src/platform/package.json
+// (code outside the platform may reach only declared entries) and add `myAreaRegistrar`, imported
+// from '@vilnacrm/platform-module/my-area/di', to src/config/dependency-injection-config.ts
 
 // 4. Resolve once at the composition root and inject the dependency
 //    (React components, stores, and store actions never call container.resolve themselves)
@@ -1114,7 +1126,7 @@ A `.tsx` component obtains a behavioral collaborator through `useService` from
 
 ```typescript
 import { useService } from '@vilnacrm/platform-module/di';
-import MY_AREA_TOKENS from '@/services/my-area/tokens';
+import MY_AREA_TOKENS from '@vilnacrm/platform-module/my-area/tokens';
 
 export default function MyWidget(): JSX.Element {
   const service = useService<MyService>(MY_AREA_TOKENS.MyService);

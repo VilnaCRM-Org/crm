@@ -2,11 +2,21 @@
 
 This folder is a **staging area only** (#419, ADR-008, phase A of RP-6). It collects the shared
 infrastructure that the shell and the user module both use, under the package name
-`@vilnacrm/platform-module`, so that every import already reads the way it will once crm installs the
-real package. crm never packs, versions for release or publishes this folder: Story 8.1 extracts it
-with its history into `VilnaCRM-Org/platform-module`, and Story 8.5 deletes it and switches crm to the
-installed package. platform-module releases start at `1.0.0` (Story 8.2); the `0.0.0` version in
-`package.json` here is never released.
+`@vilnacrm/platform-module`, so that every import already reads the way it will once crm installs
+the real package. crm never packs, versions for release or publishes this folder: the Story 8.1
+bootstrap script extracts it with its history into `VilnaCRM-Org/platform-module`, Story 8.4 cuts
+the first release there, and Story 8.5 deletes this folder and switches crm to the installed
+package. The `0.0.0` version in `package.json` here is never released.
+
+platform-module releases start at `0.1.0` (tag `v0.1.0`, tarball
+`vilnacrm-platform-module-0.1.0.tgz`) and stay on `0.x` until the owner declares the public API
+stable (owner decision O7, 2026-12-10, which reverses RP-9's `1.0.0` start; ADR-008, "Version
+line"). While the major is 0, a breaking change needs at least a minor bump, a compatible change at
+least a patch bump and a `fix` a patch bump. A bump from `0.x` to `1.0.0` or above passes only when
+a commit in the checked range carries the git trailer `Release-As: <head version>` (for example
+`Release-As: 1.0.0`); from `1.0.0` on a breaking change is a major, a compatible one a minor and a
+`fix` a patch. Because `^0.1.0` admits only `0.1.x`, every minor release on `0.x` is a coordinated
+release of the shell and every remote; patches stay host first.
 
 ## How code reaches it
 
@@ -39,10 +49,30 @@ reload (`error_boundary.chunk_load`).
 
 `./session` serves the shell-owned `sessionStore` (Story 2.14 of #419): the access token, the
 refresh token and the e-mail in one Zustand store, with `token`, `refreshToken`, `subscribe`,
-`establish`, `end` and `seed`. `./session/use-session-token` is the React hook over it and
-`./session/types` the type-only barrel. `src/index.tsx` seeds it once before the first render with
-`sessionStore.seed(sessionSeedSource.read())`; the seed source and the preloaded-token seam stay in
-the shell (`src/config/env/`), so nothing in this folder can read the seed.
+`establish`, `end`, `seed`, `provide` and `rejected`. `provide` registers the `SessionRenewer` the
+user module supplies (`src/modules/user/features/auth/routes/index.ts`). `rejected` takes the token
+the API rejected and resolves to `refreshed`, `refused` or `transient`: with no renewer or no
+current token it is `refused`, a token that is no longer the current one is `refreshed`, and the
+current token is renewed through the renewer. `end` also forgets the sandbox demo session
+and clears the observability user.
+
+The other session keys:
+
+- `./session/use-session-token` is the React hook over the token;
+- `./session/use-session-refresh` arms a timer that renews the session before the access token
+  expires, while a refresh token is held (Story 2.15);
+- `./session/use-sign-out` returns `signedOut` and `signOut`, which signs the token out through the
+  renewer and then ends the session (Story 2.15);
+- `./session/use-session-redirect-state` picks the navigation state of the redirect to sign-in:
+  signed out, session ended, or a cold visit (Story 2.20);
+- `./session/sandbox-demo-restore-source` restores the sandbox demo token, kept only while crm#417
+  has not removed the sandbox branch (Story 2.15);
+- `./session/types` is the type-only barrel.
+
+`src/index.tsx` seeds the store once before the first render with
+`sessionStore.seed(sessionSeedSource.read())`. The seed source, which tries the sandbox demo token
+first and then the preloaded-token seam, stays in the shell (`src/config/env/`) with that seam, so
+nothing in this folder can read the preloaded test seed.
 
 ## Key table
 
