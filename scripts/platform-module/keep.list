@@ -84,7 +84,6 @@ src/components/ui-button/index.tsx
 src/components/ui-button/phone-media.ts
 src/components/ui-button/theme.ts
 src/components/ui-button/ui-button.stories.tsx
-src/components/ui-color-theme/index.ts
 src/components/ui-color-theme/type.ts
 src/components/ui-container/index.tsx
 src/components/ui-container/ui-container.stories.tsx
@@ -105,8 +104,6 @@ src/components/ui-shell-content/index.tsx
 src/components/ui-shell-content/styles.ts
 src/components/ui-shell-content/ui-shell-content.stories.tsx
 src/components/ui-typography/index.tsx
-src/components/ui-typography/mui-theme-augmentation.d.ts
-src/components/ui-typography/theme.ts
 src/components/ui-typography/types.ts
 src/components/ui-typography/ui-typography.stories.tsx
 src/config/env/env-schema.ts
@@ -339,7 +336,6 @@ tests/unit/components/ui-button.display-name.test.ts
 tests/unit/components/ui-button.test.tsx
 tests/unit/components/ui-button.theme.test.ts
 tests/unit/components/ui-button/phone-media.test.ts
-tests/unit/components/ui-color-theme/ui-color-theme.test.ts
 tests/unit/components/ui-container.test.tsx
 tests/unit/components/ui-footer/ui-footer-content.styles.test.ts
 tests/unit/components/ui-footer/ui-footer-content.test.tsx

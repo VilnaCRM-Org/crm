@@ -31,6 +31,13 @@ interface AliasCheck {
 }
 
 const root = resolve(__dirname, '..', '..', '..');
+
+const declarationFiles = (base: string, dir: string): string[] =>
+  readdirSync(join(base, dir), { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory()
+      ? declarationFiles(base, `${dir}/${entry.name}`)
+      : [`${dir}/${entry.name}`].filter((file) => file.endsWith('.d.ts'))
+  );
 const readText = (file: string): string => readFileSync(join(root, file), 'utf8');
 const relative = (path: string): string => path.replace(/^\.\//, '');
 const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -773,7 +780,6 @@ const STORY_2_10_MOVES: ReadonlyArray<readonly [string, string]> = [
   ['src/components/ui-breakpoints/', 'src/platform/components/ui-breakpoints/'],
   ['src/components/ui-typography/', 'src/platform/components/ui-typography/'],
   ['src/components/ui-container/', 'src/platform/components/ui-container/'],
-  ['src/components/ui-color-theme/index.ts', 'src/platform/lib/theme/color-theme.ts'],
   ['src/components/render-with-theme.tsx', 'src/platform/components/render-with-theme.tsx'],
   [
     'src/components/error-boundary/ui-error-boundary.tsx',
@@ -1024,6 +1030,21 @@ describe('shell-shared UI seams and theme in the platform (Story 2.10)', () => {
     expect(readText('src/platform/components/error-boundary/error-fallback.tsx')).toContain(
       "import PLATFORM_ROUTE_PATHS from '../../lib/routing/platform-route-paths';"
     );
+  });
+
+  it('ships no hand-written .d.ts under src/platform, which tsc would never emit', () => {
+    expect(declarationFiles(root, 'src/platform')).toEqual([]);
+  });
+
+  it('finds a hand-written .d.ts nested in a platform tree', () => {
+    const fixture = mkdtempSync(join(tmpdir(), 'platform-dts-'));
+    mkdirSync(join(fixture, 'src/platform/components/x'), { recursive: true });
+    writeFileSync(join(fixture, 'src/platform/components/x/augmentation.d.ts'), 'export {};\n');
+    writeFileSync(join(fixture, 'src/platform/components/x/index.ts'), 'export {};\n');
+
+    expect(declarationFiles(fixture, 'src/platform')).toEqual([
+      'src/platform/components/x/augmentation.d.ts',
+    ]);
   });
 
   it('replaces the hand-written MUI augmentation .d.ts with a platform type file', () => {

@@ -307,7 +307,6 @@ rule.
 | `ui-form-input-field`, `ui-text-field-form`             | 1          | local   | R18           |
 | `ui-text-field`, `ui-input`                             | 0          | local   | R6            |
 | `auth-skeleton`                                         | 2          | local   | R3 R11 R19    |
-| `ui-color-theme`                                        | 1 (orphan) | local   | R9            |
 | `error-boundary`, `ui-error-boundary`                   | 5 (eager)  | local   | R7            |
 | `ui-live-status`                                        | eager      | local   | R8            |
 | `ui-offline-notice`                                     | -          | local   | R8            |
@@ -316,8 +315,10 @@ rule.
 | `render-with-theme`                                     | tests only | local   | R8            |
 | `src/platform/lib/theme/theme.ts` (app theme)           | eager      | local   | R8            |
 
-`ui-color-theme` stays local until a CRM consumer reads a toolkit-only palette key, or upstream
-ships a CRM-distinct palette; either one reverses R9.
+CRM keeps no local `ui-color-theme`: the orphan palette and the typography theme that alone read
+it had no importer and were deleted (#419). The toolkit subpath stays forbidden until a CRM
+consumer needs a toolkit-only palette key, or upstream ships a CRM-distinct palette; either one
+reverses R9.
 
 The two `trial` rows exist only for the linked social tile trial, S3.4 of the
 [social account linking epics](../specs/social-account-linking/planning-artifacts/epics-social-account-linking-2026-11-23.md):
