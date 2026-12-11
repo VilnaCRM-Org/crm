@@ -6842,8 +6842,9 @@ and a job in one gate workflow:
    `platform-module-gate-overlay.test.ts` runs in crm **Then** every family has a `make` target, a
    workflow job and a non-empty fixture directory under `tests/fixtures/gates/<family>/`, and the
    family set equals the ADR-008 "Gate parity" list plus `tsc`, `markdown`, `lockfile`, `shell`,
-   `docs` and `gate-copies`, which crm's `make lint` runs today; a fixture copy
-   with one family's fixture removed, or one ADR-008 gate with no family, fails naming it. **And
+   `docs` and `gate-copies`, which crm's `make lint` runs today, plus `platform-api`, the
+   platform-only family with no crm counterpart (Story 8.2's API and version check, 27 in all); a
+   fixture copy with one family's fixture removed, or one ADR-008 gate with no family, fails naming it. **And
    when** `make gate-fixtures` runs in the companion pull request **Then** each family's gate
    fails on its own fixture. Verified by: unit in crm; platform-module CI in Story 8.4.
 6. (negative, critique finding 2) **Given** every overlay workflow with a `pull_request` trigger

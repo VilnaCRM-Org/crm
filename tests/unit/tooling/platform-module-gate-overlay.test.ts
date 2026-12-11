@@ -157,7 +157,7 @@ const apiGateFindings = (makefile: string, workflow: string): string[] => {
     ...API_GATE_STEPS.filter((_, index) => at[index] === -1).map(
       (step) => `check-platform-api: lacks ${step}`
     ),
-    ...(at.every((index, step) => index !== -1 && (step === 0 || index > (at[step - 1] ?? 0)))
+    ...(at.includes(-1) || at.every((index, step) => step === 0 || index > (at[step - 1] ?? 0))
       ? []
       : ['check-platform-api: does not build dist before checking the API and the version']),
     ...(/fetch-depth: 0\n/.test(workflow) ? [] : ['platform-api: checks out without full history']),
@@ -303,7 +303,6 @@ describe('platform-module API and version gate on pull requests (Story 8.2)', ()
     );
     expect(apiGateFindings(versionless, workflow.replace('fetch-depth: 0\n', ''))).toEqual([
       'check-platform-api: lacks sh scripts/check-platform-version.sh $(PLATFORM_VERSION_BASE)',
-      'check-platform-api: does not build dist before checking the API and the version',
       'platform-api: checks out without full history',
     ]);
   });
