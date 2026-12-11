@@ -9,7 +9,6 @@ import UserProfile from '@/modules/user/features/settings/routes/user-profile';
 import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
 import type { TwoFactorStatus } from '@/modules/user/types/two-factor/two-factor-status';
 import '@tests/utils/shell-container';
-import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import {
   buildEmail,
   buildFullName,
@@ -176,7 +175,7 @@ describe('settings page save outcomes (page)', () => {
 
   afterAll(() => {
     server.close();
-    useAuthStore.setState(CLEARED_AUTH_STATE);
+    resetClientStores();
     useConnectivityStore.setState({ online: true });
   });
 

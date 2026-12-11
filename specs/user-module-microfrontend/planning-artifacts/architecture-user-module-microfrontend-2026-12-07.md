@@ -627,17 +627,18 @@ files type-check against stay in crm today, and the Story 8.1 tree holds neither
   program never holds two `declare module '*.svg'` blocks, whose duplicate `ReactComponent` and
   default exports would collide. platform-module's overlay `tsconfig.json` and `tsconfig.build.json`
   name `.ambient/**/*` in `include`. No emitted declaration names an SVG.
-- **Unchanged (census).** `src/components/types/ui-color-theme/palette-augmentation.ts` declares
-  `palette.custom`, which no file uses. `src/components/ui-typography/mui-theme-augmentation.d.ts`
-  moves with its folder in Story 2.10, and only moved files use its members.
+- **Census.** `src/components/types/ui-color-theme/palette-augmentation.ts` declared
+  `palette.custom`, which no file used and the theme never set, so #419 deleted it with the orphan
+  colour theme; the census test now fails any `src/platform` file nothing imports.
+  `src/components/ui-typography/mui-theme-augmentation.d.ts` moves with its folder in Story 2.10,
+  and only moved files use its members.
 - **Check (Story 8.1 AC 6).** The extracted tree type-checks with no file outside it, with a
   must-fail row for a tree that lacks `ui/theme/types/mui-augmentation.ts`.
 - **After Story 2.23 (RP-37).** The type file is `types/theme/mui-augmentation.ts`, which keeps
   the `export type {} from` form, and the carriers are `lib/theme/theme.ts`,
   `components/ui-button/theme.ts`, `components/types/ui-button/` and the `types/theme/index.ts`
-  barrel that `./ui/theme/types` targets. `palette-augmentation.ts` joins `types/theme/`, and
-  `ui-typography/mui-theme-augmentation.d.ts` stays with `components/ui-typography/`. The Story
-  8.1 must-fail row names the post-2.23 path.
+  barrel that `./ui/theme/types` targets. `ui-typography/mui-theme-augmentation.d.ts` stays with
+  `components/ui-typography/`. The Story 8.1 must-fail row names the post-2.23 path.
 
 **Internal layout (AD-19; Story 2.23, W22; RP-37, owner O5).** `src/platform/` is the only
 shared source tree that no shape rule governs today: 22 top-level folders, `error/` beside

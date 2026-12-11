@@ -73,7 +73,6 @@ src/components/types/route-fallback.ts
 src/components/types/ui-app-shell/index.ts
 src/components/types/ui-app-shell/navigation-item.ts
 src/components/types/ui-button/index.ts
-src/components/types/ui-color-theme/palette-augmentation.ts
 src/components/types/ui-container/index.ts
 src/components/types/ui-live-status.ts
 src/components/types/ui-notification-outlet/index.ts

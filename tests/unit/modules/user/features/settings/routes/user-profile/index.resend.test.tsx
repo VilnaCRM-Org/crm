@@ -7,7 +7,6 @@ import { MemoryRouter } from 'react-router';
 
 import UserProfile from '@/modules/user/features/settings/routes/user-profile';
 import '@tests/utils/shell-container';
-import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import {
   buildEmail,
   buildFullName,
@@ -95,7 +94,7 @@ describe('settings page e-mail resend (page)', () => {
 
   afterAll(() => {
     server.close();
-    useAuthStore.setState(CLEARED_AUTH_STATE);
+    resetClientStores();
     useConnectivityStore.setState({ online: true });
   });
 

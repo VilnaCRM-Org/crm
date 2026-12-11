@@ -345,3 +345,66 @@ describe('platform tests load no DI aggregator (issue #419, RP-29)', () => {
     ).toEqual([]);
   });
 });
+
+const PLATFORM_ROOT = 'src/platform/';
+const UNSCANNED_PLATFORM_FILE = /(?:\.d\.ts|\.stories\.tsx)$/;
+const IMPORTER_ROOTS = ['src', 'tests', '.storybook'];
+
+const importerTree = (): SourceTree =>
+  Object.fromEntries(
+    IMPORTER_ROOTS.flatMap(walk)
+      .filter((file) => SOURCE_FILE.test(file))
+      .map((file) => [file, readFileSync(join(root, file), 'utf8')])
+  );
+
+const unimportedPlatformFiles = (tree: SourceTree, exportsMap: PlatformExports): string[] => {
+  const imported = new Set(
+    Object.entries(tree).flatMap(([file, text]) =>
+      [...text.matchAll(SPECIFIER)]
+        .map(([, specifier = '']) => importTargetOf(exportsMap, file, specifier))
+        .filter((target): target is string => target !== null && stemOf(target) !== stemOf(file))
+        .map(stemOf)
+    )
+  );
+  return Object.keys(tree)
+    .filter((file) => file.startsWith(PLATFORM_ROOT) && !UNSCANNED_PLATFORM_FILE.test(file))
+    .filter((file) => !imported.has(stemOf(file)))
+    .sort();
+};
+
+describe('every platform file has an importer (issue #419, FR-4)', () => {
+  it('finds no platform source file that nothing imports', () => {
+    expect(unimportedPlatformFiles(importerTree(), realExports())).toEqual([]);
+  });
+
+  describe('on fixture inputs', () => {
+    const exportsMap: PlatformExports = { './api-errors': './lib/api-errors/index.ts' };
+    const tree: SourceTree = {
+      'src/platform/lib/api-errors/index.ts': "export { default } from './api-error';\n",
+      'src/platform/lib/api-errors/api-error.ts': 'export default 1;\n',
+      'src/platform/types/theme/palette.ts': "import '@mui/material/styles';\n",
+      'src/platform/lib/self/index.ts': "import self from '.';\n",
+      'src/platform/types/ambient.d.ts': 'declare const x: 1;\n',
+      'src/platform/components/x/x.stories.tsx': "import X from '.';\n",
+      'src/modules/user/a.ts': "import ApiError from '@vilnacrm/platform-module/api-errors';\n",
+    };
+
+    it('fails a file nothing imports and one only importing itself, naming each', () => {
+      expect(unimportedPlatformFiles(tree, exportsMap)).toEqual([
+        'src/platform/lib/self/index.ts',
+        'src/platform/types/theme/palette.ts',
+      ]);
+    });
+
+    it('passes a file reached through its export key, a barrel or a test', () => {
+      const covered = {
+        ...tree,
+        'tests/unit/platform/palette.test.ts':
+          "import '../../../src/platform/types/theme/palette';\n",
+        'src/platform/lib/other.ts': "import self from './self';\n",
+      };
+
+      expect(unimportedPlatformFiles(covered, exportsMap)).toEqual(['src/platform/lib/other.ts']);
+    });
+  });
+});

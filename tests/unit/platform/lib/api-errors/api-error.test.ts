@@ -227,8 +227,7 @@ describe('ApiError', () => {
 
     it('should still build stack when captureStackTrace is unavailable', () => {
       const originalCapture = Error.captureStackTrace;
-      // @ts-expect-error intentionally removing to cover fallback path
-      Error.captureStackTrace = undefined;
+      Reflect.set(Error, 'captureStackTrace', undefined);
 
       try {
         const error = new ApiError({ message: 'Stack fallback', code: 'TEST_CODE' });
