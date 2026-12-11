@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import i18n, { type i18n as I18nType } from 'i18next';
 
 import localization from '@/i18n/localization.json';
@@ -13,6 +14,7 @@ jest.mock(
 
 const englishLabel: string = 'Back to homepage';
 const ukrainianLabel: string = 'На головну сторінку';
+const fallbackLabel: string = 'Volver al principal';
 
 const ukrainianI18n = async (): Promise<I18nType> => {
   const instance = i18n.createInstance();
@@ -20,6 +22,17 @@ const ukrainianI18n = async (): Promise<I18nType> => {
     lng: 'uk',
     fallbackLng: 'uk',
     resources: { uk: { translation: localization.uk.translation } },
+    interpolation: { escapeValue: false },
+  });
+  return instance;
+};
+
+const fallbackOnlyI18n = async (): Promise<I18nType> => {
+  const instance = i18n.createInstance();
+  await instance.init({
+    lng: 'es',
+    fallbackLng: 'en',
+    resources: { en: { translation: { buttons: { back_to_main: fallbackLabel } } } },
     interpolation: { escapeValue: false },
   });
   return instance;
@@ -40,9 +53,19 @@ describe('UIBackToMain', () => {
 
     const link = screen.getByRole('link', { name: englishLabel });
 
+    expect(link.tagName).toBe('A');
     expect(link).toHaveAttribute('href', '/');
     expect(link).not.toHaveAttribute('aria-label');
     expect(within(link).getByText(englishLabel)).toBeInTheDocument();
+  });
+
+  it('never renders a MUI ripple, even when pressed', async () => {
+    renderWithProviders(<UIBackToMain />);
+
+    const link = screen.getByRole('link', { name: englishLabel });
+    await userEvent.click(link);
+
+    expect(link).not.toContainHTML('MuiTouchRipple');
   });
 
   it('top-aligns the link from a div wrapping the band', () => {
@@ -77,6 +100,14 @@ describe('UIBackToMain', () => {
 
     expect(link).not.toHaveAttribute('aria-label');
     expect(within(link).getByText(ukrainianLabel)).toBeInTheDocument();
+  });
+
+  it('falls back to the fallback-language label when the active language has none', async () => {
+    renderWithProviders(<UIBackToMain />, { i18nMock: await fallbackOnlyI18n() });
+
+    const link = screen.getByRole('link', { name: fallbackLabel });
+
+    expect(within(link).getByText(fallbackLabel)).toBeInTheDocument();
   });
 
   it('renders the CRM back arrow as a decorative image inside a hidden wrapper', () => {

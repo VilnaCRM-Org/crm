@@ -1743,8 +1743,9 @@ so that chunk recovery, offline state and the outlet store stay single instances
 - **direct shell imports of moved tests (RP-29, R11-1):**
   - `use-connectivity-store.test.ts` imports the shell hook `@/hooks/use-connectivity` (`:3`).
     Its store rows move to `tests/unit/platform/connectivity/` on `reset-platform-stores.ts`; its
-    `useConnectivity` rows join crm's `tests/unit/hooks/use-connectivity.test.ts`, which reaches
-    the store through the `./connectivity` key;
+    `useConnectivity` rows join the user module's
+    `tests/unit/modules/user/hooks/use-connectivity.test.ts`, which reaches the store through the
+    `./connectivity` key;
   - `lazy-catalog-loader.test.ts` imports six module and shell catalog pairs (`:3-16`) and
     `create-locale-i18n.ts` (`:18`). The moved test registers test-local fixture catalogs (`en`
     and `uk` literals of the same shape) on `create-platform-i18n.ts`. The rows that read the
@@ -2264,8 +2265,8 @@ so that they leave with the remote and the platform stays small (D4, research §
 
 - The existing must-fail fixture of `module-allowed-folders` is `u/bogus/thing.ts`; the
   `u/widgets/x.ts` row is added beside it as a variant, and `u/components/x.tsx` is a `silent`
-  fixture. Hook tests stay under `tests/unit/hooks/`: `tests.moduleAllowedFolders` gains only
-  `components`, as this story says.
+  fixture. `tests.moduleAllowedFolders` gains `components` here; the user-module hook tests
+  later moved to `tests/unit/modules/user/hooks/` under R-1, once Story 2.23 had added `hooks`.
 - `ui-offline-notice` ships an eager catalog, so `config/i18n-catalog-policy.json` changes only the
   `ui-password-policy-rules` paths.
 - The `ui-*` seams that ESLint's `uiToolkitSeams` list names keep `sharedSourceImportPatterns`,

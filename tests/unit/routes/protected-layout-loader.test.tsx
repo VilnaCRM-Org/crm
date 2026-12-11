@@ -17,8 +17,8 @@ import * as protectedLayoutChunk from '@/routes/protected-layout';
 import protectedLayoutLoader from '@/routes/protected-layout-loader';
 import ShellSlotFactory from '@/routes/shell-slot-factory';
 import type { ProtectedLayoutModule } from '@/routes/types/protected-layout';
-import { buildToken } from '@tests/builders';
-import { resetClientStores } from '@tests/utils/reset-client-stores';
+import { buildToken } from '@tests/builders/primitives';
+import resetPlatformStores from '@tests/utils/reset-platform-stores';
 import ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
 import pageReloadNavigator from '@vilnacrm/platform-module/reliability/page-reload-navigator';
 import type {
@@ -33,7 +33,7 @@ const chunkFailure = (): Error =>
 
 function seedToken(token: string | null): void {
   act(() => {
-    resetClientStores();
+    resetPlatformStores();
     sessionStore.seed(token);
   });
 }

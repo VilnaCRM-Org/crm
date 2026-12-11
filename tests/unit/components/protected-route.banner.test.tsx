@@ -5,23 +5,33 @@ import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter, Route, Routes, useOutletContext } from 'react-router';
 
 import ProtectedRoute from '@/components/layouts/protected-route';
-import useAuthStore from '@auth/stores/use-auth-store';
-import { buildToken } from '@tests/builders';
+import { buildToken } from '@tests/builders/primitives';
 import testI18n from '@tests/i18n/test-i18n';
-import { resetClientStores } from '@tests/utils/reset-client-stores';
-import seedSessionToken from '@tests/utils/seed-session-token';
+import resetPlatformStores from '@tests/utils/reset-platform-stores';
 import type { ProtectedSessionContext } from '@vilnacrm/platform-module/routes';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 function ContextProbe(): JSX.Element {
   const context = useOutletContext<ProtectedSessionContext>();
   return <p>context keys:{Object.keys(context).sort().join(',')}</p>;
 }
 
-const mount = (remaining: number | null): void => {
+const SIGN_INS: ReadonlyArray<readonly [string, () => void]> = [
+  ['a seeded token', (): void => sessionStore.seed(buildToken())],
+  [
+    'a session without a refresh token',
+    (): void => sessionStore.establish({ token: buildToken(), refreshToken: null }),
+  ],
+  [
+    'a session with a refresh token',
+    (): void => sessionStore.establish({ token: buildToken(), refreshToken: buildToken() }),
+  ],
+];
+
+const mount = (signIn: () => void): void => {
   act(() => {
-    resetClientStores();
-    seedSessionToken(buildToken());
-    useAuthStore.setState({ recoveryCodesRemaining: remaining });
+    resetPlatformStores();
+    signIn();
   });
   render(
     <I18nextProvider i18n={testI18n}>
@@ -37,10 +47,10 @@ const mount = (remaining: number | null): void => {
 };
 
 describe('ProtectedRoute and the recovery-codes banner', () => {
-  it.each([null, 0, 2])(
-    'puts only signOut and session in the outlet context for a count of %p',
-    (remaining) => {
-      mount(remaining);
+  it.each(SIGN_INS)(
+    'puts only signOut and session in the outlet context and hosts no banner for %s',
+    (_label, signIn) => {
+      mount(signIn);
 
       expect(screen.getByText('context keys:session,signOut')).toBeInTheDocument();
       expect(screen.queryByRole('status')).not.toBeInTheDocument();

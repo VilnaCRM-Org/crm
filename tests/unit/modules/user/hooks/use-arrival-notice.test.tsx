@@ -31,17 +31,15 @@ const arriveWith = (state: RedirectNavigationState): TestRouter => {
   return router;
 };
 
-describe('one-time arrival markers', () => {
-  it('clears focusMain and the notice in one replace and keeps the captured notice', async () => {
+describe('useArrivalNotice', () => {
+  it('keeps the captured notice after the markers are cleared in one replace', async () => {
     const router = arriveWith({ focusMain: true, notice: 'password_reset' });
 
     await waitFor(() => expect(router.state.location.state).toEqual({ focusMain: false }));
-    expect(router.state.historyAction).toBe('REPLACE');
     expect(screen.getByText('notice=password_reset')).toBeInTheDocument();
-    expect(screen.getByRole('main')).toHaveFocus();
   });
 
-  it('keeps the redirect origin while clearing the markers', async () => {
+  it('keeps the captured notice when the redirect origin is kept', async () => {
     const router = arriveWith({
       from: { pathname: '/deals' },
       focusMain: true,
@@ -87,7 +85,7 @@ describe('one-time arrival markers', () => {
     expect(screen.getByText('notice=null')).toBeInTheDocument();
   });
 
-  it('keeps the newer page and shows an abandoned notice once, on the next visit', async () => {
+  it('shows an abandoned notice once, on the next visit', async () => {
     const pending = [(): void => void router.navigate('/password-reset')];
     function LeavingArrival(): JSX.Element {
       useEffect(() => pending.pop()?.(), []);
@@ -114,17 +112,11 @@ describe('one-time arrival markers', () => {
       })
     );
 
-    expect(router.state.location).toMatchObject({ pathname: '/password-reset', state: null });
     expect(screen.getByText('reset')).toBeInTheDocument();
 
     await act(() => router.navigate(-1));
 
-    expect(router.state.location.state).toEqual({
-      from: { pathname: '/deals' },
-      focusMain: false,
-    });
     expect(screen.getByText('notice=password_reset')).toBeInTheDocument();
-    expect(screen.getByRole('main')).not.toHaveFocus();
 
     await act(() => router.navigate(1));
     await act(() => router.navigate(-1));

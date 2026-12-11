@@ -3,21 +3,35 @@ import type { JSX } from 'react';
 import { MemoryRouter, Route, Routes, useLocation, useOutletContext } from 'react-router';
 
 import ProtectedRoute from '@/components/layouts/protected-route';
-import shellRegistrarSource from '@/config/shell-registrar-source';
-import authSessionProvider from '@auth/stores/auth-session-provider';
-import { buildToken } from '@tests/builders';
-import { resetClientStores } from '@tests/utils/reset-client-stores';
-import containerProvider from '@vilnacrm/platform-module/di/container';
+import { buildToken } from '@tests/builders/primitives';
+import resetPlatformStores from '@tests/utils/reset-platform-stores';
 import {
   PLATFORM_ROUTE_PATHS,
   type ProtectedSessionContext,
   type RedirectNavigationState,
 } from '@vilnacrm/platform-module/routes';
 import sessionStore from '@vilnacrm/platform-module/session';
+import type { SessionRefreshKind } from '@vilnacrm/platform-module/session/types';
+
+interface StubRenewer {
+  readonly refresh: jest.Mock<Promise<SessionRefreshKind>, []>;
+  readonly signOut: jest.Mock<Promise<void>, [string]>;
+}
+
+let renewer: StubRenewer;
+
+const provideRenewer = (): StubRenewer => {
+  const stub: StubRenewer = {
+    refresh: jest.fn<Promise<SessionRefreshKind>, []>().mockResolvedValue('refused'),
+    signOut: jest.fn<Promise<void>, [string]>().mockResolvedValue(undefined),
+  };
+  sessionStore.provide(stub);
+  return stub;
+};
 
 function seedToken(token: string | null): void {
   act(() => {
-    resetClientStores();
+    resetPlatformStores();
     sessionStore.seed(token);
   });
 }
@@ -75,11 +89,13 @@ const clickSignOut = async (): Promise<void> => {
 };
 
 describe('ProtectedRoute', () => {
-  beforeAll(() => containerProvider.use('shell', shellRegistrarSource));
+  beforeEach(() => {
+    renewer = provideRenewer();
+  });
 
   afterEach(() => {
     act(() => {
-      resetClientStores();
+      resetPlatformStores();
     });
     lastContext = null;
     jest.restoreAllMocks();
@@ -121,7 +137,7 @@ describe('ProtectedRoute', () => {
     expect(screen.queryByText(/sign in page/)).not.toBeInTheDocument();
   });
 
-  it('hands the protected page the container-free session of the auth store', () => {
+  it('hands the protected page the container-free platform session', () => {
     const token = buildToken();
     renderWithRouter(token);
 
@@ -132,8 +148,8 @@ describe('ProtectedRoute', () => {
   it('explains an ended session when the refresh behind a rejected token is refused', async () => {
     const token = buildToken();
     renderWithRouter(token);
-    jest.spyOn(sessionStore, 'rejected').mockImplementation(() => {
-      authSessionProvider.signOut();
+    renewer.refresh.mockImplementation(() => {
+      sessionStore.end('refused');
       return Promise.resolve('refused');
     });
 
@@ -141,17 +157,20 @@ describe('ProtectedRoute', () => {
       await expect(lastContext?.session.rejected(token)).resolves.toBe('refused');
     });
 
+    expect(renewer.refresh).toHaveBeenCalledTimes(1);
     expect(screen.getByText('sign in page from:/')).toBeInTheDocument();
     expect(screen.getByText('focus main:true')).toBeInTheDocument();
     expect(screen.getByText('notice:session_ended')).toBeInTheDocument();
   });
 
   it('signs out through the platform sign-out hook and hands focus to /sign-in', async () => {
-    renderWithRouter(buildToken());
+    const token = buildToken();
+    renderWithRouter(token);
 
     await clickSignOut();
 
     expect(await screen.findByText('sign in page from:/')).toBeInTheDocument();
+    expect(renewer.signOut).toHaveBeenCalledWith(token);
     expect(screen.getByText('focus main:true')).toBeInTheDocument();
     expect(sessionStore.token()).toBeNull();
     expect(screen.queryByText('dashboard')).not.toBeInTheDocument();
@@ -161,7 +180,7 @@ describe('ProtectedRoute', () => {
     renderWithRouter(buildToken(), '/?tab=deals');
 
     act(() => {
-      resetClientStores();
+      sessionStore.end('expired');
     });
 
     expect(screen.getByText('sign in page from:/?tab=deals')).toBeInTheDocument();
