@@ -1,5 +1,6 @@
 import { buildTotpCode } from '@tests/builders';
 import {
+  cancelOf,
   codeListOf,
   codesHeadingOf,
   copyKeyOf,
@@ -42,6 +43,7 @@ import {
 import expectCleanScan from '@tests/utils/a11y/expect-clean-scan';
 
 const SETTINGS_URL = '/settings';
+const SETTLED_PILL_TEXT = 'rgb(27, 35, 39)';
 const CODE = buildTotpCode();
 const SECRETS = {
   secret: SETUP_SECRET,
@@ -216,6 +218,8 @@ test.describe('WCAG 2.1 AA scans of the two-factor settings states (issue #331)'
     await disableFieldOf(page).fill(CODE);
     await disableSubmitOf(page).click();
     await expect(errorBannerOf(page, twoFactorText.rateLimited)).toBeFocused();
+    await expect(cancelOf(page)).toBeEnabled();
+    await expect(cancelOf(page)).toHaveCSS('color', SETTLED_PILL_TEXT);
 
     await expectCleanScan(page);
   });
@@ -227,6 +231,8 @@ test.describe('WCAG 2.1 AA scans of the two-factor settings states (issue #331)'
     await regenerateSubmitOf(page).click();
     await expect(errorBannerOf(page, twoFactorText.transient)).toBeFocused();
     await expect(sectionOf(page).getByRole('button', { name: twoFactorText.retry })).toBeVisible();
+    await expect(cancelOf(page)).toBeEnabled();
+    await expect(cancelOf(page)).toHaveCSS('color', SETTLED_PILL_TEXT);
 
     await expectCleanScan(page);
   });
