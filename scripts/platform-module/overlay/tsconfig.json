@@ -30,6 +30,15 @@
     "importHelpers": false,
     "newLine": "lf"
   },
-  "include": ["src/**/*", "tests/**/*", ".storybook/**/*", ".ambient/**/*", "*.ts"],
+  "include": [
+    "src/**/*",
+    "scripts/**/*",
+    "tests/**/*",
+    ".storybook/**/*",
+    ".ambient/**/*",
+    "*.ts",
+    "*.tsx",
+    "*.js"
+  ],
   "exclude": ["node_modules", "dist", "coverage"]
 }

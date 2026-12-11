@@ -1,6 +1,5 @@
 import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
-import React from 'react';
 
 import UISkeletonBlock from '@/modules/user/components/skeletons/ui-skeleton-block';
 
@@ -14,7 +13,6 @@ describe('UISkeletonBlock Integration', () => {
   };
 
   it('renders with default props', () => {
-    expect(React).toBeDefined();
     render(<UISkeletonBlock id="skeleton-block" />);
 
     expect(getSkeletonBlock()).toHaveAttribute('aria-hidden', 'true');

@@ -63,6 +63,7 @@ export interface CrmSnapshot {
   moduleShape: ModuleShape;
   toolkitVersion: string;
   platformImports: string[];
+  tsconfigInclude: string[];
 }
 
 export const repoRoot = path.resolve(__dirname, '..', '..');
@@ -242,4 +243,5 @@ export const loadCrm = (): CrmSnapshot => ({
     readJson<PackageManifest>(path.join(repoRoot, 'node_modules', TOOLKIT, 'package.json'))
       .version ?? '',
   platformImports: platformRuntimeImports(),
+  tsconfigInclude: readJson<TsConfig>(path.join(repoRoot, 'tsconfig.json')).include ?? [],
 });

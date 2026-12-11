@@ -265,6 +265,14 @@ const treeFindings = ({ tsconfig, tsconfigPaths }: OverlaySnapshot): string[] =>
     )
     .map(({ label }) => `${label} reaches outside the tree`);
 
+const CRM_ONLY_INCLUDES = ['docker/**/*', 'lighthouse/**/*'];
+
+const includeFindings = ({ tsconfig }: OverlaySnapshot, crmInclude: readonly string[]): string[] =>
+  crmInclude
+    .filter((entry) => !CRM_ONLY_INCLUDES.includes(entry))
+    .filter((entry) => !(tsconfig.include ?? []).includes(entry))
+    .map((entry) => `tsconfig include lacks ${entry}, which crm type-checks`);
+
 const ambientFindings = ({ tsconfig, tsconfigBuild }: OverlaySnapshot): string[] =>
   [
     { label: 'tsconfig', config: tsconfig },
@@ -496,6 +504,7 @@ const overlayFindings = (overlay: OverlaySnapshot, crm: CrmSnapshot): string[] =
     { '@tests/*': './tests/*', '@/platform/*': './src/*' }
   ),
   ...tsconfigFindings(overlay),
+  ...includeFindings(overlay, crm.tsconfigInclude),
   ...moduleShapeFindings(overlay.moduleShape, crm.moduleShape),
   ...devDependencyFindings(overlay.manifest, crm),
   ...fileFindings(overlay),
@@ -663,6 +672,12 @@ describe('the platform-module overlay manifest and configs', () => {
       at: ['tsconfig', 'include'],
       value: ['src/**/*'],
       finding: 'tsconfig include lacks .ambient/**/*',
+    },
+    {
+      label: 'a tsconfig include without the scripts tree crm type-checks',
+      at: ['tsconfig', 'include'],
+      value: (overlay.tsconfig.include ?? []).filter((entry) => entry !== 'scripts/**/*'),
+      finding: 'tsconfig include lacks scripts/**/*, which crm type-checks',
     },
     {
       label: 'a build include without .ambient',

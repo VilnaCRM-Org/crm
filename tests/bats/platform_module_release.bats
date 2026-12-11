@@ -8,7 +8,8 @@ setup() {
   ROOT="$BATS_TEST_TMPDIR/platform-module"
   mkdir -p "$ROOT/scripts/ci" "$ROOT/config"
   cp "$OVERLAY/scripts/pack-platform.mjs" "$OVERLAY/scripts/lint-platform-api.mjs" \
-    "$OVERLAY/scripts/check-packed-exports.mjs" "$ROOT/scripts/"
+    "$OVERLAY/scripts/check-packed-exports.mjs" "$OVERLAY/scripts/check-shared-container.sh" \
+    "$ROOT/scripts/"
   cp "$PROJECT_ROOT/scripts/ci/import-specifier-classifier.mjs" "$ROOT/scripts/ci/"
   cp "$OVERLAY/config/api-extractor.json" "$ROOT/config/"
   ln -s "$PROJECT_ROOT/node_modules" "$ROOT/node_modules"
@@ -82,6 +83,56 @@ packed_manifest() {
   [ ! -e "$BATS_TEST_TMPDIR/unpacked/package/dist/components/ui-footer/i18n/README.txt" ]
   [ -f "$BATS_TEST_TMPDIR/unpacked/package/dist/config/runtime-config/remote-path-cases.json" ]
   [ -f "$BATS_TEST_TMPDIR/unpacked/package/README.md" ]
+}
+
+@test "the built DI bridge imports the container key the host shares" {
+  cd "$ROOT"
+  put dist/hooks/use-service.js "import { useMemo } from 'react';
+import containerProvider from '@vilnacrm/platform-module/di/container';
+export default function useService(token) {
+    return useMemo(() => containerProvider.current().resolve(token), [token]);
+}"
+
+  run sh scripts/check-shared-container.sh dist
+
+  [ "$status" -eq 0 ]
+  [ "$output" = 'check-shared-container: dist/hooks/use-service.js imports @vilnacrm/platform-module/di/container' ]
+}
+
+@test "a DI bridge that reaches the container by a relative path fails, naming the file" {
+  cd "$ROOT"
+  put dist/hooks/use-service.js "import containerProvider from '../lib/di/container-provider.js';
+export default containerProvider;"
+
+  run sh scripts/check-shared-container.sh dist
+
+  [ "$status" -eq 1 ]
+  [ "$output" = "check-shared-container: dist/hooks/use-service.js does not import @vilnacrm/platform-module/di/container, so it would not share the host's container" ]
+}
+
+@test "a DI bridge that carries its own ContainerProvider fails even beside the key import" {
+  cd "$ROOT"
+  put dist/hooks/use-service.js "import provider from '@vilnacrm/platform-module/di/container';
+class ContainerProvider {}
+export default provider ?? new ContainerProvider();"
+
+  run sh scripts/check-shared-container.sh dist
+
+  [ "$status" -eq 1 ]
+  [ "$output" = 'check-shared-container: dist/hooks/use-service.js carries its own ContainerProvider instead of importing @vilnacrm/platform-module/di/container' ]
+}
+
+@test "the shared-container check fails a dist with no DI bridge and a call with no directory" {
+  cd "$ROOT"
+  rm dist/hooks/use-service.js
+
+  run sh scripts/check-shared-container.sh dist
+  [ "$status" -eq 1 ]
+  [ "$output" = 'check-shared-container: dist/hooks/use-service.js does not exist' ]
+
+  run sh scripts/check-shared-container.sh
+  [ "$status" -eq 1 ]
+  [ "$output" = 'check-shared-container: usage: check-shared-container.sh <dist directory>' ]
 }
 
 @test "the packed tarball passes the packed-exports and packed-import check" {

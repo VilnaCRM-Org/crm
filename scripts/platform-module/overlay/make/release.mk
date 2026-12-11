@@ -9,6 +9,7 @@ platform-package: ## Build dist, check the API reports, pack the tarball and sha
 	rm -rf dist
 	./node_modules/.bin/tsc -p tsconfig.build.json
 	node scripts/lint-platform-api.mjs
+	sh scripts/check-shared-container.sh dist
 	node scripts/pack-platform.mjs $(PLATFORM_TARBALL)
 	$(PLATFORM_SHA256SUM) $(PLATFORM_TARBALL) > $(PLATFORM_TARBALL).sha256
 	node scripts/check-packed-exports.mjs $(PLATFORM_TARBALL)
