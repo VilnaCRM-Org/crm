@@ -1627,7 +1627,7 @@ which the pack publishes with each test's `platform-module` counterpart.
 ### Architecture gate integrity (issue #181)
 
 `.dependency-cruiser.js` encodes the barrel/public-API contract, DI composition-root isolation,
-layer bans, type-file purity, and folder/naming conventions in 56 rules of hand-written path
+layer bans, type-file purity, and folder/naming conventions in 57 rules of hand-written path
 regexes. Nothing in CI distinguished "no violations because the code is clean" from "no violations
 because a regex went dead" — a typo'd anchor makes a rule match nothing and the gate passes
 **vacuously** for every future PR.
@@ -2344,7 +2344,9 @@ The project uses tsyringe for DI with **per-module / per-infra composition roots
      `src/platform/lib/error-reporting/{di,tokens}.ts` (`ERROR_REPORTING_TOKENS`),
      `src/platform/utils/error-parsing/{di,tokens}.ts` (`ERROR_UTILS_TOKENS`, issue #419),
      `src/platform/config/runtime-config/{di,tokens}.ts` (`RUNTIME_TOKENS`).
-   - Module: `src/modules/user/config/{di,tokens}.ts` (`AUTH_TOKENS`).
+   - Module: `src/modules/user/config/{di,tokens}.ts` (`AUTH_TOKENS`). It aggregates the
+     module's per-area registrars (`lib/apollo/di.ts`, `features/{auth,settings}/di.ts`), and
+     `no-module-registrar-import-outside-module-root` lets no other file import them (#419).
    - Module: `src/modules/notifications/config/{di,tokens}.ts` (`NOTIFICATION_TOKENS`,
      `NotificationsRegistrar`, issues #391, #419), applied by the aggregator after the user module
      registrar. It is the module composition root, so `.dependency-cruiser.js`

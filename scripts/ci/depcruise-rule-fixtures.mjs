@@ -273,6 +273,27 @@ export const FIXTURES = {
       'platform-bridge': ['platform-is-leaf'],
     },
   },
+  'no-module-registrar-import-outside-module-root': {
+    files: edgeCase(
+      'src/modules/m/features/f/hooks/use-x.ts',
+      '../../../lib/apollo/di',
+      'src/modules/m/lib/apollo/di.ts'
+    ),
+    variants: {
+      'feature-registrar': edgeCase(
+        'src/modules/m/features/f/hooks/use-y.ts',
+        '../di',
+        'src/modules/m/features/f/di.ts'
+      ),
+    },
+    silent: {
+      'module-composition-root': edgeCase(
+        'src/modules/m/config/di.ts',
+        '../lib/apollo/di',
+        'src/modules/m/lib/apollo/di.ts'
+      ),
+    },
+  },
   'components-no-direct-injectable-import': {
     files: edgeCase(
       'src/components/ui-button/index.tsx',

@@ -463,6 +463,21 @@ module.exports = {
       },
     },
     {
+      name: 'no-module-registrar-import-outside-module-root',
+      comment:
+        "A module's per-area DI registrars (lib/<area>/di.ts, features/<f>/di.ts) are " +
+        "aggregated by that module's config/di.ts composition root and imported nowhere else: " +
+        'importing one elsewhere pulls its DI graph onto the importing chunk (issue #419).',
+      severity: 'error',
+      from: {
+        path: '^src/',
+        pathNot: ['^src/modules/[^/]+/config/di[.]ts$'],
+      },
+      to: {
+        path: '^src/modules/[^/]+/(?:lib|features)/[^/]+/di[.]ts$',
+      },
+    },
+    {
       name: 'components-no-direct-injectable-import',
       comment:
         'React components must obtain behavioral collaborators (services, repositories, ' +
