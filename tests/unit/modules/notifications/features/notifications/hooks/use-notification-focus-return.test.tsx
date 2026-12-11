@@ -2,7 +2,7 @@ import '@testing-library/jest-dom';
 import { renderHook } from '@testing-library/react';
 
 import useNotificationFocusReturn from '@notifications/hooks/use-notification-focus-return';
-import resetPlatformStores from '@tests/utils/reset-platform-stores';
+import resetShellPlatformStores from '@tests/utils/reset-shell-platform-stores';
 import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
 
 const button = (): HTMLButtonElement => {
@@ -14,7 +14,7 @@ const button = (): HTMLButtonElement => {
 const nowhere = { current: null };
 
 describe('useNotificationFocusReturn', () => {
-  beforeEach(() => resetPlatformStores());
+  beforeEach(() => resetShellPlatformStores());
 
   afterEach(() => document.body.replaceChildren());
 

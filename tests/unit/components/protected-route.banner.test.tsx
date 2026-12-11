@@ -7,7 +7,7 @@ import { MemoryRouter, Route, Routes, useOutletContext } from 'react-router';
 import ProtectedRoute from '@/components/layouts/protected-route';
 import { buildToken } from '@tests/builders/primitives';
 import testI18n from '@tests/i18n/test-i18n';
-import resetPlatformStores from '@tests/utils/reset-platform-stores';
+import resetShellPlatformStores from '@tests/utils/reset-shell-platform-stores';
 import type { ProtectedSessionContext } from '@vilnacrm/platform-module/routes';
 import sessionStore from '@vilnacrm/platform-module/session';
 
@@ -30,7 +30,7 @@ const SIGN_INS: ReadonlyArray<readonly [string, () => void]> = [
 
 const mount = (signIn: () => void): void => {
   act(() => {
-    resetPlatformStores();
+    resetShellPlatformStores();
     signIn();
   });
   render(

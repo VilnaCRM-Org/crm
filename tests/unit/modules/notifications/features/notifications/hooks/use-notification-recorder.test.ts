@@ -5,7 +5,7 @@ import {
   buildNotificationDraft,
   buildNotificationDraftSet,
 } from '@tests/builders/notification-draft';
-import resetPlatformStores from '@tests/utils/reset-platform-stores';
+import resetShellPlatformStores from '@tests/utils/reset-shell-platform-stores';
 import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
 import OutletActions from '@vilnacrm/platform-module/notifications/notification-outlet-actions';
 
@@ -36,7 +36,7 @@ describe('useNotificationRecorder', () => {
   const report = jest.fn();
 
   beforeEach(() => {
-    resetPlatformStores();
+    resetShellPlatformStores();
     jest.clearAllMocks();
     mockRepository.record.mockResolvedValue({ items: [] });
   });

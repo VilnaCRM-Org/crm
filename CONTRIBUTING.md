@@ -558,8 +558,9 @@ that PR instead of letting it finish. The release and sandbox-lifecycle workflow
 `cancel-in-progress: false` so an in-flight release or sandbox trigger is never aborted.
 
 **Mutation testing is sharded and incremental, not slowed.** Stryker mutates the whole logic layer
-plus module UI — repositories, `src/platform/lib/**`, auth stores/state, validation policies, and
-the module `.tsx` surface — not just `src/components/**/*.tsx`. The mutated set is the single source
+plus module UI — repositories, the whole platform infrastructure tree (`src/platform/lib/**`, from
+`https-client` to `resilience`), auth stores/state, validation policies, and the module `.tsx`
+surface — not just `src/components/**/*.tsx`. The mutated set is the single source
 of truth in [`scripts/ci/mutation-scope.mjs`](scripts/ci/mutation-scope.mjs), whose exclusions
 mirror `jest.config.ts` `collectCoverageFrom` (types, styles, stories, generated code, DI-free
 i18n); `stryker.config.mjs` (`mutate`) and `stryker.shard.config.mjs` (via `shardMutateFiles`) both

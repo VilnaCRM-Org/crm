@@ -314,10 +314,13 @@ full flow and the branch-protection required-checks update.
 ### Mutation testing scope and baseline
 
 Stryker mutates the **logic layer across all modules**, not just `src/components/`: repositories
-(`src/modules/user/features/auth/repositories/**`), application services (`src/platform/lib/**`),
-auth stores/state, validation policies, and the module `.tsx` surface. The mutated file list is the
-single source of truth in `scripts/ci/mutation-scope.mjs`, whose exclusions mirror `jest.config.ts`
-`collectCoverageFrom` (types, styles, stories, generated code, DI-free i18n). Stryker runs unit **and**
+(`src/modules/user/features/auth/repositories/**`), the whole platform infrastructure tree
+(`src/platform/lib/**` — `https-client`, `observability`, `resilience`, `error-reporting`,
+`security-events`, `locale-formatter` and the rest of its folders), auth stores/state, validation
+policies, and the module `.tsx` surface. The mutated file list is the single source of truth in
+`scripts/ci/mutation-scope.mjs`, which takes every `.ts`/`.tsx` file under `src/` minus exclusions
+that mirror `jest.config.ts` `collectCoverageFrom` (types, styles, stories, generated code, DI-free
+i18n). Stryker runs unit **and**
 integration tests via `jest.mutation.config.ts` — a flat union of both suites, since Stryker's
 jest-runner cannot use Jest `projects` with `perTest` coverage — so repository/service/store mutants
 are killed by the integration tests that assert on them. The mutation config excludes the

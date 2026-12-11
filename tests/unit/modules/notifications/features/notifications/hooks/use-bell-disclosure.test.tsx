@@ -8,7 +8,7 @@ import * as repositories from '@notifications/repositories';
 import type * as Bell from '@notifications/types/bell-disclosure';
 import { buildNotificationDraftSet } from '@tests/builders/notification-draft';
 import testI18n from '@tests/i18n/test-i18n';
-import resetPlatformStores from '@tests/utils/reset-platform-stores';
+import resetShellPlatformStores from '@tests/utils/reset-shell-platform-stores';
 import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
 import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
 import type {
@@ -50,7 +50,7 @@ const setup = (layout: ShellLayout = 'desktop'): RenderHookResult<HookResult, Ho
 const state = (): NotificationOutletState => useNotificationOutletStore.getState();
 
 describe('useBellDisclosure', () => {
-  beforeEach(() => resetPlatformStores());
+  beforeEach(() => resetShellPlatformStores());
 
   it('starts closed and unvisited', () => {
     const { result } = setup();

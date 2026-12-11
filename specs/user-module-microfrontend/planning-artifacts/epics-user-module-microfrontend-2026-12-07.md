@@ -1743,9 +1743,9 @@ so that chunk recovery, offline state and the outlet store stay single instances
 - **direct shell imports of moved tests (RP-29, R11-1):**
   - `use-connectivity-store.test.ts` imports the shell hook `@/hooks/use-connectivity` (`:3`).
     Its store rows move to `tests/unit/platform/connectivity/` on `reset-platform-stores.ts`; its
-    `useConnectivity` rows join the user module's
-    `tests/unit/modules/user/hooks/use-connectivity.test.ts`, which reaches the store through the
-    `./connectivity` key;
+    `useConnectivity` rows stay in crm as `tests/unit/hooks/use-connectivity.test.ts`, which
+    reaches the store through the `./connectivity` key (the hook is still in `src/hooks/` until
+    Story 2.11, and the test moves to the user module only after Story 2.23);
   - `lazy-catalog-loader.test.ts` imports six module and shell catalog pairs (`:3-16`) and
     `create-locale-i18n.ts` (`:18`). The moved test registers test-local fixture catalogs (`en`
     and `uk` literals of the same shape) on `create-platform-i18n.ts`. The rows that read the
@@ -3360,7 +3360,9 @@ gate ratchet stays silent.
 `git log --follow` survive.
 
 1. The `config/module-shape.json` platform block, the `tests.moduleAllowedFolders` widening and
-   the `module-shape.test.ts` rows. No enforcement yet.
+   the `module-shape.test.ts` rows. No enforcement yet. With `hooks` admitted, the tests of the
+   five hooks Story 2.11 moved to `u/hooks/` (`tests/unit/hooks/use-connectivity.test.ts` among
+   them) move from `tests/unit/hooks/` to `tests/unit/modules/user/hooks/` (R-1).
 2. The error tangle: `errors/` → `lib/api-errors/` and `utils/error-parsing/`; `error/` →
    `lib/error-handling/`; `error-reporting/` → `lib/error-reporting/`; the error types →
    `types/{api-errors,error-parsing,error-handling,error-reporting}/`. The key renames

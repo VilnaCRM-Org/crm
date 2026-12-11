@@ -10,7 +10,7 @@ import * as repositories from '@notifications/repositories';
 import createI18n from '@tests/unit/utils/create-notification-center-locale-i18n';
 import findLiveRegions from '@tests/unit/utils/find-live-regions';
 import loadIsolated from '@tests/unit/utils/isolated-module';
-import resetPlatformStores from '@tests/utils/reset-platform-stores';
+import resetShellPlatformStores from '@tests/utils/reset-shell-platform-stores';
 import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
 import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
 import UINotificationOutlet from '@vilnacrm/platform-module/ui/notification-outlet';
@@ -68,7 +68,7 @@ const closeButtons = (): HTMLElement[] =>
 
 describe('BellOutcomeNotice', () => {
   beforeEach(() => {
-    resetPlatformStores();
+    resetShellPlatformStores();
   });
 
   afterEach(() => {

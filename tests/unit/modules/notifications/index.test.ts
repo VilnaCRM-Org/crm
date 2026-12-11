@@ -126,7 +126,7 @@ describe('notifications tests stay free of the user module', () => {
   it('follows @tests and relative helper imports transitively', () => {
     const reached = withTestHelpers(['tests/utils/reset-client-stores.ts']);
 
-    expect(reached).toContain('tests/utils/reset-platform-stores.ts');
+    expect(reached).toContain('tests/utils/reset-shell-platform-stores.ts');
     expect(withTestHelpers(['tests/unit/utils/create-settings-locale-i18n.ts'])).toEqual(
       expect.arrayContaining([
         'tests/unit/utils/add-test-catalog.ts',
@@ -136,7 +136,7 @@ describe('notifications tests stay free of the user module', () => {
   });
 
   it('would report a tie hidden in a helper', () => {
-    const ties = withTestHelpers(['tests/utils/reset-platform-stores.ts']).flatMap(tiesIn);
+    const ties = withTestHelpers(['tests/utils/reset-shell-platform-stores.ts']).flatMap(tiesIn);
     const hidden = withTestHelpers(['tests/utils/reset-client-stores.ts']).flatMap(tiesIn);
 
     expect(ties).toEqual([]);

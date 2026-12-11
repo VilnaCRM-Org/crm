@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation, useOutletContext } from 'reac
 
 import ProtectedRoute from '@/components/layouts/protected-route';
 import { buildToken } from '@tests/builders/primitives';
-import resetPlatformStores from '@tests/utils/reset-platform-stores';
+import resetShellPlatformStores from '@tests/utils/reset-shell-platform-stores';
 import {
   PLATFORM_ROUTE_PATHS,
   type ProtectedSessionContext,
@@ -31,7 +31,7 @@ const provideRenewer = (): StubRenewer => {
 
 function seedToken(token: string | null): void {
   act(() => {
-    resetPlatformStores();
+    resetShellPlatformStores();
     sessionStore.seed(token);
   });
 }
@@ -95,7 +95,7 @@ describe('ProtectedRoute', () => {
 
   afterEach(() => {
     act(() => {
-      resetPlatformStores();
+      resetShellPlatformStores();
     });
     lastContext = null;
     jest.restoreAllMocks();

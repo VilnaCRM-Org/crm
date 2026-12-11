@@ -155,12 +155,12 @@ describe('useArrivalFocus', () => {
     );
   });
 
-  it('clears the marker from the landing entry in place, keeping the rest of its state', () => {
+  it('clears the markers from the landing entry in place, keeping the redirect origin', () => {
     renderAt([
       {
         pathname: '/',
         search: '?tab=deals',
-        state: { from: { pathname: '/deals' }, focusMain: true },
+        state: { from: { pathname: '/deals' }, focusMain: true, notice: 'password_reset' },
       },
     ] as Entry);
 
@@ -313,15 +313,20 @@ describe('useArrivalFocus', () => {
     const router = routerWithLeavingPage((current) => {
       void current.navigate('/deals');
     });
-    await act(() => router.navigate('/boards', { state: { focusMain: true } }));
+    await act(() =>
+      router.navigate('/boards', {
+        state: { from: { pathname: '/deals' }, focusMain: true, notice: 'password_reset' },
+      })
+    );
     const main = screen.getByRole('main');
     act(() => main.blur());
 
     await act(() => router.navigate(-1));
 
-    expect(router.state.location).toMatchObject({
-      pathname: '/boards',
-      state: { focusMain: false },
+    expect(router.state.location.pathname).toBe('/boards');
+    expect(router.state.location.state).toEqual({
+      from: { pathname: '/deals' },
+      focusMain: false,
     });
     expect(main).not.toHaveFocus();
 

@@ -17,7 +17,7 @@ import type {
 import { InMemoryNotificationRepository, NOTIFICATION_SEED } from '@notifications/repositories';
 import createBellLocaleI18n from '@tests/unit/utils/create-bell-locale-i18n';
 import findBellWrapper from '@tests/unit/utils/find-bell-wrapper';
-import resetPlatformStores from '@tests/utils/reset-platform-stores';
+import resetShellPlatformStores from '@tests/utils/reset-shell-platform-stores';
 import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
 import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
 import type { NotificationDraft } from '@vilnacrm/platform-module/notifications/types';
@@ -138,7 +138,7 @@ const openWithEnter = async (): Promise<void> => {
 };
 
 describe('BellNotifications', () => {
-  beforeEach(() => resetPlatformStores());
+  beforeEach(() => resetShellPlatformStores());
 
   afterEach(() => {
     jest.useRealTimers();

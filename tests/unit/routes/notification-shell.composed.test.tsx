@@ -13,7 +13,7 @@ import notificationsRoutes from '@notifications/routes';
 import { buildEmail, buildToken } from '@tests/builders/primitives';
 import createBellLocaleI18n from '@tests/unit/utils/create-bell-locale-i18n';
 import stubViewportWidth from '@tests/unit/utils/stub-viewport-width';
-import resetPlatformStores from '@tests/utils/reset-platform-stores';
+import resetShellPlatformStores from '@tests/utils/reset-shell-platform-stores';
 import seedSessionToken from '@tests/utils/seed-session-token';
 import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
 import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
@@ -152,7 +152,7 @@ describe('the composed shell around a raised outcome', () => {
     stubViewportWidth(1440);
     repository = new InMemoryNotificationRepository(NOTIFICATION_SEED);
     act(() => {
-      resetPlatformStores();
+      resetShellPlatformStores();
       seedSessionToken(buildToken());
     });
   });

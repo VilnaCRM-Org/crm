@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 
 import ProtectedRoute from '@/components/layouts/protected-route';
 import { buildToken } from '@tests/builders/primitives';
-import resetPlatformStores from '@tests/utils/reset-platform-stores';
+import resetShellPlatformStores from '@tests/utils/reset-shell-platform-stores';
 import sessionStore from '@vilnacrm/platform-module/session';
 
 const FALLBACK_DELAY = 14 * 60_000;
@@ -11,7 +11,7 @@ const FALLBACK_DELAY = 14 * 60_000;
 const mountSession = (refreshToken: string | null): jest.Mock => {
   const refresh = jest.fn().mockResolvedValue('refused');
   act(() => {
-    resetPlatformStores();
+    resetShellPlatformStores();
     sessionStore.establish({ token: 'opaque-access-token', refreshToken });
     sessionStore.provide({ refresh, signOut: jest.fn().mockResolvedValue(undefined) });
   });
@@ -35,7 +35,7 @@ describe('ProtectedRoute session refresh', () => {
 
   afterEach(() => {
     act(() => {
-      resetPlatformStores();
+      resetShellPlatformStores();
     });
     jest.useRealTimers();
     jest.restoreAllMocks();
