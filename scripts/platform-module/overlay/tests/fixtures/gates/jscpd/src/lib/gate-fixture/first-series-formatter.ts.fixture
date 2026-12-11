@@ -1,0 +1,9 @@
+export default class FirstSeriesFormatter {
+  public describe(values: number[]): string {
+    const total = values.reduce((sum, value) => sum + value, 0);
+    const largest = values.reduce((max, value) => (value > max ? value : max), 0);
+    const smallest = values.reduce((min, value) => (value < min ? value : min), largest);
+    const mean = values.length === 0 ? 0 : total / values.length;
+    return [total, largest, smallest, mean].map((value) => value.toFixed(2)).join(' / ');
+  }
+}

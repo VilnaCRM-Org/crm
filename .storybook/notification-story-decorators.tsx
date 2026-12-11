@@ -2,16 +2,18 @@ import type { Decorator } from '@storybook/react-webpack5';
 import { type JSX, useEffect, useState } from 'react';
 
 import i18n from '@/i18n';
-import NotificationOutletActions from '@/lib/notifications/notification-outlet-actions';
-import type { NotificationDraftSet } from '@/lib/notifications/types/notification-draft';
-import type { NotificationClock } from '@/lib/notifications/types/notification-outlet-state';
-import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
-import type { NotificationRecordSet } from '@/modules/user/features/notifications';
-import { NotificationRepositoryContext } from '@/modules/user/features/notifications/hooks/use-notification-repository';
+import OutletActions from '@vilnacrm/platform-module/notifications/notification-outlet-actions';
+import type {
+  NotificationClock,
+  NotificationDraftSet,
+} from '@vilnacrm/platform-module/notifications/types';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
+import type { NotificationRecordSet } from '@/modules/notifications/features/notifications';
+import { NotificationRepositoryContext } from '@/modules/notifications/features/notifications/hooks/use-notification-repository';
 import {
   InMemoryNotificationRepository,
   NOTIFICATION_SEED,
-} from '@/modules/user/features/notifications/repositories/in-memory-notification-repository';
+} from '@/modules/notifications/features/notifications/repositories/in-memory-notification-repository';
 
 export const SEEDED_HISTORY: NotificationRecordSet = NOTIFICATION_SEED;
 
@@ -31,7 +33,7 @@ export function withRaisedNotifications(
     useEffect(() => {
       const store = useNotificationOutletStore;
       store.setState({ ...store.getInitialState(), focus: store.getState().focus }, true);
-      const actions = new NotificationOutletActions(store, clock);
+      const actions = new OutletActions(store, clock);
       actions.raise(drafts, (key) => i18n.t(key));
 
       return (): void => store.setState(store.getInitialState(), true);

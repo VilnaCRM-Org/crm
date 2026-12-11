@@ -1,4 +1,4 @@
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import type { SocialCallbackOpening } from '@auth/types/social-sign-in/social-callback-opening';
 import type {
   SocialCallbackQuery,
@@ -59,7 +59,12 @@ class SocialCallbackViewMapper {
   public outcomeView(view: SocialPendingView, outcome: SocialSignInOutcome): SocialCallbackView {
     if (outcome.kind === 'two-factor') {
       const state = socialSignInFlowSource.takeChallengeState();
-      return { status: 'redirect', label: view.label, to: ROUTE_PATHS.twoFactorChallenge, state };
+      return {
+        status: 'redirect',
+        label: view.label,
+        to: USER_ROUTE_PATHS.twoFactorChallenge,
+        state,
+      };
     }
     if (outcome.kind !== 'signed-in') return this.failedView(view, outcome);
     const to = socialSignInFlowSource.takeDestination();

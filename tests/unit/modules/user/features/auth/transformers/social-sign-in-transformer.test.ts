@@ -1,9 +1,9 @@
 import 'reflect-metadata';
 
-import { HttpError } from '@/services/https-client/http-error';
 import type SocialSignInTransformer from '@auth/transformers/social-sign-in-transformer';
 import { buildToken, buildUserId } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
+import { HttpError } from '@vilnacrm/platform-module/https-client/http-error';
 
 // The error-code table is a module-level literal, so the transformer is loaded inside each test.
 let transformer: SocialSignInTransformer;

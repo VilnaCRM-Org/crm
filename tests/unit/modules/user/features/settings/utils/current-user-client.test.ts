@@ -2,11 +2,11 @@ import { print } from 'graphql';
 
 import { CurrentUserDocument } from '@/api/generated/graphql';
 import CurrentUserClient from '@/modules/user/features/settings/utils/current-user-client';
-import ApiError from '@/modules/user/lib/api-errors/api-error';
-import sessionCorrelation from '@/services/observability/session-correlation';
 import { buildHttpUrl, buildToken } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import { clearConfigBlock, writeConfigBlock } from '@tests/utils/config-block';
+import { ApiError } from '@vilnacrm/platform-module/api-errors';
+import sessionCorrelation from '@vilnacrm/platform-module/observability/session-correlation';
 
 const ORIGINAL_ENV = { ...process.env };
 

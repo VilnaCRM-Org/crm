@@ -1,10 +1,10 @@
 import { inject, injectable } from 'tsyringe';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import HTTP_TOKENS from '@/services/https-client/tokens';
-import type { HttpsClient } from '@/services/types/https-client/https-client';
-import type UserServiceApiUrl from '@/utils/user-service-api-url';
+import type UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
 import { SignOutResponseSchema } from '@auth/utils/response-schemas';
+import HTTP_TOKENS from '@vilnacrm/platform-module/https-client';
+import type { HttpsClient } from '@vilnacrm/platform-module/https-client/types';
 
 @injectable()
 export default class RestSignOutRepository {

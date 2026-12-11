@@ -4,12 +4,12 @@ import userEvent from '@testing-library/user-event';
 import { createElement, type JSX } from 'react';
 import { Route, Routes } from 'react-router';
 
-import type { NavigationGroup as Group } from '@/components/types/ui-app-shell/navigation-item';
 import type { NavigationGroupProps } from '@/components/types/ui-navigation-list';
 import NavigationGroup from '@/components/ui-navigation-list/navigation-group';
 import useGroupDisclosure from '@/components/ui-navigation-list/use-group-disclosure';
 import renderShell from '@tests/unit/utils/render-shell';
 import ShellLocation from '@tests/unit/utils/shell-location';
+import type { NavigationGroup as Group } from '@vilnacrm/platform-module/ui/types';
 
 const icon = 'svg' as unknown as Group['icon'];
 

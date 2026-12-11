@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
-import UITypography from '@/components/ui-typography';
 import RecoveryPageLayout from '@auth/components/recovery-page-layout';
 import authPageStories from '@stories/auth-page-story';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 export default {
   title: 'Auth/Layouts/RecoveryPageLayout',

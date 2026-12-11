@@ -1,10 +1,10 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import formStyles from '@/components/ui-form/styles';
-import UITypography from '@/components/ui-typography';
-import useFocusOnMount from '@/utils/use-focus-on-mount';
+import formStyles from '@/modules/user/components/ui-form/styles';
 import recoveryStyles from '@auth/components/reset-password/styles';
+import useFocusOnMount from '@vilnacrm/platform-module/hooks/use-focus-on-mount';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 export default function SocialLinkReturnView(): JSX.Element {
   const { t } = useTranslation();

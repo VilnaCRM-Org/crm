@@ -1,0 +1,46 @@
+{
+  "paint-path-graph": [
+    "src/components/error-boundary/ui-error-boundary.tsx",
+    "src/config/runtime-config/app-config-schema.ts",
+    "src/config/runtime-config/app-config-source.ts",
+    "src/config/runtime-config/app-config.ts",
+    "src/features/notification-outlet/hooks/use-notifications.ts",
+    "src/features/notification-outlet/stores/notification-outlet-actions.ts",
+    "src/features/notification-outlet/stores/use-notification-outlet-store.ts",
+    "src/hooks/use-service.ts",
+    "src/lib/di/container-provider.ts",
+    "src/lib/error-reporting/boundary-error-reporter.ts",
+    "src/lib/observability/observability-core.ts"
+  ],
+  "runtime-config-contract": [
+    "src/config/runtime-config/app-config-schema.ts",
+    "src/types/runtime-config/feature-flag.ts"
+  ],
+  "security-instrumentation": [
+    "src/lib/error-reporting/di.ts",
+    "src/lib/https-client/http-request-config-builder.ts"
+  ],
+  "state-architecture-contract": [
+    "src/features/connectivity/stores/use-connectivity-store.ts",
+    "src/features/session/hooks/use-session-state.ts",
+    "src/features/session/hooks/use-session-token.ts",
+    "src/features/session/stores/session-store.ts",
+    "src/features/session/types/session-state.ts"
+  ],
+  "auth-runtime-deps": ["src/components/ui-button/index.tsx"],
+  "di-collaborator-gate": [
+    "src/lib/api-errors/api-error-codes.ts",
+    "src/lib/api-errors/authentication-error.ts",
+    "src/lib/api-errors/index.ts",
+    "package.json",
+    "src/utils/error-parsing/abort-error-detector.ts",
+    "src/utils/error-parsing/error-parser.ts"
+  ],
+  "storybook-provider-story-isolation": [
+    "src/features/notification-outlet/components/notification-outlet/ui-notification-outlet.stories.tsx"
+  ],
+  "storybook-story-coverage": [
+    "src/components/render-with-theme.tsx",
+    "src/lib/theme/mui-theme-shell.tsx"
+  ]
+}

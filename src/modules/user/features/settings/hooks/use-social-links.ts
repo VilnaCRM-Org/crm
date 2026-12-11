@@ -2,7 +2,7 @@ import { type Dispatch, useEffect, useReducer } from 'react';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import type { SocialLinkProviderId } from '@/modules/user/types/social-link/social-link-callback';
-import { useService } from '@/providers/di';
+import { useService } from '@vilnacrm/platform-module/di';
 
 import type { SocialLinkProvider } from '../data-providers';
 import type { LinkedProviderSet } from '../types/social-link/outcome';

@@ -8,6 +8,7 @@ import appShellLoader from './app-shell-loader';
 export default function AppLayout({
   userMenu,
   notifications,
+  banner,
   onShellFailure,
 }: AppLayoutProps): JSX.Element {
   return (
@@ -15,6 +16,7 @@ export default function AppLayout({
       shellLoader={appShellLoader}
       userMenu={userMenu}
       notifications={notifications}
+      banner={banner}
       onShellFailure={onShellFailure}
     />
   );

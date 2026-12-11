@@ -2,20 +2,21 @@ import { lazy } from 'react';
 import type { RouteObject } from 'react-router';
 
 import RouteError from '@/components/error-boundary/route-error';
-import type { FallbackLandmark } from '@/components/types/error-boundary';
-import ChunkRetryLoader from '@/lib/reliability/chunk-retry-loader';
-import ReloadOnceGuard from '@/lib/reliability/reload-once-guard';
-import ReloadingChunkLoader from '@/lib/reliability/reloading-chunk-loader';
-import muiThemeShellLoader from '@/providers/mui-theme/mui-theme-shell-loader';
-import ThemedChunkLoader from '@/providers/mui-theme/themed-chunk-loader';
-import observabilityCore from '@/services/observability/observability-core';
-
-import type { AppRouteObject, PageLoader, PageModule } from './types/app-route';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
+import ReloadOnceGuard from '@vilnacrm/platform-module/reliability/reload-once-guard';
+import ReloadingChunkLoader from '@vilnacrm/platform-module/reliability/reloading-chunk-loader';
 import type {
+  AppRouteObject,
+  PageLoader,
+  PageModule,
   ShellChunkFailureHandler,
   ShellChunkSource,
   ShellFailureHandler,
-} from './types/shell-slot';
+} from '@vilnacrm/platform-module/routes';
+import type { FallbackLandmark } from '@vilnacrm/platform-module/ui/error-boundary/types';
+import muiThemeShellLoader from '@vilnacrm/platform-module/ui/theme/mui-theme-shell-loader';
+import ThemedChunkLoader from '@vilnacrm/platform-module/ui/theme/themed-chunk-loader';
 
 class RouteMapper {
   private readonly reloadGuard = new ReloadOnceGuard();

@@ -2,13 +2,13 @@ import { act, render, renderHook, screen } from '@testing-library/react';
 import { type JSX, type ReactNode, useRef } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
-import UINotificationOutlet from '@/components/ui-notification-outlet';
-import useNotifications from '@/hooks/use-notifications';
-import type { NotificationDraft } from '@/lib/notifications/types/notification-draft';
-import Notice from '@/modules/user/features/notifications/components/bell-outcome-notice';
+import Notice from '@notifications/components/bell-outcome-notice';
 import createI18n from '@tests/unit/utils/create-notification-center-locale-i18n';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
+import type { NotificationDraft } from '@vilnacrm/platform-module/notifications/types';
+import UINotificationOutlet from '@vilnacrm/platform-module/ui/notification-outlet';
 
 const i18n = createI18n('uk', ['en']);
 

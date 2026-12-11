@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import { buildCredentials } from '@tests/builders';
 import { test, expect } from '@tests/e2e/utils/fixtures';
 import {
@@ -13,6 +13,7 @@ import {
 import { bounceFromProtectedDestination, signOutToSignIn } from '@tests/e2e/utils/sign-out';
 import { stubSignIn } from '@tests/e2e/utils/two-factor-responses';
 import { seedPreloadedAuthToken } from '@tests/utils/seed-preloaded-auth-token';
+import { PLATFORM_ROUTE_PATHS } from '@vilnacrm/platform-module/routes';
 
 import fillInput from '../../../../utils/fill-input';
 import { t } from '../../../../utils/initialize-localization';
@@ -46,7 +47,7 @@ test.describe('Post-login success card and redirect (issues #150, #315)', () => 
   }) => {
     await seedPreloadedAuthToken(page);
     const signIn = await stubSignIn(page, ['session']);
-    await page.goto(ROUTE_PATHS.signIn);
+    await page.goto(USER_ROUTE_PATHS.signIn);
 
     await submitValidLogin(page);
 
@@ -74,7 +75,7 @@ test.describe('Post-login success card and redirect (issues #150, #315)', () => 
 
     await continueButtonOf(page).click();
 
-    await expect(page).toHaveURL(ROUTE_PATHS.home);
+    await expect(page).toHaveURL(PLATFORM_ROUTE_PATHS.home);
     await expectHomeWithMainFocused(page);
   });
 

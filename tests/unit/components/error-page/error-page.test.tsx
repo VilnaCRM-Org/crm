@@ -1,25 +1,30 @@
 import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
 import i18next from 'i18next';
+import type { JSX } from 'react';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { MemoryRouter } from 'react-router';
 
 import ErrorPage from '@/components/error-page';
-import type { FallbackLandmark } from '@/components/types/error-boundary';
 import type { ErrorPageVariantId } from '@/components/types/error-page';
-import usePageTitle from '@/hooks/use-page-title';
 import createLocaleI18n from '@tests/unit/utils/create-locale-i18n';
 import renderWithProviders from '@tests/unit/utils/render-with-providers';
+import usePageTitle from '@vilnacrm/platform-module/hooks/use-page-title';
+import type { FallbackLandmark } from '@vilnacrm/platform-module/ui/error-boundary/types';
 
 jest.mock('@/assets/illustrations/error-page/curve.svg', () => ({ ReactComponent: 'svg' }));
 jest.mock('@/assets/illustrations/error-page/diamond.svg', () => ({ ReactComponent: 'svg' }));
 jest.mock('@/assets/illustrations/error-page/dot-columns.svg', () => ({ ReactComponent: 'svg' }));
 jest.mock('@/assets/illustrations/error-page/dot-rows.svg', () => ({ ReactComponent: 'svg' }));
-jest.mock('@/assets/icons/logo/vilna-logo.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@vilnacrm/platform-module/ui/ui-footer', () => ({
+  __esModule: true,
+  default: (): JSX.Element => <footer>footer</footer>,
+}));
 
-jest.mock('@/hooks/use-page-title', () => {
-  const actual =
-    jest.requireActual<typeof import('@/hooks/use-page-title')>('@/hooks/use-page-title');
+jest.mock('@vilnacrm/platform-module/hooks/use-page-title', () => {
+  const actual = jest.requireActual<
+    typeof import('@vilnacrm/platform-module/hooks/use-page-title')
+  >('@vilnacrm/platform-module/hooks/use-page-title');
   return { __esModule: true, default: jest.fn(actual.default) };
 });
 

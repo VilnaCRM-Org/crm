@@ -1,14 +1,16 @@
 import '@testing-library/jest-dom';
-import { render, screen } from '@testing-library/react';
-import type { ReactElement } from 'react';
+import { render, screen, waitFor } from '@testing-library/react';
+import type { JSX, ReactElement } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router';
 
 import AppLayout from '@/components/layouts/app-layout';
-import type { ProtectedOutletContext } from '@/routes/types/protected-outlet-context';
+import ShellSlotFactory from '@/routes/shell-slot-factory';
 import testI18n from '@tests/i18n/test-i18n';
+import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
+import type { ProtectedOutletContext, ShellBanner } from '@vilnacrm/platform-module/routes';
 
-jest.mock('@/components/ui-footer', () => ({
+jest.mock('@vilnacrm/platform-module/ui/ui-footer', () => ({
   __esModule: true,
   default: (): ReactElement => <footer>shell footer</footer>,
 }));
@@ -21,20 +23,23 @@ jest.mock('@/components/layouts/app-shell-loader', () => ({
   },
 }));
 
-const context = (banner?: ProtectedOutletContext['banner']): ProtectedOutletContext => ({
-  signOut: jest.fn(),
-  twoFactorStatus: 'unknown',
-  setTwoFactorStatus: jest.fn(),
-  banner,
-});
+const context: ProtectedOutletContext = { signOut: jest.fn() };
 
-const mount = async (banner?: ProtectedOutletContext['banner']): Promise<void> => {
-  render(
+function LowCodesBanner(): JSX.Element {
+  return <p>low codes</p>;
+}
+
+function DismissBanner(): JSX.Element {
+  return <button type="button">dismiss</button>;
+}
+
+const mount = async (banner?: ShellBanner): Promise<HTMLElement> => {
+  const { container } = render(
     <I18nextProvider i18n={testI18n}>
       <MemoryRouter>
         <Routes>
-          <Route element={<Outlet context={context(banner)} />}>
-            <Route element={<AppLayout />}>
+          <Route element={<Outlet context={context} />}>
+            <Route element={<AppLayout banner={banner} />}>
               <Route path="/" element={<h1>page</h1>} />
             </Route>
           </Route>
@@ -43,11 +48,12 @@ const mount = async (banner?: ProtectedOutletContext['banner']): Promise<void> =
     </I18nextProvider>
   );
   await screen.findByRole('contentinfo');
+  return container;
 };
 
 describe('AppLayout banner slot', () => {
   it('renders the banner as the first child of main, before the page', async () => {
-    await mount(<p>low codes</p>);
+    await mount(LowCodesBanner);
 
     const main = screen.getByRole('main');
     const banner = screen.getByText('low codes');
@@ -65,8 +71,24 @@ describe('AppLayout banner slot', () => {
   });
 
   it('does not move focus to the banner', async () => {
-    await mount(<button type="button">dismiss</button>);
+    await mount(DismissBanner);
 
     expect(screen.getByRole('button', { name: 'dismiss' })).not.toHaveFocus();
+  });
+
+  it('reports a banner chunk that fails twice and keeps the shell and page usable', async () => {
+    const report = jest.fn();
+    const failure = Object.assign(new Error('Loading chunk recovery-codes-banner failed.'), {
+      name: 'ChunkLoadError',
+    });
+    const banner = new ShellSlotFactory(report).banner(() => Promise.reject(failure));
+
+    const container = await mount(banner);
+
+    await waitFor(() => expect(report).toHaveBeenCalledWith('app-shell:banner', failure));
+    expect(report).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole('navigation', { name: 'shell' })).toBeInTheDocument();
+    expect(screen.getByRole('main')).toHaveTextContent(/^page$/);
+    await expectNoA11yViolations(container);
   });
 });

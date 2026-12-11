@@ -1,8 +1,8 @@
 import { type Page, type Route } from '@playwright/test';
 
 import { buildEmailToken, seedFaker } from '@tests/builders';
-import { stubProfile } from '@tests/e2e/modules/user/features/settings/utils/profile-stub';
 import { test, expect } from '@tests/e2e/utils/fixtures';
+import { stubProfile } from '@tests/e2e/utils/profile-stub';
 import { navigateClientSide, signOutToSignIn } from '@tests/e2e/utils/sign-out';
 import { seedPreloadedAuthToken } from '@tests/utils/seed-preloaded-auth-token';
 

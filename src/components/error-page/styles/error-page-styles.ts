@@ -2,7 +2,7 @@ import type { CSSObject } from '@emotion/react';
 
 import ERROR_PAGE_GEOMETRY from '@/components/error-page/config/error-page-geometry';
 import type { ErrorPageGeometry, ErrorPageStyleSheet } from '@/components/types/error-page';
-import { customColors } from '@/styles/colors';
+import { customColors } from '@vilnacrm/platform-module/ui/theme/colors';
 
 import responsiveStyles from './responsive-styles';
 

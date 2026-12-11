@@ -1,6 +1,6 @@
-import ROUTE_PATHS from '@/routes/route-paths';
-import type { RedirectNavigationState } from '@/routes/types/navigation-state';
 import loginRedirectTarget from '@auth/utils/login-redirect-target';
+import { PLATFORM_ROUTE_PATHS } from '@vilnacrm/platform-module/routes';
+import type { RedirectNavigationState } from '@vilnacrm/platform-module/routes';
 
 const DESTINATION_KEY = 'crm.socialSignIn.destination';
 const PARSE_BASE = 'http://destination.invalid';
@@ -15,7 +15,7 @@ class SocialSignInFlowSource {
 
   public takeDestination(): string {
     const stored = this.take(DESTINATION_KEY);
-    if (stored === null || !stored.startsWith('/')) return ROUTE_PATHS.home;
+    if (stored === null || !stored.startsWith('/')) return PLATFORM_ROUTE_PATHS.home;
     const { pathname, search, hash } = new URL(stored, PARSE_BASE);
     return loginRedirectTarget.resolve({ from: { pathname, search, hash } });
   }

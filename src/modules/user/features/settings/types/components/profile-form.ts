@@ -1,6 +1,6 @@
 import type { SystemStyleObject, Theme } from '@mui/system';
 
-import type { OfflineNoticeMode } from '@/components/types/ui-form';
+import type { OfflineNoticeMode } from '@/modules/user/components/types/ui-form';
 
 import type { ProfileFormModel } from '../hooks/use-profile-form-model';
 import type { ProfileFormRules } from '../hooks/use-profile-form-rules';

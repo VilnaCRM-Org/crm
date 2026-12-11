@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
-import sandboxDemoSessionProvider from '@/config/env/sandbox-demo-session-provider';
-import ChunkRetryLoader from '@/lib/reliability/chunk-retry-loader';
+import sandboxDemoSessionProvider from '@/modules/user/lib/sandbox/sandbox-demo-session-provider';
+import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
 import type { SignInDto } from '@/modules/user/types/user/sign-in-dto';
 import type { AuthProviderLoader } from '@auth/stores';
 import authSessionProvider from '@auth/stores/auth-session-provider';
@@ -9,6 +9,8 @@ import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import type { AuthError } from '@auth/types/auth-error';
 import type { AuthStatePatch } from '@auth/types/auth-store';
 import type { SignInRun } from '@auth/types/sign-in/sign-in-run';
+import ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 const LOAD_FAILURE: AuthError = {
   kind: 'network',
@@ -35,7 +37,9 @@ function signInRunner(loader: AuthProviderLoader): SignInRun {
       store: useAuthStore,
       demoSession: sandboxDemoSessionProvider,
       session: authSessionProvider,
+      sessionStore,
       signedOut: CLEARED_AUTH_STATE,
+      twoFactorStatus: twoFactorStatusStore,
     };
     const processed = processor !== null && (await processor.default.run(context, dto, signal));
     if (!processed) {

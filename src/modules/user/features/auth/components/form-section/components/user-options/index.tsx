@@ -1,12 +1,12 @@
-import { Box } from '@mui/material';
+import Box from '@mui/material/Box';
 import type { ChangeEvent, JSX } from 'react';
 import { useController } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import UICheckbox from '@/components/ui-checkbox';
-import UITextLink from '@/components/ui-text-link';
+import UICheckbox from '@/modules/user/components/ui-checkbox';
+import UITextLink from '@/modules/user/components/ui-text-link';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import type { SignInDto } from '@/modules/user/types/user/sign-in-dto';
-import ROUTE_PATHS from '@/routes/route-paths';
 
 import styles from './styles';
 
@@ -27,7 +27,7 @@ export default function UserOptions(): JSX.Element {
         sx={styles.rememberMeLabel}
       />
 
-      <UITextLink href={ROUTE_PATHS.passwordRecovery}>
+      <UITextLink href={USER_ROUTE_PATHS.passwordRecovery}>
         {t('sign_in.form.forgot_password')}
       </UITextLink>
     </Box>

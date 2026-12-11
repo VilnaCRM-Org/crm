@@ -2,11 +2,12 @@ import { act, renderHook, type RenderHookResult } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
 import { type Location, MemoryRouter, useLocation, useNavigate } from 'react-router';
 
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import useTwoFactorRedirect from '@auth/hooks/use-two-factor-redirect';
 import useAuthStore from '@auth/stores/use-auth-store';
-import { buildEmail, buildPendingSessionId } from '@tests/builders';
+import { buildPendingSessionId } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 interface WrapperProps {
   readonly children: ReactNode;
@@ -15,7 +16,7 @@ interface WrapperProps {
 const wrapperFor = (state: object | null): ((props: WrapperProps) => JSX.Element) => {
   function RouterWrapper({ children }: WrapperProps): JSX.Element {
     return (
-      <MemoryRouter initialEntries={[{ pathname: ROUTE_PATHS.signIn, state }]}>
+      <MemoryRouter initialEntries={[{ pathname: USER_ROUTE_PATHS.signIn, state }]}>
         {children}
       </MemoryRouter>
     );
@@ -49,7 +50,7 @@ describe('useTwoFactorRedirect', () => {
     const { result } = mount();
 
     expect(useAuthStore.getState().pendingSessionId).toBeNull();
-    expect(result.current.pathname).toBe(ROUTE_PATHS.signIn);
+    expect(result.current.pathname).toBe(USER_ROUTE_PATHS.signIn);
   });
 
   it('writes nothing on its first run when there is no pending session', () => {
@@ -66,10 +67,10 @@ describe('useTwoFactorRedirect', () => {
 
     act(() => useAuthStore.setState({ pendingSessionId }));
 
-    expect(result.current.pathname).toBe(ROUTE_PATHS.twoFactorChallenge);
+    expect(result.current.pathname).toBe(USER_ROUTE_PATHS.twoFactorChallenge);
     expect(result.current.state).toEqual({ from });
     expect(JSON.stringify(result.current)).not.toContain(pendingSessionId);
-    expect(useAuthStore.getState().token).toBeNull();
+    expect(sessionStore.token()).toBeNull();
   });
 
   it('navigates with an empty state when there is no from target', () => {
@@ -77,7 +78,7 @@ describe('useTwoFactorRedirect', () => {
 
     act(() => useAuthStore.setState({ pendingSessionId }));
 
-    expect(result.current.pathname).toBe(ROUTE_PATHS.twoFactorChallenge);
+    expect(result.current.pathname).toBe(USER_ROUTE_PATHS.twoFactorChallenge);
     expect(result.current.state).toStrictEqual({});
   });
 
@@ -91,10 +92,10 @@ describe('useTwoFactorRedirect', () => {
     );
 
     act(() => {
-      void result.current.navigate(ROUTE_PATHS.signUp);
+      void result.current.navigate(USER_ROUTE_PATHS.signUp);
     });
 
-    expect(result.current.location.pathname).toBe(ROUTE_PATHS.signUp);
+    expect(result.current.location.pathname).toBe(USER_ROUTE_PATHS.signUp);
   });
 
   it('navigates only on the false-to-true edge', () => {
@@ -102,7 +103,7 @@ describe('useTwoFactorRedirect', () => {
     act(() => useAuthStore.setState({ pendingSessionId }));
     const key = result.current.key;
 
-    act(() => useAuthStore.setState({ email: buildEmail() }));
+    act(() => useAuthStore.setState({ loginLoading: true }));
 
     expect(result.current.key).toBe(key);
   });
@@ -112,7 +113,7 @@ describe('useTwoFactorRedirect', () => {
     act(() => useAuthStore.setState({ pendingSessionId }));
     act(() => useAuthStore.setState({ pendingSessionId: null }));
 
-    expect(result.current.pathname).toBe(ROUTE_PATHS.twoFactorChallenge);
+    expect(result.current.pathname).toBe(USER_ROUTE_PATHS.twoFactorChallenge);
   });
 
   it('navigates again for a later false-to-true edge', () => {

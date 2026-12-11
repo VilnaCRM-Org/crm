@@ -1,4 +1,4 @@
-import { customColors, paletteColors } from '@/styles/colors';
+import { customColors, paletteColors } from '@vilnacrm/platform-module/ui/theme/colors';
 
 const FONT = 'Inter, sans-serif';
 

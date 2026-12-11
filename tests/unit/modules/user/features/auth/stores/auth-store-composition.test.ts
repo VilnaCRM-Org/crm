@@ -1,13 +1,21 @@
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import observabilityCore from '@/services/observability/observability-core';
+import sessionRenewalAdapter from '@auth/data-providers/session-renewal-adapter';
 import { AuthProviderLoader, useAuthStore, authActions } from '@auth/stores';
 import { buildToken } from '@tests/builders';
+import userRegistrarSource from '@tests/unit/modules/user/helpers/user-registrars';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import { signOutInIsolation, signOutSession } from '@tests/utils/sign-out-session';
+import containerProvider from '@vilnacrm/platform-module/di/container';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 describe('auth stores composition root', () => {
   let clearSpy: jest.SpyInstance;
 
+  beforeAll(() => containerProvider.use('shell', userRegistrarSource));
+
   beforeEach(() => {
+    sessionStore.provide(sessionRenewalAdapter);
     clearSpy = jest.spyOn(observabilityCore, 'clearUser').mockImplementation(() => {});
     jest
       .spyOn(AuthProviderLoader.prototype, 'resolve')
@@ -19,16 +27,18 @@ describe('auth stores composition root', () => {
     resetClientStores();
   });
 
-  it('clears the observability identity on logout', async () => {
-    await authActions.logout();
+  it('clears the observability identity on sign-out', async () => {
+    sessionStore.establish({ token: buildToken(), refreshToken: buildToken() });
+
+    await signOutSession();
 
     expect(clearSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('forgets a remembered sandbox demo session on logout', async () => {
+  it('forgets a remembered sandbox demo session on sign-out', async () => {
     localStorage.setItem('vilnacrm.sandbox-demo-session', 'demo@vilnacrm.com');
 
-    await authActions.logout();
+    await signOutSession();
 
     expect(localStorage.getItem('vilnacrm.sandbox-demo-session')).toBeNull();
   });
@@ -37,29 +47,31 @@ describe('auth stores composition root', () => {
     await authActions.registerUser({ fullName: 'A', email: 'a@b.c', password: 'p' });
     authActions.resetRegistration();
     authActions.clearLoginError();
-    await authActions.logout();
     authActions.reset();
 
-    expect(useAuthStore.getState()).toMatchObject({ token: null, user: null, loginError: null });
+    expect(useAuthStore.getState()).toMatchObject({ user: null, loginError: null });
+    expect(sessionStore.token()).toBeNull();
   });
 
   it('signs the session out on the server before it clears the local session', async () => {
     const token = buildToken();
-    useAuthStore.setState({ token, refreshToken: buildToken() });
+    sessionStore.establish({ token, refreshToken: buildToken() });
     const heldTokens: Array<string | null> = [];
     const signOut = jest.fn(async () => {
-      heldTokens.push(useAuthStore.getState().token);
+      heldTokens.push(sessionStore.token());
     });
     const resolve = jest
       .spyOn(AuthProviderLoader.prototype, 'resolve')
       .mockResolvedValue({ signOut });
 
-    await authActions.logout();
+    await signOutSession();
 
-    expect(resolve).toHaveBeenCalledWith(AUTH_TOKENS.SessionTokenProvider);
+    expect(resolve).toHaveBeenCalledWith(AUTH_TOKENS.RestSignOutRepository);
     expect(signOut).toHaveBeenCalledTimes(1);
+    expect(signOut).toHaveBeenCalledWith(token);
     expect(heldTokens).toEqual([token]);
-    expect(useAuthStore.getState()).toMatchObject({ token: null, refreshToken: null });
+    expect(sessionStore.token()).toBeNull();
+    expect(sessionStore.refreshToken()).toBeNull();
   });
 
   it('reports a tokens chunk that fails to load and still clears the session', async () => {
@@ -70,16 +82,19 @@ describe('auth stores composition root', () => {
         jest.doMock('@/modules/user/config/tokens', () => {
           throw failure;
         });
-        const { default: core } = await import('@/services/observability/observability-core');
+        const { default: core } = await import('@vilnacrm/platform-module/observability');
         const capture = jest.spyOn(core, 'captureError').mockImplementation(() => undefined);
         jest.spyOn(core, 'clearUser').mockImplementation(() => undefined);
-        const stores = await import('@auth/stores');
-        stores.useAuthStore.setState({ token: buildToken(), refreshToken: buildToken() });
+        const { default: adapter } = await import('@auth/data-providers/session-renewal-adapter');
+        const { default: session } = await import('@vilnacrm/platform-module/session');
+        session.provide(adapter);
+        session.establish({ token: buildToken(), refreshToken: buildToken() });
 
-        await expect(stores.authActions.logout()).resolves.toBeUndefined();
+        await signOutInIsolation();
 
-        expect(capture).toHaveBeenCalledWith(failure, { source: 'auth:sign-out-session' });
-        expect(stores.useAuthStore.getState()).toMatchObject({ token: null, refreshToken: null });
+        expect(capture).toHaveBeenCalledWith(failure, { source: 'session:sign-out' });
+        expect(session.token()).toBeNull();
+        expect(session.refreshToken()).toBeNull();
       });
     } finally {
       jest.dontMock('@/modules/user/config/tokens');
@@ -99,36 +114,43 @@ describe('auth stores composition root', () => {
           if (attempts === 1) throw chunkFailure;
           return jest.requireActual('@/modules/user/config/tokens');
         });
-        const { default: core } = await import('@/services/observability/observability-core');
+        const { default: core } = await import('@vilnacrm/platform-module/observability');
         const capture = jest.spyOn(core, 'captureError').mockImplementation(() => undefined);
         jest.spyOn(core, 'clearUser').mockImplementation(() => undefined);
         const stores = await import('@auth/stores');
+        const { default: adapter } = await import('@auth/data-providers/session-renewal-adapter');
+        const { default: session } = await import('@vilnacrm/platform-module/session');
         const signOut = jest.fn().mockResolvedValue(undefined);
         jest.spyOn(stores.AuthProviderLoader.prototype, 'resolve').mockResolvedValue({ signOut });
-        stores.useAuthStore.setState({ token: buildToken(), refreshToken: buildToken() });
+        session.provide(adapter);
+        session.establish({ token: buildToken(), refreshToken: buildToken() });
 
-        await stores.authActions.logout();
+        await signOutInIsolation();
 
         expect(attempts).toBe(2);
         expect(signOut).toHaveBeenCalledTimes(1);
         expect(capture).not.toHaveBeenCalled();
-        expect(stores.useAuthStore.getState()).toMatchObject({ token: null, refreshToken: null });
+        expect(session.token()).toBeNull();
+        expect(session.refreshToken()).toBeNull();
       });
     } finally {
       jest.dontMock('@/modules/user/config/tokens');
     }
   });
 
-  it('still clears the local session when the container cannot be loaded', async () => {
-    useAuthStore.setState({ token: buildToken(), refreshToken: buildToken() });
-    jest.spyOn(AuthProviderLoader.prototype, 'resolve').mockRejectedValue(new Error('chunk'));
+  it('reports an unloadable container and still clears the local session', async () => {
+    sessionStore.establish({ token: buildToken(), refreshToken: buildToken() });
+    const failure = new Error('chunk');
+    jest.spyOn(AuthProviderLoader.prototype, 'resolve').mockRejectedValue(failure);
 
-    const capture = jest.spyOn(observabilityCore, 'captureError');
+    const capture = jest.spyOn(observabilityCore, 'captureError').mockImplementation(() => {});
 
-    await expect(authActions.logout()).resolves.toBeUndefined();
+    await signOutSession();
 
-    expect(capture).not.toHaveBeenCalled();
+    expect(capture).toHaveBeenCalledTimes(1);
+    expect(capture).toHaveBeenCalledWith(failure, { source: 'session:sign-out' });
     expect(clearSpy).toHaveBeenCalledTimes(1);
-    expect(useAuthStore.getState()).toMatchObject({ token: null, refreshToken: null });
+    expect(sessionStore.token()).toBeNull();
+    expect(sessionStore.refreshToken()).toBeNull();
   });
 });

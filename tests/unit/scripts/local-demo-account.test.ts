@@ -1,10 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { SandboxDemoSessionProvider } from '@/config/env/sandbox-demo-session-provider';
-import type { SandboxDemoHost } from '@/config/env/types/sandbox-demo-session';
+import sandboxDemoSessionProvider, {
+  SandboxDemoSessionProvider,
+} from '@/modules/user/lib/sandbox/sandbox-demo-session-provider';
 import LocalDemoAccount from '@scripts/local-stack/local-demo-account.mjs';
 import { buildEmail, buildPassword } from '@tests/builders';
+import * as demoRestore from '@vilnacrm/platform-module/session/sandbox-demo-restore-source';
+import type { SandboxDemoHost } from '@vilnacrm/platform-module/session/types';
 
 const START_SCRIPT = resolve(__dirname, '../../../scripts/local-stack/start.sh');
 
@@ -19,11 +22,14 @@ const localStackHost = (): SandboxDemoHost => ({
 
 describe('LocalDemoAccount', () => {
   it('defaults to an account the development sandbox demo never intercepts', () => {
-    const provider = new SandboxDemoSessionProvider(localStackHost());
+    const provider = new SandboxDemoSessionProvider(
+      new demoRestore.SandboxDemoRestoreSource(localStackHost())
+    );
     const { email, password } = new LocalDemoAccount({}).credentials();
 
     expect(provider.match({ email: 'demo@vilnacrm.com', password: 'Demo1234' })).not.toBeNull();
     expect(provider.match({ email, password })).toBeNull();
+    expect(sandboxDemoSessionProvider.match({ email, password })).toBeNull();
   });
 
   it('defaults to the local demo address and password', () => {

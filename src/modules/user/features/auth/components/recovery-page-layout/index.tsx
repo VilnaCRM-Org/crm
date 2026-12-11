@@ -1,12 +1,12 @@
+import i18n from 'i18next';
 import type { JSX } from 'react';
 
-import i18n from '@/i18n';
-import lazyCatalogLoader from '@/lib/locale-catalog/lazy-catalog-loader';
 import AuthPageLayout from '@auth/components/auth-page-layout';
 import usePageTitle from '@auth/hooks/use-page-title';
 import en from '@auth/routes/recovery-catalog/i18n/en.json';
 import uk from '@auth/routes/recovery-catalog/i18n/uk.json';
 import type { RecoveryPageLayoutProps } from '@auth/types/recovery-page-layout';
+import lazyCatalogLoader from '@vilnacrm/platform-module/locale-catalog';
 
 lazyCatalogLoader.register(i18n, { en, uk });
 

@@ -2,8 +2,6 @@ import { act, renderHook } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
-import type { NotificationDraft } from '@/lib/notifications/types/notification-draft';
-import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
 import useSocialLinkSettle from '@/modules/user/features/settings/hooks/use-social-link-settle';
 import type {
   SocialLinkFailureKind,
@@ -15,6 +13,8 @@ import type {
 } from '@/modules/user/features/settings/types/social-link/social-links';
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
+import type { NotificationDraft } from '@vilnacrm/platform-module/notifications/types';
 
 import { google } from './social-link-test-deps';
 

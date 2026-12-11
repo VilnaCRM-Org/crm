@@ -1,7 +1,7 @@
 import type { i18n as I18nType } from 'i18next';
 
-import policyEn from '@/components/ui-password-policy-rules/i18n/en.json';
-import policyUk from '@/components/ui-password-policy-rules/i18n/uk.json';
+import policyEn from '@/modules/user/components/ui-password-policy-rules/i18n/en.json';
+import policyUk from '@/modules/user/components/ui-password-policy-rules/i18n/uk.json';
 import recoveryEn from '@auth/routes/recovery-catalog/i18n/en.json';
 import recoveryUk from '@auth/routes/recovery-catalog/i18n/uk.json';
 

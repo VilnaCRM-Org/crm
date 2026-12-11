@@ -1,8 +1,8 @@
 import { type ComponentType, type JSX, lazy, Suspense } from 'react';
 import { useLocation } from 'react-router';
 
-import RouteFallback from '@/components/route-fallback';
 import type { ErrorPageProps } from '@/components/types/error-page';
+import RouteFallback from '@vilnacrm/platform-module/ui/route-fallback';
 
 import errorPageLoader from './error-page-loader';
 import RouteErrorFallback from './route-error-fallback';

@@ -2,23 +2,16 @@ import { ApolloClient, InMemoryCache, type NormalizedCacheObject } from '@apollo
 import { instanceCachingFactory, type DependencyContainer } from 'tsyringe';
 import type { StoreApi } from 'zustand';
 
-import sandboxDemoSessionProvider, {
-  type SandboxDemoSessionProvider,
-} from '@/config/env/sandbox-demo-session-provider';
-import type { ModuleRegistrar } from '@/config/types/module-registrar';
 import userSettingsRegistrar from '@/modules/user/features/settings/di';
+import type ApolloLinkFactory from '@/modules/user/lib/apollo/apollo-link-factory';
+import apolloLinkRegistrar from '@/modules/user/lib/apollo/di';
+import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
+import GraphQLUrl from '@/modules/user/lib/user-service/get-graphql-url';
 import AuthUiErrorMapper from '@/modules/user/store/auth-ui-error-mapper';
 import RegistrationResponseMapper from '@/modules/user/store/registration-response-mapper';
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
 import UserServiceErrorTransformer from '@/modules/user/transformers';
 import FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
-import type { RejectableSession } from '@/routes/types/protected-outlet-context';
-import type ApolloLinkFactory from '@/services/observability/apollo-link-factory';
-import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
-import type { ObservabilityService } from '@/services/types/observability/observability';
-import type AbortErrorDetector from '@/utils/error/abort-error-detector';
-import ERROR_UTILS_TOKENS from '@/utils/error/tokens';
-import GraphQLUrl from '@/utils/get-graphql-url';
 import GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';
 import PasswordRecoveryProvider from '@auth/data-providers/password-recovery-provider';
 import authFeatureRegistrar from '@auth/di';
@@ -43,6 +36,12 @@ import type { SessionLinkDeps } from '@auth/types/session-link-deps';
 import AuthErrorHandler from '@auth/utils/auth-error-handler';
 import AuthRequestErrors from '@auth/utils/auth-request-errors';
 import AuthSecuritySignals from '@auth/utils/auth-security-signals';
+import type { ModuleRegistrar } from '@vilnacrm/platform-module/di/types';
+import type AbortErrorDetector from '@vilnacrm/platform-module/error-parsing/abort-error-detector';
+import ERROR_UTILS_TOKENS from '@vilnacrm/platform-module/error-parsing/tokens';
+import type { RejectableSession } from '@vilnacrm/platform-module/routes';
+import sessionStore from '@vilnacrm/platform-module/session';
+import type { PlatformSession } from '@vilnacrm/platform-module/session/types';
 
 import AUTH_TOKENS from './tokens';
 
@@ -64,9 +63,8 @@ class UserModuleRegistrar implements ModuleRegistrar {
   // actions inject it instead of value-importing it (issue #130).
   private registerAuthState(container: DependencyContainer): void {
     container.register(AUTH_TOKENS.AuthStore, { useValue: useAuthStore });
-    container.register(AUTH_TOKENS.SandboxDemoSessionProvider, {
-      useValue: sandboxDemoSessionProvider,
-    });
+    container.register<PlatformSession>(AUTH_TOKENS.SessionStore, { useValue: sessionStore });
+    container.register(AUTH_TOKENS.TwoFactorStatusStore, { useValue: twoFactorStatusStore });
     container.register<AuthStoreActionsDeps>(AUTH_TOKENS.AuthStoreActionsDeps, {
       useFactory: (c) => ({
         repository: c.resolve<AuthRepository>(AUTH_TOKENS.AuthRepository),
@@ -81,11 +79,8 @@ class UserModuleRegistrar implements ModuleRegistrar {
     container.register<SessionLinkDeps>(AUTH_TOKENS.SessionLinkDeps, {
       useFactory: (c) => ({
         authStore: c.resolve<StoreApi<AuthState>>(AUTH_TOKENS.AuthStore),
+        sessionStore: c.resolve<PlatformSession>(AUTH_TOKENS.SessionStore),
         signedOut: CLEARED_AUTH_STATE,
-        sandboxDemoSession: c.resolve<SandboxDemoSessionProvider>(
-          AUTH_TOKENS.SandboxDemoSessionProvider
-        ),
-        observability: c.resolve<ObservabilityService>(OBSERVABILITY_TOKENS.ObservabilityService),
         errors: c.resolve<UserServiceErrorTransformer>(AUTH_TOKENS.UserServiceErrorTransformer),
         session: c.resolve<RejectableSession>(AUTH_TOKENS.SessionRenewal),
       }),
@@ -94,13 +89,12 @@ class UserModuleRegistrar implements ModuleRegistrar {
   }
 
   private registerGraphqlClient(container: DependencyContainer): void {
+    apolloLinkRegistrar.register(container);
     container.registerSingleton(AUTH_TOKENS.GraphQLUrl, GraphQLUrl);
     container.register<ApolloClient<NormalizedCacheObject>>(AUTH_TOKENS.ApolloClient, {
       useFactory: instanceCachingFactory((c) => {
         const uri = c.resolve<GraphQLUrl>(AUTH_TOKENS.GraphQLUrl).resolve();
-        const link = c
-          .resolve<ApolloLinkFactory>(OBSERVABILITY_TOKENS.ApolloLinkFactory)
-          .build(uri);
+        const link = c.resolve<ApolloLinkFactory>(AUTH_TOKENS.ApolloLinkFactory).build(uri);
         const session = c.resolve<SessionLinkFactory>(AUTH_TOKENS.SessionLinkFactory).build();
         return new ApolloClient<NormalizedCacheObject>({
           link: session.concat(link),

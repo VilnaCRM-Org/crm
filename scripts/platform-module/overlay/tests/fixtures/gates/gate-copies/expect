@@ -1,0 +1,2 @@
+config/metrics-policy.json hard.cyclomatic_max: threshold weakened
+config/metrics-policy.json (whole file): copy drifted from the pack

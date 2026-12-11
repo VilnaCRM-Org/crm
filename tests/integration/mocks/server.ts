@@ -1,8 +1,8 @@
 import { graphql, http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
-import GraphQLUrl from '@/utils/get-graphql-url';
-import UserServiceApiUrl from '@/utils/user-service-api-url';
+import GraphQLUrl from '@/modules/user/lib/user-service/get-graphql-url';
+import UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
 import { buildAppConfigReader, buildClientMutationId, buildGraphqlUser } from '@tests/builders';
 
 // No runtime configuration is rendered into the jsdom document, so the URL resolves from the

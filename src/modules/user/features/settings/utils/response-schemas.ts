@@ -1,5 +1,5 @@
-import { z } from '@/config/zod';
 import type { SocialLinkProviderId } from '@/modules/user/types/social-link/social-link-callback';
+import { z } from '@vilnacrm/platform-module/config/zod';
 
 const UserNodeSchema = z.object({
   id: z.string(),

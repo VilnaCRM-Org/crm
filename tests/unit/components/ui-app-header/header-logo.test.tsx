@@ -8,10 +8,10 @@ import * as ReactRouter from 'react-router';
 import { Route, Routes, useLocation, useNavigationType } from 'react-router';
 
 import HeaderLogo from '@/components/ui-app-header/header-logo';
-import useArrivalFocus from '@/hooks/use-arrival-focus';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import renderShell from '@tests/unit/utils/render-shell';
 import ShellLocation from '@tests/unit/utils/shell-location';
+import useArrivalFocus from '@vilnacrm/platform-module/hooks/use-arrival-focus';
 
 function Probe(): JSX.Element {
   const location = useLocation();

@@ -8,7 +8,7 @@ import {
   useNavigationType,
 } from 'react-router';
 
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import useChallengeBack from '@auth/hooks/use-challenge-back';
 
 interface WrapperProps {
@@ -18,7 +18,7 @@ interface WrapperProps {
 const wrapperFor = (state: object | null): ((props: WrapperProps) => JSX.Element) => {
   function RouterWrapper({ children }: WrapperProps): JSX.Element {
     return (
-      <MemoryRouter initialEntries={[{ pathname: ROUTE_PATHS.twoFactorChallenge, state }]}>
+      <MemoryRouter initialEntries={[{ pathname: USER_ROUTE_PATHS.twoFactorChallenge, state }]}>
         {children}
       </MemoryRouter>
     );
@@ -55,7 +55,7 @@ describe('useChallengeBack', () => {
 
     act(() => back());
 
-    expect(location().pathname).toBe(ROUTE_PATHS.signIn);
+    expect(location().pathname).toBe(USER_ROUTE_PATHS.signIn);
     expect(location().state).toEqual({ from, focusMain: true });
   });
 
@@ -64,7 +64,7 @@ describe('useChallengeBack', () => {
 
     act(() => back());
 
-    expect(location().pathname).toBe(ROUTE_PATHS.signIn);
+    expect(location().pathname).toBe(USER_ROUTE_PATHS.signIn);
     expect(location().state).toStrictEqual({ focusMain: true });
   });
 

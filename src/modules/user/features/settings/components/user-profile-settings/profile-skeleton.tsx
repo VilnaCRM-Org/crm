@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box';
 import type { JSX } from 'react';
 
-import UISkeletonBlock from '@/components/skeletons/ui-skeleton-block';
+import UISkeletonBlock from '@/modules/user/components/skeletons/ui-skeleton-block';
 
 import type {
   ProfileSkeletonFieldProps,

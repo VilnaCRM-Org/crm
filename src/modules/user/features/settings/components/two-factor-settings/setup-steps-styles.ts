@@ -1,5 +1,5 @@
-import { customColors, paletteColors } from '@/styles/colors';
-import { focusVisibleRing } from '@/styles/focus-ring';
+import { customColors, paletteColors } from '@vilnacrm/platform-module/ui/theme/colors';
+import { focusVisibleRing } from '@vilnacrm/platform-module/ui/theme/focus-ring';
 
 import { SETTINGS_DESKTOP, SETTINGS_TABLET } from '../profile-form/styles';
 

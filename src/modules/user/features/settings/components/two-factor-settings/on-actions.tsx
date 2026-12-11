@@ -2,7 +2,7 @@ import Box from '@mui/material/Box';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UIButton from '@/components/ui-button';
+import UIButton from '@vilnacrm/platform-module/ui/ui-button';
 
 import useOptionalFocus from '../../hooks/use-optional-focus';
 import type { OnActionsProps } from '../../types/components/two-factor-settings';

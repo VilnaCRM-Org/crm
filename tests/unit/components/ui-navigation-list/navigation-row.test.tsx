@@ -4,11 +4,11 @@ import userEvent from '@testing-library/user-event';
 import type { JSX, ReactElement, SVGProps } from 'react';
 import { Route, Routes } from 'react-router';
 
-import type { NavigationIcon } from '@/components/types/ui-app-shell/navigation-item';
 import NavigationRow from '@/components/ui-navigation-list/navigation-row';
 import { styleRuleFor } from '@tests/unit/utils/emotion-style-rules';
 import renderShell from '@tests/unit/utils/render-shell';
 import ShellLocation from '@tests/unit/utils/shell-location';
+import type { NavigationIcon } from '@vilnacrm/platform-module/ui/types';
 
 const icon = 'svg' as unknown as NavigationIcon;
 

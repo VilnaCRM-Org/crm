@@ -1,12 +1,9 @@
-import { Box } from '@mui/material';
+import Box from '@mui/material/Box';
 import { type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UIButton from '@/components/ui-button';
-import formStyles from '@/components/ui-form/styles';
-import UITypography from '@/components/ui-typography';
-import ROUTE_PATHS from '@/routes/route-paths';
-import useFocusOnMount from '@/utils/use-focus-on-mount';
+import formStyles from '@/modules/user/components/ui-form/styles';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import InCardLink from '@auth/components/reset-password/in-card-link';
 import recoveryStyles from '@auth/components/reset-password/styles';
 import type {
@@ -15,6 +12,9 @@ import type {
   SocialSignInErrorTable,
   SocialSignInErrorViewProps,
 } from '@auth/types/social-sign-in/social-sign-in-error-view';
+import useFocusOnMount from '@vilnacrm/platform-module/hooks/use-focus-on-mount';
+import UIButton from '@vilnacrm/platform-module/ui/ui-button';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 import styles from './styles';
 
@@ -63,7 +63,7 @@ function SocialSignInErrorActions({ onRetry }: SocialSignInErrorActionsProps): J
         </UIButton>
       )}
       <InCardLink
-        to={ROUTE_PATHS.signIn}
+        to={USER_ROUTE_PATHS.signIn}
         variant={onRetry === undefined ? 'contained' : 'text'}
         sx={onRetry === undefined ? recoveryStyles.resultAction : styles.backText}
       >

@@ -11,11 +11,11 @@ import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations'
 import { resetClientStores } from '@tests/utils/reset-client-stores';
 
 const storiesModule: LayoutStoriesModule = jest.requireActual(
-  '@/modules/user/features/notifications/components/bell-notifications.stories'
+  '@notifications/components/bell-notifications.stories'
 );
 
 const noticeStoriesModule: LayoutStoriesModule = jest.requireActual(
-  '@/modules/user/features/notifications/components/bell-outcome-notice.stories'
+  '@notifications/components/bell-outcome-notice.stories'
 );
 
 const composed = composeLayoutStories(storiesModule);

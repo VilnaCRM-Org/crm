@@ -14,7 +14,8 @@ This template is used for all VilnaCRM microservices.
 - **State Management**: three categories with one primitive each (ADR-002, issues #110, #334) —
   server state behind repositories over Apollo Client / `HttpsClient`, client/UI state in
   Zustand stores (`create`, no middleware) read through selectors, and the in-memory session
-  token in `useAuthStore`; see `docs/state-architecture.md`
+  token in the platform `sessionStore` (`@vilnacrm/platform-module/session`); see
+  `docs/state-architecture.md`
 - **Routing**: React Router v7 (the `react-router` package; `react-router-dom` was folded into it)
 - **DI Container**: tsyringe with reflect-metadata decorators
 - **i18n**: i18next v26 + react-i18next v17 (main language: uk, fallback: en)
@@ -313,10 +314,13 @@ full flow and the branch-protection required-checks update.
 ### Mutation testing scope and baseline
 
 Stryker mutates the **logic layer across all modules**, not just `src/components/`: repositories
-(`src/modules/user/features/auth/repositories/**`), application services (`src/services/**`), auth
-stores/state, validation policies, and the module `.tsx` surface. The mutated file list is the single
-source of truth in `scripts/ci/mutation-scope.mjs`, whose exclusions mirror `jest.config.ts`
-`collectCoverageFrom` (types, styles, stories, generated code, DI-free i18n). Stryker runs unit **and**
+(`src/modules/user/features/auth/repositories/**`), the whole platform infrastructure tree
+(`src/platform/lib/**` — `https-client`, `observability`, `resilience`, `error-reporting`,
+`security-events`, `locale-formatter` and the rest of its folders), auth stores/state, validation
+policies, and the module `.tsx` surface. The mutated file list is the single source of truth in
+`scripts/ci/mutation-scope.mjs`, which takes every `.ts`/`.tsx` file under `src/` minus exclusions
+that mirror `jest.config.ts` `collectCoverageFrom` (types, styles, stories, generated code, DI-free
+i18n). Stryker runs unit **and**
 integration tests via `jest.mutation.config.ts` — a flat union of both suites, since Stryker's
 jest-runner cannot use Jest `projects` with `perTest` coverage — so repository/service/store mutants
 are killed by the integration tests that assert on them. The mutation config excludes the
@@ -669,14 +673,17 @@ The loader stays scored: production still registers through it at module load, a
 covers all seven mutants and kills each one, as applying every mutant by hand confirmed.
 `tests/unit/tooling/lazy-catalog-loader-fan-out.test.ts` asks
 `scripts/ci/mutation-related-tests.mjs` for the loader's related test files, the set Stryker
-re-runs, and fails unless it is that suite alone.
+re-runs, and fails unless it is those two suites alone: the platform suite and the crm
+`tests/unit/utils/lazy-catalog-registration.test.ts`, which registers the crm catalogs through
+the `./locale-catalog` key (Story 2.8).
 
 ### Route coverage inventory (issue #169)
 
 The browser-level suites are hand-written, and nothing verified they tracked the route table —
 which is how `notFound` reached production with zero e2e, visual, or Lighthouse coverage.
 `make check-e2e-route-coverage` (first step of the `e2e testing` job, so a miss fails in seconds)
-reconciles every key in `src/routes/route-paths.ts` against
+reconciles every key in `src/routes/route-paths.ts` and the user module's
+`src/modules/user/lib/route-paths.ts` (a key may sit in one of the two only) against
 [`tests/e2e/route-coverage.tsv`](tests/e2e/route-coverage.tsv), which names the spec that
 actually exercises each route.
 
@@ -744,7 +751,8 @@ Two axe-core layers now run in CI, both importing one rule set (`WCAG_AA_TAGS` i
   browser lane. `toHaveNoViolations` is registered in `jest.setup.ts` and
   `tests/mutation/setup.ts`.
 - **Route** — `@axe-core/playwright` through `expectNoAxeViolations(page)` on every route in
-  `src/routes/route-paths.ts` (`tests/e2e/a11y/routes.a11y.spec.ts`), plus an explicit
+  `src/routes/route-paths.ts` and `src/modules/user/lib/route-paths.ts`
+  (`tests/e2e/a11y/routes.a11y.spec.ts`), plus an explicit
   no-positive-`tabindex` assertion, in all three desktop engines.
 - **Keyboard** — `expectTabOrder(page, stops)` in [`tests/utils/a11y/keyboard.ts`](tests/utils/a11y/keyboard.ts)
   asserts each stop is exactly one Tab away, is `:focus-visible`, and (where the focus style is
@@ -944,7 +952,9 @@ production bundle attached (`make release-tarball`), pushes the deployable image
 version and commit tags (`make publish-image`, which records the pushed manifest digest through
 `scripts/ci/push-release-image.sh`), attests both with SLSA build provenance, and then signs
 both with keyless cosign — the image by that digest, the tarball into a
-`crm-dist-<version>.tar.gz.sigstore.json` bundle uploaded beside it. The release commit keeps the
+`crm-dist-<version>.tar.gz.sigstore.json` bundle uploaded beside it. It then attaches the
+gate-policy pack (`make pack-gate-policies`, see "Gate-policy pack"), attests it the same way and
+signs it into a `crm-gate-policies-<version>.tgz.sigstore.json` bundle. The release commit keeps the
 changelog action's default `[skip ci]` marker, so it starts no verification of its own; that is
 what replaced the old `paths-ignore` on `package.json` / `CHANGELOG.md`.
 `make check-release-health` (`release health`, daily) reads the `release / …` jobs of the newest
@@ -1595,10 +1605,32 @@ anti-accidental-erosion visibility gate, not an insider-proof boundary — an au
 workflow or the manifest in the same PR defeats it; CODEOWNERS path rules (issue #141) are the
 complement.
 
+### Gate-policy pack (#419, Story 2.24)
+
+`platform-module` and `user-module` run crm's gates at crm's thresholds from one pack, which each crm
+release attaches: `make pack-gate-policies` writes `crm-gate-policies-<version>.tgz` and its sha256
+list into `release/` through [`scripts/ci/pack-gate-policies.mjs`](scripts/ci/pack-gate-policies.mjs).
+The release attests the tarball with SLSA build provenance and signs it with keyless cosign into a
+`crm-gate-policies-<version>.tgz.sigstore.json` bundle beside it. A consumer's trust anchor is the
+list digest its committed `gate-policies/PIN` records, changed only by a reviewed run of its
+`update-gate-copies` target; checking the provenance or the bundle there is a follow-up.
+Part (a) holds the path-free policy files, compared byte for byte (`config/module-shape.json`
+without its `platform` block). Part (b), in `pack-manifest.json`, holds the gate-ratchet snapshot
+of every file the manifest guards and the resolved ESLint severities, compared by direction, so a
+copy may tighten a value but never loosen it.
+[`scripts/ci/check-gate-copies.mjs`](scripts/ci/check-gate-copies.mjs)`--consumer <name>` is the
+consumer's check. Snapshot entries are scoped `shared`, `app` (skipped by `platform-module`) or, item
+by item, `crm` (skipped by both). The ESLint severity samples carry the same scopes (`src/routes/`
+`crm`, `src/modules/` and `tests/e2e/` `app`) and the path each consumer holds them at, so
+`platform-module` resolves a `src/platform/` sample at `src/`. Every tooling test that reads a
+platform-bound path first checks it exists and is not empty, from the one list in
+[`tests/unit/tooling/platform-bound-paths.json`](tests/unit/tooling/platform-bound-paths.json),
+which the pack publishes with each test's `platform-module` counterpart.
+
 ### Architecture gate integrity (issue #181)
 
 `.dependency-cruiser.js` encodes the barrel/public-API contract, DI composition-root isolation,
-layer bans, type-file purity, and folder/naming conventions in 52 rules of hand-written path
+layer bans, type-file purity, and folder/naming conventions in 57 rules of hand-written path
 regexes. Nothing in CI distinguished "no violations because the code is clean" from "no violations
 because a regex went dead" — a typo'd anchor makes a rule match nothing and the gate passes
 **vacuously** for every future PR.
@@ -1938,8 +1970,11 @@ required-section list can never disagree.
 
 **ADR drift gate.** A pull request that changes an architecturally significant surface —
 `.dependency-cruiser.js`, `rsbuild.config.ts`, `config/browser-support.json`, `src/config/**`,
-the route registry/composer, or the `dependencies` map in `package.json` — must also touch
-`docs/adr/**`. A `package.json` edit that leaves the dependency map identical does not trigger
+`src/platform/**`, the route registry (`src/routes/registry.ts`) and composer
+(`src/routes/route-composer.tsx`), or the `dependencies` map in `package.json` — must also add or
+modify an ADR record: a `docs/adr/NNN-kebab-case-slug.md` file that still exists at the pull
+request's head. An edit to `docs/adr/README.md` or `docs/adr/template.md` does not count, nor does
+deleting an ADR. A `package.json` edit that leaves the dependency map identical does not trigger
 it. There is exactly **one** documented escape hatch for a genuinely doc-irrelevant change: the
 `adr:not-required` label, or a `[no-adr]` line in the pull-request body. The gate is diff-driven
 against the merge base, so it runs in CI (which has the base branch and the pull-request
@@ -2027,9 +2062,11 @@ its `meta.titleKey`; the user-menu folder and the shell hooks beside those files
 protected page, before the settings catalog is registered, so they own no settings key; the
 feature's `data-providers/`, `repositories/` and `transformers/` load in the container chunk and
 own no settings key. The notification content catalog
-(`ui_notification.*`) is owned by `components/ui-notification-content`, the only module that
-renders it, so the close label stays off `/sign-in`. The notification-centre catalog
-(`notification_center.*`, issue #391) is owned by `notifications/components`, by the adapter
+(`ui_notification.*`) is owned by `notifications/components/ui-notification-content`, the only
+module that renders it, so the close label stays off `/sign-in`. The notification-centre catalog
+(`notification_center.*`, issue #391) is owned by the three `notifications/components` files that
+name its keys (`bell-notifications.tsx`, `bell-outcome-notice.tsx` and
+`notification-history-panel.tsx`, not the `ui-*` folders beside them), by the adapter
 file `notifications/repositories/in-memory-notification-repository.ts`, whose seed rows name its
 keys, and by `notifications/utils/broadcast-event-parser.ts`, which names the broadcast keys. The
 three catalogs of the app shell
@@ -2156,10 +2193,11 @@ composer wraps every loader in `React.lazy` and attaches a per-route `errorEleme
 (`<RouteError landmark=… />`, issue #116) so a page that throws is caught by its own route, not by
 the root boundary. The route-level `Suspense` boundary lives in
 [`src/components/layouts/root-layout.tsx`](src/components/layouts/root-layout.tsx) and ships a
-**non-null**, deferred fallback ([`<RouteFallback />`](src/components/route-fallback/index.tsx)): it
-paints nothing for the first 150 ms so fast chunk loads never flash a loader (and avoid the layout
-shift that cost ~0.03 of the mobile Lighthouse budget), then shows a spinner and announces loading
-via a polite live region. `RouteFallback` takes optional `minHeight` and `message` props, so an
+**non-null**, deferred fallback
+([`<RouteFallback />`](src/platform/components/route-fallback/index.tsx)): it paints nothing for
+the first 150 ms so fast chunk loads never flash a loader (and avoid the layout shift that cost
+~0.03 of the mobile Lighthouse budget), then shows a spinner and announces loading via a polite
+live region. `RouteFallback` takes optional `minHeight` and `message` props, so an
 in-page Suspense boundary (the registration form's result chunk) reuses it instead of shipping
 `fallback={null}`. The MUI theme engine is not on the eager path either: `RouteMapper`, the footer
 loader, the app-shell loader and the two shell slots (`ShellSlotFactory`) wrap each lazy
@@ -2181,7 +2219,7 @@ import a page. Three checks fail CI on a regression:
   `src/**`; must-fail fixtures live in `scripts/ci/eslint-gate-fixtures.mjs`. It is syntactic:
   `fallback={<span />}` passes it, so a visually empty fallback stays a review concern.
 - `RouteFallback`
-  ([`tests/unit/components/route-fallback/route-fallback.test.tsx`](tests/unit/components/route-fallback/route-fallback.test.tsx))
+  ([`tests/unit/platform/components/route-fallback/route-fallback.test.tsx`](tests/unit/platform/components/route-fallback/route-fallback.test.tsx))
   pins the deferred-paint and live-region behavior.
 
 **Shared auth-form chunk (issue #315).** The password-recovery form sections reuse a different
@@ -2247,11 +2285,10 @@ src/
 ├── components/      # Reusable UI components (prefixed with UI*)
 ├── lib/             # Container-free shared contracts (reliability, connectivity store)
 ├── features/        # Shared features
-├── services/        # Singleton services (HttpsClient, error handling)
+├── platform/        # @vilnacrm/platform-module: HTTP client, errors, observability, DI
 ├── config/          # DI configuration, tokens, API config
 ├── routes/          # Route registry + composer (module-owned route contracts)
-├── providers/       # React context providers
-└── utils/           # Shared utilities
+└── providers/       # React context providers
 ```
 
 ### Scaffolding a module or feature (issue #108)
@@ -2279,6 +2316,18 @@ fails if a second copy ever appears. `make verify-scaffold` (CI check `scaffold`
 throwaway module, runs the static gates against it, then removes it — so the templates cannot
 silently drift from the policy. Full reference: [`docs/scaffolding.md`](docs/scaffolding.md).
 
+The platform staging folder `src/platform` has the same module shape (#419, Story 2.23): `config/`,
+`lib/<area>/`, `utils/<area>/`, `hooks/`, `components/` with `components/types/<component>`,
+`features/<feature>/` (`session`, `notification-outlet`, `connectivity`) and `types/<area>/`, with
+its tests mirrored under `tests/unit/platform` and `tests/integration/platform`. The eleven
+intra-module dependency-cruiser rules run under both roots through one `MODULE_ROOT` capture,
+`platform-shared-layers-no-feature-import` keeps the shared layers off the features, and
+`make new-platform-area area=<a> [layer=lib|utils|config] [di=yes]` and
+`make new-platform-feature feature=<f>` scaffold it, printing the `exports`, `tsconfig.paths.json`,
+README key-table and aggregator lines rather than writing them; `make verify-scaffold` gates both
+generators too. Keys stay area names, not folders (`./ui/*` for `components/`, `./notifications*`
+for `features/notification-outlet/`); `src/platform/README.md` holds the key → target table.
+
 Repeated generation stays DRY under the zero-tolerance jscpd gate because the shared loading
 state machine lives in `src/hooks/use-async-list.ts` and the shared section chrome (heading,
 status copy, polite live region) in `src/components/ui-async-section/`, rather than being
@@ -2292,29 +2341,32 @@ The project uses tsyringe for DI with **per-module / per-infra composition roots
    bindings, plus a co-located **token module** (`tokens.ts`) that declares only its own
    symbols. Registration ownership is decentralized — there is no global token literal, and the
    one global file (`dependency-injection-config.ts`) is a registration-free aggregator (see 2):
-   - Infra: `src/services/https-client/{di,tokens}.ts` (`HTTP_TOKENS`),
-     `src/services/observability/{di,tokens}.ts` (`OBSERVABILITY_TOKENS`),
-     `src/services/error/{di,tokens}.ts` (`ERROR_TOKENS`),
-     `src/services/error-reporting/{di,tokens}.ts` (`ERROR_REPORTING_TOKENS`),
-     `src/utils/error/{di,tokens}.ts` (`ERROR_UTILS_TOKENS`),
-     `src/config/runtime/{di,tokens}.ts` (`RUNTIME_TOKENS`).
-   - Module: `src/modules/user/config/{di,tokens}.ts` (`AUTH_TOKENS`).
-   - Feature root: `src/modules/user/features/notifications/{di,tokens}.ts`
-     (`NOTIFICATION_TOKENS`, `NotificationsRegistrar`, issue #391), applied by the aggregator after
-     the user module registrar. It sits at the feature root so the feature can move to its own
-     module unchanged, and it is not in `.dependency-cruiser.js` `DI_COMPOSITION_ROOTS`, so
-     `no-di-config-import-outside-composition-root` does not guard it; the boundary rules do
-     (`no-module-internal-imports`, `no-cross-feature-imports` and `no-feature-internal-imports`
-     stop an importer, and `notifications-feature-self-contained` stops the feature importing the
-     rest of the user module).
-2. Each root is a `ModuleRegistrar` (`src/config/types/module-registrar.ts`) singleton.
+   - Infra: `src/platform/lib/https-client/{di,tokens}.ts` (`HTTP_TOKENS`),
+     `src/platform/lib/observability/{di,tokens}.ts` (`OBSERVABILITY_TOKENS`),
+     `src/platform/lib/error-handling/{di,tokens}.ts` (`ERROR_TOKENS`),
+     `src/platform/lib/error-reporting/{di,tokens}.ts` (`ERROR_REPORTING_TOKENS`),
+     `src/platform/utils/error-parsing/{di,tokens}.ts` (`ERROR_UTILS_TOKENS`, issue #419),
+     `src/platform/config/runtime-config/{di,tokens}.ts` (`RUNTIME_TOKENS`).
+   - Module: `src/modules/user/config/{di,tokens}.ts` (`AUTH_TOKENS`). It aggregates the
+     module's per-area registrars (`lib/apollo/di.ts`, `features/{auth,settings}/di.ts`), and
+     `no-module-registrar-import-outside-module-root` lets no other file import them (#419).
+   - Module: `src/modules/notifications/config/{di,tokens}.ts` (`NOTIFICATION_TOKENS`,
+     `NotificationsRegistrar`, issues #391, #419), applied by the aggregator after the user module
+     registrar. It is the module composition root, so `.dependency-cruiser.js`
+     `DI_COMPOSITION_ROOTS` matches it and `no-di-config-import-outside-composition-root` guards it;
+     `no-cross-module-imports` keeps the module and the user module apart in both directions.
+2. Each root is a `ModuleRegistrar` (`src/platform/types/di/module-registrar.ts`) singleton.
    `src/config/dependency-injection-config.ts` is a **thin aggregator** holding **zero**
-   `container.register*` calls — it collects the registrars and invokes each against the
-   container. Adding a module = one import + one array entry there, plus that module's own
-   `config/{di,tokens}.ts`.
+   `container.register*` calls — it default-exports the registrars as a `ModuleRegistrarSet`.
+   `ShellRegistrarSource` (`src/config/shell-registrar-source.ts`) is its one importer: the entry
+   registers it as the `shell` source of the platform container holder `containerProvider`
+   (`@vilnacrm/platform-module/di/container`, issue #419), whose `load('shell')` imports the
+   aggregator on first use and applies every registrar to the tsyringe container. Adding a module =
+   one import + one array entry there, plus that module's own `config/{di,tokens}.ts`.
 3. `reflect-metadata` is imported once, at the top of the aggregator
    `src/config/dependency-injection-config.ts` — never in `src/index.tsx`, so the polyfill
-   loads with the container and stays out of the auth paint path.
+   loads with the container and stays out of the auth paint path. `containerProvider.load` settles
+   the source before it imports tsyringe, so the polyfill is evaluated first.
 4. Use `@injectable()` on classes; register them in the owning area's `di.ts`.
 5. Resolve / inject via the area's namespaced tokens, e.g.
    `@inject(HTTP_TOKENS.HttpsClient)` or `container.resolve<Type>(AUTH_TOKENS.AuthRepository)`.
@@ -2323,14 +2375,14 @@ The project uses tsyringe for DI with **per-module / per-infra composition roots
 
 The auth store stays container-free: only the composition root
 (`src/modules/user/features/auth/stores/index.ts`) touches the DI container, and it
-loads the container plus `AuthStoreActions` behind a dynamic `import()` on the first
-auth action. This keeps Apollo Client, zod, tsyringe, and the repositories out of the
-chunks needed to paint the authentication page (mobile Lighthouse budget):
+loads the container through `containerProvider.load('shell')` plus `AuthStoreActions` behind a
+dynamic `import()` on the first auth action. This keeps Apollo Client, zod, tsyringe, and the
+repositories out of the chunks needed to paint the authentication page (mobile Lighthouse budget):
 
 ```typescript
 // src/modules/user/features/auth/stores/index.ts (composition root)
 private async load(): Promise<AuthStoreActions> {
-  const { default: container } = await import('@/config/dependency-injection-config');
+  const container = await containerProvider.load('shell');
   const { default: ActionsClass } = await import('./auth-store-actions');
   return container.resolve(ActionsClass);
 }
@@ -2343,18 +2395,17 @@ Auth state pattern (`src/modules/user/features/auth/stores/`):
 // no-static convention (issue #100) does not apply and the paint path stays container-free (no
 // tsyringe in the auth chunk). React reads it through selectors; writers hold it as an
 // `AuthStateWriter`, whose `setState` takes an `AuthStatePatch`. The DI graph receives it by value
-// as `AUTH_TOKENS.AuthStore`.
+// as `AUTH_TOKENS.AuthStore`. The session itself (token, refresh token, email) lives in the
+// platform `sessionStore` (`@vilnacrm/platform-module/session`, Story 2.14 of #419), which
+// `src/index.tsx` seeds with `sessionStore.seed(sessionSeedSource.read())` before the first render.
 export const CLEARED_AUTH_STATE: AuthState = {/* cleared fields */};
-const useAuthStore = create<AuthState>()(() => ({
-  ...CLEARED_AUTH_STATE,
-  token: preloadedAuthTokenSeed.read(),
-}));
+const useAuthStore = create<AuthState>()(() => CLEARED_AUTH_STATE);
 export default useAuthStore;
 
 // auth-store-selectors.ts — selectors grouped in a class, exported as a singleton (no free functions)
 class AuthStoreSelectors {
-  public email(s: AuthState): string {
-    return s.email;
+  public loginLoading(s: AuthState): boolean {
+    return s.loginLoading;
   }
 }
 export default new AuthStoreSelectors();
@@ -2364,11 +2415,11 @@ export default new AuthStoreSelectors();
 
 A React component (`src/**/*.tsx`) obtains a behavioral collaborator — service, repository,
 mapper, factory, error handler — **only** through the single sanctioned bridge
-[`src/providers/di/use-service.ts`](src/providers/di/use-service.ts), re-exported from
-`@/providers/di`:
+[`src/platform/hooks/use-service.ts`](src/platform/hooks/use-service.ts), imported as
+`@vilnacrm/platform-module/di` (issue #419):
 
 ```typescript
-import { useService } from '@/providers/di';
+import { useService } from '@vilnacrm/platform-module/di';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 
 export default function ProfileCard(): JSX.Element {
@@ -2380,12 +2431,13 @@ export default function ProfileCard(): JSX.Element {
 `useService` is a hook: call it at the top level of a component or of another hook, never at
 module scope.
 
-`useService` memoizes on the token and imports the **composition root**
-(`@/config/dependency-injection-config`), not the bare tsyringe `container` — the bare
-container has no registrations applied, so `resolve` would throw _unregistered token_. In
-component tests the collaborator is swapped by registering a mock against the same token
-(`container.register(TOKENS.X, { useValue: mock })`) or by jest-mocking
-`@/providers/di/use-service` — never by monkey-patching module exports. That is the
+`useService` memoizes on the token and resolves through the platform holder
+(`containerProvider.current()`), which throws `container not loaded` until a source has loaded, so
+every route whose page calls `useService` awaits `containerProvider.load('shell')` in its loader
+(the settings route today). In component tests the collaborator is swapped by registering a mock
+against the same token (`container.register(TOKENS.X, { useValue: mock })`, after
+`tests/utils/shell-container.ts` filled the holder) or by jest-mocking
+`@vilnacrm/platform-module/di` — never by monkey-patching module exports. That is the
 substitutability #100 guarantees for non-React code, now extended to the React layer.
 
 A component must **not** `new` a behavioral class, and must not value-import an injectable
@@ -2393,29 +2445,37 @@ service/repository/mapper/factory/handler. Two gates enforce it, both inside `ma
 
 - **ESLint** (`no-restricted-syntax` on `src/**/*.tsx`) fails a `new <PascalCaseClass>()`.
   Built-in constructors (`new Error/URL/Date/Map/…`) are allowlisted out of the selector.
-- **dependency-cruiser** `components-no-direct-injectable-import` fails a **value**-import of
-  `src/services/**`, `…/data-providers/**`, `…/repositories/**`, `…/transformers/**`,
-  `src/modules/*/store/**`, `src/modules/*/transformers/**`, `*-factory`, `*-mapper`, or
-  `*error-handler*` into a component. `import type` stays allowed — annotations bind nothing.
+- **dependency-cruiser** `components-no-direct-injectable-import` fails a **value**-import into a
+  component of the platform service areas its `PLATFORM_SERVICES` regex names
+  (`src/platform/{lib,types}/{https-client,resilience,error-handling,error-reporting}/**`,
+  `src/platform/{lib,types}/{security-events,locale-formatter,observability}/**` and
+  `src/platform/{utils,types}/error-parsing/**`), a module feature's
+  `{data-providers,repositories,transformers}/**`, `src/modules/*/store/**`,
+  `src/modules/*/transformers/**`, `src/modules/*/lib/scrubbing/**`, `*-factory`, `*-mapper`, or
+  `*error-handler*`. It also still lists `src/services/**`, a retained target with no files
+  today. `import type` stays allowed — annotations bind nothing.
 
 **Carve-outs** (container-free by design, not modernization debt): the auth render path
 (`src/modules/user/features/auth/**`, whose mobile Lighthouse budget forbids eager DI), the
 route composer/mapper singletons (`src/routes/route-{composer,mapper}.tsx`, issue #105 — not the
 whole `src/routes/` tree), and the app entrypoint. The root error boundary is **not** on the
 list and needs no entry (issue #116): `UIErrorBoundary`
-(`src/components/error-boundary/ui-error-boundary.tsx`) receives its reporter by **prop** from
+(`src/platform/components/error-boundary/ui-error-boundary.tsx`) receives its reporter by **prop** from
 `src/index.tsx` — the carve-out that imports `boundaryErrorReporter` — and value-imports only
-`src/lib/reliability/**`, so the class-component-cannot-call-a-hook exemption the old
+`src/platform/lib/reliability/**`, so the class-component-cannot-call-a-hook exemption the old
 `AppErrorBoundary` needed is gone with it; its functional descendants `ErrorFallback` and
 `RouteError` can call `useService` and stay gated too. Both gates read the same carve-out list,
 so they never disagree about which file is exempt. The carve-outs keep their module singletons
-(`formValidators`, `useAuthToken`, `use-auth-store`, `auth-store-selectors`, `routeComposer`,
+(`formValidators`, `use-auth-store`, `auth-store-selectors`, `routeComposer`,
 `boundaryErrorReporter`) — do not migrate them onto `useService`. The carve-out is itself
 enforced by two rules:
 
-- `no-paint-path-import-di-bridge` — the auth feature must never **reach** `@/providers/di`.
+- `no-paint-path-import-di-bridge` — the auth feature must never **reach** the bridge file
+  `src/platform/hooks/use-service.ts`; the holder `container-provider.ts` stays reachable.
   It is a `reachable` rule, so routing the bridge through an intermediate shared component
   does not evade it, and the eager composition-root import can never land in the auth chunk.
+  `config/paint-path-bridge-rule.js` builds it from the paint-path roots and the bridge file
+  `.dependency-cruiser.js` passes, so the rule itself travels in the gate-policy pack.
 - `no-eager-shell-import-di-bridge` — `src/index.tsx`, `src/app.tsx`, and `src/routes/**` must
   not **import** the bridge, keeping the container out of the initial bundle. This one is
   deliberately direct-edge: the route registry dynamically imports every page, so demanding
@@ -2574,9 +2634,9 @@ class Service {}
 // GOOD — domain noun + recognized pattern suffix; the role is self-evident
 class ApiErrorFactory {} // repositories/api-error-factory.ts
 class EmailValidator {} // user/lib/validations/email.ts
-class ApiErrorGuard {} // lib/api-errors/is-api-error.ts
+class ApiErrorGuard {} // platform/lib/api-errors/is-api-error.ts
 class RegistrationResponseMapper {} // store/registration-response-mapper.ts
-class FetchHttpsClient {} // services/https-client/fetch-https-client.ts
+class FetchHttpsClient {} // platform/lib/https-client/fetch-https-client.ts
 ```
 
 **Before creating or renaming a class, an agent MUST:**
@@ -2642,8 +2702,8 @@ exactly the allowed carve-outs.
 | `extends` base class | `BaseAPI` — inheritance cannot be injected                           |
 | DI mechanism         | `tsyringe`, `reflect-metadata`                                       |
 | DI tokens            | `**/tokens.ts`                                                       |
-| Config data          | `@/config/env`, `@/routes/route-paths`                               |
-| Error classes        | `@/modules/*/lib/api-errors/**`, `http-error` (thrown, `instanceof`) |
+| Config data          | `@vilnacrm/platform-module/env`, `@/routes/route-paths`              |
+| Error classes        | `@vilnacrm/platform-module/api-errors`, `http-error` (thrown)        |
 | Constant maps        | `response-messages`, `error-codes`                                   |
 | Data contracts       | `**/response-schemas.ts` (zod), `*-mutation.ts` / `*-query.ts`       |
 | Public barrels       | `@/modules/<m>`, `@auth` — the only cross-boundary path (issue #107) |
@@ -2667,9 +2727,16 @@ thin template (as `base-api.ts` is — it only forwards an injected `apiErrorFac
 intent and is a review-gate concern the gate cannot see.
 
 **Enforcement — two layers, one policy.** The single source of truth for the scope, the
-carve-outs, and the allowlists is
-[`config/di-collaborator-policy.js`](config/di-collaborator-policy.js). Both layers read it, so
-they cannot drift:
+carve-outs, and the allowlists is one policy in two halves (#419, Story 2.24). The rules half,
+[`config/di-collaborator-policy.js`](config/di-collaborator-policy.js), holds what names no
+repository path: the file-kind carve-outs (root-free globs such as `**/*.tsx`), the library
+allowlist, the allowed-target kinds and the selector and rule builders. The paths half,
+[`config/di-collaborator-paths.js`](config/di-collaborator-paths.js), is what each repository
+owns: the scope globs and regexes, the render-path carve-outs, the composition-root files, the
+target locations and the alias specifiers. `withPaths(paths)` joins them, and fails on a target
+kind the paths half does not locate or a location for an unknown kind; the gate test fails when the
+rules half holds a `src/` or alias string literal. Both layers read the joined policy, so they
+cannot drift:
 
 | Layer              | Where                                         | Sees                     |
 | ------------------ | --------------------------------------------- | ------------------------ |
@@ -2685,19 +2752,27 @@ scopes its `to` clause to `^src/`.
 fails the build when a policy entry goes stale, when the two layers disagree, when a carve-out
 starts hiding an `@injectable()` class, or when an allowlisted barrel starts re-exporting one.
 
-**Scope and carve-outs.** Gated: `src/services/**`, `src/utils/**`, `src/modules/*/store/**`,
-`src/modules/*/transformers/**`, and
+**Scope and carve-outs.** Gated (`LOGIC_SOURCE_GLOBS` in `config/di-collaborator-paths.js`): the
+moved platform areas
+(`src/platform/lib/{api-errors,https-client,resilience,error-handling,error-reporting}/**`,
+`src/platform/lib/{security-events,locale-formatter,observability}/**`,
+`src/platform/utils/error-parsing/**` and `src/platform/features/*/{stores,transformers,utils}/**`),
+the user module's Apollo link factory, text scrubbers and user-service transport
+(`src/modules/*/lib/{apollo,scrubbing,user-service}/**`),
+`src/modules/*/store/**`, `src/modules/*/transformers/**`, and
 `src/modules/*/features/*/{data-providers,repositories,stores,transformers,utils}/**`.
+`src/services/**` and `src/utils/**` are still listed as retained globs for new code, but neither
+folder holds a file today.
 
 Three different things are outside the gate, and the distinction matters when you add a file:
 
 - **Never in scope** (no policy entry needed): anything outside those globs — a feature's
   `components/` folder, plus `src/components/**`, `src/styles/**`, `src/routes/**`,
-  `src/providers/**`, `src/config/**` and `src/modules/*/lib/**` — which is why the validator
-  singletons in `src/modules/user/lib/validations/` need no policy entry despite being
-  container-free: no `LOGIC_SOURCE_GLOBS` entry matches them.
+  `src/providers/**`, `src/config/**` and every `src/modules/*/lib/**` folder other than the three
+  gated above — which is why the validator singletons in `src/modules/user/lib/validations/` need
+  no policy entry despite being container-free: no `LOGIC_SOURCE_GLOBS` entry matches them.
 - **In scope but exempted by file kind** in `EXEMPT_PATTERNS`: React components (`.tsx`),
-  tests/stories/`.d.ts`, type-only files, hooks (`use-*.ts` — `use-auth-token` sits inside the
+  tests/stories/`.d.ts`, type-only files, hooks (`use-*.ts` — `use-auth-state` sits inside the
   gated `stores/` folder), composition roots (`di.ts` — they must value-import every concrete
   class to register it), token modules, and index barrels.
 - **In scope but exempted by explicit path** in `EXEMPT_RENDER_PATH_FILES`: the
@@ -2712,14 +2787,14 @@ Three different things are outside the gate, and the distinction matters when yo
   correlation-id / sentry-client / sentry-config / pii-scrubber / pii-text-scrubber / web-vitals
   leaves, the
   session the sign-in submit and the e-mail link redeem end (`auth-session-provider`), the chip's
-  current-user read (`current-user-client`, `current-user-source`, issue #362), the outlet
-  session renewal (`session-renewal-loader`) and the e-mail link redeem
+  current-user read (`current-user-client`, `current-user-source`, issue #362), the session
+  renewer the auth route contract provides (`session-renewal-adapter`) and the e-mail link redeem
   (`email-token-redeem-handler`, PR #416).
 
 Those stay off the container so the auth page paints without tsyringe — **never** eager-import
 `dependency-injection-config.ts` into the paint path, and never convert one of them into a
 container-resolved class. Adding a new container-free render-path singleton in a gated directory
-means adding it to the policy file.
+means adding it to the paths half of the policy.
 
 **Companion gate:** component-side (`.tsx`) consumption is issue #128
 (`components-no-direct-injectable-import`). The two scopes are disjoint (`.ts` vs `.tsx`), so no
@@ -2744,7 +2819,7 @@ This project follows the Bulletproof React import convention:
 
 ```ts
 // Cross-feature: use the @/ alias
-import { Button } from '@/components/ui-button';
+import UITextField from '@/components/ui-text-field';
 
 // Same folder: use a relative import
 import { CommentsList } from './comments-list';
@@ -2768,8 +2843,9 @@ across the boundary fail `no-module-internal-imports` /
 `no-restricted-imports` (ESLint). The DI composition root and the app-shell
 router are the only sanctioned exceptions — and the router now reaches a
 feature **only** through its module-owned route contract barrel
-(`features/<f>/routes/index`) plus the `protected-route` guard, enforced by the
-tightened `no-routes-import-feature-internals` rule (issue #105).
+(`features/<f>/routes/index`), enforced by the tightened
+`no-routes-import-feature-internals` rule (issue #105); the `ProtectedRoute` guard is a shell
+component (`src/components/layouts/protected-route.tsx`, #419 Story 2.20).
 See `src/modules/user/README.md` for the full contract and `src/routes/README.md`
 for the route registry.
 
@@ -2781,11 +2857,11 @@ These aliases are configured in:
 
 ### Runtime configuration and feature flags (issue #145)
 
-Everything under `@/config/env` is **build-time** configuration: RSBuild inlines `REACT_APP_*` into
-the bundle, so changing one needs a rebuild. `@/config/runtime` is the **runtime** layer — an
-administrator changes a value and restarts the container, and the _same_ built artifact is promoted
-across environments ("build once, deploy many"). Build-time values remain the defaults; runtime
-values win.
+Everything under `@vilnacrm/platform-module/env` is **build-time** configuration: RSBuild inlines
+`REACT_APP_*` into the bundle, so changing one needs a rebuild.
+`@vilnacrm/platform-module/runtime-config` is the **runtime** layer — an administrator changes a value
+and restarts the container, and the _same_ built artifact is promoted across environments ("build
+once, deploy many"). Build-time values remain the defaults; runtime values win.
 
 **Where it lives.** An inline JSON block in the HTML shell (`public/index.html`), carried by a
 `script` element with `id="app-runtime-config"` and `type="application/json"` — a data block, not
@@ -2798,9 +2874,9 @@ headroom. A config request is not preload-scanner-discoverable — it can only s
 The inline block is read synchronously at zero request cost, which also keeps the module-eval
 router construction in `src/routes/routes.tsx` working unchanged.
 
-**Two layers, mirroring `@/config/env`** (measured, not assumed: importing `zod` from the boot path
-grows the eager entrypoint from 373 kB to 436 kB raw, or 418 kB with `zod/mini`, against the
-470 kB `raw.maxInitialEntrypointBytes` budget):
+**Two layers, mirroring `@vilnacrm/platform-module/env`** (measured, not assumed: importing `zod` from
+the boot path grows the eager entrypoint from 373 kB to 436 kB raw, or 418 kB with `zod/mini`,
+against the 470 kB `raw.maxInitialEntrypointBytes` budget):
 
 | File                              | Deps  | Use it from                                      |
 | --------------------------------- | ----- | ------------------------------------------------ |
@@ -2833,8 +2909,11 @@ and callback (ADR-006), the social link start, and the profile-photo upload — 
 `REACT_APP_MOCKOON_URL`; its origin also widens the CSP `connect-src` and `img-src`), `graphqlUrl`
 (`APP_CONFIG_GRAPHQL_URL`, injected into `GraphQLUrl`, falling back to `REACT_APP_GRAPHQL_URL`),
 `notificationEventsUrl` (`APP_CONFIG_NOTIFICATION_EVENTS_URL`, the origin of notification-service,
-empty by default: the bell then opens no stream; broadcast events only, issue #391), and
-`flags.<name>` (`APP_CONFIG_FLAG_<UPPER_SNAKE_NAME>`). Languages stay build-time — `src/i18n.js`
+empty by default: the bell then opens no stream; broadcast events only, issue #391),
+`flags.<name>` (`APP_CONFIG_FLAG_<UPPER_SNAKE_NAME>`), and `remotes.user`, the user remote's
+`/remotes/user/<version>/mf-manifest.json` path, optional and checked by one rule in every layer
+against the rows of `@vilnacrm/platform-module/runtime-config/remote-path-cases` (Story 2.22 of #419;
+the container renderer writes it from Story 3.2). Languages stay build-time — `src/i18n.js`
 initializes i18next at module evaluation and `src/config/i18n-config.js` is `require`d by node
 tooling without a TypeScript loader, so that is an i18n boot-path restructuring, not a config
 change.
@@ -2853,9 +2932,9 @@ it.
 
 **Flag lifecycle** (introduce default-off → roll out per environment → remove) is documented in
 [`docs/feature-flags.md`](docs/feature-flags.md); the module contract is
-[`src/config/runtime/README.md`](src/config/runtime/README.md). A new flag must be declared in four
-places — the `FeatureFlag` union, `FEATURE_FLAG_DEFAULTS`, `app-config-schema.ts`, and the
-committed block in `public/index.html` — and
+[`src/platform/config/runtime-config/README.md`](src/platform/config/runtime-config/README.md). A
+new flag must be declared in four places — the `FeatureFlag` union, `FEATURE_FLAG_DEFAULTS`, `app-config-schema.ts`,
+and the committed block in `public/index.html` — and
 `tests/unit/tooling/runtime-config-contract.test.ts` fails the build when those drift apart.
 
 **No suppression:** satisfy the gate by declaring the flag everywhere it belongs, never by
@@ -2869,9 +2948,10 @@ its own `routes/` folder; a central registry collects the contracts and a
 composer builds the `createBrowserRouter` tree. `src/routes/routes.tsx` is pure
 wiring — it contains no route-array literal and no feature/module page imports.
 
-- **Contract types** — `src/routes/types/{app-route,route-module,shell-slot}.ts` (`AppRouteObject`:
+- **Contract types** — `src/platform/types/routing/{app-route,route-module,shell-slot}.ts`, served
+  as `@vilnacrm/platform-module/routes` (`AppRouteObject`:
   `path`/`index`, lazy `load`, declarative `guard`, `meta`; `RouteModule`: `id` + `routes` + an
-  optional `shell.userMenu` and an optional `shell.notifications` lazy slot loader). Type-only files
+  optional `shell.userMenu`, `shell.notifications` and `shell.banner` lazy slot loader). Type-only files
   (issue #88). The composer hands the one declared loader of each slot (`routeValidator` rejects a
   second) to
   `protectedLayoutLoader.create`, which wraps it through `ShellSlotFactory`, and passes the slot
@@ -2882,11 +2962,13 @@ wiring — it contains no route-array literal and no feature/module page imports
   reload), so a public page never downloads them.
 - **Module contract** — `src/modules/<m>/features/<f>/routes/index.ts` exports a `RouteModule` whose
   routes lazy-`load` the feature's pages (per-route code splitting preserved). The auth feature:
-  `@auth/routes`. The app shell's own routes (home, the five protected coming-soon sections
-  `/boards`, `/products`, `/orders`, `/contacts` and `/analytics`, and 404, 403 and 5xx) live in
-  `src/routes/app-routes.ts`; the settings contract adds the three coming-soon sub-pages
-  (`/settings/integrations`, `/settings/webhooks`, `/settings/billing`), and all eight load the
-  shared `ComingSoonPage` from `@/components/coming-soon` in one `coming-soon` chunk.
+  `@auth/routes`. The app shell's own routes (home, the eight protected coming-soon sections
+  `/boards`, `/products`, `/orders`, `/contacts`, `/analytics`, `/settings/integrations`,
+  `/settings/webhooks` and `/settings/billing`, and 404, 403 and 5xx) live in
+  `src/routes/app-routes.ts` (the eight coming-soon routes through `src/routes/coming-soon-routes.ts`),
+  so the user module imports no `@/components/coming-soon` (#419); all
+  eight load the shared `ComingSoonPage` from `@/components/coming-soon` in one `coming-soon`
+  chunk.
 - **Registry** — `src/routes/registry.ts` collects the contracts (one-line
   append per new module).
 - **Composer** — `src/routes/route-composer.tsx` (+ `route-mapper.tsx`,
@@ -2911,30 +2993,32 @@ Deep-importing a feature page from the shell fails
 `src/routes/**`, fails the issue-#116 ESLint selectors (see pattern 14).
 
 **Notifications (issues #330, #391)** — a page raises outcomes through one port, never through a
-renderer: `useNotifications()` (`src/hooks/use-notifications.ts`, typed by `NotificationsPort` in
-`src/hooks/types/notifications-port.ts`) returns `raise`, `dismiss`, `dismissAll`, `publishFocus`
-and `clear`, bound to the container-free Zustand outlet store (`useNotificationOutletStore` in
-`src/lib/notifications/`); the read hooks beside it are `useShownNotifications`,
-`useNotificationViews`, `useRetiringNotificationViews`, `useNotificationFocus`,
-`useNotificationFocusReturn` and `useNotificationAnnouncement`. The page mounts
-`UINotificationOutlet` (`src/components/ui-notification-outlet/`), which publishes its
+renderer: `useNotifications()`
+(`src/platform/features/notification-outlet/hooks/use-notifications.ts`, typed by
+`NotificationsPort` in `src/platform/features/notification-outlet/types/notifications-port.ts`)
+returns `raise`, `dismiss`, `dismissAll`, `publishFocus` and `clear`, bound to the container-free
+Zustand outlet store (`useNotificationOutletStore` in `src/platform/features/notification-outlet/`);
+the read hook beside it is `useNotificationAnnouncement`, and the notifications module keeps the
+readers only it uses (`useShownNotifications`, `useNotificationViews`,
+`useRetiringNotificationViews`, `useNotificationFocus`, `useNotificationFocusReturn`, #419). The
+page mounts `UINotificationOutlet`
+(`src/platform/features/notification-outlet/components/notification-outlet/`), which publishes its
 `returnFocusRef` and `fallbackFocusRef` (the settings `<h1 tabindex="-1">`), clears the store on
-unmount, and holds the two always-mounted `UILiveStatus` regions, a polite one for success texts
-and an assertive one (`politeness="assertive"`) for error texts, both with the alternating mark so
-an identical repeat is spoken again. No outcome has a timer, and at most three are shown. The
-outlet draws nothing: the shell's notifications slot (`src/modules/user/features/notifications/`,
+unmount, and holds the two always-mounted `UILiveStatus` regions, a polite one for success texts and
+an assertive one (`politeness="assertive"`) for error texts, both with the alternating mark so an
+identical repeat is spoken again. No outcome has a timer, and at most three are shown. The outlet
+draws nothing: the shell's notifications slot (`src/modules/notifications/features/notifications/`,
 chunk `notifications-shell`) records each outcome, shows the enabled bell, its unread badge and the
 history panel, and draws the outcomes as `UIBellNotice` (chunk `notifications-notice`), the merged
 card under the bell at desktop and the caret card below it. Its edge is the neutral `border.strong`
 for every kind, at 3:1 or more on the page; only the status icon keeps its colour. Opening the bell
 hides the card. Closing a row moves focus to the next close button, then the previous one, then the
 published `returnFocusRef` while it is connected and enabled, then `fallbackFocusRef`, then the
-bell. The card sets `--app-top-overhang`, so a focused control is never hidden under it, and
-scrolls a control that already has focus into view when it measures itself over it; when the page
-is too short to scroll that far, it first adds the missing height to the top of `<main>` through
-`--app-top-reveal`, which it removes again on unmount. The bell won a
-comparison of three variants (owner decision 2026-11-23; see the user module README's notifications
-decision).
+bell. The card sets `--app-top-overhang`, so a focused control is never hidden under it, and scrolls
+a control that already has focus into view when it measures itself over it; when the page is too
+short to scroll that far, it first adds the missing height to the top of `<main>` through
+`--app-top-reveal`, which it removes again on unmount. The bell won a comparison of three variants
+(owner decision 2026-11-23; see the user module README's notifications decision).
 
 ### GraphQL Setup
 
@@ -2949,7 +3033,7 @@ Apollo Server runs in development for local GraphQL API:
 
 - All reusable UI components are prefixed with `UI*` (e.g., `UIButton`, `UITextField`)
 - Components use Material-UI with Emotion for styling
-- Theme configuration in `src/styles/theme.ts`
+- Theme configuration in `src/platform/lib/theme/theme.ts`
 
 ### Localization
 
@@ -2969,46 +3053,46 @@ verified in CI.
   the eager `index.js` every page downloads. Its route chunk imports it instead and registers both
   locales synchronously when the route module evaluates — before the page's `usePageTitle` runs —
   through the one container-free `lazyCatalogLoader` singleton
-  (`src/lib/locale-catalog/lazy-catalog-loader.ts`), whose `register(i18n, catalog)` takes the
-  owner's own statically imported JSON as a named `LocaleCatalogPair` and calls `addResourceBundle`
-  for both locales; the owner keeps the JSON import, so the chunk split does not move, and a new
-  lazy catalog adds no loader class. Ten lazy catalogs exist today: the password-recovery copy
+  (`src/platform/lib/locale-catalog/lazy-catalog-loader.ts`), whose `register(i18n, catalog)` takes
+  the owner's own statically imported JSON as a named `LocaleCatalogPair` and calls
+  `addResourceBundle` for both locales (on an instance `init` has not run on yet, once it emits
+  `initialized`); the owner keeps the JSON import, so the chunk split does not move, and a new lazy
+  catalog adds no loader class. Ten lazy catalogs exist today: the password-recovery copy
   (`password_recovery.*`, `password_reset.*`), owned by
   `src/modules/user/features/auth/routes/recovery-catalog/` and registered by `RecoveryPageLayout`,
   which the `reset-password` and `create-new-password` route modules render; the password-policy
-  copy (`password_policy.*`), owned by `src/components/ui-password-policy-rules/` and registered
-  when that component module evaluates; the settings copy (`settings.*`), owned by
+  copy (`password_policy.*`), owned by `src/modules/user/components/ui-password-policy-rules/` and
+  registered when that component module evaluates; the settings copy (`settings.*`), owned by
   `src/modules/user/features/settings/` and registered when the `UserProfile` route module
   evaluates; the notification content copy (`ui_notification.*`), owned by
-  `src/components/ui-notification-content/` and registered when `UINotificationContent`
-  evaluates; the app-shell copy (`app_shell.*`, issue #362), owned by
-  `src/components/ui-app-shell/` and registered when `UIAppShell` (the lazy `ui-app-shell` chunk
-  `AppLayout` loads) evaluates; the coming-soon copy (`coming_soon.*`), owned by
-  `src/components/coming-soon/` and registered when `ComingSoonPage` evaluates; the user-menu
-  copy (`user_menu.*`), owned by `src/modules/user/features/settings/components/user-menu/` and
+  `src/modules/notifications/features/notifications/components/ui-notification-content/` and
+  registered when `UINotificationContent` evaluates; the app-shell copy (`app_shell.*`, issue #362),
+  owned by `src/components/ui-app-shell/` and registered when `UIAppShell` (the lazy `ui-app-shell`
+  chunk `AppLayout` loads) evaluates; the coming-soon copy (`coming_soon.*`), owned by
+  `src/components/coming-soon/` and registered when `ComingSoonPage` evaluates; the user-menu copy
+  (`user_menu.*`), owned by `src/modules/user/features/settings/components/user-menu/` and
   registered when the `user-menu` shell slot (`UserMenuSlot`) evaluates; the two-factor challenge
   copy (`two_factor.*`, issue #331), owned by
   `src/modules/user/features/auth/routes/two-factor-catalog/` and registered when the
   `two-factor-challenge` route module evaluates; the low-codes notice copy
   (`recovery_codes_notice.*`), owned by
   `src/modules/user/features/auth/components/recovery-codes-notice/` and registered when the lazy
-  `RecoveryCodesNotice` chunk evaluates; and the notification-centre copy
-  (`notification_center.*`, issue #391), owned by `src/modules/user/features/notifications/` and
-  registered when `BellNotifications` (in the `notifications-shell` chunk every protected page
-  loads) evaluates. The two #331 catalogs were 3,749 B of the minified merged catalog
-  (about 0.9 KB gzip) on every page. The recovery keys were
-  3,742 B of the minified merged catalog; moving them took `index.js` from 51,394 B to about 47.9 kB
-  raw, about 3.5 KB less and still about 0.95 KB above the #333 base (46,946 B), so the move alone
-  does not restore the `/sign-in` headroom (that base already scored a median of about 0.8375
-  against the 0.84 mobile floor). Keep a key eager when a page outside those routes renders it
-  (`sign_in.notices.password_reset` stays in the auth catalog); the gate's owner list enforces it.
-  Unit tests opt in per file: `createLocaleI18n` and `tests/i18n/test-i18n.ts` carry the merged
-  catalog only, exactly like an eager page, and tests of the recovery routes and their components
-  use `createRecoveryLocaleI18n` (settings tests `createSettingsLocaleI18n`, notification
-  content tests `createNotificationContentLocaleI18n`, notification-centre
-  tests `createNotificationCenterLocaleI18n`, which also registers the settings catalog the seed
-  copy mirrors, bell tests `createBellLocaleI18n`, shell tests `createAppShellLocaleI18n`, which
-  also registers the user-menu catalog, coming-soon tests `createComingSoonLocaleI18n`, two-factor
+  `RecoveryCodesNotice` chunk evaluates; and the notification-centre copy (`notification_center.*`,
+  issue #391), owned by `src/modules/notifications/features/notifications/` and registered when
+  `BellNotifications` (in the `notifications-shell` chunk every protected page loads) evaluates. The
+  two #331 catalogs were 3,749 B of the minified merged catalog (about 0.9 KB gzip) on every page.
+  The recovery keys were 3,742 B of the minified merged catalog; moving them took `index.js` from
+  51,394 B to about 47.9 kB raw, about 3.5 KB less and still about 0.95 KB above the #333 base
+  (46,946 B), so the move alone does not restore the `/sign-in` headroom (that base already scored a
+  median of about 0.8375 against the 0.84 mobile floor). Keep a key eager when a page outside those
+  routes renders it (`sign_in.notices.password_reset` stays in the auth catalog); the gate's owner
+  list enforces it. Unit tests opt in per file: `createLocaleI18n` and `tests/i18n/test-i18n.ts`
+  carry the merged catalog only, exactly like an eager page, and tests of the recovery routes and
+  their components use `createRecoveryLocaleI18n` (settings tests `createSettingsLocaleI18n`,
+  notification content tests `createNotificationContentLocaleI18n`, notification-centre tests
+  `createNotificationCenterLocaleI18n`, which also registers the settings catalog the seed copy
+  mirrors, bell tests `createBellLocaleI18n`, shell tests `createAppShellLocaleI18n`, which also
+  registers the user-menu catalog, coming-soon tests `createComingSoonLocaleI18n`, two-factor
   challenge tests `createTwoFactorLocaleI18n`, which also registers the recovery catalogs its card
   back control reads, and low-codes notice tests `createCodesNoticeLocaleI18n`), so a lazy key
   leaking into an eager page renders raw in that page's tests too. Storybook's preview and the e2e
@@ -3185,8 +3269,10 @@ turn the seed back on.
 
 ### Preloaded-auth-token seed gate (issue #158)
 
-`isAuthenticated` is `!!token`, so anything that presets the auth token presets an
-authenticated session. The Playwright, visual, and Lighthouse suites need exactly that — they
+A non-null session token is a signed-in session, so anything that presets the token presets an
+authenticated session. The only reader of the seam is `src/config/env/session-seed-source.ts`,
+whose `read()` `src/index.tsx` hands to the platform `sessionStore.seed` before the first render
+(Story 2.14 of #419). The Playwright, visual, and Lighthouse suites need exactly that — they
 run against a production build and must reach the protected `/` route without a real login —
 so the seed seam cannot simply be deleted. It is instead **compiled out of every build that
 did not explicitly opt in**.
@@ -3251,28 +3337,30 @@ without a separate build:
 - **A deep-link fallback.** `scripts/spa-fallback-document-plugin.ts` is registered for every
   build and copies the built `index.html` byte for byte to `404.html`, so S3 answers a deep link
   with the SPA shell and the router renders the route.
-- **A host-gated demo login.**
-  [`src/config/env/sandbox-demo-session-provider.ts`](src/config/env/sandbox-demo-session-provider.ts)
-  (`SandboxDemoSessionProvider`) is active only when `NODE_ENV !== 'production'` or the hostname
+- **A host-gated demo login**, in two halves since Story 2.15 of #419. The restore half,
+  [`src/platform/features/session/utils/sandbox-demo-restore-source.ts`](src/platform/features/session/utils/sandbox-demo-restore-source.ts)
+  (`SandboxDemoRestoreSource`), is active only when `NODE_ENV !== 'production'` or the hostname
   is a sandbox S3 website: it starts with `sandbox-crm-`, ends with `.amazonaws.com`, and has an
   `s3-website` / `s3-website-<region>` label (plain `startsWith` / `endsWith` / `split`, no
-  regex). While active, `signIn` accepts exactly `demo@vilnacrm.com` / `Demo1234`, `restore`
-  re-creates the demo session, and `signOut` forgets it; inactive, `signIn` and `restore` return
-  `null` and nothing is stored.
+  regex). While active, `restore` returns the demo token for the remembered demo email and
+  `forget` drops the marker; inactive, `restore` returns `null`. The credential half,
+  [`src/modules/user/lib/sandbox/sandbox-demo-session-provider.ts`](src/modules/user/lib/sandbox/sandbox-demo-session-provider.ts)
+  (`SandboxDemoSessionProvider`), accepts exactly `demo@vilnacrm.com` / `Demo1234` while the
+  restore half is active, and `signIn` remembers the demo email through it.
 
-Wiring: `AuthStoreActions.login` receives the provider through `AuthStoreActionsDeps`
-(registered by value under `AUTH_TOKENS.SandboxDemoSessionProvider`) and asks it before the
-repository — unless the login's `AbortSignal` is already aborted, in which case the attempt
-settles as aborted through the repository and no session is published. A match settles like any
-successful login (`applyLogin`, then `loginSettled`) with no network call. On a match the
-provider writes the demo **email** (never the password or a token) to `localStorage` under
-`vilnacrm.sandbox-demo-session`; `useAuthStore` calls `restore()` when it is created, so a reload
-or a deep link stays signed in; the auth composition root's `logout` calls `signOut()`. Every
-storage call is wrapped, so unavailable storage just means no persistence. The provider has no
-dependencies, so neither tsyringe nor zod reaches the auth paint path.
+Wiring: the sign-in submit (`SignInSubmitProcessor.signInDemo`) asks the credential half before the
+sign-in provider — unless the sign-in's `AbortSignal` is already aborted — and a match establishes
+the demo session in the platform `sessionStore` with no network call. On a match the provider writes
+the demo **email** (never the password or a token) to `localStorage` under
+`vilnacrm.sandbox-demo-session`; `SessionSeedSource` calls `restore()` before the first render, so a
+reload or a deep link stays signed in; `sessionStore.end` calls `forget()`, so every sign-out drops
+it. Every storage call is wrapped, so unavailable storage just means no persistence. Neither half
+takes a DI dependency, so neither tsyringe nor zod reaches the auth paint path.
 
 **Proof for production.** The demo code now ships, so the guard is behavioural, not
-dead-code elimination: `tests/unit/config/env/sandbox-demo-session-provider.test.ts` pins that a
+dead-code elimination:
+`tests/unit/platform/features/session/utils/sandbox-demo-restore-source.test.ts` and
+`tests/unit/modules/user/lib/sandbox/sandbox-demo-session-provider.test.ts` pin that a
 production `NODE_ENV` on the production domain, `localhost`, a host with no location, and
 look-alikes (`sandbox-crm-x.evil.com`, an `amazonaws.com` host without an `s3-website` label, a
 `.amazonaws.com.evil.com` suffix, another bucket's S3 website) signs nobody in and restores
@@ -3390,12 +3478,13 @@ override replaces.
 
 ## Important Patterns
 
-1. **API Error Handling**: Typed API error **classes** live in
-   `src/modules/user/lib/api-errors/` (`ApiError`, `ValidationError`,
-   `AuthenticationError`, `ConflictError`, `ApiErrorCodes`); their **option
+1. **API Error Handling**: Typed API error **classes** live in the platform
+   staging package, `src/platform/lib/api-errors/` (`ApiError`, `ValidationError`,
+   `AuthenticationError`, `ConflictError`, `ApiErrorCodes`, with `ErrorParser`),
+   imported as `@vilnacrm/platform-module/api-errors` (issue #419); their **option
    types** (`ApiErrorOptions`, `ValidationErrorOptions`) stay in
-   `src/modules/user/types/api-errors/` (type-only — see pattern 6).
-   - Check with `isAPIError()` helper
+   `src/platform/types/api-errors/` (type-only — see pattern 6).
+   - Check with the `apiErrorGuard.is()` singleton (`src/platform/lib/api-errors/is-api-error.ts`)
 
 2. **Form Validation**: Centralized in the user module (`src/modules/user/lib/validations/`),
    shared by every feature
@@ -3410,8 +3499,8 @@ override replaces.
    #362): `AppLayout` reads `signOut` from the outlet context `ProtectedRoute` provides
    (`ProtectedSessionContext`, `{ signOut, session }`, issues #106 and #362) and passes it to
    `UIAppShell`, which renders it in the sidebar, the mobile navigation drawer and the user menu;
-   `AppLayout` still forwards the same context to the page outlet. `session` is the container-free
-   `sessionRenewalLoader`: the header chip's current-user read takes the token from it and hands
+   `AppLayout` still forwards the same context to the page outlet. `session` is the platform
+   `sessionStore`: the header chip's current-user read takes the token from it and hands
    it a token the API rejects (`rejected(token)` refreshes the session and ends it only when the
    refresh is refused), so no protected page loads the DI container for the chip. The sign-out
    redirect carries `state.focusMain`, so `AuthPageLayout` focuses `<main>` of `/sign-in` through
@@ -3457,7 +3546,7 @@ override replaces.
 7. **Type-only files (issue #88)**: All TypeScript types live in dedicated
    type-only files — a `types.ts` or, preferably, the per-feature/area **`types/`
    folder** grouped one level by source area (e.g.
-   `@auth/types/auth-forms/login-form-fields`, `@/components/types/ui-form`). Types
+   `@auth/types/auth-forms/login-form-fields`, `src/modules/user/components/types/ui-form`). Types
    are **not** placed in a sibling `<name>.types.ts` next to the component. Those
    files contain **only** type-level constructs (`interface`, `type`,
    `import type`, type re-exports, `declare`) — never runtime `const` / `function` /
@@ -3470,7 +3559,7 @@ override replaces.
    `import type` and must not depend on runtime modules. Runtime that once
    co-located under `types/` was relocated accordingly — zod schemas + validators
    to `auth/utils/response-schemas.ts`, the `CREATE_USER` gql document to
-   `auth/repositories/`, and the API error classes to `lib/api-errors/` (pattern 1).
+   `auth/repositories/`, and the API error classes to `src/platform/lib/api-errors/` (pattern 1).
    Satisfy the gate by moving code, never with disable directives.
 
 8. **Test data — Faker builders (issue #101)**: Tests generate arbitrary user/auth domain
@@ -3487,7 +3576,8 @@ override replaces.
    in `AGENTS.md` for the full convention and review guideline.
 
 9. **Observability (issue #115)**: A single DI-managed boundary in
-   `src/services/observability/` is the **only** sanctioned path for error capture,
+   `src/platform/lib/observability/` (`@vilnacrm/platform-module/observability`, issue #419) is the
+   **only** sanctioned path for error capture,
    web-vitals reporting, and identity tagging. It has two layers so the auth paint path stays
    tsyringe- and SDK-free: (a) container-free module singletons (`observabilityCore`,
    `correlationIdProvider`, `sentryClient`, `webVitalsReporter`, `sentryConfig`, `piiScrubber`)
@@ -3500,13 +3590,16 @@ override replaces.
    `REACT_APP_SENTRY_DSN` is a verified no-op. Every REST request (config builder) and Apollo
    operation (`ApolloLinkFactory`) carries a generated `X-Request-Id` that observability attaches
    to captured errors. `piiScrubber` strips passwords, tokens, cookies, auth headers, and emails
-   in Sentry `beforeSend`; identity is a random opaque session id only — no PII. All capture paths
+   in Sentry `beforeSend`, plus the text scrubbers a module registers through `piiScrubber.use()`
+   at a `before-patterns` or `after-tokens` stage (the user module registers its two-factor and
+   social-callback scrubbers when its auth route contract evaluates, and owns the Apollo link
+   factory under `AUTH_TOKENS`); identity is a random opaque session id only — no PII. All capture paths
    are wrapped so telemetry failure never breaks a user flow. Do not scatter direct
    `@sentry/react` calls across feature modules; consume telemetry through this boundary.
 
 10. **Locale-aware Intl formatting (issue #155)**: All user-facing dates, numbers,
     currency amounts, percentages, and relative times are formatted through the
-    `LocaleFormatter` boundary in `src/services/locale-formatter/` — never with raw
+    `LocaleFormatter` boundary in `src/platform/lib/locale-formatter/` — never with raw
     `toLocaleString()` variants or ad-hoc `new Intl.*Format(...)` at call sites. Like
     observability (pattern 9), it has two layers: (a) the container-free
     `localeFormatterCore` singleton (cached `Intl.DateTimeFormat`, `Intl.NumberFormat`
@@ -3522,14 +3615,14 @@ override replaces.
     style, `UAH` with a narrow symbol, `numeric: 'auto'` relative time. An ESLint
     `no-restricted-syntax` gate in `eslint.config.mjs` (the `noRawIntlSelectors`
     array, scoped to `src/**` and lifted only inside
-    `src/services/locale-formatter/`) fails the build on raw `toLocale*` calls and
+    `src/platform/lib/locale-formatter/`) fails the build on raw `toLocale*` calls and
     `Intl.*` member access; it runs in `make lint-eslint` and the `static testing`
     workflow. Unit and integration tests pin exact uk/en outputs (e.g. `1234.5` →
     `1 234,50 ₴` vs `₴1,234.50`), so locale regressions fail CI. Satisfy the gate by
     routing through the formatter service — never with `eslint-disable`. See the
     "Locale-aware Intl formatting" section in `AGENTS.md` for the full convention.
 
-11. **Client security events (issue #159)**: `src/services/security-events/` is the **only**
+11. **Client security events (issue #159)**: `src/platform/lib/security-events/` is the **only**
     sanctioned path for emitting a security signal from the client. It mirrors the two-layer
     observability shape: the container-free `securityEventCore` singleton serves the render
     path, and the `@injectable()` `SecurityEventReporter` adapter
@@ -3574,7 +3667,7 @@ override replaces.
     [`SECURITY.md`](SECURITY.md).
 
 14. **Reliability model (issue #116)**: `RecoverableError`
-    (`src/lib/reliability/types/recoverable-error.ts`: `recoverable`, `strategy` of `retry` /
+    (`src/platform/types/reliability/recoverable-error.ts`: `recoverable`, `strategy` of `retry` /
     `reset` / `reload` / `navigate-home` / `none`, an i18n `messageKey` — never a raw
     `error.message` — `severity`, optional `cause`) is what a boundary renders from.
     `recoveryStrategyDetector.classify(error)` tries, in order: a value `recoverableErrorGuard`
@@ -3613,7 +3706,7 @@ override replaces.
     (issue #147); never auto-reload a protected route, because the auth token is memory-only.
 
 15. **Runtime resilience (issue #147)**: every request runs under a `RequestDeadline`
-    (`src/lib/reliability/request-deadline.ts`; the `*Deadline` suffix is "time-bounded abort
+    (`src/platform/lib/reliability/request-deadline.ts`; the `*Deadline` suffix is "time-bounded abort
     scope of one request"): one `AbortController`, a timer for `REACT_APP_REQUEST_TIMEOUT_MS`
     (default 10 000 ms, via `RequestDeadlineFactory`, registered by value under
     `HTTP_TOKENS.RequestDeadlineFactory`), and the caller's abort forwarded into the same signal.
@@ -3630,7 +3723,7 @@ override replaces.
     becomes the timeout). `AbortSignal.any` / `AbortSignal.timeout` are off the Baseline 2023
     floor and are not used.
 
-    Retry lives in `src/services/resilience/` (`RESILIENCE_TOKENS`): `TransientErrorDetector`
+    Retry lives in `src/platform/lib/resilience/` (`RESILIENCE_TOKENS`): `TransientErrorDetector`
     (status `0`, `408`, `500`, `502`, `503`, `504`; never an `AbortError`, never `429`),
     `ExponentialBackoffStrategy` (`250 · 2^(n−1)` ms, cap 2 s, equal jitter) and
     `RequestRetryService.execute(op, { budgetMs, signal })` — three attempts, recursive because
@@ -3642,33 +3735,35 @@ true` (no caller opts in today; a token issue would be the one safe case). **Nev
     `clientMutationId`, and its Retry button stays user-initiated. Retries are not reported to
     telemetry; only the final failure reaches the observability boundary.
 
-    Offline is client state (ADR-002): `useConnectivityStore` in `src/lib/connectivity/`, seeded
-    and driven by `BrowserConnectivityAdapter.attach(window)` in `src/index.tsx`, read through
-    `useConnectivity()` (`src/hooks/`). `UIForm` disables its submit while offline and mounts
-    `UIOfflineNotice` — an **always-mounted** `role="status"` region inside the `<form>`, after
-    the heading, whose text toggles (a region created and filled in one commit is dropped by
-    screen readers). It shows `offline_notice.offline` while offline, `offline_notice.restored`
-    for five seconds after a reconnection, and nothing otherwise, so online rendering and the
-    visual baselines are unchanged. There is no Figma surface for it; it uses the palette tokens.
+    Offline is client state (ADR-002): `useConnectivityStore` in
+    `src/platform/features/connectivity/`, seeded and driven by
+    `BrowserConnectivityAdapter.attach(window)` in `src/index.tsx`, read through `useConnectivity()`
+    (`src/modules/user/hooks/`). `UIForm` disables its submit while offline and mounts
+    `UIOfflineNotice` — an **always-mounted** `role="status"` region inside the `<form>`, after the
+    heading, whose text toggles (a region created and filled in one commit is dropped by screen
+    readers). It shows `offline_notice.offline` while offline, `offline_notice.restored` for five
+    seconds after a reconnection, and nothing otherwise, so online rendering and the visual
+    baselines are unchanged.
+    There is no Figma surface for it; it uses the palette tokens.
 
-    Chunk recovery: `ChunkRetryLoader` (`src/lib/reliability/`) memoizes one dynamic `import()`,
+    Chunk recovery: `ChunkRetryLoader` (`src/platform/lib/reliability/`) memoizes one dynamic `import()`,
     forgets a failure, and re-imports once when `chunkLoadErrorDetector` recognises it; it wraps
     every page loader in `RouteMapper`, the footer loader, the app-shell loader
-    (`app-shell-loader.ts`), the user-menu and notifications shell slots (`ShellSlotFactory`), the
-    current-user, notice and history loaders, the `mui-theme` shell loader, the
-    registration-notification loader, and `DeferredAuthActions.load()`. A shell chunk that still
-    fails is never rethrown to a route `errorElement`: it renders the shell placeholders, an empty
-    user-menu slot or the identity-less menu, and is captured through
+    (`app-shell-loader.ts`), the user-menu, notifications and banner shell slots
+    (`ShellSlotFactory`), the current-user, notice and history loaders, the `mui-theme` shell
+    loader, the registration-notification loader, and `DeferredAuthActions.load()`. A shell chunk
+    that still fails is never rethrown to a route `errorElement`: it renders the shell placeholders,
+    an empty user-menu slot or the identity-less menu, and is captured through
     `observabilityCore.captureError` with its `ShellChunkSource`
-    (`src/routes/types/shell-slot.ts`). `ReloadingChunkLoader` — **public routes only** — then asks
-    `ReloadOnceGuard` (a per-key `sessionStorage` flag, refusing when storage throws) and calls
-    `pageReloadNavigator.reload()` once, leaving React suspended on the fallback; a second miss in
-    the session, and every miss on a protected route, is rethrown to the route `errorElement`
-    (strategy `reload`, user-initiated). `tests/unit/routes/route-mapper.test.tsx` pins the
-    guard-dependent choice, `tests/unit/tooling/performance-serving.test.ts` pins that the mapper
-    still wraps `route.load` through `React.lazy`.
+    (`src/platform/types/routing/shell-slot.ts`). `ReloadingChunkLoader` — **public routes only** —
+    then asks `ReloadOnceGuard` (a per-key `sessionStorage` flag, refusing when storage throws) and
+    calls `pageReloadNavigator.reload()` once, leaving React suspended on the fallback; a second
+    miss in the session, and every miss on a protected route, is rethrown to the route
+    `errorElement` (strategy `reload`, user-initiated). `tests/unit/routes/route-mapper.test.tsx`
+    pins the guard-dependent choice, `tests/unit/tooling/performance-serving.test.ts` pins that the
+    mapper still wraps `route.load` through `React.lazy`.
 
-    Post-load warm-up (issue #309): `PostLoadPrefetcher` (`src/lib/reliability/`),
+    Post-load warm-up (issue #309): `PostLoadPrefetcher` (`src/platform/lib/reliability/`),
     attached once from `src/index.tsx` after `root.render`, loads `errorPageLoader` and the
     error-page font faces (`FontFaceLoader` over `ERROR_PAGE_FONT_FACES`) 2 s after the first
     `pointerdown` or `keydown` after `load` while online, re-arming on the next `online` event

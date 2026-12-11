@@ -3,7 +3,11 @@
 import fs from 'fs';
 import path from 'path';
 
+import PlatformBoundPathGuard from '@tests/utils/platform-bound-path-guard';
+
 const projectRoot = path.resolve(__dirname, '..', '..', '..');
+
+new PlatformBoundPathGuard(projectRoot).verify('security-instrumentation');
 
 const readFile = (relativePath: string): string =>
   fs.readFileSync(path.join(projectRoot, relativePath), 'utf8');
@@ -14,15 +18,15 @@ describe('client security instrumentation (#159)', () => {
 
     expect(entry).toMatch(/<UIErrorBoundary surface="app" reporter={boundaryErrorReporter}>/);
     expect(entry).toContain(
-      "import boundaryErrorReporter from '@/services/error-reporting/boundary-error-reporter'"
+      "import { boundaryErrorReporter } from '@vilnacrm/platform-module/error-reporting'"
     );
     expect(entry).toContain(
-      "import observabilityCore from '@/services/observability/observability-core'"
+      "import observabilityCore from '@vilnacrm/platform-module/observability'"
     );
   });
 
   it('binds a non-noop ErrorReporter in the production composition root', () => {
-    const registrar = readFile('src/services/error-reporting/di.ts');
+    const registrar = readFile('src/platform/lib/error-reporting/di.ts');
 
     expect(registrar).toContain('ERROR_REPORTING_TOKENS.ErrorReporter, ObservabilityErrorReporter');
     expect(registrar).toContain('container.registerSingleton(');
@@ -33,7 +37,7 @@ describe('client security instrumentation (#159)', () => {
     const aggregator = readFile('src/config/dependency-injection-config.ts');
 
     expect(aggregator).toContain(
-      "import securityEventRegistrar from '@/services/security-events/di'"
+      "import securityEventRegistrar from '@vilnacrm/platform-module/security-events/di'"
     );
     expect(aggregator).toMatch(/^\s*securityEventRegistrar,$/m);
   });
@@ -46,10 +50,10 @@ describe('client security instrumentation (#159)', () => {
   });
 
   it('attaches the session correlation header to both transports', () => {
-    expect(readFile('src/services/https-client/http-request-config-builder.ts')).toContain(
+    expect(readFile('src/platform/lib/https-client/http-request-config-builder.ts')).toContain(
       'nextHeaders[this.sessionCorrelation.header] = this.sessionCorrelation.id();'
     );
-    expect(readFile('src/services/observability/apollo-link-factory.ts')).toContain(
+    expect(readFile('src/modules/user/lib/apollo/apollo-link-factory.ts')).toContain(
       '[this.deps.sessionCorrelation.header]: this.deps.sessionCorrelation.id(),'
     );
   });

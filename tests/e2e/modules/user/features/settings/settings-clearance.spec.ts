@@ -3,15 +3,12 @@ import type { Page } from '@playwright/test';
 import { buildEmail, buildFullName, buildPassword } from '@tests/builders';
 import { bellOf, expectShellReady, shellText } from '@tests/e2e/utils/app-shell';
 import { test, expect } from '@tests/e2e/utils/fixtures';
-import waitForSettledScroll from '@tests/e2e/utils/wait-for-settled-scroll';
-
-import { probeFocused, resetSeen } from './utils/focus-cover';
 import {
   type ProfileReplies,
   replyWithStatus,
   signInToSettings,
   stubProfile,
-} from './utils/profile-stub';
+} from '@tests/e2e/utils/profile-stub';
 import {
   editName,
   everySectionReplies,
@@ -25,7 +22,10 @@ import {
   saveNameButton,
   type SectionEdits,
   text,
-} from './utils/settings-page';
+} from '@tests/e2e/utils/settings-page';
+import waitForSettledScroll from '@tests/e2e/utils/wait-for-settled-scroll';
+
+import { probeFocused, resetSeen } from './utils/focus-cover';
 
 interface ViewportSize {
   readonly width: number;

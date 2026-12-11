@@ -3,7 +3,7 @@ import SvgIcon from '@mui/material/SvgIcon';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UIStatusBadge from '@/components/ui-status-badge';
+import UIStatusBadge from '@/modules/user/components/ui-status-badge';
 
 import { ReactComponent as UnlinkIcon } from '../../assets/trash-04.svg';
 import type { SocialTileControlProps } from '../../types/components/social-networks';

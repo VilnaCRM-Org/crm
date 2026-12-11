@@ -5,7 +5,7 @@ import { render, screen } from '@testing-library/react';
 import { Component, Suspense, type ReactElement, type ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import authRoutes from '@auth/routes';
 import SignIn from '@auth/routes/sign-in';
 import SignUp from '@auth/routes/sign-up';
@@ -62,16 +62,16 @@ const formSectionRouteCases: readonly FormSectionRouteCase[] = [
   {
     loader: mockLoadSignUpFormSection,
     name: 'sign-up',
-    otherPath: ROUTE_PATHS.signIn,
+    otherPath: USER_ROUTE_PATHS.signIn,
     page: SignUp,
-    path: ROUTE_PATHS.signUp,
+    path: USER_ROUTE_PATHS.signUp,
   },
   {
     loader: mockLoadSignInFormSection,
     name: 'sign-in',
-    otherPath: ROUTE_PATHS.signUp,
+    otherPath: USER_ROUTE_PATHS.signUp,
     page: SignIn,
-    path: ROUTE_PATHS.signIn,
+    path: USER_ROUTE_PATHS.signIn,
   },
 ];
 

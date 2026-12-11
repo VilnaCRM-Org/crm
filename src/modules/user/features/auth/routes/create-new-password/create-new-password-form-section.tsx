@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import AuthCard from '@auth/components/auth-card';
 import CreateNewPasswordForm from '@auth/components/create-new-password/create-new-password-form';
 import CardBackControl from '@auth/components/reset-password/card-back-control';
@@ -19,13 +19,13 @@ export default function CreateNewPasswordFormSection(): JSX.Element {
     <AuthCard variant="recovery">
       {token === null || state.view === 'invalid' ? (
         <>
-          <CardBackControl to={ROUTE_PATHS.signIn} />
+          <CardBackControl to={USER_ROUTE_PATHS.signIn} />
           <RecoveryResultView
             title={t('password_reset.invalid.title')}
             body={t('password_reset.invalid.body')}
             action={{
               label: t('password_reset.invalid.request_new'),
-              to: ROUTE_PATHS.passwordRecovery,
+              to: USER_ROUTE_PATHS.passwordRecovery,
             }}
           />
         </>

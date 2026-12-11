@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 import type { JSX } from 'react';
 
-import UITypography from '@/components/ui-typography';
 import AuthErrorBoundary from '@auth/components/auth-error-boundary';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 function Thrower({ error }: { error: unknown }): JSX.Element {
   throw error;

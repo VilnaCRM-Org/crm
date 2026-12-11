@@ -1,21 +1,4 @@
-export interface SessionRefreshedOutcome {
-  readonly kind: 'refreshed';
-  readonly token: string;
-  readonly refreshToken: string;
-}
-
-export interface SessionRefreshRefusedOutcome {
-  readonly kind: 'refused';
-}
-
-export interface SessionRefreshTransientOutcome {
-  readonly kind: 'transient';
-}
-
-export type SessionRefreshResult =
-  SessionRefreshedOutcome | SessionRefreshRefusedOutcome | SessionRefreshTransientOutcome;
-
-export type SessionRefreshKind = SessionRefreshResult['kind'];
+import type { SessionRefreshResult } from '@vilnacrm/platform-module/session/types';
 
 export interface SessionRefreshFlight {
   readonly refreshToken: string | null;

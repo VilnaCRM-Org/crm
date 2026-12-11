@@ -1,17 +1,17 @@
 import { injectable } from 'tsyringe';
 
+import type {
+  HttpErrorLike,
+  StatusErrorInput,
+  StatusErrorSpec,
+} from '@auth/types/repositories/api-status-error-factory';
 import {
   ApiError,
   ApiErrorCodes,
   AuthenticationError,
   ConflictError,
   ValidationError,
-} from '@/modules/user/lib/api-errors';
-import type {
-  HttpErrorLike,
-  StatusErrorInput,
-  StatusErrorSpec,
-} from '@auth/types/repositories/api-status-error-factory';
+} from '@vilnacrm/platform-module/api-errors';
 
 const STATUS_ERROR_SPECS: Record<number, StatusErrorSpec> = {
   400: { kind: 'validation', prefix: 'Invalid', status: 400 },

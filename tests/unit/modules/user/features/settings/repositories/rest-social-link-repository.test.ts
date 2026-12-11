@@ -2,12 +2,12 @@ import 'reflect-metadata';
 
 import { RestSocialLinkRepository } from '@/modules/user/features/settings/repositories';
 import * as schemas from '@/modules/user/features/settings/utils/response-schemas';
-import type { HttpsClient } from '@/services/types/https-client/https-client';
-import type UserServiceApiUrl from '@/utils/user-service-api-url';
+import type UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
 import { buildToken } from '@tests/builders';
 import restRepositoryHarness, {
   type RestRepositoryHarness,
 } from '@tests/unit/utils/rest-repository-harness';
+import type { HttpsClient } from '@vilnacrm/platform-module/https-client/types';
 
 const { signal } = new AbortController();
 
@@ -55,7 +55,7 @@ describe('RestSocialLinkRepository', () => {
     const repository = new RestSocialLinkRepository(
       { post } as unknown as HttpsClient,
       { resolve: (path: string): string => path } as unknown as UserServiceApiUrl,
-      { getState: (): { token: string | null } => ({ token }) }
+      { token: (): string | null => token }
     );
 
     await repository.start('google', signal);

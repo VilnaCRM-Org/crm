@@ -1,0 +1,37 @@
+{
+  "overlay": [
+    "package.json",
+    "README.md",
+    "Makefile",
+    "tsconfig.json",
+    "tsconfig.paths.json",
+    "tsconfig.build.json",
+    "config/module-shape.json",
+    "config/source-exports.json",
+    ".ambient/svg.d.ts",
+    "scripts/source-export-aliases.ts",
+    "jest.config.ts",
+    "jest.setup.ts",
+    "jest.mutation.config.ts",
+    "tsconfig.stryker.json",
+    "tests/integration/setup.ts",
+    "tests/integration/mocks/server.ts",
+    ".storybook/preview.ts",
+    ".prettierignore",
+    ".markdownlintignore",
+    ".gitleaks.toml",
+    "config/di-collaborator-paths.js"
+  ],
+  "kept": [
+    ".storybook/main.ts",
+    ".storybook/svg-url-loader.cjs",
+    ".storybook/viewports.ts",
+    ".jscpd.json",
+    ".prettierrc",
+    "commitlint.config.js",
+    "config/gate-thresholds.manifest.json",
+    "eslint.config.mjs",
+    "stryker.config.mjs",
+    "tests/mutation/setup.ts"
+  ]
+}

@@ -9,24 +9,55 @@
 // gate that judges it can never disagree. Change the folder sets there, not here.
 const MODULE_SHAPE = require('./config/module-shape.json');
 
-const listFolders = (folders) => folders.join(', ');
-const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const disallowedFolderSegment = (folders) =>
-  `(?!(?:${folders.map(escapeRegExp).join('|')})/)[^/]+/`;
+const {
+  ModuleShapeRuleBuilder,
+  escapeRegExp,
+  listFolders,
+  disallowedFolderSegment,
+} = require('./config/module-shape-rules.js');
+const PLATFORM_SHAPE_ROOT = escapeRegExp(MODULE_SHAPE.platform.root);
+const MODULE_ROOT = `(src/modules/[^/]+|${PLATFORM_SHAPE_ROOT})`;
+const TESTS_MODULE_ROOT =
+  '(tests/(?:e2e|integration|unit)/modules/[a-z0-9-]+|' +
+  `${MODULE_SHAPE.platform.testsRoots.map(escapeRegExp).join('|')})`;
 
 const DI_COMPOSITION_ROOTS = [
   '^src/config/dependency-injection-config[.]ts$',
-  '^src/config/runtime/di[.]ts$',
+  '^src/platform/(?:config|lib|utils)/[^/]+/di[.]ts$',
   '^src/services/[^/]+/di[.]ts$',
-  '^src/utils/[^/]+/di[.]ts$',
   '^src/modules/[^/]+/config/di[.]ts$',
 ];
-const DI_MODULE_COMPOSITION_ROOT = '^src/modules/[^/]+/config/di[.]ts$';
+const MODULE_SHAPE_RULES = new ModuleShapeRuleBuilder({
+  shape: MODULE_SHAPE,
+  moduleRoot: MODULE_ROOT,
+  testsModuleRoot: TESTS_MODULE_ROOT,
+  moduleCompositionRoot: '^src/modules/[^/]+/config/di[.]ts$',
+});
+const PLATFORM_SERVICES =
+  '^src/platform/(?:(?:lib|types)/(?:https-client|resilience|error-handling|error-reporting|' +
+  'security-events|locale-formatter|observability)|(?:utils|types)/error-parsing)/';
 
 // Issue #130: the scope, carve-outs, and contract/data allowlist shared with the ESLint gate
 // (`noUninjectedCollaboratorSelectors` in eslint.config.mjs). Keeping both layers on one source
 // of truth is what stops the module-graph rule and the import-specifier rule from drifting.
-const DI_COLLABORATOR_POLICY = require('./config/di-collaborator-policy.js');
+const DI_COLLABORATOR_POLICY = require('./config/di-collaborator-policy.js').withPaths(
+  require('./config/di-collaborator-paths.js')
+);
+const {
+  PlatformBoundaryRuleBuilder,
+  PLATFORM_ROOT,
+  PLATFORM_CONSUMERS,
+} = require('./config/platform-boundary-rules.js');
+const { PaintPathBridgeRuleBuilder } = require('./config/paint-path-bridge-rule.js');
+const PAINT_PATH_BRIDGE = new PaintPathBridgeRuleBuilder({
+  paintRoots: ['src/modules/user/features/auth/'],
+  bridgeFile: 'src/platform/hooks/use-service.ts',
+});
+const PLATFORM_BOUNDARY = new PlatformBoundaryRuleBuilder(
+  PLATFORM_ROOT,
+  require('./src/platform/package.json').exports,
+  PLATFORM_CONSUMERS
+);
 
 module.exports = {
   forbidden: [
@@ -281,7 +312,7 @@ module.exports = {
       comment: 'Shared UI components must not depend on feature modules.',
       severity: 'error',
       from: {
-        path: '^src/components/',
+        path: ['^src/components/', '^src/platform/(?:components|features/[^/]+/components)/'],
       },
       to: {
         path: '^src/modules/',
@@ -321,20 +352,6 @@ module.exports = {
       },
     },
     {
-      name: 'feature-hooks-file-convention',
-      comment:
-        'Feature hooks folder should only expose index files and use-* hooks ' +
-        '(bulletproof-react convention).',
-      severity: 'error',
-      from: {
-        path:
-          '^src/modules/[^/]+/features/[^/]+/hooks/' +
-          '(?!index[.](?:js|mjs|cjs|jsx|ts|mts|cts|tsx)$|' +
-          'use-[a-z0-9-]+[.](?:js|mjs|cjs|jsx|ts|mts|cts|tsx)$).+',
-      },
-      to: {},
-    },
-    {
       name: 'no-feature-direct-http-client',
       comment:
         'Feature layer must not call HTTP client directly; route data access through repositories.',
@@ -343,7 +360,7 @@ module.exports = {
         path: '^src/modules/[^/]+/features/[^/]+/(?!repositories/).+',
       },
       to: {
-        path: '^src/services/https-client/',
+        path: '^src/platform/lib/https-client/',
       },
     },
     {
@@ -355,7 +372,7 @@ module.exports = {
         path: '^src/modules/[^/]+/store/',
       },
       to: {
-        path: '^src/services/https-client/',
+        path: '^src/platform/lib/https-client/',
       },
     },
     {
@@ -368,7 +385,7 @@ module.exports = {
         path: '^src/modules/[^/]+/features/[^/]+/(components|hooks|routes)/',
       },
       to: {
-        path: '^src/services/',
+        path: ['^src/services/', PLATFORM_SERVICES, '^src/modules/[^/]+/lib/scrubbing/'],
       },
     },
     {
@@ -376,7 +393,7 @@ module.exports = {
       comment:
         'Server state is owned by repositories (ADR-002, issue #110): the only value imports of ' +
         '@apollo/client are the module composition root that builds the client, the ' +
-        'observability link factory that wraps it, and the repositories layer that uses it. ' +
+        'module Apollo link factory that wraps it, and the repositories layer that uses it. ' +
         'React code reaches ' +
         'server data through a repository resolved via useService — never useQuery/useMutation ' +
         'in a component or hook. `import type` stays allowed.',
@@ -386,7 +403,7 @@ module.exports = {
         pathNot: [
           '^src/modules/[^/]+/features/[^/]+/repositories/',
           '^src/modules/[^/]+/config/di\\.ts$',
-          '^src/services/observability/apollo-link-factory\\.ts$',
+          '^src/modules/[^/]+/lib/apollo/apollo-link-factory\\.ts$',
           '\\.(test|spec|stories)\\.tsx?$',
           '\\.d\\.ts$',
         ],
@@ -406,11 +423,16 @@ module.exports = {
         'no-store-direct-http-client; the thrown HttpError class stays importable for instanceof.',
       severity: 'error',
       from: {
-        path: '^src/(components|hooks|providers|routes|lib)/',
+        path: [
+          '^src/(components|hooks|providers|routes|lib)/',
+          '^src/modules/[^/]+/(?:components|hooks)/',
+          '^src/platform/(lib/(?:reliability|locale-catalog|routing|theme|di)|utils/live-region|' +
+            'hooks|components|features)/',
+        ],
       },
       to: {
-        path: '^src/services/https-client/',
-        pathNot: '^src/services/https-client/http-error\\.ts$',
+        path: '^src/platform/lib/https-client/',
+        pathNot: '^src/platform/lib/https-client/http-error\\.ts$',
         dependencyTypesNot: ['type-only'],
       },
     },
@@ -420,7 +442,9 @@ module.exports = {
         'The DI container configuration and every per-module/per-infra registrar (di.ts) ' +
         'must only be imported by the aggregating composition root itself and the store/hook ' +
         'bridges that resolve singletons. Importing one elsewhere eagerly pulls the whole DI ' +
-        'graph onto the auth paint path (issue #109).',
+        'graph onto the auth paint path (issue #109). The shell registrar source is the one ' +
+        'importer of the aggregator: the platform container holder loads it lazily, so the ' +
+        'bridge useService no longer imports the aggregator (issue #419).',
       severity: 'error',
       from: {
         path: '^src/',
@@ -431,12 +455,7 @@ module.exports = {
           '^src/modules/[^/]+/store/[^/]+-slice[.]ts$',
           '^src/modules/[^/]+/features/[^/]+/stores/index[.]ts$',
           '^src/config/dependency-injection-config[.]ts$',
-          // Issue #128: the sanctioned component DI bridge. `useService` must import the
-          // aggregating composition root (not the bare tsyringe container) or `resolve` would
-          // throw on an unregistered token. It stays off the auth paint path because
-          // no-paint-path-import-di-bridge forbids the auth feature and the route shell from
-          // importing it.
-          '^src/providers/di/use-service[.]ts$',
+          '^src/config/shell-registrar-source[.]ts$',
         ],
       },
       to: {
@@ -444,11 +463,26 @@ module.exports = {
       },
     },
     {
+      name: 'no-module-registrar-import-outside-module-root',
+      comment:
+        "A module's per-area DI registrars (lib/<area>/di.ts, features/<f>/di.ts) are " +
+        "aggregated by that module's config/di.ts composition root and imported nowhere else: " +
+        'importing one elsewhere pulls its DI graph onto the importing chunk (issue #419).',
+      severity: 'error',
+      from: {
+        path: '^src/',
+        pathNot: ['^src/modules/[^/]+/config/di[.]ts$'],
+      },
+      to: {
+        path: '^src/modules/[^/]+/(?:lib|features)/[^/]+/di[.]ts$',
+      },
+    },
+    {
       name: 'components-no-direct-injectable-import',
       comment:
         'React components must obtain behavioral collaborators (services, repositories, ' +
         'data providers, transformers, module store, factories, mappers, error handlers) ' +
-        'through the DI bridge useService(TOKENS.X) from @/providers/di — never by ' +
+        'through the DI bridge useService(TOKENS.X) from @vilnacrm/platform-module/di — never by ' +
         'value-importing the class and calling it directly, which binds the collaborator ' +
         'at the call site and cannot be ' +
         'swapped for a mock in a component test (issue #128; cf. #100). `import type` stays ' +
@@ -456,10 +490,10 @@ module.exports = {
         'container-free-by-design surfaces: the auth render path (Lighthouse budget), the ' +
         'route composer and mapper (issue #105 — not the whole route shell), and the app ' +
         'entrypoint. The root error boundary needs none (issue #116): UIErrorBoundary ' +
-        'receives its reporter by prop from the entrypoint and value-imports only src/lib, so ' +
-        'it and its functional descendants stay gated. This is the consumer side; the ' +
-        'producer side (one injectable importing another) is not owned here, so the two ' +
-        'never flag the same edge.',
+        'receives its reporter by prop from the entrypoint and value-imports only platform ' +
+        'reliability, so it and its functional descendants stay gated. This is the consumer ' +
+        'side; the producer side (one injectable importing another) is not owned here, so the ' +
+        'two never flag the same edge.',
       severity: 'error',
       from: {
         path: '^src/.+[.]tsx$',
@@ -473,52 +507,34 @@ module.exports = {
       to: {
         path: [
           '^src/services/',
+          PLATFORM_SERVICES,
           '^src/modules/[^/]+/features/[^/]+/(?:data-providers|repositories|transformers)/',
           '^src/modules/[^/]+/(?:store|transformers)/',
+          '^src/modules/[^/]+/lib/scrubbing/',
           '(?:-factory|-mapper)[.]tsx?$',
           'error-handler',
         ],
         dependencyTypesNot: ['type-only'],
       },
     },
-    {
-      name: 'no-paint-path-import-di-bridge',
-      comment:
-        'The auth render path must not REACH the component DI bridge (@/providers/di) — not ' +
-        'directly and not through an intermediate shared component, hence `reachable`. The ' +
-        'bridge eagerly imports the aggregating composition root, so any path from the auth ' +
-        'feature would pull the whole DI graph into the chunks needed to paint the ' +
-        'authentication page and blow the mobile Lighthouse budget (issues #128, #109). Auth ' +
-        'keeps its sanctioned module singletons instead; this rule is what makes that ' +
-        'carve-out enforced rather than merely documented. Reachability is safe to demand ' +
-        'here because everything auth reaches — including its own lazily loaded pages — is ' +
-        'auth-owned or shared UI, which is held to the same invariant.',
-      severity: 'error',
-      from: {
-        path: '^src/modules/user/features/auth/',
-      },
-      to: {
-        path: '^src/providers/di/',
-        reachable: true,
-      },
-    },
+    PAINT_PATH_BRIDGE.rule(),
     {
       name: 'no-eager-shell-import-di-bridge',
       comment:
-        'The eagerly evaluated app shell — entrypoint, root component, and route registry — ' +
-        'must not itself import the component DI bridge (@/providers/di), which would put the ' +
-        'composition root in the initial bundle instead of the lazily loaded route chunk that ' +
-        'actually needs it (issue #128). Unlike the auth rule above this is deliberately a ' +
+        'The eagerly evaluated app shell — entrypoint, root component, and route registry — must ' +
+        'not itself import the component DI bridge (@vilnacrm/platform-module/di), which would ' +
+        'put the composition root in the initial bundle instead of the lazily loaded route chunk ' +
+        'that actually needs it (issue #128). Unlike the auth rule above this is deliberately a ' +
         'DIRECT-edge rule: the route registry dynamically imports every page in the app, so ' +
-        'demanding reachability here would forbid the bridge in every lazily routed ' +
-        'component — precisely the use case it exists for. The code-split boundary is where ' +
-        'the cost stops, so only the shell own static imports are gated.',
+        'demanding reachability here would forbid the bridge in every lazily routed component — ' +
+        'precisely the use case it exists for. The code-split boundary is where the cost stops, ' +
+        'so only the shell own static imports are gated.',
       severity: 'error',
       from: {
         path: ['^src/index[.]tsx$', '^src/app[.]tsx$', '^src/routes/'],
       },
       to: {
-        path: '^src/providers/di/',
+        path: '^src/platform/hooks/use-service[.]ts$',
       },
     },
     {
@@ -543,7 +559,7 @@ module.exports = {
         'The providers shell layer must not import from feature internals. ' +
         'Providers are composition roots and must stay decoupled from feature logic.',
       severity: 'error',
-      from: { path: '^src/providers/' },
+      from: { path: ['^src/providers/', '^src/platform/lib/theme/'] },
       to: { path: '^src/modules/[^/]+/features/' },
     },
     {
@@ -552,7 +568,9 @@ module.exports = {
         'Shared components must not import from feature internals. ' +
         'Extract shared logic to src/hooks, src/services, or src/utils instead.',
       severity: 'error',
-      from: { path: '^src/components/' },
+      from: {
+        path: ['^src/components/', '^src/platform/(?:components|features/[^/]+/components)/'],
+      },
       to: { path: '^src/modules/[^/]+/features/' },
     },
     {
@@ -562,15 +580,15 @@ module.exports = {
         'internals. It consumes a feature only through its module-owned route ' +
         'contract barrel (features/<f>/routes/index) — never a deep page path — ' +
         'so pages are declared as data inside the module, not wired in the shell ' +
-        '(issue #105). The routing guard (protected-route) is the one further ' +
-        'exception, resolved by the composer for the declarative `guard` field.',
+        '(issue #105). The routing guard is a shell component ' +
+        '(src/components/layouts/protected-route.tsx, #419 Story 2.20), so no feature ' +
+        'component is exempt.',
       severity: 'error',
       from: { path: '^src/routes/' },
       to: {
         path: '^src/modules/[^/]+/features/',
         pathNot: [
           '^src/modules/[^/]+/features/[^/]+/routes/index[.](?:js|mjs|cjs|jsx|ts|mts|cts|tsx)$',
-          '^src/modules/[^/]+/features/[^/]+/components/protected-route/',
         ],
       },
     },
@@ -578,8 +596,8 @@ module.exports = {
       name: 'no-routes-import-module-internals',
       comment:
         'The routes shell layer is exempt from no-module-internal-imports only so it ' +
-        'can mount a feature via its code-split page entries (features/*/routes) and ' +
-        'protected-route guard (both governed by no-routes-import-feature-internals). ' +
+        'can mount a feature via its code-split page entries (features/*/routes, ' +
+        'governed by no-routes-import-feature-internals). ' +
         'It must not deep-import any other module internal (module-level store, lib, ' +
         'hooks, utils, config, types); those still enter through the module index.',
       severity: 'error',
@@ -587,122 +605,6 @@ module.exports = {
       to: {
         path: '^src/modules/[^/]+/(?!index[.](?:js|mjs|cjs|jsx|ts|mts|cts|tsx)$|features/).+',
       },
-    },
-    {
-      name: 'no-cross-feature-imports',
-      comment:
-        'Features within a module must not import from sibling features. Use ' +
-        'the module-level shared layers (hooks, lib, store, types, utils) instead.',
-      severity: 'error',
-      from: {
-        path: '^src/modules/([^/]+)/features/([^/]+)/',
-      },
-      to: {
-        path: '^src/modules/$1/features/(?!$2/)',
-      },
-    },
-    {
-      name: 'notifications-feature-self-contained',
-      comment:
-        'The notifications feature imports nothing from the rest of the user module, so it can ' +
-        'move to its own module unchanged (owner decision O-1, FR-2).',
-      severity: 'error',
-      from: { path: '^src/modules/user/features/notifications/' },
-      to: { path: '^src/modules/user/(?!features/notifications/)' },
-    },
-    {
-      name: 'no-feature-internal-imports',
-      comment:
-        'Module-level shared layers (store, types, lib, hooks, utils, config) must ' +
-        'import a feature through its public API (feature index barrel), not deep ' +
-        'feature-internal files. (lib is additionally blocked from every feature ' +
-        'import by no-lib-to-features.) Sibling-feature imports are handled by ' +
-        'no-cross-feature-imports; outside-module imports by no-module-internal-imports. ' +
-        'Exempt: the module DI composition root (config/di.ts), which wires the feature ' +
-        'internals into the container (issue #109); it stays module-scoped via ' +
-        'no-composition-root-cross-module-imports.',
-      severity: 'error',
-      from: {
-        path: '^src/modules/([^/]+)/(?:store|types|lib|hooks|utils|config)/',
-        pathNot: [DI_MODULE_COMPOSITION_ROOT],
-      },
-      to: {
-        path:
-          '^src/modules/$1/features/[^/]+/' + '(?!index[.](?:js|mjs|cjs|jsx|ts|mts|cts|tsx)$).+',
-      },
-    },
-    {
-      name: 'no-components-to-repositories',
-      comment:
-        'Components must not import repositories directly. Use hooks as the ' +
-        'mediator between UI and data-access layers.',
-      severity: 'error',
-      from: {
-        path: '^src/modules/[^/]+/features/[^/]+/components/',
-      },
-      to: {
-        path: '^src/modules/[^/]+/features/[^/]+/repositories/',
-      },
-    },
-    {
-      name: 'no-components-to-store',
-      comment:
-        'Feature components must not import from the module store directly. Use ' +
-        'hooks (use-* files) to access store state and dispatch.',
-      severity: 'error',
-      from: {
-        path: '^src/modules/[^/]+/features/[^/]+/components/',
-        pathNot: '/use-[a-z0-9-]+[.]ts$',
-      },
-      to: {
-        path: '^src/modules/[^/]+/store/',
-      },
-    },
-    {
-      name: 'no-store-to-feature-ui',
-      comment: 'Module store must not depend on feature components, hooks, or routes.',
-      severity: 'error',
-      from: {
-        path: '^src/modules/([^/]+)/store/',
-      },
-      to: {
-        path: '^src/modules/$1/features/[^/]+/(components|hooks|routes)/',
-      },
-    },
-    {
-      name: 'no-lib-to-features',
-      comment: 'Module lib is a shared utility layer and must not depend on feature-specific code.',
-      severity: 'error',
-      from: {
-        path: '^src/modules/([^/]+)/lib/',
-      },
-      to: {
-        path: '^src/modules/$1/features/',
-      },
-    },
-    {
-      name: 'module-allowed-folders',
-      comment: `Module root may only contain allowed folders: ${listFolders(
-        MODULE_SHAPE.module.allowedFolders
-      )}. Scaffold one with \`make new-module\` (config/module-shape.json).`,
-      severity: 'error',
-      from: {
-        path: `^src/modules/[^/]+/${disallowedFolderSegment(MODULE_SHAPE.module.allowedFolders)}`,
-      },
-      to: {},
-    },
-    {
-      name: 'feature-allowed-folders',
-      comment: `Feature root may only contain allowed folders: ${listFolders(
-        MODULE_SHAPE.feature.allowedFolders
-      )}. Scaffold one with \`make new-feature\` (config/module-shape.json).`,
-      severity: 'error',
-      from: {
-        path:
-          '^src/modules/[^/]+/features/[^/]+/' +
-          disallowedFolderSegment(MODULE_SHAPE.feature.allowedFolders),
-      },
-      to: {},
     },
     {
       name: 'tests-top-level-allowed-folders',
@@ -738,37 +640,11 @@ module.exports = {
       to: {},
     },
     {
-      name: 'tests-module-allowed-folders',
-      comment: `Test module root may only contain allowed folders: ${listFolders(
-        MODULE_SHAPE.tests.moduleAllowedFolders
-      )}.`,
-      severity: 'error',
-      from: {
-        path:
-          '^tests/(?:e2e|integration|unit)/modules/[a-z0-9-]+/' +
-          disallowedFolderSegment(MODULE_SHAPE.tests.moduleAllowedFolders),
-      },
-      to: {},
-    },
-    {
       name: 'tests-feature-name-lowercase',
       comment: 'Test feature names under tests/*/modules/*/features must be lowercase kebab-case.',
       severity: 'error',
       from: {
         path: '^tests/(?:e2e|integration|unit)/modules/[a-z0-9-]+/features/(?![a-z0-9-]+/)[^/]+/',
-      },
-      to: {},
-    },
-    {
-      name: 'tests-feature-allowed-folders',
-      comment: `Test feature root may only contain allowed folders: ${listFolders(
-        MODULE_SHAPE.tests.featureAllowedFolders
-      )}.`,
-      severity: 'error',
-      from: {
-        path:
-          '^tests/(?:e2e|integration|unit)/modules/[a-z0-9-]+/features/[a-z0-9-]+/' +
-          disallowedFolderSegment(MODULE_SHAPE.tests.featureAllowedFolders),
       },
       to: {},
     },
@@ -825,28 +701,9 @@ module.exports = {
         dependencyTypesNot: ['type-only'],
       },
     },
-    {
-      name: 'injectable-classes-no-value-imports',
-      comment:
-        'Logic classes must obtain behavioral collaborators through DI. A direct value import ' +
-        'of another project module hard-wires the collaborator at the call site, so it resists ' +
-        'substitution in tests and the class only looks injectable. Use `import type` for ' +
-        'annotations and @inject(TOKENS.X) for collaborators; the contract/data allowlist ' +
-        '(tokens, config, domain error classes, constant maps, zod response contracts, GraphQL ' +
-        'documents, base classes, public barrels) stays importable. Consumer-side .tsx is ' +
-        'governed by issue #128 (components-no-direct-injectable-import) — the two scopes are ' +
-        'disjoint, so no edge is flagged twice (issue #130).',
-      severity: 'error',
-      from: {
-        path: DI_COLLABORATOR_POLICY.LOGIC_SOURCE_PATHS,
-        pathNot: DI_COLLABORATOR_POLICY.exemptPaths(),
-      },
-      to: {
-        path: '^src/',
-        pathNot: DI_COLLABORATOR_POLICY.allowedTargetPaths(),
-        dependencyTypesNot: ['type-only'],
-      },
-    },
+    DI_COLLABORATOR_POLICY.dependencyCruiserRule('^src/'),
+    ...MODULE_SHAPE_RULES.rules(),
+    ...PLATFORM_BOUNDARY.rules(),
   ],
   options: {
     doNotFollow: {

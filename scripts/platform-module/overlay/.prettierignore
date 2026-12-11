@@ -1,0 +1,10 @@
+node_modules
+dist
+coverage
+.stryker-tmp
+**/.stryker-tmp/**
+reports
+storybook-static
+release/
+*.log
+*.lock

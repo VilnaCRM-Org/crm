@@ -1,7 +1,7 @@
 import type { CSSObject } from '@emotion/react';
 
-import type { FallbackLandmark } from '@/components/types/error-boundary';
-import type { ComponentModule } from '@/components/types/providers';
+import type { FallbackLandmark } from '@vilnacrm/platform-module/ui/error-boundary/types';
+import type { ComponentModule } from '@vilnacrm/platform-module/ui/theme/types';
 
 export type ErrorPageVariantId = 'notFound' | 'forbidden' | 'serverError';
 export type ErrorPageHomeAppearance = 'contained' | 'outlined';

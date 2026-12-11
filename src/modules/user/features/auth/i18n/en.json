@@ -172,10 +172,5 @@
     "server_errors": {
       "server_error": "Internal server error"
     }
-  },
-  "footer": {
-    "logo_alt": "VilnaCRM logo",
-    "privacy": "Privacy Policy",
-    "usage_policy": "Terms of Use"
   }
 }

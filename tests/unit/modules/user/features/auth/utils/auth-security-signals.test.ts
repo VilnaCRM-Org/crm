@@ -1,13 +1,13 @@
 import 'reflect-metadata';
 
-import observabilityCore from '@/services/observability/observability-core';
-import securityEventCore from '@/services/security-events/security-event-core';
-import type { ObservabilityService } from '@/services/types/observability/observability';
-import type { SecurityEventRecorder } from '@/services/types/security-events/security-event';
 import type { AuthError } from '@auth/types/auth-error';
 import AuthSecuritySignals from '@auth/utils/auth-security-signals';
 import { buildEmail, buildPassword, buildPendingSessionId, buildToken } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import type { ObservabilityService } from '@vilnacrm/platform-module/observability/types';
+import securityEventCore from '@vilnacrm/platform-module/security-events';
+import type { SecurityEventRecorder } from '@vilnacrm/platform-module/security-events/types';
 
 const buildRecorder = (): SecurityEventRecorder => ({
   authFailure: jest.fn(),

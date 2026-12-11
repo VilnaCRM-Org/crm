@@ -1,13 +1,17 @@
-import { Box, Divider, ListItem, List, SvgIcon } from '@mui/material';
+import Box from '@mui/material/Box';
+import Divider from '@mui/material/Divider';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
 import { ThemeProvider } from '@mui/material/styles';
+import SvgIcon from '@mui/material/SvgIcon';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
 
-import UIButton from '@/components/ui-button';
-import UITypography from '@/components/ui-typography';
 import type { OAuthProvider } from '@auth/types/auth-provider-buttons/oauth-providers';
 import socialSignInNavigator from '@auth/utils/social-sign-in-navigator';
+import UIButton from '@vilnacrm/platform-module/ui/ui-button';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 import oauthProviders from './oauth-providers';
 import styles from './styles';

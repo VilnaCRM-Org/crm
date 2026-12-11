@@ -1,8 +1,8 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UIFormField from '@/components/ui-form-field';
-import UIServerFieldError from '@/components/ui-server-field-error';
+import UIFormField from '@/modules/user/components/ui-form-field';
+import UIServerFieldError from '@/modules/user/components/ui-server-field-error';
 import type { TwoFactorDto } from '@/modules/user/types/user/two-factor-dto';
 
 import useConfirmFieldFocus, { CONFIRM_FIELD_NAME } from '../../hooks/use-confirm-field-focus';

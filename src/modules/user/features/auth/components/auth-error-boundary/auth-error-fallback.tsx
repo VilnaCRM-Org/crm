@@ -1,14 +1,14 @@
 import styled from '@emotion/styled';
-import { Box } from '@mui/material';
+import Box from '@mui/material/Box';
 import type { TFunction } from 'i18next';
 import type { JSX, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import errorFallbackStyles from '@/components/error-boundary/styles';
-import UITypography from '@/components/ui-typography';
-import type { RecoveryStrategy } from '@/lib/reliability/types/recoverable-error';
-import useFocusOnMount from '@/utils/use-focus-on-mount';
 import type { AuthErrorFallbackProps, ErrorDetailsProps } from '@auth/types/auth-error-boundary';
+import useFocusOnMount from '@vilnacrm/platform-module/hooks/use-focus-on-mount';
+import type { RecoveryStrategy } from '@vilnacrm/platform-module/reliability/types';
+import errorFallbackStyles from '@vilnacrm/platform-module/ui/error-boundary/styles';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 const DEFAULT_FALLBACK_KEY = 'auth.error.default';
 

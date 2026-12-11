@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "allowImportingTsExtensions": false,
+    "emitDecoratorMetadata": true,
+    "declaration": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    "incremental": false,
+    "types": ["node"]
+  },
+  "include": ["src/**/*", ".ambient/**/*"],
+  "exclude": ["node_modules", "dist", "tests", "src/**/*.stories.ts", "src/**/*.stories.tsx"]
+}

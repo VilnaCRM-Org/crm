@@ -172,10 +172,5 @@
     "server_errors": {
       "server_error": "Внутрішня помилка сервера."
     }
-  },
-  "footer": {
-    "logo_alt": "Логотип VilnaCRM",
-    "privacy": "Політика конфіденційності",
-    "usage_policy": "Умови користування"
   }
 }

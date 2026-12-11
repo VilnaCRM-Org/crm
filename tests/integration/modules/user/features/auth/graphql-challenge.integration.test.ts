@@ -2,10 +2,7 @@ import type { ApolloClient, NormalizedCacheObject } from '@apollo/client';
 import { HttpResponse } from 'msw';
 
 import '../../../../setup';
-import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import observabilityCore from '@/services/observability/observability-core';
-import SecurityEventSignal from '@/services/security-events/security-event-signal';
 import GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';
 import type { GraphQLSignInRepository } from '@auth/repositories';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
@@ -16,6 +13,9 @@ import type {
 } from '@auth/types/two-factor/challenge';
 import type AuthSecuritySignals from '@auth/utils/auth-security-signals';
 import { buildPendingSessionId, buildToken, buildTotpCode } from '@tests/builders';
+import container from '@tests/utils/shell-container';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import server from '../../../../mocks/server';
 import { answerChallenge } from '../../../../mocks/sign-in-operations';
@@ -45,7 +45,8 @@ describe('GraphQL challenge completion through the container (integration)', () 
   let write: jest.SpyInstance;
 
   beforeEach(() => {
-    useAuthStore.setState({ ...CLEARED_AUTH_STATE, token: seededToken });
+    useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.establish({ token: seededToken, refreshToken: null });
     write = jest.spyOn(client.cache, 'write');
   });
 
@@ -56,6 +57,7 @@ describe('GraphQL challenge completion through the container (integration)', () 
 
   afterAll(() => {
     useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.seed(null);
   });
 
   it('completes with both tokens and the remaining-code count, caches nothing', async () => {
@@ -105,7 +107,7 @@ describe('GraphQL challenge completion through the container (integration)', () 
     expect(result).toEqual(failedWith('expired_session'));
     expect(answered).toHaveLength(1);
     expect(answered[0]?.authorization).toBeNull();
-    expect(useAuthStore.getState().token).toBe(seededToken);
+    expect(sessionStore.token()).toBe(seededToken);
   });
 
   it.each<[string, () => Response, ChallengeFailureReason]>([
@@ -212,7 +214,8 @@ describe('GraphQL challenge completion through the container (integration)', () 
 
     expect(report).toHaveBeenCalledTimes(1);
     const [signal, payload] = report.mock.calls[0] ?? [];
-    expect(signal).toBeInstanceOf(SecurityEventSignal);
+    expect(signal).toBeInstanceOf(Error);
+    expect(signal).toHaveProperty('name', 'SecurityEventSignal');
     expect(payload).toEqual({
       event: 'auth_failure',
       category: 'login',

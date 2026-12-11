@@ -1,15 +1,18 @@
 import { act, renderHook, type RenderHookResult } from '@testing-library/react';
-import { StrictMode, type JSX, type ReactNode, useCallback, useState } from 'react';
+import { StrictMode, type JSX, type ReactNode } from 'react';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router';
 
 import useTwoFactorSettings from '@/modules/user/features/settings/hooks/use-two-factor-settings';
-import type { TwoFactorStatus } from '@/routes/types/protected-outlet-context';
+import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
+import useTwoFactorStatusState from '@/modules/user/lib/two-factor/use-two-factor-status-state';
+import type { TwoFactorStatus } from '@/modules/user/types/two-factor/two-factor-status';
 import {
   buildOtpauthUri,
   buildRecoveryCodeSet,
   buildTotpCode,
   buildTotpSecret,
 } from '@tests/builders';
+import { resetClientStores } from '@tests/utils/reset-client-stores';
 
 import {
   failedOutcome as failed,
@@ -25,13 +28,13 @@ const mockProvider = {
 };
 const mockUseService = jest.fn((_token?: symbol): object => mockProvider);
 
-jest.mock('@/providers/di', () => ({
+jest.mock('@vilnacrm/platform-module/di', () => ({
   __esModule: true,
   useService: (token: symbol): object => mockUseService(token),
 }));
 
-const setTwoFactorStatus = jest.fn();
 const signOut = jest.fn();
+let recordStatus: jest.SpyInstance;
 
 const otpauthUri = buildOtpauthUri();
 const secret = buildTotpSecret();
@@ -53,37 +56,19 @@ const mount = (
   status: TwoFactorStatus = 'disabled',
   strict = false
 ): RenderHookResult<TwoFactorSettingsProps, unknown> => {
+  act(() => useTwoFactorStatusState.setState({ status }, true));
   function Wrapper({ children }: { children: ReactNode }): JSX.Element {
-    const tree = (
-      <MemoryRouter>
-        <Routes>
-          <Route
-            element={<Outlet context={{ signOut, twoFactorStatus: status, setTwoFactorStatus }} />}
-          >
-            <Route index element={children} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
-    );
+    const tree = <SignOutOutlet>{children}</SignOutOutlet>;
     return strict ? <StrictMode>{tree}</StrictMode> : tree;
   }
   return renderHook(() => useTwoFactorSettings(null), { wrapper: Wrapper });
 };
 
-function StatusOutlet({ children }: { children: ReactNode }): JSX.Element {
-  const [twoFactorStatus, record] = useState<TwoFactorStatus>('unknown');
-  const recordStatus = useCallback((next: TwoFactorStatus) => {
-    setTwoFactorStatus(next);
-    record(next);
-  }, []);
+function SignOutOutlet({ children }: { children: ReactNode }): JSX.Element {
   return (
     <MemoryRouter>
       <Routes>
-        <Route
-          element={
-            <Outlet context={{ signOut, twoFactorStatus, setTwoFactorStatus: recordStatus }} />
-          }
-        >
+        <Route element={<Outlet context={{ signOut }} />}>
           <Route index element={children} />
         </Route>
       </Routes>
@@ -95,7 +80,7 @@ const mountSeeded = (
   twoFactorEnabled: boolean | null
 ): RenderHookResult<TwoFactorSettingsProps, { enabled: boolean | null }> =>
   renderHook(({ enabled }) => useTwoFactorSettings(enabled), {
-    wrapper: StatusOutlet,
+    wrapper: SignOutOutlet,
     initialProps: { enabled: twoFactorEnabled },
   });
 
@@ -103,8 +88,13 @@ describe('useTwoFactorSettings', () => {
   beforeEach(() => {
     Object.values(mockProvider).forEach((fn) => fn.mockReset());
     mockUseService.mockClear();
-    setTwoFactorStatus.mockReset();
     signOut.mockReset();
+    recordStatus = jest.spyOn(twoFactorStatusStore, 'record');
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    act(() => resetClientStores());
   });
 
   describe('on mount', () => {
@@ -156,7 +146,8 @@ describe('useTwoFactorSettings', () => {
       (twoFactorEnabled, status, view) => {
         const { result } = mountSeeded(twoFactorEnabled);
 
-        expect(setTwoFactorStatus).toHaveBeenCalledWith(status);
+        expect(recordStatus).toHaveBeenCalledWith(status);
+        expect(twoFactorStatusStore.status()).toBe(status);
         expect(result.current.view.view).toBe(view);
         expect(result.current.settings.status).toBe(status);
       }
@@ -165,7 +156,7 @@ describe('useTwoFactorSettings', () => {
     it('keeps the existing off view and records nothing while the flag is unknown', () => {
       const { result } = mountSeeded(null);
 
-      expect(setTwoFactorStatus).not.toHaveBeenCalled();
+      expect(recordStatus).not.toHaveBeenCalled();
       expect(result.current.view.view).toBe('off');
     });
 
@@ -174,7 +165,7 @@ describe('useTwoFactorSettings', () => {
 
       rerender({ enabled: true });
 
-      expect(setTwoFactorStatus).toHaveBeenCalledWith('enabled');
+      expect(recordStatus).toHaveBeenCalledWith('enabled');
       expect(result.current.view.view).toBe('on');
     });
 
@@ -254,7 +245,7 @@ describe('useTwoFactorSettings', () => {
         secret: null,
         recoveryCodes,
       });
-      expect(setTwoFactorStatus).toHaveBeenCalledWith('enabled');
+      expect(recordStatus).toHaveBeenCalledWith('enabled');
 
       act(() => result.current.callbacks.done());
       expect(result.current.view).toEqual({
@@ -300,7 +291,7 @@ describe('useTwoFactorSettings', () => {
       expect(result.current.view.view).toBe('on');
       expect(result.current.view.statusCode).toBe('already_on');
       expect(result.current.settings.status).toBe('enabled');
-      expect(setTwoFactorStatus).toHaveBeenCalledWith('enabled');
+      expect(recordStatus).toHaveBeenCalledWith('enabled');
     });
 
     it('keeps the setup view and its secrets for a wrong code', async () => {
@@ -328,7 +319,7 @@ describe('useTwoFactorSettings', () => {
       expect(result.current.view.view).toBe('off');
       expect(result.current.view.statusCode).toBe('disabled');
       expect(result.current.settings.status).toBe('disabled');
-      expect(setTwoFactorStatus).toHaveBeenCalledWith('disabled');
+      expect(recordStatus).toHaveBeenCalledWith('disabled');
     });
 
     it.each([
@@ -365,7 +356,7 @@ describe('useTwoFactorSettings', () => {
 
       expect(signOut).toHaveBeenCalledTimes(1);
       expect(result.current.view.view).toBe('on');
-      expect(setTwoFactorStatus).not.toHaveBeenCalled();
+      expect(recordStatus).not.toHaveBeenCalled();
     });
 
     it('shows the reauth view without ending the session', async () => {
@@ -389,7 +380,7 @@ describe('useTwoFactorSettings', () => {
 
       expect(result.current.view.view).toBe('off');
       expect(result.current.view.banner).toBeNull();
-      expect(setTwoFactorStatus).not.toHaveBeenCalled();
+      expect(recordStatus).not.toHaveBeenCalled();
       expect(signOut).not.toHaveBeenCalled();
     });
 

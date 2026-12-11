@@ -1,0 +1,5 @@
+export default class FragmentRenderer {
+  public render(): void {
+    document.body.innerHTML = decodeURIComponent(window.location.hash.slice(1));
+  }
+}

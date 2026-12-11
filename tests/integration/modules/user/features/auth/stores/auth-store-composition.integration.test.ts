@@ -1,10 +1,14 @@
 import '../../../../../setup';
+import '@tests/utils/shell-container';
 
 import { act, renderHook } from '@testing-library/react';
 
-import { useAuthStore, authActions, useAuthState, useAuthToken } from '@auth/stores';
+import * as authStores from '@auth/stores';
+import { useAuthStore, authActions, useAuthState } from '@auth/stores';
 import { buildToken, buildUser } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import { signOutInIsolation } from '@tests/utils/sign-out-session';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import server from '../../../../../mocks/server';
 
@@ -22,18 +26,17 @@ describe('auth stores composition root integration', () => {
 
     authActions.resetRegistration();
     authActions.clearLoginError();
-    await authActions.logout();
     authActions.reset();
 
+    expect(sessionStore.token()).toBeNull();
     expect(useAuthStore.getState()).toMatchObject({
-      token: null,
       user: null,
       loginError: null,
       registerError: null,
     });
   });
 
-  it('reports a tokens chunk that fails to load and still clears the session', async () => {
+  it('reports a tokens chunk that fails on sign-out and still clears the session', async () => {
     const failure = new Error('tokens chunk');
 
     try {
@@ -41,15 +44,18 @@ describe('auth stores composition root integration', () => {
         jest.doMock('@/modules/user/config/tokens', () => {
           throw failure;
         });
-        const { default: core } = await import('@/services/observability/observability-core');
+        const { default: core } = await import('@vilnacrm/platform-module/observability');
         const capture = jest.spyOn(core, 'captureError').mockImplementation(() => undefined);
-        const stores = await import('@auth/stores');
-        stores.useAuthStore.setState({ token: buildToken(), refreshToken: buildToken() });
+        const { default: adapter } = await import('@auth/data-providers/session-renewal-adapter');
+        const { default: session } = await import('@vilnacrm/platform-module/session');
+        session.provide(adapter);
+        session.establish({ token: buildToken(), refreshToken: buildToken() });
 
-        await expect(stores.authActions.logout()).resolves.toBeUndefined();
+        await signOutInIsolation();
 
-        expect(capture).toHaveBeenCalledWith(failure, { source: 'auth:sign-out-session' });
-        expect(stores.useAuthStore.getState()).toMatchObject({ token: null, refreshToken: null });
+        expect(capture).toHaveBeenCalledWith(failure, { source: 'session:sign-out' });
+        expect(session.token()).toBeNull();
+        expect(session.refreshToken()).toBeNull();
       });
     } finally {
       jest.dontMock('@/modules/user/config/tokens');
@@ -58,11 +64,11 @@ describe('auth stores composition root integration', () => {
 
   it('exposes the reactive auth-state hook through the composition root', () => {
     const { result } = renderHook(() => useAuthState());
-    expect(result.current.token).toBeNull();
+    expect(result.current).toEqual(useAuthStore.getState());
+    expect(result.current.pendingSessionId).toBeNull();
   });
 
-  it('exposes the token slice hook through the composition root', () => {
-    const { result } = renderHook(() => useAuthToken());
-    expect(result.current).toBeNull();
+  it('exposes no token slice hook: the session token belongs to the platform session', () => {
+    expect(Object.keys(authStores)).not.toContain('useAuthToken');
   });
 });

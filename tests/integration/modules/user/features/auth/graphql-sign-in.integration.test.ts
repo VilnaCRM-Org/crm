@@ -2,7 +2,6 @@ import type { ApolloClient, NormalizedCacheObject } from '@apollo/client';
 import { HttpResponse } from 'msw';
 
 import '../../../../setup';
-import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';
 import { GraphQLSignInRepository } from '@auth/repositories';
@@ -10,6 +9,8 @@ import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import GraphQLSignInTransformer from '@auth/transformers/graphql-sign-in-transformer';
 import type { SignInResult } from '@auth/types/two-factor/sign-in';
 import { buildEmail, buildPassword, buildPendingSessionId, buildToken } from '@tests/builders';
+import container from '@tests/utils/shell-container';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import server, { userServiceGraphql } from '../../../../mocks/server';
 import { answerSignIn } from '../../../../mocks/sign-in-operations';
@@ -40,7 +41,8 @@ describe('GraphQL sign-in through the container (integration)', () => {
   let write: jest.SpyInstance;
 
   beforeEach(() => {
-    useAuthStore.setState({ ...CLEARED_AUTH_STATE, token: seededToken });
+    useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.establish({ token: seededToken, refreshToken: null });
     write = jest.spyOn(client.cache, 'write');
   });
 
@@ -51,6 +53,7 @@ describe('GraphQL sign-in through the container (integration)', () => {
 
   afterAll(() => {
     useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.seed(null);
   });
 
   it('resolves the three classes as singletons', () => {
@@ -150,7 +153,7 @@ describe('GraphQL sign-in through the container (integration)', () => {
 
     expect(answered).toHaveLength(1);
     expect(answered[0]?.authorization).toBeNull();
-    expect(useAuthStore.getState().token).toBe(seededToken);
+    expect(sessionStore.token()).toBe(seededToken);
   });
 
   it.each<[string, () => Response]>([

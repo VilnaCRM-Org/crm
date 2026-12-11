@@ -1,5 +1,6 @@
 import type { ConsoleMessage, Locator, Page, Request } from '@playwright/test';
 
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import ROUTE_PATHS from '@/routes/route-paths';
 import { test, expect } from '@tests/e2e/utils/fixtures';
 import { t } from '@tests/e2e/utils/initialize-localization';
@@ -277,7 +278,7 @@ test.describe('Error-page home links (issue #309)', () => {
 
       await homeLinkOf(page).click();
 
-      await expect(page).toHaveURL(new RegExp(`(${ROUTE_PATHS.home}|${ROUTE_PATHS.signIn})$`));
+      await expect(page).toHaveURL(new RegExp(`(${ROUTE_PATHS.home}|${USER_ROUTE_PATHS.signIn})$`));
       await expect(page.locator('h1').filter({ hasText: errorPage.title })).toHaveCount(0);
     });
   }

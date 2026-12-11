@@ -20,18 +20,19 @@ surface and the remaining under-sized controls are tracked as design work.
 
 The component lane calls [`expectNoA11yViolations`][component-helper] over the `UI*` components and
 pages listed in [`tests/unit/a11y/`][unit] and also runs inside `make test-unit-all`. The route lane
-calls [`expectNoAxeViolations`][route-helper] on every route in `src/routes/route-paths.ts` in
-Chromium, Firefox and WebKit, and the keyboard lane uses [`expectTabOrder`][keyboard-helper] to
-assert tab order, `:focus-visible`, a visible focus change and Space/Enter activation, and
-`expectArrowKeyWalk` from the same helper to walk a roving-focus menu with ArrowDown/ArrowUp
-(wrapping), Home and End, each stop focused, `:focus-visible` and visibly changed. Both Playwright
-lanes ride the `accessibility testing` check. Lighthouse keeps its 0.95 desktop / 0.90 mobile
-accessibility scores on `/`, `/sign-in`, `/sign-up`, `/forbidden`, `/server-error`, the catch-all
-404 (`/definitely-not-a-route`), `/password-recovery` and `/password-reset` (with a fixed, non-empty
-dummy value in its `token` query parameter, so the form renders rather than the invalid-link state),
-and the three e-mail link pages `/confirm-email`, `/email-change/confirm` and
-`/email-change/cancel` (each with a fixed dummy `token`, so they audit the invalid-link result a
-cold entry from a stale e-mail shows) as a second signal, not the primary gate.
+calls [`expectNoAxeViolations`][route-helper] on every route in `src/routes/route-paths.ts` and
+`src/modules/user/lib/route-paths.ts` in Chromium, Firefox and WebKit, and the keyboard lane uses
+[`expectTabOrder`][keyboard-helper] to assert tab order, `:focus-visible`, a visible focus change
+and Space/Enter activation, and `expectArrowKeyWalk` from the same helper to walk a roving-focus
+menu with ArrowDown/ArrowUp (wrapping), Home and End, each stop focused, `:focus-visible` and
+visibly changed. Both Playwright lanes ride the `accessibility testing` check. Lighthouse keeps its
+0.95 desktop / 0.90 mobile accessibility scores on `/`, `/sign-in`, `/sign-up`, `/forbidden`,
+`/server-error`, the catch-all 404 (`/definitely-not-a-route`), `/password-recovery` and
+`/password-reset` (with a fixed, non-empty dummy value in its `token` query parameter, so the form
+renders rather than the invalid-link state), and the three e-mail link pages `/confirm-email`,
+`/email-change/confirm` and `/email-change/cancel` (each with a fixed dummy `token`, so they audit
+the invalid-link result a cold entry from a stale e-mail shows) as a second signal, not the primary
+gate.
 
 The **rule set** is one constant, [`WCAG_AA_TAGS`][config] = `wcag2a`, `wcag2aa`, `wcag21a`,
 `wcag21aa`; both axe layers import it and no test re-declares it. `best-practice` rules are
@@ -186,12 +187,12 @@ fix, as are the icons of expanded rows, which sit beside a visible label. See
 [the shell README, DV-15](../../src/components/ui-app-shell/README.md#dv-15-the-icon-only-shell-glyphs-reach-31-owner-decision-2026-11-09).
 
 The fourth is the password-visibility toggle of `UIPasswordField`: its eye and eye-off glyphs
-(`src/assets/icons/eye.svg`, `eye-off.svg`) are stroked in `grey[50]` `#969B9D`, 2.81:1 on white
-under the 3:1 of SC 1.4.11, and are the toggle's only visible identifier. Its accessible name is
-the localized show or hide `aria-label`, and its focus indicator is outside the gap. It keeps
-the Figma token on the same terms as the shell glyphs above, was recorded on 2026-11-03, and no
-axe rule tests non-text contrast, so no exception entry exists for it; it is resolved when #276
-closes.
+(`src/modules/user/components/ui-password-field/assets/eye.svg`, `eye-off.svg`) are stroked in
+`grey[50]` `#969B9D`, 2.81:1 on white under the 3:1 of SC 1.4.11, and are the toggle's only visible
+identifier. Its accessible name is the localized show or hide `aria-label`, and its focus indicator
+is outside the gap. It keeps the Figma token on the same terms as the shell glyphs above, was
+recorded on 2026-11-03, and no axe rule tests non-text contrast, so no exception entry exists for
+it; it is resolved when #276 closes.
 
 The two-factor code cells take the Figma states on the owner's decision of 2026-11-04: a `#E1E7EA`
 rest border (1.24:1 on white, under the 3:1 of SC 1.4.11), and a focused cell marked only by a soft

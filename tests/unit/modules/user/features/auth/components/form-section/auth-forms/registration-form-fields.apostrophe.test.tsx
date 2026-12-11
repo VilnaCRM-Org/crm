@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event';
 import type { TFunction } from 'i18next';
 import type { JSX } from 'react';
 
-import UIForm from '@/components/ui-form';
 import type { SignUpDto } from '@/modules/user';
+import UIForm from '@/modules/user/components/ui-form';
 import formValidators from '@/modules/user/lib/validations';
 import { RegistrationFormFields } from '@auth/components/form-section/auth-forms';
 import { buildEmail } from '@tests/builders';

@@ -5,7 +5,7 @@ import type { JSX, ReactNode } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { I18nextProvider } from 'react-i18next';
 
-import type { PasswordRuleEvaluator } from '@/components/types/ui-password-policy-rules';
+import type * as PolicyRules from '@/modules/user/components/types/ui-password-policy-rules';
 import ChangePassword from '@/modules/user/features/settings/components/change-password';
 import type { ProfileFormValues } from '@/modules/user/features/settings/types/user-profile';
 import passwordValidator from '@/modules/user/lib/validations/password';
@@ -42,7 +42,7 @@ function Provider({ i18n, children }: ProviderProps): JSX.Element {
   );
 }
 
-const evaluate: PasswordRuleEvaluator = (value) => passwordValidator.evaluate(value);
+const evaluate: PolicyRules.PasswordRuleEvaluator = (value) => passwordValidator.evaluate(value);
 
 const subject = (busy = false, firstPassword = false): JSX.Element => (
   <ChangePassword
@@ -52,8 +52,6 @@ const subject = (busy = false, firstPassword = false): JSX.Element => (
     firstPassword={firstPassword}
   />
 );
-
-jest.mock('@/i18n', () => ({ __esModule: true, default: { addResourceBundle: jest.fn() } }));
 
 const HIDDEN = { position: 'absolute', width: '1px', height: '1px' };
 const HINT = 'Введіть новий пароль, щоб замінити поточний.';

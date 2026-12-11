@@ -2,8 +2,8 @@ import Box from '@mui/material/Box';
 import { type JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UIForm from '@/components/ui-form';
-import ALTERNATING_MARK from '@/lib/live-region/alternating-mark';
+import UIForm from '@/modules/user/components/ui-form';
+import ALTERNATING_MARK from '@vilnacrm/platform-module/live-region/alternating-mark';
 
 import type {
   ProfileSectionFormProps,

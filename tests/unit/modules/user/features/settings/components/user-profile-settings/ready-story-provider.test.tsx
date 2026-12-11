@@ -4,13 +4,14 @@ import { render, screen } from '@testing-library/react';
 import 'reflect-metadata';
 import type { ComponentProps, JSX } from 'react';
 
-import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import UserProfileSettings from '@/modules/user/features/settings/components/user-profile-settings';
 import ProfileProvider from '@/modules/user/features/settings/data-providers/profile-provider';
-import { useService } from '@/providers/di';
 import { STORY_USER } from '@stories/profile-provider-decorators';
 import { elementAt } from '@tests/utils/assert-result';
+import container from '@tests/utils/shell-container';
+import { useService } from '@vilnacrm/platform-module/di';
+import containerProvider from '@vilnacrm/platform-module/di/container';
 
 const STORY_MODULE =
   '@/modules/user/features/settings/components/user-profile-settings/user-profile-settings.stories';
@@ -42,6 +43,7 @@ const providerSeenByTheForm = (): ProfileProvider => elementAt(resolved.mock.cal
 
 describe('UserProfileSettings Ready story', () => {
   beforeAll(async () => {
+    await containerProvider.load('shell');
     const stories: Stories = await import(STORY_MODULE);
     ready = stories.Ready;
     decorators = [ready.decorators ?? []].flat();

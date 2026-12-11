@@ -15,11 +15,12 @@ import {
   SETTINGS_CHUNKS,
   TWO_FACTOR_FORM_CHUNKS,
 } from '@scripts/auth-forms-chunk-group';
-
-const projectRoot = path.resolve(__dirname, '..', '..', '..');
-
-const readFile = (relativePath: string): string =>
-  fs.readFileSync(path.join(projectRoot, relativePath), 'utf8');
+import {
+  eagerGraphOf,
+  projectRoot,
+  readFile,
+  staticImportsOf,
+} from '@tests/unit/utils/eager-import-graph';
 
 const readJson = <T>(relativePath: string): T => JSON.parse(readFile(relativePath)) as T;
 
@@ -66,56 +67,6 @@ const moduleLevelChunkLoadersOf = (source: string): string[] =>
         .map((declaration) => declaration.name.getText());
     });
 
-// Static value-level module edges only: `import type` and an all-`type` specifier list are
-// erased, and `import()` is a chunk boundary.
-const TYPE_ONLY_SPECIFIERS = /^\{\s*type\s[^,}]+(?:,\s*type\s[^,}]+)*,?\s*\}$/;
-
-const staticImportsOf = (source: string): string[] =>
-  [...source.matchAll(/^(?:import|export)\s+(?!type\s)(?:([^'";]*?)\s+from\s+)?'([^']+)';$/gms)]
-    .filter((match) => !TYPE_ONLY_SPECIFIERS.test((match[1] ?? '').trim()))
-    .map((match) => match[2] ?? '');
-
-const MODULE_EXTENSIONS = ['.ts', '.tsx', '.js', '/index.ts', '/index.tsx', '/index.js'];
-
-const resolveLocalModule = (importer: string, specifier: string): string | null => {
-  const aliased = specifier
-    .replace(/^@auth\//, 'src/modules/user/features/auth/')
-    .replace(/^@\//, 'src/');
-  const isLocal = aliased.startsWith('src/') || specifier.startsWith('.');
-  if (!isLocal || /\.(css|json|svg)$/.test(aliased)) return null;
-  const base = specifier.startsWith('.') ? path.join(path.dirname(importer), specifier) : aliased;
-  const found = MODULE_EXTENSIONS.map((extension) => `${base}${extension}`).find((candidate) =>
-    fs.existsSync(path.join(projectRoot, candidate))
-  );
-  if (!found) throw new Error(`Unresolved eager import ${specifier} in ${importer}`);
-  return found;
-};
-
-interface EagerGraph {
-  readonly files: ReadonlySet<string>;
-  readonly muiEdges: readonly string[];
-}
-
-const eagerGraphOf = (entry: string, read: (file: string) => string = readFile): EagerGraph => {
-  const files = new Set<string>();
-  const muiEdges: string[] = [];
-  const pending = [entry];
-
-  while (pending.length > 0) {
-    const file = pending.pop() ?? '';
-    if (!files.has(file)) {
-      files.add(file);
-      for (const specifier of staticImportsOf(read(file))) {
-        const local = resolveLocalModule(file, specifier);
-        if (local) pending.push(local);
-        else if (specifier.startsWith('@mui/')) muiEdges.push(`${file} -> ${specifier}`);
-      }
-    }
-  }
-
-  return { files, muiEdges };
-};
-
 const SHELL_ONLY_FOLDERS = [
   'src/components/ui-app-shell/',
   'src/components/ui-app-header/',
@@ -131,27 +82,25 @@ const shellFilesOf = (files: ReadonlySet<string>): string[] =>
 const PROTECTED_LAYOUT_ROOT = 'src/routes/protected-layout.ts';
 
 const SHARED_WITH_EAGER_PATH = [
-  'src/components/route-fallback/index.tsx',
-  'src/components/route-fallback/styles.ts',
-  'src/components/ui-live-status/index.tsx',
-  'src/config/env/raw-env.ts',
-  'src/lib/reliability/chunk-load-error-detector.ts',
-  'src/lib/reliability/chunk-retry-loader.ts',
-  'src/providers/mui-theme/mui-theme-shell-loader.ts',
-  'src/providers/mui-theme/themed-chunk-loader.ts',
-  'src/routes/route-paths.ts',
-  'src/services/observability/correlation-id-provider.ts',
-  'src/services/observability/observability-core.ts',
-  'src/services/observability/pii-scrubber.ts',
-  'src/services/observability/pii-text-scrubber.ts',
-  'src/services/observability/sentry-client.ts',
-  'src/services/observability/sentry-config.ts',
-  'src/services/observability/session-correlation.ts',
-  'src/services/observability/social-callback-text-scrubber.ts',
-  'src/services/observability/token-text-scrubber.ts',
-  'src/services/observability/two-factor-text-scrubber.ts',
-  'src/services/observability/web-vitals-reporter.ts',
-  'src/styles/colors.ts',
+  'src/platform/config/env/raw-env.ts',
+  'src/platform/features/session/hooks/use-session-state.ts',
+  'src/platform/features/session/stores/session-store.ts',
+  'src/platform/features/session/utils/sandbox-demo-restore-source.ts',
+  'src/platform/features/session/utils/session-renewal-provider.ts',
+  'src/platform/lib/observability/correlation-id-provider.ts',
+  'src/platform/lib/observability/observability-core.ts',
+  'src/platform/lib/observability/pii-scrubber.ts',
+  'src/platform/lib/observability/pii-text-scrubber.ts',
+  'src/platform/lib/observability/sentry-client.ts',
+  'src/platform/lib/observability/sentry-config.ts',
+  'src/platform/lib/observability/session-correlation.ts',
+  'src/platform/lib/observability/token-text-scrubber.ts',
+  'src/platform/lib/observability/web-vitals-reporter.ts',
+  'src/platform/lib/reliability/chunk-load-error-detector.ts',
+  'src/platform/lib/reliability/chunk-retry-loader.ts',
+  'src/platform/lib/routing/platform-route-paths.ts',
+  'src/platform/lib/theme/mui-theme-shell-loader.ts',
+  'src/platform/lib/theme/themed-chunk-loader.ts',
 ];
 
 const protectedGraphIn = (files: ReadonlySet<string>): string[] => {
@@ -213,7 +162,7 @@ describe('performance serving config', () => {
     // blow the auth-page Lighthouse mobile budget (lighthouse/lighthouserc.mobile.js):
     //   * an `await fetch('/app-config.json')` before render() is invisible to the preload
     //     scanner, so it serializes a full round trip onto FCP and LCP;
-    //   * importing `@/config/runtime/app-config` (zod), or the tsyringe composition root, from
+    //   * importing the zod-backed runtime `app-config`, or the tsyringe composition root, from
     //     the entry module drags both into the eager entrypoint chunk — the exact cost the
     //     deferred-DI auth store was built to avoid.
     const entrySource = readFile('src/index.tsx');
@@ -221,14 +170,14 @@ describe('performance serving config', () => {
     const entryCode = entrySource.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
 
     expect(entrySource).toContain(
-      "import appConfigSource from '@/config/runtime/app-config-source';"
+      "import appConfigSource from '@vilnacrm/platform-module/runtime-config';"
     );
     expect(entrySource).toContain('appConfigSource.load()');
 
     expect(entryCode).not.toMatch(/\bawait\b/);
     expect(entryCode).not.toContain('fetch(');
     expect(entryCode).not.toContain("'@/config/dependency-injection-config'");
-    expect(entryCode).not.toContain("'@/config/runtime/app-config'");
+    expect(entryCode).not.toContain('runtime-config/app-config');
     expect(entryCode).not.toContain("from 'zod'");
   });
 
@@ -248,6 +197,7 @@ describe('performance serving config', () => {
   it('keeps route-level code splitting via the module-owned route contracts', () => {
     const mapperSource = readFile('src/routes/route-mapper.tsx');
     const appRoutesSource = readFile('src/routes/app-routes.ts');
+    const comingSoonRoutesSource = readFile('src/routes/coming-soon-routes.ts');
     const authRoutesSource = readFile('src/modules/user/features/auth/routes/index.ts');
     const settingsRoutesSource = readFile('src/modules/user/features/settings/routes/index.ts');
     const routesSource = readFile('src/routes/routes.tsx');
@@ -284,8 +234,12 @@ describe('performance serving config', () => {
     );
     const comingSoonLoader =
       /import\(\s*\/\* webpackChunkName: "coming-soon" \*\/\s*'@\/components\/coming-soon'\)/g;
-    expect(appRoutesSource.match(comingSoonLoader)).toHaveLength(5);
-    expect(settingsRoutesSource.match(comingSoonLoader)).toHaveLength(3);
+    expect(comingSoonRoutesSource.match(comingSoonLoader)).toHaveLength(8);
+    expect(appRoutesSource.match(comingSoonLoader)).toBeNull();
+    expect(staticImportsOf(appRoutesSource)).toContain('./coming-soon-routes');
+    expect(staticImportsOf(comingSoonRoutesSource)).not.toContain('@/components/coming-soon');
+    expect(settingsRoutesSource.match(comingSoonLoader)).toBeNull();
+    expect(settingsRoutesSource).not.toContain('@/components/coming-soon');
     expect(staticImportsOf(appRoutesSource)).not.toContain('@/components/coming-soon');
     expect(staticImportsOf(settingsRoutesSource)).not.toContain('@/components/coming-soon');
     expect(staticImportsOf(settingsRoutesSource)).not.toContain('./user-profile');
@@ -332,8 +286,14 @@ describe('performance serving config', () => {
     // Every lazy surface that renders MUI receives the theme from the parallel mui-theme chunk.
     expect(readFile('src/routes/route-mapper.tsx')).toContain('new ThemedChunkLoader(');
     expect(readFile('src/components/layouts/footer-loader.ts')).toContain('new ThemedChunkLoader(');
+    expect(readFile('src/components/layouts/footer-loader.ts')).toMatch(
+      new RegExp(
+        String.raw`import\(\s*/\* webpackChunkName: "ui-footer" \*/\s*` +
+          String.raw`'@vilnacrm/platform-module/ui/ui-footer'\s*\)`
+      )
+    );
     expect(readFile('src/routes/shell-slot-factory.ts')).toContain(
-      'new ThemedChunkLoader<ShellSlotProps>('
+      'new ThemedChunkLoader<TProps>('
     );
     expect(readFile('src/components/error-boundary/error-page-loader.ts')).toContain(
       'new ThemedChunkLoader<ErrorPageProps>('
@@ -341,7 +301,7 @@ describe('performance serving config', () => {
     expect(readFile('src/components/error-boundary/error-page-loader.ts')).toMatch(
       /import\(\s*\/\* webpackChunkName: "error-page" \*\/\s*'@\/components\/error-page'\)/
     );
-    expect(readFile('src/providers/mui-theme/mui-theme-shell-loader.ts')).toContain(
+    expect(readFile('src/platform/lib/theme/mui-theme-shell-loader.ts')).toContain(
       'webpackChunkName: "mui-theme"'
     );
   });
@@ -395,27 +355,22 @@ describe('performance serving config', () => {
         'src/components/layouts/footer-loader.ts',
         'src/components/layouts/use-app-shell.ts',
         'src/components/layouts/use-frame-focus.ts',
-        'src/hooks/use-arrival-focus.ts',
+        'src/platform/hooks/use-arrival-focus.ts',
       ],
     ],
     [
       'the guard',
-      "import ProtectedRoute from '@auth/components/protected-route';",
+      "import ProtectedRoute from '@/components/layouts/protected-route';",
       [
-        'src/config/env/preloaded-auth-token.ts',
-        'src/config/env/sandbox-demo-session-provider.ts',
-        'src/modules/user/features/auth/components/protected-route/index.tsx',
-        'src/modules/user/features/auth/hooks/use-recovery-codes-banner.ts',
-        'src/modules/user/features/auth/hooks/use-session-redirect-state.ts',
-        'src/modules/user/features/auth/hooks/use-session-refresh.ts',
-        'src/modules/user/features/auth/stores/auth-store-selectors.ts',
-        'src/modules/user/features/auth/stores/session-renewal-loader.ts',
-        'src/modules/user/features/auth/stores/use-auth-store.ts',
-        'src/modules/user/features/auth/stores/use-auth-token.ts',
-        'src/modules/user/features/auth/stores/use-failure-capture.ts',
-        'src/modules/user/features/auth/stores/use-sign-out.ts',
-        'src/modules/user/features/auth/utils/access-token-expiry-parser.ts',
-        'src/modules/user/features/auth/utils/session-expiry-handler.ts',
+        'src/components/layouts/protected-route.tsx',
+        'src/platform/features/session/hooks/use-session-redirect-state.ts',
+        'src/platform/features/session/hooks/use-session-refresh.ts',
+        'src/platform/features/session/hooks/use-session-token.ts',
+        'src/platform/features/session/hooks/use-sign-out.ts',
+        'src/platform/features/session/transformers/access-token-expiry-parser.ts',
+        'src/platform/features/session/utils/session-expiry-handler.ts',
+        'src/platform/features/session/utils/session-sign-out-handler.ts',
+        'src/platform/lib/routing/index.ts',
       ],
     ],
   ])(
@@ -444,7 +399,7 @@ describe('performance serving config', () => {
     expect(staticImportsOf(loaderSource)).not.toContain('./protected-layout');
     expect(staticImportsOf(chunkSource)).toEqual([
       '@/components/layouts/app-layout',
-      '@auth/components/protected-route',
+      '@/components/layouts/protected-route',
       './shell-slot-factory',
     ]);
   });
@@ -497,7 +452,7 @@ describe('performance serving config', () => {
     );
 
     expect(errorRouteChunks).toHaveLength(3);
-    expect(appRoutesSource.match(/webpackChunkName: "/g)).toHaveLength(9);
+    expect(appRoutesSource.match(/webpackChunkName: "/g)).toHaveLength(4);
     expect(errorPageLoaderSource).toContain('webpackChunkName: "error-page"');
 
     const renderAt = entrySource.lastIndexOf('root.render(');
@@ -635,8 +590,8 @@ describe('performance serving config', () => {
     const eagerSurfaces = [
       'modules/user/features/auth/routes/sign-in/index.tsx',
       'modules/user/features/auth/components/sign-in-notice/index.tsx',
-      'modules/user/features/auth/components/protected-route/index.tsx',
-      'modules/user/features/auth/hooks/use-recovery-codes-banner.ts',
+      'components/layouts/protected-route.tsx',
+      'modules/user/features/auth/components/recovery-codes-banner/index.tsx',
       'modules/user/features/auth/hooks/use-two-factor-redirect.ts',
       'components/ui-form/index.tsx',
     ];
@@ -679,17 +634,25 @@ describe('performance serving config', () => {
         .two_factor_expired
     ).toBe('The sign-in confirmation has expired. Please sign in again.');
     expect(files.has('src/routes/protected-layout-loader.ts')).toBe(true);
-    expect(files.has('src/modules/user/features/auth/hooks/use-recovery-codes-banner.ts')).toBe(
-      false
-    );
+    expect(
+      files.has('src/modules/user/features/auth/components/recovery-codes-banner/index.tsx')
+    ).toBe(false);
     expect([...files].filter((file) => lazyOnly.some((folder) => file.startsWith(folder)))).toEqual(
       []
     );
     expect(catalogEdges).toEqual([]);
-    expect(readFile('src/modules/user/features/auth/hooks/use-recovery-codes-banner.ts')).toMatch(
+    expect(
+      readFile('src/modules/user/features/auth/components/recovery-codes-banner/index.tsx')
+    ).toMatch(
       new RegExp(
         String.raw`import\(\s*/\* webpackChunkName: "recovery-codes-notice" \*/\s*` +
           String.raw`'@auth/components/recovery-codes-notice'\s*\)`
+      )
+    );
+    expect(readFile('src/modules/user/features/auth/routes/index.ts')).toMatch(
+      new RegExp(
+        String.raw`banner: \(\) =>\s*import\(/\* webpackChunkName: "recovery-codes-banner" \*/ ` +
+          String.raw`'\.\./components/recovery-codes-banner'\)`
       )
     );
     expect(readFile('src/modules/user/features/auth/routes/two-factor/index.tsx')).toContain(
@@ -769,16 +732,21 @@ describe('performance serving config', () => {
   const REDEEM_HANDLER = 'src/modules/user/features/auth/utils/email-token-redeem-handler.ts';
   const CONTAINER_IMPORT = new RegExp(
     String.raw`import\(\s*'(@/config/dependency-injection-config|` +
-      String.raw`@/modules/user/config/tokens|@auth/stores)'`
+      String.raw`@/modules/user/config/tokens|@auth/stores)'|containerProvider\.load\(\s*'(shell)'`
   );
 
-  it('recognises the lazy container load of the auth composition root', () => {
-    const compositionRoot = readFile('src/modules/user/features/auth/stores/index.ts');
-    const loads = [...compositionRoot.matchAll(new RegExp(CONTAINER_IMPORT, 'g'))].map(
-      ([, specifier]) => specifier
+  it('recognises the lazy container loads of the auth composition root and the renewer', () => {
+    const loads = [
+      'src/modules/user/features/auth/stores/index.ts',
+      'src/modules/user/features/auth/data-providers/session-renewal-adapter.ts',
+    ].flatMap((file) =>
+      [...readFile(file).matchAll(new RegExp(CONTAINER_IMPORT, 'g'))].map(
+        ([, specifier, holder]) => specifier ?? holder
+      )
     );
 
-    expect(loads).toContain('@/config/dependency-injection-config');
+    expect(loads).toContain('shell');
+    expect(loads).toContain('@/modules/user/config/tokens');
   });
 
   it.each(['confirm-email', 'email-change-confirm', 'email-change-cancel'])(
@@ -874,7 +842,7 @@ describe('performance serving config', () => {
 });
 
 describe('the notification chunks of the bell (issue #391)', () => {
-  const COMPONENTS = 'src/modules/user/features/notifications/components';
+  const COMPONENTS = 'src/modules/notifications/features/notifications/components';
   const CHUNKS = [
     ['notifications-history', 'notification-history-panel', 'NotificationHistoryPanelModule'],
     ['notifications-notice', 'bell-outcome-notice', 'BellOutcomeNoticeModule'],
@@ -912,7 +880,7 @@ describe('the notification chunks of the bell (issue #391)', () => {
   });
 
   it('loads the notifications shell slot only through its named contract import()', () => {
-    const contract = readFile('src/modules/user/features/notifications/routes/index.ts');
+    const contract = readFile('src/modules/notifications/features/notifications/routes/index.ts');
     const importers = shippedSources().filter((source) =>
       staticImportsOf(readFile(source)).some((specifier) =>
         specifier.endsWith('/notifications-shell-slot')
@@ -965,11 +933,15 @@ describe('the notification chunks of the bell (issue #391)', () => {
     ['tsyringe', 'src/config/dependency-injection-config.ts', / -> tsyringe$/],
     [
       'the composition root',
-      'src/providers/di/use-service.ts',
+      'tests/utils/shell-container.ts',
       / -> .*dependency-injection-config$/,
     ],
-    ['Apollo', 'src/services/observability/apollo-link-factory.ts', / -> @apollo\//],
-    ['zod', 'src/config/runtime/app-config-schema.ts', / -> (@\/config\/)?zod$/],
+    ['Apollo', 'src/modules/user/lib/apollo/apollo-link-factory.ts', / -> @apollo\//],
+    [
+      'zod',
+      'src/platform/config/runtime-config/app-config-schema.ts',
+      / -> (?:\.\.\/config\/)?zod$/,
+    ],
   ])('finds an import of %s', (_label, file, edge) => {
     expect(heavyEdgesOf(file)).toContainEqual(expect.stringMatching(edge));
   });

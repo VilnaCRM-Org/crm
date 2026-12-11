@@ -1,4 +1,4 @@
-import type { SxProps, Theme } from '@mui/material';
+import type { SxProps, Theme } from '@mui/material/styles';
 import type { ReactNode } from 'react';
 
 import type { CreateNewPasswordDto } from '@/modules/user/types/user/create-new-password-dto';

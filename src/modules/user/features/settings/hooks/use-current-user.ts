@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useOutletContext } from 'react-router';
 
-import type { ProtectedSessionContext } from '@/routes/types/protected-outlet-context';
+import type { ProtectedSessionContext } from '@vilnacrm/platform-module/routes';
 
 import useCurrentUserOverrideStore from '../stores/use-current-user-override-store';
 import type {

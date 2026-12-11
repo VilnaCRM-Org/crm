@@ -4,13 +4,13 @@ import userEvent from '@testing-library/user-event';
 import { type JSX, type MouseEvent, useCallback, useRef } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
-import UINotificationOutlet from '@/components/ui-notification-outlet';
-import useNotifications from '@/hooks/use-notifications';
 import SocialNetworks from '@/modules/user/features/settings/components/social-networks';
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 import FakeBroadcastChannel from '@tests/unit/utils/fake-broadcast-channel';
 import OutcomeNoticeHeader from '@tests/unit/utils/outcome-notice-header';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
+import UINotificationOutlet from '@vilnacrm/platform-module/ui/notification-outlet';
 
 const mockProvider = {
   linked: jest.fn(),
@@ -19,7 +19,7 @@ const mockProvider = {
   unlink: jest.fn(),
 };
 
-jest.mock('@/providers/di', () => ({
+jest.mock('@vilnacrm/platform-module/di', () => ({
   __esModule: true,
   useService: (): object => mockProvider,
 }));

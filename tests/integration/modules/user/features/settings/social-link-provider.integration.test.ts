@@ -2,17 +2,19 @@ import type { ApolloClient, NormalizedCacheObject } from '@apollo/client';
 import { http, HttpResponse } from 'msw';
 
 import '../../../../setup';
-import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import { SocialLinkProvider } from '@/modules/user/features/settings/data-providers';
 import type { SocialLinkFailureKind } from '@/modules/user/features/settings/types/social-link';
-import DeadlineFetchAdapter from '@/services/https-client/deadline-fetch-adapter';
-import FetchHttpsClient from '@/services/https-client/fetch-https-client';
-import { HttpError } from '@/services/https-client/http-error';
-import UserServiceApiUrl from '@/utils/user-service-api-url';
+import UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import { buildAppConfigReader, buildToken } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import container from '@tests/utils/shell-container';
+import HTTP_TOKENS from '@vilnacrm/platform-module/https-client';
+import DeadlineFetchAdapter from '@vilnacrm/platform-module/https-client/deadline-fetch-adapter';
+import { HttpError } from '@vilnacrm/platform-module/https-client/http-error';
+import type { HttpsClient } from '@vilnacrm/platform-module/https-client/types';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import server, { userServiceGraphql } from '../../../../mocks/server';
 
@@ -118,7 +120,8 @@ describe('SocialLinkProvider over the container clients (integration)', () => {
 
   beforeEach(() => {
     resetClientStores();
-    useAuthStore.setState({ ...CLEARED_AUTH_STATE, token });
+    useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.establish({ token, refreshToken: null });
   });
 
   afterEach(() => {
@@ -128,6 +131,7 @@ describe('SocialLinkProvider over the container clients (integration)', () => {
 
   afterAll(() => {
     useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.seed(null);
   });
 
   it('resolves one singleton of the provider class', () => {
@@ -191,7 +195,7 @@ describe('SocialLinkProvider over the container clients (integration)', () => {
         kind: 'failed',
         reason: 'session_ended',
       });
-      expect(useAuthStore.getState().token).toBeNull();
+      expect(sessionStore.token()).toBeNull();
     });
   });
 
@@ -239,22 +243,24 @@ describe('SocialLinkProvider over the container clients (integration)', () => {
       answerStart(() => problem(401, { detail: 'Authentication required.' }));
 
       await expect(start()).resolves.toEqual({ kind: 'aborted' });
-      expect(useAuthStore.getState().token).toBeNull();
+      expect(sessionStore.token()).toBeNull();
     });
 
     it('keeps a newer session when a 401 arrives for the token it replaced', async () => {
       const newer = buildToken();
       answerStart(() => {
-        useAuthStore.setState({ ...CLEARED_AUTH_STATE, token: newer });
+        useAuthStore.setState(CLEARED_AUTH_STATE);
+        sessionStore.establish({ token: newer, refreshToken: null });
         return problem(401, { detail: 'Authentication required.' });
       });
 
       await expect(start()).resolves.toEqual(failed('unavailable'));
-      expect(useAuthStore.getState().token).toBe(newer);
+      expect(sessionStore.token()).toBe(newer);
     });
 
     it('sends no Authorization header once the session has no token', async () => {
       useAuthStore.setState(CLEARED_AUTH_STATE);
+      sessionStore.seed(null);
       const started = answerStart(() => HttpResponse.json({ authorization_url: authorizationUrl }));
 
       await start();
@@ -278,7 +284,9 @@ describe('SocialLinkProvider over the container clients (integration)', () => {
     });
 
     it('reports a start failure that is not an HTTP answer and fails generically', async () => {
-      jest.spyOn(FetchHttpsClient.prototype, 'post').mockRejectedValueOnce(new TypeError('broken'));
+      jest
+        .spyOn(container.resolve<HttpsClient>(HTTP_TOKENS.HttpsClient), 'post')
+        .mockRejectedValueOnce(new TypeError('broken'));
 
       await expect(start()).resolves.toEqual(failed('generic'));
     });
@@ -379,7 +387,7 @@ describe('SocialLinkProvider over the container clients (integration)', () => {
       answerUnlink(unauthorized);
 
       await expect(unlink()).resolves.toEqual({ kind: 'aborted' });
-      expect(useAuthStore.getState().token).toBeNull();
+      expect(sessionStore.token()).toBeNull();
     });
 
     it('answers a deadline as unavailable', async () => {

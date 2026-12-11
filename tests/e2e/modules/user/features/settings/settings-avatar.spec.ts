@@ -2,6 +2,24 @@ import type { Page } from '@playwright/test';
 
 import { chipOf } from '@tests/e2e/utils/app-shell';
 import { test, expect } from '@tests/e2e/utils/fixtures';
+import {
+  PROFILE_NODE,
+  holdReply,
+  replyWithAvatarRemoved,
+  replyWithProfile,
+  signInToSettings,
+  stubChipProfile,
+  stubProfile,
+  watchContactedOrigins,
+  type StubbedProfile,
+} from '@tests/e2e/utils/profile-stub';
+import {
+  expectErrorOutcome,
+  expectNoPersonalDataInUrls,
+  expectOnlyAllowedOrigins,
+  expectSuccessOutcome,
+  openLoadedSettingsDirectly,
+} from '@tests/e2e/utils/settings-page';
 
 import {
   MOCK_PHOTO,
@@ -16,24 +34,6 @@ import {
   replyWithUploaded,
   stubAvatar,
 } from './utils/avatar-stub';
-import {
-  PROFILE_NODE,
-  holdReply,
-  replyWithAvatarRemoved,
-  replyWithProfile,
-  signInToSettings,
-  stubChipProfile,
-  stubProfile,
-  watchContactedOrigins,
-  type StubbedProfile,
-} from './utils/profile-stub';
-import {
-  expectErrorOutcome,
-  expectNoPersonalDataInUrls,
-  expectOnlyAllowedOrigins,
-  expectSuccessOutcome,
-  openLoadedSettingsDirectly,
-} from './utils/settings-page';
 
 const TWO_MIB = 2 * 1024 * 1024;
 

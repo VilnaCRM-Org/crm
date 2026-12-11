@@ -1,14 +1,13 @@
 import { ApolloLink, Observable, execute, gql } from '@apollo/client';
-import type { StoreApi } from 'zustand';
 
-import type { SandboxDemoSessionProvider } from '@/config/env/sandbox-demo-session-provider';
 import UserServiceErrorTransformer from '@/modules/user/transformers';
 import FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
-import type { SessionRejection } from '@/routes/types/protected-outlet-context';
-import type { ObservabilityService } from '@/services/types/observability/observability';
 import SessionLinkFactory from '@auth/repositories/session-link-factory';
+import { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import type { AuthState } from '@auth/types/auth-store';
-import { buildEmail, buildToken } from '@tests/builders';
+import { buildToken } from '@tests/builders';
+import type { SessionRejection } from '@vilnacrm/platform-module/routes';
+import type { PlatformSession } from '@vilnacrm/platform-module/session/types';
 
 const operationOf = (name: string): ReturnType<typeof gql> => gql`
   query ${name} {
@@ -23,8 +22,7 @@ interface SessionBox {
 interface Harness {
   readonly factory: SessionLinkFactory;
   readonly link: ApolloLink;
-  readonly clearUser: jest.Mock;
-  readonly signOut: jest.Mock;
+  readonly end: jest.Mock;
   readonly setState: jest.Mock;
   readonly rejected: jest.Mock<Promise<SessionRejection>, [string | null]>;
   readonly signedOut: AuthState;
@@ -32,22 +30,27 @@ interface Harness {
 }
 
 const harness = (session: SessionBox, terminal: ApolloLink | null = null): Harness => {
-  const clearUser = jest.fn();
-  const signOut = jest.fn();
+  const end = jest.fn();
   const setState = jest.fn();
-  const signedOut = { email: buildEmail(), token: null } as AuthState;
+  const signedOut: AuthState = { ...CLEARED_AUTH_STATE, recoveryCodesRemaining: 0 };
+  const sessionStore: PlatformSession = {
+    token: () => session.token,
+    refreshToken: () => null,
+    subscribe: () => () => undefined,
+    establish: jest.fn(),
+    end,
+    seed: jest.fn(),
+    provide: jest.fn(),
+    rejected: jest.fn(),
+  };
   const headers: Harness['headers'] = [];
   const rejected = jest
     .fn<Promise<SessionRejection>, [string | null]>()
     .mockResolvedValue('refused');
   const factory = new SessionLinkFactory({
-    authStore: {
-      getState: () => ({ token: session.token }),
-      setState,
-    } as unknown as StoreApi<AuthState>,
+    authStore: { setState },
+    sessionStore,
     signedOut,
-    sandboxDemoSession: { signOut } as unknown as SandboxDemoSessionProvider,
-    observability: { clearUser } as unknown as ObservabilityService,
     errors: new UserServiceErrorTransformer(new FieldViolationParser()),
     session: { rejected },
   });
@@ -58,8 +61,7 @@ const harness = (session: SessionBox, terminal: ApolloLink | null = null): Harne
   return {
     factory,
     link: factory.build().concat(terminal ?? recorder),
-    clearUser,
-    signOut,
+    end,
     setState,
     rejected,
     signedOut,
@@ -100,7 +102,7 @@ const unauthorizedOnce = (headers: Harness['headers']): ApolloLink => {
 };
 
 describe('SessionLinkFactory', () => {
-  it('sends the token read from the store as a Bearer header', async () => {
+  it('sends the token read from the platform session as a Bearer header', async () => {
     const token = buildToken();
     const { link, headers } = harness({ token });
 
@@ -132,18 +134,18 @@ describe('SessionLinkFactory', () => {
     expect(headers[0]).toBeUndefined();
   });
 
-  it('ends the session for the token it still holds, in the order logout() uses', () => {
+  it('ends the session for the token it still holds, ending the platform session first', () => {
     const token = buildToken();
-    const { factory, clearUser, signOut, setState, signedOut } = harness({ token });
+    const { factory, end, setState, signedOut } = harness({ token });
 
     expect(factory.currentToken()).toBe(token);
     factory.endSessionFor(token);
 
+    expect(end).toHaveBeenCalledTimes(1);
+    expect(end).toHaveBeenCalledWith('refused');
+    expect(setState).toHaveBeenCalledTimes(1);
     expect(setState).toHaveBeenCalledWith(signedOut);
-    expect(clearUser.mock.invocationCallOrder[0]).toBeLessThan(
-      signOut.mock.invocationCallOrder[0] as number
-    );
-    expect(signOut.mock.invocationCallOrder[0]).toBeLessThan(
+    expect(end.mock.invocationCallOrder[0]).toBeLessThan(
       setState.mock.invocationCallOrder[0] as number
     );
   });
@@ -152,12 +154,11 @@ describe('SessionLinkFactory', () => {
     ['a token that has since been replaced', (): string => buildToken()],
     ['no token', (): null => null],
   ])('keeps the session when asked to end it for %s', (_case, tokenOf) => {
-    const { factory, clearUser, signOut, setState, rejected } = harness({ token: buildToken() });
+    const { factory, end, setState, rejected } = harness({ token: buildToken() });
 
     factory.endSessionFor(tokenOf());
 
-    expect(clearUser).not.toHaveBeenCalled();
-    expect(signOut).not.toHaveBeenCalled();
+    expect(end).not.toHaveBeenCalled();
     expect(setState).not.toHaveBeenCalled();
     expect(rejected).not.toHaveBeenCalled();
   });
@@ -241,15 +242,11 @@ describe('SessionLinkFactory', () => {
   it.each(['ConfirmPasswordReset', 'SignInUser', 'CompleteTwoFactorUser'])(
     'leaves the session alone when %s is answered with 401',
     async (name) => {
-      const { link, clearUser, signOut, setState, rejected } = harness(
-        { token: buildToken() },
-        unauthorized
-      );
+      const { link, end, setState, rejected } = harness({ token: buildToken() }, unauthorized);
 
       await send(link, name);
 
-      expect(clearUser).not.toHaveBeenCalled();
-      expect(signOut).not.toHaveBeenCalled();
+      expect(end).not.toHaveBeenCalled();
       expect(setState).not.toHaveBeenCalled();
       expect(rejected).not.toHaveBeenCalled();
     }
@@ -261,12 +258,11 @@ describe('SessionLinkFactory', () => {
     const rotating = failing(unauthorizedError(), () => {
       session.token = later;
     });
-    const { link, clearUser, signOut, setState, rejected } = harness(session, rotating);
+    const { link, end, setState, rejected } = harness(session, rotating);
 
     await send(link, 'Profile');
 
-    expect(clearUser).not.toHaveBeenCalled();
-    expect(signOut).not.toHaveBeenCalled();
+    expect(end).not.toHaveBeenCalled();
     expect(setState).not.toHaveBeenCalled();
     expect(rejected).not.toHaveBeenCalled();
   });
@@ -276,23 +272,21 @@ describe('SessionLinkFactory', () => {
     const signingOut = failing(unauthorizedError(), () => {
       session.token = null;
     });
-    const { link, clearUser, signOut, setState, rejected } = harness(session, signingOut);
+    const { link, end, setState, rejected } = harness(session, signingOut);
 
     await send(link, 'Profile');
 
-    expect(clearUser).not.toHaveBeenCalled();
-    expect(signOut).not.toHaveBeenCalled();
+    expect(end).not.toHaveBeenCalled();
     expect(setState).not.toHaveBeenCalled();
     expect(rejected).not.toHaveBeenCalled();
   });
 
   it('leaves the store alone when a 401 answers a request that carried no token', async () => {
-    const { link, clearUser, signOut, setState, rejected } = harness({ token: null }, unauthorized);
+    const { link, end, setState, rejected } = harness({ token: null }, unauthorized);
 
     await send(link, 'Profile');
 
-    expect(clearUser).not.toHaveBeenCalled();
-    expect(signOut).not.toHaveBeenCalled();
+    expect(end).not.toHaveBeenCalled();
     expect(setState).not.toHaveBeenCalled();
     expect(rejected).not.toHaveBeenCalled();
   });

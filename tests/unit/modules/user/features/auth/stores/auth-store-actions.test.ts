@@ -1,6 +1,5 @@
 import { createStore } from 'zustand';
 
-import type { ObservabilityService } from '@/services/types/observability/observability';
 import AuthStoreActions from '@auth/stores/auth-store-actions';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import type { AuthError } from '@auth/types/auth-error';
@@ -11,6 +10,7 @@ import AuthRequestErrors from '@auth/utils/auth-request-errors';
 import AuthSecuritySignals from '@auth/utils/auth-security-signals';
 import { buildEmail, buildFullName, buildPassword } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import type { ObservabilityService } from '@vilnacrm/platform-module/observability/types';
 
 const email = buildEmail();
 const password = buildPassword();

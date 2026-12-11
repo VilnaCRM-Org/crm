@@ -2,18 +2,12 @@ import type { ApolloClient, NormalizedCacheObject } from '@apollo/client';
 import { HttpResponse } from 'msw';
 
 import '../../../../setup';
-import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import { TwoFactorSettingsProvider } from '@/modules/user/features/settings/data-providers';
 import type {
   TwoFactorSettingsFailureReason,
   TwoFactorSettingsOutcome,
 } from '@/modules/user/features/settings/types/two-factor/outcome';
-import DeadlineFetchAdapter from '@/services/https-client/deadline-fetch-adapter';
-import { HttpError } from '@/services/https-client/http-error';
-import observabilityCore from '@/services/observability/observability-core';
-import securityEventCore from '@/services/security-events/security-event-core';
-import SecurityEventReporter from '@/services/security-events/security-event-reporter';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import {
   buildCodedError,
@@ -23,6 +17,14 @@ import {
   buildTotpCode,
   buildTotpSecret,
 } from '@tests/builders';
+import container from '@tests/utils/shell-container';
+import DeadlineFetchAdapter from '@vilnacrm/platform-module/https-client/deadline-fetch-adapter';
+import { HttpError } from '@vilnacrm/platform-module/https-client/http-error';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import securityEventCore from '@vilnacrm/platform-module/security-events';
+import SECURITY_EVENT_TOKENS from '@vilnacrm/platform-module/security-events/tokens';
+import type { SecurityEventRecorder } from '@vilnacrm/platform-module/security-events/types';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import server from '../../../../mocks/server';
 import {
@@ -73,14 +75,18 @@ const problem = (status: number): Response =>
 const graphQLError = (error: object): Response =>
   HttpResponse.json({ data: null, errors: [error] });
 
+const reporter = container.resolve<SecurityEventRecorder>(
+  SECURITY_EVENT_TOKENS.SecurityEventReporter
+);
+
 const watchSecuritySignals = (): readonly jest.SpyInstance[] => [
   jest.spyOn(observabilityCore, 'report'),
   jest.spyOn(securityEventCore, 'authFailure'),
   jest.spyOn(securityEventCore, 'unauthorizedResponse'),
   jest.spyOn(securityEventCore, 'boundaryCatch'),
-  jest.spyOn(SecurityEventReporter.prototype, 'authFailure'),
-  jest.spyOn(SecurityEventReporter.prototype, 'unauthorizedResponse'),
-  jest.spyOn(SecurityEventReporter.prototype, 'boundaryCatch'),
+  jest.spyOn(reporter, 'authFailure'),
+  jest.spyOn(reporter, 'unauthorizedResponse'),
+  jest.spyOn(reporter, 'boundaryCatch'),
 ];
 
 const failed = (reason: TwoFactorSettingsFailureReason): object => ({ kind: 'failed', reason });
@@ -89,7 +95,8 @@ describe('TwoFactorSettingsProvider over the container client (integration)', ()
   const token = buildToken();
 
   beforeEach(() => {
-    useAuthStore.setState({ ...CLEARED_AUTH_STATE, token });
+    useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.establish({ token, refreshToken: null });
   });
 
   afterEach(() => {
@@ -99,6 +106,7 @@ describe('TwoFactorSettingsProvider over the container client (integration)', ()
 
   afterAll(() => {
     useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.seed(null);
   });
 
   it('resolves one singleton of the provider class', () => {
@@ -168,7 +176,7 @@ describe('TwoFactorSettingsProvider over the container client (integration)', ()
       answerTwoFactorSettings(operation, (): Response => problem(401));
 
       await expect(run(operation)).resolves.toEqual(failed('session_ended'));
-      expect(useAuthStore.getState().token).toBeNull();
+      expect(sessionStore.token()).toBeNull();
     });
 
     it.each([
@@ -181,7 +189,7 @@ describe('TwoFactorSettingsProvider over the container client (integration)', ()
       answerTwoFactorSettings(operation, (): Response => graphQLError(error));
 
       await expect(run(operation)).resolves.toEqual(failed('session_ended'));
-      expect(useAuthStore.getState().token).toBe(token);
+      expect(sessionStore.token()).toBe(token);
     });
 
     it.each([
@@ -199,7 +207,7 @@ describe('TwoFactorSettingsProvider over the container client (integration)', ()
 
       await expect(run(operation)).resolves.toEqual(failed(reason));
       expect(answered).toHaveLength(1);
-      expect(useAuthStore.getState().token).toBe(token);
+      expect(sessionStore.token()).toBe(token);
     });
 
     it('answers a deadline as a network failure', async () => {

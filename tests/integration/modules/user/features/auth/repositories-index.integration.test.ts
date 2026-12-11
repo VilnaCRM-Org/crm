@@ -1,5 +1,4 @@
 import '../../../../setup';
-import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import {
   ApiErrorFactory,
@@ -7,8 +6,9 @@ import {
   BaseAPI,
   RegistrationAPI,
 } from '@/modules/user/features/auth/repositories';
-import { ApiErrorCodes } from '@/modules/user/lib/api-errors';
-import HttpErrorGuard from '@/services/https-client/http-error-guard';
+import container from '@tests/utils/shell-container';
+import { ApiErrorCodes } from '@vilnacrm/platform-module/api-errors';
+import HttpErrorGuard from '@vilnacrm/platform-module/https-client/http-error-guard';
 
 describe('Repositories index integration', () => {
   it('should export BaseAPI class', () => {

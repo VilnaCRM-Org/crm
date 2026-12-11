@@ -3,26 +3,35 @@ import { HttpResponse } from 'msw';
 import { createStore } from 'zustand/vanilla';
 
 import '../../../../setup';
-import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import type { SessionRejection } from '@/routes/types/protected-outlet-context';
-import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
 import SessionLinkFactory from '@auth/repositories/session-link-factory';
 import { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import type { AuthState } from '@auth/types/auth-store';
 import { buildToken } from '@tests/builders';
+import { NO_SESSION_RENEWAL, SIGNED_OUT_SESSION } from '@tests/utils/session-fixtures';
+import container from '@tests/utils/shell-container';
+import OBSERVABILITY_TOKENS from '@vilnacrm/platform-module/observability/tokens';
+import type { SessionRejection } from '@vilnacrm/platform-module/routes';
+import { SessionStore } from '@vilnacrm/platform-module/session';
+import * as demoRestore from '@vilnacrm/platform-module/session/sandbox-demo-restore-source';
+import type { SessionState } from '@vilnacrm/platform-module/session/types';
 
 import server, { userServiceGraphql } from '../../../../mocks/server';
 
 const authStore = createStore<AuthState>()(() => ({ ...CLEARED_AUTH_STATE }));
-const observability = { clearUser: jest.fn(), captureError: jest.fn() };
-const sandboxDemoSession = { signOut: jest.fn() };
+const sessionState = createStore<SessionState>()(() => ({ ...SIGNED_OUT_SESSION }));
+const sessionStore = new SessionStore(
+  sessionState,
+  NO_SESSION_RENEWAL,
+  new demoRestore.SandboxDemoRestoreSource({ localStorage })
+);
+const observability = { end: jest.fn(), captureError: jest.fn() };
 const session = { rejected: jest.fn<Promise<SessionRejection>, [string | null]>() };
 const scope = container.createChildContainer();
 scope.register(AUTH_TOKENS.SessionRenewal, { useValue: session });
 scope.register(AUTH_TOKENS.AuthStore, { useValue: authStore });
+scope.register(AUTH_TOKENS.SessionStore, { useValue: sessionStore });
 scope.register(OBSERVABILITY_TOKENS.ObservabilityService, { useValue: observability });
-scope.register(AUTH_TOKENS.SandboxDemoSessionProvider, { useValue: sandboxDemoSession });
 
 const client = scope.resolve<ApolloClient<NormalizedCacheObject>>(AUTH_TOKENS.ApolloClient);
 
@@ -58,12 +67,12 @@ const sendProfile = (): Promise<unknown> =>
   client.query({ query: PROFILE, fetchPolicy: 'no-cache' }).catch((error: unknown) => error);
 
 describe('SessionLinkFactory over the container Apollo client', () => {
-  const { clearUser } = observability;
-  const { signOut } = sandboxDemoSession;
   const setState = jest.spyOn(authStore, 'setState');
+  const end = jest.spyOn(sessionStore, 'end');
 
   beforeEach(() => {
-    authStore.setState({ ...CLEARED_AUTH_STATE, token: buildToken() });
+    authStore.setState({ ...CLEARED_AUTH_STATE });
+    sessionStore.establish({ token: buildToken(), refreshToken: null });
     jest.clearAllMocks();
     session.rejected.mockResolvedValue('refused');
   });
@@ -80,9 +89,9 @@ describe('SessionLinkFactory over the container Apollo client', () => {
     const second = buildToken();
     const authorization = answerQuery(ok);
 
-    authStore.setState({ token: first });
+    sessionStore.establish({ token: first, refreshToken: null });
     await sendProfile();
-    authStore.setState({ token: second });
+    sessionStore.establish({ token: second, refreshToken: null });
     await sendProfile();
 
     expect(authorization).toEqual([`Bearer ${first}`, `Bearer ${second}`]);
@@ -92,7 +101,7 @@ describe('SessionLinkFactory over the container Apollo client', () => {
     const authorization = answerQuery(ok);
 
     await sendProfile();
-    authStore.setState({ token: null });
+    sessionStore.seed(null);
     await sendProfile();
 
     expect(authorization[1]).toBeNull();
@@ -129,17 +138,17 @@ describe('SessionLinkFactory over the container Apollo client', () => {
         return problem(401);
       })
     );
-    authStore.setState({ token });
+    sessionStore.establish({ token, refreshToken: null });
 
     await client.mutate({ mutation: mutationOf(name) }).catch((error: unknown) => error);
 
     expect(authorization).toEqual([null]);
-    expect(authStore.getState().token).toBe(token);
+    expect(sessionStore.token()).toBe(token);
     expect(session.rejected).not.toHaveBeenCalled();
   });
 
   it('hands a transport 401 to the session and rejects the caller when it is refused', async () => {
-    const token = authStore.getState().token;
+    const token = sessionStore.token();
     const authorization = answerQuery(() => problem(401));
 
     const error = await sendProfile();
@@ -152,32 +161,32 @@ describe('SessionLinkFactory over the container Apollo client', () => {
   });
 
   it('sends the query again with the refreshed token after a transport 401', async () => {
-    const first = authStore.getState().token;
+    const first = sessionStore.token();
     const refreshed = buildToken();
     const authorization = answerQuery(() => (authorization.length === 1 ? problem(401) : ok()));
     session.rejected.mockImplementation(() => {
-      authStore.setState({ token: refreshed });
+      sessionStore.establish({ token: refreshed, refreshToken: null });
       return Promise.resolve('refreshed');
     });
 
     await expect(sendProfile()).resolves.toMatchObject({ data: { field: 'value' } });
 
     expect(authorization).toEqual([`Bearer ${first}`, `Bearer ${refreshed}`]);
-    expect(clearUser).not.toHaveBeenCalled();
+    expect(end).not.toHaveBeenCalled();
   });
 
   it("leaves a newer session alone when a 401 answers an earlier token's request", async () => {
     const later = buildToken();
     answerQuery(() => {
-      authStore.setState({ token: later });
+      sessionStore.establish({ token: later, refreshToken: null });
       return problem(401);
     });
 
     await sendProfile();
 
-    expect(authStore.getState().token).toBe(later);
+    expect(sessionStore.token()).toBe(later);
     expect(session.rejected).not.toHaveBeenCalled();
-    expect(signOut).not.toHaveBeenCalled();
+    expect(end).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -188,23 +197,22 @@ describe('SessionLinkFactory over the container Apollo client', () => {
       { message: 'Access Denied.', extensions: { status: 403, code: 'FORBIDDEN' } },
     ],
   ])('keeps the token on %s', async (_name, graphQLError) => {
-    const token = authStore.getState().token;
+    const token = sessionStore.token();
     answerQuery(() => HttpResponse.json({ data: null, errors: [graphQLError] }));
 
     await sendProfile();
 
-    expect(authStore.getState().token).toBe(token);
-    expect(clearUser).not.toHaveBeenCalled();
-    expect(signOut).not.toHaveBeenCalled();
+    expect(sessionStore.token()).toBe(token);
+    expect(end).not.toHaveBeenCalled();
   });
 
   it.each([429, 503])('keeps the token on a transport %i', async (status) => {
-    const token = authStore.getState().token;
+    const token = sessionStore.token();
     answerQuery(() => problem(status));
 
     await sendProfile();
 
-    expect(authStore.getState().token).toBe(token);
-    expect(clearUser).not.toHaveBeenCalled();
+    expect(sessionStore.token()).toBe(token);
+    expect(end).not.toHaveBeenCalled();
   });
 });

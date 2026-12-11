@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import { buildCredentials, buildTotpCode } from '@tests/builders';
 import { expectNoSecrets } from '@tests/e2e/utils/expect-no-secrets';
 import { test, expect } from '@tests/e2e/utils/fixtures';
@@ -83,7 +83,7 @@ test.describe('Sign-in challenge keyboard contract (issue #331)', () => {
 
     await expect.poll(() => challenge.count()).toBe(1);
     expect(challenge.calls[0]?.variables['input']).toMatchObject({ twoFactorCode: CODE });
-    await expect(page).not.toHaveURL(new RegExp(`${ROUTE_PATHS.twoFactorChallenge}$`));
+    await expect(page).not.toHaveURL(new RegExp(`${USER_ROUTE_PATHS.twoFactorChallenge}$`));
     await expectNoSecrets(page, secrets);
   });
 
@@ -104,7 +104,7 @@ test.describe('Sign-in challenge keyboard contract (issue #331)', () => {
     await page.keyboard.press('Space');
 
     await expect.poll(() => challenge.count()).toBe(3);
-    await expect(page).not.toHaveURL(new RegExp(`${ROUTE_PATHS.twoFactorChallenge}$`));
+    await expect(page).not.toHaveURL(new RegExp(`${USER_ROUTE_PATHS.twoFactorChallenge}$`));
     await expectNoSecrets(page, secrets);
   });
 
@@ -136,7 +136,7 @@ test.describe('Sign-in challenge keyboard contract (issue #331)', () => {
 
     await expect.poll(() => challenge.count()).toBe(1);
     expect(challenge.calls[0]?.variables['input']).toMatchObject({ twoFactorCode: 'ABCD-0001' });
-    await expect(page).not.toHaveURL(new RegExp(`${ROUTE_PATHS.twoFactorChallenge}$`));
+    await expect(page).not.toHaveURL(new RegExp(`${USER_ROUTE_PATHS.twoFactorChallenge}$`));
     await expectNoSecrets(page, { ...secrets, code: 'ABCD-0001', typed: 'abcd0001' });
   });
 

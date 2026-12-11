@@ -1,17 +1,17 @@
 import type { Dispatch } from 'react';
 import type { NavigateFunction } from 'react-router';
 
-import type { AbortableSubmit } from '@/hooks/types/use-abortable-submit';
 import type TwoFactorCodeNormalizer from '@/modules/user/lib/two-factor-code-normalizer';
+import type { AbortableSubmit } from '@/modules/user/types/hooks/use-abortable-submit';
 import type {
   TwoFactorBannerCode,
   TwoFactorCodeKind,
   TwoFactorFieldError,
 } from '@/modules/user/types/two-factor/code';
 import type { TwoFactorDto } from '@/modules/user/types/user/two-factor-dto';
-import type { RedirectLocationLike } from '@/routes/types/navigation-state';
 import type { AuthProviderLoader } from '@auth/stores';
 import type { ChallengeResult } from '@auth/types/two-factor/challenge';
+import type { RedirectLocationLike } from '@vilnacrm/platform-module/routes';
 
 export interface ChallengeView {
   readonly mode: TwoFactorCodeKind;

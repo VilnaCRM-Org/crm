@@ -3,9 +3,9 @@ import 'reflect-metadata';
 import type { AvatarTransformer } from '@/modules/user/features/settings/transformers';
 import type UserServiceErrorTransformer from '@/modules/user/transformers';
 import type { UserServiceFailure } from '@/modules/user/types/user-service/user-service-failure';
-import type { HttpError as HttpErrorClass } from '@/services/https-client/http-error';
 import { buildAvatarUrl, buildUserIri } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
+import type { HttpError as HttpErrorCtor } from '@vilnacrm/platform-module/https-client/http-error';
 
 const failureOf = (reason: UserServiceFailure['reason']): UserServiceFailure => ({
   reason,
@@ -17,14 +17,14 @@ const errors = { normalize: jest.fn((): UserServiceFailure => failureOf('unknown
 
 interface Isolated {
   readonly transformer: AvatarTransformer;
-  readonly HttpError: typeof HttpErrorClass;
+  readonly HttpError: typeof HttpErrorCtor;
 }
 
 const isolated = (): Promise<Isolated> =>
   loadIsolated(async () => {
     const { AvatarTransformer: Transformer } =
       await import('@/modules/user/features/settings/transformers');
-    const { HttpError } = await import('@/services/https-client/http-error');
+    const { HttpError } = await import('@vilnacrm/platform-module/https-client/http-error');
     return {
       transformer: new Transformer(errors as unknown as UserServiceErrorTransformer),
       HttpError,
@@ -35,7 +35,7 @@ const { signal } = new AbortController();
 
 describe('AvatarTransformer', () => {
   let transformer: AvatarTransformer;
-  let HttpError: typeof HttpErrorClass;
+  let HttpError: typeof HttpErrorCtor;
 
   beforeEach(async () => {
     errors.normalize.mockClear();

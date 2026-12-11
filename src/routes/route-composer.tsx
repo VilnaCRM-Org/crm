@@ -2,18 +2,21 @@ import { type ClientOnErrorFunction, isRouteErrorResponse, type RouteObject } fr
 
 import RouteError from '@/components/error-boundary/route-error';
 import RootLayout from '@/components/layouts/root-layout';
-import type { FallbackLandmark } from '@/components/types/error-boundary';
-import boundaryErrorReporter from '@/services/error-reporting/boundary-error-reporter';
+import { boundaryErrorReporter } from '@vilnacrm/platform-module/error-reporting';
+import type {
+  AppRouteObject,
+  ComposedRoutes,
+  RouteModuleRegistry,
+  RouteModuleShell,
+  ShellSlotKey,
+} from '@vilnacrm/platform-module/routes';
+import type { FallbackLandmark } from '@vilnacrm/platform-module/ui/error-boundary/types';
 
 import protectedLayoutLoader from './protected-layout-loader';
 import routeMapper from './route-mapper';
 import ROUTE_PATHS from './route-paths';
 import routeValidator from './route-validator';
-import type { AppRouteObject } from './types/app-route';
-import type { ComposedRoutes } from './types/composed-routes';
 import type { ProtectedShellLoads } from './types/protected-layout';
-import type { RouteModuleRegistry } from './types/route-module';
-import type { ShellSlotKey, ShellSlotLoad } from './types/shell-slot';
 
 class RouteComposer {
   public compose(registry: RouteModuleRegistry): ComposedRoutes {
@@ -28,6 +31,7 @@ class RouteComposer {
           children: this.children(routes, {
             userMenu: this.shellLoad(registry, 'userMenu'),
             notifications: this.shellLoad(registry, 'notifications'),
+            banner: this.shellLoad(registry, 'banner'),
           }),
         },
       ],
@@ -58,7 +62,10 @@ class RouteComposer {
     return new Error(String(error));
   }
 
-  private shellLoad(registry: RouteModuleRegistry, key: ShellSlotKey): ShellSlotLoad | undefined {
+  private shellLoad<TKey extends ShellSlotKey>(
+    registry: RouteModuleRegistry,
+    key: TKey
+  ): RouteModuleShell[TKey] {
     for (const { shell } of registry.items) {
       const load = shell?.[key];
       if (load !== undefined) return load;
@@ -74,7 +81,7 @@ class RouteComposer {
 
   private protectedBranch(
     routes: readonly AppRouteObject[],
-    { userMenu, notifications }: ProtectedShellLoads
+    { userMenu, notifications, banner }: ProtectedShellLoads
   ): RouteObject[] {
     if (routes.length === 0) {
       return [];
@@ -83,6 +90,7 @@ class RouteComposer {
     const layout = protectedLayoutLoader.create({
       userMenu,
       notifications,
+      banner,
       report: routeMapper.slotFailureReporter(),
     });
     const { ProtectedRoute, AppLayout } = layout;
@@ -96,6 +104,7 @@ class RouteComposer {
               <AppLayout
                 userMenu={layout.userMenu}
                 notifications={layout.notifications}
+                banner={layout.banner}
                 onShellFailure={routeMapper.chunkFailureReporter('app-shell:load')}
               />
             ),

@@ -3,7 +3,7 @@ import type { JSX, ReactElement, ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router';
 
-import type { ProtectedSession } from '@/routes/types/protected-outlet-context';
+import type { ProtectedSession } from '@vilnacrm/platform-module/routes';
 
 import createAppShellLocaleI18n from './create-app-shell-locale-i18n';
 import SessionOutlet from './session-outlet';

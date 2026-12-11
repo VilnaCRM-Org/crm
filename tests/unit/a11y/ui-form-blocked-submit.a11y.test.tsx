@@ -1,4 +1,4 @@
-import UIForm from '@/components/ui-form';
+import UIForm from '@/modules/user/components/ui-form';
 import renderWithI18n from '@tests/unit/utils/render-with-i18n';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
 

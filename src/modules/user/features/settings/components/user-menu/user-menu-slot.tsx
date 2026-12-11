@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import {
   type ComponentType,
   type JSX,
@@ -8,8 +9,7 @@ import {
   useState,
 } from 'react';
 
-import i18n from '@/i18n';
-import lazyCatalogLoader from '@/lib/locale-catalog/lazy-catalog-loader';
+import lazyCatalogLoader from '@vilnacrm/platform-module/locale-catalog';
 
 import type {
   ChipIdentity,
@@ -30,6 +30,7 @@ function NoCurrentUser(): null {
 }
 
 export default function UserMenuSlot({
+  layout,
   signOut,
   onChunkFailure,
   onAvatar,
@@ -51,7 +52,7 @@ export default function UserMenuSlot({
 
   return (
     <>
-      <UserMenu identity={identity} signOut={signOut} onAvatar={onAvatar} />
+      <UserMenu layout={layout} identity={identity} signOut={signOut} onAvatar={onAvatar} />
       <Suspense fallback={<NoCurrentUser />}>
         <CurrentUserMenu onIdentity={setIdentity} />
       </Suspense>

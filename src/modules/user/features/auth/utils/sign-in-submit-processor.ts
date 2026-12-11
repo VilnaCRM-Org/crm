@@ -83,22 +83,18 @@ export class SignInSubmitProcessor {
 
   private startSession(context: SignInSubmitContext, outcome: SignInSessionOutcome): void {
     this.endEarlierSession(context);
-    context.store.setState({
-      ...context.signedOut,
-      email: outcome.email,
+    context.store.setState(context.signedOut);
+    context.twoFactorStatus.record('disabled');
+    context.sessionStore.establish({
       token: outcome.token,
       refreshToken: outcome.refreshToken,
-      twoFactorStatus: 'disabled',
+      email: outcome.email,
     });
   }
 
   private challenge(context: SignInSubmitContext, outcome: SignInChallengeOutcome): void {
     this.endEarlierSession(context);
-    context.store.setState({
-      ...context.signedOut,
-      email: outcome.email,
-      pendingSessionId: outcome.pendingSessionId,
-    });
+    context.store.setState({ ...context.signedOut, pendingSessionId: outcome.pendingSessionId });
   }
 }
 

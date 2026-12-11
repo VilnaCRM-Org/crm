@@ -1,7 +1,7 @@
-import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import AuthUiErrorMapper from '@/modules/user/store/auth-ui-error-mapper';
 import type AuthErrorHandler from '@auth/utils/auth-error-handler';
+import container from '@tests/utils/shell-container';
 
 describe('AuthUiErrorMapper', () => {
   it('maps API errors to a UI-safe auth error', () => {

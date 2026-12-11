@@ -11,8 +11,6 @@ barrel — never a deep internal path.
 
 ### Module barrel — `@/modules/user` (`src/modules/user/index.ts`)
 
-- `ApiError` — the module's public error type (consumed by the shared
-  `error-parser`).
 - `AuthRepository` (type) — the public repository interface.
 - `UserEntity`, `SignInDto`, `SignUpDto`, `RestorePasswordDto`, `CreateNewPasswordDto`,
   `TwoFactorDto`, `RecoveryCode`, `RecoveryCodeSet`, `TwoFactorSettingsEntity` (types) — the
@@ -25,17 +23,17 @@ this codebase:
   `Authentication` / `ProtectedRoute` here, but the feature owns its routes
   through its `routes/index` **route contract** (`@auth/routes`), which
   **code-splits** the page entries (`load: () => import('./sign-up|sign-in')`);
-  the app-shell registry consumes that contract and the composer imports the
-  `protected-route` guard directly. Re-exporting components from this barrel
-  would (a) defeat lazy-loading (the auth page's mobile Lighthouse budget) and
-  (b) pull React into every consumer of the barrel — including the plain
-  `error-parser` util. They remain the documented router-only exception below.
+  the app-shell registry consumes that contract, and the `ProtectedRoute` guard
+  is a shell component (`src/components/layouts/protected-route.tsx`).
+  Re-exporting components from this barrel would (a) defeat lazy-loading (the
+  auth page's mobile Lighthouse budget) and (b) pull React into every consumer
+  of the barrel. They remain the documented router-only exception below.
 - **The feature interface/response types are re-exported by their leaf type
-  paths, not through the `@auth` barrel.** The `@auth` barrel re-exports
-  `AuthErrorHandler`, whose implementation imports `error-parser`, which imports
-  this barrel for `ApiError`; routing the module barrel through `@auth` therefore
-  forms a `module ↔ feature` cycle (`no-circular`, verified). The module root
-  `index` is the module's sanctioned composition point (`no-feature-internal-imports`
+  paths, not through the `@auth` barrel.** Routing the module barrel through `@auth`
+  once formed a `module ↔ feature` cycle through the shared `error-parser`, which read
+  `ApiError` from this barrel; that edge is gone since the error classes moved to
+  `@vilnacrm/platform-module/api-errors` (issue #419), and the leaf-type re-exports stay. The
+  module root `index` is the module's sanctioned composition point (`no-feature-internal-imports`
   intentionally exempts it), so it re-exports the feature's **leaf type files**
   directly — matching the issue's own example.
 
@@ -47,10 +45,9 @@ this codebase:
 - `RegistrationResponse`, `SafeUserInfo` (types).
 
 Everything else is **private** to the module and must not cross the boundary:
-`repositories/*-impl.ts`, `store/*-mapper.ts`, the `lib/api-errors/*`
-subclasses, factories, and every file under `types/**` and `utils/**`. The User domain types
-below are no exception to the file rule: they cross the boundary only as re-exports of the module
-barrel, never by a deep `types/user/*` import.
+`repositories/*-impl.ts`, `store/*-mapper.ts`, factories, and every file under `types/**` and
+`utils/**`. The User domain types below are no exception to the file rule: they cross the
+boundary only as re-exports of the module barrel, never by a deep `types/user/*` import.
 
 ### The User domain types (TB-2)
 
@@ -86,7 +83,8 @@ free-for-all.
 
 1. **DI composition roots** (issue #109) — the thin aggregator
    (`src/config/dependency-injection-config.ts`) holds no registrations; it
-   collects the per-module / per-infra registrars. The **user-module root**
+   collects the per-module / per-infra registrars, which the platform holder `containerProvider`
+   applies when the shell source loads (issue #419). The **user-module root**
    (`src/modules/user/config/di.ts`) wires this module's concrete
    implementations (Apollo, auth repositories, mappers, auth utils) into the
    tsyringe container against its own token module
@@ -94,21 +92,46 @@ free-for-all.
    them. The impls stay private to everyone else.
 2. **App-shell router** (`src/routes/`) mounts the feature through its
    module-owned **route contract barrel** (`@auth/routes` →
-   `features/auth/routes/index`), which lazy-`load`s the page entries, plus the
-   `protected-route` guard (resolved by the composer for `guard: 'protected'`).
-   The router may reach a feature **only** through that `routes/index` contract
-   and the guard — deep-importing a page (`@auth/routes/sign-up`) is forbidden.
+   `features/auth/routes/index`), which lazy-`load`s the page entries. The
+   `ProtectedRoute` guard the composer resolves for `guard: 'protected'` is a
+   shell component (`src/components/layouts/protected-route.tsx`, Story 2.20 of
+   #419). The router may reach a feature **only** through that `routes/index`
+   contract — deep-importing a page (`@auth/routes/sign-up`) is forbidden.
    A single eager barrel would pull the whole feature into one chunk and defeat
    lazy-loading (the auth page's mobile Lighthouse budget), so the pages stay
    `import()`-split inside the contract. Governed by
    `no-routes-import-feature-internals` (issue #105); see `src/routes/README.md`.
 
+## What the module may import (Story 2.21 of #419)
+
+The module reaches only itself, the platform (`@vilnacrm/platform-module/<key>`), the generated
+user-service contract (`@/api/generated/…`), the ui-toolkit and third-party packages. It
+translates through the shared `i18next` default instance, never `@/i18n`. Four rules hold it
+there:
+
+- `user-module-platform-toolkit-only` (dependency-cruiser) fails an import of any repository file
+  outside the module, the platform and the generated contract, `src/` or not (`config/` and
+  `scripts/` included); packages, Node core modules and the `.storybook/` decorators stay allowed;
+- `user-module-storybook-from-stories-only` (dependency-cruiser) lets only the module's
+  `*.stories.tsx` files import `.storybook/`, so the rest of the module builds as a remote without
+  it;
+- `platform-declared-entries-only` fails an import of a platform file that no key of
+  `src/platform/package.json` `exports` targets, and `platform-is-leaf` keeps the platform from
+  importing anything outside itself, `@apollo/client` included;
+- `tests/unit/tooling/platform-import-specifiers.test.ts` fails a file outside the platform that
+  spells it `@/platform/…`, bare `@vilnacrm/platform-module` or a relative path, and any
+  `@vilnacrm/platform-module/<key>` that names no `exports` key.
+
+`tests/unit/tooling/module-boundary-census.test.ts` keeps the list of shell paths the module
+imports empty.
+
 ## Session refresh (user-service v2.9.2)
 
-`signInUser` and `completeTwoFactorUser` return a `refreshToken` beside the `accessToken`. Both
-are written to `useAuthStore` together (`AuthSessionTokens`,
-`@auth/types/session/session-tokens.ts`) and cleared together. The sign-in form sends
-`rememberMe` from its checkbox (`false` when unchecked).
+`signInUser` and `completeTwoFactorUser` return a `refreshToken` beside the `accessToken`. Both are
+handed to the platform `sessionStore` together through `sessionStore.establish`
+(`AuthSessionTokens`, `@auth/types/session/session-tokens.ts`; the store is
+`@vilnacrm/platform-module/session`, Story 2.14 of #419) and cleared together by `sessionStore.end`.
+The sign-in form sends `rememberMe` from its checkbox (`false` when unchecked).
 
 `ProtectedRoute` mounts `useSessionRefresh`, which arms one timer while both tokens are in memory:
 it fires one minute before the access token's JWT `exp`, never later than 840 s (the 900 s TTL
@@ -124,7 +147,7 @@ loaded container and calls `refresh()`:
   from the new `exp`.
 - **Refused.** Any answer that is not a rotation — `Invalid refresh token.` (`UNAUTHORIZED`,
   `401`), a malformed payload, or no refresh token held — ends the session through
-  `SessionLinkFactory.endSessionFor(token)`, the way `logout()` does, and is never retried:
+  `SessionLinkFactory.endSessionFor(token)`, the way the platform sign-out does, and is never retried:
   user-service treats a second reuse of a refresh token as theft.
 - **Transient.** A network, server, rate-limited or aborted failure, or a container chunk that
   cannot load, keeps the session, and the timer tries again every 15 s until the refresh rotates
@@ -132,7 +155,8 @@ loaded container and calls `refresh()`:
 - **Renewal on a `401`.** A transport `401` on a request sent with the token the store still holds
   does not end the session by itself. The session link, the chip's `currentUserSource` and the
   avatar and social-link providers hand that token to the outlet's `session.rejected(token)`
-  (`sessionRenewalLoader`, which loads `SessionTokenProvider` on demand), which runs the same
+  (the platform `sessionStore`, whose provided `SessionRenewalAdapter` loads `SessionTokenProvider`
+  on demand), which runs the same
   single-flight refresh. `refreshed`: the link sends the operation once more with the new Bearer
   header, `currentUserSource` reads once more and the avatar provider uploads once more; a second
   `401` is not renewed again. A social link start is not resent: after `refreshed` or `transient`
@@ -153,26 +177,26 @@ that arrives after expiry is still accepted, because the refresh token outlives 
 
 ## Sign-out through the protected outlet context (issue #106)
 
-The module barrel cannot export `authActions` (it would close a `no-circular`
-cycle and break barrel purity), and code outside the module may not import
-`@auth/stores`. The sign-out action therefore reaches protected pages through
-react-router **outlet context**: `ProtectedRoute` renders
-`<Outlet context={…} />` typed as `ProtectedOutletContext`
-(`src/routes/types/protected-outlet-context.ts`), and `AppLayout` forwards it. The context
-`ProtectedRoute` builds is a `ProtectedSessionContext`: beside `signOut` and the two-factor state
-it carries `session`, the container-free `sessionRenewalLoader`
-(`@auth/stores/session-renewal-loader.ts`), whose `token()` reads the in-memory token and whose
-`rejected(token)`, which loads `SessionTokenProvider` on demand, answers a `401` for that token: it
-refreshes the session while the store still holds the token and reports `refreshed`, `refused` or
-`transient` (see "Renewal on a `401`"). The shell's current-user read uses it (issue #362).
+The module barrel cannot export `authActions` (it would close a `no-circular` cycle and break barrel
+purity), and code outside the module may not import `@auth/stores`. The sign-out action therefore
+reaches protected pages through react-router **outlet context**: the shell's `ProtectedRoute`
+renders `<Outlet context={…} />` typed as `ProtectedOutletContext`
+(`src/platform/types/routing/protected-outlet-context.ts`), and `AppLayout` forwards it. The context
+`ProtectedRoute` builds is a `ProtectedSessionContext`: beside `signOut` it carries `session`, the
+platform `sessionStore` (`@vilnacrm/platform-module/session`, Story 2.15 of #419), whose `token()`
+reads the in-memory token and whose `rejected(token)` answers a `401` for that token through the
+renewer the auth route contract provides (`SessionRenewalAdapter`, which loads
+`SessionTokenProvider` on demand): it refreshes the session while the store still holds the token
+and reports `refreshed`, `refused` or `transient` (see "Renewal on a `401`"), and answers `refused`
+while no renewer is provided. The shell's current-user read uses it (issue #362).
 
-The outlet context is the **only seam** through which a non-auth feature reads or writes auth
-state. Besides `signOut` it carries the known two-factor status (`twoFactorStatus`, a
-`TwoFactorStatus` of `'enabled'`, `'disabled'` or `'unknown'`) and `setTwoFactorStatus`.
-`ProtectedRoute` reads the status from `useAuthStore` with a selector, and `setTwoFactorStatus`
-calls `useAuthStore.setState` with an `AuthStatePatch` holding that one field and nothing else, so
-the settings feature never imports the auth stores. The status lives in memory beside the token and
-returns to `'unknown'` with it when the session ends. The app shell and its user-menu slot keep
+The outlet context carries `signOut` and `session` only; the recovery-codes banner reaches the shell
+through the `shell.banner` slot (Story 2.17 of #419). The known
+two-factor status (`TwoFactorStatus`: `'enabled'`, `'disabled'` or `'unknown'`) lives in the
+module's own `twoFactorStatusStore` (`src/modules/user/lib/two-factor/`, Story 2.16 of #419): the
+sign-in, challenge and social sign-in paths record it, settings reads and records it through
+`useTwoFactorStatus`, and the store returns to `'unknown'` whenever the platform session's token
+becomes `null`, so a new sign-in never sees the old value. The app shell and its user-menu slot keep
 receiving `signOut` alone, typed as `SignOutContext`
 (`Pick<ProtectedOutletContext, 'signOut'>`).
 
@@ -182,28 +206,24 @@ settings route contract declares them as `shell.userMenu` (a lazy `user-menu` ch
 route composer hands `AppLayout` the loaded component as a prop (see "Shell slots" in
 `src/routes/README.md`). The shell user-menu code stays out of every public page's chunks.
 
-`signOut` comes from the `useSignOut` hook (`stores/use-sign-out.ts`). It loads `@auth/stores` with
-a **dynamic** `import()` through a `ChunkRetryLoader`, so the eager entrypoint does not grow, and
-calls `authActions.logout()` on the singleton. `logout()` first signs the session out on the
-server — it loads the token module through its own `ChunkRetryLoader`, so one stale chunk is retried
-before the server step is skipped, and resolves `SessionTokenProvider`
-(`AUTH_TOKENS.SessionTokenProvider`) from the lazily loaded container, whose `signOut()` has
-`RestSignOutRepository` send `POST /api/signout` with an empty body, the in-memory access token as a
-Bearer header and `credentials: 'include'`, so
-user-service revokes the session and clears its `refresh_token` cookie — and then clears the local
-session through `authSessionProvider.signOut()`. The request runs under the usual request deadline
-and is never retried; a refused, failed or timed-out call, or a container that cannot be loaded,
-still clears the local session, so the user is never kept signed in because the server could not
-be reached. With no token in memory nothing is sent. A final load failure is reported through
-`observabilityCore` with `source: 'auth:sign-out'` and leaves the user on the protected page.
-`useSignOut` holds one re-entry latch for every shell sign-out control (the sidebar or drawer row
-and the chip-menu item): a second activation while a sign-out is pending does nothing, and the
-failure path clears the latch, so any control can retry. This failure is deliberately silent
-(accepted in the approved design: no live region
-on the page), and there is no busy state while the chunk loads; surfacing either is a design-owner
+`signOut` comes from the platform `useSignOut` hook (`@vilnacrm/platform-module/session/use-sign-out`,
+Story 2.15 of #419), which runs `SessionSignOutHandler`: it hands the in-memory token to the
+provided renewer's `signOut(token)` — `SessionRenewalAdapter` resolves `RestSignOutRepository`
+(`AUTH_TOKENS.RestSignOutRepository`) from the lazily loaded container, which sends
+`POST /api/signout` with an empty body, the access token as a Bearer header and
+`credentials: 'include'`, so user-service revokes the session and clears its `refresh_token` cookie
+— and then calls `sessionStore.end('signed-out')`, which forgets a sandbox demo session, clears the
+observability user and the token; the auth store's `SessionEndHandler` then resets the two-factor,
+pending-session, loading and error flags. The request runs under the usual request deadline and is
+never retried; a refused, failed or timed-out call, or a container that cannot be loaded, is
+reported through `observabilityCore` with `source: 'session:sign-out'` and still clears the local
+session, so the user is never kept signed in because the server could not be reached. With no
+token in memory nothing is sent. `useSignOut` holds one re-entry latch for every shell sign-out
+control (the sidebar or drawer row and the chip-menu item): a second activation while a sign-out is
+pending does nothing. There is no busy state while the request runs; surfacing one is a design-owner
 follow-up. Once the token is cleared, the guard redirects to `/sign-in` with `state.focusMain: true`
 — set only after a sign-out, never for an unauthenticated visit — and `AuthPageLayout` moves focus
-to its `<main>` once, through the same `useArrivalFocus` hook (`src/hooks/use-arrival-focus.ts`)
+to its `<main>` once, through the same `useArrivalFocus` hook (`src/platform/hooks/use-arrival-focus.ts`)
 that `AppLayout` uses after a login. The hook then replaces the entry's state with
 `focusMain: false` (keeping `from`), so returning to that entry with Back never moves focus again,
 even though `AuthPageLayout` remounts with every auth page. It replaces the entry only while the
@@ -225,7 +245,7 @@ options it rejected. The full design is
 
 **Context.** The board's User/Auth frame draws a root page component, React hooks, a
 `[Data provider]`, `[Transformer]`s and a `[Repository]`; it draws no frontend controller or
-service. The auth tree cannot reach `@/providers/di` (the paint-path carve-out).
+service. The auth tree cannot reach `@vilnacrm/platform-module/di` (the paint-path carve-out).
 
 **Decision.** A root page `[component]<route>` renders React hooks built on the shared
 `useAbortableSubmit`. The hooks reach the Data provider `PasswordRecoveryProvider` through one
@@ -244,14 +264,15 @@ repository (the board puts it on the Data provider ⇄ Transformer edge).
 
 ### The Data provider loads through `AuthProviderLoader`
 
-**Context.** The auth render path cannot reach `@/providers/di` (`useService`), and only the
-feature's composition root, `@auth/stores/index.ts`, may import the DI container. Sign-in already
+**Context.** The auth render path cannot reach `@vilnacrm/platform-module/di` (`useService`), and
+only the feature's composition root, `@auth/stores/index.ts`, may import the DI container. Sign-in already
 solves this with `DeferredAuthActions`, which loads the container on the first auth action.
 
 **Decision.** `AuthProviderLoader` sits beside `DeferredAuthActions` in `@auth/stores/index.ts`
-and serves the board's `[Data provider]` layer: `resolve(token)` imports
-`@/config/dependency-injection-config` through a `ChunkRetryLoader` on the first call (memoized,
-a failed import forgotten), resolves the token from the container, and captures a final import
+and serves the board's `[Data provider]` layer: `resolve(token)` loads the shell container
+through `containerProvider.load('shell')` (memoized, a failed load forgotten, and the aggregator
+import retried once on a chunk failure by `ShellRegistrarSource`), resolves the token from the
+container, and captures a final load
 failure once with the source `auth:provider-load` and a failed `container.resolve` (a DI wiring
 error, such as an unregistered token) once with the source `auth:provider-resolve`, rethrowing
 both. `useAuthProviderLoader`
@@ -474,7 +495,7 @@ a "Назад" stop.
 **Context.** The planning bundle kept a `forgotPassword` flag `false` by default and enabled it
 in the test stack after the route registration. Issue #309 has since removed that flag: the
 sign-in "Забули пароль?" link renders unconditionally and points at
-`ROUTE_PATHS.passwordRecovery`.
+`USER_ROUTE_PATHS.passwordRecovery`.
 
 **Decision.** The flow ships without a flag; registering the route contract is what makes the
 link land on the recovery page instead of the not-found page.
@@ -615,8 +636,8 @@ first edge of `users(first: 1)`, which upstream scopes to its owner.
 **Decision.** The page and the shell chip read `meUser`, selecting `id email initials confirmed
 twoFactorEnabled hasPassword pendingEmail avatarUrl`, and the page sends that IRI back verbatim in
 `updateUser`, which selects the same fields; nothing decodes the JWT. A `null` `meUser` is a
-rejected read. A non-null `twoFactorEnabled` seeds the two-factor status in the auth store
-through `setTwoFactorStatus`.
+rejected read. A non-null `twoFactorEnabled` seeds the two-factor status in
+`twoFactorStatusStore` through `useTwoFactorStatus().record`.
 
 **Rejected.** Decoding the token for an id (a second source of identity, and a format the SPA
 does not own); keeping `users(first: 1)` once the backend offers a query for exactly this.
@@ -743,12 +764,12 @@ row, under the `FORBIDDEN` code.
 **Context.** A token the backend no longer accepts leaves the user on a page whose every call
 fails.
 
-**Decision.** `SessionLinkFactory` adds the Bearer token to every non-anonymous operation and,
-on a transport 401, ends the session exactly as `logout()` does: observability, the sandbox demo
-session and the cleared store. It records the token each request carried on the operation
-context and ends the session only while the store still holds that token, so a late 401 for a
-request sent with an earlier token, or with none, leaves a session begun since, or a sign-out
-already done, alone. Whether a network error is a 401 is asked of #315's
+**Decision.** `SessionLinkFactory` adds the Bearer token to every non-anonymous operation and, on a
+transport 401, ends the session exactly as the platform sign-out does: `sessionStore.end`
+(observability, the sandbox demo session and the token) and the cleared store. It records the token
+each request carried on the operation context and ends the session only while the store still holds
+that token, so a late 401 for a request sent with an earlier token, or with none, leaves a session
+begun since, or a sign-out already done, alone. Whether a network error is a 401 is asked of #315's
 `UserServiceErrorTransformer` (`reason === 'unauthenticated'`), so the link and the settings
 hooks read the status in one place. The settings page hooks do nothing on `session_ended` and rely
 on the link to end a session whose request came back as a transport 401; the chip's
@@ -776,10 +797,10 @@ signed in never ends the session.
 
 **Rejected.** Ending a session on a GraphQL error or on another status (a validation failure is
 not a dead session); a per-feature 401 rule (every feature would repeat it); the green success
-check for the notice (it is not a success); a sign-out class shared by `logout()` and the link
+check for the notice (it is not a success); a sign-out class shared by the sign-out and the link
 (a new `*Handler` module singleton, which the board rules out); injecting the render-path
 `authActions` (the container would import the auth composition root that lazily imports the
-container, a cycle dependency-cruiser's `no-circular` rejects), so `logout()` and the link each
+container, a cycle dependency-cruiser's `no-circular` rejects), so the sign-out and the link each
 run the three steps against the same `CLEARED_AUTH_STATE`.
 
 ### Two-factor authentication has its own page
@@ -792,46 +813,10 @@ the profile card's width.
 
 **Rejected.** Rendering the challenge inside `/settings` (the user is not signed in yet).
 
-### Notifications: one port, the bell notice, a bell on every page (issue #391)
+### Notifications
 
-**Context.** The name, the e-mail and the password are saved separately and each can succeed, fail
-or be rejected on its own, and a confirmation that disappears can be missed. The team lead
-reported that the first version, a toast, "is not clearly seen", and the measurements agreed: its
-pale success surface `#E8F4EF` separated from the page `#FBFBFB` by 1.09:1 (the error surface by
-1.10:1), with no border, shadow or motion, and at 1440 × 900 it appeared about 555 px from the Save
-just pressed
-(`specs/notification-visibility-variants/planning-artifacts/prd-notification-visibility-variants-2026-11-11.md`,
-"Measured pair" table, from research §2.1). Three variants of the transient surface were built
-behind a temporary runtime setting and compared: an elevated toast stack (A), an inline status
-below the Save that sent the outcome (B) and a merged card under the header bell (C).
-
-**Decision.** The bell variant (C) won (owner decision 2026-11-23). Outcomes are raised through the
-notifications port, `useNotifications()` in `src/hooks/`, over the container-free outlet store in
-`src/lib/notifications/`, and a page never names a renderer. The outcome shows in the merged card
-under the header bell (`BellOutcomeNotice`, chunk `notifications-notice`), and opening the bell
-hides it. The card's edge is neutral for every kind: `border.strong` (`#80878A`), 3.65:1 on white
-and 3.53:1 on the page `#FBFBFB`, above the 3:1 floor modelled on WCAG 1.4.11 and pinned by
-`tests/unit/components/ui-bell-notice/styles.test.ts` and
-`tests/e2e/modules/user/features/notifications/bell-notice-edge.spec.ts`. Only the status icon
-keeps its colour (`success.text` `#2E7D32`, `error.main` `#DC3939`), and its shape differs per
-kind, so the status never rests on colour alone.
-
-The outlet's two always-mounted regions (polite for success texts, assertive for error texts)
-announce each outcome, no outcome has a timer, at most three are shown, and the notifications
-feature (`features/notifications/`) records every outcome and shows the enabled bell, its unread
-badge and the history panel with mark-all-read on every protected page (owner decision
-2026-11-12). A field error is still shown on its field, never as a notification.
-
-**Removal plan.** Carried out on 2026-11-23: one follow-up removed the two losing renderers, their
-stories, tests and baselines, the comparison sheet, and the temporary setting with its compose and
-`.env.example` entries and its docs rows. It kept the enabled bell, the badge, the count
-description, the history panel and mark-all-read, the repository's four operations of that day (a
-fifth, `claim`, follows PRD item 57), the seed, the notifications shell slot, the broadcast events,
-the feature, and the merged card with its chunk.
-
-**Rejected.** A timer (a confirmation could be lost before it is read); a toast per field error
-(the user would fix the wrong place); a toned edge on the card (the owner wants the notice
-neutral, and the icon already carries the status).
+The notifications decision (one port, the bell notice, a bell on every page, issue #391) moved
+with the feature to the [notifications module README](../notifications/README.md) (#419).
 
 ### The settings copy is a lazy catalog
 
@@ -842,9 +827,10 @@ downloads, and its mobile Lighthouse budget has no headroom.
 when the route module evaluates, by the mechanism #315 introduced. The rule list's
 `password_policy.*` keys leave the recovery catalog for a catalog the shared
 `UIPasswordPolicyRules` component owns, so a key resolves wherever the component renders, and the
-close label `ui_notification.close` is a lazy catalog `components/ui-notification-content`
+close label `ui_notification.close` is a lazy catalog that
+[`ui-notification-content`](../notifications/features/notifications/components/ui-notification-content/)
 owns, since only the bell notice uses it. Every lazy catalog registers through one container-free
-`lazyCatalogLoader` (`src/lib/locale-catalog`) that takes the owner's JSON as a named
+`lazyCatalogLoader` (`src/platform/lib/locale-catalog`) that takes the owner's JSON as a named
 `LocaleCatalogPair`, so the owner keeps its static import and a new catalog adds no class.
 
 **Rejected.** The eager merged catalog (it grows `index.js` on `/sign-in`); reusing #315's lazy
@@ -1060,20 +1046,19 @@ resolvers stay.
 operation types (they would drift from the contract); a stateful mock (every refusal is exercised
 by `page.route` stubs and msw handlers, where CI runs it).
 
-### The token and the pending session stay in memory, in `useAuthStore`
+### The token and the pending session stay in memory, in the session store and `useAuthStore`
 
 **Context.** A pending session id is a credential for one challenge, and the access token must
 not outlive the tab. The auth paint path stays free of tsyringe, Apollo and zod.
 
-**Decision.** `pendingSessionId`, `twoFactorStatus` and `recoveryCodesRemaining` live in the
-Zustand store `useAuthStore` beside the token, never inside it, and hooks write them with
-`setState`; the store gains no action and no `persist` middleware. A reload, a logout and arrival
-on `/sign-in` clear the pending session, and a challenge answer to sign-in clears any token the
-store still held, so completing the challenge is always the null-to-token change the post-login
-redirect waits for. The refresh token user-service returns with the access token is kept in the
-same store, in memory only, and is cleared with it; the id never appears in a URL or in
-`history.state`. See
-[`docs/state-architecture.md`](../../../docs/state-architecture.md).
+**Decision.** `pendingSessionId` and `recoveryCodesRemaining` live in the Zustand
+store `useAuthStore`; the token lives apart from them in the platform `sessionStore` (Story 2.14
+of #419). Hooks write them with `setState`; the store gains no action and no `persist` middleware. A
+reload, a logout and arrival on `/sign-in` clear the pending session, and a challenge answer to
+sign-in ends any session still held, so completing the challenge is always the null-to-token change
+the post-login redirect waits for. The refresh token user-service returns with the access token is
+kept in the session store with it, in memory only, and is cleared with it; the id never appears in a
+URL or in `history.state`. See [`docs/state-architecture.md`](../../../docs/state-architecture.md).
 
 **Rejected.** Persisting either value (a stolen tab or a stray log would replay a session);
 carrying the id in the URL or router state (it would reach history and referrers); a challenge
@@ -1101,11 +1086,9 @@ on and tell the app when that changes.
 
 **Decision.** `TwoFactorSettings` fills the slot of the settings `UserProfile` page and reaches
 `TwoFactorSettingsProvider` through React hooks. The known status — `'enabled'`, `'disabled'` or
-`'unknown'` — is read and written only through the protected outlet context that `ProtectedRoute`
-provides: `signOut`, `twoFactorStatus` and `setTwoFactorStatus`, the last of which calls
-`useAuthStore.setState` with an `AuthStatePatch` and nothing else. That context is the only seam
-through which a non-auth feature reads or writes auth state; `SignOutContext` stays the pick of
-`signOut` that the shell and its user-menu slot receive.
+`'unknown'` — is read and written through the module's `twoFactorStatusStore` and its
+`useTwoFactorStatus` hook (Story 2.16 of #419), not the outlet context; `SignOutContext` stays the
+pick of `signOut` that the shell and its user-menu slot receive.
 
 **Rejected.** Importing `useAuthStore` from the settings feature (a feature-to-feature edge that
 dependency-cruiser forbids); a status query of its own (`meUser.twoFactorEnabled`, which the
@@ -1243,7 +1226,8 @@ column limit, which prettier cannot wrap for a single specifier.
 secret, the otpauth URI and the recovery codes must live only as long as the view that shows them.
 
 **Decision.** `useTwoFactorSettings` resolves the provider with `useService`, reads
-`twoFactorStatus` and `setTwoFactorStatus` from the outlet context, builds one
+the status and its `record` from `useTwoFactorStatus` and `signOut` from the outlet context,
+builds one
 `TwoFactorCodeNormalizer` per mount and composes `useTwoFactorSetup`, `useTwoFactorDisable` and
 `useRecoveryCodesRegenerate`. Nothing is sent on mount. Each operation is a `TwoFactorOperationPlan`:
 typed module-level data naming the view after a changed outcome, the status to record and one row
@@ -1316,21 +1300,22 @@ for a stale sign-in shows the re-authentication message, focused, with an outlin
 
 **Figma.** There is no frame for the notice, so it takes the settings card tokens (white, 1 px
 `#E1E7EA` border, 12 px radius) and the story's colours: the link `#0074B5`, the compact kit pill
-(`UIButton variant="outlinedPill" size="small"`) "Закрити сповіщення" with border `#80878A` and
-text `#1B2327`, and the shared `2px #404142` focus ring. Every outlined pill of the 2FA surfaces
-is that declared `UIButton` variant: its look lives in `src/components/ui-button/theme.ts`, and
-the features add layout (the on view's per-breakpoint height and padding, the footer's top
-margin) and one type override: the on view's two pills (`actionButton`) set their font per
-breakpoint, weight 600 at 18 px on tablet and 500 at 15 px on desktop.
+(`UIButton variant="outlinedPill" size="small"`) "Закрити сповіщення" with border `#80878A` and text
+`#1B2327`, and the shared `2px #404142` focus ring. Every outlined pill of the 2FA surfaces is that
+declared `UIButton` variant: its look lives in `src/platform/components/ui-button/theme.ts`, and the
+features add layout (the on view's per-breakpoint height and padding, the footer's top margin) and
+one type override: the on view's two pills (`actionButton`) set their font per breakpoint, weight
+600 at 18 px on tablet and 500 at 15 px on desktop.
 
 **Behaviour.** A challenge that completed with a recovery code and reported two or fewer remaining
-codes leaves that number in the auth store. `ProtectedRoute` reads it through
-`useRecoveryCodesBanner` and puts the lazily loaded `RecoveryCodesNotice` into the outlet context as
-`banner`; `AppLayout` renders it first inside `<main>`, so a page without one keeps exactly the DOM
-it had. The hook builds its loader and the lazy component once per mount in a `useState`
+codes leaves that number in the auth store. The auth route contract declares
+`RecoveryCodesBanner` (`auth/components/recovery-codes-banner/`) as its `shell.banner` slot; it reads
+the count and renders the lazily loaded `RecoveryCodesNotice`, and `AppLayout` renders the slot
+first inside `<main>`, so a page without a count keeps exactly the DOM it had. The slot builds its
+loader and the lazy component once per mount in a `useState`
 initializer: a `ThemedChunkLoader` over a `ChunkRetryLoader` for the `recovery-codes-notice` chunk
 and `muiThemeShellLoader`, behind the non-null `RouteFallback`. No module exports a loader or a
-module-level instance (FR-37); a `ProtectedRoute` remount builds a new loader, and the bundler's
+module-level instance (FR-37); a remount of the slot builds a new loader, and the bundler's
 module cache serves a chunk that already loaded. With no count the chunk is never requested, and a
 chunk that cannot load renders nothing rather than breaking the page. The notice is a polite
 `role="status"` region that mounts empty, is filled in an effect and never takes focus; the count
@@ -1397,7 +1382,7 @@ sits in `use-form-submission.ts` and `use-submit-block.ts`, each with its own te
 **Context.** The code is six digits typed or pasted. The toolkit's `UiPinInput` supplies the cells,
 paste handling and per-cell navigation.
 
-**Decision.** `src/components/ui-pin-input/` is the only file importing
+**Decision.** `src/modules/user/components/ui-pin-input/` is the only file importing
 `@vilnacrm/ui-toolkit/ui-pin-input`. It sets the Figma states on the owner's decision of
 2026-11-04: the `#E1E7EA` rest border, `#D0D4D8` on hover, the error red on an invalid cell, no
 outline on focus (the toolkit's soft shadow and the caret mark the focused cell), and the toolkit's
@@ -1436,11 +1421,11 @@ rule tests. The keyboard specs start from the heading that holds focus after the
 transition; the challenge climbs with Shift+Tab to reach back-to-main, and the off view starts
 from a click on the section heading. The
 2FA card paints its buttons and focusable headings with the shared `focusVisibleRing`
-(`src/styles/focus-ring.ts`), `2px solid #404142`, offset 2 px, as NFR-9 and the architecture's
-"Focus ring" require; the challenge's own controls keep `#404142` and the mode toggle `#0074B5`,
-and a focused pin cell draws no outline (the keyboard spec pins `outline-style: none`). Amended
-2026-11-11: until then the card reused #330's settings ring, `2px solid #1A1C1E`, which no owner
-decision recorded, and the specs pinned that colour. #330's profile forms keep it.
+(`src/platform/lib/theme/focus-ring.ts`), `2px solid #404142`, offset 2 px, as NFR-9 and the
+architecture's "Focus ring" require; the challenge's own controls keep `#404142` and the mode toggle
+`#0074B5`, and a focused pin cell draws no outline (the keyboard spec pins `outline-style: none`).
+Amended 2026-11-11: until then the card reused #330's settings ring, `2px solid #1A1C1E`, which no
+owner decision recorded, and the specs pinned that colour. #330's profile forms keep it.
 Until 2026-11-04 the pin cells also carried the `#404142` ring and
 the scan kept ten exceptions.
 
@@ -1547,8 +1532,8 @@ in `specs/social-sign-in/`, transport in [ADR-006](../../../docs/adr/006-social-
   snake_case body to a completion and the problem+json `error_code` to a `SocialSignInErrorKind`
   (`social_identity_unlinked` has its own copy). Like a password sign-in, the provider first signs
   out any earlier session the store still holds, then writes
-  `{ ...CLEARED_AUTH_STATE, token, refreshToken, twoFactorStatus: 'disabled' }` and emits
-  `signedIn()`.
+  `CLEARED_AUTH_STATE`, records `'disabled'` in `twoFactorStatusStore`, establishes the session in
+  `sessionStore` and emits `signedIn()`.
 - **Paint path.** The buttons only add a `sessionStorage` write and an in-app navigation. The
   page and its hooks load with the `social-callback` chunk; the data provider, repository and
   schemas come with the DI container chunk `AuthProviderLoader` loads.
@@ -1561,5 +1546,5 @@ in `specs/social-sign-in/`, transport in [ADR-006](../../../docs/adr/006-social-
 - **Destination.** The page a protected route sent the user from survives the round trip in
   `sessionStorage` and is validated by `loginRedirectTarget` when saved and when read.
 - **2FA.** A `pendingSessionId` answer stores `{ ...CLEARED_AUTH_STATE, pendingSessionId }`, never a
-  token, and replace-navigates to `/sign-in/two-factor` (`ROUTE_PATHS.twoFactorChallenge`) with the
-  saved destination as `state.from`; the challenge route finishes the sign-in.
+  token, and replace-navigates to `/sign-in/two-factor` (`USER_ROUTE_PATHS.twoFactorChallenge`) with
+  the saved destination as `state.from`; the challenge route finishes the sign-in.

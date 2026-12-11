@@ -4,8 +4,8 @@ import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router';
 
 import AppLayout from '@/components/layouts/app-layout';
-import pageReloadNavigator from '@/lib/reliability/page-reload-navigator';
 import testI18n from '@tests/i18n/test-i18n';
+import pageReloadNavigator from '@vilnacrm/platform-module/reliability/page-reload-navigator';
 
 const mockShellLoad = jest.fn();
 

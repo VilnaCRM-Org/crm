@@ -2,10 +2,6 @@ import type { Locator, Page } from '@playwright/test';
 
 import { buildTotpCode } from '@tests/builders';
 import {
-  signInToSettings,
-  stubProfile,
-} from '@tests/e2e/modules/user/features/settings/utils/profile-stub';
-import {
   cancelOf,
   codeCellsOf,
   codesHeadingOf,
@@ -37,6 +33,7 @@ import {
 } from '@tests/e2e/modules/user/features/settings/utils/two-factor-page';
 import { expectNoSecrets } from '@tests/e2e/utils/expect-no-secrets';
 import { test, expect } from '@tests/e2e/utils/fixtures';
+import { signInToSettings, stubProfile } from '@tests/e2e/utils/profile-stub';
 import {
   NEW_RECOVERY_CODES,
   RECOVERY_CODES,

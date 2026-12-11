@@ -1,13 +1,14 @@
 import type { ComponentType } from 'react';
 
 import type { AppLayoutProps } from '@/components/types/layouts/app-layout';
-
 import type {
+  ShellBanner,
+  ShellBannerLoad,
   ShellChunkFailureHandler,
   ShellSlot,
   ShellSlotLoad,
   ShellSlotSource,
-} from './shell-slot';
+} from '@vilnacrm/platform-module/routes';
 
 export interface ShellSlotRequest {
   readonly load: ShellSlotLoad;
@@ -16,6 +17,7 @@ export interface ShellSlotRequest {
 
 export interface ShellSlotBuilder {
   create(load: ShellSlotLoad, source: ShellSlotSource): ShellSlot;
+  banner(load: ShellBannerLoad): ShellBanner;
 }
 
 export type ShellSlotBuilderClass = new (report: ShellChunkFailureHandler) => ShellSlotBuilder;
@@ -31,6 +33,7 @@ export type ProtectedLayoutExport = 'ProtectedRoute' | 'AppLayout';
 export interface ProtectedShellLoads {
   readonly userMenu?: ShellSlotLoad | undefined;
   readonly notifications?: ShellSlotLoad | undefined;
+  readonly banner?: ShellBannerLoad | undefined;
 }
 
 export interface ProtectedShell extends ProtectedShellLoads {
@@ -42,4 +45,5 @@ export interface ProtectedLayout {
   readonly AppLayout: ComponentType<AppLayoutProps>;
   readonly userMenu?: ShellSlot | undefined;
   readonly notifications?: ShellSlot | undefined;
+  readonly banner?: ShellBanner | undefined;
 }

@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import { expectNoSecrets } from '@tests/e2e/utils/expect-no-secrets';
 import fillInput from '@tests/e2e/utils/fill-input';
 import { expect } from '@tests/e2e/utils/fixtures';
@@ -83,9 +83,9 @@ export async function signInToChallenge(
   outcomes: readonly SignInOutcome[] = ['challenge']
 ): Promise<void> {
   await stubSignIn(page, outcomes);
-  await page.goto(ROUTE_PATHS.signIn, { waitUntil: 'domcontentloaded' });
+  await page.goto(USER_ROUTE_PATHS.signIn, { waitUntil: 'domcontentloaded' });
   await submitSignIn(page, credentials);
-  await expect(page).toHaveURL(new RegExp(`${ROUTE_PATHS.twoFactorChallenge}$`));
+  await expect(page).toHaveURL(new RegExp(`${USER_ROUTE_PATHS.twoFactorChallenge}$`));
   await expect(challengeHeadingOf(page)).toBeVisible();
   await expectNoSecrets(page, {
     sessionId: SIGN_IN_PENDING_SESSION_ID,

@@ -1,5 +1,6 @@
-import ROUTE_PATHS from '@/routes/route-paths';
-import type { RouteModule } from '@/routes/types/route-module';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
+import containerProvider from '@vilnacrm/platform-module/di/container';
+import type { RouteModule } from '@vilnacrm/platform-module/routes';
 
 const settingsRoutes: RouteModule = {
   id: 'user.settings',
@@ -9,25 +10,14 @@ const settingsRoutes: RouteModule = {
   },
   routes: [
     {
-      path: ROUTE_PATHS.settings,
+      path: USER_ROUTE_PATHS.settings,
       guard: 'protected',
-      load: () => import(/* webpackChunkName: "settings" */ './user-profile'),
+      load: () =>
+        Promise.all([
+          containerProvider.load('shell'),
+          import(/* webpackChunkName: "settings" */ './user-profile'),
+        ]).then(([, page]) => page),
       meta: { titleKey: 'settings.title' },
-    },
-    {
-      path: ROUTE_PATHS.settingsIntegrations,
-      guard: 'protected',
-      load: () => import(/* webpackChunkName: "coming-soon" */ '@/components/coming-soon'),
-    },
-    {
-      path: ROUTE_PATHS.settingsWebhooks,
-      guard: 'protected',
-      load: () => import(/* webpackChunkName: "coming-soon" */ '@/components/coming-soon'),
-    },
-    {
-      path: ROUTE_PATHS.settingsBilling,
-      guard: 'protected',
-      load: () => import(/* webpackChunkName: "coming-soon" */ '@/components/coming-soon'),
     },
   ],
 };

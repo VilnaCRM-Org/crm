@@ -13,6 +13,9 @@ make new-module name=orders                          # module + a first feature 
 make new-module name=orders feature=order-list       # module + a named first feature
 make new-module name=orders feature=order-list owner=@handle
 make new-feature module=orders feature=order-detail  # add a feature to an existing module
+make new-platform-area area=feature-flags            # a platform area in lib/ (layer=utils|config)
+make new-platform-area area=feature-flags di=yes     # the same, with a ModuleRegistrar di.ts
+make new-platform-feature feature=presence           # a platform feature
 make verify-scaffold                                 # gate the templates themselves
 ```
 
@@ -79,8 +82,10 @@ run the E2E suite.
 folder names live. Both the generator and `.dependency-cruiser.js` read it, so the skeleton
 and the gate that judges it cannot disagree.
 
-- **Module root** — `config`, `features`, `hooks`, `lib`, `store`, `transformers`, `types`,
-  `utils`.
+- **Module root** — `components`, `config`, `features`, `hooks`, `lib`, `store`, `transformers`,
+  `types`, `utils`. `components` holds the UI seams more than one feature of the module shares
+  (the user module's forms, password field and skeletons, issue #419), because a feature may not
+  import a sibling feature.
 - **Feature root** — `assets`, `components`, `data-providers`, `hooks`, `i18n`,
   `repositories`, `routes`, `stores`, `transformers`, `types`, `utils`. `data-providers` and
   `transformers` hold the Miro board's `[Data provider]` and `[Transformer]` classes; the
@@ -88,7 +93,8 @@ and the gate that judges it cannot disagree.
   because it scaffolds every allowed feature folder it does not fill with code.
 - **`tests/` root** — `apollo-server`, `builders`, `console-gate`, `e2e`, `fixtures`, `i18n`,
   `integration`, `load`, `memory-leak`, `mutation`, `unit`, `utils`, `visual`.
-- **Test module root** — `features`, `helpers`, `lib`, `repositories`, `store`, `transformers`.
+- **Test module root** — `components`, `features`, `helpers`, `lib`, `repositories`, `store`,
+  `transformers`.
 - **Test feature root** — same list as the feature root.
 
 There is no `api/`, and no `helpers/` under `src/`: data access is `repositories/` and shared
@@ -99,12 +105,40 @@ is a test-only fixture folder there, not a source layer.) Feature-level state li
 `tests/unit/tooling/module-shape.test.ts` fails if `.dependency-cruiser.js` ever grows a
 second copy of these lists, or if the generator emits a folder the policy does not allow.
 
+## What the platform generators write
+
+`src/platform` has the module shape (#419, Story 2.23), so it is scaffolded the same way.
+`make new-platform-area area=<a> [layer=lib|utils|config] [di=yes]` writes:
+
+```text
+src/platform/<layer>/<a>/index.ts          # a provider class and its default instance
+src/platform/<layer>/<a>/{tokens.ts,di.ts} # with di=yes: the area tokens and its ModuleRegistrar
+src/platform/types/<a>/index.ts            # the area's type-only barrel
+tests/unit/platform/<layer>/<a>/           # index.test.ts, and di.test.ts with di=yes
+```
+
+`make new-platform-feature feature=<f>` writes only feature-allowed folders:
+`features/<f>/types/index.ts`, a Zustand store in `stores/use-<f>-store.ts`, the hook over it in
+`hooks/use-<f>.ts` and `tests/unit/platform/features/<f>/hooks/use-<f>.test.ts`.
+
+Neither generator rewrites a shared file. Each prints the lines to add by hand: the `exports` keys
+for `src/platform/package.json` (`./<a>`, `./<a>/types`, plus `./<a>/di` and `./<a>/tokens` with a
+registrar; `./<f>`, `./<f>/store` and `./<f>/types` for a feature), the matching
+`tsconfig.paths.json` entries, the rows of the key table in `src/platform/README.md`, and, for a
+registrar, the import and the array entry in `src/config/dependency-injection-config.ts`. Both
+generators refuse to run when a destination or a printed key already exists.
+
 ## The self-verification gate
 
-`make verify-scaffold` (CI check **`scaffold`**) generates a throwaway module, runs
-`lint-deps`, `lint-tsc`, `lint-eslint`, `lint-dup`, `lint-md`, `lint-prettier` and
-`lint-metrics` against the generated tree, then deletes every generated path and restores
-`.github/CODEOWNERS`. It fails if the templates drift from any of those configs.
+`make verify-scaffold` (CI check **`scaffold`**) generates a throwaway module, a platform area with
+a registrar and a platform feature, applies the lines the platform generators print to
+`src/platform/package.json`, `tsconfig.paths.json` and the `src/platform/README.md` key table
+(`scripts/ci/apply-platform-scaffold.ts`), runs `lint-deps`, `lint-tsc`, `lint-eslint`, `lint-dup`,
+`lint-md`, `lint-docs`, `lint-prettier` and `lint-metrics` against the generated tree and
+`tests/unit/tooling/platform-specifier.test.ts` against the applied keys, then deletes every
+generated path and restores `.github/CODEOWNERS` and the three platform files, failing unless each
+is byte-identical to its backup. It fails if the templates drift from any of those configs. The
+shell aggregator line is printed but not applied, so the shell's registrar set never changes.
 
 Because the dev container runs as root, the generated files are root-owned on the host; the
 cleanup therefore runs inside the same container. Override the gate list with

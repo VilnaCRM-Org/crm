@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+unused_value=1
+cd "$1"

@@ -54,11 +54,11 @@ const ESLINT_FIXTURES = {
   appEntrypointCarveOut: { code: NEW_BEHAVIORAL_CLASS, filePath: 'src/index.tsx' },
   rootErrorBoundary: {
     code: NEW_BEHAVIORAL_CLASS,
-    filePath: 'src/components/error-boundary/ui-error-boundary.tsx',
+    filePath: 'src/platform/components/error-boundary/ui-error-boundary.tsx',
   },
   errorBoundaryDescendant: {
     code: NEW_BEHAVIORAL_CLASS,
-    filePath: 'src/components/error-boundary/error-fallback.tsx',
+    filePath: 'src/platform/components/error-boundary/error-fallback.tsx',
   },
   story: { code: NEW_BEHAVIORAL_CLASS, filePath: 'src/components/fixture.stories.tsx' },
   test: { code: NEW_BEHAVIORAL_CLASS, filePath: 'src/components/fixture.test.tsx' },
@@ -91,8 +91,16 @@ const eslintGateErrors = async () => {
 const SERVICE_FILES = {
   'src/services/thing.ts': 'export default class Thing {\n  public run(): void {}\n}\n',
 };
+const PLATFORM_SERVICE_FILES = {
+  'src/platform/lib/error-handling/index.ts':
+    'export default class Thing {\n  public run(): void {}\n}\n',
+};
 const BRIDGE_FILES = {
-  'src/providers/di/use-service.ts': 'export default function useService(): void {}\n',
+  'src/platform/hooks/use-service.ts': 'export default function useService(): void {}\n',
+};
+const HOLDER_FILES = {
+  'src/platform/lib/di/container-provider.ts':
+    'export default class ContainerProvider {\n  public current(): void {}\n}\n',
 };
 
 const componentImporting = (statement) =>
@@ -155,9 +163,9 @@ const DEPCRUISE_FIXTURES = {
   },
   authCarveOut: {
     files: {
-      ...SERVICE_FILES,
+      ...PLATFORM_SERVICE_FILES,
       'src/modules/user/features/auth/components/widget.tsx': componentImporting(
-        "import Thing from '../../../../../services/thing';"
+        "import Thing from '../../../../../platform/lib/error-handling';"
       ),
     },
   },
@@ -165,32 +173,48 @@ const DEPCRUISE_FIXTURES = {
     files: {
       ...BRIDGE_FILES,
       'src/modules/user/features/auth/components/widget.tsx': componentImporting(
-        "import useService from '../../../../../providers/di/use-service';"
+        "import useService from '../../../../../platform/hooks/use-service';"
       ),
     },
   },
   authReachesBridgeIndirectly: {
     files: {
       ...BRIDGE_FILES,
-      'src/components/shared.tsx': componentImporting(
-        "import useService from '../providers/di/use-service';"
+      'src/modules/user/components/shared.tsx': componentImporting(
+        "import useService from '../../../platform/hooks/use-service';"
       ),
       'src/modules/user/features/auth/components/widget.tsx': componentImporting(
-        "import Shared from '../../../../../components/shared';"
+        "import Shared from '../../../components/shared';"
       ),
     },
   },
   eagerShellImportsBridge: {
     files: {
       ...BRIDGE_FILES,
-      'src/app.tsx': componentImporting("import useService from './providers/di/use-service';"),
+      'src/app.tsx': componentImporting("import useService from './platform/hooks/use-service';"),
+    },
+  },
+  authImportsHolder: {
+    files: {
+      ...HOLDER_FILES,
+      'src/modules/user/features/auth/components/widget.tsx': componentImporting(
+        "import ContainerProvider from '../../../../../platform/lib/di/container-provider';"
+      ),
+    },
+  },
+  eagerShellImportsHolder: {
+    files: {
+      ...HOLDER_FILES,
+      'src/app.tsx': componentImporting(
+        "import ContainerProvider from './platform/lib/di/container-provider';"
+      ),
     },
   },
   lazyRouteReachesBridge: {
     files: {
       ...BRIDGE_FILES,
       'src/pages/dashboard.tsx': componentImporting(
-        "import useService from '../providers/di/use-service';"
+        "import useService from '../platform/hooks/use-service';"
       ),
       'src/routes/routes.tsx':
         "const load = () => import('../pages/dashboard');\n\n" +
@@ -200,26 +224,28 @@ const DEPCRUISE_FIXTURES = {
   },
   rootErrorBoundaryImportsLib: {
     files: {
-      'src/lib/reliability/thing.ts': 'export default class Thing {\n  public run(): void {}\n}\n',
-      'src/components/error-boundary/error-fallback.tsx': componentImporting(''),
-      'src/components/error-boundary/ui-error-boundary.tsx': componentImporting(
-        "import Thing from '../../lib/reliability/thing';\nimport Fallback from './error-fallback';"
+      'src/platform/lib/reliability/thing.ts':
+        'export default class Thing {\n  public run(): void {}\n}\n',
+      'src/platform/components/error-boundary/error-fallback.tsx': componentImporting(''),
+      'src/platform/components/error-boundary/ui-error-boundary.tsx': componentImporting(
+        "import Thing from '../../lib/reliability/thing';\n" +
+          "import Fallback from './error-fallback';"
       ),
     },
   },
   rootErrorBoundaryImportsService: {
     files: {
-      ...SERVICE_FILES,
-      'src/components/error-boundary/ui-error-boundary.tsx': componentImporting(
-        "import Thing from '../../services/thing';"
+      ...PLATFORM_SERVICE_FILES,
+      'src/platform/components/error-boundary/ui-error-boundary.tsx': componentImporting(
+        "import Thing from '../../lib/error-handling';"
       ),
     },
   },
   errorBoundaryDescendant: {
     files: {
-      ...SERVICE_FILES,
-      'src/components/error-boundary/error-fallback.tsx': componentImporting(
-        "import Thing from '../../services/thing';"
+      ...PLATFORM_SERVICE_FILES,
+      'src/platform/components/error-boundary/error-fallback.tsx': componentImporting(
+        "import Thing from '../../lib/error-handling';"
       ),
     },
   },

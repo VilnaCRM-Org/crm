@@ -17,7 +17,7 @@ const matchesAny = (patterns: string[], value: string): boolean =>
   patterns.some((pattern) => new RegExp(pattern).test(value));
 
 // A module owns its routes; the shell mounts a feature only through its
-// routes/index contract barrel + the guard. The deep page path is the
+// routes/index contract barrel. The deep page path is the
 // deliberate violation the rule must reject (issue #105).
 const barrel = 'src/modules/user/features/auth/routes/index.ts';
 const deepPage = 'src/modules/user/features/auth/routes/sign-up/index.tsx';
@@ -31,9 +31,11 @@ describe('route registry dependency-cruiser boundary (issue #105)', () => {
     expect(new RegExp(rule.to.path).test(deepPage)).toBe(true);
   });
 
-  it('allows only the module-owned route contract barrel and the routing guard', () => {
+  it('allows only the module-owned route contract barrel, no feature guard (Story 2.20)', () => {
+    expect(rule.to.pathNot).toHaveLength(1);
     expect(matchesAny(rule.to.pathNot, barrel)).toBe(true);
-    expect(matchesAny(rule.to.pathNot, guard)).toBe(true);
+    expect(matchesAny(rule.to.pathNot, guard)).toBe(false);
+    expect(new RegExp(rule.to.path).test(guard)).toBe(true);
   });
 
   it('forbids the shell from deep-importing a feature page (bypassing the contract)', () => {

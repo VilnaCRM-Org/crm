@@ -18,7 +18,7 @@ drawer. Its surfaces are user-agnostic `UI*` components in `src/components/`; no
   failed shell, and `Layouts/AppShellPlaceholders` shows the reserved boxes at 320, 768, 1024
   and 1440 px. The sidebar breakpoint is a number in
   `app-layout.styles.ts`, pinned by test to the toolkit's `md` (768), because the frame cannot
-  import `@/components/ui-breakpoints` without pulling the toolkit into `protected-layout`.
+  import `@vilnacrm/platform-module/ui/ui-breakpoints` without pulling the toolkit into `protected-layout`.
 - **The grid places items by line, not by area name.** A sticky element is limited to its grid
   area, so the header slot spans every row (`grid-row: 1 / -1`, `align-self: start`, 64 px tall)
   and sticks for the whole page. The navigation slot and `<main>` share row 2; the loaded sidebar
@@ -40,14 +40,15 @@ drawer. Its surfaces are user-agnostic `UI*` components in `src/components/`; no
   the enabled `#1A1C1E` glyph colour (`customColors.text.dark`) instead of the disabled `#D0D4D8`.
   Without the slot the header and the drawer would render the disabled bell described
   "Ще недоступно" and the disabled bell copy. The notifications route contract
-  (`user.notifications`, `src/modules/user/features/notifications/routes/index.ts`) declares the
-  slot as the `notifications-shell` chunk, so every protected page renders the enabled bell.
+  (`notifications.notifications`,
+  `src/modules/notifications/features/notifications/routes/index.ts`) declares the slot as the
+  `notifications-shell` chunk, so every protected page renders the enabled bell.
 - **Chunk failures are reported by the route layer.** After `ChunkRetryLoader`'s one re-import,
   `AppLayoutFrame` calls, once, the `onShellFailure` prop `AppLayout` forwards (the composer binds
   it to `routeMapper.chunkFailureReporter('app-shell:load')`) and keeps the placeholders; the slot
   frame stays empty and size-stable for `app-shell:user-menu` and `app-shell:notifications`; a
   protected route never reloads the document. Nothing under `src/components/layouts/` imports
-  from `src/services/`.
+  `@vilnacrm/platform-module/observability` or `@vilnacrm/platform-module/error-reporting`.
 - **The auth pages share one more vendor chunk (owner decision, 2026-11-06).** The shell's lazy
   chunks had split the `node_modules` code that both the `sign-in` and `sign-up` page chunks contain
   into pieces that compress worse, and `/sign-in` reached 265,997 bytes against the 265,000
@@ -67,7 +68,9 @@ drawer. Its surfaces are user-agnostic `UI*` components in `src/components/`; no
 ## Layouts
 
 `useShellLayout()` returns `'mobile'` below 768 px, `'tablet'` from 768 to 1439 px and
-`'desktop'` from 1440 px. Tablets get the sidebar as desktops do and phones get a full-screen
+`'desktop'` from 1440 px. The shell hands that value to every slot as its `layout` prop
+(`ShellSlotHostProps`), so a slot never calls the hook: the user menu reads its layout from the
+prop (Story 2.18 of #419). Tablets get the sidebar as desktops do and phones get a full-screen
 drawer; that is a product decision over the Figma frames, which draw a 313 px drawer up to 1023 px
 (owner decision of 2026-11-05, confirmed 2026-11-10; see the
 [PRD amendment](../../../specs/app-shell-navigation/planning-artifacts/prd-app-shell-navigation-2026-10-22.md)).
@@ -169,8 +172,8 @@ tooltip opened by the pointer while focus sits elsewhere is dismissible too (WCA
 collapsed state is persisted, in `localStorage` under `crm.sidebar.collapsed` (see "Layouts"); the
 Settings group's chevron toggle and the tooltips are not. Sign-out runs through the `useSignOut`
 latch the protected route provides: while a sign-out is pending, a second activation of any sign-out
-control (sidebar, drawer or user menu) does nothing, and a sign-out whose auth-store chunk fails to
-load releases the latch, so the control can be activated again.
+control (sidebar, drawer or user menu) does nothing. A server sign-out that fails is reported to
+observability and the session still ends locally, which redirects to `/sign-in`.
 
 ### Measured against Figma (sidebar)
 
@@ -440,14 +443,15 @@ sandbox demo marker.
 | horizontal overflow         | 1440 to 375    | none           | scrollWidth = width | pass   |
 
 The toolkit `UIContainer` pads 32 px at 1024 and 124 px at 1440, which put the title at x 283 and
-x 374. Both pages now render inside the shared `UIShellContent`
-(`src/components/ui-shell-content/`), whose insets are 15 px below 768 px and 12 px from 768 px,
-where the sidebar appears (OQ-5, amended 2026-11-05: tablet metrics apply from 768 to 1439), so the
-title starts 12 px from the sidebar at every width that has one. Figma draws the tablet shell only
-at 1024 (`377:20163`: content 12 px from its frame edge), so 768 to 1023 follow that rule; with the
-expanded 238 px panel `main` starts at 251 and the title at 263 there. Below 768 px the 15 px inset
-is the toolkit container's own, so the mobile inset is unchanged. The `/` rows, including 768, 900
-and 1023 and the overflow check, are measured by `tests/e2e/modules/home.spec.ts` (sidebar
+at x 374. Both pages now render inside the shared `UIShellContent`
+(`src/platform/components/ui-shell-content/`, served as `@vilnacrm/platform-module/ui/ui-shell-content`),
+whose insets are 15 px below 768 px and 12 px from 768 px, where the sidebar appears (OQ-5,
+amended 2026-11-05: tablet metrics apply from 768 to 1439), so the title starts 12 px from the
+sidebar at every width that has one. Figma draws the tablet shell only at 1024 (`377:20163`:
+content 12 px from its frame edge), so 768 to 1023 follow that rule; with the expanded 238 px
+panel `main` starts at 251 and the title at 263 there. Below 768 px the 15 px inset is the
+toolkit container's own, so the mobile inset is unchanged. The `/` rows, including 768, 900 and
+1023 and the overflow check, are measured by `tests/e2e/modules/home.spec.ts` (sidebar
 expanded); the 768 to 1023 rows were read on the 3002 worktree dev server on 2026-11-17. The tablet
 panel's height is the viewport minus 86 px by design (UX 4.3), not the drawn 1142 px, so it is not a
 row. With the viewport 500 px tall and the page scrolled 300 px, the header stays at top 0 and the

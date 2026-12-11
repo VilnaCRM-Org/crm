@@ -10,7 +10,7 @@ import { buildUserEntity } from '@tests/builders';
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 import { doubledClass, styleRuleFor } from '@tests/unit/utils/emotion-style-rules';
 
-jest.mock('@/providers/di', () => ({
+jest.mock('@vilnacrm/platform-module/di', () => ({
   __esModule: true,
   useService: (): object => ({
     update: jest.fn(),

@@ -1,6 +1,6 @@
 import type { SocialLinkSession } from '@/modules/user/features/settings/types/social-link/session';
-import type { HttpsClient } from '@/services/types/https-client/https-client';
-import type UserServiceApiUrl from '@/utils/user-service-api-url';
+import type UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
+import type { HttpsClient } from '@vilnacrm/platform-module/https-client/types';
 
 type RestRepositoryClass<R> = new (
   httpsClient: HttpsClient,
@@ -21,7 +21,7 @@ const restRepositoryHarness = <R>(
 ): RestRepositoryHarness<R> => {
   const post = jest.fn().mockResolvedValue(answer);
   const resolve = jest.fn((path: string) => `https://api.example${path}`);
-  const session: SocialLinkSession = { getState: () => ({ token }) };
+  const session: SocialLinkSession = { token: () => token };
   return {
     repository: new Repository(
       { post } as unknown as HttpsClient,

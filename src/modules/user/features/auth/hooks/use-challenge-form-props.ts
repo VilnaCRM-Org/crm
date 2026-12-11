@@ -1,6 +1,6 @@
 import { createElement } from 'react';
 
-import useSubmitRetry from '@/hooks/use-submit-retry';
+import useSubmitRetry from '@/modules/user/hooks/use-submit-retry';
 import ModeToggle from '@auth/components/two-factor/mode-toggle';
 import useChallengeBanner from '@auth/hooks/use-challenge-banner';
 import useChallengeCopy from '@auth/hooks/use-challenge-copy';

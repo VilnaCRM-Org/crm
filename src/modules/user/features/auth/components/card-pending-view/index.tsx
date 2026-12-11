@@ -1,10 +1,10 @@
 import type { JSX } from 'react';
 
-import RouteFallback from '@/components/route-fallback';
-import formStyles from '@/components/ui-form/styles';
-import UITypography from '@/components/ui-typography';
+import formStyles from '@/modules/user/components/ui-form/styles';
 import recoveryStyles from '@auth/components/reset-password/styles';
 import type { CardPendingViewProps } from '@auth/types/email-token/view';
+import RouteFallback from '@vilnacrm/platform-module/ui/route-fallback';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 export default function CardPendingView({ message }: CardPendingViewProps): JSX.Element {
   return (

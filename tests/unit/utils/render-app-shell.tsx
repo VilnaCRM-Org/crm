@@ -8,8 +8,7 @@ import comingSoonEn from '@/components/coming-soon/i18n/en.json';
 import comingSoonUk from '@/components/coming-soon/i18n/uk.json';
 import AppLayout from '@/components/layouts/app-layout';
 import UserMenuSlot from '@/modules/user/features/settings/components/user-menu/user-menu-slot';
-import type { ProtectedSessionContext } from '@/routes/types/protected-outlet-context';
-import type { ShellSlotHostProps } from '@/routes/types/shell-slot';
+import type { ProtectedSessionContext, ShellSlotHostProps } from '@vilnacrm/platform-module/routes';
 
 import addTestCatalog from './add-test-catalog';
 import createAppShellLocaleI18n from './create-app-shell-locale-i18n';
@@ -27,8 +26,15 @@ type AppShellRenderResult = RenderResult & { readonly i18n: I18nType };
 
 const ignoreChunkFailure = (): undefined => undefined;
 
-function BoundUserMenu({ signOut, onAvatar }: ShellSlotHostProps): JSX.Element {
-  return <UserMenuSlot signOut={signOut} onChunkFailure={ignoreChunkFailure} onAvatar={onAvatar} />;
+function BoundUserMenu({ layout, signOut, onAvatar }: ShellSlotHostProps): JSX.Element {
+  return (
+    <UserMenuSlot
+      layout={layout}
+      signOut={signOut}
+      onChunkFailure={ignoreChunkFailure}
+      onAvatar={onAvatar}
+    />
+  );
 }
 
 const renderAppShell = async ({
@@ -40,12 +46,7 @@ const renderAppShell = async ({
   stubViewportWidth(width);
   const i18n = createAppShellLocaleI18n('uk', ['en', 'uk']);
   addTestCatalog(i18n, { en: comingSoonEn, uk: comingSoonUk });
-  const context: ProtectedSessionContext = {
-    signOut,
-    session: inertSession,
-    twoFactorStatus: 'unknown',
-    setTwoFactorStatus: () => undefined,
-  };
+  const context: ProtectedSessionContext = { signOut, session: inertSession };
   const view = render(
     <I18nextProvider i18n={i18n}>
       <MemoryRouter initialEntries={[path]}>

@@ -112,12 +112,13 @@ decisions are recorded in `## User Settings decisions` of the [user module READM
 - The route is always registered and guarded by `ProtectedRoute`; the home page links to it
   (see `src/routes/README.md`).
 - The page registers its catalog through the shared `lazyCatalogLoader`
-  (`src/lib/locale-catalog`) when the route module evaluates,
+  (`src/platform/lib/locale-catalog`) when the route module evaluates,
   before `usePageTitle('settings.title')` runs. The catalog is listed in
   `config/i18n-catalog-policy.json`, so the merged `localization.json` holds no `settings.*` key.
-- The page imports nothing from the auth feature: shared form pieces live in `src/components` and
-  `src/modules/user/lib`. `tests/unit/tooling/settings-layer-edges.test.ts` pins that no settings
-  source file imports `@auth` or `src/modules/user/features/auth`, and the layer edges below.
+- The page imports nothing from the auth feature: shared form pieces live in
+  `src/modules/user/components`, `src/modules/user/hooks` and `src/modules/user/lib`.
+  `tests/unit/tooling/settings-layer-edges.test.ts` pins that no settings source file imports
+  `@auth` or `src/modules/user/features/auth`, and the layer edges below.
 
 ## Shared pieces
 
@@ -139,27 +140,28 @@ Built here:
 - The `UI*` moves of #315's field pieces (`UIFormField`, `UIPasswordField`,
   `UIPasswordPolicyRules`, `UIServerFieldError`) and the policy catalog.
 - The outcome surface: every save and resend outcome is raised through the notifications port
-  (`useNotifications` in `src/hooks/`), as `settings.toasts.*` message keys, and the page renders
-  `UINotificationOutlet`, which announces it (a polite region for success texts and an assertive
-  one for error texts, both always mounted). The shell's bell shows it in its card: no timer, at
-  most three on screen. The page draws no outcome itself. The two-factor card reports inside its
-  own card.
+  (`useNotifications` from `@vilnacrm/platform-module/hooks/use-notifications`, in
+  `src/platform/features/notification-outlet/hooks/`), as `settings.toasts.*` message keys, and
+  the page renders `UINotificationOutlet` (`@vilnacrm/platform-module/ui/notification-outlet`),
+  which announces it (a polite region for success texts and an assertive one for error texts, both
+  always mounted). The shell's bell shows it in its card: no timer, at most three on screen. The
+  page draws no outcome itself. The two-factor card reports inside its own card.
 - The `SettingsGrid`, whose second slot holds the two-factor card.
 - The two-factor card itself (#331): `TwoFactorSettings` in that slot, the `TwoFactorSettingsEntity`,
-  the `TwoFactorDto` and `TwoFactorCodeNormalizer` in the user module, and `twoFactorStatus` /
-  `setTwoFactorStatus` on `ProtectedOutletContext`, which `ProtectedRoute` provides and through
-  which the card reads and records the account's two-factor status.
+  the `TwoFactorDto` and `TwoFactorCodeNormalizer` in the user module, and the module's
+  `twoFactorStatusStore` (`src/modules/user/lib/two-factor/`), read through `useTwoFactorStatus`,
+  through which the card reads and records the account's two-factor status (Story 2.16 of #419).
 - The current user (user-service v2.9.2): both reads, the page's `ProfileProvider` and the chip's
   `CurrentUserClient`, send the `CurrentUser` document, which selects `meUser { id email initials
 confirmed twoFactorEnabled hasPassword pendingEmail avatarUrl }`; `UpdateUser` selects the same
-  fields. `UserEntity` carries the last four as nullable values (`twoFactorEnabled`,
-  `hasPassword`, `pendingEmail`, `avatarUrl`) for the profile, pending e-mail, first-password and
-  avatar surfaces. The page hands the loaded user's `twoFactorEnabled` to `TwoFactorSettings`;
-  `useTwoFactorSeed` records a non-null value as `'enabled'` or `'disabled'` through
-  `setTwoFactorStatus`, and `useTwoFactorTransition` follows a status that arrives that way until
-  the user starts a two-factor action on the card, so a seeded session or a change made in
-  another session shows the right card. A `null` flag records nothing and the card keeps the
-  status the sign-in left (`'unknown'` shows the off view).
+  fields. `UserEntity` carries the last four as nullable values (`twoFactorEnabled`, `hasPassword`,
+  `pendingEmail`, `avatarUrl`) for the profile, pending e-mail, first-password and avatar surfaces.
+  The page hands the loaded user's `twoFactorEnabled` to `TwoFactorSettings`; `useTwoFactorSeed`
+  records a non-null value as `'enabled'` or `'disabled'` through `useTwoFactorStatus().record`, and
+  `useTwoFactorTransition` follows a status that arrives that way until the user starts a two-factor
+  action on the card, so a seeded session or a change made in another session shows the right card.
+  A `null` flag records nothing and the card keeps the status the sign-in left (`'unknown'` shows
+  the off view).
 
 Two-factor authentication (#331) reuses these rather than rebuilding them (architecture §15.3):
 it imports the `UserProfile` shell and its grid slot, the `UIForm` `footer` slot, the `error.text`
@@ -560,8 +562,9 @@ hand-over through `TileFocusHandler`.
   from a 16rem content box, the word beginning its accessible name, and folds to a 44 px bin
   circle below that. It has no contrast gap.
 
-The toolkit components arrive only through the trial seams `src/components/ui-status-badge` and
-`src/components/ui-outlined-small-button` (the `trial` rows of the
+The toolkit components arrive only through the trial seams
+`src/modules/user/components/ui-status-badge` and
+`src/modules/user/components/ui-outlined-small-button` (the `trial` rows of the
 [keep-local register](../../../../../docs/ui-toolkit.md#keep-local-register)).
 `Settings/SocialNetworks/Comparison` sets the three styles side by side at 375, 768, 1025, 1100
 and 1440 px, idle and busy, and `Settings/SocialTile` shows each style linked, busy and with the
@@ -624,8 +627,9 @@ least 7 days (owner decision of 2026-11-04): nothing confirms that process exist
 States Figma does not draw follow the card: the skeleton and the load failure render inside the
 card, the skeleton reserves the loaded card's height at each layout, and "Спробувати ще раз" is
 the outlined "Очистити" pill. The card's buttons and focusable headings take the shared
-`focusVisibleRing` (`src/styles/focus-ring.ts`, 2 px `#404142`, offset 2 px, NFR-9); the profile
-forms' buttons and the page `h1` keep #330's 2 px `#1A1C1E` ring. Text links (the resend control
-and the home "Налаштування" link) use a 2 px `#0074B5` ring and darken to `#00588A` on hover.
+`focusVisibleRing` (`src/platform/lib/theme/focus-ring.ts`, 2 px `#404142`, offset 2 px, NFR-9);
+the profile forms' buttons and the page `h1` keep #330's 2 px `#1A1C1E` ring. Text links (the
+resend control and the home "Налаштування" link) use a 2 px `#0074B5` ring and darken to
+`#00588A` on hover.
 Deliberate colour deviations (greeting, resend link, field errors, notification
 icon and text) are recorded in the user module README.

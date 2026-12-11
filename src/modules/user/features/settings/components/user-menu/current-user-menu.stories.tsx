@@ -2,12 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-webpack5';
 import { type JSX, useCallback, useState } from 'react';
 
 import type { UserDisplayName } from '@/modules/user/types/lib/user-display-name';
-import {
-  storySession,
-  withCurrentUserAnswer,
-  withCurrentUserFailure,
-} from '@stories/current-user-decorators';
-import { withProtectedOutlet } from '@stories/router-decorators';
+import { withCurrentUserAnswer, withCurrentUserFailure } from '@stories/current-user-decorators';
+import { storySession, withProtectedOutlet } from '@stories/router-decorators';
 import { noop } from '@stories/story-callbacks';
 
 import type { CurrentUserMenuProps } from '../../types/components/user-menu';
@@ -28,7 +24,7 @@ function ReadingMenu({ onIdentity }: CurrentUserMenuProps): JSX.Element {
 
   return (
     <>
-      <UserMenu identity={identity} signOut={noop} />
+      <UserMenu layout="desktop" identity={identity} signOut={noop} />
       <CurrentUserMenu onIdentity={report} />
     </>
   );

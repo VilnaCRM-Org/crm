@@ -3,18 +3,6 @@ import type { AuthError } from '@auth/types/auth-error';
 import type { AuthState } from '@auth/types/auth-store';
 
 class AuthStoreSelectors {
-  public email(state: AuthState): string {
-    return state.email;
-  }
-
-  public token(state: AuthState): string | null {
-    return state.token;
-  }
-
-  public isAuthenticated(state: AuthState): boolean {
-    return !!state.token;
-  }
-
   public loginLoading(state: AuthState): boolean {
     return state.loginLoading;
   }

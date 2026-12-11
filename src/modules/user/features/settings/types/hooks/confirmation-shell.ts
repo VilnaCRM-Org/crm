@@ -1,6 +1,6 @@
 import type { FieldValues } from 'react-hook-form';
 
-import type { UIFormProps } from '@/components/types/ui-form';
+import type { UIFormProps } from '@/modules/user/components/types/ui-form';
 
 export type ConfirmationShell = Pick<
   UIFormProps<FieldValues>,

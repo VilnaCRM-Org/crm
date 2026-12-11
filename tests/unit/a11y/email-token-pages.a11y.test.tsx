@@ -8,7 +8,6 @@ import { MemoryRouter } from 'react-router';
 import AuthCard from '@auth/components/auth-card';
 import EmailTokenSection from '@auth/components/email-token/email-token-section';
 import useEmailTokenRun from '@auth/hooks/use-email-token-run';
-import useAuthStore from '@auth/stores/use-auth-store';
 import type { EmailTokenAction } from '@auth/types/email-token/email-token-action';
 import type { EmailTokenOutcome } from '@auth/types/email-token/outcome';
 import { buildToken } from '@tests/builders';
@@ -16,6 +15,7 @@ import createEmailTokenLocaleI18n from '@tests/unit/utils/create-email-token-loc
 import { testTheme } from '@tests/unit/utils/render-with-providers';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import seedSessionToken from '@tests/utils/seed-session-token';
 
 jest.mock('@auth/hooks/use-email-token-run', () => ({
   __esModule: true,
@@ -98,7 +98,7 @@ describe('e-mail token pages accessibility', () => {
   );
 
   it.each(LOCALES)('keeps the %s signed-in dead-link state accessible', async (locale) => {
-    useAuthStore.setState({ token: buildToken() });
+    seedSessionToken(buildToken());
     const { container } = renderCard(locale, 'confirm_email', {
       kind: 'failed',
       reason: 'invalid_link',

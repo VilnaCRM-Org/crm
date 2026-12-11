@@ -1,3 +1,4 @@
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import registry from '@/routes/registry';
 import ROUTE_PATHS from '@/routes/route-paths';
 
@@ -5,7 +6,7 @@ describe('route registry', () => {
   it('collects the module route contracts in composition order with unique ids', () => {
     const ids = registry.items.map((module) => module.id);
 
-    expect(ids).toEqual(['app.shell', 'user.auth', 'user.settings', 'user.notifications']);
+    expect(ids).toEqual(['app.shell', 'user.auth', 'user.settings', 'notifications.notifications']);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
@@ -45,6 +46,9 @@ describe('route registry', () => {
       ROUTE_PATHS.orders,
       ROUTE_PATHS.contacts,
       ROUTE_PATHS.analytics,
+      ROUTE_PATHS.settingsIntegrations,
+      ROUTE_PATHS.settingsWebhooks,
+      ROUTE_PATHS.settingsBilling,
       ROUTE_PATHS.forbidden,
       ROUTE_PATHS.serverError,
       ROUTE_PATHS.notFound,
@@ -54,22 +58,17 @@ describe('route registry', () => {
   it('declares the settings page as a protected route', () => {
     const settings = registry.items
       .flatMap((module) => module.routes)
-      .find((route) => route.path === ROUTE_PATHS.settings);
+      .find((route) => route.path === USER_ROUTE_PATHS.settings);
 
     expect(
       registry.items.find((module) => module.id === 'user.settings')?.routes.map(({ path }) => path)
-    ).toEqual([
-      ROUTE_PATHS.settings,
-      ROUTE_PATHS.settingsIntegrations,
-      ROUTE_PATHS.settingsWebhooks,
-      ROUTE_PATHS.settingsBilling,
-    ]);
+    ).toEqual([USER_ROUTE_PATHS.settings]);
     expect(settings?.guard).toBe('protected');
     expect(settings?.meta?.titleKey).toBe('settings.title');
   });
 
-  it('declares the eight coming-soon routes as protected routes', () => {
-    const routes = registry.items.flatMap((module) => module.routes);
+  it('declares the eight coming-soon routes as protected shell routes', () => {
+    const routes = registry.items.find((module) => module.id === 'app.shell')?.routes ?? [];
     const comingSoon = [
       ROUTE_PATHS.boards,
       ROUTE_PATHS.products,
@@ -87,7 +86,9 @@ describe('route registry', () => {
   });
 
   it('carries the notifications shell slot from the notifications contract', () => {
-    const notifications = registry.items.find((module) => module.id === 'user.notifications');
+    const notifications = registry.items.find(
+      (module) => module.id === 'notifications.notifications'
+    );
 
     expect(notifications?.routes).toEqual([]);
     expect(typeof notifications?.shell?.notifications).toBe('function');
@@ -100,16 +101,16 @@ describe('route registry', () => {
     const auth = registry.items.find((module) => module.id === 'user.auth');
 
     expect(auth?.routes.map((route) => route.path)).toEqual([
-      ROUTE_PATHS.signUp,
-      ROUTE_PATHS.signIn,
-      ROUTE_PATHS.twoFactorChallenge,
-      ROUTE_PATHS.passwordRecovery,
-      ROUTE_PATHS.passwordReset,
-      ROUTE_PATHS.socialCallback,
-      ROUTE_PATHS.socialLinkReturn,
-      ROUTE_PATHS.confirmEmail,
-      ROUTE_PATHS.emailChangeConfirm,
-      ROUTE_PATHS.emailChangeCancel,
+      USER_ROUTE_PATHS.signUp,
+      USER_ROUTE_PATHS.signIn,
+      USER_ROUTE_PATHS.twoFactorChallenge,
+      USER_ROUTE_PATHS.passwordRecovery,
+      USER_ROUTE_PATHS.passwordReset,
+      USER_ROUTE_PATHS.socialCallback,
+      USER_ROUTE_PATHS.socialLinkReturn,
+      USER_ROUTE_PATHS.confirmEmail,
+      USER_ROUTE_PATHS.emailChangeConfirm,
+      USER_ROUTE_PATHS.emailChangeCancel,
     ]);
     expect(auth?.routes.every((route) => route.guard === 'public')).toBe(true);
     expect(auth?.routes.map((route) => route.meta?.titleKey)).toEqual([

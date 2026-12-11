@@ -1,5 +1,5 @@
-import type { RouteModule } from '@/routes/types/route-module';
 import loadIsolated from '@tests/unit/utils/isolated-module';
+import type { RouteModule } from '@vilnacrm/platform-module/routes';
 
 jest.mock('@/components/coming-soon', () => ({
   __esModule: true,
@@ -24,6 +24,9 @@ const PRODUCT_ROUTES = [
   ['orders', '/orders'],
   ['contacts', '/contacts'],
   ['analytics', '/analytics'],
+  ['settingsIntegrations', '/settings/integrations'],
+  ['settingsWebhooks', '/settings/webhooks'],
+  ['settingsBilling', '/settings/billing'],
 ] as const;
 
 describe('app shell route contract', () => {
@@ -43,7 +46,7 @@ describe('app shell route contract', () => {
     }
   );
 
-  it('keeps the five product routes after home and before the public error routes', async () => {
+  it('keeps the eight coming-soon routes between home and the error routes', async () => {
     const { routes } = await loadContract();
 
     expect(routes.map(({ path, index }) => (index === true ? 'index' : path))).toEqual([
@@ -53,6 +56,9 @@ describe('app shell route contract', () => {
       '/orders',
       '/contacts',
       '/analytics',
+      '/settings/integrations',
+      '/settings/webhooks',
+      '/settings/billing',
       '/forbidden',
       '/server-error',
       '*',

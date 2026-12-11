@@ -1,4 +1,4 @@
-import useFocusOnMount from '@/utils/use-focus-on-mount';
+import useFocusOnMount from '@vilnacrm/platform-module/hooks/use-focus-on-mount';
 
 const IGNORE = (): void => undefined;
 

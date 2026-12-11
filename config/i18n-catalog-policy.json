@@ -20,8 +20,8 @@
       ]
     },
     {
-      "catalog": "components/ui-password-policy-rules/i18n",
-      "owners": ["components/ui-password-policy-rules"]
+      "catalog": "modules/user/components/ui-password-policy-rules/i18n",
+      "owners": ["modules/user/components/ui-password-policy-rules"]
     },
     {
       "catalog": "modules/user/features/settings/i18n",
@@ -89,16 +89,18 @@
       ]
     },
     {
-      "catalog": "modules/user/features/notifications/i18n",
+      "catalog": "modules/notifications/features/notifications/i18n",
       "owners": [
-        "modules/user/features/notifications/repositories/in-memory-notification-repository.ts",
-        "modules/user/features/notifications/components",
-        "modules/user/features/notifications/utils/broadcast-event-parser.ts"
+        "modules/notifications/features/notifications/repositories/in-memory-notification-repository.ts",
+        "modules/notifications/features/notifications/components/bell-notifications.tsx",
+        "modules/notifications/features/notifications/components/bell-outcome-notice.tsx",
+        "modules/notifications/features/notifications/components/notification-history-panel.tsx",
+        "modules/notifications/features/notifications/utils/broadcast-event-parser.ts"
       ]
     },
     {
-      "catalog": "components/ui-notification-content/i18n",
-      "owners": ["components/ui-notification-content"]
+      "catalog": "modules/notifications/features/notifications/components/ui-notification-content/i18n",
+      "owners": ["modules/notifications/features/notifications/components/ui-notification-content"]
     }
   ]
 }

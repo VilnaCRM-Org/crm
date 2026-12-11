@@ -2,7 +2,7 @@ import Box from '@mui/material/Box';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UIFormField from '@/components/ui-form-field';
+import UIFormField from '@/modules/user/components/ui-form-field';
 import type { UserEntity } from '@/modules/user/types/user/user-entity';
 
 import useEmailRow from '../../hooks/use-email-row';

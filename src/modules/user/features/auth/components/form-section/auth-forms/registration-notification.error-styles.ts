@@ -1,5 +1,5 @@
-import breakpointsTheme, { heightBreakpoints } from '@/components/ui-breakpoints';
-import { customColors, paletteColors } from '@/styles/colors';
+import { customColors, paletteColors } from '@vilnacrm/platform-module/ui/theme/colors';
+import breakpointsTheme, { heightBreakpoints } from '@vilnacrm/platform-module/ui/ui-breakpoints';
 
 import {
   centeredColumnFlex,

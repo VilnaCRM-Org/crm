@@ -113,6 +113,11 @@ jobs:
           version-file: 'package.json'
           git-push: false
 
+      - name: Strip the release token from origin
+        env:
+          REPOSITORY: ${{ github.repository }}
+        run: git remote set-url origin "https://github.com/${REPOSITORY}.git"
+
       - name: Push the release commit, then its tag
         if: ${{ steps.changelog.outputs.skipped == 'false' }}
         env:
@@ -236,4 +241,58 @@ jobs:
 
           bundle="${tarballs[0]}.sigstore.json"
           cosign sign-blob --yes --bundle "$bundle" "${tarballs[0]}"
+          gh release upload "$RELEASE_TAG" "$bundle"
+
+      - name: Pack the gate policies
+        if: ${{ steps.changelog.outputs.skipped == 'false' }}
+        run: |
+          set -euo pipefail
+
+          make start-dev
+          make pack-gate-policies
+
+      - name: Attach the gate-policy pack
+        if: ${{ steps.changelog.outputs.skipped == 'false' }}
+        env:
+          GH_TOKEN: ${{ steps.generate_token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ steps.changelog.outputs.tag }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+
+          packs=(release/crm-gate-policies-*.tgz)
+          lists=(release/crm-gate-policies-*.sha256)
+          if [ "${#packs[@]}" -ne 1 ] || [ "${#lists[@]}" -ne 1 ]; then
+            echo "::error::expected one gate-policy pack and one sha256 list in release/;" \
+              "the Pack the gate policies step did not produce them"
+            exit 1
+          fi
+
+          gh release upload "$RELEASE_TAG" "${packs[0]}" "${lists[0]}"
+
+      - name: Attest the gate-policy pack
+        if: ${{ steps.changelog.outputs.skipped == 'false' }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: 'release/crm-gate-policies-*.tgz'
+
+      - name: Sign the gate-policy pack
+        if: ${{ steps.changelog.outputs.skipped == 'false' }}
+        env:
+          GH_TOKEN: ${{ steps.generate_token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ steps.changelog.outputs.tag }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+
+          packs=(release/crm-gate-policies-*.tgz)
+          if [ "${#packs[@]}" -ne 1 ]; then
+            echo "::error::expected exactly one gate-policy pack in release/, found ${#packs[@]}"
+            exit 1
+          fi
+
+          bundle="${packs[0]}.sigstore.json"
+          cosign sign-blob --yes --bundle "$bundle" "${packs[0]}"
           gh release upload "$RELEASE_TAG" "$bundle"

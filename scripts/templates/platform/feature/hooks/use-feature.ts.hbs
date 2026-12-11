@@ -1,0 +1,6 @@
+import use{{pascalCase feature}}Store from '../stores/use-{{feature}}-store';
+import type { {{pascalCase feature}}State } from '../types';
+
+export default function use{{pascalCase feature}}(): boolean {
+  return use{{pascalCase feature}}Store((state: {{pascalCase feature}}State) => state.ready);
+}

@@ -9,9 +9,9 @@ import RegistrationNotification, {
 import createLocaleI18n from '../../../../../../../utils/create-locale-i18n';
 import renderWithProviders from '../../../../../../../utils/render-with-providers';
 
-jest.mock('@/assets/notification/confetti.svg', () => ({ ReactComponent: 'svg' }));
-jest.mock('@/assets/notification/error.svg', () => ({ ReactComponent: 'svg' }));
-jest.mock('@/assets/notification/settings.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/notification/confetti.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/notification/error.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/notification/settings.svg', () => ({ ReactComponent: 'svg' }));
 
 const ukrainianTranslation = localization.uk.translation;
 

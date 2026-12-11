@@ -32,7 +32,7 @@ describe('loadRegistrationNotification', () => {
 
   it('retries a chunk-load failure once and never reloads the document', async () => {
     const { default: pageReloadNavigator } =
-      await import('@/lib/reliability/page-reload-navigator');
+      await import('@vilnacrm/platform-module/reliability/page-reload-navigator');
     const reload = jest.spyOn(pageReloadNavigator, 'reload').mockImplementation(() => undefined);
     let attempts = 0;
     jest.doMock('@auth/components/form-section/auth-forms/registration-notification', () => {
@@ -54,8 +54,7 @@ describe('loadRegistrationNotification', () => {
   });
 
   it('prefetches the notification without reporting anything when it loads', async () => {
-    const { default: observabilityCore } =
-      await import('@/services/observability/observability-core');
+    const { default: observabilityCore } = await import('@vilnacrm/platform-module/observability');
     const capture = jest.spyOn(observabilityCore, 'captureError').mockImplementation(() => {});
     const { default: loader, RegistrationNotificationPrefetcher } =
       await import('@auth/utils/load-registration-notification');
@@ -72,8 +71,7 @@ describe('loadRegistrationNotification', () => {
     jest.doMock('@auth/components/form-section/auth-forms/registration-notification', () => {
       throw failure;
     });
-    const { default: observabilityCore } =
-      await import('@/services/observability/observability-core');
+    const { default: observabilityCore } = await import('@vilnacrm/platform-module/observability');
     const capture = jest.spyOn(observabilityCore, 'captureError').mockImplementation(() => {});
     const { RegistrationNotificationPrefetcher } =
       await import('@auth/utils/load-registration-notification');

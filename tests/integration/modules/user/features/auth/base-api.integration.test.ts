@@ -1,16 +1,16 @@
 import '../../../../setup';
+import ApiErrorFactory from '@auth/repositories/api-error-factory';
+import ApiStatusErrorFactory from '@auth/repositories/api-status-error-factory';
+import BaseAPI from '@auth/repositories/base-api';
 import {
   ApiError,
   AuthenticationError,
   ConflictError,
   ValidationError,
   ApiErrorCodes,
-} from '@/modules/user/lib/api-errors';
-import { HttpError } from '@/services/https-client/http-error';
-import HttpErrorGuard from '@/services/https-client/http-error-guard';
-import ApiErrorFactory from '@auth/repositories/api-error-factory';
-import ApiStatusErrorFactory from '@auth/repositories/api-status-error-factory';
-import BaseAPI from '@auth/repositories/base-api';
+} from '@vilnacrm/platform-module/api-errors';
+import { HttpError } from '@vilnacrm/platform-module/https-client/http-error';
+import HttpErrorGuard from '@vilnacrm/platform-module/https-client/http-error-guard';
 
 // Test class that extends BaseAPI to expose the protected method
 class TestAPI extends BaseAPI {

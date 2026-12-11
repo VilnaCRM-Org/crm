@@ -1,6 +1,6 @@
 export * from './seed';
 export * from './app-config';
-export * from './user';
+export * from './primitives';
 export * from './credentials';
 export * from './auth';
 export * from './graphql';

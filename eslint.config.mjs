@@ -21,7 +21,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import classNamingPolicy from './config/class-naming-policy.js';
-import diCollaboratorPolicy from './config/di-collaborator-policy.js';
+import diCollaboratorPaths from './config/di-collaborator-paths.js';
+import diCollaboratorRules from './config/di-collaborator-policy.js';
 import typedBoundaryPolicy from './config/typed-boundary-policy.js';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
@@ -204,7 +205,7 @@ const classNamingSelectors = classNamingPolicy.classNamingSelectors();
 
 // Source (issue #128): the React-layer counterpart of the #100/#180 bans above. A component must
 // obtain a behavioral collaborator through the sanctioned DI bridge `useService(TOKENS.X)` from
-// `@/providers/di`, never by `new`-ing the class at the call site — a `new` binds the collaborator
+// `@vilnacrm/platform-module/di`, never by `new`-ing it at the call site — a `new` binds it
 // statically and cannot be swapped for a mock in a component test, the exact substitutability
 // defeat #100 banned for non-React code. Built-in constructors are allowlisted out of the
 // selector; the companion dependency-cruiser rule `components-no-direct-injectable-import` covers
@@ -224,17 +225,18 @@ const noNewBehavioralClassInComponentSelectors = [
       'BigInt64Array|BigUint64Array)$/])',
     message:
       'Do not `new` a behavioral class in a component — resolve it via the DI bridge ' +
-      'useService(TOKENS.X) from @/providers/di so it stays swappable/mockable in tests ' +
-      '(issue #128; cf. #100). The container-free carve-outs — auth render path, route ' +
+      'useService(TOKENS.X) from @vilnacrm/platform-module/di so it stays swappable/mockable in ' +
+      'tests (issue #128; cf. #100). The container-free carve-outs — auth render path, route ' +
       'composer/mapper, app entrypoint — are the only exemptions.',
   },
 ];
 
 // Source (issue #112): non-React application code must not read `process.env` directly —
-// import the validated, typed configuration from `@/config/env` (or the paint-safe
-// `@/config/env/raw-env`) instead. The `src/config/env/**` module is the single sanctioned
-// place that touches `process.env`; it is exempted by the override below. Re-included in the
-// non-React `.ts` block because flat config replaces (does not merge) `no-restricted-syntax`.
+// import the validated, typed configuration from `@vilnacrm/platform-module/env` (or the paint-safe
+// `@vilnacrm/platform-module/env/raw-env`) instead. The `src/platform/config/env/**` module and the two seam
+// files left in `src/config/env/` are the only places that touch `process.env`; they are
+// exempted by the override below. Re-included in the non-React `.ts` block because flat config
+// replaces (does not merge) `no-restricted-syntax`.
 const noProcessEnvSelectors = [
   {
     // `[property.name='env']` catches `process.env` and `process?.env`; `[property.value='env']`
@@ -244,7 +246,8 @@ const noProcessEnvSelectors = [
       "MemberExpression[object.name='process'][property.value='env']",
     message:
       'No raw process.env reads in non-React source — import the validated env from ' +
-      '@/config/env (or @/config/env/raw-env on the paint path) (issue #112).',
+      '@vilnacrm/platform-module/env (or @vilnacrm/platform-module/env/raw-env on the paint path) ' +
+      '(issue #112).',
   },
 ];
 
@@ -259,10 +262,11 @@ const noProcessEnvSelectors = [
 // Consumer-side `.tsx` components are governed by the disjoint issue #128 rule, not this one.
 // The selectors themselves are built in the policy module so the gate test can feed the exact
 // strings ESLint consumes through a real Linter.
+const diCollaboratorPolicy = diCollaboratorRules.withPaths(diCollaboratorPaths);
 const noUninjectedCollaboratorSelectors = diCollaboratorPolicy.collaboratorSelectors();
 
 // Source (issue #155): locale-sensitive rendering must go through the LocaleFormatter
-// service (src/services/locale-formatter/) or the i18next formatters registered in
+// service (src/platform/lib/locale-formatter/) or the i18next formatters registered in
 // src/i18n.js — never ad-hoc `Intl.*` construction or `toLocale*` calls at call sites.
 // The service caches formatter instances and keys the locale off the active i18next
 // language; scattered call-site construction drifts locales and defeats that cache.
@@ -272,21 +276,21 @@ const noRawIntlSelectors = [
     selector: 'CallExpression[callee.property.name=/^toLocale(String|DateString|TimeString)$/]',
     message:
       'No raw toLocale* formatting — use the LocaleFormatter service ' +
-      '(@/services/locale-formatter) or an i18next formatter such as ' +
+      '(@vilnacrm/platform-module/locale) or an i18next formatter such as ' +
       '{{value, datetime}} (issue #155).',
   },
   {
     selector: 'CallExpression[callee.property.value=/^toLocale(String|DateString|TimeString)$/]',
     message:
       'No raw toLocale* formatting via computed access — use the LocaleFormatter service ' +
-      '(@/services/locale-formatter) or an i18next formatter such as ' +
+      '(@vilnacrm/platform-module/locale) or an i18next formatter such as ' +
       '{{value, datetime}} (issue #155).',
   },
   {
     selector: "MemberExpression[object.name='Intl']",
     message:
       'No raw Intl.* usage — use the LocaleFormatter service ' +
-      '(@/services/locale-formatter) or an i18next formatter such as ' +
+      '(@vilnacrm/platform-module/locale) or an i18next formatter such as ' +
       '{{value, currency}}, extending the service when it lacks a needed ' +
       'Intl capability (issue #155).',
   },
@@ -311,8 +315,8 @@ const suspenseFallbackSelectors = [
       'Literal[value=true], Literal[value=""])',
     message:
       'A Suspense fallback must render something — pass a real loading element such as ' +
-      '<RouteFallback /> (@/components/route-fallback), never null/undefined/false/true/"" ' +
-      '(issue #116).',
+      '<RouteFallback /> (@vilnacrm/platform-module/ui/route-fallback), ' +
+      'never null/undefined/false/true/"" (issue #116).',
   },
   {
     selector:
@@ -320,7 +324,7 @@ const suspenseFallbackSelectors = [
       ':not(:has(JSXAttribute[name.name="fallback"]))',
     message:
       'A Suspense boundary must declare a fallback — pass a real loading element such as ' +
-      '<RouteFallback /> (@/components/route-fallback) (issue #116).',
+      '<RouteFallback /> (@vilnacrm/platform-module/ui/route-fallback) (issue #116).',
   },
 ];
 
@@ -527,26 +531,39 @@ const sharedSourceImportPatterns = [
 
 const uiToolkitPackage = '@vilnacrm/ui-toolkit';
 const uiToolkitSeams = [
-  { subpath: 'ui-breakpoints', file: 'src/components/ui-breakpoints/index.ts' },
-  { subpath: 'ui-container', file: 'src/components/ui-container/index.tsx' },
-  { subpath: 'ui-typography', file: 'src/components/ui-typography/index.tsx' },
-  { subpath: 'ui-skeleton-text', file: 'src/components/skeletons/ui-skeleton-text/index.tsx' },
-  { subpath: 'ui-skeleton-block', file: 'src/components/skeletons/ui-skeleton-block/index.tsx' },
-  { subpath: 'ui-skeleton-button', file: 'src/components/skeletons/ui-skeleton-button/index.tsx' },
-  { subpath: 'ui-skeleton-input', file: 'src/components/skeletons/ui-skeleton-input/index.tsx' },
-  { subpath: 'ui-back-to-main', file: 'src/components/ui-back-to-main/index.tsx' },
-  { subpath: 'ui-checkbox', file: 'src/components/ui-checkbox/index.tsx' },
-  { subpath: 'ui-link', file: 'src/components/ui-text-link/index.tsx' },
-  { subpath: 'ui-pin-input', file: 'src/components/ui-pin-input/index.tsx' },
-  { subpath: 'ui-status-badge', file: 'src/components/ui-status-badge/index.tsx' },
-  { subpath: 'ui-button', file: 'src/components/ui-outlined-small-button/index.tsx' },
+  { subpath: 'ui-breakpoints', file: 'src/platform/components/ui-breakpoints/index.ts' },
+  { subpath: 'ui-container', file: 'src/platform/components/ui-container/index.tsx' },
+  { subpath: 'ui-typography', file: 'src/platform/components/ui-typography/index.tsx' },
+  {
+    subpath: 'ui-skeleton-text',
+    file: 'src/modules/user/components/skeletons/ui-skeleton-text/index.tsx',
+  },
+  {
+    subpath: 'ui-skeleton-block',
+    file: 'src/modules/user/components/skeletons/ui-skeleton-block/index.tsx',
+  },
+  {
+    subpath: 'ui-skeleton-button',
+    file: 'src/modules/user/components/skeletons/ui-skeleton-button/index.tsx',
+  },
+  {
+    subpath: 'ui-skeleton-input',
+    file: 'src/modules/user/components/skeletons/ui-skeleton-input/index.tsx',
+  },
+  { subpath: 'ui-back-to-main', file: 'src/modules/user/components/ui-back-to-main/index.tsx' },
+  { subpath: 'ui-checkbox', file: 'src/modules/user/components/ui-checkbox/index.tsx' },
+  { subpath: 'ui-link', file: 'src/modules/user/components/ui-text-link/index.tsx' },
+  { subpath: 'ui-pin-input', file: 'src/modules/user/components/ui-pin-input/index.tsx' },
+  { subpath: 'ui-status-badge', file: 'src/modules/user/components/ui-status-badge/index.tsx' },
+  { subpath: 'ui-button', file: 'src/modules/user/components/ui-outlined-small-button/index.tsx' },
 ];
 const uiToolkitForbiddenPaths = [
   {
     name: uiToolkitPackage,
     message:
       'Never import the ui-toolkit root barrel — it pulls the whole kit (swiper included) into ' +
-      'the bundle. Import the CRM seam under src/components instead (docs/ui-toolkit.md).',
+      'the bundle. Import the CRM seam under src/modules/user/components instead ' +
+      '(docs/ui-toolkit.md).',
   },
   {
     name: `${uiToolkitPackage}/styles.css`,
@@ -558,7 +575,7 @@ const uiToolkitForbiddenPaths = [
     name: `${uiToolkitPackage}/ui-color-theme`,
     message:
       'Never import the ui-toolkit colour theme — it is the website palette; CRM keeps its own ' +
-      'theme in src/styles (docs/ui-toolkit.md).',
+      'theme in src/platform/lib/theme (docs/ui-toolkit.md).',
   },
   {
     name: `${uiToolkitPackage}/ui-breakpoints`,
@@ -577,9 +594,9 @@ const uiToolkitImportPatterns = (seamSubpath) => [
       ...(seamSubpath ? [`!${uiToolkitPackage}/${seamSubpath}`] : []),
     ],
     message:
-      'Import ui-toolkit only through its CRM seam (src/components/ui-container, ' +
-      'ui-typography, skeletons/ui-skeleton-*, ui-back-to-main, ui-checkbox, ui-text-link, ' +
-      'ui-pin-input, ui-breakpoints, and the trial seams ui-status-badge and ' +
+      'Import ui-toolkit only through its CRM seam (src/platform/components/ui-container, ' +
+      'src/platform/components/ui-typography, skeletons/ui-skeleton-*, ui-back-to-main, ui-checkbox, ' +
+      'ui-text-link, ui-pin-input, ui-breakpoints, and the trial seams ui-status-badge and ' +
       'ui-outlined-small-button); a subpath the product owner has neither adopted nor put on ' +
       'trial stays forbidden (docs/ui-toolkit.md).',
   },
@@ -596,11 +613,27 @@ const uiToolkitSeamComponentPaths = (seamSubpath) =>
         },
       ]
     : [];
+const muiBarrelForbiddenPath = {
+  name: '@mui/material',
+  message:
+    'Import MUI through its deep entry (`@mui/material/Box`, `@mui/material/styles`), never the ' +
+    '`@mui/material` barrel (issue #419, AD-9).',
+};
+const notificationsTestAliasPattern = {
+  group: ['@notifications', '@notifications/*'],
+  message:
+    'The @notifications/* alias is for tests only; import the notifications feature through ' +
+    'relative paths inside it, or through @/modules/notifications (issue #419).',
+};
 const restrictedSourceImports = (patterns, seamSubpath) => [
   'error',
   {
-    paths: [...uiToolkitForbiddenPaths, ...uiToolkitSeamComponentPaths(seamSubpath)],
-    patterns: [...patterns, ...uiToolkitImportPatterns(seamSubpath)],
+    paths: [
+      muiBarrelForbiddenPath,
+      ...uiToolkitForbiddenPaths,
+      ...uiToolkitSeamComponentPaths(seamSubpath),
+    ],
+    patterns: [...patterns, notificationsTestAliasPattern, ...uiToolkitImportPatterns(seamSubpath)],
   },
 ];
 
@@ -715,7 +748,7 @@ export default [
     },
     settings: {
       react: { version: 'detect' },
-      'import/internal-regex': '^@(?:/|stories/)',
+      'import/internal-regex': '^@(?:/|stories/|vilnacrm/platform-module/)',
       'import/resolver': {
         node: { extensions: ['.ts', '.tsx', '.js', '.jsx', '.mjs'] },
         typescript: { project: tsconfigPath, alwaysTryTypes: true },
@@ -1139,13 +1172,14 @@ export default [
     },
   },
 
-  // Source (issue #112): the `src/config/env/**` module IS the sanctioned boundary that
-  // reads `process.env`, so the process.env ban is lifted here. The #90/#88/#100/#155
+  // Source (issue #112): the `src/platform/config/env/**` module and the two seam files left in
+  // `src/config/env/` ARE the sanctioned boundary that reads `process.env`, so the process.env
+  // ban is lifted here. The #90/#88/#100/#155
   // selectors are re-included (flat config replaces, does not merge). Ordered after the
   // non-React `.ts` block so it wins for env files; env type-only files stay governed by
   // the override above.
   {
-    files: ['src/config/env/**/*.ts'],
+    files: ['src/config/env/**/*.ts', 'src/platform/config/env/**/*.ts'],
     ignores: [
       '**/*.stories.*',
       '**/*.test.*',
@@ -1153,6 +1187,8 @@ export default [
       '**/*.d.ts',
       'src/config/env/**/types.ts',
       'src/config/env/**/types/**/*.ts',
+      'src/platform/config/env/**/types.ts',
+      'src/platform/config/env/**/types/**/*.ts',
     ],
     rules: {
       'no-restricted-syntax': [
@@ -1170,27 +1206,28 @@ export default [
     },
   },
 
-  // Source (issue #155): the `src/services/locale-formatter/**` service IS the sanctioned
+  // Source (issue #155): the `src/platform/lib/locale-formatter/**` service IS the sanctioned
   // Intl boundary, so the raw-Intl ban is lifted here (and only here). Every other selector
   // — #90, #100, #88, #112 — is re-included (flat config replaces, does not merge). Ordered
   // after the non-React `.ts` block so it wins for the formatter's files; the formatter's
-  // contract types live under `src/services/types/` and stay governed by the type-only
+  // contract types live under `src/platform/types/` and stay governed by the type-only
   // override above.
   //
-  // The formatter also lives inside the issue #130 logic scope (`src/services/**`), and this
-  // block is ordered after the #130 block, so the DI collaborator selectors are re-included
-  // here too — lifting the Intl ban must not silently lift the collaborator ban with it. The
-  // #130 carve-outs (composition root, token module, render-path singletons) are folded into
-  // `ignores` from the shared policy so the two blocks cannot drift apart.
+  // The formatter also lives inside the issue #130 logic scope
+  // (`src/platform/lib/locale-formatter/**`), and this block is ordered after the #130 block, so the
+  // DI collaborator selectors are re-included here too — lifting the Intl ban must not silently
+  // lift the collaborator ban with it. The #130 carve-outs (composition root, token module,
+  // render-path singletons) are folded into `ignores` from the shared policy so the two blocks
+  // cannot drift apart.
   {
-    files: ['src/services/locale-formatter/**/*.ts'],
+    files: ['src/platform/lib/locale-formatter/**/*.ts'],
     ignores: [
       '**/*.stories.*',
       '**/*.test.*',
       '**/*.spec.*',
       '**/*.d.ts',
-      'src/services/locale-formatter/**/types.ts',
-      'src/services/locale-formatter/**/types/**/*.ts',
+      'src/platform/lib/locale-formatter/**/types.ts',
+      'src/platform/lib/locale-formatter/**/types/**/*.ts',
       ...diCollaboratorPolicy.exemptGlobs(),
     ],
     rules: {
@@ -1369,6 +1406,8 @@ export default [
       'src/modules/*/utils/**/*.tsx',
       'src/modules/*/config/**/*.ts',
       'src/modules/*/config/**/*.tsx',
+      'src/modules/*/components/**/*.ts',
+      'src/modules/*/components/**/*.tsx',
     ],
     rules: {
       'no-restricted-imports': restrictedSourceImports([

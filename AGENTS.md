@@ -210,7 +210,8 @@ barrel. Deep imports across the boundary fail the build.
   roots — the aggregator (`src/config/dependency-injection-config.ts`) and each
   module root (`src/modules/<m>/config/di.ts`) — may deep-import impls for
   wiring; the app-shell router (`src/routes/`) mounts the feature's code-split
-  route entries and `protected-route` guard directly to preserve lazy-loading.
+  route entries directly to preserve lazy-loading; the `ProtectedRoute` guard
+  is a shell component (`src/components/layouts/protected-route.tsx`).
 - Every non-exempt boundary crossing goes through the barrel; only the router's
   code-split route/guard entries are the sanctioned exception. Fix violations by
   routing through the barrel, never with a suppression. See the module README
@@ -246,12 +247,12 @@ per-feature catalogs `src/**/i18n/{en,uk}.json` are the source of truth; the com
 `scripts/localization-generator.js` and refreshed with `make i18n-generate`. The build never
 regenerates it. The ten catalogs listed under `lazyCatalogs` in `config/i18n-catalog-policy.json`
 (password recovery, password policy, settings, the notification content `ui_notification.*` in
-`components/ui-notification-content`, the app shell `app_shell.*`, coming soon
+`notifications/components/ui-notification-content`, the app shell `app_shell.*`, coming soon
 `coming_soon.*`, the user menu `user_menu.*`, the two-factor challenge `two_factor.*` in
 `auth/routes/two-factor-catalog` and the low-codes notice `recovery_codes_notice.*` in
 `auth/components/recovery-codes-notice`, and the notification centre `notification_center.*` in
-`modules/user/features/notifications`) are left out of it and registered by their owning chunk; a
-key in one of them resolves only in the files its `owners` list names.
+`modules/notifications/features/notifications`) are left out of it and registered by their owning
+chunk; a key in one of them resolves only in the files its `owners` list names.
 
 - **Add a string** — add the key to the owning feature's `i18n/en.json` **and** `i18n/uk.json`, run
   `make i18n-generate`, and commit the regenerated merged catalog together with the catalog edit (a
@@ -915,18 +916,19 @@ cast, an allowlist entry or a narrower glob.
 
 ### Runtime Configuration and Feature Flags (issue #145)
 
-`@/config/env` is build-time (`REACT_APP_*` inlined by RSBuild — changing one needs a rebuild).
-`@/config/runtime` is runtime: an inline JSON block in `public/index.html` that the production
-container entrypoint rewrites from `APP_CONFIG_*` variables at start-up, so the same tested
-artifact is promoted across environments. Runtime values win over build-time defaults.
+`@vilnacrm/platform-module/env` is build-time (`REACT_APP_*` inlined by RSBuild — changing one needs
+a rebuild). `@vilnacrm/platform-module/runtime-config` is runtime: an inline JSON block in
+`public/index.html` that the production container entrypoint rewrites from `APP_CONFIG_*` variables
+at start-up, so the same tested artifact is promoted across environments. Runtime values win over
+build-time defaults.
 
-It is split in two layers for the same reason `@/config/env` is — `zod` must not reach the auth
-paint path (measured: `zod` adds 62 kB raw to the eager entrypoint, `zod/mini` 45 kB, against a
-470 kB budget and a mobile Lighthouse floor of 0.84):
+It is split in two layers for the same reason `@vilnacrm/platform-module/env` is — `zod` must not reach
+the auth paint path (measured: `zod` adds 62 kB raw to the eager entrypoint, `zod/mini` 45 kB,
+against a 470 kB budget and a mobile Lighthouse floor of 0.84):
 
 ```typescript
 // Paint path / any zod-free code — dependency-free, synchronous, memoized
-import appConfigSource from '@/config/runtime/app-config-source';
+import appConfigSource from '@vilnacrm/platform-module/runtime-config';
 
 // Container-resolved code — zod-validated, frozen, fails fast
 @injectable()
@@ -949,7 +951,7 @@ name that matches no declared flag, and a declared flag whose value is not exact
 entry points (issue #362), and the page's two-factor section (issue #331) ship without a flag.
 
 Adding a flag means declaring it in four places — the `FeatureFlag` union
-(`src/config/runtime/types/feature-flag.ts`), `FEATURE_FLAG_DEFAULTS`
+(`src/platform/types/runtime-config/feature-flag.ts`), `FEATURE_FLAG_DEFAULTS`
 (`feature-flag-service.ts`), `app-config-schema.ts`, and the committed block in
 `public/index.html` — plus `APP_CONFIG_FLAG_<UPPER_SNAKE_NAME>` in the tracked `.env.example`
 (and your local `.env`) and the `prod` service in `docker-compose.test.yml`.
@@ -961,7 +963,7 @@ Flags default **off**, and the full lifecycle (introduce → roll out → remove
 
 The template is bilingual (uk primary, en fallback), so every user-facing date, number,
 currency amount, percentage, and relative time renders through one locale-aware boundary —
-`src/services/locale-formatter/` — never through raw `toLocaleString()` /
+`src/platform/lib/locale-formatter/` — never through raw `toLocaleString()` /
 `toLocaleDateString()` / `toLocaleTimeString()` calls or ad-hoc `new Intl.*Format(...)`
 construction at call sites. Scattered call-site construction drifts locales (en-US defaults
 under a uk primary locale), defeats formatter caching, and makes output impossible to pin in
@@ -980,7 +982,7 @@ How to format, by context:
   issue #109) and call `date` / `dateTime` / `number` / `currency` / `percent` /
   `relativeTime`.
 - **Paint-path / container-free code** → import the `localeFormatterCore` module
-  singleton from `@/services/locale-formatter/locale-formatter-core` (the same two-layer
+  singleton from `@vilnacrm/platform-module/locale` (the same two-layer
   split as observability: the core is tsyringe-free, so `src/i18n.js` stays light).
 
 The core caches `Intl.DateTimeFormat`, `Intl.NumberFormat` (decimal, currency, percent),
@@ -993,7 +995,7 @@ preset instead of passing one-off options at call sites.
 Enforced by an ESLint `no-restricted-syntax` gate in `eslint.config.mjs`
 (`noRawIntlSelectors`, re-included in every overlapping block that carries the shared
 selector spreads — the type-only-file override forbids all runtime syntax, so it needs no
-Intl selectors — and lifted only inside `src/services/locale-formatter/`), run by
+Intl selectors — and lifted only inside `src/platform/lib/locale-formatter/`), run by
 `make lint-eslint` and the `static testing`
 workflow. Tests are exempt — they construct `Intl` formatters freely and pin **exact**
 uk/en outputs as fixed contracts (hardcoded literals per the Faker convention, e.g.
@@ -1002,16 +1004,26 @@ routing through the formatter — never with `eslint-disable`.
 
 ### Collaborators arrive through DI, never through a value import (issue #130)
 
-Inside a class in a logic directory (`src/services/**`, `src/utils/**`,
-`src/modules/*/store/**`, `src/modules/*/transformers/**`,
-`src/modules/*/features/*/{data-providers,repositories,stores,transformers,utils}/**`), the only
-behavioral collaborators a method may invoke are those received through DI. Never
+Inside a class in a logic directory, the only behavioral collaborators a method may invoke are
+those received through DI. The logic directories are `LOGIC_SOURCE_GLOBS` (with the matching
+`LOGIC_SOURCE_PATHS` regexes) in `config/di-collaborator-paths.js`: the platform areas
+`src/platform/lib/{api-errors,https-client,resilience,error-handling,error-reporting}/**`,
+`src/platform/lib/{security-events,locale-formatter,observability}/**`,
+`src/platform/utils/error-parsing/**` and `src/platform/features/*/{stores,transformers,utils}/**`;
+the user module's Apollo link factory, text scrubbers and user-service transport
+(`src/modules/*/lib/{apollo,scrubbing,user-service}/**`); `src/modules/*/store/**`,
+`src/modules/*/transformers/**` and
+`src/modules/*/features/*/{data-providers,repositories,stores,transformers,utils}/**`.
+`src/services/**` and `src/utils/**` are still listed as retained globs for new code, but neither
+folder holds a file today. The ESLint selector reads `LOGIC_SOURCE_GLOBS` and dependency-cruiser
+reads `LOGIC_SOURCE_PATHS`, so a new `src/platform/lib/<area>/` is fully gated only once both lists
+name it; new `src/platform/features/*/{stores,transformers,utils}` are covered already. Never
 `import SomeService from '…'` and call it — add a token to the owning area's `tokens.ts`,
 register it in that area's `di.ts` (issue #109), and `@inject(TOKENS.X)` it. If the import is
 only an annotation, make it `import type` (issue #88).
 
 Allowed value imports: `import type` (always), the base class you `extend`, `tsyringe` /
-`reflect-metadata`, token modules, config data (`@/config/env`,
+`reflect-metadata`, token modules, config data (`@vilnacrm/platform-module/env`,
 `@/routes/route-paths`), domain/transport error classes, constant maps (`response-messages`,
 `error-codes`), runtime data contracts (`response-schemas`, `*-mutation` / `*-query`), the
 module/feature public barrels (`@/modules/<m>`, `@auth`), and pure leaf libraries (`uuid`).
@@ -1036,11 +1048,11 @@ issue #116), `locale-formatter-core`, the `security-event-core` and its
 core/correlation-id/sentry-client/sentry-config/pii-scrubber/pii-text-scrubber/web-vitals leaves,
 the session
 the sign-in submit and the e-mail link redeem end (`auth-session-provider`), the chip's
-current-user read (`current-user-client`, `current-user-source`, issue #362), the outlet session
-renewal (`session-renewal-loader`) and the e-mail link redeem (`email-token-redeem-handler`,
+current-user read (`current-user-client`, `current-user-source`, issue #362), the session renewer
+the auth route contract provides (`session-renewal-adapter`) and the e-mail link redeem (`email-token-redeem-handler`,
 PR #416)) are exempt by
-explicit path in `EXEMPT_RENDER_PATH_FILES`. Hooks such as `use-auth-token`,
-`use-auth-state`, and `use-focus-on-mount` sit inside gated directories and are carved out by the
+explicit path in `EXEMPT_RENDER_PATH_FILES`. Hooks such as `use-auth-state` and
+`use-failure-capture` sit inside gated directories and are carved out by the
 structural `react-hooks` entry in `EXEMPT_PATTERNS` (`src/**/use-*.ts`) — that entry is
 load-bearing, so do not delete it. The validator singletons live in
 `src/modules/user/lib/validations/`, which no `LOGIC_SOURCE_GLOBS` entry matches, so they need no
@@ -1061,14 +1073,14 @@ literal's method, and wiring that registers the wrong implementation behind the 
 
 Per-module / per-infra composition roots (issue #109): tokens and registrations are
 owned by each area, not centralized. `src/config/dependency-injection-config.ts` is a
-thin aggregator that only collects the registrars. One registrar sits at a feature root rather
-than under `config/`: `src/modules/user/features/notifications/{di,tokens}.ts`
-(`NOTIFICATION_TOKENS`, issue #391), so the feature can move to its own module unchanged. It is
-not in `.dependency-cruiser.js` `DI_COMPOSITION_ROOTS`, so the boundary rules guard it, not
-`no-di-config-import-outside-composition-root`.
+thin aggregator that only collects the registrars; `ShellRegistrarSource` hands them to the
+platform holder `containerProvider` (`@vilnacrm/platform-module/di/container`), which applies them on
+`load('shell')` (issue #419). The notifications module owns its own root,
+`src/modules/notifications/config/{di,tokens}.ts` (`NOTIFICATION_TOKENS`, issues #391, #419),
+which `DI_COMPOSITION_ROOTS` matches like every other module root.
 
 ```typescript
-// 1. Declare the token in the owning area's token module, e.g. src/services/my-area/tokens.ts
+// 1. Declare the token in the owning area's token module, e.g. src/platform/lib/my-area/tokens.ts
 const MY_AREA_TOKENS = Object.freeze({
   MyService: Symbol('MyService'),
 } as const);
@@ -1084,9 +1096,9 @@ export class MyService {
   }
 }
 
-// 3. Register it in that area's composition root, src/services/my-area/di.ts
+// 3. Register it in that area's composition root, src/platform/lib/my-area/di.ts
 import type { DependencyContainer } from 'tsyringe';
-import type { ModuleRegistrar } from '@/config/types/module-registrar';
+import type { ModuleRegistrar } from '@vilnacrm/platform-module/di/types';
 import MyService from './my-service';
 import MY_AREA_TOKENS from './tokens';
 
@@ -1096,7 +1108,9 @@ class MyAreaRegistrar implements ModuleRegistrar {
   }
 }
 export default new MyAreaRegistrar();
-// then add `myAreaRegistrar` to the array in src/config/dependency-injection-config.ts (one line)
+// then add "./my-area/di" and "./my-area/tokens" to the "exports" map of src/platform/package.json
+// (code outside the platform may reach only declared entries) and add `myAreaRegistrar`, imported
+// from '@vilnacrm/platform-module/my-area/di', to src/config/dependency-injection-config.ts
 
 // 4. Resolve once at the composition root and inject the dependency
 //    (React components, stores, and store actions never call container.resolve themselves)
@@ -1107,12 +1121,12 @@ export const useMyStore = myStoreFactory.create(container.resolve(MyStoreActions
 #### Components: `useService(token)` is the only bridge (issue #128)
 
 A `.tsx` component obtains a behavioral collaborator through `useService` from
-`@/providers/di` — never `new MyService()`, never a value-import of an injectable class
+`@vilnacrm/platform-module/di` — never `new MyService()`, never a value-import of an injectable class
 (`import type` is fine for annotations):
 
 ```typescript
-import { useService } from '@/providers/di';
-import MY_AREA_TOKENS from '@/services/my-area/tokens';
+import { useService } from '@vilnacrm/platform-module/di';
+import MY_AREA_TOKENS from '@vilnacrm/platform-module/my-area/tokens';
 
 export default function MyWidget(): JSX.Element {
   const service = useService<MyService>(MY_AREA_TOKENS.MyService);
@@ -1123,11 +1137,12 @@ export default function MyWidget(): JSX.Element {
 `useService` is a hook — call it at the top level of a component or of another hook, never at
 module scope. Add the token, register the class in the owning area's `di.ts`, and (for a new
 area) add that registrar to the array in `src/config/dependency-injection-config.ts` **before**
-resolving it — an unregistered token throws. Do not invent an ad-hoc module singleton of a
-behavioral class for a component. In component
+resolving it — an unregistered token throws, and the route that renders the component awaits
+`containerProvider.load('shell')` in its loader so the holder is loaded first. Do not invent an
+ad-hoc module singleton of a behavioral class for a component. In component
 tests, swap the collaborator by registering a mock against the token
 (`container.register(TOKENS.X, { useValue: mock })`) or by jest-mocking
-`@/providers/di/use-service`.
+`@vilnacrm/platform-module/di`.
 
 Two `make lint` gates enforce this on `src/**/*.tsx`: an ESLint `no-restricted-syntax`
 selector (built-in constructors allowlisted) and dependency-cruiser
@@ -1135,10 +1150,11 @@ selector (built-in constructors allowlisted) and dependency-cruiser
 and the app entrypoint — are container-free by design; leave their module singletons alone and
 never eager-import the container into the auth paint path (`no-paint-path-import-di-bridge`
 enforces that). The root error boundary is no longer a carve-out (issue #116): `UIErrorBoundary`
-takes its `reporter` by prop from `src/index.tsx` and value-imports only `src/lib/**`, so it
-passes both gates as written. Hooks (`use-*.ts`) are outside the static
-gate; that is not license to `new` a collaborator there — expect review to flag it. Never
-satisfy either gate with `eslint-disable`, a dependency-cruiser ignore, or `@ts-ignore`.
+takes its `reporter` by prop from `src/index.tsx` and value-imports only
+`src/platform/lib/reliability/**`, so it passes both gates as written. Hooks (`use-*.ts`) are
+outside the static gate; that is not license to `new` a collaborator there — expect review to
+flag it. Never satisfy either gate with `eslint-disable`, a dependency-cruiser ignore, or
+`@ts-ignore`.
 
 ### Client-state store pattern (Zustand, ADR-002)
 
@@ -1176,22 +1192,25 @@ on the first action and hands the injected actions class the store instance — 
 
 ### API Error Handling Pattern
 
-Outside the `user` module, enter through the public barrel and narrow with `instanceof`:
+The error classes live in the platform staging package (`src/platform/lib/api-errors/`, issue #419).
+Shell and module code alike import them through the `@vilnacrm/platform-module/api-errors` key and
+narrow with `instanceof`:
 
 ```typescript
-import { ApiError } from '@/modules/user';
+import { ApiError } from '@vilnacrm/platform-module/api-errors';
 
 if (error instanceof ApiError) {
   console.error(error.code, error.status, error.message);
 }
 ```
 
-Inside the module, the concrete subclasses and the structural guard are reachable directly.
-The guard is a singleton instance, so the call is `apiErrorGuard.is(...)`, not a bare function:
+The concrete subclasses come from the same key. The structural guard is a singleton
+instance in `src/platform/lib/api-errors/is-api-error.ts`, so the call is `apiErrorGuard.is(...)`, not
+a bare function:
 
 ```typescript
-import { ValidationError } from '@/modules/user/lib/api-errors';
-import apiErrorGuard from '@/modules/user/lib/is-api-error';
+import { ValidationError } from '@vilnacrm/platform-module/api-errors';
+import apiErrorGuard from '@/platform/lib/api-errors/is-api-error';
 
 if (error instanceof ValidationError) {
   console.error('validation failed', error.status);
@@ -1360,8 +1379,8 @@ and [tests/console-gate/README.md](tests/console-gate/README.md).
 ### Unit Testing Best Practices
 
 1. **Test file location**: Mirror `src/` structure in `tests/unit/`
-   - Component test: `tests/unit/components/UIButton.test.tsx`
-   - Service test: `tests/unit/services/HttpsClient.test.ts`
+   - Component test: `tests/unit/platform/components/ui-button/ui-button.test.tsx`
+   - Service test: `tests/unit/platform/lib/https-client/fetch-https-client.test.ts`
 
 2. **Client vs Server tests**:
 
@@ -1376,8 +1395,8 @@ and [tests/console-gate/README.md](tests/console-gate/README.md).
 3. **Mock external dependencies**:
 
    ```typescript
-   jest.mock('@/services/HttpsClient');
-   const mockHttpsClient = HttpsClient as jest.MockedClass<typeof HttpsClient>;
+   jest.mock('@/platform/lib/https-client/fetch-https-client');
+   const mockHttpsClient = FetchHttpsClient as jest.MockedClass<typeof FetchHttpsClient>;
    ```
 
 4. **Test coverage requirements**: >80% line coverage on new code is a floor, not the
@@ -1415,9 +1434,10 @@ and [tests/console-gate/README.md](tests/console-gate/README.md).
      bunx playwright test tests/e2e/login.spec.ts
    ```
 
-5. **Every route needs a spec**: adding a key to `src/routes/route-paths.ts` without a row in
-   `tests/e2e/route-coverage.tsv` fails `make check-e2e-route-coverage`, the first step of the
-   `e2e testing` job (issue #169). Name the covering spec, or allowlist the route with a reason.
+5. **Every route needs a spec**: adding a key to `src/routes/route-paths.ts` or
+   `src/modules/user/lib/route-paths.ts` without a row in `tests/e2e/route-coverage.tsv` fails
+   `make check-e2e-route-coverage`, the first step of the `e2e testing` job (issue #169). Name the
+   covering spec, or allowlist the route with a reason.
 
 6. **Flakes are not free**: pull-request runs use `retries: 0`, so an intermittent test is a hard
    red. The scheduled `nightly flake audit` re-runs both suites with retries on and a zero flake
@@ -1788,14 +1808,16 @@ build goes red. Know them before you touch a config file:
 
 ### API Authentication
 
-- Access and refresh tokens are stored only in the in-memory auth store (`useAuthStore`, read
-  through `useAuthToken`); neither is persisted to `localStorage`, cookies, or disk (ADR-002).
-  The session is refreshed with `refreshTokenUser` shortly before the 900 s access token
-  expires — one flight per held refresh token, rotating both tokens; a transient failure is
+- Access and refresh tokens are stored only in the in-memory platform session store
+  (`sessionStore` from `@vilnacrm/platform-module/session`, read through `useSessionToken`);
+  neither is persisted to `localStorage`, cookies, or disk (ADR-002). The session is refreshed
+  with `refreshTokenUser` shortly before the 900 s access token expires — one flight per held
+  refresh token, rotating both tokens; a transient failure is
   retried every 15 s until the refresh rotates or is refused, a refused refresh is never retried
   and ends the session (see
   "Session refresh" in `src/modules/user/README.md`)
-- `authActions.logout()` signs the session out on the server first (`POST /api/signout` with the
+- The platform sign-out (`SessionSignOutHandler`, through the renewer the user module provides)
+  signs the session out on the server first (`POST /api/signout` with the
   Bearer token and `credentials: 'include'`, so user-service revokes it and clears its
   `refresh_token` cookie), then clears the local session even when that call fails
 - **Testing/LHCI only**: a token may be preloaded at runtime via

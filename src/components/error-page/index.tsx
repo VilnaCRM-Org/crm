@@ -8,8 +8,8 @@ import ERROR_PAGE_VARIANTS, {
 } from '@/components/error-page/config/error-page-variants';
 import errorPageStyles from '@/components/error-page/styles/error-page-styles';
 import type { ErrorPageProps } from '@/components/types/error-page';
-import UIFooter from '@/components/ui-footer';
-import usePageTitle from '@/hooks/use-page-title';
+import usePageTitle from '@vilnacrm/platform-module/hooks/use-page-title';
+import UIFooter from '@vilnacrm/platform-module/ui/ui-footer';
 
 const styles = errorPageStyles.build();
 

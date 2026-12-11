@@ -2,13 +2,18 @@ import 'reflect-metadata';
 
 import { createStore, type StoreApi } from 'zustand';
 
-import { HttpError } from '@/services/https-client/http-error';
 import SocialSignInProvider from '@auth/data-providers/social-sign-in-provider';
 import type { RestSocialSignInRepository } from '@auth/repositories';
+import { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import SocialSignInTransformer from '@auth/transformers/social-sign-in-transformer';
 import type { AuthState } from '@auth/types/auth-store';
 import type { SocialSignInDeps } from '@auth/types/social-sign-in/social-sign-in-deps';
 import { buildToken, buildUserId } from '@tests/builders';
+import { NO_SESSION_RENEWAL, SIGNED_OUT_SESSION } from '@tests/utils/session-fixtures';
+import { HttpError } from '@vilnacrm/platform-module/https-client/http-error';
+import { SessionStore } from '@vilnacrm/platform-module/session';
+import * as demoRestore from '@vilnacrm/platform-module/session/sandbox-demo-restore-source';
+import type { SessionState } from '@vilnacrm/platform-module/session/types';
 
 const PARAMS = { code: 'code-1', state: 'state-1' };
 
@@ -18,24 +23,35 @@ interface Harness {
   callbackUrl: jest.Mock;
   complete: jest.Mock;
   store: StoreApi<AuthState>;
+  sessionState: StoreApi<SessionState>;
+  sessionStore: SessionStore;
   setState: jest.SpyInstance;
+  establish: jest.SpyInstance;
+  record: jest.Mock;
   signedIn: jest.Mock;
   loginFailed: jest.Mock;
   signOut: jest.Mock;
 }
 
-const SIGNED_OUT = {
-  token: null,
-  pendingSessionId: null,
-  marker: 'signed-out',
-} as unknown as AuthState;
+const SIGNED_OUT: AuthState = { ...CLEARED_AUTH_STATE, recoveryCodesRemaining: 0 };
 
 const setup = (earlierToken: string | null = null): Harness => {
   const startUrl = jest.fn();
   const callbackUrl = jest.fn();
   const complete = jest.fn();
-  const store = createStore<AuthState>()(() => ({ ...SIGNED_OUT, token: earlierToken }));
+  const store = createStore<AuthState>()(() => ({ ...SIGNED_OUT }));
+  const sessionState = createStore<SessionState>()(() => ({
+    ...SIGNED_OUT_SESSION,
+    token: earlierToken,
+  }));
+  const sessionStore = new SessionStore(
+    sessionState,
+    NO_SESSION_RENEWAL,
+    new demoRestore.SandboxDemoRestoreSource({ localStorage })
+  );
   const setState = jest.spyOn(store, 'setState');
+  const establish = jest.spyOn(sessionStore, 'establish');
+  const record = jest.fn();
   const signedIn = jest.fn();
   const loginFailed = jest.fn();
   const signOut = jest.fn();
@@ -44,7 +60,9 @@ const setup = (earlierToken: string | null = null): Harness => {
     authState: store,
     securitySignals: { signedIn, loginFailed },
     session: { token: () => earlierToken, signOut },
+    sessionStore,
     signedOut: SIGNED_OUT,
+    twoFactorStatus: { record },
   } as unknown as SocialSignInDeps;
   const provider = new SocialSignInProvider(repository, new SocialSignInTransformer(), deps);
   return {
@@ -53,7 +71,11 @@ const setup = (earlierToken: string | null = null): Harness => {
     callbackUrl,
     complete,
     store,
+    sessionState,
+    sessionStore,
     setState,
+    establish,
+    record,
     signedIn,
     loginFailed,
     signOut,
@@ -104,7 +126,8 @@ describe('SocialSignInProvider', () => {
   });
 
   it('starts a clean session with the access token and marks it signed in', async () => {
-    const { provider, complete, setState, signedIn, loginFailed, signOut } = setup();
+    const { provider, complete, setState, establish, record, signedIn, loginFailed, signOut } =
+      setup();
     const accessToken = buildToken();
     const refreshToken = buildToken();
     complete.mockResolvedValue(signedInBody(accessToken, refreshToken));
@@ -116,19 +139,24 @@ describe('SocialSignInProvider', () => {
 
     expect(complete).toHaveBeenCalledWith('google', PARAMS, signal);
     expect(setState).toHaveBeenCalledTimes(1);
-    expect(setState).toHaveBeenCalledWith({
-      ...SIGNED_OUT,
-      token: accessToken,
-      refreshToken,
-      twoFactorStatus: 'disabled',
-    });
+    expect(setState).toHaveBeenCalledWith(SIGNED_OUT);
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(record).toHaveBeenCalledWith('disabled');
+    expect(establish).toHaveBeenCalledTimes(1);
+    expect(establish).toHaveBeenCalledWith({ token: accessToken, refreshToken });
+    expect(setState.mock.invocationCallOrder[0]).toBeLessThan(
+      record.mock.invocationCallOrder[0] ?? 0
+    );
+    expect(record.mock.invocationCallOrder[0]).toBeLessThan(
+      establish.mock.invocationCallOrder[0] ?? 0
+    );
     expect(signedIn).toHaveBeenCalledTimes(1);
     expect(signOut).not.toHaveBeenCalled();
     expect(loginFailed).not.toHaveBeenCalled();
   });
 
   it('starts the pending challenge for a 2FA account, with no token', async () => {
-    const { provider, complete, setState, signedIn, signOut } = setup();
+    const { provider, complete, setState, establish, record, signedIn, signOut } = setup();
     const pendingSessionId = buildUserId();
     complete.mockResolvedValue(pendingBody(pendingSessionId));
 
@@ -140,6 +168,8 @@ describe('SocialSignInProvider', () => {
     });
     expect(setState).toHaveBeenCalledTimes(1);
     expect(setState).toHaveBeenCalledWith({ ...SIGNED_OUT, pendingSessionId });
+    expect(record).not.toHaveBeenCalled();
+    expect(establish).not.toHaveBeenCalled();
     expect(signedIn).not.toHaveBeenCalled();
     expect(signOut).not.toHaveBeenCalled();
   });
@@ -159,19 +189,27 @@ describe('SocialSignInProvider', () => {
     );
   });
 
-  const signedInElsewhere = { token: 'newer-token' };
-  const challengedElsewhere = { pendingSessionId: 'newer-pending' };
-  const signedOutAgain = { token: null, pendingSessionId: null };
+  type Change = (h: Harness) => void;
 
-  it.each([
+  const signedInElsewhere: Change = (h) =>
+    h.sessionState.setState({ token: 'newer-token', refreshToken: null });
+  const challengedElsewhere: Change = (h) =>
+    h.store.setState({ pendingSessionId: 'newer-pending' });
+  const signedOutAgain: Change = (h) => {
+    h.sessionState.setState({ token: null, refreshToken: null });
+    h.store.setState({ pendingSessionId: null });
+  };
+
+  it.each<[string, Change[]]>([
     ['a newer session', [signedInElsewhere]],
     ['a newer 2FA challenge', [challengedElsewhere]],
     ['a newer session that already ended', [signedInElsewhere, signedOutAgain]],
     ['a newer 2FA challenge that already ended', [challengedElsewhere, signedOutAgain]],
   ])('drops a completion overtaken by %s', async (_label, changes) => {
-    const { provider, complete, store, setState, signedIn, loginFailed, signOut } = setup();
+    const h = setup();
+    const { provider, complete, setState, establish, signedIn, loginFailed, signOut } = h;
     complete.mockImplementation(() => {
-      changes.forEach((change) => store.setState(change));
+      changes.forEach((change) => change(h));
       setState.mockClear();
       return Promise.resolve(signedInBody());
     });
@@ -181,16 +219,25 @@ describe('SocialSignInProvider', () => {
     ).resolves.toEqual({ kind: 'aborted' });
 
     expect(setState).not.toHaveBeenCalled();
+    expect(establish).not.toHaveBeenCalled();
     expect(signOut).not.toHaveBeenCalled();
     expect(signedIn).not.toHaveBeenCalled();
     expect(loginFailed).not.toHaveBeenCalled();
   });
 
   it('drops a completion during which the user signed out', async () => {
-    const { provider, complete, store, setState, signedIn, loginFailed, signOut } =
-      setup('earlier-token');
+    const {
+      provider,
+      complete,
+      sessionStore,
+      setState,
+      establish,
+      signedIn,
+      loginFailed,
+      signOut,
+    } = setup('earlier-token');
     complete.mockImplementation(() => {
-      store.setState({ token: null });
+      sessionStore.seed(null);
       setState.mockClear();
       return Promise.resolve(signedInBody());
     });
@@ -199,17 +246,19 @@ describe('SocialSignInProvider', () => {
       provider.complete('google', PARAMS, new AbortController().signal)
     ).resolves.toEqual({ kind: 'aborted' });
 
-    expect(store.getState().token).toBeNull();
+    expect(sessionStore.token()).toBeNull();
     expect(setState).not.toHaveBeenCalled();
+    expect(establish).not.toHaveBeenCalled();
     expect(signOut).not.toHaveBeenCalled();
     expect(signedIn).not.toHaveBeenCalled();
     expect(loginFailed).not.toHaveBeenCalled();
   });
 
   it('reports a refused completion although a newer session overtook it', async () => {
-    const { provider, complete, store, setState, signedIn, loginFailed, signOut } = setup();
+    const h = setup();
+    const { provider, complete, sessionStore, setState, signedIn, loginFailed, signOut } = h;
     complete.mockImplementation(() => {
-      store.setState(signedInElsewhere);
+      signedInElsewhere(h);
       setState.mockClear();
       return Promise.reject(stateExpired());
     });
@@ -218,7 +267,7 @@ describe('SocialSignInProvider', () => {
       provider.complete('google', PARAMS, new AbortController().signal)
     ).resolves.toEqual({ kind: 'failed', error: 'expired' });
 
-    expect(store.getState().token).toBe('newer-token');
+    expect(sessionStore.token()).toBe('newer-token');
     expect(setState).not.toHaveBeenCalled();
     expect(signOut).not.toHaveBeenCalled();
     expect(signedIn).not.toHaveBeenCalled();
@@ -242,30 +291,34 @@ describe('SocialSignInProvider', () => {
   });
 
   it('keeps a completion while only other parts of the store change', async () => {
-    const { provider, complete, store } = setup();
+    const { provider, complete, store, sessionState, sessionStore } = setup();
     const accessToken = buildToken();
     complete.mockImplementation(() => {
-      store.setState({ email: 'typed@example.com', loginLoading: true });
+      store.setState({ loginLoading: true });
+      sessionState.setState({ email: 'typed@example.com' });
       return Promise.resolve(signedInBody(accessToken));
     });
 
     await provider.complete('google', PARAMS, new AbortController().signal);
 
-    expect(store.getState().token).toBe(accessToken);
+    expect(sessionStore.token()).toBe(accessToken);
   });
 
   it.each([
     ['settles', Promise.resolve(pendingBody('p-1'))],
     ['fails', null],
-  ])('stops watching the store once the completion %s', async (_label, answer) => {
-    const { provider, complete, store } = setup();
-    const stop = jest.fn();
-    jest.spyOn(store, 'subscribe').mockReturnValue(stop);
+  ])('stops watching both stores once the completion %s', async (_label, answer) => {
+    const { provider, complete, store, sessionStore } = setup();
+    const stopPending = jest.fn();
+    const stopSession = jest.fn();
+    jest.spyOn(store, 'subscribe').mockReturnValue(stopPending);
+    jest.spyOn(sessionStore, 'subscribe').mockReturnValue(stopSession);
     complete.mockImplementation(() => answer ?? Promise.reject(stateExpired()));
 
     await provider.complete('google', PARAMS, new AbortController().signal);
 
-    expect(stop).toHaveBeenCalledTimes(1);
+    expect(stopPending).toHaveBeenCalledTimes(1);
+    expect(stopSession).toHaveBeenCalledTimes(1);
   });
 
   it('reports a refused completion with its reason code and returns its error kind', async () => {

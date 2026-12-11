@@ -1,18 +1,18 @@
 import { v4 as uuidv4 } from 'uuid';
 
-import ApiError from '@/modules/user/lib/api-errors/api-error';
 import UserServiceGraphQLClient from '@/modules/user/lib/graphql/user-service-graphql-client';
 import UserServiceErrorTransformer from '@/modules/user/transformers';
 import FieldViolationParser from '@/modules/user/transformers/field-violation-parser';
 import type { UserServiceGraphQLResponse } from '@/modules/user/types/lib/user-service-graphql';
 import type { UserServiceFailure } from '@/modules/user/types/user-service/user-service-failure';
-import correlationIdProvider from '@/services/observability/correlation-id-provider';
-import observabilityCore from '@/services/observability/observability-core';
 import authSessionProvider from '@auth/stores/auth-session-provider';
 import EmailTokenTransformer from '@auth/transformers/email-token-transformer';
 import type { EmailTokenAction } from '@auth/types/email-token/email-token-action';
 import type { EmailTokenMutation } from '@auth/types/email-token/email-token-mutation';
 import type { EmailTokenOutcome } from '@auth/types/email-token/outcome';
+import { ApiError } from '@vilnacrm/platform-module/api-errors';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import correlationIdProvider from '@vilnacrm/platform-module/observability/correlation-id-provider';
 
 const MUTATIONS: Readonly<Record<EmailTokenAction, EmailTokenMutation>> = {
   confirm_email: {

@@ -1,5 +1,5 @@
 import type { ErrorPageMediaQueries } from '@/components/types/error-page';
-import breakpointsTheme from '@/components/ui-breakpoints';
+import breakpointsTheme from '@vilnacrm/platform-module/ui/ui-breakpoints';
 
 const { lg } = breakpointsTheme.breakpoints.values;
 

@@ -638,6 +638,71 @@ describe('checkDocReferences', () => {
     expect(elementAt(violations, 0).message).toContain('make sure');
   });
 
+  it('counts a target defined in a makefile the root Makefile includes by wildcard', () => {
+    const root = referenceRoot('# Guide\n\nRun `make lint-docs` and `make release`.\n');
+    write(root, 'Makefile', 'include $(wildcard make/*.mk)\n');
+    write(root, 'make/gates.mk', 'lint-docs:\n\techo docs\n');
+    write(root, 'make/release.mk', 'release: lint-docs\n\techo release\n');
+    write(root, 'make/notes.txt', 'ghost:\n\techo never read\n');
+
+    expect(check(root)).toEqual([]);
+  });
+
+  it('reads only the included files the wildcard matches, never a plain include', () => {
+    const root = referenceRoot('# Guide\n\nRun `make secret` and `make ghost`.\n');
+    write(root, 'Makefile', '-include .env\ninclude $(wildcard make/*.mk)\nlint:\n\techo\n');
+    write(root, '.env', 'secret:\n\techo env\n');
+    write(root, 'make/notes.txt', 'ghost:\n\techo never read\n');
+
+    expect(check(root).map((violation) => violation.message)).toEqual([
+      'references `make ghost`, which is not a target in Makefile',
+      'references `make secret`, which is not a target in Makefile',
+    ]);
+  });
+
+  it('tolerates a wildcard include whose folder does not exist', () => {
+    const root = referenceRoot('# Guide\n\nRun `make lint`.\n');
+    write(root, 'Makefile', 'include $(wildcard missing/*.mk)\nlint:\n\techo\n');
+
+    expect(check(root)).toEqual([]);
+  });
+
+  it('expands the ? and [...] wildcards of a make include the way make does', () => {
+    const root = referenceRoot('# Guide\n\nRun `make alpha`, `make beta` and `make gamma`.\n');
+    write(root, 'Makefile', 'include $(wildcard make/?.mk make/[bc]-*.mk make/[!x]z.mk)\n');
+    write(root, 'make/a.mk', 'alpha:\n\techo\n');
+    write(root, 'make/b-gates.mk', 'beta:\n\techo\n');
+    write(root, 'make/yz.mk', 'gamma:\n\techo\n');
+
+    expect(check(root)).toEqual([]);
+  });
+
+  it('reads no file a ? or [...] wildcard of a make include does not match', () => {
+    const root = referenceRoot('# Guide\n\nRun `make wide`, `make other` and `make negated`.\n');
+    write(root, 'Makefile', 'include $(wildcard make/?.mk make/[bc]-*.mk make/[!x]z.mk)\n');
+    write(root, 'make/ab.mk', 'wide:\n\techo\n');
+    write(root, 'make/d-gates.mk', 'other:\n\techo\n');
+    write(root, 'make/xz.mk', 'negated:\n\techo\n');
+
+    expect(check(root).map((violation) => violation.message)).toEqual([
+      'references `make negated`, which is not a target in Makefile',
+      'references `make other`, which is not a target in Makefile',
+      'references `make wide`, which is not a target in Makefile',
+    ]);
+  });
+
+  it('treats a reversed range in a make include wildcard as matching nothing', () => {
+    const root = referenceRoot('# Guide\n\nRun `make alpha`, `make bee` and `make dash`.\n');
+    write(root, 'Makefile', 'include $(wildcard make/[z-a].mk make/[cz-a-b]x.mk)\n');
+    write(root, 'make/a.mk', 'alpha:\n\techo\n');
+    write(root, 'make/bx.mk', 'bee:\n\techo\n');
+    write(root, 'make/-x.mk', 'dash:\n\techo\n');
+
+    expect(check(root).map((violation) => violation.message)).toEqual([
+      'references `make alpha`, which is not a target in Makefile',
+    ]);
+  });
+
   it('reports an unknown make target', () => {
     const violations = check(referenceRoot('# Guide\n\nRun `make nonexistent` now.\n'));
 

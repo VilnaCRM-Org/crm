@@ -1,12 +1,9 @@
-import type { StoreApi } from 'zustand';
-
 import type GraphQLSignInProvider from '@auth/data-providers/graphql-sign-in-provider';
-import type { RestSignOutRepository, SessionLinkFactory } from '@auth/repositories';
-import type { AuthState } from '@auth/types/auth-store';
+import type { SessionLinkFactory } from '@auth/repositories';
+import type { PlatformSession } from '@vilnacrm/platform-module/session/types';
 
 export interface SessionTokenProviderDeps {
   readonly provider: GraphQLSignInProvider;
-  readonly signOutRepository: RestSignOutRepository;
-  readonly authStore: StoreApi<AuthState>;
+  readonly sessionStore: PlatformSession;
   readonly sessionLink: SessionLinkFactory;
 }

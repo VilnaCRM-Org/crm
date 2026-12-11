@@ -1,0 +1,16 @@
+import { act, renderHook } from '@testing-library/react';
+
+import use{{pascalCase feature}} from '@/platform/features/{{feature}}/hooks/use-{{feature}}';
+import use{{pascalCase feature}}Store from '@/platform/features/{{feature}}/stores/use-{{feature}}-store';
+
+describe('use{{pascalCase feature}}', () => {
+  it('reads the ready flag from its store', () => {
+    const { result } = renderHook(() => use{{pascalCase feature}}());
+
+    expect(result.current).toBe(false);
+
+    act(() => use{{pascalCase feature}}Store.setState({ ready: true }));
+
+    expect(result.current).toBe(true);
+  });
+});

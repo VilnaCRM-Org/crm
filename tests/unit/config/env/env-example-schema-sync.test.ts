@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import EnvSchema from '@/config/env/env-schema';
+import { EnvSchema } from '@vilnacrm/platform-module/env';
 
 // Each zod schema field maps to the environment variable it is read from (raw-env.ts
 // snapshot()). NODE_ENV is provided by the runtime/bundler, not declared in the dotenv

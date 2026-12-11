@@ -1,7 +1,7 @@
 import ResponseParser from '@/modules/user/features/settings/utils/current-user-response-parser';
-import ApiError from '@/modules/user/lib/api-errors/api-error';
 import { buildAvatarUrl, buildFullName, buildUserNode } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
+import { ApiError } from '@vilnacrm/platform-module/api-errors';
 
 const parser = new ResponseParser();
 

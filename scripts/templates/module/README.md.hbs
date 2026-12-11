@@ -40,7 +40,7 @@ order-sensitive spots are left to you, and `make new-module` / `make new-feature
 the exact snippets:
 
 1. `src/config/dependency-injection-config.ts` — import this module's registrar and add
-   it to the `registrars` array, otherwise `config/di.ts` never registers anything.
+   it to the `items` of `shellRegistrars`, otherwise `config/di.ts` never registers anything.
 2. `src/routes/registry.ts` — import `{{camelCase feature}}Routes` and append it to
    `routeModules`, otherwise the page is unreachable.
 

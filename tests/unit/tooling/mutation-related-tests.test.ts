@@ -165,9 +165,9 @@ describe('parity with the related-test search Jest runs for Stryker', () => {
   });
 
   it.each([
-    'src/services/observability/pii-scrubber.ts',
-    'src/components/ui-form/use-submit-block.ts',
-    'src/components/ui-footer/styles.ts',
+    'src/platform/lib/observability/pii-scrubber.ts',
+    'src/modules/user/components/ui-form/use-submit-block.ts',
+    'src/platform/components/ui-footer/styles.ts',
   ])('finds the related tests Jest finds for %s under the shard roots', (file) => {
     const jest = listedByJest([
       '--roots',

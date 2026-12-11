@@ -4,9 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { type JSX, useEffect } from 'react';
 
 import UIAppShell from '@/components/ui-app-shell';
-import type { ShellSlot, ShellSlotHostProps } from '@/routes/types/shell-slot';
 import renderShell from '@tests/unit/utils/render-shell';
 import stubViewportWidth from '@tests/unit/utils/stub-viewport-width';
+import type { ShellSlot, ShellSlotHostProps } from '@vilnacrm/platform-module/routes';
 
 const AvatarMenu: ShellSlot = ({ onAvatar }) => {
   useEffect(() => {

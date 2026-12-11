@@ -11,7 +11,6 @@ import type {
   UserServiceFailureReason,
 } from '@/modules/user/types/user-service/user-service-failure';
 import type { AuthError } from '@auth/types/auth-error';
-import type { SessionRefreshResult } from '@auth/types/session/session-refresh';
 import type {
   ChallengeFailedOutcome,
   ChallengeFailureReason,
@@ -23,6 +22,7 @@ import {
   RefreshTokenUserResultSchema,
   SignInUserResultSchema,
 } from '@auth/utils/response-schemas';
+import type { SessionRefreshResult } from '@vilnacrm/platform-module/session/types';
 
 const ABORTED_ERROR: AuthError = {
   kind: 'network',

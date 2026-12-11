@@ -1,0 +1,5 @@
+export default class CombinedSignalFactory {
+  public combine(signals: AbortSignal[]): AbortSignal {
+    return AbortSignal.any(signals);
+  }
+}

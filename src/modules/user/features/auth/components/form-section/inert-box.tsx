@@ -1,4 +1,4 @@
-import { Box } from '@mui/material';
+import Box from '@mui/material/Box';
 import { type JSX, useCallback } from 'react';
 
 import type { InertBoxProps } from '@auth/types/form-section/inert-box';

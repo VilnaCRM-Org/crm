@@ -26,7 +26,7 @@ export default class SessionLinkFactory {
   }
 
   public currentToken(): string | null {
-    return this.deps.authStore.getState().token;
+    return this.deps.sessionStore.token();
   }
 
   public endSessionFor(token: string | null): void {
@@ -34,14 +34,13 @@ export default class SessionLinkFactory {
   }
 
   private endSession(): void {
-    this.deps.observability.clearUser();
-    this.deps.sandboxDemoSession.signOut();
+    this.deps.sessionStore.end('refused');
     this.deps.authStore.setState(this.deps.signedOut);
   }
 
   private tokenLink(): ApolloLink {
     return setContext((operation, previousContext: DefaultContext) => {
-      const { token } = this.deps.authStore.getState();
+      const token = this.currentToken();
       if (token === null || this.anonymousOperations.has(operation.operationName)) return {};
       return this.authorized(token, previousContext);
     });

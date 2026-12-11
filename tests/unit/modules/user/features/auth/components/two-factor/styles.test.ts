@@ -5,7 +5,7 @@ describe('two-factor challenge styles', () => {
     const [{ default: styles }, { default: fieldStyles }] = await loadIsolated(() =>
       Promise.all([
         import('@auth/components/two-factor/styles'),
-        import('@/components/ui-form-field/styles'),
+        import('@/modules/user/components/ui-form-field/styles'),
       ])
     );
     const { recoveryLabel, ...ownStyles } = styles;

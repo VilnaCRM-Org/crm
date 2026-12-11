@@ -1,8 +1,8 @@
 import Box from '@mui/material/Box';
 import type { JSX } from 'react';
 
-import UIButton from '@/components/ui-button';
-import UILiveStatus from '@/components/ui-live-status';
+import UIButton from '@vilnacrm/platform-module/ui/ui-button';
+import UILiveStatus from '@vilnacrm/platform-module/ui/ui-live-status';
 
 import useCopiedHold from '../../hooks/use-copied-hold';
 import useCopyAnnouncement from '../../hooks/use-copy-announcement';

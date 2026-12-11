@@ -5,9 +5,9 @@ import type { JSX } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 
-import useConnectivityStore from '@/lib/connectivity/use-connectivity-store';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
+import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
 import TwoFactorFormSection from '@auth/routes/two-factor/two-factor-form-section';
 import useAuthStore from '@auth/stores/use-auth-store';
 import type { ChallengeFailureReason, ChallengeResult } from '@auth/types/two-factor/challenge';
@@ -20,6 +20,8 @@ import {
 import createTwoFactorLocaleI18n from '@tests/unit/utils/create-two-factor-locale-i18n';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import useConnectivityStore from '@vilnacrm/platform-module/connectivity';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 const completeChallenge = jest.fn();
 const challengeSettled = jest.fn();
@@ -49,11 +51,11 @@ function mount(): ReturnType<typeof render> {
   return render(
     <I18nextProvider i18n={i18n}>
       <MemoryRouter
-        initialEntries={[{ pathname: ROUTE_PATHS.twoFactorChallenge, state: { from: FROM } }]}
+        initialEntries={[{ pathname: USER_ROUTE_PATHS.twoFactorChallenge, state: { from: FROM } }]}
       >
         <Routes>
           <Route
-            path={ROUTE_PATHS.twoFactorChallenge}
+            path={USER_ROUTE_PATHS.twoFactorChallenge}
             element={
               <main>
                 <TwoFactorFormSection />
@@ -110,7 +112,7 @@ describe('TwoFactorFormSection', () => {
 
     expect(
       await screen.findByText(
-        `landed:${ROUTE_PATHS.signIn}|${JSON.stringify({ from: FROM, focusMain: true })}`
+        `landed:${USER_ROUTE_PATHS.signIn}|${JSON.stringify({ from: FROM, focusMain: true })}`
       )
     ).toBeInTheDocument();
   });
@@ -135,7 +137,7 @@ describe('TwoFactorFormSection', () => {
 
     await enter(code);
 
-    await waitFor(() => expect(useAuthStore.getState().token).toBe(token));
+    await waitFor(() => expect(sessionStore.token()).toBe(token));
     expect(completeChallenge).toHaveBeenCalledTimes(1);
     expect(completeChallenge).toHaveBeenCalledWith(
       { twoFactorCode: code, pendingSessionId },
@@ -143,9 +145,9 @@ describe('TwoFactorFormSection', () => {
     );
     expect(useAuthStore.getState()).toMatchObject({
       pendingSessionId: null,
-      twoFactorStatus: 'enabled',
       recoveryCodesRemaining: 2,
     });
+    expect(twoFactorStatusStore.status()).toBe('enabled');
     expect(challengeSettled).toHaveBeenCalledTimes(1);
   });
 
@@ -209,10 +211,10 @@ describe('TwoFactorFormSection', () => {
 
     await enter(buildTotpCode());
 
+    const landing = JSON.stringify({ from: FROM, focusMain: true, notice });
+
     expect(
-      await screen.findByText(
-        `landed:${ROUTE_PATHS.signIn}|${JSON.stringify({ from: FROM, focusMain: true, notice })}`
-      )
+      await screen.findByText(`landed:${USER_ROUTE_PATHS.signIn}|${landing}`)
     ).toBeInTheDocument();
   });
 
@@ -418,7 +420,7 @@ describe('TwoFactorFormSection', () => {
 
       await submitRecovery(code);
 
-      await waitFor(() => expect(useAuthStore.getState().token).toBe(token));
+      await waitFor(() => expect(sessionStore.token()).toBe(token));
       expect(completeChallenge.mock.calls[0]?.[0]).toEqual({
         twoFactorCode: code,
         pendingSessionId,

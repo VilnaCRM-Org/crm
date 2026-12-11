@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 import { type JSX, lazy } from 'react';
 
-import UITypography from '@/components/ui-typography';
 import AuthPageLayout from '@auth/components/auth-page-layout';
 import { withMemoryRouter } from '@stories/router-decorators';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 const PendingFormSection = lazy(
   (): Promise<{ default: () => JSX.Element }> => new Promise<never>(() => undefined)

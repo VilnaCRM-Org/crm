@@ -4,8 +4,11 @@ import type { JSX } from 'react';
 import { data } from 'react-router';
 
 import RouteError from '@/components/error-boundary/route-error';
-import type { FallbackLandmark, RouteErrorProps } from '@/components/types/error-boundary';
 import type { ErrorPageProps } from '@/components/types/error-page';
+import type {
+  FallbackLandmark,
+  RouteErrorProps,
+} from '@vilnacrm/platform-module/ui/error-boundary/types';
 
 let mockRouteError: unknown;
 

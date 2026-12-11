@@ -11,29 +11,30 @@ import {
 } from 'react-router';
 
 import AppLayout from '@/components/layouts/app-layout';
+import ProtectedRoute from '@/components/layouts/protected-route';
 import type { AppLayoutProps } from '@/components/types/layouts/app-layout';
-import ChunkRetryLoader from '@/lib/reliability/chunk-retry-loader';
-import pageReloadNavigator from '@/lib/reliability/page-reload-navigator';
 import * as protectedLayoutChunk from '@/routes/protected-layout';
 import protectedLayoutLoader from '@/routes/protected-layout-loader';
 import ShellSlotFactory from '@/routes/shell-slot-factory';
-import type { RedirectNavigationState } from '@/routes/types/navigation-state';
 import type { ProtectedLayoutModule } from '@/routes/types/protected-layout';
-import type { ProtectedSessionContext } from '@/routes/types/protected-outlet-context';
-import type { ShellSlotProps } from '@/routes/types/shell-slot';
-import ProtectedRoute from '@auth/components/protected-route';
-import { useAuthStore } from '@auth/stores';
-import sessionRenewalLoader from '@auth/stores/session-renewal-loader';
-import { buildToken } from '@tests/builders';
-import { resetClientStores } from '@tests/utils/reset-client-stores';
+import { buildToken } from '@tests/builders/primitives';
+import resetShellPlatformStores from '@tests/utils/reset-shell-platform-stores';
+import ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
+import pageReloadNavigator from '@vilnacrm/platform-module/reliability/page-reload-navigator';
+import type {
+  ShellSlotProps,
+  ProtectedSessionContext,
+  RedirectNavigationState,
+} from '@vilnacrm/platform-module/routes';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 const chunkFailure = (): Error =>
   Object.assign(new Error('Loading chunk protected-layout failed.'), { name: 'ChunkLoadError' });
 
 function seedToken(token: string | null): void {
   act(() => {
-    resetClientStores();
-    useAuthStore.setState({ token });
+    resetShellPlatformStores();
+    sessionStore.seed(token);
   });
 }
 
@@ -153,7 +154,7 @@ describe('ProtectedLayoutLoader', () => {
     );
 
     expect(await screen.findByText('dashboard')).toBeInTheDocument();
-    expect(lastContext?.session).toBe(sessionRenewalLoader);
+    expect(lastContext?.session).toBe(sessionStore);
     expect(lastContext?.signOut).toEqual(expect.any(Function));
   });
 
@@ -237,6 +238,52 @@ describe('ProtectedLayoutLoader', () => {
     const layout = protectedLayoutLoader.create({ userMenu: undefined, report: jest.fn() });
 
     expect(layout).not.toHaveProperty('userMenu');
+  });
+
+  it('returns no banner slot when no module declares one', () => {
+    const layout = protectedLayoutLoader.create({ banner: undefined, report: jest.fn() });
+
+    expect(layout).not.toHaveProperty('banner');
+  });
+
+  it('builds the banner slot from the chunk', async () => {
+    function LoadedBanner(): JSX.Element {
+      return <p>banner copy</p>;
+    }
+    const report = jest.fn();
+    const { banner: Banner } = protectedLayoutLoader.create({
+      banner: () => Promise.resolve({ default: LoadedBanner }),
+      report,
+    });
+    if (Banner === undefined) throw new Error('expected a banner slot');
+
+    render(
+      <Suspense fallback={<p>pending</p>}>
+        <Banner />
+      </Suspense>
+    );
+
+    expect(await screen.findByText('banner copy')).toBeInTheDocument();
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it('reports a banner chunk that fails with the banner source', async () => {
+    const report = jest.fn();
+    const failure = new Error(buildToken());
+    const { banner: Banner } = protectedLayoutLoader.create({
+      banner: () => Promise.reject(failure),
+      report,
+    });
+    if (Banner === undefined) throw new Error('expected a banner slot');
+
+    render(
+      <Suspense fallback={<p>pending</p>}>
+        <Banner />
+      </Suspense>
+    );
+
+    await waitFor(() => expect(report).toHaveBeenCalledWith('app-shell:banner', failure));
+    expect(report).toHaveBeenCalledTimes(1);
   });
 
   it('builds the user-menu slot from the chunk and reports its failures', async () => {

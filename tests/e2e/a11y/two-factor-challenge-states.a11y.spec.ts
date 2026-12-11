@@ -1,11 +1,11 @@
 import type { Page } from '@playwright/test';
 
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import { buildCredentials, buildRecoveryCode, buildTotpCode } from '@tests/builders';
-import { stubProfile } from '@tests/e2e/modules/user/features/settings/utils/profile-stub';
 import { expectNoSecrets } from '@tests/e2e/utils/expect-no-secrets';
 import { test, expect } from '@tests/e2e/utils/fixtures';
 import { t } from '@tests/e2e/utils/initialize-localization';
+import { stubProfile } from '@tests/e2e/utils/profile-stub';
 import {
   challengeText,
   codeCellsOf,
@@ -110,7 +110,7 @@ test.describe('WCAG 2.1 AA scans of the sign-in challenge states (issue #331)', 
     await stubChallenge(page, ['expired_session']);
     await signInToChallenge(page, credentials);
     await typeCode(page, CODE);
-    await expect(page).toHaveURL(new RegExp(`${ROUTE_PATHS.signIn}$`));
+    await expect(page).toHaveURL(new RegExp(`${USER_ROUTE_PATHS.signIn}$`));
     await expect(page.getByText(challengeText.expiredNotice)).toBeVisible();
 
     await expectCleanScan(page);

@@ -5,7 +5,7 @@ import type {
   NotificationRecordDraft,
   NotificationRecordDraftSet,
   NotificationRecordSet,
-} from '@/modules/user/features/notifications/types/notification-record';
+} from '@notifications/types/notification-record';
 
 const DEFAULT_RECORD_COUNT = 3;
 

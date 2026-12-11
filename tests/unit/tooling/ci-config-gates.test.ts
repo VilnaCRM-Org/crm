@@ -2,7 +2,9 @@
  * @jest-environment @stryker-mutator/jest-runner/jest-env/node
  */
 
+import { spawnSync } from 'child_process';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 
 const repoRoot = path.resolve(__dirname, '..', '..', '..');
@@ -20,11 +22,22 @@ const usesRefsOf = (contents: string): string[] =>
 
 const LOCAL_WORKFLOW_REF = /^ {4}uses: \.\/\.github\/workflows\/[a-z-]+\.yml$/;
 
-const workflowEntries = (): [string, string][] =>
+const CRM_WORKFLOWS = '.github/workflows';
+const PLATFORM_MODULE_WORKFLOWS = 'scripts/platform-module/overlay/.github/workflows';
+
+const workflowFilesIn = (folder: string): string[] =>
   fs
-    .readdirSync(path.join(repoRoot, '.github/workflows'))
+    .readdirSync(path.join(repoRoot, folder))
     .filter((entry) => entry.endsWith('.yml') || entry.endsWith('.yaml'))
-    .map((entry) => [entry, readWorkflow(entry)]);
+    .sort();
+
+const workflowEntries = (): [string, string][] => [
+  ...workflowFilesIn(CRM_WORKFLOWS).map((entry): [string, string] => [entry, readWorkflow(entry)]),
+  ...workflowFilesIn(PLATFORM_MODULE_WORKFLOWS).map((entry): [string, string] => [
+    `${PLATFORM_MODULE_WORKFLOWS}/${entry}`,
+    readRepoFile(path.join(PLATFORM_MODULE_WORKFLOWS, entry)),
+  ]),
+];
 
 describe('workflow-security gate (issue #174)', () => {
   const makefile = readRepoFile('Makefile');
@@ -38,8 +51,43 @@ describe('workflow-security gate (issue #174)', () => {
     // Load-bearing: at the default persona, excessive-permissions does not fire on a
     // workflow-level `permissions: write-all` in a single-job workflow.
     expect(makefile).toMatch(/^ZIZMOR_ARGS\s+=.*--persona pedantic/m);
-    expect(makefile).toMatch(
-      /^\tdocker run .*\$\(ZIZMOR_IMAGE\) \$\(ZIZMOR_ARGS\) \.github\/workflows\/$/m
+    expect(makefile).toContain(
+      '$(ZIZMOR_IMAGE) $(ZIZMOR_ARGS) .github/workflows/ $(PLATFORM_MODULE_WORKFLOWS)\n'
+    );
+  });
+
+  it('audits, lints and shell-checks the platform-module overlay beside crm itself', () => {
+    const overlayWorkflows = '$(wildcard scripts/platform-module/overlay/.github/workflows/*.yml)';
+    const crmWorkflows = '$(wildcard .github/workflows/*.yml .github/workflows/*.yaml)';
+
+    expect(makefile).toMatch(/^PLATFORM_MODULE_WORKFLOWS +=/m);
+    expect(makefile).toContain(`= ${overlayWorkflows}\n`);
+    expect(makefile).toContain(
+      `$(ACTIONLINT_IMAGE) -shellcheck= $(if $(PLATFORM_MODULE_WORKFLOWS),${crmWorkflows} ` +
+        '$(PLATFORM_MODULE_WORKFLOWS))\n'
+    );
+    expect(makefile).toMatch(/^SHELL_LINT_PATHS\s+=.* scripts\/platform-module\/\*\.sh /m);
+    const shellLintPaths = /^SHELL_LINT_PATHS\s+=.*$/m.exec(makefile)?.[0] ?? '';
+    expect(makefile).toMatch(/^SHELL_LINT_PATHS\s+=.* scripts\/bootstrap\/\*\.sh /m);
+    expect(shellLintPaths).toContain(' scripts/platform-module/overlay/scripts/*.sh ');
+    expect(makefile).toContain(
+      "depcruise --exclude '^\\.stryker-tmp/|^src/api/generated/|" +
+        "^scripts/platform-module/overlay/' ."
+    );
+  });
+
+  it('reads the overlay workflows into the pin checks beside the crm workflows', () => {
+    const names = workflowEntries().map(([name]) => name);
+    const overlay = names.filter((name) => name.startsWith(`${PLATFORM_MODULE_WORKFLOWS}/`));
+
+    expect(names.filter((name) => !name.includes('/')).length).toBeGreaterThanOrEqual(38);
+    expect(overlay.length).toBeGreaterThanOrEqual(27);
+    expect(overlay).toContain(`${PLATFORM_MODULE_WORKFLOWS}/autorelease.yml`);
+  });
+
+  it('fails rather than reads an empty list when a workflow folder is missing', () => {
+    expect(() => workflowFilesIn('scripts/platform-module/overlay/.github/missing')).toThrow(
+      'ENOENT'
     );
   });
 
@@ -73,9 +121,11 @@ describe('workflow action-pin hygiene (issue #174)', () => {
   });
 
   it('exempts only in-repo reusable workflows, run from the same commit as the caller', () => {
-    const local = workflows.flatMap(([, contents]) =>
-      usesRefsOf(contents).filter((ref) => LOCAL_WORKFLOW_REF.test(ref))
-    );
+    const local = workflows
+      .filter(([name]) => !name.includes('/'))
+      .flatMap(([, contents]) =>
+        usesRefsOf(contents).filter((ref) => LOCAL_WORKFLOW_REF.test(ref))
+      );
 
     expect(local).toEqual(['    uses: ./.github/workflows/autorelease.yml']);
   });
@@ -174,5 +224,179 @@ describe('binding YAML format gate (issue #161)', () => {
     expect(readRepoFile('Makefile')).toMatch(
       /^PRETTIER_FILE_GLOB\s+= "\*\*\/\*\.\{[^"]*,yml,yaml\}"$/m
     );
+  });
+});
+
+describe('gate-policy pack release steps (#419)', () => {
+  const workflow = readWorkflow('autorelease.yml');
+  const steps = Array.from(workflow.matchAll(/^ {6}- name: (.+)$/gm), (match) => String(match[1]));
+  const stepBody = (name: string): string => {
+    const start = workflow.indexOf(`- name: ${name}\n`);
+    const next = workflow.indexOf('\n      - name: ', start + 1);
+    return workflow.slice(start, next === -1 ? undefined : next);
+  };
+  const strip = 'Strip the release token from origin';
+  const stripsTokenRightAfterChangelog = (names: string[]): boolean => {
+    const body = names.includes(strip) ? stepBody(strip) : '';
+
+    return (
+      names.indexOf(strip) === names.indexOf('Conventional Changelog Action') + 1 &&
+      names.indexOf(strip) < names.indexOf('Pack the gate policies') &&
+      body.includes('REPOSITORY: ${{ github.repository }}\n') &&
+      body.includes('run: git remote set-url origin "https://github.com/${REPOSITORY}.git"\n') &&
+      !/GH_TOKEN|generate_token|x-access-token/.test(body)
+    );
+  };
+
+  it('resets origin right after the changelog action writes the token into it', () => {
+    const moved = steps.filter((name) => name !== strip);
+    moved.splice(moved.indexOf('Pack the gate policies') + 1, 0, strip);
+
+    expect(stripsTokenRightAfterChangelog(steps)).toBe(true);
+    expect(stripsTokenRightAfterChangelog(steps.filter((name) => name !== strip))).toBe(false);
+    expect(stripsTokenRightAfterChangelog(moved)).toBe(false);
+    expect(workflow.match(/\bgit push .*$/gm)).toEqual([
+      'git push "$remote" "HEAD:${GITHUB_REF}" 2> "$push_log"; then',
+      'git push "$remote" "refs/tags/${RELEASE_TAG}"',
+    ]);
+  });
+
+  it('packs, attests and signs the gate policies after the image and tarball are signed', () => {
+    expect(steps.slice(steps.indexOf('Sign the release tarball'))).toEqual([
+      'Sign the release tarball',
+      'Pack the gate policies',
+      'Attach the gate-policy pack',
+      'Attest the gate-policy pack',
+      'Sign the gate-policy pack',
+    ]);
+  });
+
+  it('packs without the release token and uploads with it in a step that runs no make', () => {
+    const pack = stepBody('Pack the gate policies');
+    const attach = stepBody('Attach the gate-policy pack');
+
+    expect(pack).toMatch(/^ {10}make start-dev\n {10}make pack-gate-policies\n/m);
+    expect(pack).not.toMatch(/\benv:|GH_TOKEN|generate_token/);
+    expect(attach).toContain('GH_TOKEN: ${{ steps.generate_token.outputs.token }}');
+    expect(attach).toContain('gh release upload "$RELEASE_TAG" "${packs[0]}" "${lists[0]}"');
+    expect(attach).not.toMatch(/^ {10}make /m);
+  });
+
+  it('attests the pack and uploads its Sigstore bundle beside it', () => {
+    const sign = stepBody('Sign the gate-policy pack');
+    const signAt = sign.indexOf('cosign sign-blob --yes --bundle "$bundle" "${packs[0]}"');
+
+    expect(stepBody('Attest the gate-policy pack')).toMatch(
+      /uses: actions\/attest-build-provenance@[0-9a-f]{40} # v\d+\.\d+\.\d+\n/
+    );
+    expect(stepBody('Attest the gate-policy pack')).toContain(
+      "subject-path: 'release/crm-gate-policies-*.tgz'"
+    );
+    expect(sign).toContain('bundle="${packs[0]}.sigstore.json"');
+    expect(signAt).toBeGreaterThan(-1);
+    expect(sign.indexOf('gh release upload "$RELEASE_TAG" "$bundle"')).toBeGreaterThan(signAt);
+  });
+});
+
+describe('pack-gate-policies recipe (#419)', () => {
+  const temporary: string[] = [];
+  const version = (JSON.parse(readRepoFile('package.json')) as { version: string }).version;
+
+  afterAll(() => temporary.forEach((dir) => fs.rmSync(dir, { recursive: true, force: true })));
+
+  const tempDir = (): string => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pack-gate-policies-'));
+    temporary.push(dir);
+    return dir;
+  };
+
+  const writeScript = (file: string, body: string): string => {
+    fs.writeFileSync(file, `#!/bin/sh\n${body}`, { mode: 0o755 });
+    return file;
+  };
+
+  const fakePacker = (dir: string): string =>
+    writeScript(
+      path.join(dir, 'fake-node'),
+      [
+        `[ "$1" = -e ] && { printf '%s\\n' "$2" >> "${path.join(dir, 'node-e.log')}"; ` +
+          `exec "${process.execPath}" "$@"; }`,
+        'eval "out=\\${$#}"',
+        'if [ ! -d "$(dirname "$out")" ]; then',
+        '  echo "the packer ran before the host created the release directory" >&2',
+        '  exit 1',
+        'fi',
+        'mkdir -p "$out/config"',
+        'printf \'policy\\n\' > "$out/config/a.json"',
+        '',
+      ].join('\n')
+    );
+
+  const toolsWithoutSha256sum = (dir: string): string => {
+    const tools = path.join(dir, 'tools');
+    fs.mkdirSync(tools);
+    const found = new Map<string, string>();
+    [path.dirname(process.execPath), '/usr/local/bin', '/usr/bin', '/bin']
+      .filter((folder) => fs.existsSync(folder))
+      .flatMap((folder) => fs.readdirSync(folder).map((name) => [name, path.join(folder, name)]))
+      .filter(
+        ([name]) => !['sha256sum', 'shasum'].includes(String(name)) && !found.has(String(name))
+      )
+      .forEach(([name, tool]) => found.set(String(name), String(tool)));
+    found.forEach((tool, name) => fs.symlinkSync(tool, path.join(tools, name)));
+    writeScript(
+      path.join(tools, 'shasum'),
+      `printf '%s\\n' "$*" >> "${path.join(dir, 'shasum.log')}"\n` +
+        'shift 2\nfor file in "$@"; do printf \'%064d  %s\\n\' 0 "$file"; done\n'
+    );
+    return tools;
+  };
+
+  const pack = (dir: string, pathValue: string): { status: number | null; stderr: string } => {
+    const run = spawnSync(
+      'make',
+      [
+        '-s',
+        '-C',
+        repoRoot,
+        'pack-gate-policies',
+        `GATE_POLICY_NODE=${fakePacker(dir)}`,
+        `RELEASE_DIR=${path.join(dir, 'release')}`,
+      ],
+      { encoding: 'utf8', env: { ...process.env, PATH: pathValue } }
+    );
+    return { status: run.status, stderr: run.stderr };
+  };
+
+  const listOf = (dir: string): string =>
+    fs.readFileSync(path.join(dir, 'release', `crm-gate-policies-${version}.sha256`), 'utf8');
+
+  it('creates the release directory on the host before the packer runs in the container', () => {
+    const dir = tempDir();
+
+    expect(pack(dir, String(process.env.PATH))).toMatchObject({ status: 0 });
+    expect(listOf(dir)).toMatch(/^[0-9a-f]{64} {2}config\/a\.json\n$/);
+    expect(fs.existsSync(path.join(dir, 'release', `crm-gate-policies-${version}.tgz`))).toBe(true);
+  });
+
+  it('clears a stale pack directory through the packer runtime before packing', () => {
+    const dir = tempDir();
+    fs.mkdirSync(path.join(dir, 'release', 'gate-policies'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'release', 'gate-policies', 'stale.txt'), 'stale\n');
+
+    expect(pack(dir, String(process.env.PATH))).toMatchObject({ status: 0 });
+    expect(listOf(dir)).not.toContain('stale.txt');
+    expect(fs.readFileSync(path.join(dir, 'node-e.log'), 'utf8')).toContain(
+      `rmSync('${path.join(dir, 'release', 'gate-policies')}'`
+    );
+  });
+
+  it('hashes with shasum -a 256 where sha256sum is not installed', () => {
+    const dir = tempDir();
+    const tools = toolsWithoutSha256sum(dir);
+
+    expect(pack(dir, tools)).toMatchObject({ status: 0 });
+    expect(listOf(dir)).toBe(`${'0'.repeat(64)}  config/a.json\n`);
+    expect(fs.readFileSync(path.join(dir, 'shasum.log'), 'utf8')).toBe('-a 256 config/a.json\n');
   });
 });

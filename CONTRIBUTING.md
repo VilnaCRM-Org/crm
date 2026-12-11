@@ -297,8 +297,11 @@ enough for a required check.
 
 On top of that, the `static testing` workflow runs `make check-adr-drift`: a pull request that
 changes an architecturally significant surface — `.dependency-cruiser.js`, `rsbuild.config.ts`,
-`config/browser-support.json`, `src/config/**`, the route registry or composer, or the
-`dependencies` map in `package.json` — must also add or update a file under `docs/adr/`.
+`config/browser-support.json`, `src/config/**`, `src/platform/**`, the route registry
+(`src/routes/registry.ts`) or composer (`src/routes/route-composer.tsx`), or the
+`dependencies` map in `package.json` — must also add or modify an ADR record, a
+`docs/adr/NNN-kebab-case-slug.md` file that still exists at the pull request's head. An edit to
+`docs/adr/README.md` or `docs/adr/template.md` does not count, nor does deleting an ADR.
 
 To record a decision, copy [`docs/adr/template.md`](docs/adr/template.md) to
 `docs/adr/NNN-kebab-case-slug.md`, fill every section, and add the row to `docs/adr/README.md`.
@@ -328,8 +331,8 @@ The Playwright, visual, and Lighthouse suites reach the protected `/` route by p
 token (`window.__PRELOADED_AUTH_TOKEN__` or `REACT_APP_LHCI_PRELOADED_AUTH_TOKEN`). Because
 `isAuthenticated` is `!!token`, that seam is an auth bypass if it ever reaches a deployable build,
 so it is compiled out of every build that did not explicitly opt in — see "Preloaded-auth-token seed
-gate" in [`CLAUDE.md`](CLAUDE.md) and [`src/config/env/README.md`](src/config/env/README.md) for the
-three invariants that keep the guard foldable.
+gate" in [`CLAUDE.md`](CLAUDE.md) and [`src/config/env/README.md`](src/config/env/README.md) for
+the three invariants that keep the guard foldable.
 
 Run it locally with `make check-auth-seed-gate`. It builds `--target production`, scans the image's
 `dist` for the seam, and then re-scans a deliberately opted-in build that **must** still contain it,
@@ -555,23 +558,24 @@ that PR instead of letting it finish. The release and sandbox-lifecycle workflow
 `cancel-in-progress: false` so an in-flight release or sandbox trigger is never aborted.
 
 **Mutation testing is sharded and incremental, not slowed.** Stryker mutates the whole logic layer
-plus module UI — repositories, `src/services/**`, auth stores/state, validation policies, and the
-module `.tsx` surface — not just `src/components/**/*.tsx`. The mutated set is the single source of
-truth in [`scripts/ci/mutation-scope.mjs`](scripts/ci/mutation-scope.mjs), whose exclusions mirror
-`jest.config.ts` `collectCoverageFrom` (types, styles, stories, generated code, DI-free i18n);
-`stryker.config.mjs` (`mutate`) and `stryker.shard.config.mjs` (via `shardMutateFiles`) both consume
-it, so the scope equals every shard plus the `unsharded` files, those with no runnable mutant (see
-[`CLAUDE.md`](CLAUDE.md#mutation-testing-scope-and-baseline)). Stryker runs a dedicated Jest config
-([`jest.mutation.config.ts`](jest.mutation.config.ts)) that unions the unit **and** integration
-suites, so a repository/service/store mutant is killed by the integration test that actually asserts
-on it instead of being left uncovered. (Stryker's jest-runner can't use Jest `projects` with
-`perTest` coverage, so the suites are unioned into one flat config; `tests/mutation/setup.ts` keys
-off the test path so the unit fetch-stub and the integration MSW server never collide.) That config
-excludes the `tests/unit/{tooling,scripts,performance,load}` meta-tests — they read source files as
-text and break once Stryker instruments them — and runs ts-jest with `isolatedModules` (no per-file
-type-check). `stryker.config.mjs` sets `ignoreStatic: true`. Those three keep the run affordable:
-CI runners are 2-core, so parallelism comes from the shard count (currently 96), not from Stryker's
-in-process concurrency.
+plus module UI — repositories, the whole platform infrastructure tree (`src/platform/lib/**`, from
+`https-client` to `resilience`), auth stores/state, validation policies, and the module `.tsx`
+surface — not just `src/components/**/*.tsx`. The mutated set is the single source
+of truth in [`scripts/ci/mutation-scope.mjs`](scripts/ci/mutation-scope.mjs), whose exclusions
+mirror `jest.config.ts` `collectCoverageFrom` (types, styles, stories, generated code, DI-free
+i18n); `stryker.config.mjs` (`mutate`) and `stryker.shard.config.mjs` (via `shardMutateFiles`) both
+consume it, so the scope equals every shard plus the `unsharded` files, those with no runnable
+mutant (see [`CLAUDE.md`](CLAUDE.md#mutation-testing-scope-and-baseline)). Stryker runs a dedicated
+Jest config ([`jest.mutation.config.ts`](jest.mutation.config.ts)) that unions the unit **and**
+integration suites, so a repository/service/store mutant is killed by the integration test that
+actually asserts on it instead of being left uncovered. (Stryker's jest-runner can't use Jest
+`projects` with `perTest` coverage, so the suites are unioned into one flat config;
+`tests/mutation/setup.ts` keys off the test path so the unit fetch-stub and the integration MSW
+server never collide.) That config excludes the `tests/unit/{tooling,scripts,performance,load}`
+meta-tests — they read source files as text and break once Stryker instruments them — and runs
+ts-jest with `isolatedModules` (no per-file type-check). `stryker.config.mjs` sets `ignoreStatic:
+true`. Those three keep the run affordable: CI runners are 2-core, so parallelism comes from the
+shard count (currently 96), not from Stryker's in-process concurrency.
 
 **Every mutant is classified on its merits.** A score is only worth enforcing when each status was
 earned for the reason it names, so `stryker.config.mjs` runs the
@@ -900,8 +904,15 @@ the section to `CHANGELOG.md`, commits both, tags the commit `v<version>`, and c
 Release with the production bundle attached as `crm-dist-<version>.tar.gz`. The same run pushes
 the deployable image to `ghcr.io/vilnacrm-org/crm:<version>` and `:sha-<commit>`, so a deployed
 artifact can always be traced back to its release, its commit, and — through commitlint's
-`(#N)` scope — its issues. The `sbom` workflow then attaches the CycloneDX documents, each with
-its cosign signature bundle, on the `release: published` event.
+`(#N)` scope — its issues. It also attaches the gate-policy pack that the extracted repositories
+pin their gate copies to (`make pack-gate-policies`): `crm-gate-policies-<version>.tgz` and its
+`crm-gate-policies-<version>.sha256` list. The changelog action writes the release App token into
+the `origin` URL in `.git/config`, so the step right after it resets `origin` to the token-free
+`https://github.com/<owner>/<repo>.git`, and the release push names its own authenticated remote.
+No step that runs `make` sees the token: the pack is built in a step without it, and the steps that
+receive it (`gh release create`, `gh release upload` and the cosign signing steps) run no `make`.
+The `sbom` workflow then attaches the CycloneDX
+documents, each with its cosign signature bundle, on the `release: published` event.
 
 The release commit (`chore(release): <version> [skip ci]`, the changelog action's default message
 and `skip-ci` input) starts no workflow, so it is neither verified nor released again. That marker
@@ -909,29 +920,33 @@ replaced the old `paths-ignore` on `package.json` and `CHANGELOG.md`, with one b
 merged pull request that touches only those two files is now verified and, if its commits call
 for a bump, released like any other push.
 
-**Build provenance (issue #136).** The same job attests the tarball and the image with SLSA build
-provenance (`actions/attest-build-provenance`, signed through Sigstore with the workflow's OIDC
-identity). The image is attested by the manifest digest `docker push` reported for the tags it
-just pushed, which `make publish-image` records in `release/image-digest`, and that attestation is
-also pushed to GHCR. Verify a downloaded tarball or a pulled image before deploying it:
+**Build provenance (issue #136).** The same job attests the tarball, the image and the gate-policy
+pack with SLSA build provenance (`actions/attest-build-provenance`, signed through Sigstore with
+the workflow's OIDC identity). The image is attested by the manifest digest `docker push` reported
+for the tags it just pushed, which `make publish-image` records in `release/image-digest`, and that
+attestation is also pushed to GHCR. Verify a downloaded tarball, gate-policy pack or pulled image
+before using it:
 
 ```bash
 gh attestation verify crm-dist-<version>.tar.gz --repo VilnaCRM-Org/crm
+gh attestation verify crm-gate-policies-<version>.tgz --repo VilnaCRM-Org/crm
 gh attestation verify oci://ghcr.io/vilnacrm-org/crm:<version> --repo VilnaCRM-Org/crm
 ```
 
 A pass proves the artifact was built by this repository's `main verification` workflow from the
 commit the attestation names.
 
-**Signatures (issue #136).** After the attestations the job signs the same two artifacts with
+**Signatures (issue #136).** After the attestations the job signs the same three artifacts with
 keyless cosign (`sigstore/cosign-installer`, SHA-pinned, installing an exact cosign release): the
 image by the digest `make publish-image` recorded, with the signature pushed to GHCR beside it,
-and the tarball with `cosign sign-blob --bundle`, whose `crm-dist-<version>.tar.gz.sigstore.json`
-bundle is uploaded to the release next to the tarball. The `sbom` workflow's `attach to release`
-job signs each CycloneDX document the same way and uploads `<document>.sigstore.json` with it; a
-failed signature fails that job and files the `sbom-missing` issue like any other attach failure.
-No key or secret exists: Fulcio issues a short-lived certificate for the workflow's GitHub OIDC
-identity and Rekor logs the signature publicly, so verification pins that identity and issuer:
+and the tarball and the gate-policy pack with `cosign sign-blob --bundle`, whose
+`crm-dist-<version>.tar.gz.sigstore.json` and `crm-gate-policies-<version>.tgz.sigstore.json`
+bundles are uploaded to the release next to the files they sign. The `sbom` workflow's
+`attach to release` job signs each CycloneDX document the same way and uploads
+`<document>.sigstore.json` with it; a failed signature fails that job and files the
+`sbom-missing` issue like any other attach failure. No key or secret exists: Fulcio issues a
+short-lived certificate for the workflow's GitHub OIDC identity and Rekor logs the signature
+publicly, so verification pins that identity and issuer:
 
 ```bash
 workflows='https://github\.com/VilnaCRM-Org/crm/\.github/workflows'
@@ -942,6 +957,9 @@ issuer='https://token.actions.githubusercontent.com'
 cosign verify ghcr.io/vilnacrm-org/crm@sha256:<digest> \
   --certificate-identity-regexp "$release" --certificate-oidc-issuer "$issuer"
 cosign verify-blob crm-dist-<version>.tar.gz --bundle crm-dist-<version>.tar.gz.sigstore.json \
+  --certificate-identity-regexp "$release" --certificate-oidc-issuer "$issuer"
+cosign verify-blob crm-gate-policies-<version>.tgz \
+  --bundle crm-gate-policies-<version>.tgz.sigstore.json \
   --certificate-identity-regexp "$release" --certificate-oidc-issuer "$issuer"
 cosign verify-blob crm-image.cdx.json --bundle crm-image.cdx.json.sigstore.json \
   --certificate-identity-regexp "$sbom" --certificate-oidc-issuer "$issuer"

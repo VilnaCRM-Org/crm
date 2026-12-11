@@ -3,9 +3,9 @@ import type { JSX } from 'react';
 import { useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import UIPasswordField from '@/components/ui-password-field';
-import UIPasswordPolicyRules from '@/components/ui-password-policy-rules';
-import UITypography from '@/components/ui-typography';
+import UIPasswordField from '@/modules/user/components/ui-password-field';
+import UIPasswordPolicyRules from '@/modules/user/components/ui-password-policy-rules';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 import useBlurHold from '../../hooks/use-blur-hold';
 import type {

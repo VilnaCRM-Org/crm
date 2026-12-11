@@ -1,0 +1,28 @@
+--- a/.storybook/main.ts
++++ b/.storybook/main.ts
+@@ -3,12 +3,12 @@
+ 
+ import type { StorybookConfig } from '@storybook/react-webpack5';
+ 
+-import { PlatformStagingAliasReader } from '../scripts/platform-staging-aliases.ts';
++import { SourceExportAliasReader } from '../scripts/source-export-aliases.ts';
+ 
+ const resolvePackage = (specifier: string): string => fileURLToPath(import.meta.resolve(specifier));
+ 
+-const platformAliasReader = new PlatformStagingAliasReader(path.resolve(import.meta.dirname, '..'));
+-const platformAliases = platformAliasReader.bundlerAliases(platformAliasReader.exportsMap());
++const platformAliasReader = new SourceExportAliasReader(path.resolve(import.meta.dirname, '..'));
++const platformAliases = platformAliasReader.bundlerAliases(platformAliasReader.sourceExports());
+ 
+ const SVG_PATTERN = /\.svg$/;
+ 
+@@ -87,9 +87,6 @@
+     config.resolve.alias = {
+       ...config.resolve.alias,
+       ...platformAliases,
+-      '@': path.resolve(import.meta.dirname, '../src'),
+-      '@auth': path.resolve(import.meta.dirname, '../src/modules/user/features/auth'),
+-      '@stories': import.meta.dirname,
+     };
+ 
+     return config;

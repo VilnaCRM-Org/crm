@@ -11,10 +11,12 @@
 // eslint.config.mjs via a native dynamic import() that fails inside Jest's vm context.
 import { ESLint, Linter } from 'eslint';
 import classNamingPolicy from '../../config/class-naming-policy.js';
-import diCollaboratorPolicy from '../../config/di-collaborator-policy.js';
+import diCollaboratorPaths from '../../config/di-collaborator-paths.js';
+import diCollaboratorRules from '../../config/di-collaborator-policy.js';
 import typedBoundaryPolicy from '../../config/typed-boundary-policy.js';
 import flatConfig from '../../eslint.config.mjs';
 
+const diCollaboratorPolicy = diCollaboratorRules.withPaths(diCollaboratorPaths);
 const eslint = new ESLint({ cwd: process.cwd() });
 
 // One virtual probe per load-bearing src override scope. calculateConfigForFile resolves by
@@ -27,8 +29,8 @@ const PROBES = {
   env: 'src/config/env/__probe__.ts', // env config (#112 process.env)
   routes: 'src/routes/__probe__.tsx', // route shell (#116 route-object shape)
   routerSite: 'src/routes/routes.tsx', // the ONLY sanctioned createBrowserRouter site (#116)
-  localeFormatter: 'src/services/locale-formatter/__probe__.ts', // the sanctioned Intl boundary (#155)
-  restrictedAdapter: 'src/services/observability/apollo-link-factory.ts', // injectable adapter over Apollo (#130)
+  localeFormatter: 'src/platform/lib/locale-formatter/__probe__.ts', // the sanctioned Intl boundary (#155)
+  restrictedAdapter: 'src/modules/user/lib/apollo/apollo-link-factory.ts', // injectable adapter over Apollo (#130)
   authComponent: 'src/modules/user/features/auth/components/__probe__.tsx', // #128 carve-out: falls to the all-src block
   nonReactLogic: 'src/lib/__probe__.ts', // non-React .ts outside the #130 DI logic globs
   routeComposer: 'src/routes/route-composer.tsx', // route shell carve-out (#116)
@@ -57,9 +59,9 @@ const TB_TYPE_FILE = typedBoundaryPolicy
   .map((entry) => entry.selector);
 
 const UI_TOOLKIT_SEAMS = {
-  container: 'src/components/ui-container/index.tsx',
-  breakpoints: 'src/components/ui-breakpoints/index.ts',
-  pinInput: 'src/components/ui-pin-input/index.tsx',
+  container: 'src/platform/components/ui-container/index.tsx',
+  breakpoints: 'src/platform/components/ui-breakpoints/index.ts',
+  pinInput: 'src/modules/user/components/ui-pin-input/index.tsx',
 };
 
 // Exact selector strings, copied verbatim from the resolved config. The rot-guard compares the

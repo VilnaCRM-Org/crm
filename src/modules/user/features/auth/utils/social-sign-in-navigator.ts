@@ -1,6 +1,6 @@
 import type { NavigateFunction } from 'react-router';
 
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import type { RouterHistoryEntry } from '@auth/types/social-sign-in/router-history-entry';
 import type { SocialProvider } from '@auth/types/social-sign-in/social-provider';
 import browserNavigator from '@auth/utils/browser-navigator';
@@ -37,7 +37,7 @@ class SocialSignInNavigator {
   }
 
   private pathOf(provider: SocialProvider): string {
-    return ROUTE_PATHS.socialCallback.replace(':provider', provider);
+    return USER_ROUTE_PATHS.socialCallback.replace(':provider', provider);
   }
 }
 

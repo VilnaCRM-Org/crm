@@ -6,10 +6,10 @@ import { Route, Routes, useNavigate } from 'react-router';
 
 import MobileNavigation from '@/components/ui-app-header/mobile-navigation';
 import navigationItems from '@/components/ui-app-shell/navigation-items';
-import useArrivalFocus from '@/hooks/use-arrival-focus';
 import renderShell from '@tests/unit/utils/render-shell';
 import ShellLocation from '@tests/unit/utils/shell-location';
 import stubMotionPreference from '@tests/unit/utils/stub-motion-preference';
+import useArrivalFocus from '@vilnacrm/platform-module/hooks/use-arrival-focus';
 
 function Page({ signOut }: { signOut: () => void }): JSX.Element {
   const focusOnArrival = useArrivalFocus();

@@ -5,11 +5,11 @@ reads the breakpoints theme from it and renders seven toolkit components, each b
 seam it replaces: the container, typography, the four skeleton leaves and back-to-main. The
 v0.8.0 bump added the toolkit checkbox and the toolkit text link, and the two-factor change
 ([#331](https://github.com/VilnaCRM-Org/crm/issues/331)) later adopted the toolkit pin input
-(`UiPinInput`, behind `src/components/ui-pin-input`) from the same release, each behind its own
-seam (see [Adoption in v0.8.0](#adoption-in-v080)). The social account linking change mounts two
-more, the status badge and the outlined small button, on trial only (see [Importing](#importing)
-and the `trial` rows of the register). Every other CRM primitive stays local, with its
-reason recorded below. The installation was scoped by issue
+(`UiPinInput`, behind `src/modules/user/components/ui-pin-input`) from the same release, each behind
+its own seam (see [Adoption in v0.8.0](#adoption-in-v080)). The social account linking change mounts
+two more, the status badge and the outlined small button, on trial only (see [Importing](#importing)
+and the `trial` rows of the register). Every other CRM primitive stays local, with its reason
+recorded below. The installation was scoped by issue
 [#250](https://github.com/VilnaCRM-Org/crm/issues/250); why it is a release tarball is under
 [What is installed](#what-is-installed), and why each remaining primitive stays local is in the
 [keep-local register](#keep-local-register).
@@ -56,30 +56,30 @@ import {
 - **Adopted component subpaths:** each is imported by its `default` export only, and only inside
   its own seam:
 
-  | Toolkit subpath                    | CRM seam                                       |
-  | ---------------------------------- | ---------------------------------------------- |
-  | `ui-container`                     | `src/components/ui-container/index.tsx`        |
-  | `ui-typography`                    | `src/components/ui-typography/index.tsx`       |
-  | `ui-skeleton-<leaf>` (four leaves) | `src/components/skeletons/ui-skeleton-<leaf>/` |
-  | `ui-back-to-main`                  | `src/components/ui-back-to-main/index.tsx`     |
-  | `ui-checkbox`                      | `src/components/ui-checkbox/index.tsx`         |
-  | `ui-link` (`appearance="text"`)    | `src/components/ui-text-link/index.tsx`        |
-  | `ui-pin-input`                     | `src/components/ui-pin-input/index.tsx`        |
+  | Toolkit subpath                 | CRM seam                                                    |
+  | ------------------------------- | ----------------------------------------------------------- |
+  | `ui-container`                  | `src/platform/components/ui-container/`                     |
+  | `ui-typography`                 | `src/platform/components/ui-typography/`                    |
+  | `ui-skeleton-<leaf>` (4 leaves) | `src/modules/user/components/skeletons/ui-skeleton-<leaf>/` |
+  | `ui-back-to-main`               | `src/modules/user/components/ui-back-to-main/`              |
+  | `ui-checkbox`                   | `src/modules/user/components/ui-checkbox/`                  |
+  | `ui-link` (`appearance="text"`) | `src/modules/user/components/ui-text-link/`                 |
+  | `ui-pin-input`                  | `src/modules/user/components/ui-pin-input/`                 |
 
-  The four leaves are `text`, `block`, `button` and `input`; each seam is its folder's
-  `index.tsx`. The `ui-link` subpath is adopted for the standalone text link only: its seam is
-  `ui-text-link`, never CRM's own `src/components/ui-link`, which stays local (R2 R5 R17). A
-  seam passes its props through `React.createElement` or by name, never as a JSX spread, which
+  The four leaves are `text`, `block`, `button` and `input`; each seam is its folder's `index.tsx`.
+  The `ui-link` subpath is adopted for the standalone text link only: its seam is `ui-text-link`,
+  never CRM's own `src/platform/components/ui-link`, which stays local (R2 R5 R17). A seam passes
+  its props through `React.createElement` or by name, never as a JSX spread, which
   `react/jsx-props-no-spreading` rejects.
 
 - **Trial component subpaths:** two more subpaths are mounted for the linked social tile trial
   (S3.4), where the product owner compares three tile styles in Storybook. They follow the same
   rules as an adopted seam: `default` export only, and only inside their own seam:
 
-  | Toolkit subpath                   | CRM trial seam                                      |
-  | --------------------------------- | --------------------------------------------------- |
-  | `ui-status-badge` (static)        | `src/components/ui-status-badge/index.tsx`          |
-  | `ui-button` (`outlined`, `small`) | `src/components/ui-outlined-small-button/index.tsx` |
+  | Toolkit subpath                   | CRM trial seam                                          |
+  | --------------------------------- | ------------------------------------------------------- |
+  | `ui-status-badge` (static)        | `src/modules/user/components/ui-status-badge/`          |
+  | `ui-button` (`outlined`, `small`) | `src/modules/user/components/ui-outlined-small-button/` |
 
   `UIStatusBadge` takes `label`, `active` and `sx` and never passes `onToggle`, so it always
   renders the static `role="img"` badge. `UIOutlinedSmallButton` pins `variant="outlined"`,
@@ -87,10 +87,10 @@ import {
   `onClick`, `sx` and its children; it passes no `name`, `type`, `disabled` or `loading`, so the
   toolkit renders a `<button type="button">` with no `name` attribute, and `aria-disabled` never
   sets the native `disabled` attribute. The `ui-button` subpath is open to this seam only, never
-  to CRM's own `src/components/ui-button`, which stays local (R2 R3 R13 R14).
+  to CRM's own `src/platform/components/ui-button`, which stays local (R2 R3 R13 R14).
 
 - **Theme subpath:** `ui-breakpoints` is read by named export only: `crmBreakpointsTheme` and
-  `heightBreakpoints`, in `src/components/ui-breakpoints/index.ts`.
+  `heightBreakpoints`, in `src/platform/components/ui-breakpoints/index.ts`.
 - **Forbidden:** the root barrel `@vilnacrm/ui-toolkit` (352,296 B raw across 69 files,
   including `swiper`); `@vilnacrm/ui-toolkit/styles.css` (the toolkit fonts, see
   [Fonts](#fonts)); the `ui-color-theme` subpath (R9); the `default` export of `ui-breakpoints`,
@@ -258,7 +258,7 @@ re-measures its reason against the pinned release.
 - **R11** CRM's skeleton is a named `section[aria-label]`; the toolkit skeleton deliberately
   stays a nameless busy container.
 - **R13** `UiButton`'s variant rules are `sx`, which beats the `MuiButton` `styleOverrides` in
-  `src/components/ui-button/theme.ts`: the outlined pill radius and `#969B9D` border replace
+  `src/platform/components/ui-button/theme.ts`: the outlined pill radius and `#969B9D` border replace
   CRM's 12 px radius and `#E1E7EA` border, and the text variant loses MUI's `0.02857em`
   letter-spacing, so the not-found and auth-provider buttons and the outlined home action of the
   forbidden error page change.
@@ -307,17 +307,18 @@ rule.
 | `ui-form-input-field`, `ui-text-field-form`             | 1          | local   | R18           |
 | `ui-text-field`, `ui-input`                             | 0          | local   | R6            |
 | `auth-skeleton`                                         | 2          | local   | R3 R11 R19    |
-| `ui-color-theme`                                        | 1 (orphan) | local   | R9            |
 | `error-boundary`, `ui-error-boundary`                   | 5 (eager)  | local   | R7            |
 | `ui-live-status`                                        | eager      | local   | R8            |
 | `ui-offline-notice`                                     | -          | local   | R8            |
 | `ui-async-section`, `route-fallback`                    | -          | local   | R8            |
 | layouts, not-found, forbidden, server-error, error-page | -          | local   | R8            |
 | `render-with-theme`                                     | tests only | local   | R8            |
-| `src/styles/theme.ts` (app theme)                       | eager      | local   | R8            |
+| `src/platform/lib/theme/theme.ts` (app theme)           | eager      | local   | R8            |
 
-`ui-color-theme` stays local until a CRM consumer reads a toolkit-only palette key, or upstream
-ships a CRM-distinct palette; either one reverses R9.
+CRM keeps no local `ui-color-theme`: the orphan palette and the typography theme that alone read
+it had no importer and were deleted (#419). The toolkit subpath stays forbidden until a CRM
+consumer needs a toolkit-only palette key, or upstream ships a CRM-distinct palette; either one
+reverses R9.
 
 The two `trial` rows exist only for the linked social tile trial, S3.4 of the
 [social account linking epics](../specs/social-account-linking/planning-artifacts/epics-social-account-linking-2026-11-23.md):
@@ -474,7 +475,7 @@ link (nodes 15:793, 15:959, 19:855): Golos 500 15/18 below 768 px and from 1440 
 18/normal from 768 to 1439.95 px, `#1EAEFF`, no underline in any state, and a 2 px `#404142`
 focus outline on `:focus-visible`. `appearance="text"` drops the fixed 1130 px font-size rule
 (R17) and the `sm` rule, so neither applies to it. It is adopted behind a new narrow seam,
-`src/components/ui-text-link` (`UITextLink`, `href` and `children` only), used by the
+`src/modules/user/components/ui-text-link` (`UITextLink`, `href` and `children` only), used by the
 sign-in "Забули пароль?" link, which renders unconditionally since the `forgotPassword` flag was
 removed (#309). It points at `/password-recovery`, the recovery page #315 registers. CRM's `ui-link`
 keeps its local seam and stays on the register. One
@@ -485,7 +486,7 @@ colours still apply), as the error-page home link already does.
 
 **The pin input.** `ui-pin-input` is the Figma "2FA item" (set 72:5171): six 64 × 86 cells with a
 1 px border and radius 12, the form's one-time code. It ships in v0.8.0 but was adopted by the
-two-factor change (#331), not by the bump, behind `src/components/ui-pin-input`
+two-factor change (#331), not by the bump, behind `src/modules/user/components/ui-pin-input`
 (`UIPinInput`), which takes `control`, `name` and `rules` like `UIFormInputField` and renders the
 toolkit component through react-hook-form's `Controller`. The group is named by the caller's
 `label` and each cell by the caller's `cellLabel` ("Цифра N з 6" / "Digit N of 6"), so the seam
@@ -495,8 +496,8 @@ are merged through the root `sx`, because the toolkit merges `sx` there only.
 The cells take the Figma "2FA item" states on the owner's decision of 2026-11-04, which replaced
 the NFR-6 contrast overrides the plan proposed; the resulting SC 1.4.11 gaps are recorded in
 [the acceptance standard](accessibility/acceptance-standard.md#current-exceptions), "The two-factor
-code cells take the Figma states". The seam (`src/components/ui-pin-input/styles.ts`) and the
-challenge card (`src/modules/user/features/auth/components/auth-card/styles.ts`) ship the
+code cells take the Figma states". The seam (`src/modules/user/components/ui-pin-input/styles.ts`)
+and the challenge card (`src/modules/user/features/auth/components/auth-card/styles.ts`) ship the
 following:
 
 - **Focus.** No outline: a focused enabled cell sets `outline: none` and turns its digit

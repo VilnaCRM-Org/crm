@@ -12,7 +12,7 @@ planned removal date; a flag that outlives its rollout becomes an untested code 
 Flags live in the `flags` object of the runtime configuration block in the HTML shell. The
 production container renders that block from `APP_CONFIG_FLAG_*` environment variables at
 start-up, so the same image behaves differently per environment. See
-`src/config/runtime/README.md` for the mechanism.
+`src/platform/config/runtime-config/README.md` for the mechanism.
 
 A React component or hook reads a flag through `useFeatureFlag(name)` from
 `@/hooks/use-feature-flag`, the container-free bridge; `name` is a member of the `FeatureFlag`
@@ -22,8 +22,8 @@ union. A container-resolved class injects the service instead:
 // In a container-resolved class
 import { inject, injectable } from 'tsyringe';
 
-import RUNTIME_TOKENS from '@/config/runtime/tokens';
-import type { FeatureFlagService } from '@/config/runtime/feature-flag-service';
+import RUNTIME_TOKENS from '@vilnacrm/platform-module/runtime-config/tokens';
+import type { FeatureFlagService } from '@vilnacrm/platform-module/runtime-config/feature-flag-service';
 
 @injectable()
 export default class SomeService {
@@ -48,10 +48,11 @@ start** — a typo can never silently do nothing.
 A new flag is added with a default of `false`, so merging it changes nothing that ships. This is
 what makes a flag safe to merge before the feature is finished.
 
-1. Add the name to the `FeatureFlag` union in `src/config/runtime/types/feature-flag.ts` and to
-   `FEATURE_FLAG_DEFAULTS` in `src/config/runtime/feature-flag-service.ts` with the value `false`.
+1. Add the name to the `FeatureFlag` union in
+   `src/platform/types/runtime-config/feature-flag.ts` and to `FEATURE_FLAG_DEFAULTS` in
+   `src/platform/config/runtime-config/feature-flag-service.ts` with the value `false`.
 2. Add the key to the `flags` object in `public/index.html` with the value `false`, and to the
-   `flags` shape in `src/config/runtime/app-config-schema.ts`.
+   `flags` shape in `src/platform/config/runtime-config/app-config-schema.ts`.
 3. Declare `APP_CONFIG_FLAG_<UPPER_SNAKE_NAME>` (empty) in the tracked `.env.example` (and in
    your local `.env`), and pass it through the `prod` service in `docker-compose.test.yml`.
 4. Gate the code with `useFeatureFlag(...)` / `isEnabled(...)`.
@@ -109,9 +110,9 @@ None. The mechanism stays in place for the next rollout: the `FeatureFlag` union
 
 `forgotPassword`, the first flag, gated the sign-in "Forgot password?" link. Issue #309 removed
 it by a product decision to show the link in the form before the recovery flow existed, so it
-skipped stage 2. The link points at `ROUTE_PATHS.passwordRecovery`, which #315 registers
-together with `/password-reset`, so the flow ships with no flag in any environment: the test
-stack, the sandboxes and production all render it. Production depends on its user-service
+skipped stage 2. The link points at `USER_ROUTE_PATHS.passwordRecovery`, which #315
+registers together with `/password-reset`, so the flow ships with no flag in any environment: the
+test stack, the sandboxes and production all render it. Production depends on its user-service
 serving the reset mutations; until a release carries them, the flow there answers with the
 retryable transient error rather than a missing page.
 `tests/unit/tooling/runtime-config-contract.test.ts` pins that the link is rendered and the

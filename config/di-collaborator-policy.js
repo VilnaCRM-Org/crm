@@ -26,42 +26,17 @@ const toExactPathRegex = (relativePath) =>
   `^${relativePath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`;
 
 /**
- * Enforced scope: the non-React logic directories that hold `@injectable()` classes.
- * Mirrors the dependency-cruiser `from.path` below; `src/components/**`, `src/styles/**`,
- * `src/routes/**`, `src/providers/**`, and `src/config/**` are deliberately out of scope —
- * they hold presentation, wiring, and configuration rather than injectable collaborators.
- */
-const LOGIC_SOURCE_GLOBS = [
-  'src/services/**/*.ts',
-  'src/utils/**/*.ts',
-  'src/modules/*/store/**/*.ts',
-  'src/modules/*/transformers/**/*.ts',
-  'src/modules/*/features/*/data-providers/**/*.ts',
-  'src/modules/*/features/*/repositories/**/*.ts',
-  'src/modules/*/features/*/stores/**/*.ts',
-  'src/modules/*/features/*/transformers/**/*.ts',
-  'src/modules/*/features/*/utils/**/*.ts',
-];
-
-const LOGIC_SOURCE_PATHS = [
-  '^src/services/',
-  '^src/utils/',
-  '^src/modules/[^/]+/(?:store|transformers)/',
-  '^src/modules/[^/]+/features/[^/]+/(?:data-providers|repositories|stores|transformers|utils)/',
-];
-
-/**
  * Structural carve-outs that apply by file *kind* rather than by name.
  * Each entry supplies the ESLint glob and the dependency-cruiser regex for the same set.
  */
-const EXEMPT_PATTERNS = [
+const FILE_KIND_PATTERNS = [
   {
     id: 'react-components',
     reason:
       'React components are `.tsx` and belong to the companion component gate (issue #128). ' +
       "ESLint's `files` globs are `.ts`-only, so dependency-cruiser needs this explicitly or a " +
       '`.tsx` placed in a gated directory would be flagged by both rules.',
-    globs: ['src/**/*.tsx'],
+    globs: ['**/*.tsx'],
     paths: ['[.]tsx$'],
   },
   {
@@ -73,13 +48,13 @@ const EXEMPT_PATTERNS = [
   {
     id: 'type-only-files',
     reason: 'Type-only files (issue #88) carry no runtime imports at all.',
-    globs: ['src/**/types.ts', 'src/**/types/**/*.ts'],
+    globs: ['**/types.ts', '**/types/**/*.ts'],
     paths: ['/types[.]ts$', '/types/'],
   },
   {
     id: 'react-hooks',
     reason: 'Hooks are React functions (exempt as in issue #100); they bridge UI to state.',
-    globs: ['src/**/use-*.ts'],
+    globs: ['**/use-*.ts'],
     paths: ['/use-[a-z0-9-]+[.]ts$'],
   },
   {
@@ -87,13 +62,13 @@ const EXEMPT_PATTERNS = [
     reason:
       'Composition roots MUST value-import every concrete class in order to register it — ' +
       'that is their job (issue #109).',
-    globs: ['src/**/di.ts', 'src/config/dependency-injection-config.ts'],
-    paths: ['/di[.]ts$', '^src/config/dependency-injection-config[.]ts$'],
+    globs: ['**/di.ts'],
+    paths: ['/di[.]ts$'],
   },
   {
     id: 'token-modules',
     reason: 'Token modules declare frozen Symbol maps and import nothing behavioral.',
-    globs: ['src/**/tokens.ts'],
+    globs: ['**/tokens.ts'],
     paths: ['/tokens[.]ts$'],
   },
   {
@@ -102,155 +77,8 @@ const EXEMPT_PATTERNS = [
       'An index barrel is a pure re-export surface (issue #107). Re-export laundering is the ' +
       'documented residual of this gate, bounded by the barrel-purity assertion in the ' +
       'di-collaborator-gate test.',
-    globs: ['src/**/index.ts'],
+    globs: ['**/index.ts'],
     paths: ['/index[.]ts$'],
-  },
-];
-
-/**
- * Container-free render-path singletons and their composer chains.
- *
- * These are NOT container-resolved classes: they are module singletons (`export default new X()`)
- * that the auth page mounts directly, and they compose their siblings by value import on purpose.
- * The DI container must never be eager-imported into the auth paint path (mobile Lighthouse gate),
- * so these stay off the container and are exempted by explicit path — not inferred.
- *
- * Adding a new container-free render-path singleton means adding it here.
- */
-const EXEMPT_RENDER_PATH_FILES = [
-  {
-    path: 'src/services/observability/observability-core.ts',
-    reason: 'Container-free observability core; composes the sentry/web-vitals/correlation leaves.',
-  },
-  {
-    path: 'src/services/observability/correlation-id-provider.ts',
-    reason: 'Container-free correlation-id leaf consumed by the paint path.',
-  },
-  {
-    path: 'src/services/observability/sentry-client.ts',
-    reason: 'Container-free Sentry boundary; DSN-gated dynamic import of @sentry/react.',
-  },
-  {
-    path: 'src/services/observability/sentry-config.ts',
-    reason: 'Container-free Sentry configuration leaf.',
-  },
-  {
-    path: 'src/services/observability/pii-scrubber.ts',
-    reason: 'Container-free PII scrubbing leaf used by the Sentry beforeSend hook.',
-  },
-  {
-    path: 'src/services/observability/pii-text-scrubber.ts',
-    reason:
-      'Container-free free-text half of that scrubber; value-imports and delegates to its ' +
-      'TwoFactorTextScrubber sibling for the two-factor patterns, its TokenTextScrubber ' +
-      'sibling for the token and secret patterns and its SocialCallbackTextScrubber sibling ' +
-      'for the OAuth callback code and state.',
-  },
-  {
-    path: 'src/services/observability/web-vitals-reporter.ts',
-    reason: 'Container-free web-vitals leaf; dynamic import of web-vitals.',
-  },
-  {
-    path: 'src/services/security-events/security-event-core.ts',
-    reason:
-      'Container-free security-event core; composes the auth-failure monitor and the signal leaf ' +
-      'and reports through observabilityCore, so the auth paint path can record without tsyringe.',
-  },
-  {
-    path: 'src/services/security-events/auth-failure-monitor.ts',
-    reason: 'Container-free rolling-window leaf consumed by the security-event core.',
-  },
-  {
-    path: 'src/services/error-reporting/boundary-error-reporter.ts',
-    reason:
-      'Container-free boundary reporter the paint-path error boundaries receive by prop; it ' +
-      'composes the security-event and observability cores off the container (issue #116).',
-  },
-  {
-    path: 'src/services/locale-formatter/locale-formatter-core.ts',
-    reason:
-      'Container-free Intl formatting core; `src/i18n.js` binds its language source at module ' +
-      'load, so it composes the IntlFormatterCache leaf off the container (issue #155).',
-  },
-  {
-    path: 'src/modules/user/features/auth/stores/auth-store-selectors.ts',
-    reason: 'Container-free selector singleton consumed directly by auth components.',
-  },
-  {
-    path: 'src/modules/user/features/auth/utils/response-schemas.ts',
-    reason: 'The zod response-contract module itself; declares schemas consumed as data.',
-  },
-  {
-    path: 'src/modules/user/features/settings/utils/response-schemas.ts',
-    reason: 'The settings zod response-contract module; declares schemas consumed as data.',
-  },
-  {
-    path: 'src/modules/user/features/auth/utils/social-callback-view-mapper.ts',
-    reason:
-      'Container-free decision table of the social callback page; it composes the provider guard ' +
-      'and the destination source off the container (specs/social-sign-in).',
-  },
-  {
-    path: 'src/modules/user/features/auth/utils/social-sign-in-navigator.ts',
-    reason:
-      'Container-free navigator the provider buttons call on the paint path; it composes the ' +
-      'browser navigator and the flow source off the container (specs/social-sign-in).',
-  },
-  {
-    path: 'src/modules/user/features/auth/utils/social-sign-in-flow-source.ts',
-    reason:
-      'Container-free sessionStorage source the provider buttons write on the paint path; it ' +
-      'composes the loginRedirectTarget validator off the container (specs/social-sign-in).',
-  },
-  {
-    path: 'src/modules/user/features/auth/utils/map-registration-error.ts',
-    reason: 'Container-free registration-error mapper singleton on the render path.',
-  },
-  {
-    path: 'src/modules/user/features/auth/utils/load-registration-notification.ts',
-    reason:
-      'Container-free lazy loader composing the src/lib/reliability ChunkRetryLoader off the ' +
-      'container (issue #147).',
-  },
-  {
-    path: 'src/modules/user/features/auth/utils/registration-handlers-factory.ts',
-    reason: 'Container-free handlers factory consumed by the registration hook.',
-  },
-  {
-    path: 'src/modules/user/features/auth/stores/auth-session-provider.ts',
-    reason:
-      'Container-free session the sign-in submit flow, the e-mail link redeem and the DI ' +
-      'AuthSession token use: it reads the in-memory token and signs an earlier session out, ' +
-      'off the container (issue #362).',
-  },
-  {
-    path: 'src/modules/user/features/auth/stores/session-renewal-loader.ts',
-    reason:
-      'Container-free session the protected outlet context and the refresh timer use: it loads ' +
-      'the session token provider on demand to renew a token the API rejected (PR #416).',
-  },
-  {
-    path: 'src/modules/user/features/settings/utils/current-user-client.ts',
-    reason:
-      'Container-free CurrentUser request for the app-shell chip over the shared user-service ' +
-      'GraphQL transport, without Apollo or tsyringe (issue #362, PR #416).',
-  },
-  {
-    path: 'src/modules/user/features/settings/utils/current-user-source.ts',
-    reason:
-      'Container-free current-user read behind the app-shell chip; composes the client, the ' +
-      'response parser and the display-name mapper and reports through observabilityCore ' +
-      '(issue #362).',
-  },
-  {
-    path: 'src/modules/user/features/auth/utils/email-token-redeem-handler.ts',
-    reason:
-      'Container-free redeem behind the three e-mail link pages: one GraphQL mutation over the ' +
-      'shared transport, so the pages paint without Apollo or the container (PR #416).',
-  },
-  {
-    path: 'src/modules/user/features/auth/utils/auth-error-reporter.ts',
-    reason: 'Container-free reporter used by the auth error boundary before DI is loaded.',
   },
 ];
 
@@ -258,8 +86,6 @@ const EXEMPT_RENDER_PATH_FILES = [
 // the relative branch and the module's real HOME on the alias branch. dependency-cruiser's `path`
 // regex below is the authoritative directory check for both.
 const RELATIVE = '^[.][.]?/(?:[^/]+/)*';
-const REPOSITORIES = '^@auth/repositories/|^@/modules/[^/]+/features/[^/]+/repositories/';
-const FEATURE_UTILS = '^@auth/utils/|^@/modules/[^/]+/features/[^/]+/utils/';
 const ALLOWED_DEEP_PATH = '(?:/(?![.][.]?(?:/|$))[^/]+)*$';
 
 /**
@@ -269,80 +95,43 @@ const ALLOWED_DEEP_PATH = '(?:/(?![.][.]?(?:/|$))[^/]+)*$';
  * matched by ESLint against the literal import string (alias or relative). `sample` is a real
  * file the entry must keep matching, so a rename cannot silently widen the allowlist.
  */
-const ALLOWED_TARGETS = [
+const ALLOWED_TARGET_KINDS = [
   {
     id: 'di-tokens',
     reason: 'DI token modules are frozen Symbol maps — data, and the injection mechanism itself.',
-    path: '/tokens[.]ts$',
-    specifier: '(?:^|/)tokens$',
-    sample: 'src/services/https-client/tokens.ts',
-    sampleSpecifier: './tokens',
   },
   {
     id: 'typed-env',
     reason: 'The validated environment (issue #112) is frozen configuration data.',
-    path: '^src/config/env/',
-    specifier: `^@/config/env${ALLOWED_DEEP_PATH}`,
-    sample: 'src/config/env/env.ts',
-    sampleSpecifier: '@/config/env',
   },
   {
     id: 'route-paths',
-    reason: 'ROUTE_PATHS is a frozen route constant map.',
-    path: '^src/routes/route-paths[.]ts$',
-    specifier: '^@/routes/route-paths$',
-    sample: 'src/routes/route-paths.ts',
-    sampleSpecifier: '@/routes/route-paths',
+    reason:
+      'ROUTE_PATHS, USER_ROUTE_PATHS and PLATFORM_ROUTE_PATHS are frozen route constant maps.',
   },
   {
     id: 'domain-error-classes',
     reason:
       'Domain error classes and their code map are data carriers that are thrown and matched ' +
       'with `instanceof` — substituting them through DI would defeat the type guard.',
-    path: '^src/modules/[^/]+/lib/api-errors/',
-    specifier: `(?:^@/modules/[^/]+/|^\\.\\.?/)lib/api-errors${ALLOWED_DEEP_PATH}`,
-    sample: 'src/modules/user/lib/api-errors/api-error.ts',
-    sampleSpecifier: '@/modules/user/lib/api-errors',
   },
   {
     id: 'transport-error-class',
     reason: 'HttpError is a transport error class matched with `instanceof`.',
-    path: '^src/services/https-client/http-error[.]ts$',
-    specifier: '(?:^[.][.]?/(?:[^/]+/)*|^@/services/https-client/)http-error$',
-    sample: 'src/services/https-client/http-error.ts',
-    sampleSpecifier: './http-error',
   },
   {
     id: 'message-constants',
     reason: 'Response and error message/code maps are frozen constant data.',
-    path: [
-      '^src/services/https-client/response-messages[.]ts$',
-      '^src/services/error/error-codes[.]ts$',
-      '^src/modules/user/transformers/error-codes[.]ts$',
-    ],
-    specifier:
-      '(?:^[.][.]?/(?:[^/]+/)*|^@/services/(?:https-client|error)/)' +
-      '(?:response-messages|error-codes)$',
-    sample: 'src/services/https-client/response-messages.ts',
-    sampleSpecifier: '@/services/https-client/response-messages',
   },
   {
     id: 'response-contracts',
     reason:
       'A zod schema is a declarative response contract — the runtime twin of a type. Classes ' +
       'receive it as data (`{ schema }`); they never inject a schema.',
-    path: '^src/modules/[^/]+/features/[^/]+/utils/response-schemas[.]ts$',
-    specifier: `(?:${RELATIVE}|${FEATURE_UTILS})response-schemas$`,
-    sample: 'src/modules/user/features/auth/utils/response-schemas.ts',
-    sampleSpecifier: '@auth/utils/response-schemas',
   },
   {
     id: 'graphql-documents',
     reason: 'A generated GraphQL document seam is a static query artifact, not behavior.',
-    path: '^src/modules/[^/]+/features/[^/]+/repositories/[a-z0-9-]+-(?:mutation|query)[.]ts$',
-    specifier: `(?:${RELATIVE}|${REPOSITORIES})[a-z0-9-]+-(?:mutation|query)$`,
-    sample: 'src/modules/user/features/auth/repositories/create-user-mutation.ts',
-    sampleSpecifier: './create-user-mutation',
   },
   {
     id: 'base-classes',
@@ -350,31 +139,19 @@ const ALLOWED_TARGETS = [
       'Inheritance cannot be injected, so a base-class value import stays. TRADEOFF: this is the ' +
       'one place IoC is bypassed — keep base classes thin templates and prefer composition for ' +
       'behavior (review-gate concern).',
-    path: '^src/modules/[^/]+/features/[^/]+/repositories/base-api[.]ts$',
-    specifier: `(?:${RELATIVE}|${REPOSITORIES})base-api$`,
-    sample: 'src/modules/user/features/auth/repositories/base-api.ts',
-    sampleSpecifier: './base-api',
   },
   {
     id: 'public-barrels',
     reason:
       'Crossing a module/feature boundary is only legal through its index barrel (issue #107), ' +
       'and the two module/feature barrels expose data only (a domain error class and the zod ' +
-      'response contracts). Infra barrels (@/services/*, @/utils/*) are deliberately NOT ' +
+      'response contracts). Infra barrels are deliberately NOT ' +
       'allowlisted — they re-export injectable implementations. The barrel-purity assertion in ' +
       'the gate test keeps the allowlisted barrels free of DI-registered implementations.',
-    path: ['^src/modules/[^/]+/index[.]ts$', '^src/modules/[^/]+/features/[^/]+/index[.]ts$'],
-    specifier: '^(?:@auth|@/modules/[^/]+(?:/features/[^/]+)?)$',
-    sample: 'src/modules/user/index.ts',
-    sampleSpecifier: '@/modules/user',
   },
   {
     id: 'type-only-files',
     reason: 'Type-only files carry no runtime payload (issue #88).',
-    path: ['/types[.]ts$', '/types/', '[.]d[.]ts$'],
-    specifier: `(?:^|/)types${ALLOWED_DEEP_PATH}`,
-    sample: 'src/services/types/observability/observability.ts',
-    sampleSpecifier: '@/services/types/observability/observability',
   },
 ];
 
@@ -395,22 +172,6 @@ const ALLOWED_TARGETS = [
 const ALLOWED_LIBRARIES = ['tsyringe', 'reflect-metadata', 'uuid'];
 
 const ALLOWED_LIBRARY_SPECIFIER = `^(?:${ALLOWED_LIBRARIES.join('|')})(?:/.*)?$`;
-
-/** Files that ARE the sanctioned adapter over a behavioral library. */
-const RESTRICTED_LIBRARY_ADAPTERS = [
-  {
-    path: 'src/services/observability/apollo-link-factory.ts',
-    reason: 'The injectable adapter that builds the Apollo link chain — it must touch Apollo.',
-  },
-  {
-    path: 'src/modules/user/features/auth/repositories/session-link-factory.ts',
-    reason:
-      'The injectable adapter that builds the session link — it attaches the token and ends ' +
-      'a dead session, so it must touch Apollo.',
-  },
-];
-
-const PROJECT_SPECIFIER = '^(?:@/|@auth(?:$|/)|[.][.]?/)';
 
 /**
  * An `ImportDeclaration` creates a RUNTIME edge only when it binds a value: a default or
@@ -450,73 +211,137 @@ const runtimeImportSelector = () => `:matches(${RUNTIME_IMPORT_SHAPES.join(', ')
  */
 const esquerySource = (source) => source.replace(/\//g, '\\u002F');
 
-const exemptGlobs = () => [
-  ...EXEMPT_PATTERNS.flatMap((pattern) => pattern.globs),
-  ...EXEMPT_RENDER_PATH_FILES.map((file) => file.path),
-];
+const locatedTargets = (locations) => {
+  const unknown = Object.keys(locations).filter(
+    (id) => !ALLOWED_TARGET_KINDS.some((kind) => kind.id === id)
+  );
+  if (unknown.length > 0) {
+    throw new Error(`di-collaborator-paths locates unknown target kinds: ${unknown.join(', ')}`);
+  }
+  return ALLOWED_TARGET_KINDS.map((kind) => {
+    const location = locations[kind.id];
+    if (location === undefined) {
+      throw new Error(`di-collaborator-paths locates no files for the target kind ${kind.id}`);
+    }
+    return { ...kind, ...location };
+  });
+};
 
-const exemptPaths = () => [
-  ...EXEMPT_PATTERNS.flatMap((pattern) => pattern.paths),
-  ...EXEMPT_RENDER_PATH_FILES.map((file) => toExactPathRegex(file.path)),
-];
+const withCompositionRoots = (files) =>
+  FILE_KIND_PATTERNS.map((pattern) =>
+    pattern.id === 'composition-roots'
+      ? {
+          ...pattern,
+          globs: [...pattern.globs, ...files],
+          paths: [...pattern.paths, ...files.map(toExactPathRegex)],
+        }
+      : pattern
+  );
 
-const allowedTargetPaths = () =>
-  ALLOWED_TARGETS.flatMap((target) => (Array.isArray(target.path) ? target.path : [target.path]));
+const withPaths = (paths) => {
+  const ALLOWED_TARGETS = locatedTargets(paths.ALLOWED_TARGET_LOCATIONS);
+  const EXEMPT_PATTERNS = withCompositionRoots(paths.COMPOSITION_ROOT_FILES);
+  const { EXEMPT_RENDER_PATH_FILES, PROJECT_SPECIFIER } = paths;
 
-const allowedTargetSpecifier = () =>
-  ALLOWED_TARGETS.map((target) => `(?:${target.specifier})`).join('|');
-
-/**
- * The `no-restricted-syntax` entries the ESLint gate installs. Built here rather than in
- * `eslint.config.mjs` so `tests/unit/tooling/di-collaborator-gate.test.ts` can feed the EXACT
- * selector strings ESLint consumes through a real `Linter` — a selector that stops parsing or
- * stops matching then fails the test suite instead of only surfacing in CI.
- */
-const collaboratorSelectors = () => {
-  const runtimeImport = `ImportDeclaration[importKind!='type']${runtimeImportSelector()}`;
-  const project = esquerySource(PROJECT_SPECIFIER);
-
-  return [
-    {
-      selector:
-        `${runtimeImport}[source.value=/${project}/]` +
-        `:not([source.value=/${esquerySource(allowedTargetSpecifier())}/])`,
-      message:
-        'Value-importing a project module inside a logic class bypasses DI — inject the ' +
-        'collaborator with @inject(TOKENS.X) from its module composition root, or use ' +
-        '`import type` when the import is only an annotation (issue #130).',
-    },
-    {
-      selector:
-        `${runtimeImport}:not([source.value=/${project}/])` +
-        `:not([source.value=/${esquerySource(ALLOWED_LIBRARY_SPECIFIER)}/])`,
-      message:
-        'Value-importing a third-party library inside a logic class bypasses DI — only ' +
-        `${ALLOWED_LIBRARIES.join(', ')} may be consumed directly. Wrap the library behind an ` +
-        '@injectable() adapter plus a token (Apollo via ApolloLinkFactory / ' +
-        'AUTH_TOKENS.ApolloClient, Sentry and web-vitals via the observability boundary, zod ' +
-        'schemas via a response-schemas contract module), or use `import type` (issue #130).',
-    },
+  const exemptGlobs = () => [
+    ...EXEMPT_PATTERNS.flatMap((pattern) => pattern.globs),
+    ...EXEMPT_RENDER_PATH_FILES.map((file) => file.path),
   ];
+
+  const exemptPaths = () => [
+    ...EXEMPT_PATTERNS.flatMap((pattern) => pattern.paths),
+    ...EXEMPT_RENDER_PATH_FILES.map((file) => toExactPathRegex(file.path)),
+  ];
+
+  const allowedTargetPaths = () =>
+    ALLOWED_TARGETS.flatMap((target) => (Array.isArray(target.path) ? target.path : [target.path]));
+
+  const allowedTargetSpecifier = () =>
+    ALLOWED_TARGETS.map((target) => `(?:${target.specifier})`).join('|');
+
+  /**
+   * The `no-restricted-syntax` entries the ESLint gate installs. Built here rather than in
+   * `eslint.config.mjs` so `tests/unit/tooling/di-collaborator-gate.test.ts` can feed the EXACT
+   * selector strings ESLint consumes through a real `Linter` — a selector that stops parsing or
+   * stops matching then fails the test suite instead of only surfacing in CI.
+   */
+  const collaboratorSelectors = () => {
+    const runtimeImport = `ImportDeclaration[importKind!='type']${runtimeImportSelector()}`;
+    const project = esquerySource(PROJECT_SPECIFIER);
+
+    return [
+      {
+        selector:
+          `${runtimeImport}[source.value=/${project}/]` +
+          `:not([source.value=/${esquerySource(allowedTargetSpecifier())}/])`,
+        message:
+          'Value-importing a project module inside a logic class bypasses DI — inject the ' +
+          'collaborator with @inject(TOKENS.X) from its module composition root, or use ' +
+          '`import type` when the import is only an annotation (issue #130).',
+      },
+      {
+        selector:
+          `${runtimeImport}:not([source.value=/${project}/])` +
+          `:not([source.value=/${esquerySource(ALLOWED_LIBRARY_SPECIFIER)}/])`,
+        message:
+          'Value-importing a third-party library inside a logic class bypasses DI — only ' +
+          `${ALLOWED_LIBRARIES.join(', ')} may be consumed directly. Wrap the library behind an ` +
+          '@injectable() adapter plus a token (Apollo via ApolloLinkFactory / ' +
+          'AUTH_TOKENS.ApolloClient, Sentry and web-vitals via the observability boundary, zod ' +
+          'schemas via a response-schemas contract module), or use `import type` (issue #130).',
+      },
+    ];
+  };
+
+  const dependencyCruiserRule = (targetRoot) => ({
+    name: 'injectable-classes-no-value-imports',
+    comment:
+      'Logic classes must obtain behavioral collaborators through DI. A direct value import ' +
+      'of another project module hard-wires the collaborator at the call site, so it resists ' +
+      'substitution in tests and the class only looks injectable. Use `import type` for ' +
+      'annotations and @inject(TOKENS.X) for collaborators; the contract/data allowlist ' +
+      '(tokens, config, domain error classes, constant maps, zod response contracts, GraphQL ' +
+      'documents, base classes, public barrels) stays importable. Consumer-side .tsx is ' +
+      'governed by issue #128 (components-no-direct-injectable-import) — the two scopes are ' +
+      'disjoint, so no edge is flagged twice (issue #130).',
+    severity: 'error',
+    from: { path: paths.LOGIC_SOURCE_PATHS, pathNot: exemptPaths() },
+    to: { path: targetRoot, pathNot: allowedTargetPaths(), dependencyTypesNot: ['type-only'] },
+  });
+
+  return {
+    ALLOWED_LIBRARIES,
+    ALLOWED_LIBRARY_SPECIFIER,
+    ALLOWED_TARGETS,
+    EXEMPT_PATTERNS,
+    EXEMPT_RENDER_PATH_FILES,
+    LOGIC_SOURCE_GLOBS: paths.LOGIC_SOURCE_GLOBS,
+    LOGIC_SOURCE_PATHS: paths.LOGIC_SOURCE_PATHS,
+    PROJECT_SPECIFIER,
+    RESTRICTED_LIBRARY_ADAPTERS: paths.RESTRICTED_LIBRARY_ADAPTERS,
+    RUNTIME_IMPORT_SHAPES,
+    allowedTargetPaths,
+    allowedTargetSpecifier,
+    collaboratorSelectors,
+    dependencyCruiserRule,
+    esquerySource,
+    exemptGlobs,
+    exemptPaths,
+    runtimeImportSelector,
+    toExactPathRegex,
+  };
 };
 
 module.exports = {
+  ALLOWED_DEEP_PATH,
   ALLOWED_LIBRARIES,
   ALLOWED_LIBRARY_SPECIFIER,
-  ALLOWED_TARGETS,
-  EXEMPT_PATTERNS,
-  EXEMPT_RENDER_PATH_FILES,
-  LOGIC_SOURCE_GLOBS,
-  LOGIC_SOURCE_PATHS,
-  PROJECT_SPECIFIER,
-  RESTRICTED_LIBRARY_ADAPTERS,
+  ALLOWED_TARGET_KINDS,
+  FILE_KIND_PATTERNS,
+  RELATIVE,
   RUNTIME_IMPORT_SHAPES,
-  allowedTargetPaths,
-  allowedTargetSpecifier,
-  collaboratorSelectors,
   esquerySource,
-  exemptGlobs,
-  exemptPaths,
   runtimeImportSelector,
   toExactPathRegex,
+  withPaths,
 };

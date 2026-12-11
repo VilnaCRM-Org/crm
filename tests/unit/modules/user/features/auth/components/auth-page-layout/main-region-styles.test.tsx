@@ -4,17 +4,17 @@ import { MemoryRouter } from 'react-router';
 
 import AuthPageLayout from '@auth/components/auth-page-layout';
 
-jest.mock('@/components/ui-back-to-main', () => ({
+jest.mock('@/modules/user/components/ui-back-to-main', () => ({
   __esModule: true,
   default: (): ReactElement => <nav aria-label="back" />,
 }));
 
-jest.mock('@/components/ui-footer', () => ({
+jest.mock('@vilnacrm/platform-module/ui/ui-footer', () => ({
   __esModule: true,
   default: (): ReactElement => <footer />,
 }));
 
-jest.mock('@/components/skeletons/auth-skeleton', () => ({
+jest.mock('@/modules/user/components/skeletons/auth-skeleton', () => ({
   __esModule: true,
   default: (): ReactElement => <div />,
 }));

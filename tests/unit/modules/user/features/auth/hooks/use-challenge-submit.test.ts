@@ -2,7 +2,8 @@ import { act, renderHook } from '@testing-library/react';
 import * as React from 'react';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
+import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
 import useChallengeSubmit from '@auth/hooks/use-challenge-submit';
 import type { AuthProviderLoader } from '@auth/stores';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
@@ -11,6 +12,7 @@ import type { ChallengeSubmitHookDeps } from '@auth/types/two-factor/challenge-v
 import { buildPendingSessionId, buildToken, buildTotpCode } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 const CODE = buildTotpCode();
 const dto = { twoFactorCode: CODE };
@@ -137,28 +139,37 @@ describe('useChallengeSubmit', () => {
     [10, null],
     [null, null],
   ])(
-    'writes one patch with the token and keeps %p remaining codes as %p',
+    'writes one patch, establishes the token once and keeps %p remaining codes as %p',
     async (remaining, kept) => {
       const h = harness();
       const token = buildToken();
       h.completeChallenge.mockResolvedValue(completed(token, remaining));
       const setState = jest.spyOn(useAuthStore, 'setState');
+      const record = jest.spyOn(twoFactorStatusStore, 'record');
+      const establish = jest.spyOn(sessionStore, 'establish');
 
       await submit(h.deps);
 
       expect(setState).toHaveBeenCalledTimes(1);
       expect(setState).toHaveBeenCalledWith({
-        token,
-        refreshToken: null,
-        twoFactorStatus: 'enabled',
         pendingSessionId: null,
         recoveryCodesRemaining: kept,
       });
+      expect(record).toHaveBeenCalledTimes(1);
+      expect(record).toHaveBeenCalledWith('enabled');
+      expect(establish).toHaveBeenCalledTimes(1);
+      expect(establish).toHaveBeenCalledWith({ token, refreshToken: null });
+      expect(setState.mock.invocationCallOrder[0]).toBeLessThan(
+        record.mock.invocationCallOrder[0] ?? 0
+      );
+      expect(record.mock.invocationCallOrder[0]).toBeLessThan(
+        establish.mock.invocationCallOrder[0] ?? 0
+      );
       expect(h.navigate).not.toHaveBeenCalled();
     }
   );
 
-  it('leaves exactly the two tokens, status and count in the store on completion', async () => {
+  it('leaves the status and count in the store and both tokens in the session', async () => {
     const h = harness();
     const token = buildToken();
     const refreshToken = buildToken();
@@ -166,13 +177,10 @@ describe('useChallengeSubmit', () => {
 
     await submit(h.deps);
 
-    expect(useAuthStore.getState()).toEqual({
-      ...CLEARED_AUTH_STATE,
-      token,
-      refreshToken,
-      twoFactorStatus: 'enabled',
-      recoveryCodesRemaining: 1,
-    });
+    expect(useAuthStore.getState()).toEqual({ ...CLEARED_AUTH_STATE, recoveryCodesRemaining: 1 });
+    expect(twoFactorStatusStore.status()).toBe('enabled');
+    expect(sessionStore.token()).toBe(token);
+    expect(sessionStore.refreshToken()).toBe(refreshToken);
   });
 
   it.each<ChallengeResult>([
@@ -217,7 +225,7 @@ describe('useChallengeSubmit', () => {
     await submit(h.deps);
 
     expect(h.navigate).toHaveBeenCalledTimes(1);
-    expect(h.navigate).toHaveBeenCalledWith(ROUTE_PATHS.signIn, {
+    expect(h.navigate).toHaveBeenCalledWith(USER_ROUTE_PATHS.signIn, {
       replace: true,
       state: { from, focusMain: true, notice },
     });
@@ -251,7 +259,7 @@ describe('useChallengeSubmit', () => {
     });
 
     expect(initial.resolve).not.toHaveBeenCalled();
-    expect(latest.navigate).toHaveBeenCalledWith(ROUTE_PATHS.signIn, {
+    expect(latest.navigate).toHaveBeenCalledWith(USER_ROUTE_PATHS.signIn, {
       replace: true,
       state: { from: latest.deps.from, focusMain: true, notice: 'account_locked' },
     });
@@ -263,7 +271,7 @@ describe('useChallengeSubmit', () => {
 
     await submit(h.deps);
 
-    expect(h.navigate).toHaveBeenCalledWith(ROUTE_PATHS.signIn, {
+    expect(h.navigate).toHaveBeenCalledWith(USER_ROUTE_PATHS.signIn, {
       replace: true,
       state: { focusMain: true, notice: 'account_locked' },
     });
@@ -315,6 +323,7 @@ describe('useChallengeSubmit', () => {
     let release: (result: ChallengeResult) => void = () => undefined;
     h.completeChallenge.mockReturnValue(new Promise<ChallengeResult>((r) => (release = r)));
     const setState = jest.spyOn(useAuthStore, 'setState');
+    const establish = jest.spyOn(sessionStore, 'establish');
     const { result, unmount } = renderHook(() => useChallengeSubmit(h.deps));
     let pending: Promise<ChallengeResult | null> = Promise.resolve(null);
     act(() => {
@@ -328,6 +337,7 @@ describe('useChallengeSubmit', () => {
 
     expect(outcome).toBeNull();
     expect(setState).not.toHaveBeenCalled();
+    expect(establish).not.toHaveBeenCalled();
     expect(h.challengeSettled).not.toHaveBeenCalled();
     expect(h.navigate).not.toHaveBeenCalled();
   });
@@ -380,7 +390,7 @@ describe('useChallengeSubmit', () => {
     });
 
     expect(h.navigate).toHaveBeenCalledTimes(1);
-    expect(h.navigate).toHaveBeenCalledWith(ROUTE_PATHS.signIn, {
+    expect(h.navigate).toHaveBeenCalledWith(USER_ROUTE_PATHS.signIn, {
       replace: true,
       state: { focusMain: true, notice: 'two_factor_expired' },
     });
@@ -402,6 +412,8 @@ describe('useChallengeSubmit', () => {
 const loadSubmit = (): Promise<{
   readonly useSubmit: typeof useChallengeSubmit;
   readonly store: typeof useAuthStore;
+  readonly session: typeof sessionStore;
+  readonly twoFactorStatus: typeof twoFactorStatusStore;
   readonly tokens: typeof AUTH_TOKENS;
 }> =>
   loadIsolated(async () => {
@@ -409,6 +421,9 @@ const loadSubmit = (): Promise<{
     return {
       useSubmit: (await import('@auth/hooks/use-challenge-submit')).default,
       store: (await import('@auth/stores/use-auth-store')).default,
+      session: (await import('@vilnacrm/platform-module/session')).default,
+      twoFactorStatus: (await import('@/modules/user/lib/two-factor/two-factor-status-store'))
+        .default,
       tokens: (await import('@/modules/user/config/tokens')).default,
     };
   });
@@ -421,8 +436,10 @@ describe('useChallengeSubmit tables loaded inside the test', () => {
     readonly outcome: ChallengeResult | null;
     readonly navigate: jest.Mock;
     readonly store: typeof useAuthStore;
+    readonly session: typeof sessionStore;
+    readonly twoFactorStatus: typeof twoFactorStatusStore;
   }> => {
-    const { useSubmit, store, tokens } = await loadSubmit();
+    const { useSubmit, store, session, twoFactorStatus, tokens } = await loadSubmit();
     store.setState({ ...CLEARED_AUTH_STATE, pendingSessionId: pending });
     const navigate = jest.fn();
     const resolve = jest.fn((token: symbol): Promise<unknown> => {
@@ -443,14 +460,14 @@ describe('useChallengeSubmit tables loaded inside the test', () => {
     await act(async () => {
       outcome = await view.result.current.submit(dto);
     });
-    return { outcome, navigate, store };
+    return { outcome, navigate, store, session, twoFactorStatus };
   };
 
   it('answers expired_session and leaves for sign-in when no pending session exists', async () => {
     const { outcome, navigate } = await loaded(failed('server'), null);
 
     expect(outcome).toStrictEqual({ kind: 'failed', reason: 'expired_session' });
-    expect(navigate).toHaveBeenCalledWith(ROUTE_PATHS.signIn, {
+    expect(navigate).toHaveBeenCalledWith(USER_ROUTE_PATHS.signIn, {
       replace: true,
       state: { focusMain: true, notice: 'two_factor_expired' },
     });
@@ -478,7 +495,7 @@ describe('useChallengeSubmit tables loaded inside the test', () => {
       const expected =
         notice === null
           ? []
-          : [[ROUTE_PATHS.signIn, { replace: true, state: { focusMain: true, notice } }]];
+          : [[USER_ROUTE_PATHS.signIn, { replace: true, state: { focusMain: true, notice } }]];
       expect(navigate.mock.calls).toStrictEqual(expected);
     }
   );
@@ -494,15 +511,16 @@ describe('useChallengeSubmit tables loaded inside the test', () => {
   ])('keeps %p remaining codes as %p after completing', async (remaining, kept) => {
     const token = buildToken();
 
-    const { store, navigate } = await loaded(completed(token, remaining));
+    const { store, session, twoFactorStatus, navigate } = await loaded(completed(token, remaining));
 
+    expect(session.token()).toBe(token);
+    expect(session.refreshToken()).toBeNull();
     expect(store.getState()).toStrictEqual({
       ...CLEARED_AUTH_STATE,
-      token,
-      twoFactorStatus: 'enabled',
       pendingSessionId: null,
       recoveryCodesRemaining: kept,
     });
+    expect(twoFactorStatus.status()).toBe('enabled');
     expect(navigate).not.toHaveBeenCalled();
   });
 });

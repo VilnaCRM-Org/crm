@@ -1,17 +1,35 @@
-import { ApiError } from '@/modules/user';
-import type { ConflictError as ConflictErrorClass } from '@/modules/user/lib/api-errors';
-import ErrorParser from '@/utils/error/error-parser';
+import { container } from 'tsyringe';
+
 import type AuthErrorFactoryClass from '@auth/repositories/auth-error-factory';
 import loadIsolated from '@tests/unit/utils/isolated-module';
+import { ApiError } from '@vilnacrm/platform-module/api-errors';
+import type { ConflictError as ConflictErrorClass } from '@vilnacrm/platform-module/api-errors';
+import errorsRegistrar from '@vilnacrm/platform-module/error-parsing/di';
+import ERROR_UTILS_TOKENS from '@vilnacrm/platform-module/error-parsing/tokens';
+import type { ErrorParser } from '@vilnacrm/platform-module/error-parsing/types';
 
 const UI_ERROR = { displayMessage: 'Boom', retryable: true };
+
+const errorsContainer = container.createChildContainer();
+errorsRegistrar.register(errorsContainer);
+const parser = errorsContainer.resolve<ErrorParser>(ERROR_UTILS_TOKENS.ErrorParser);
+
+const resolveParser = async (): Promise<ErrorParser> => {
+  const { container } = await import('tsyringe');
+  const { default: errorsRegistrar } = await import('@vilnacrm/platform-module/error-parsing/di');
+  const { default: ERROR_UTILS_TOKENS } =
+    await import('@vilnacrm/platform-module/error-parsing/tokens');
+  const errors = container.createChildContainer();
+  errorsRegistrar.register(errors);
+  return errors.resolve<ErrorParser>(ERROR_UTILS_TOKENS.ErrorParser);
+};
 
 // KIND_BY_CODE is a module-level map, so the module is evaluated inside the test body to keep a
 // mutant in it reachable by an assertion (issue #171).
 const loadFactory = (): Promise<AuthErrorFactoryClass> =>
   loadIsolated(async () => {
     const { default: AuthErrorFactory } = await import('@auth/repositories/auth-error-factory');
-    return new AuthErrorFactory(new ErrorParser());
+    return new AuthErrorFactory(parser);
   });
 
 interface IsolatedConflict {
@@ -24,9 +42,8 @@ interface IsolatedConflict {
 const loadWithConflict = (): Promise<IsolatedConflict> =>
   loadIsolated(async () => {
     const { default: AuthErrorFactory } = await import('@auth/repositories/auth-error-factory');
-    const { default: IsolatedErrorParser } = await import('@/utils/error/error-parser');
-    const { ConflictError } = await import('@/modules/user/lib/api-errors');
-    return { factory: new AuthErrorFactory(new IsolatedErrorParser()), Conflict: ConflictError };
+    const { ConflictError } = await import('@vilnacrm/platform-module/api-errors');
+    return { factory: new AuthErrorFactory(await resolveParser()), Conflict: ConflictError };
   });
 
 describe('AuthErrorFactory', () => {

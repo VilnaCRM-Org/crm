@@ -1,8 +1,7 @@
 import Box from '@mui/material/Box';
 import type { JSX } from 'react';
 
-import { ReactComponent as CaretIcon } from '@/assets/icons/shell/chevron-left.svg';
-
+import { ReactComponent as CaretIcon } from '../../assets/chevron-left.svg';
 import type { UserChipBodyProps } from '../../types/components/user-menu';
 
 import styles from './styles';
