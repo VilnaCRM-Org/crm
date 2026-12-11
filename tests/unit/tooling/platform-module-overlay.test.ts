@@ -1,4 +1,5 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 
 import {
@@ -400,7 +401,61 @@ const keptConfigFindings = (overlay: OverlaySnapshot): string[] =>
     (file) => `keep.list lacks ${file}`
   );
 
+const PLATFORM_ROOT = path.join(repoRoot, 'src/platform');
+
+const INJECTABLE_DECORATOR = /(^|[^\w$.])@injectable\s*\(/;
+
+const filesUnder = (root: string, dir = ''): string[] =>
+  fs.readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((entry) => {
+    const child = path.posix.join(dir, entry.name);
+    return entry.isDirectory() ? filesUnder(root, child) : [child];
+  });
+
+const resolveRelative = (root: string, from: string, specifier: string): string | undefined =>
+  ['.ts', '.tsx', '/index.ts', '/index.tsx']
+    .map((extension) => path.posix.join(path.posix.dirname(from), specifier) + extension)
+    .find((candidate) => fs.existsSync(path.join(root, candidate)));
+
+const valueReExportSources = (root: string, barrel: string): string[] =>
+  fs
+    .readFileSync(path.join(root, barrel), 'utf-8')
+    .replace(/\s+/g, ' ')
+    .split(';')
+    .map((statement) => statement.trim())
+    .filter((statement) => statement.startsWith('export ') && !statement.startsWith('export type '))
+    .map((statement) => /from ['"](\.[^'"]+)['"]/.exec(statement)?.[1] ?? '')
+    .filter(Boolean)
+    .map((specifier) => resolveRelative(root, barrel, specifier))
+    .filter((source): source is string => source !== undefined);
+
+const exposesInjectable = (root: string, file: string, seen = new Set<string>()): boolean => {
+  if (seen.has(file)) return false;
+  seen.add(file);
+  return (
+    INJECTABLE_DECORATOR.test(fs.readFileSync(path.join(root, file), 'utf-8')) ||
+    valueReExportSources(root, file).some((source) => exposesInjectable(root, source, seen))
+  );
+};
+
+const publicBarrelFindings = (patterns: string[], platformRoot: string): string[] => {
+  const matchers = patterns.map((pattern) => new RegExp(pattern));
+  const barrels = filesUnder(platformRoot).filter((file) =>
+    matchers.some((matcher) => matcher.test(`src/${file}`))
+  );
+  return [
+    ...(barrels.length === 0 ? ['di-collaborator-paths public-barrels admits no barrel'] : []),
+    ...barrels
+      .filter((barrel) => exposesInjectable(platformRoot, barrel))
+      .map(
+        (barrel) =>
+          `di-collaborator-paths public-barrels admits src/${barrel}, ` +
+          'which re-exports an @injectable() class'
+      ),
+  ];
+};
+
 const diPathFindings = (diPaths: DiPathsSnapshot): string[] => [
+  ...publicBarrelFindings(diPaths.publicBarrels, PLATFORM_ROOT),
   ...(diPaths.globs.length === 0 ? ['di-collaborator-paths scopes no logic source'] : []),
   ...diPaths.globs
     .filter((glob) => !glob.startsWith('src/') || glob.startsWith('src/platform/'))
@@ -829,9 +884,74 @@ describe('the platform-module overlay manifest and configs', () => {
       value: "'src/modules/user/lib/apollo/**/*.ts'",
       finding: 'di-collaborator-paths keeps crm-only src/modules/',
     },
+    {
+      label: 'DI paths that allowlist the error-handling infra barrel',
+      at: ['diPaths', 'publicBarrels'],
+      value: ['^src/lib/(?:api-errors|error-handling|error-reporting)/index[.]ts$'],
+      finding:
+        'di-collaborator-paths public-barrels admits src/lib/error-handling/index.ts, ' +
+        'which re-exports an @injectable() class',
+    },
+    {
+      label: 'DI paths whose public barrels match no platform file',
+      at: ['diPaths', 'publicBarrels'],
+      value: ['^src/lib/no-such-area/index[.]ts$'],
+      finding: 'di-collaborator-paths public-barrels admits no barrel',
+    },
   ];
 
   it.each(rows)('fails $label', (row) => {
     expect(overlayFindings(edited(overlay, row), crm)).toContain(row.finding);
+  });
+
+  it('allowlists only the api-errors barrel among the platform barrels', () => {
+    expect(overlay.diPaths.publicBarrels).toEqual(['^src/lib/api-errors/index[.]ts$']);
+  });
+});
+
+describe('the platform-module public-barrel purity scan', () => {
+  const write = (root: string, file: string, text: string): void => {
+    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    fs.writeFileSync(path.join(root, file), text);
+  };
+
+  const scan = (files: StringMap): string[] => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'platform-module-barrels-'));
+    try {
+      Object.entries(files).forEach(([file, text]) => write(root, file, text));
+      return publicBarrelFindings(['^src/lib/[^/]+/index[.]ts$'], root);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  };
+
+  const SERVICE = "import { injectable } from 'tsyringe';\n@injectable()\nexport class Probe {}\n";
+  const FINDING =
+    'di-collaborator-paths public-barrels admits src/lib/probe/index.ts, ' +
+    'which re-exports an @injectable() class';
+
+  it.each([
+    ['a star re-export', "export * from './probe-service';\n"],
+    ['a multi-line named re-export', "export {\n  Probe,\n} from './probe-service';\n"],
+    ['a re-export through a nested barrel', "export * from './inner';\n"],
+  ])('flags %s of an @injectable() class', (_name, barrel) => {
+    expect(
+      scan({
+        'lib/probe/index.ts': barrel,
+        'lib/probe/probe-service.ts': SERVICE,
+        'lib/probe/inner/index.ts': "export { Probe } from '../probe-service';\n",
+      })
+    ).toEqual([FINDING]);
+  });
+
+  it('leaves a type-only re-export and a data barrel alone', () => {
+    expect(
+      scan({
+        'lib/probe/index.ts':
+          "export type * from './probe-service';\nexport { ProbeCodes } from './probe-codes';\n",
+        'lib/probe/probe-service.ts': SERVICE,
+        'lib/probe/probe-codes.ts': "export const ProbeCodes = { A: 'a' } as const;\n",
+      })
+    ).toEqual([]);
   });
 });

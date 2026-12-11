@@ -91,7 +91,7 @@ mutation: ## Merge the shard reports and fail below the Stryker break of 100
 	MUTATION_SHARD_TOTAL=$(MUTATION_SHARD_TOTAL) bun scripts/ci/merge-mutation-reports.ts
 
 test-a11y: ## Run jest-axe over every ui entry through expectNoA11yViolations
-	TEST_ENV=unit $(JEST) $(A11Y_TESTS)
+	TEST_ENV=unit $(JEST) --coverage=false $(A11Y_TESTS)
 
 lint-eslint: ## Run ESLint over the tree with the src/** blocks of the packed configuration
 	$(BIN)/eslint .
@@ -177,6 +177,7 @@ lint-zizmor: ## Audit the workflows with zizmor, pedantic persona, medium severi
 scan-codeql: ## Run CodeQL security-extended over the tree and fail on any result
 	$(CODEQL) database create $(CODEQL_DB) --language=javascript-typescript --source-root=. --overwrite
 	$(CODEQL) database analyze $(CODEQL_DB) $(CODEQL_SUITE) --format=sarif-latest --output=$(CODEQL_SARIF)
+	jq -r '.runs[].results[] | "\(.ruleId): \(.message.text)"' $(CODEQL_SARIF)
 	test "$$(jq '[.runs[].results[]] | length' $(CODEQL_SARIF))" -eq 0
 
 scan-secrets: ## Scan the full history with gitleaks, then prove the scanner still detects a seeded key (Docker)

@@ -6807,9 +6807,13 @@ and a job in one gate workflow:
 - the platform-module counterparts of every crm tooling test that reads a platform-bound path as
   text (the list Story 2.24 AC 7 pins), each with a non-vacuity assertion, and the counterparts
   Story 8.5 names for the assertions that leave `platform-specifier.test.ts`;
-- `tests/fixtures/gates/<family>/`: one must-fail fixture per family above, and a
+- `tests/fixtures/gates/<family>/`: one must-fail fixture per family above (or one per
+  `case-*` folder), each with a mandatory `expect` file of fixed-string lines naming the rule id,
+  error code or message the gate must report for that fixture's defect, and a
   `make gate-fixtures` target that runs each family's gate on its fixture and fails unless that
-  gate fails;
+  gate fails with output matching an `expect` line; a case with no `expect` file, or one with a
+  blank line, fails before its gate runs, so a crash, a missing tool or an unrelated failure is
+  never counted as the gate failing on its fixture;
 - the Storybook build target for the `ui` entries, with the stories that moved in Epic 2, over the
   `.storybook/` config Story 8.1 writes. This story writes no gate config Story 8.1 lists and
   adds no devDependency: every tool a family above runs is declared by Story 8.1 at crm's range

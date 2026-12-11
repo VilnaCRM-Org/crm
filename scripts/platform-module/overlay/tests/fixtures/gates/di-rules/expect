@@ -1,0 +1,2 @@
+Value-importing a project module inside a logic class bypasses DI
+injectable-classes-no-value-imports:

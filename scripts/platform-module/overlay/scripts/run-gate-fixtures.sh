@@ -79,7 +79,9 @@ for pair in "$@"; do
     [ "$dir" = "$fixtures/$family" ] || label="$family/$(basename "$dir")"
     target=$family_target
     [ ! -f "$dir/target" ] || target=$(cat "$dir/target")
-    if [ -f "$dir/expect" ] && grep -q '^[[:space:]]*$' "$dir/expect"; then
+    [ -f "$dir/expect" ] ||
+      fail "$label: no expect file names the failure its fixture must cause, so any failure would pass"
+    if grep -q '^[[:space:]]*$' "$dir/expect"; then
       fail "$label: the expect file has a blank line, which would match any gate output"
     fi
     prepare_tree "$dir"
@@ -87,7 +89,7 @@ for pair in "$@"; do
       printf 'gate-fixtures: %s (make %s) passed its must-fail fixture\n' "$label" "$target" >&2
       cat "$work/gate.log" >&2
       held="$held $label"
-    elif [ -f "$dir/expect" ] && ! grep -Fq -f "$dir/expect" "$work/gate.log"; then
+    elif ! grep -Fq -f "$dir/expect" "$work/gate.log"; then
       printf 'gate-fixtures: %s (make %s) failed, but not on its fixture\n' "$label" "$target" >&2
       cat "$work/gate.log" >&2
       held="$held $label"

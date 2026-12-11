@@ -54,6 +54,7 @@ export interface DiPathsSnapshot {
   globs: string[];
   files: string[];
   sources: string;
+  publicBarrels: string[];
 }
 
 export interface CrmSnapshot {
@@ -164,12 +165,14 @@ const loadDiPaths = (): DiPathsSnapshot => {
     };
     const paths = require(path.join(root, 'di-collaborator-paths.js')) as {
       EXEMPT_RENDER_PATH_FILES: Array<{ path: string }>;
+      ALLOWED_TARGET_LOCATIONS: Record<string, { path: string | string[] }>;
     };
     const joined = rules.withPaths(paths);
     return {
       globs: joined.LOGIC_SOURCE_GLOBS,
       files: paths.EXEMPT_RENDER_PATH_FILES.map((file) => file.path),
       sources: fs.readFileSync(path.join(root, 'di-collaborator-paths.js'), 'utf-8'),
+      publicBarrels: [paths.ALLOWED_TARGET_LOCATIONS['public-barrels']?.path ?? []].flat(),
     };
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

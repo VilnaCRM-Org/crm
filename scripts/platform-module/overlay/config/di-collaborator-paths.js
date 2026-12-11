@@ -176,8 +176,8 @@ const ALLOWED_TARGET_LOCATIONS = {
     sampleSpecifier: './base-api',
   },
   'public-barrels': {
-    path: '^src/lib/(?:api-errors|error-handling|error-reporting)/index[.]ts$',
-    specifier: '^@vilnacrm/platform-module/(?:api-errors|error-handling|error-reporting)$',
+    path: '^src/lib/api-errors/index[.]ts$',
+    specifier: '^@vilnacrm/platform-module/api-errors$',
     sample: 'src/lib/api-errors/index.ts',
     sampleSpecifier: '@vilnacrm/platform-module/api-errors',
   },

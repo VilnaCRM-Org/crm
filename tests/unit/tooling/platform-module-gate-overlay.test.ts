@@ -134,6 +134,14 @@ const familyFindings = (
     return findings;
   });
 
+const recipeOf = (makefile: string, target: string): string =>
+  new RegExp(`^${target}:[^\n]*\n((?:\t[^\n]*\n)+)`, 'm').exec(makefile)?.[1] ?? '';
+
+const coverageFindings = (makefile: string): string[] =>
+  /--coverage=false\b/.test(recipeOf(makefile, 'test-a11y'))
+    ? []
+    : ['test-a11y: collects coverage, so its global threshold fails a run with no axe violation'];
+
 const setFindings = (label: string, expected: string[], actual: string[]): string[] => [
   ...expected.filter((item) => !actual.includes(item)).map((item) => `${label} lacks ${item}`),
   ...actual.filter((item) => !expected.includes(item)).map((item) => `${label} has extra ${item}`),
@@ -225,6 +233,21 @@ describe('platform-module gate families (Story 8.3 AC 5)', () => {
         fixtureCounts(FIXTURES)
       )
     ).toEqual(['mutation: no workflow job']);
+  });
+});
+
+describe('platform-module a11y gate recipe (Story 8.3 AC 5)', () => {
+  it('runs jest-axe without coverage, as crm test-a11y-unit does', () => {
+    expect(recipeOf(makefile, 'test-a11y')).toContain('$(A11Y_TESTS)');
+    expect(coverageFindings(makefile)).toEqual([]);
+  });
+
+  it('fails a recipe that collects coverage over the partial a11y run, naming it', () => {
+    const covered = makefile.replace(' --coverage=false $(A11Y_TESTS)', ' $(A11Y_TESTS)');
+    expect(covered).not.toBe(makefile);
+    expect(coverageFindings(covered)).toEqual([
+      'test-a11y: collects coverage, so its global threshold fails a run with no axe violation',
+    ]);
   });
 });
 
