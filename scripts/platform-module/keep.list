@@ -7,6 +7,7 @@ tests/integration/platform/
 .prettierrc
 .storybook/main.ts
 .storybook/svg-url-loader.cjs
+.storybook/viewports.ts
 commitlint.config.js
 config/browser-support.json
 config/browser-support.schema.json

@@ -25,6 +25,7 @@
   "kept": [
     ".storybook/main.ts",
     ".storybook/svg-url-loader.cjs",
+    ".storybook/viewports.ts",
     ".jscpd.json",
     ".prettierrc",
     "commitlint.config.js",

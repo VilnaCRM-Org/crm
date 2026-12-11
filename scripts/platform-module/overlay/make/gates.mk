@@ -72,11 +72,18 @@ GATE_TARGETS = \
 	trivy=scan-dependencies \
 	commitlint=lint-commits \
 	gate-ratchet=lint-gate-ratchet \
-	gate-copies=lint-gate-copies
+	gate-copies=lint-gate-copies \
+	platform-api=check-platform-api
 
 GATE_FAMILIES = $(foreach pair,$(GATE_TARGETS),$(firstword $(subst =, ,$(pair))))
 
-lint: lint-eslint lint-class-naming lint-di-rules lint-compat lint-tsc lint-deps lint-dup lint-metrics lint-i18n lint-md lint-docs lint-licenses lint-lockfile lint-shell lint-actionlint lint-gate-copies lint-platform-api check-platform-version ## Run every static gate family at crm's thresholds
+lint: lint-eslint lint-class-naming lint-di-rules lint-compat lint-tsc lint-deps lint-dup lint-metrics lint-i18n lint-md lint-docs lint-licenses lint-lockfile lint-shell lint-actionlint lint-gate-copies check-platform-api ## Run every static gate family at crm's thresholds
+
+check-platform-api: ## Build dist, then fail when an API report drifts or the version bump is smaller than the change requires
+	rm -rf dist
+	./node_modules/.bin/tsc -p tsconfig.build.json
+	node scripts/lint-platform-api.mjs
+	sh scripts/check-platform-version.sh $(PLATFORM_VERSION_BASE)
 
 test: test-coverage ## Run the unit and integration suites at 100 % coverage with the console gate
 

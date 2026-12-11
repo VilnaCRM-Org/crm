@@ -38,6 +38,8 @@ const ADR_GATE_FAMILIES: [string, string][] = [
 
 const CRM_LINT_FAMILIES = ['tsc', 'markdown', 'lockfile', 'shell', 'docs', 'gate-copies'];
 
+const PLATFORM_RELEASE_FAMILIES = ['platform-api'];
+
 interface WorkflowJob {
   name?: string;
   strategy?: { matrix?: unknown };
@@ -142,6 +144,26 @@ const coverageFindings = (makefile: string): string[] =>
     ? []
     : ['test-a11y: collects coverage, so its global threshold fails a run with no axe violation'];
 
+const API_GATE_STEPS = [
+  './node_modules/.bin/tsc -p tsconfig.build.json',
+  'node scripts/lint-platform-api.mjs',
+  'sh scripts/check-platform-version.sh $(PLATFORM_VERSION_BASE)',
+];
+
+const apiGateFindings = (makefile: string, workflow: string): string[] => {
+  const recipe = recipeOf(makefile, 'check-platform-api');
+  const at = API_GATE_STEPS.map((step) => recipe.indexOf(step));
+  return [
+    ...API_GATE_STEPS.filter((_, index) => at[index] === -1).map(
+      (step) => `check-platform-api: lacks ${step}`
+    ),
+    ...(at.every((index, step) => index !== -1 && (step === 0 || index > (at[step - 1] ?? 0)))
+      ? []
+      : ['check-platform-api: does not build dist before checking the API and the version']),
+    ...(/fetch-depth: 0\n/.test(workflow) ? [] : ['platform-api: checks out without full history']),
+  ];
+};
+
 const setFindings = (label: string, expected: string[], actual: string[]): string[] => [
   ...expected.filter((item) => !actual.includes(item)).map((item) => `${label} lacks ${item}`),
   ...actual.filter((item) => !expected.includes(item)).map((item) => `${label} has extra ${item}`),
@@ -163,7 +185,11 @@ const workflows = loadWorkflows(WORKFLOWS);
 const targets = gateTargets(makefile);
 const adrItems = adrGateItems(readText(ADR));
 const requiredChecks = readText(REQUIRED_CHECKS).split('\n').filter(Boolean);
-const expectedFamilies = [...familiesOfAdr(adrItems).families, ...CRM_LINT_FAMILIES].sort();
+const expectedFamilies = [
+  ...familiesOfAdr(adrItems).families,
+  ...CRM_LINT_FAMILIES,
+  ...PLATFORM_RELEASE_FAMILIES,
+].sort();
 
 describe('platform-module gate families (Story 8.3 AC 5)', () => {
   it('reads every gate of the ADR-008 gate-parity sentence', () => {
@@ -171,8 +197,8 @@ describe('platform-module gate families (Story 8.3 AC 5)', () => {
     expect(familiesOfAdr(adrItems).unmapped).toEqual([]);
   });
 
-  it('declares exactly the ADR-008 gates plus the families crm make lint runs today', () => {
-    expect(expectedFamilies).toHaveLength(26);
+  it('declares the ADR-008 gates, the crm make lint families and the release API check', () => {
+    expect(expectedFamilies).toHaveLength(27);
     expect([...targets.keys()].sort()).toEqual(expectedFamilies);
   });
 
@@ -251,9 +277,41 @@ describe('platform-module a11y gate recipe (Story 8.3 AC 5)', () => {
   });
 });
 
+describe('platform-module API and version gate on pull requests (Story 8.2)', () => {
+  const workflow = readText(path.join(WORKFLOWS, 'platform-api.yml'));
+
+  it('builds dist, then checks the API reports and the version bump against the base', () => {
+    expect(apiGateFindings(makefile, workflow)).toEqual([]);
+    expect(workflow).toContain('make check-platform-api PLATFORM_VERSION_BASE=');
+  });
+
+  it('fails a recipe that checks the reports before building dist, naming it', () => {
+    const unbuilt = makefile.replace(
+      '\t./node_modules/.bin/tsc -p tsconfig.build.json\n\tnode scripts/lint-platform-api.mjs\n',
+      '\tnode scripts/lint-platform-api.mjs\n\t./node_modules/.bin/tsc -p tsconfig.build.json\n'
+    );
+    expect(unbuilt).not.toBe(makefile);
+    expect(apiGateFindings(unbuilt, workflow)).toEqual([
+      'check-platform-api: does not build dist before checking the API and the version',
+    ]);
+  });
+
+  it('fails a recipe without the version check and a shallow checkout, naming both', () => {
+    const versionless = makefile.replace(
+      '\tsh scripts/check-platform-version.sh $(PLATFORM_VERSION_BASE)\n',
+      ''
+    );
+    expect(apiGateFindings(versionless, workflow.replace('fetch-depth: 0\n', ''))).toEqual([
+      'check-platform-api: lacks sh scripts/check-platform-version.sh $(PLATFORM_VERSION_BASE)',
+      'check-platform-api: does not build dist before checking the API and the version',
+      'platform-api: checks out without full history',
+    ]);
+  });
+});
+
 describe('platform-module required checks (Story 8.3 AC 6)', () => {
   it('lists every pull-request gate job once, and nothing else', () => {
-    expect(requiredChecks).toHaveLength(26);
+    expect(requiredChecks).toHaveLength(27);
     expect(new Set(requiredChecks).size).toBe(requiredChecks.length);
     expect(setFindings('required-checks.list', checkRuns(workflows), requiredChecks)).toEqual([]);
   });

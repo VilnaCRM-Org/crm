@@ -71,7 +71,14 @@ const STORYBOOK_TEXT: Record<string, string[]> = {
     '...platformAliases,',
     "path.resolve(import.meta.dirname, 'svg-url-loader.cjs')",
   ],
-  '.storybook/preview.ts': ['ThemeProvider', 'CssBaseline', 'I18nextProvider'],
+  '.storybook/preview.ts': [
+    'ThemeProvider',
+    'CssBaseline',
+    'I18nextProvider',
+    "import { customViewports, initialViewport } from './viewports';",
+    'viewport: { options: customViewports }',
+    'viewport: initialViewport',
+  ],
 };
 
 const FORBIDDEN_STORYBOOK_TEXT = ["'@auth'", "'@stories'", "'@':", "from '@/", '../src/i18n'];
@@ -837,6 +844,18 @@ describe('the platform-module overlay manifest and configs', () => {
       at: ['texts', '.storybook/preview.ts'],
       value: textOf('.storybook/preview.ts').replaceAll('ThemeProvider', 'Fragment'),
       finding: '.storybook/preview.ts lacks ThemeProvider',
+    },
+    {
+      label: 'a preview without the breakpoint viewports the stories select',
+      at: ['texts', '.storybook/preview.ts'],
+      value: textOf('.storybook/preview.ts').replace('viewport: { options: customViewports }', ''),
+      finding: '.storybook/preview.ts lacks viewport: { options: customViewports }',
+    },
+    {
+      label: 'a keep.list that drops the shared viewport map',
+      at: ['keepList'],
+      value: overlay.keepList.filter((entry) => entry !== '.storybook/viewports.ts'),
+      finding: 'keep.list lacks .storybook/viewports.ts',
     },
     {
       label: 'a keep.list that drops the jscpd config',

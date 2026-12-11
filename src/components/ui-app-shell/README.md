@@ -172,8 +172,8 @@ tooltip opened by the pointer while focus sits elsewhere is dismissible too (WCA
 collapsed state is persisted, in `localStorage` under `crm.sidebar.collapsed` (see "Layouts"); the
 Settings group's chevron toggle and the tooltips are not. Sign-out runs through the `useSignOut`
 latch the protected route provides: while a sign-out is pending, a second activation of any sign-out
-control (sidebar, drawer or user menu) does nothing, and a sign-out whose auth-store chunk fails to
-load releases the latch, so the control can be activated again.
+control (sidebar, drawer or user menu) does nothing. A server sign-out that fails is reported to
+observability and the session still ends locally, which redirects to `/sign-in`.
 
 ### Measured against Figma (sidebar)
 

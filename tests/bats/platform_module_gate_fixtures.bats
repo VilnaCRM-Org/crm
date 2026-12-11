@@ -213,7 +213,7 @@ fixture() {
   for family in $(sed -n 's/^\t\([a-z0-9-]*\)=.*/\1/p' "$PROJECT_ROOT/scripts/platform-module/overlay/make/gates.mk"); do
     [ -n "$(find "$OVERLAY_FIXTURES/$family" -type f)" ]
   done
-  [ "$(sed -n 's/^\t\([a-z0-9-]*\)=.*/\1/p' "$PROJECT_ROOT/scripts/platform-module/overlay/make/gates.mk" | wc -l)" -eq 26 ]
+  [ "$(sed -n 's/^\t\([a-z0-9-]*\)=.*/\1/p' "$PROJECT_ROOT/scripts/platform-module/overlay/make/gates.mk" | wc -l)" -eq 27 ]
 }
 
 @test "every overlay fixture case names the failure it must cause in an expect file" {
@@ -231,5 +231,5 @@ fixture() {
       cases=$((cases + 1))
     fi
   done
-  [ "$cases" -eq 27 ]
+  [ "$cases" -eq 28 ]
 }

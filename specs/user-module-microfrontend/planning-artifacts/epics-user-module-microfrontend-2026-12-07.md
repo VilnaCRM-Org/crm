@@ -5684,7 +5684,8 @@ every 6.x, drops that owner filter so every row is checked (Story 6.6 Files).
 5. (negative, readiness R6-2) **Given** the 6.2 rows of `gate-families.tsv` **When**
    `user-module-gate-overlay.test.ts` runs in crm **Then** each has a `make` target in the overlay,
    a workflow job whose check-run name equals its row, and a non-empty fixture directory; the
-   table's family set equals Story 8.3's 26 families (its `a11y` named `a11y-unit` here) plus
+   table's family set equals Story 8.3's 26 shared families (all but its platform-only
+   `platform-api`; its `a11y` named `a11y-unit` here) plus
    `byte-budgets` and the nine 6.3–6.7 families, 36 rows; a fixture copy with one family's
    target, job or fixture removed, or a crm `make lint` member with no family, fails naming it.
    **And when**
@@ -6722,37 +6723,39 @@ so that moving platform code out of crm drops no gate in effect (RP-10, critique
 (`docs/adr/008-platform-module-package.md:262-283`, re-read this round, readiness R7-7), the
 `make lint` members crm runs on the platform files today (`Makefile:726`), and the docs gates
 (`config/docs-policy.json:62` makes `src/config/**` ADR-significant, and those files leave crm in
-Story 8.5, critique finding 2). One row per family; each is a `make` target in `make/gates.mk`
+Story 8.5, critique finding 2), and Story 8.2's API and version check, which has no crm counterpart.
+One row per family; each is a `make` target in `make/gates.mk`
 and a job in one gate workflow:
 
-| Family       | What runs, at crm's thresholds                                                  |
-| ------------ | ------------------------------------------------------------------------------- |
-| coverage     | Jest unit and integration at 100 %, with the console gate in every setup file   |
-| mutation     | Stryker `break` 100 with the TypeScript checker, sharded                        |
-| eslint       | the `src/**` blocks, resolved-severity snapshot from the pack (no downgrade)    |
-| class-naming | the class-naming selectors from the packed `config/class-naming-policy.js`      |
-| di-rules     | the DI collaborator rules (ESLint and depcruise layers) from the packed rules   |
-| compat       | `compat/compat` over the packed `config/browser-support.json`                   |
-| tsc          | `tsc --noEmit` under crm's strictness flags                                     |
-| depcruise    | `platform-is-leaf`, the paint-path DI-bridge reach rule and the rule-rot guard  |
-| jscpd        | `.jscpd.json` values from the pack snapshot                                     |
-| metrics      | rust-code-analysis with the packed `config/metrics-policy.json`                 |
-| i18n         | locale parity and key resolvability over the `components/*/i18n` catalogs       |
-| a11y         | jest-axe through `expectNoA11yViolations` on every `ui` entry                   |
-| storybook    | the Storybook build of the `ui` entries                                         |
-| markdown     | markdownlint with the packed `.markdownlint.yaml`, and Prettier `--check`       |
-| docs         | `make lint-docs` (adr, coverage, references, links) and `make check-adr-drift`  |
-| licences     | the SPDX allowlist over the production tree                                     |
-| lockfile     | `bun.lock` provenance                                                           |
-| shell        | ShellCheck over the overlay scripts                                             |
-| actionlint   | actionlint over the workflows                                                   |
-| zizmor       | zizmor, digest-pinned, pedantic persona, medium severity                        |
-| codeql       | CodeQL `queries: security-extended` on pull request, push and a weekly schedule |
-| gitleaks     | full-history gitleaks with the seeded-key positive control                      |
-| trivy        | Trivy over the production closure, fixable HIGH and CRITICAL                    |
-| commitlint   | commitlint on the squash header and every commit                                |
-| gate-ratchet | platform-module's own ratchet over its `config/gate-thresholds.manifest.json`   |
-| gate-copies  | `lint-gate-copies` against the pack                                             |
+| Family       | What runs, at crm's thresholds                                                    |
+| ------------ | --------------------------------------------------------------------------------- |
+| coverage     | Jest unit and integration at 100 %, with the console gate in every setup file     |
+| mutation     | Stryker `break` 100 with the TypeScript checker, sharded                          |
+| eslint       | the `src/**` blocks, resolved-severity snapshot from the pack (no downgrade)      |
+| class-naming | the class-naming selectors from the packed `config/class-naming-policy.js`        |
+| di-rules     | the DI collaborator rules (ESLint and depcruise layers) from the packed rules     |
+| compat       | `compat/compat` over the packed `config/browser-support.json`                     |
+| tsc          | `tsc --noEmit` under crm's strictness flags                                       |
+| depcruise    | `platform-is-leaf`, the paint-path DI-bridge reach rule and the rule-rot guard    |
+| jscpd        | `.jscpd.json` values from the pack snapshot                                       |
+| metrics      | rust-code-analysis with the packed `config/metrics-policy.json`                   |
+| i18n         | locale parity and key resolvability over the `components/*/i18n` catalogs         |
+| a11y         | jest-axe through `expectNoA11yViolations` on every `ui` entry                     |
+| storybook    | the Storybook build of the `ui` entries                                           |
+| markdown     | markdownlint with the packed `.markdownlint.yaml`, and Prettier `--check`         |
+| docs         | `make lint-docs` (adr, coverage, references, links) and `make check-adr-drift`    |
+| licences     | the SPDX allowlist over the production tree                                       |
+| lockfile     | `bun.lock` provenance                                                             |
+| shell        | ShellCheck over the overlay scripts                                               |
+| actionlint   | actionlint over the workflows                                                     |
+| zizmor       | zizmor, digest-pinned, pedantic persona, medium severity                          |
+| codeql       | CodeQL `queries: security-extended` on pull request, push and a weekly schedule   |
+| gitleaks     | full-history gitleaks with the seeded-key positive control                        |
+| trivy        | Trivy over the production closure, fixable HIGH and CRITICAL                      |
+| commitlint   | commitlint on the squash header and every commit                                  |
+| gate-ratchet | platform-module's own ratchet over its `config/gate-thresholds.manifest.json`     |
+| gate-copies  | `lint-gate-copies` against the pack                                               |
+| platform-api | `check-platform-api`: build `dist`, then `lint-platform-api` and the version rule |
 
 **Files** (under `scripts/platform-module/overlay/` unless the path says otherwise):
 
@@ -6760,9 +6763,10 @@ and a job in one gate workflow:
   Jest at 100 % coverage; `mutation` runs Stryker `break` 100, sharded; `lint-gate-copies` runs
   `check-gate-copies.mjs --consumer platform-module` against the pack pinned to the PR #420 head SHA
   and its digests until crm's first release publishes the pack (RP-10). Story 8.2's
-  `lint-platform-api` and `check-platform-version` run as members of this `lint` aggregate; both
-  stories land in W25 and the overlay never runs in crm, so Story 8.2 adds no `pull_request`
-  workflow;
+  `lint-platform-api` and `check-platform-version` run through `check-platform-api`, which builds
+  `dist` first and is both a `lint` member and the `platform-api` family, so a pull request that
+  drops an `exports` key or narrows a report without the bump it requires fails before merge
+  instead of at the release (FR-51, FR-53);
 - `.github/workflows/`: one workflow per gate family above, each job named so its check run is
   `<workflow name> / <job name>`, CodeQL with `queries: security-extended`, and the supply-chain
   scans;

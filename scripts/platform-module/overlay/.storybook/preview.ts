@@ -14,6 +14,8 @@ import footerEn from '@vilnacrm/platform-module/ui/ui-footer/i18n/en.json';
 import footerUk from '@vilnacrm/platform-module/ui/ui-footer/i18n/uk.json';
 import theme from '@vilnacrm/platform-module/ui/theme';
 
+import { customViewports, initialViewport } from './viewports';
+
 const mainLanguage = process.env.REACT_APP_MAIN_LANGUAGE || 'uk';
 const fallbackLanguage = process.env.REACT_APP_FALLBACK_LANGUAGE || 'en';
 
@@ -33,6 +35,12 @@ const i18nInitPromise = i18next.isInitialized
       .then(() => undefined);
 
 const preview: Preview = {
+  parameters: {
+    viewport: { options: customViewports },
+  },
+  initialGlobals: {
+    viewport: initialViewport,
+  },
   loaders: [
     async () => {
       await i18nInitPromise;
