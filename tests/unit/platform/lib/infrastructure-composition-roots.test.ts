@@ -11,6 +11,7 @@ import HttpClientFactory from '@/platform/lib/https-client/https-client-factory'
 import LocaleFormatterService from '@/platform/lib/locale-formatter/locale-formatter-service';
 import LOCALE_FORMATTER_TOKENS from '@/platform/lib/locale-formatter/tokens';
 import ObservabilityService from '@/platform/lib/observability/observability-service';
+import ErrorParser from '@/platform/utils/error-parsing/error-parser';
 import { ErrorHandler } from '@vilnacrm/platform-module/error-handling';
 import errorRegistrar from '@vilnacrm/platform-module/error-handling/di';
 import ERROR_TOKENS from '@vilnacrm/platform-module/error-handling/tokens';
@@ -56,9 +57,9 @@ describe('error utils composition root', () => {
 
     errorUtilsRegistrar.register(child);
 
-    const parser = child.resolve<object>(ERROR_UTILS_TOKENS.ErrorParser);
+    const parser = child.resolve<ErrorParser>(ERROR_UTILS_TOKENS.ErrorParser);
     const detector = child.resolve(ERROR_UTILS_TOKENS.AbortErrorDetector);
-    expect(parser.constructor.name).toBe('ErrorParser');
+    expect(parser).toBeInstanceOf(ErrorParser);
     expect(detector).toBeInstanceOf(AbortErrorDetector);
     expect(child.resolve(ERROR_UTILS_TOKENS.ErrorParser)).toBe(parser);
   });
