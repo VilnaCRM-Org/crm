@@ -11,7 +11,10 @@ const meta: Meta<typeof UserMenuSlot> = {
   component: UserMenuSlot,
   tags: ['autodocs'],
   decorators: [withProtectedOutlet(storySession)],
-  args: { signOut: noop, onChunkFailure: noop, onAvatar: noop },
+  args: { layout: 'desktop', signOut: noop, onChunkFailure: noop, onAvatar: noop },
+  argTypes: {
+    layout: { control: { type: 'inline-radio' }, options: ['mobile', 'tablet', 'desktop'] },
+  },
   parameters: {
     docs: {
       description: {
@@ -35,3 +38,13 @@ type Story = StoryObj<typeof UserMenuSlot>;
 export const Reading: Story = { decorators: [withCurrentUserAnswer()] };
 
 export const ReadFailed: Story = { decorators: [withCurrentUserFailure()] };
+
+export const ReadingTablet: Story = {
+  args: { layout: 'tablet' },
+  decorators: [withCurrentUserAnswer()],
+};
+
+export const ReadingMobile: Story = {
+  args: { layout: 'mobile' },
+  decorators: [withCurrentUserAnswer()],
+};
