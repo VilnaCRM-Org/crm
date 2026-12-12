@@ -25,11 +25,12 @@ specs/
 | `enterprise-app-shell`        | Implemented |
 | `309-error-pages`             | In progress |
 | `social-sign-in`              | In progress |
+| `417-k8s-static-web-server`   | Planned     |
 
 ## Conventions
 
 - Planning artifacts are named `<type>-<spec-name>-<date>.md`
-  (`type` is `prd`, `architecture`, or `epics`).
+  (`type` is `research`, `brief`, `prd`, `architecture`, `epics`, `readiness` or `run-summary`).
 - Implementation artifacts are story files named `<epic>-<story>-<slug>.md`.
 - The active spec is selected in `_bmad/config.yaml` via the
   `planning_artifacts` and `implementation_artifacts` paths. `_bmad/` is not a
