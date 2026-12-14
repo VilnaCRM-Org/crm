@@ -16,22 +16,80 @@ const filesUnder = (root: string, dir = ''): string[] =>
     return entry.isDirectory() ? filesUnder(root, child) : [child];
   });
 
-const resolveRelative = (root: string, from: string, specifier: string): string | undefined =>
-  ['.ts', '.tsx', '/index.ts', '/index.tsx']
-    .map((extension) => path.posix.join(path.posix.dirname(from), specifier) + extension)
-    .find((candidate) => fs.existsSync(path.join(root, candidate)));
+const ALIASES: ReadonlyArray<readonly [string, string]> = [['@/platform/', 'src/']];
+const COMMENTS = /\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
+const SPECIFIER = / from ['"]([^'"]+)['"]$/;
+const CANDIDATE_SUFFIXES = ['', '.ts', '.tsx', '/index.ts', '/index.tsx'];
 
-const valueReExportSources = (root: string, barrel: string): string[] =>
+const statementsOf = (root: string, file: string): string[] =>
   fs
-    .readFileSync(path.join(root, barrel), 'utf-8')
+    .readFileSync(path.join(root, file), 'utf-8')
+    .replace(COMMENTS, ' ')
     .replace(/\s+/g, ' ')
     .split(';')
-    .map((statement) => statement.trim())
-    .filter((statement) => statement.startsWith('export ') && !statement.startsWith('export type '))
-    .map((statement) => /from ['"](\.[^'"]+)['"]/.exec(statement)?.[1] ?? '')
-    .filter(Boolean)
-    .map((specifier) => resolveRelative(root, barrel, specifier))
-    .filter((source): source is string => source !== undefined);
+    .map((statement) => statement.trim());
+
+const sourcePath = (from: string, specifier: string): string | null => {
+  if (specifier.startsWith('.')) return path.posix.join(path.posix.dirname(from), specifier);
+  const alias = ALIASES.find(([prefix]) => specifier.startsWith(prefix));
+  return alias ? alias[1] + specifier.slice(alias[0].length) : null;
+};
+
+const resolveSource = (root: string, from: string, specifier: string): string | null => {
+  const base = sourcePath(from, specifier);
+  if (base === null) return null;
+  const found = CANDIDATE_SUFFIXES.map((suffix) => base + suffix).find(
+    (candidate) =>
+      fs.existsSync(path.join(root, candidate)) && fs.statSync(path.join(root, candidate)).isFile()
+  );
+  if (found === undefined) throw new Error(`Unresolved re-export source ${specifier} in ${from}`);
+  return found;
+};
+
+const clauseNames = (clause: string): string[] =>
+  clause
+    .replace(/[{}]/g, ',')
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => part !== '' && !part.startsWith('type '));
+
+const importBindings = (statements: string[]): Map<string, string> =>
+  new Map(
+    statements
+      .filter((statement) => /^import (?!type )/.test(statement))
+      .flatMap((statement) => {
+        const specifier = SPECIFIER.exec(statement)?.[1];
+        if (specifier === undefined) return [];
+        const clause = statement.slice('import '.length, statement.lastIndexOf(' from '));
+        return clauseNames(clause).map(
+          (name) => [name.split(/\s+as\s+/).pop() as string, specifier] as const
+        );
+      })
+  );
+
+const exportedLocals = (statement: string): string[] => {
+  const named = /^export \{(.*)\}$/.exec(statement)?.[1];
+  if (named !== undefined)
+    return clauseNames(named).map((name) => name.split(/\s+as\s+/)[0] as string);
+  const fallback = /^export default ([\w$]+)$/.exec(statement)?.[1];
+  return fallback === undefined ? [] : [fallback];
+};
+
+const exportSpecifiers = (statements: string[]): string[] => {
+  const bindings = importBindings(statements);
+  return statements
+    .filter((statement) => /^export (?!type )/.test(statement))
+    .flatMap((statement) => {
+      const direct = SPECIFIER.exec(statement)?.[1];
+      if (direct !== undefined) return [direct];
+      return exportedLocals(statement).flatMap((name) => bindings.get(name) ?? []);
+    });
+};
+
+const valueReExportSources = (root: string, barrel: string): string[] =>
+  exportSpecifiers(statementsOf(root, barrel))
+    .map((specifier) => resolveSource(root, barrel, specifier))
+    .filter((source): source is string => source !== null);
 
 const exposesInjectable = (root: string, file: string, seen = new Set<string>()): boolean => {
   if (seen.has(file)) return false;
@@ -86,6 +144,14 @@ describe('di-collaborator-gate: allowlisted barrels expose no @injectable() clas
       ['a star re-export', "export * from './probe-service';\n"],
       ['a multi-line named re-export', "export {\n  Probe,\n} from './probe-service';\n"],
       ['a re-export through a nested barrel', "export * from './inner';\n"],
+      ['a local re-export', "import { Probe } from './probe-service';\nexport { Probe };\n"],
+      [
+        'a renamed local re-export',
+        "import { Probe as P } from './probe-service';\nexport { P };\n",
+      ],
+      ['a default re-export', "import Probe from './probe-service';\nexport default Probe;\n"],
+      ['a re-export after comments', "/* api */\n// barrel\nexport * from './probe-service';\n"],
+      ['an aliased re-export', "export * from '@/platform/lib/probe/probe-service';\n"],
     ])('flags %s of an @injectable() class', (_name, barrel) => {
       expect(
         scan({
@@ -94,6 +160,12 @@ describe('di-collaborator-gate: allowlisted barrels expose no @injectable() clas
           'src/lib/probe/inner/index.ts': "export { Probe } from '../probe-service';\n",
         })
       ).toEqual(['src/lib/probe/index.ts']);
+    });
+
+    it('fails on a re-export source it cannot resolve, naming the barrel', () => {
+      expect(() => scan({ 'src/lib/probe/index.ts': "export * from './missing';\n" })).toThrow(
+        'Unresolved re-export source ./missing in src/lib/probe/index.ts'
+      );
     });
 
     it('leaves a type-only re-export and a data barrel alone', () => {

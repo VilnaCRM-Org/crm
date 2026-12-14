@@ -463,6 +463,11 @@ describe('the platform-module public-barrel purity scan', () => {
     ['a star re-export', "export * from './probe-service';\n"],
     ['a multi-line named re-export', "export {\n  Probe,\n} from './probe-service';\n"],
     ['a re-export through a nested barrel', "export * from './inner';\n"],
+    ['a local re-export', "import { Probe } from './probe-service';\nexport { Probe };\n"],
+    ['a renamed local re-export', "import { Probe as P } from './probe-service';\nexport { P };\n"],
+    ['a default re-export', "import Probe from './probe-service';\nexport default Probe;\n"],
+    ['a re-export after comments', "/* api */\n// barrel\nexport * from './probe-service';\n"],
+    ['an aliased re-export', "export * from '@/platform/lib/probe/probe-service';\n"],
   ])('flags %s of an @injectable() class', (_name, barrel) => {
     expect(
       scan({
@@ -471,6 +476,12 @@ describe('the platform-module public-barrel purity scan', () => {
         'lib/probe/inner/index.ts': "export { Probe } from '../probe-service';\n",
       })
     ).toEqual([FINDING]);
+  });
+
+  it('fails on a re-export source it cannot resolve, naming the barrel', () => {
+    expect(() => scan({ 'lib/probe/index.ts': "export * from './missing';\n" })).toThrow(
+      'Unresolved re-export source ./missing in lib/probe/index.ts'
+    );
   });
 
   it('leaves a type-only re-export and a data barrel alone', () => {

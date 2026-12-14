@@ -629,7 +629,9 @@ files type-check against stay in crm today, and the Story 8.1 tree holds neither
   name `.ambient/**/*` in `include`. No emitted declaration names an SVG.
 - **Census.** `src/components/types/ui-color-theme/palette-augmentation.ts` declared
   `palette.custom`, which no file used and the theme never set, so #419 deleted it with the orphan
-  colour theme; the census test now fails any `src/platform` file nothing imports.
+  colour theme; the census test now fails any `src/platform` source file nothing imports. It skips
+  `.d.ts` files, which are ambient and never imported, and `.stories.tsx` files, which Storybook
+  loads by glob.
   `src/components/ui-typography/mui-theme-augmentation.d.ts` moves with its folder in Story 2.10,
   and only moved files use its members.
 - **Check (Story 8.1 AC 6).** The extracted tree type-checks with no file outside it, with a

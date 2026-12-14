@@ -70,8 +70,24 @@ const sharedUiCase = (source) => ({
   corrected: link(`src/${source}/use-sample.ts`, 'src/lib/https-client/http-error.ts'),
 });
 
+const SERVICE_AREAS = [
+  'https-client',
+  'resilience',
+  'error-handling',
+  'error-reporting',
+  'security-events',
+  'locale-formatter',
+  'observability',
+];
+
+const SERVICE_FOLDERS = [
+  ...SERVICE_AREAS.flatMap((area) => [`lib/${area}`, `types/${area}`]),
+  'utils/error-parsing',
+  'types/error-parsing',
+];
+
 const INJECTABLE_TARGETS = [
-  ['platform service', 'src/lib/observability/sample-reporter.ts'],
+  ...SERVICE_FOLDERS.map((folder) => [folder, `src/${folder}/sample-reporter.ts`]),
   ['factory', 'src/lib/sample/sample-factory.ts'],
   ['mapper', 'src/lib/sample/sample-mapper.ts'],
   ['error handler', 'src/lib/sample/error-handler.ts'],
@@ -79,6 +95,7 @@ const INJECTABLE_TARGETS = [
 
 const injectableCase = ([label, target]) => ({
   label,
+  alsoFires: label === 'lib/https-client' ? ['no-shared-ui-to-http-client'] : [],
   mustFail: link('src/components/sample/view.tsx', target),
   corrected: link('src/components/sample/view.tsx', target, typeImport),
 });
@@ -220,10 +237,10 @@ export class DepcruiseRuleGuard {
   }
 
   async pairFindings(sandbox, rule, pairs) {
-    const expected = [rule, ...(ROOT_CO_FIRES[rule] ?? [])].sort().join(', ');
     const findings = [];
-    for (const [index, { mustFail, corrected, label }] of pairs.entries()) {
+    for (const [index, { mustFail, corrected, label, alsoFires = [] }] of pairs.entries()) {
       const name = pairs.length > 1 ? `${rule} (${label})` : rule;
+      const expected = [rule, ...(ROOT_CO_FIRES[rule] ?? []), ...alsoFires].sort().join(', ');
       const fixture = path.join(sandbox, `${rule}-${index}`);
       const failing = (await this.fired(`${fixture}-fail`, mustFail)).join(', ');
       const passing = (await this.fired(`${fixture}-pass`, corrected)).join(', ');
