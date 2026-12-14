@@ -49,7 +49,7 @@ is released and versioned, and how the gate policies that every repository enfor
 - Decorators: tsyringe needs `design:paramtypes`, which esbuild cannot emit.
 - Supply chain: a release asset is attested and signed like the CRM's other artifacts, and a
   consumer verifies it by digest, as it does `@vilnacrm/ui-toolkit`. The lockfile gate admits the
-  npm registry and exact, named tarball URLs only (`scripts/ci/check-lockfile-registries.sh:42-65`).
+  npm registry and exact, named tarball URLs only (`scripts/ci/check-lockfile-registries.sh`).
 - Notifications stay in crm as their own module, `src/modules/notifications` (O1, O2), so no
   notifications-module file belongs in the platform.
 - The toolchain stays as it is: no Bun workspace and no new bundler in crm, and crm's `bun.lock`
@@ -141,7 +141,7 @@ installed package.
       `.storybook/main.ts` generate theirs from `src/platform/package.json` at config load, through
       one shared reader, `scripts/platform-staging-aliases.ts`. Jest 30 loads `jest.config.ts`
       natively, so it imports the reader with its explicit `.ts` extension, which
-      `allowImportingTsExtensions` admits (`tsconfig.json:25`); if a loader still refuses it, that
+      `allowImportingTsExtensions` admits (`tsconfig.json`); if a loader still refuses it, that
       config inlines the same read, and the test below holds the copy to the map (RP-24);
     - `tests/unit/tooling/platform-specifier.test.ts` asserts that each config's alias set equals
       the `exports` key → target map, with must-fail rows for a missing key and for a wildcard
@@ -156,7 +156,7 @@ installed package.
       self-reference such as `@vilnacrm/platform-module/di/container` resolves in
       `platform-module`'s own build, tests and Storybook.
   - Story 8.5 removes the four staging aliases. From then on `tsc` (`moduleResolution: bundler`,
-    `tsconfig.json:21`), the bundler and Jest resolve the specifier through the installed `exports`
+    `tsconfig.json`), the bundler and Jest resolve the specifier through the installed `exports`
     map. Jest never uses a fixed mapper that guesses the file layout, such as `dist/$1/index.js` (R7
     M-2). Jest 30 matches the `default` condition with no `customExportConditions`
     (`jest-runtime` 30.5.2, `build/index.js:3428-3433`).
@@ -224,13 +224,13 @@ installed package.
       no-op. The Story 8.1 overlay's `.storybook/preview` supplies the global decorators they need,
       with no shell import.
   - **Import classification (RP-22).** The platform's one ESLint edit is a setting. Story 2.4
-    changes `import/internal-regex` (`eslint.config.mjs:718`) from `'^@(?:/|stories/)'` to
+    changes the `import/internal-regex` setting in `eslint.config.mjs` from `'^@(?:/|stories/)'` to
     `'^@(?:/|stories/|vilnacrm/platform-module/)'`, so eslint-plugin-import 2.32.0, whose `typeTest`
     tests that regex first (`lib/core/importType.js`), calls the specifier internal by name from
     the first key until after Story 8.5, while `@vilnacrm/ui-toolkit` stays external. Without it,
     a module file, whose nearest manifest is `src/modules/user/package.json` (`{}`), would see a
     target in `src/platform/` as external, and `import/no-extraneous-dependencies`
-    (`eslint.config.mjs:757`), which returns early only for a non-external type
+    (enabled in `eslint.config.mjs`), which returns early only for a non-external type
     (`lib/rules/no-extraneous-dependencies.js:194-200`), would fail every module import of a
     platform key; after Story 8.5, `import/order` would regroup every shell import of one.
     Story 2.4 pins the setting with a must-fail row, Story 8.5 passes `make lint-eslint` with no
@@ -252,16 +252,16 @@ installed package.
       `z.config({ jitless: true })` (`src/config/zod.ts` before the move), which the CSP needs
       because `script-src` has no `'unsafe-eval'`. The auth and settings `response-schemas.ts`
       import it; the platform's env and runtime-config files import it relatively.
-    - `di/types` (Story 2.5) targets `src/platform/types/di/index.ts`, a type-only barrel.
-      `src/config/types/module-registrar.ts` moves to `src/platform/types/di/module-registrar.ts`,
+    - `di/types` (Story 2.5) targets `src/platform/di/types/index.ts`, a type-only barrel.
+      `src/config/types/module-registrar.ts` moves to `src/platform/di/types/module-registrar.ts`,
       not to `src/platform/config/types/`. Story 2.9 adds `RegistrarSource`
-      (`src/platform/types/di/registrar-source.ts`) to the barrel without changing the target. The
+      (`src/platform/di/types/registrar-source.ts`) to the barrel without changing the target. The
       shell aggregator `src/config/dependency-injection-config.ts`, the shell's registrar sources
       (`src/config/shell-registrar-source.ts`, `src/lib/federation/remote-registrar-source.ts`)
       and the user, auth, settings and notifications `di.ts` files import it; the platform's own
       registrars import it relatively.
     - `live-region/alternating-mark` (Story 2.8) targets
-      `src/platform/utils/live-region/alternating-mark.ts`. The settings `profile-section-form.tsx`
+      `src/platform/live-region/alternating-mark.ts`. The settings `profile-section-form.tsx`
       and `use-copy-announcement.ts` import it; the platform's `notification-raise-builder.ts`
       imports it relatively.
 
@@ -312,7 +312,8 @@ installed package.
     `session/use-sign-out` and, only while crm#417 has not removed the sandbox branch,
     `session/sandbox-demo-restore-source` (Story 2.15), `session/use-session-redirect-state`
     (Story 2.20), and `reliability/remote-load-error` (Story 2.22, readiness R10-2). The last is a
-    new file, `src/platform/lib/reliability/remote-load-error.ts`: the shell's Story 3.3 loader
+    new file, `src/platform/reliability/remote-load-error.ts` (`src/platform/lib/reliability/`
+    from Story 2.23): the shell's Story 3.3 loader
     imports `RemoteLoadError` from `@vilnacrm/platform-module/reliability/remote-load-error`,
     because the `reliability` entry targets `chunk-retry-loader.ts`, which does not export it. The
     key set is final at Story 8.1, before Epic 3, so a key Story 3.3 found missing would cost a
@@ -357,22 +358,24 @@ installed package.
   - **The MUI augmentation.** `src/styles/mui-augmentation.d.ts` adds `customColors`,
     `customFonts` and the `outlinedPill` button variant, which `theme.ts` passes to `createTheme`
     (`src/styles/theme.ts:16,20`) and `ui-button/theme.ts` declares (`:52-53`). Story 2.10 turns
-    it into the type file `src/platform/types/theme/mui-augmentation.ts`, with the same
+    it into the type file `src/platform/ui/theme/types/mui-augmentation.ts`, with the same
     `declare module` blocks for `@mui/material/styles` and `@mui/material/Button` and an
     `import type` of the moved colour types, and deletes the crm file in the same change. Story
     2.23 moves it to `src/platform/types/theme/mui-augmentation.ts` under the unchanged key
     `./ui/theme/types` (RP-37).
   - Each platform file that relies on it carries one type-only re-export,
-    `export type {} from '<relative>/types/mui-augmentation'`. A scratch compile with crm's
+    `export type {} from '<relative>/types/theme/mui-augmentation'` (from Story 2.23; before it,
+    `'<relative>/types/mui-augmentation'` next to `ui/theme/`). A scratch compile with crm's
     TypeScript 5.9.3 showed that this form applies the augmentation, is dropped from the emitted
     `.js` and is kept in the emitted `.d.ts`, so a consumer gets the augmentation with the
     declarations. `import type {}` is dropped from the `.d.ts`, and a bare side-effect import
     would ship an empty runtime module and fail `type-files-imported-as-type-only`.
   - The form fits the gates, read from their source. dependency-cruiser 17.4.3 marks an
     `export type … from` edge `type-only` (`src/extract/tsc/extract-typescript-deps.mjs:41-54`,
-    `:105-107`), which that rule admits (`.dependency-cruiser.js:794-810`). The logic-file
-    selectors ban only `TSInterfaceDeclaration` and `TSTypeAliasDeclaration`
-    (`eslint.config.mjs:95-106`), and the type-only block (`:1021-1062`) bans runtime statements,
+    `:105-107`), which that rule admits (`type-files-imported-as-type-only` in
+    `.dependency-cruiser.js`). The logic-file selectors (`typeDeclarationSelectors` in
+    `eslint.config.mjs`) ban only `TSInterfaceDeclaration` and `TSTypeAliasDeclaration`, and the
+    type-only-files override (issue #88) bans runtime statements,
     not `declare module` blocks or type-only imports.
   - crm's shell and module files that read `customColors` get the augmentation through any
     program file that imports the platform theme. In staging the type file is in crm's program;
@@ -386,7 +389,7 @@ installed package.
     program, so the ambient module is never declared twice: in one program the two
     `declare module '*.svg'` blocks would merge and their exported `ReactComponent` would collide
     (TypeScript 5.9.3 `lib/typescript.js:52309-52312`, TS2451). crm's `include` takes
-    `scripts/**/*` (`tsconfig.json:34`), so the copy stays outside only at a path that wildcard
+    `scripts/**/*` (`tsconfig.json`), so the copy stays outside only at a path that wildcard
     skips, a dot-directory, as the overlay's `.storybook/` is: `.ambient/svg.d.ts`, which the
     overlay's `tsconfig.json` and `tsconfig.build.json` name as `.ambient/**/*` in `include`.
     That the build's `rootDir: src` admits the unemitted `.ambient/` file is UNVERIFIED until the
@@ -445,16 +448,16 @@ installed package.
     `config/typed-boundary-policy.js` for `eslint.config.mjs` (`:25`). It also carries
     `tsconfig.build.json` (see "Build and release") and the `*.svg` declaration (RP-26).
     - **The copied mutation script reads `tsconfig.paths.json` (readiness R11, RP-29).**
-      `loadAliases` opens that file by name (`scripts/ci/mutation-related-tests.mjs:80-81`), on
+      `loadAliases` opens that file by name (`scripts/ci/mutation-related-tests.mjs`), on
       the path `buildImporterIndex` (`:118-119`) ← `relatedTestCounts` (`:159-160`) ←
-      `packMutateShards` (`scripts/ci/mutation-scope.mjs:313`), which the merge job runs too
-      (`scripts/ci/merge-mutation-reports.ts:4,51`). So the overlay ships its own
+      `packMutateShards` (`scripts/ci/mutation-scope.mjs`), which the merge job runs too
+      (`scripts/ci/merge-mutation-reports.ts`). So the overlay ships its own
       `tsconfig.paths.json`, holding the per-key entries, `@tests/*` and `@/platform/*`, and the
-      overlay `tsconfig.json` extends it, as crm's does (`tsconfig.json:51`). The copies stay
+      overlay `tsconfig.json` extends it, as crm's does (`tsconfig.json`). The copies stay
       byte copies, and a Story 8.1 AC 5 row fails when the file is missing.
     - **The Storybook SVG loader (readiness R11, RP-29).** crm's Storybook SVG rule loads a
       repository-local webpack loader by absolute path,
-      `path.resolve(import.meta.dirname, 'svg-url-loader.cjs')` (`.storybook/main.ts:73`), which
+      `path.resolve(import.meta.dirname, 'svg-url-loader.cjs')` (`.storybook/main.ts`), which
       no import walk sees. The overlay carries `.storybook/svg-url-loader.cjs`, which requires
       only `node:crypto` and `node:path` (`:1-2`). Story 8.1 AC 7 resolves every literal
       `path.resolve(import.meta.dirname, …)` and `require.resolve(…)` in the overlay configs to a
@@ -463,12 +466,12 @@ installed package.
       requires each bare specifier in the walked files and the listed helpers to name an overlay
       devDependency or peer, with must-fail rows for `@apollo/client` and `@playwright/test`.
   - **crm does not check the overlay as platform-module (RP-24).** crm runs the unit tests that read
-    the overlay's data files. Its ESLint never sees an overlay file (`eslint.config.mjs:622`
-    ignores `scripts/**`), and the overlay's `.storybook/` is a dot-directory that a `**` include
-    skips (TypeScript 5.9.3, `lib/typescript.js:22319-22322`). The overlay's own `tsc` (with
-    `importHelpers: false`), ESLint and Storybook pass is first proven by the Story 8.4 companion
-    pull request. crm's `tsconfig.json:32-38` `include` does take `scripts/**/*`, so
-    `make lint-tsc` (`bun check`, `Makefile:501-502`) also compiles the overlay's other `.ts`
+    the overlay's data files. Its ESLint never sees an overlay file (the global `ignores` in
+    `eslint.config.mjs` name `scripts/**`), and the overlay's `.storybook/` is a dot-directory
+    that a `**` include skips (TypeScript 5.9.3, `lib/typescript.js:22319-22322`). The overlay's
+    own `tsc` (with `importHelpers: false`), ESLint and Storybook pass is first proven by the
+    Story 8.4 companion pull request. crm's `tsconfig.json` `include` does take `scripts/**/*`,
+    so `make lint-tsc` (`bun check`) also compiles the overlay's other `.ts`
     files under crm's settings. That is an extra check, not the platform-module one, and no
     `exclude` is added (R-5); Story 6.1 AC 6's seeded type error proves the include reaches the
     `user-module` overlay beside it.
@@ -487,7 +490,7 @@ installed package.
     however many entries import it, and Story 8.2 fails a build that emits one source file into two
     entries.
   - **A build config of its own (round-10 census).** The overlay's `tsconfig.json` keeps crm's
-    compiler options, which cannot emit as they stand: `noEmit` (`tsconfig.json:24`),
+    compiler options, which cannot emit as they stand: `noEmit` (`tsconfig.json`),
     `allowImportingTsExtensions` (`:25`), which TypeScript 5.9.3 refuses beside an emit (TS5096,
     `lib/typescript.js:10385`), `incremental` (`:27`) and an `include` wider than `src/`
     (`:32-42`). The Story 8.1 overlay therefore adds `tsconfig.build.json`, which extends it with
@@ -499,7 +502,7 @@ installed package.
     than `src`.
   - `process.env.NODE_ENV` and `REACT_APP_*` reads ship unfolded, for the shell build to fold
     (RP-8).
-  - **No helper library (RP-24).** crm's `tsconfig.json:29` sets `importHelpers: true`. The
+  - **No helper library (RP-24).** crm's `tsconfig.json` sets `importHelpers: true`. The
     overlay's build config sets `importHelpers: false`, so no emitted file imports `tslib`, which
     is not a peer.
   - **No `"type"` field (RP-24).** The packed manifest declares no `"type"`, so a bundler reads the
@@ -530,16 +533,16 @@ installed package.
       `dist/`. Today that is `vilna-logo.svg`, which the footer imports as svgr's named
       `ReactComponent`. The check resolves such a specifier only as that exact file. A bats row
       fails a tarball whose `.js` imports an SVG the tarball lacks, and a positive row passes with
-      it present. crm's svgr rule sets no `exclude` (`rsbuild.config.ts:126-134`), and
+      it present. crm's svgr rule sets no `exclude` (`rsbuild.config.ts`), and
       `@rsbuild/plugin-svgr` 2.0.5 excludes nothing without one (`dist/index.js:62-74`), so the
       packed SVG compiles in crm after Story 8.5.
   - The release train follows the `@vilnacrm/ui-toolkit` precedent. The tarball, its `.sha256` and
     its cosign `.sigstore.json` bundle are attached in the release-create step, before the release
     is published as immutable, because an immutable release refuses later uploads
-    (`docs/ui-toolkit.md:598-617`). The release also carries SLSA build provenance and a CycloneDX
+    (`docs/ui-toolkit.md`). The release also carries SLSA build provenance and a CycloneDX
     SBOM.
   - A release is cut only from a commit whose main verification passed every gate, the pattern of
-    crm's own release (`.github/workflows/autorelease.yml:3-6`).
+    crm's own release (`.github/workflows/autorelease.yml`).
   - The build tools are `tsc` and `api-extractor`, both `platform-module` devDependencies. Neither
     becomes a new crm devDependency. esbuild is not used, because it cannot emit
     `design:paramtypes` (Decision Drivers). This supersedes the esbuild assumption of D4 (RP-7).
@@ -574,21 +577,20 @@ installed package.
     shell does not provide a satisfying version, so a values-only remote bump cannot ship a
     mismatch (RP-13, PRD FR-54, Story 3.18).
   - The runtime image has no application `node_modules`: `serve-base` copies in only `node`, the
-    `serve` tree, four scripts and `config/` (`Dockerfile:157-164`), and the runtime stages add
-    `dist` (`Dockerfile:178-187`). The provided versions therefore come from the shell build's own
+    `serve` tree, four scripts and `config/` (`Dockerfile`), and the runtime stages add
+    `dist` (`Dockerfile`). The provided versions therefore come from the shell build's own
     `mf-manifest.json` shared entries, which hold the versions written from the installed
     manifests (RP-8). That the rsbuild manifest carries them is UNVERIFIED; Story 3.18 proves it
     with a fixture.
   - For the same reason the render requires only Node built-ins (`fs`, `path`; today it requires
-    `fs` alone, `scripts/render-app-config.js:26`), and the range comparison lives in the render
+    `fs` alone, `scripts/render-app-config.js`), and the range comparison lives in the render
     file. It accepts exact versions and `^`, `~` and `>=`/`<` ranges and fails closed on any other
     form, with a unit row for each (readiness R8 MISSED-5, Story 3.18).
 - **Distribution and supply chain (RP-7, PRD FR-51, FR-52).**
   - **Tarball by URL.** The platform ships as a GitHub release tarball installed by URL, the
     ui-toolkit precedent. It is the only shape the lockfile gate admits:
-    `scripts/ci/check-lockfile-registries.sh:42` allows only `registry.npmjs.org`, lines 43–60
-    sanction one exact toolkit pair, and line 65 rejects `github:`, `git`, `file:` and `link:`
-    specifiers.
+    `scripts/ci/check-lockfile-registries.sh` allows only `registry.npmjs.org`, sanctions one
+    exact toolkit pair, and rejects `github:`, `git`, `file:` and `link:` specifiers.
   - **Reviewed allowlist growth.** That gate gains one more exact package/URL pair:
     `@vilnacrm/platform-module` and its release URL. This ADR records the growth.
     `config/gate-thresholds.manifest.json` does not cover the script, so the gate ratchet cannot
@@ -598,7 +600,7 @@ installed package.
     behind an injected policy and gains a `platform-module` policy, with
     `config/platform-module-checksums.json` and the `lint-platform-module` and
     `update-platform-module` targets in `make lint` and `CI_LINT_TARGETS`. The refresher keeps the
-    `release.immutable` rule (`scripts/ci/ui-toolkit/ui-toolkit-checksums-builder.mjs:156-157`) and
+    `release.immutable` rule (`scripts/ci/ui-toolkit/ui-toolkit-checksums-builder.mjs`) and
     the rule that the asset's server-side digest equals the tarball's sha256 (same file, lines
     162-179). It adds:
     - the cosign `--certificate-identity` and OIDC-issuer check the toolkit pin gets from #418
@@ -606,8 +608,8 @@ installed package.
     - a named list of check runs that must be green on the tagged `platform-module` commit.
   - **Package manifest.** The published manifest, the Story 8.1 overlay's, not the private
     staging one, has `license: CC0-1.0`, which `ALLOWED_LICENSES` already carries
-    (`Makefile:592`), and is public, not `private`, so `make lint-licenses` scores it instead of
-    skipping it (`scripts/ci/check-licenses.mjs:89-90`). Every third-party import is a
+    (`Makefile`), and is public, not `private`, so `make lint-licenses` scores it instead of
+    skipping it (`scripts/ci/check-licenses.mjs`). Every third-party import is a
     peerDependency, so crm's scored production closure gains no package. `lint-platform-module`
     fails if the install nests a `node_modules`, which would mean a second React, tsyringe or MUI.
     - **`@apollo/client` is not a peer (round-10 census).** Only the remote uses it (ADR-007), and
@@ -619,7 +621,7 @@ installed package.
       no key of its own; the barrel's key is one of the nine new-code keys (‡) of "Entry
       granularity". The must-fail fixture of Story 2.7 AC 2, which lands with `platform-is-leaf` in
       Story 2.21, fails an `import type` from `@apollo/client` under `src/platform/`, because
-      `no-apollo-client-outside-data-layer` admits type imports (`.dependency-cruiser.js:375-397`).
+      `no-apollo-client-outside-data-layer` in `.dependency-cruiser.js` admits type imports.
       Its test value-imports `ApolloError` (`unseen-failure-reporter.test.ts:3`, used at `:20`,
       `:24` and `:48`), so Story 2.7 also rewrites the moved test with plain link-failure
       literals, and the `ApolloError` row stays in crm with the module (readiness R11-2).
@@ -631,8 +633,8 @@ installed package.
     - **`@vilnacrm/ui-toolkit` is a peer.** The `ui-typography`, `ui-container` and
       `ui-breakpoints` seams that move into the `ui` entries import it
       (`src/components/ui-typography/index.tsx:1`). Its peerDependency is the semver range
-      `^0.8.0`, matching the 0.8.0 crm installs (`package.json:14`). The toolkit is not published
-      to a registry (`docs/ui-toolkit.md:22`), so nothing can fetch it from that range:
+      `^0.8.0`, matching the 0.8.0 crm installs (`package.json`). The toolkit is not published
+      to a registry (`docs/ui-toolkit.md`), so nothing can fetch it from that range:
       `platform-module`'s devDependency names crm's exact release URL, and `platform-module`'s
       lockfile family (Story 8.3) runs crm's own `scripts/ci/check-lockfile-registries.sh`,
       carried by the keep-list. Its sanctioned set is the toolkit pair today and, once Story 8.5
@@ -649,15 +651,15 @@ installed package.
       neither bundles nor imports it, and the shell bootstraps the provider. M2 counts Module
       Federation dependencies only, so the SDK does not breach it.
   - **Public.** The repository and its releases are public, because the image build installs
-    anonymously (`Dockerfile:38`).
-  - **Drift.** Dependabot cannot bump a URL dependency (`docs/ui-toolkit.md:197`). A weekly
+    anonymously (`Dockerfile`).
+  - **Drift.** Dependabot cannot bump a URL dependency (`docs/ui-toolkit.md`). A weekly
     platform-drift job in crm and `user-module` follows the `contract drift` pattern. It takes the
     latest version as the maximum of `releases/latest` and the highest semver tag, upserts one
     tracking issue through `scripts/ci/upsert-audit-issue.sh`, and turns red on a lookup failure.
   - **ADR drift on bumps.** A pin bump changes the `dependencies` map, which trips the ADR drift
-    gate (`config/docs-policy.json:66-70`). Inside PR #420 this ADR meets it. A later routine bump
+    gate (`config/docs-policy.json`). Inside PR #420 this ADR meets it. A later routine bump
     takes the documented escape hatch, `[no-adr]` or `adr:not-required`, as a ui-toolkit bump does
-    (`docs/ui-toolkit.md:229-232`). A bump that changes this decision updates this ADR instead.
+    (`docs/ui-toolkit.md`). A bump that changes this decision updates this ADR instead.
 - **Federation (RP-8, M1).**
   - Share keys are unchanged: `@vilnacrm/platform-module/<entry>`, explicit keys only, never a
     prefix or the bare barrel.
@@ -686,7 +688,7 @@ installed package.
     `node_modules/@vilnacrm/platform-module/`", and the Story 3.5 check changes the same way.
   - **Env folding.** crm no longer compiles platform code from source. The platform's unfolded
     `process.env.NODE_ENV` and `REACT_APP_*` reads fold in crm's `source.define`
-    (`rsbuild.config.ts:207`). That a define reaches a `node_modules` module is UNVERIFIED, so
+    (`rsbuild.config.ts`). That a define reaches a `node_modules` module is UNVERIFIED, so
     Story 8.5 proves it with a test.
 - **Gate parity (RP-10, PRD FR-53).** Moving the platform out of crm takes it out of crm's
   coverage, mutation, ESLint, dependency-cruiser, CodeQL, jscpd, rust-code-analysis and Storybook
@@ -712,7 +714,7 @@ installed package.
   - In crm, no coverage exclusion, coverage threshold, `coveragePathIgnorePatterns` entry,
     `stryker.config.mjs` value or `scripts/ci/mutation-scope.mjs` root is edited.
     `collectCoverageFrom` may only gain inclusions, such as the generalised verifier's path beside
-    `scripts/ci/ui-toolkit/**` (`jest.config.ts:57`). Platform files leave `src/` with their tests
+    `scripts/ci/ui-toolkit/**` (`jest.config.ts`). Platform files leave `src/` with their tests
     and are measured where they live.
   - Every crm tooling test that reads a platform-bound path as text gains a non-vacuity assertion,
     and a counterpart in `platform-module`, in the same change.
@@ -783,7 +785,7 @@ installed package.
     its pre-move path `src/modules/user/features/notifications/**`, enters the platform or its
     history (RP-5).
   - `notificationEventsUrl` stays in the platform's runtime-config schema
-    (`src/platform/config/runtime-config/app-config-schema.ts:26`), because the schema moves
+    (`src/platform/config/runtime-config/app-config-schema.ts`), because the schema moves
     whole. The accepted cost: changing a notification-only setting needs a `platform-module`
     release and a pin bump in crm.
   - The four-place runtime-config contract splits. The platform owns the flag union, the defaults
@@ -808,7 +810,7 @@ installed package.
 - **Who builds on it.** The shell, the `user-module` remote of ADR-007 and issue #123's modules.
   - A module that leaves crm depends on the platform and the toolkit, never on another module.
   - The notifications module stays an ordinary crm module under crm's existing module rules
-    (`no-cross-module-imports`, `.dependency-cruiser.js:251`, and the public-API contract), so it
+    (`no-cross-module-imports` in `.dependency-cruiser.js`, and the public-API contract), so it
     may import shell code. It meets the platform-and-toolkit rule only when its own extraction is
     planned, which is out of scope here (RP-2). Once Story 8.5 lands, it imports the outlet store
     as `@vilnacrm/platform-module/notifications` (RP-2 addendum).

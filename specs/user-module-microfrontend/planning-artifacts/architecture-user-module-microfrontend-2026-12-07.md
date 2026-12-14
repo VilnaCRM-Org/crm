@@ -631,16 +631,14 @@ files type-check against stay in crm today, and the Story 8.1 tree holds neither
   `palette.custom`, which no file used and the theme never set, so #419 deleted it with the orphan
   colour theme; the census test now fails any `src/platform` source file nothing imports. It skips
   `.d.ts` files, which are ambient and never imported, and `.stories.tsx` files, which Storybook
-  loads by glob.
-  `src/components/ui-typography/mui-theme-augmentation.d.ts` moves with its folder in Story 2.10,
-  and only moved files use its members.
+  loads by glob. The census also found `src/components/ui-typography/mui-theme-augmentation.d.ts`
+  and `src/components/ui-color-theme/` unused, so #419 deleted them too; neither moves.
 - **Check (Story 8.1 AC 6).** The extracted tree type-checks with no file outside it, with a
   must-fail row for a tree that lacks `ui/theme/types/mui-augmentation.ts`.
 - **After Story 2.23 (RP-37).** The type file is `types/theme/mui-augmentation.ts`, which keeps
   the `export type {} from` form, and the carriers are `lib/theme/theme.ts`,
   `components/ui-button/theme.ts`, `components/types/ui-button/` and the `types/theme/index.ts`
-  barrel that `./ui/theme/types` targets. `ui-typography/mui-theme-augmentation.d.ts` stays with
-  `components/ui-typography/`. The Story 8.1 must-fail row names the post-2.23 path.
+  barrel that `./ui/theme/types` targets. The Story 8.1 must-fail row names the post-2.23 path.
 
 **Internal layout (AD-19; Story 2.23, W22; RP-37, owner O5).** `src/platform/` is the only
 shared source tree that no shape rule governs today: 22 top-level folders, `error/` beside
@@ -796,10 +794,10 @@ a home:
   `./dist/<rel>.js` mapping. So the overlay adds `tsconfig.build.json`, extending the overlay
   `tsconfig.json`, with `noEmit: false`, `allowImportingTsExtensions: false`,
   `emitDecoratorMetadata: true`, `declaration: true`, `rootDir: "src"`, `outDir: "dist"`,
-  `incremental: false`, `types: ["node"]`, and an `include` of `src/**/*` (which keeps the in-tree
-  `ui-typography/mui-theme-augmentation.d.ts`) and `.ambient/**/*`, with tests and stories
-  excluded. Story 8.2's `platform-package` runs `tsc -p tsconfig.build.json`. A Story 8.1 AC row
-  reads the file, with must-fail rows for `allowImportingTsExtensions: true`, a missing
+  `incremental: false`, `types: ["node"]`, and an `include` of `src/**/*` and `.ambient/**/*`
+  only, with tests and stories excluded. Story 8.2's `platform-package` runs
+  `tsc -p tsconfig.build.json`. A Story 8.1 AC row reads the file, with must-fail rows for
+  `allowImportingTsExtensions: true`, a missing
   `emitDecoratorMetadata` and a `rootDir` other than `src`. That `rootDir` admits the
   `.ambient/` declaration file, which is not emitted, is UNVERIFIED until the Story 8.4 pack.
 - **Test files that import nothing from the shell or the module move with the tests:**
@@ -1137,10 +1135,9 @@ below is the staging path (AD-1). The Story 8.1 bootstrap renames `src/platform/
 - `src/components/{ui-breakpoints,ui-typography,ui-container}` and
   `src/components/render-with-theme.tsx` → `src/platform/ui/<same>`, each its own `ui/*` entry
   (Story 2.10), because moved platform and module files render them.
-- `src/components/ui-color-theme/index.ts` and `src/components/types/ui-color-theme` →
-  `src/platform/ui/ui-color-theme/` (Story 2.10). It is its own folder, and its one importer is
-  `ui-typography/theme.ts`, a platform file, so it is platform-internal and gets no `exports`
-  entry.
+- `src/components/ui-color-theme/`, `src/components/types/ui-color-theme/` and
+  `ui-typography/mui-theme-augmentation.d.ts` do not move: nothing used them, so #419 deleted
+  them as orphans (see "Census" above).
 - `src/components/error-boundary/` splits (Story 2.10): `ui-error-boundary.tsx`,
   `error-fallback.tsx`, `styles.ts`, `i18n/` and `types/error-boundary` →
   `src/platform/ui/error-boundary` (the module's `AuthErrorBoundary` renders them directly); the
@@ -1258,8 +1255,8 @@ observability types, and `hooks/types/`, whose renames §3 lists ("Census additi
 | `di/container-provider.ts`                   | `lib/di/container-provider.ts`                  |
 | `di/use-service.ts`                          | `hooks/use-service.ts`                          |
 | `di/types/`                                  | `types/di/`                                     |
-| `ui/theme/`, `ui/ui-color-theme/index.ts`    | `lib/theme/` (`color-theme.ts`)                 |
-| the theme and palette type files             | `types/theme/`                                  |
+| `ui/theme/`                                  | `lib/theme/`                                    |
+| the theme type files                         | `types/theme/`                                  |
 | `live-region/`                               | `utils/live-region/`                            |
 | the three other `hooks/use-*.ts`             | `hooks/`                                        |
 | `ui/<seam>/`, `ui/render-with-theme.tsx`     | `components/<seam>/`, `components/`             |
@@ -2088,8 +2085,9 @@ unlabelled.
     `^<root>/(config|lib|utils|hooks|components|types|store|transformers)/` to
     `^<root>/features/`. Platform features are reached only through `exports` keys, so shared
     platform layers never import them; it passes on today's graph. The count goes from 54 after
-    Story 2.21 to 55; `depcruise-rules.test.ts` and CLAUDE.md pin it. Note (2026-12-10): the
-    #420 review added `user-module-storybook-from-stories-only`, so the live count is 56.
+    Story 2.21 to 55; `depcruise-rules.test.ts` and CLAUDE.md pin it. Note (2026-12-14): the
+    #420 review added `user-module-storybook-from-stories-only` and
+    `no-module-registrar-import-outside-module-root`, so the live count is 57.
   - **Fixtures.** Each parameterised rule gains a must-fail row rooted at the platform root and a
     corrected row, as Story 2.21 AC 7 parameterises its own; the new rule gets a must-fail and a
     corrected fixture, and its co-firing with `no-lib-to-features` and
