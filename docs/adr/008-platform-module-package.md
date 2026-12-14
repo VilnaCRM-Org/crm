@@ -948,7 +948,9 @@ one, must-fail `misc/x.ts`) and the `README.md` table row.
 carve-outs, bounded by Story 2.21's `platform-is-leaf`, `platform-declared-entries-only` and the key
 rule. One platform-only rule, `platform-shared-layers-no-feature-import`, keeps `config`, `lib`,
 `utils`, `hooks`, `components`, `types`, `store` and `transformers` from importing a platform
-feature; it passes on today's graph. That takes the rule count from 54 to 55. Every parameterised
+feature; it passes on today's graph. That takes the rule count from 54 to 55; the #420 review
+then added `user-module-storybook-from-stories-only` and
+`no-module-registrar-import-outside-module-root`, so the live count is 57. Every parameterised
 rule gets a must-fail fixture rooted at the platform, and the platform feature globs join
 `LOGIC_SOURCE_GLOBS` in `config/di-collaborator-paths.js`. Two new generator targets,
 `new-platform-area` and `new-platform-feature`, print the `exports`, `tsconfig.paths.json` and
@@ -1041,8 +1043,9 @@ Story 3.1 gains a must-fail test for it.
   static `tsconfig.paths.json` row, and the three generated configs must follow it, which the
   tooling test holds. A wildcard would be shorter and wrong.
 - Every platform file an outside file imports needs its own key (RP-23), so the `exports` map
-  holds 98 code keys, 62 of them beyond the 36 area entries: the three named ones, the 50 the
-  census found and the 9 the plan's own code needs. Each key costs alias rows during staging, a
+  holds 98 code keys after Story 2.22, 62 of them beyond the 36 area entries: the three named
+  ones, the 50 the census found and the 9 the plan's own code needs. Story 2.23's merge, fold and
+  new `./error-parsing/types` leave 97. Each key costs alias rows during staging, a
   share key, a host provide and an API report, and a key once published can only leave in a breaking
   release (a minor while 0.x, a major from 1.0.0).
 - The source-import gate is a Jest test rather than an ESLint rule (RP-21), so an editor shows no
