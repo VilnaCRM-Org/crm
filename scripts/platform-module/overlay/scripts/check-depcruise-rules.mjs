@@ -45,6 +45,44 @@ const cycle = (first, second) => ({
   [second]: valueImport(`./${path.basename(first, '.ts')}`),
 });
 
+const relativeTo = (from, to) => {
+  const specifier = path.posix.relative(path.posix.dirname(from), to).replace(/[.]tsx?$/, '');
+  return specifier.startsWith('.') ? specifier : `./${specifier}`;
+};
+
+const link = (from, to, body = valueImport) => edge(from, relativeTo(from, to), to, body);
+
+const SHARED_UI_SOURCES = [
+  'lib/reliability',
+  'lib/locale-catalog',
+  'lib/routing',
+  'lib/theme',
+  'lib/di',
+  'utils/live-region',
+  'hooks',
+  'components/sample',
+  'features/sample/hooks',
+];
+
+const sharedUiCase = (source) => ({
+  label: source,
+  mustFail: link(`src/${source}/use-sample.ts`, 'src/lib/https-client/sample-client.ts'),
+  corrected: link(`src/${source}/use-sample.ts`, 'src/lib/https-client/http-error.ts'),
+});
+
+const INJECTABLE_TARGETS = [
+  ['platform service', 'src/lib/observability/sample-reporter.ts'],
+  ['factory', 'src/lib/sample/sample-factory.ts'],
+  ['mapper', 'src/lib/sample/sample-mapper.ts'],
+  ['error handler', 'src/lib/sample/error-handler.ts'],
+];
+
+const injectableCase = ([label, target]) => ({
+  label,
+  mustFail: link('src/components/sample/view.tsx', target),
+  corrected: link('src/components/sample/view.tsx', target, typeImport),
+});
+
 export const BOUNDARY_CASES = {
   'no-circular': {
     mustFail: cycle('src/lib/sample/first.ts', 'src/lib/sample/second.ts'),
@@ -54,31 +92,8 @@ export const BOUNDARY_CASES = {
     mustFail: { 'src/lib/sample/unused.ts': "export default 'subject';\n" },
     corrected: edge('src/lib/sample/reader.ts', './unused', 'src/lib/sample/unused.ts'),
   },
-  'no-shared-ui-to-http-client': {
-    mustFail: edge(
-      'src/hooks/use-sample.ts',
-      '../lib/https-client/sample-client',
-      'src/lib/https-client/sample-client.ts'
-    ),
-    corrected: edge(
-      'src/hooks/use-sample.ts',
-      '../lib/https-client/http-error',
-      'src/lib/https-client/http-error.ts'
-    ),
-  },
-  'components-no-direct-injectable-import': {
-    mustFail: edge(
-      'src/components/sample/view.tsx',
-      '../../lib/observability/sample-reporter',
-      'src/lib/observability/sample-reporter.ts'
-    ),
-    corrected: edge(
-      'src/components/sample/view.tsx',
-      '../../lib/observability/sample-reporter',
-      'src/lib/observability/sample-reporter.ts',
-      typeImport
-    ),
-  },
+  'no-shared-ui-to-http-client': SHARED_UI_SOURCES.map(sharedUiCase),
+  'components-no-direct-injectable-import': INJECTABLE_TARGETS.map(injectableCase),
   'type-files-imported-as-type-only': {
     mustFail: edge('src/lib/sample/reader.ts', './types', 'src/lib/sample/types.ts'),
     corrected: edge('src/lib/sample/reader.ts', './types', 'src/lib/sample/types.ts', typeImport),

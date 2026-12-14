@@ -699,10 +699,16 @@ installed package.
   - The policies come from the gate-policy pack below. The pack also carries a resolved-severity
     ESLint snapshot, produced by `scripts/ci/print-eslint-policy-config.mjs` and compared with no
     downgrade allowed, the paint-path DI-bridge reach rule, and `config/browser-support.json`.
-  - Its dependency-cruiser config keeps every crm rule that covers `src/platform/**` today, with
-    paths rebased to `src/`: `no-circular`, `no-orphans`, `no-shared-ui-to-http-client`,
-    `components-no-direct-injectable-import` and both type-file rules, each with a must-fail
-    fixture in `scripts/check-depcruise-rules.mjs`.
+  - Its dependency-cruiser config keeps every crm rule that checks edges inside
+    `src/platform/**` today, with paths rebased to `src/`: `no-circular`, `no-orphans`,
+    `no-shared-ui-to-http-client`, `components-no-direct-injectable-import` and both type-file
+    rules, with a must-fail fixture for every source and target alternative in
+    `scripts/check-depcruise-rules.mjs`. Three crm rules name `src/platform` paths but guard an
+    edge between the platform and crm's own code: `no-components-import-feature-internals` and
+    `no-providers-import-feature-internals` (platform into `src/modules/`) and
+    `no-eager-shell-import-di-bridge` (crm's shell into the platform DI bridge). platform-module
+    has no `src/modules/` and no crm shell, and `platform-is-leaf` already rejects any edge out
+    of the package, so they stay in crm.
   - In crm, no coverage exclusion, coverage threshold, `coveragePathIgnorePatterns` entry,
     `stryker.config.mjs` value or `scripts/ci/mutation-scope.mjs` root is edited.
     `collectCoverageFrom` may only gain inclusions, such as the generalised verifier's path beside

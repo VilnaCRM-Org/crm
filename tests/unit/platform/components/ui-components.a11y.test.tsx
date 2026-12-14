@@ -175,19 +175,23 @@ describe('WCAG 2.1 AA axe gate over the platform ui entries', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('route-fallback has no axe violations before and after its loader paints', async () => {
-    jest.useFakeTimers();
-    const { container } = renderPlatform(<RouteFallback />);
-    const status = screen.getByRole('status');
+  describe('route-fallback', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
 
-    expect(status).toBeEmptyDOMElement();
-    act(() => {
-      jest.advanceTimersByTime(ROUTE_FALLBACK_DELAY_MS);
+    it('has no axe violations before and after its loader paints', async () => {
+      const { container } = renderPlatform(<RouteFallback />);
+      const status = screen.getByRole('status');
+
+      expect(status).toBeEmptyDOMElement();
+      act(() => {
+        jest.advanceTimersByTime(ROUTE_FALLBACK_DELAY_MS);
+      });
+      expect(status).not.toBeEmptyDOMElement();
+      jest.useRealTimers();
+
+      await expectNoA11yViolations(container);
     });
-    expect(status).not.toBeEmptyDOMElement();
-    jest.useRealTimers();
-
-    await expectNoA11yViolations(container);
   });
 
   it('error-boundary has no axe violations while it shows its fallback', async () => {
