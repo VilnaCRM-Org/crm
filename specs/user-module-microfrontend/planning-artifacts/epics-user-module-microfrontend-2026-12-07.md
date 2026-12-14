@@ -6736,7 +6736,7 @@ and a job in one gate workflow:
 | di-rules     | the DI collaborator rules (ESLint and depcruise layers) from the packed rules     |
 | compat       | `compat/compat` over the packed `config/browser-support.json`                     |
 | tsc          | `tsc --noEmit` under crm's strictness flags                                       |
-| depcruise    | `platform-is-leaf`, the paint-path DI-bridge reach rule and the rule-rot guard    |
+| depcruise    | crm's graph and type-file rules, `platform-is-leaf`, the bridge rule, rot guard   |
 | jscpd        | `.jscpd.json` values from the pack snapshot                                       |
 | metrics      | rust-code-analysis with the packed `config/metrics-policy.json`                   |
 | i18n         | locale parity and key resolvability over the `components/*/i18n` catalogs         |

@@ -699,6 +699,10 @@ installed package.
   - The policies come from the gate-policy pack below. The pack also carries a resolved-severity
     ESLint snapshot, produced by `scripts/ci/print-eslint-policy-config.mjs` and compared with no
     downgrade allowed, the paint-path DI-bridge reach rule, and `config/browser-support.json`.
+  - Its dependency-cruiser config keeps every crm rule that covers `src/platform/**` today, with
+    paths rebased to `src/`: `no-circular`, `no-orphans`, `no-shared-ui-to-http-client`,
+    `components-no-direct-injectable-import` and both type-file rules, each with a must-fail
+    fixture in `scripts/check-depcruise-rules.mjs`.
   - In crm, no coverage exclusion, coverage threshold, `coveragePathIgnorePatterns` entry,
     `stryker.config.mjs` value or `scripts/ci/mutation-scope.mjs` root is edited.
     `collectCoverageFrom` may only gain inclusions, such as the generalised verifier's path beside

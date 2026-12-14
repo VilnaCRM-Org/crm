@@ -116,7 +116,7 @@ lint-compat: ## Run compat/compat alone over src against config/browser-support.
 lint-tsc: ## Type-check under crm's strictness flags
 	$(BIN)/tsc --noEmit -p tsconfig.json
 
-lint-deps: ## Run dependency-cruiser: platform-is-leaf, the paint-path bridge rule and the module-shape rules
+lint-deps: ## Run dependency-cruiser: crm's graph rules, platform-is-leaf, the paint-path bridge and module-shape rules
 	$(BIN)/depcruise --config .dependency-cruiser.js src tests .storybook
 	node scripts/check-depcruise-rules.mjs
 

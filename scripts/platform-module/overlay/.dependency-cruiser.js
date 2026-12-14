@@ -25,6 +25,74 @@ const PLATFORM_BOUNDARY = new PlatformBoundaryRuleBuilder(
   ENTRY_TARGETS,
   '^[.]storybook/'
 );
+const PLATFORM_SERVICES =
+  '^src/(?:(?:lib|types)/(?:https-client|resilience|error-handling|error-reporting|' +
+  'security-events|locale-formatter|observability)|(?:utils|types)/error-parsing)/';
+const TYPE_FILES = ['^src/.+/types[.]ts$', '^src/.+/types/', '^src/.+[.]types[.]ts$'];
+
+const GRAPH_RULES = [
+  {
+    name: 'no-circular',
+    severity: 'error',
+    from: {},
+    to: { circular: true },
+  },
+  {
+    name: 'no-orphans',
+    severity: 'error',
+    from: {
+      orphan: true,
+      pathNot: [
+        '(^|/)[.][^/]+[.](?:js|cjs|mjs|ts|cts|mts|json)$',
+        '[.]d[.]ts$',
+        '(^|/)tsconfig[.]json$',
+        '(^|/)__mocks__/.*[.](?:js|cjs|mjs|ts|cts|mts|jsx|tsx)$',
+      ],
+    },
+    to: {},
+  },
+  {
+    name: 'no-shared-ui-to-http-client',
+    severity: 'error',
+    from: {
+      path:
+        '^src/(lib/(?:reliability|locale-catalog|routing|theme|di)|utils/live-region|' +
+        'hooks|components|features)/',
+    },
+    to: {
+      path: '^src/lib/https-client/',
+      pathNot: '^src/lib/https-client/http-error\\.ts$',
+      dependencyTypesNot: ['type-only'],
+    },
+  },
+  {
+    name: 'components-no-direct-injectable-import',
+    severity: 'error',
+    from: { path: '^src/.+[.]tsx$', pathNot: '[.](?:stories|test|spec)[.]tsx$' },
+    to: {
+      path: [PLATFORM_SERVICES, '(?:-factory|-mapper)[.]tsx?$', 'error-handler'],
+      dependencyTypesNot: ['type-only'],
+    },
+  },
+  {
+    name: 'type-files-imported-as-type-only',
+    severity: 'error',
+    from: { path: '^src/', pathNot: ['[.]d[.]ts$'] },
+    to: {
+      path: TYPE_FILES,
+      pathNot: ['[.]d[.]ts$'],
+      dependencyTypes: ['import', 'export'],
+      dependencyTypesNot: ['type-only'],
+    },
+  },
+  {
+    name: 'type-files-no-runtime-imports',
+    severity: 'error',
+    from: { path: TYPE_FILES, pathNot: ['[.]d[.]ts$'] },
+    to: { path: '^src/', pathNot: ['[.]d[.]ts$'], dependencyTypesNot: ['type-only'] },
+  },
+];
+
 const PAINT_PATH_BRIDGE = new PaintPathBridgeRuleBuilder({
   paintRoots: [
     'src/components/',
@@ -37,6 +105,7 @@ const PAINT_PATH_BRIDGE = new PaintPathBridgeRuleBuilder({
 
 module.exports = {
   forbidden: [
+    ...GRAPH_RULES,
     PLATFORM_BOUNDARY.platformIsLeaf(),
     PLATFORM_BOUNDARY.declaredEntriesOnly(),
     PAINT_PATH_BRIDGE.rule(),

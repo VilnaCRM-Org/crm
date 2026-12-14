@@ -40,7 +40,53 @@ const nestedCopy = (name) => ({
   'src/lib/sample/reader.ts': valueImport(`fx-wrapper/node_modules/${name}`),
 });
 
+const cycle = (first, second) => ({
+  [first]: valueImport(`./${path.basename(second, '.ts')}`),
+  [second]: valueImport(`./${path.basename(first, '.ts')}`),
+});
+
 export const BOUNDARY_CASES = {
+  'no-circular': {
+    mustFail: cycle('src/lib/sample/first.ts', 'src/lib/sample/second.ts'),
+    corrected: edge('src/lib/sample/first.ts', './second', 'src/lib/sample/second.ts'),
+  },
+  'no-orphans': {
+    mustFail: { 'src/lib/sample/unused.ts': "export default 'subject';\n" },
+    corrected: edge('src/lib/sample/reader.ts', './unused', 'src/lib/sample/unused.ts'),
+  },
+  'no-shared-ui-to-http-client': {
+    mustFail: edge(
+      'src/hooks/use-sample.ts',
+      '../lib/https-client/sample-client',
+      'src/lib/https-client/sample-client.ts'
+    ),
+    corrected: edge(
+      'src/hooks/use-sample.ts',
+      '../lib/https-client/http-error',
+      'src/lib/https-client/http-error.ts'
+    ),
+  },
+  'components-no-direct-injectable-import': {
+    mustFail: edge(
+      'src/components/sample/view.tsx',
+      '../../lib/observability/sample-reporter',
+      'src/lib/observability/sample-reporter.ts'
+    ),
+    corrected: edge(
+      'src/components/sample/view.tsx',
+      '../../lib/observability/sample-reporter',
+      'src/lib/observability/sample-reporter.ts',
+      typeImport
+    ),
+  },
+  'type-files-imported-as-type-only': {
+    mustFail: edge('src/lib/sample/reader.ts', './types', 'src/lib/sample/types.ts'),
+    corrected: edge('src/lib/sample/reader.ts', './types', 'src/lib/sample/types.ts', typeImport),
+  },
+  'type-files-no-runtime-imports': {
+    mustFail: edge('src/lib/sample/types.ts', './value', 'src/lib/sample/value.ts'),
+    corrected: edge('src/lib/sample/types.ts', './value', 'src/lib/sample/value.ts', typeImport),
+  },
   'platform-is-leaf': [
     {
       label: 'repository file',

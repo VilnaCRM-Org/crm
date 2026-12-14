@@ -28,12 +28,12 @@ setup() {
   [ "$output" = 'check-depcruise-rules: every rule fires on its fixture and only there' ]
 }
 
-@test "the overlay runs the platform boundary, the paint-path bridge, the DI rule and the module rules" {
+@test "the overlay runs crm's graph rules, the platform boundary, the paint-path bridge, the DI rule and the module rules" {
   cd "$TREE"
   run node -e "console.log(require('./.dependency-cruiser.js').forbidden.map((r) => r.name).join(' '))"
 
   [ "$status" -eq 0 ]
-  [ "$output" = 'platform-is-leaf platform-declared-entries-only no-paint-path-import-di-bridge injectable-classes-no-value-imports feature-hooks-file-convention no-cross-feature-imports no-feature-internal-imports no-components-to-repositories no-components-to-store no-store-to-feature-ui no-lib-to-features platform-shared-layers-no-feature-import module-allowed-folders feature-allowed-folders tests-module-allowed-folders tests-feature-allowed-folders' ]
+  [ "$output" = 'no-circular no-orphans no-shared-ui-to-http-client components-no-direct-injectable-import type-files-imported-as-type-only type-files-no-runtime-imports platform-is-leaf platform-declared-entries-only no-paint-path-import-di-bridge injectable-classes-no-value-imports feature-hooks-file-convention no-cross-feature-imports no-feature-internal-imports no-components-to-repositories no-components-to-store no-store-to-feature-ui no-lib-to-features platform-shared-layers-no-feature-import module-allowed-folders feature-allowed-folders tests-module-allowed-folders tests-feature-allowed-folders' ]
 }
 
 @test "a rule with no must-fail fixture fails the guard, naming it" {
