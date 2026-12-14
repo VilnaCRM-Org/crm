@@ -236,17 +236,20 @@ describe('gate-policy pack release steps (#419)', () => {
     return workflow.slice(start, next === -1 ? undefined : next);
   };
   const strip = 'Strip the release token from origin';
-  const stripsTokenRightAfterChangelog = (names: string[]): boolean => {
-    const body = names.includes(strip) ? stepBody(strip) : '';
+  const stripRunsRightAfterChangelog = (names: string[]): boolean => {
+    const position = names.indexOf(strip);
 
     return (
-      names.indexOf(strip) === names.indexOf('Conventional Changelog Action') + 1 &&
-      names.indexOf(strip) < names.indexOf('Pack the gate policies') &&
-      body.includes('REPOSITORY: ${{ github.repository }}\n') &&
-      body.includes('run: git remote set-url origin "https://github.com/${REPOSITORY}.git"\n') &&
-      !/GH_TOKEN|generate_token|x-access-token/.test(body)
+      position === names.indexOf('Conventional Changelog Action') + 1 &&
+      position < names.indexOf('Pack the gate policies')
     );
   };
+  const stripBodyResetsOrigin = (body: string): boolean =>
+    body.includes('REPOSITORY: ${{ github.repository }}\n') &&
+    body.includes('run: git remote set-url origin "https://github.com/${REPOSITORY}.git"\n') &&
+    !/GH_TOKEN|generate_token|x-access-token/.test(body);
+  const stripsTokenRightAfterChangelog = (names: string[]): boolean =>
+    stripRunsRightAfterChangelog(names) && stripBodyResetsOrigin(stepBody(strip));
 
   it('resets origin right after the changelog action writes the token into it', () => {
     const moved = steps.filter((name) => name !== strip);

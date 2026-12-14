@@ -7,11 +7,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import ts from 'typescript';
 
-import { ImportSpecifierClassifier } from './import-specifier-classifier.mjs';
+import { ClosureSpecifierParser } from './closure-specifier-parser.mjs';
 
 const SCRIPT_REPOSITORY = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PLATFORM_FOLDER = 'src/platform/';
-const SHIPPED_FOLDER = 'src/';
 const TREE_ROOTS = ['src/platform', 'tests/unit/platform', 'tests/integration/platform'];
 const STAGING_MANIFEST = 'src/platform/package.json';
 const OVERLAY = 'scripts/platform-module/overlay';
@@ -40,12 +39,10 @@ const REASONS = {
   package: 'names no devDependency or peerDependency of the overlay package.json',
   unresolved: 'builds a path from a segment the walk cannot resolve statically',
 };
-const UNRESOLVED = Symbol('unresolved');
-
 export class PlatformModuleClosureValidator {
   constructor(root) {
     this.root = root;
-    this.parser = new ImportSpecifierClassifier();
+    this.parser = new ClosureSpecifierParser();
   }
 
   validate() {
@@ -138,7 +135,7 @@ export class PlatformModuleClosureValidator {
     const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
     const findings = [];
     const visit = (node) => {
-      const { specifier, resolved, unresolved } = this.specifierAt(node, source);
+      const { specifier, resolved, unresolved } = this.parser.specifierAt(node, source);
       const lookup = { ...context, folders: resolved };
       const reason = unresolved
         ? 'unresolved'
@@ -151,69 +148,6 @@ export class PlatformModuleClosureValidator {
     };
     visit(source);
     return findings;
-  }
-
-  specifierAt(node, source) {
-    const imported = this.parser.classify(node);
-    if (imported?.unresolved) {
-      return this.computedAt(node, source);
-    }
-    if (imported) {
-      return { specifier: imported.specifier, resolved: false, unresolved: false };
-    }
-    const resolved = this.resolveCall(node);
-    return resolved === UNRESOLVED
-      ? { specifier: node.getText(source), resolved: true, unresolved: true }
-      : { specifier: resolved, resolved: resolved !== undefined, unresolved: false };
-  }
-
-  computedAt(node, source) {
-    return source.fileName.startsWith(SHIPPED_FOLDER)
-      ? { specifier: node.getText(source), resolved: false, unresolved: true }
-      : { specifier: undefined, resolved: false, unresolved: false };
-  }
-
-  resolveCall(node) {
-    if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) {
-      return undefined;
-    }
-    const { expression: callee, name } = node.expression;
-    if (name.text !== 'resolve') {
-      return undefined;
-    }
-    if (ts.isIdentifier(callee) && callee.text === 'path') {
-      return this.dirnameTarget(node.arguments);
-    }
-    return this.isRequire(callee) ? this.requireTarget(node.arguments) : undefined;
-  }
-
-  isRequire(callee) {
-    if (ts.isCallExpression(callee)) {
-      return ts.isIdentifier(callee.expression) && callee.expression.text === 'createRequire';
-    }
-    return ts.isIdentifier(callee) && /require/i.test(callee.text);
-  }
-
-  requireTarget([target, ...options]) {
-    if (target === undefined) {
-      return undefined;
-    }
-    return ts.isStringLiteralLike(target) && options.length === 0 ? target.text : UNRESOLVED;
-  }
-
-  dirnameTarget(args) {
-    const [first, ...segments] = args;
-    if (first?.getText() !== 'import.meta.dirname' || segments.length === 0) {
-      return undefined;
-    }
-    if (!segments.every((arg) => ts.isStringLiteralLike(arg))) {
-      return UNRESOLVED;
-    }
-    const target = segments.reduce(
-      (path, { text }) => (text.startsWith('/') ? text : posix.join(path, text)),
-      '.'
-    );
-    return target.startsWith('/') ? target : `./${target}`;
   }
 
   reasonFor(file, specifier, context) {

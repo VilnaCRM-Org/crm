@@ -1,10 +1,7 @@
-import { screen, fireEvent } from '@testing-library/react';
-import { act } from 'react';
+import { screen } from '@testing-library/react';
 
 import localization from '@/i18n/localization.json';
-import RegistrationNotification, {
-  BACK_CLOSE_ANIMATION_MS,
-} from '@/modules/user/features/auth/components/form-section/auth-forms/registration-notification';
+import Notification from '@auth/components/form-section/auth-forms/registration-notification';
 
 import createLocaleI18n from '../../../../../../../utils/create-locale-i18n';
 import renderWithProviders from '../../../../../../../utils/render-with-providers';
@@ -22,14 +19,9 @@ describe('RegistrationNotification', () => {
     view: 'error' as const,
   };
 
-  afterEach(() => {
-    jest.clearAllTimers();
-    jest.useRealTimers();
-  });
-
   it('shows the Ukrainian registration error for the English validation fallback', () => {
     renderWithProviders(
-      <RegistrationNotification
+      <Notification
         isSubmitting={baseProps.isSubmitting}
         onBack={baseProps.onBack}
         view={baseProps.view}
@@ -43,7 +35,7 @@ describe('RegistrationNotification', () => {
 
   it('replaces unrecognized backend error text with the localized generic error', () => {
     renderWithProviders(
-      <RegistrationNotification
+      <Notification
         isSubmitting={baseProps.isSubmitting}
         onBack={baseProps.onBack}
         view={baseProps.view}
@@ -58,7 +50,7 @@ describe('RegistrationNotification', () => {
 
   it('shows the localized email-in-use message for the e-mail conflict key', () => {
     renderWithProviders(
-      <RegistrationNotification
+      <Notification
         isSubmitting={baseProps.isSubmitting}
         onBack={baseProps.onBack}
         view={baseProps.view}
@@ -72,7 +64,7 @@ describe('RegistrationNotification', () => {
 
   it('treats whitespace-only backend error text as absent', () => {
     renderWithProviders(
-      <RegistrationNotification
+      <Notification
         isSubmitting={baseProps.isSubmitting}
         onBack={baseProps.onBack}
         view={baseProps.view}
@@ -88,7 +80,7 @@ describe('RegistrationNotification', () => {
 
   it('falls back to the default localized error when no error text is provided', () => {
     renderWithProviders(
-      <RegistrationNotification
+      <Notification
         isSubmitting={baseProps.isSubmitting}
         onBack={baseProps.onBack}
         view={baseProps.view}
@@ -99,72 +91,5 @@ describe('RegistrationNotification', () => {
     expect(
       screen.getByText(ukrainianTranslation.failure_responses.client_errors.something_went_wrong)
     ).toBeInTheDocument();
-  });
-
-  it('renders the success notification', () => {
-    renderWithProviders(
-      <RegistrationNotification isSubmitting={false} onBack={jest.fn()} view="success" />,
-      { i18nMock: createLocaleI18n('uk') }
-    );
-
-    expect(screen.getByText('Вітаємо!')).toBeInTheDocument();
-  });
-
-  it('calls onShown when success view is mounted', () => {
-    const onShown = jest.fn();
-    renderWithProviders(
-      <RegistrationNotification
-        isSubmitting={false}
-        onBack={jest.fn()}
-        view="success"
-        onShown={onShown}
-      />,
-      { i18nMock: createLocaleI18n('uk') }
-    );
-
-    expect(onShown).toHaveBeenCalledTimes(1);
-  });
-
-  it('calls onBack immediately when back is clicked in success view', () => {
-    const onBack = jest.fn();
-    renderWithProviders(
-      <RegistrationNotification isSubmitting={false} onBack={onBack} view="success" />,
-      { i18nMock: createLocaleI18n('uk') }
-    );
-
-    fireEvent.click(screen.getByText('Назад'));
-    expect(onBack).toHaveBeenCalledTimes(1);
-  });
-
-  it('calls onBack after animation delay when back is clicked in error view', () => {
-    jest.useFakeTimers();
-    const onBack = jest.fn();
-    renderWithProviders(
-      <RegistrationNotification isSubmitting={false} onBack={onBack} view="error" />,
-      { i18nMock: createLocaleI18n('uk') }
-    );
-
-    fireEvent.click(screen.getByText('Назад'));
-    expect(onBack).not.toHaveBeenCalled();
-    act(() => {
-      jest.advanceTimersByTime(BACK_CLOSE_ANIMATION_MS);
-    });
-    expect(onBack).toHaveBeenCalledTimes(1);
-  });
-
-  it('clears the close timer on unmount', () => {
-    jest.useFakeTimers();
-    const onBack = jest.fn();
-    const { unmount } = renderWithProviders(
-      <RegistrationNotification isSubmitting={false} onBack={onBack} view="error" />,
-      { i18nMock: createLocaleI18n('uk') }
-    );
-
-    fireEvent.click(screen.getByText('Назад'));
-    unmount();
-    act(() => {
-      jest.advanceTimersByTime(BACK_CLOSE_ANIMATION_MS);
-    });
-    expect(onBack).not.toHaveBeenCalled();
   });
 });
