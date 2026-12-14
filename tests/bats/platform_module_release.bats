@@ -122,6 +122,32 @@ export default provider ?? new ContainerProvider();"
   [ "$output" = 'check-shared-container: dist/hooks/use-service.js carries its own ContainerProvider instead of importing @vilnacrm/platform-module/di/container' ]
 }
 
+@test "a DI bridge whose only key import is commented out fails, naming the file" {
+  cd "$ROOT"
+  put dist/hooks/use-service.js "// import provider from '@vilnacrm/platform-module/di/container';
+import containerProvider from '../lib/di/container-provider.js';
+export default containerProvider;"
+
+  run sh scripts/check-shared-container.sh dist
+
+  [ "$status" -eq 1 ]
+  [ "$output" = "check-shared-container: dist/hooks/use-service.js does not import @vilnacrm/platform-module/di/container, so it would not share the host's container" ]
+}
+
+@test "a DI bridge that imports ContainerProvider from the key across lines passes" {
+  cd "$ROOT"
+  put dist/hooks/use-service.js "// ContainerProvider is shared with the host.
+import {
+  ContainerProvider,
+} from '@vilnacrm/platform-module/di/container';
+export default ContainerProvider;"
+
+  run sh scripts/check-shared-container.sh dist
+
+  [ "$status" -eq 0 ]
+  [ "$output" = 'check-shared-container: dist/hooks/use-service.js imports @vilnacrm/platform-module/di/container' ]
+}
+
 @test "the shared-container check fails a dist with no DI bridge and a call with no directory" {
   cd "$ROOT"
   rm dist/hooks/use-service.js

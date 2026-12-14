@@ -86,6 +86,11 @@ const TEXT_FILES = [
 
 const readJson = <T>(file: string): T => JSON.parse(fs.readFileSync(file, 'utf-8')) as T;
 
+export const requiredInclude = ({ include }: TsConfig): string[] => {
+  if (include === undefined) throw new Error('tsconfig.json declares no include');
+  return include;
+};
+
 const listFiles = (dir: string, base = dir): string[] =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
@@ -243,5 +248,5 @@ export const loadCrm = (): CrmSnapshot => ({
     readJson<PackageManifest>(path.join(repoRoot, 'node_modules', TOOLKIT, 'package.json'))
       .version ?? '',
   platformImports: platformRuntimeImports(),
-  tsconfigInclude: readJson<TsConfig>(path.join(repoRoot, 'tsconfig.json')).include ?? [],
+  tsconfigInclude: requiredInclude(readJson<TsConfig>(path.join(repoRoot, 'tsconfig.json'))),
 });

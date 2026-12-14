@@ -11,9 +11,9 @@ bridge="$1/hooks/use-service.js"
 key='@vilnacrm/platform-module/di/container'
 
 [ -f "$bridge" ] || fail "$bridge does not exist"
-grep -Eq "from ['\"]${key}['\"]" "$bridge" ||
+grep -Eq "^[[:space:]]*(import[^;]*|[}][[:space:]]*)from[[:space:]]*['\"]${key}['\"]" "$bridge" ||
   fail "$bridge does not import $key, so it would not share the host's container"
-if grep -q 'ContainerProvider' "$bridge"; then
+if grep -Eq '^[[:space:]]*(export[[:space:]]+(default[[:space:]]+)?)?class[[:space:]]+ContainerProvider([^[:alnum:]_$]|$)' "$bridge"; then
   fail "$bridge carries its own ContainerProvider instead of importing $key"
 fi
 printf 'check-shared-container: %s imports %s\n' "$bridge" "$key"

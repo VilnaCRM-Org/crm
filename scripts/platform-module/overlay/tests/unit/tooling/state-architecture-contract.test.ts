@@ -114,6 +114,8 @@ describe('frontend state architecture contract (issues #110, #334, ADR-002)', ()
     const eslintConfig = readFile('eslint.config.mjs');
 
     expect(eslintConfig).toContain('const clientStateSelectors = [');
+    expect(eslintConfig).toContain('ImportSpecifier[imported.name="useSyncExternalStore"]');
+    expect(eslintConfig).toContain('[computed=false][property.name="useSyncExternalStore"]');
     expect(eslintConfig).toContain('...clientStateSelectors,');
   });
 });

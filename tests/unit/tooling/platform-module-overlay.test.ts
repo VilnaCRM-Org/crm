@@ -9,7 +9,13 @@ import {
   INTERNAL_REGEX,
   overlayFindings,
 } from '@tests/utils/platform-module-overlay-findings';
-import { loadCrm, loadOverlay, SELF, TOOLKIT } from '@tests/utils/platform-module-overlay-snapshot';
+import {
+  loadCrm,
+  loadOverlay,
+  requiredInclude,
+  SELF,
+  TOOLKIT,
+} from '@tests/utils/platform-module-overlay-snapshot';
 import type { OverlaySnapshot, StringMap } from '@tests/utils/platform-module-overlay-snapshot';
 
 const REMOVE = Symbol('remove');
@@ -476,5 +482,12 @@ describe('the platform-module public-barrel purity scan', () => {
         'lib/probe/probe-codes.ts': "export const ProbeCodes = { A: 'a' } as const;\n",
       })
     ).toEqual([]);
+  });
+});
+
+describe('the crm tsconfig include read by the overlay drift check', () => {
+  it('fails a root tsconfig with no include instead of comparing against nothing', () => {
+    expect(() => requiredInclude({})).toThrow('tsconfig.json declares no include');
+    expect(requiredInclude({ include: ['src'] })).toEqual(['src']);
   });
 });

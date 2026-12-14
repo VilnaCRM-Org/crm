@@ -25,6 +25,8 @@ const PAINT_ROOTS = [
   'src/lib/di/container-provider.ts',
 ];
 
+const ALIASES: ReadonlyArray<readonly [string, string]> = [['@/platform/', 'src/']];
+
 const CANDIDATE_SUFFIXES = ['', '.ts', '.tsx', '/index.ts', '/index.tsx'];
 
 const FROM_SPECIFIER =
@@ -58,12 +60,11 @@ class StaticGraphWalker {
 
       for (const specifier of this.specifiersOf(file)) {
         const relative = this.aliasedPath(specifier, file);
-        const resolved = relative === null ? null : this.resolveFile(relative);
-        if (resolved !== null) {
-          queue.push(resolved);
-        } else if (relative === null) {
+        if (relative === null) {
           const name = this.packageOf(specifier);
           packages.set(name, [...(packages.get(name) ?? []), file]);
+        } else {
+          queue.push(this.resolveFile(relative, specifier, file));
         }
       }
     }
@@ -74,7 +75,8 @@ class StaticGraphWalker {
   public aliasedPath(specifier: string, importer: string): string | null {
     if (specifier.startsWith('.')) return path.join(path.dirname(importer), specifier);
     if (specifier.startsWith(`${PLATFORM_SPECIFIER}/`)) return this.platformPath(specifier);
-    return null;
+    const alias = ALIASES.find(([prefix]) => specifier.startsWith(prefix));
+    return alias ? alias[1] + specifier.slice(alias[0].length) : null;
   }
 
   private platformPath(specifier: string): string {
@@ -89,13 +91,14 @@ class StaticGraphWalker {
       : (specifier.split('/')[0] as string);
   }
 
-  private resolveFile(relative: string): string | null {
+  private resolveFile(relative: string, specifier: string, importer: string): string {
     const found = CANDIDATE_SUFFIXES.map((suffix) => path.normalize(relative) + suffix).find(
       (candidate) =>
         fs.existsSync(path.join(this.root, candidate)) &&
         fs.statSync(path.join(this.root, candidate)).isFile()
     );
-    return found ?? null;
+    if (found === undefined) throw new Error(`Unresolved import ${specifier} in ${importer}`);
+    return found;
   }
 
   private specifiersOf(file: string): string[] {
@@ -203,7 +206,9 @@ describe('the static graph walker on a seeded tree', () => {
         '',
       ].join('\n')
     );
-    write('src/side-effect.ts', "import 'reflect-metadata';\n");
+    write('src/side-effect.ts', "import 'reflect-metadata';\nimport '@/platform/aliased';\n");
+    write('src/aliased.ts', "import { z } from 'zod';\nexport default z;\n");
+    write('src/broken.ts', "import missing from './missing';\nexport default missing;\n");
     write(
       'src/leaf.ts',
       "import {\n  injectable,\n} from 'tsyringe';\nexport default injectable;\n"
@@ -217,10 +222,22 @@ describe('the static graph walker on a seeded tree', () => {
   it('flags a static edge through a platform key, a bare import and a multiline list', () => {
     const graph = new StaticGraphWalker(fixtureRoot).walk(['src/entry.tsx']);
 
-    expect([...graph.files].sort()).toEqual(['src/entry.tsx', 'src/leaf.ts', 'src/side-effect.ts']);
+    expect([...graph.files].sort()).toEqual([
+      'src/aliased.ts',
+      'src/entry.tsx',
+      'src/leaf.ts',
+      'src/side-effect.ts',
+    ]);
     expect(Object.fromEntries(graph.packages)).toEqual({
       tsyringe: ['src/leaf.ts'],
       'reflect-metadata': ['src/side-effect.ts'],
+      zod: ['src/aliased.ts'],
     });
+  });
+
+  it('fails on a relative import it cannot resolve, naming the file', () => {
+    expect(() => new StaticGraphWalker(fixtureRoot).walk(['src/broken.ts'])).toThrow(
+      'Unresolved import ./missing in src/broken.ts'
+    );
   });
 });
