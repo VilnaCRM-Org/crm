@@ -23,6 +23,13 @@ const SAMPLES = [
   'src/platform/lib/locale-formatter/locale-formatter-core.ts', // sanctioned Intl boundary (#155, #332)
   'src/platform/config/env/raw-env.ts', // process.env boundary (#112, #332)
   'src/modules/user/lib/apollo/apollo-link-factory.ts', // restricted-library adapter (#130, #332)
+  'src/platform/hooks/use-page-title.ts',
+  'src/platform/components/ui-button/index.tsx',
+  'src/platform/components/ui-button/ui-button.stories.tsx',
+  'src/platform/types/https-client/https-client.ts',
+  'src/platform/features/session/stores/session-store.ts',
+  'src/platform/features/session/utils/session-expiry-handler.ts',
+  'src/platform/features/session/transformers/access-token-expiry-parser.ts',
 ];
 
 const eslint = new ESLint({ cwd: process.cwd() });

@@ -150,6 +150,36 @@ const API_GATE_STEPS = [
   'sh scripts/check-platform-version.sh $(PLATFORM_VERSION_BASE)',
 ];
 
+const SOURCE_EXPORTS = path.join(overlayRoot, 'config/source-exports.json');
+const NOT_RENDERED_UI_KEYS = ['./ui/render-with-theme'];
+
+const a11yFolders = (makefile: string): string[] =>
+  (/^A11Y_TESTS \?= (.+)$/m.exec(makefile)?.[1] ?? '').split(/\s+/).filter(Boolean);
+
+const uiComponentKeys = (sourceExports: Record<string, string>): string[] =>
+  Object.entries(sourceExports)
+    .filter(([key, target]) => key.startsWith('./ui/') && target.endsWith('.tsx'))
+    .map(([key]) => key)
+    .filter((key) => !NOT_RENDERED_UI_KEYS.includes(key))
+    .sort();
+
+const axeTestTexts = (folders: string[]): string[] =>
+  folders
+    .flatMap((folder) =>
+      fs
+        .readdirSync(path.join(repoRoot, folder), { recursive: true, encoding: 'utf8' })
+        .filter((file) => file.endsWith('.tsx'))
+        .map((file) => readText(path.join(repoRoot, folder, file)))
+    )
+    .filter((text) => text.includes('expectNoA11yViolations('));
+
+const a11yCoverageFindings = (keys: string[], texts: string[]): string[] =>
+  keys
+    .filter(
+      (key) => !texts.some((text) => text.includes(`'@vilnacrm/platform-module${key.slice(1)}'`))
+    )
+    .map((key) => `${key}: no test under A11Y_TESTS runs it through expectNoA11yViolations`);
+
 const apiGateFindings = (makefile: string, workflow: string): string[] => {
   const recipe = recipeOf(makefile, 'check-platform-api');
   const at = API_GATE_STEPS.map((step) => recipe.indexOf(step));
@@ -273,6 +303,20 @@ describe('platform-module a11y gate recipe (Story 8.3 AC 5)', () => {
     expect(covered).not.toBe(makefile);
     expect(coverageFindings(covered)).toEqual([
       'test-a11y: collects coverage, so its global threshold fails a run with no axe violation',
+    ]);
+  });
+
+  const uiKeys = uiComponentKeys(JSON.parse(readText(SOURCE_EXPORTS)) as Record<string, string>);
+  const axeTexts = axeTestTexts(a11yFolders(makefile));
+
+  it('runs every rendered ui entry through jest-axe', () => {
+    expect(uiKeys.length).toBeGreaterThan(5);
+    expect(a11yCoverageFindings(uiKeys, axeTexts)).toEqual([]);
+  });
+
+  it('fails a ui entry that no axe test imports, naming it', () => {
+    expect(a11yCoverageFindings([...uiKeys, './ui/ui-unchecked'], axeTexts)).toEqual([
+      './ui/ui-unchecked: no test under A11Y_TESTS runs it through expectNoA11yViolations',
     ]);
   });
 });

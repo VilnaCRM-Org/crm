@@ -461,6 +461,48 @@ describe('check-gate-copies over the crm pack (#419, Story 2.24)', () => {
     expect(byId['src/modules/user/types/user/sign-in-dto.ts'].scope).toBe('app');
   });
 
+  const PLATFORM_KIND_SAMPLES = [
+    'src/platform/hooks/use-page-title.ts',
+    'src/platform/components/ui-button/index.tsx',
+    'src/platform/components/ui-button/ui-button.stories.tsx',
+    'src/platform/types/https-client/https-client.ts',
+    'src/platform/features/session/stores/session-store.ts',
+    'src/platform/features/session/utils/session-expiry-handler.ts',
+    'src/platform/features/session/transformers/access-token-expiry-parser.ts',
+  ];
+
+  const isError = (setting: unknown): boolean =>
+    [2, 'error'].includes((Array.isArray(setting) ? setting[0] : setting) as number | string);
+
+  it.each(PLATFORM_KIND_SAMPLES)(
+    'fails platform-module when an ESLint rule on the moved kind %s is downgraded',
+    (sample) => {
+      const printed = spawnSync(
+        process.execPath,
+        [join(repo, 'scripts/ci/print-eslint-policy-config.mjs')],
+        { cwd: repo, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
+      );
+      const configs = JSON.parse(String(printed.stdout)) as Record<
+        string,
+        { rules: Record<string, unknown[]> }
+      >;
+      const sampled = configs[sample];
+      if (sampled === undefined) throw new Error(`${sample} is not an ESLint sample`);
+      const [rule, setting] =
+        Object.entries(sampled.rules).find(([, value]) => isError(value)) ?? [];
+      if (rule === undefined || setting === undefined) throw new Error(`${sample}: no error rule`);
+      sampled.rules[rule] = ['warn', ...setting.slice(1)];
+      const file = join(tempDir('eslint'), 'eslint.json');
+      writeFileSync(file, json(configs));
+
+      const run = check(platformTree(), 'platform-module', { pack: crmPack, eslint: file });
+
+      expect(run.findings.filter(({ file }) => file === 'eslint.config.mjs')).toEqual([
+        { file: 'eslint.config.mjs', key: `${sample}::${rule}`, reason: 'threshold weakened' },
+      ]);
+    }
+  );
+
   it('checks a platform-module-shaped tree against the crm pack, no false ESLint finding', () => {
     const run = check(platformTree(), 'platform-module', { pack: crmPack, eslint: null });
 
