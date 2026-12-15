@@ -1838,7 +1838,9 @@ build goes red. Know them before you touch a config file:
 - `make check-auth-seed-gate` (run by the `security testing` workflow) scans the **emitted
   bundle** rather than config source text: it fails when a deployable build carries the seam,
   and equally when an opted-in build has lost it, so the gate cannot pass vacuously
-- The pull-request sandbox's demo login (`demo@vilnacrm.com` / `Demo1234`, issue #309) is
+- The pull-request sandboxes are retired (their AWS infrastructure was deleted), and issue #432
+  tracks removing the code that still recognises their hosts. Until then, their demo login
+  (`demo@vilnacrm.com` / `Demo1234`, issue #309) is
   **runtime**-gated, not compiled out: it ships in the production bundle and activates only
   outside a production build or on a `sandbox-crm-*` S3 website host. Off those hosts it signs
   nobody in and restores nothing, which unit tests pin against the production domain, localhost

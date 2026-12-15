@@ -52,7 +52,9 @@ The demo login is split in two halves (Story 2.15 of #419): the restore half is
 (`SandboxDemoRestoreSource`, served as
 `@vilnacrm/platform-module/session/sandbox-demo-restore-source`) and the credential half is
 `src/modules/user/lib/sandbox/sandbox-demo-session-provider.ts` (`SandboxDemoSessionProvider`).
-Together they give a pull-request sandbox — a static S3 website with no backend — a working login.
+Together they gave a pull-request sandbox — a static S3 website with no backend — a working login.
+The sandboxes are retired, because their AWS infrastructure was deleted; the demo login still serves
+development, and issue #432 tracks removing the sandbox-host check below.
 They are **runtime**-gated, unlike the seed above: the production bundle carries them, and they are
 active only when
 

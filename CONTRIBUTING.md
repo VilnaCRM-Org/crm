@@ -350,10 +350,10 @@ Pull requests no longer get a sandbox: the AWS infrastructure behind it was dele
 Kubernetes. Review a change locally with `make start`.
 
 In development, sign in with `demo@vilnacrm.com` / `Demo1234` to reach every protected page. The
-session is client-only and never calls the API, and it survives a reload until you sign out. In a
-production build those credentials go to the API like any others. The code still recognises the
-retired `sandbox-crm-*` S3 hosts and every build still emits the `404.html` copy they needed;
-issue #432 tracks removing both.
+session is client-only and never calls the API, and it survives a reload until you sign out. A
+production build sends those credentials to the API like any others, except on the retired
+`sandbox-crm-*` S3 website hosts, where the demo login is still active. Every build also still emits
+the `404.html` copy those hosts needed; issue #432 tracks removing both.
 
 ### Social sign-in in development
 
