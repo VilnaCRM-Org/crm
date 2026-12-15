@@ -2273,7 +2273,8 @@ The codebase follows a modular architecture:
 
 ```bash
 src/
-├── modules/          # Feature modules (e.g., user, back-to-main)
+├── modules/          # Feature modules
+│   ├── notifications/
 │   └── user/
 │       ├── features/        # Feature-specific code
 │       │   └── auth/
@@ -2283,10 +2284,12 @@ src/
 │       ├── store/           # Shared response/error mappers
 │       └── package.json     # Module metadata
 ├── components/      # Reusable UI components (prefixed with UI*)
-├── lib/             # Container-free shared contracts (reliability, connectivity store)
-├── features/        # Shared features
-├── platform/        # @vilnacrm/platform-module: HTTP client, errors, observability, DI
-├── config/          # DI configuration, tokens, API config
+├── features/        # App-shell features (home, example)
+├── hooks/           # Shared hooks (use-async-list, use-feature-flag)
+├── platform/        # @vilnacrm/platform-module: HTTP client, errors, observability, DI,
+│                    # reliability, session, connectivity, shared UI
+├── api/             # API contracts and generated types
+├── config/          # DI aggregator, auth-token seed, i18n config
 ├── routes/          # Route registry + composer (module-owned route contracts)
 └── providers/       # React context providers
 ```

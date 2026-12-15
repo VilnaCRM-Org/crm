@@ -78,8 +78,9 @@ Out of scope, with where to report instead:
   tracked by the weekly full-tree audit below, not disclosed as an advisory
 - signing in to a pull-request sandbox with the published demo credentials
   (`demo@vilnacrm.com` / `Demo1234`, issue #309) — they are public by design, and a sandbox was an
-  S3 website with no backend and no data. The sandboxes are retired, and issue #432 tracks removing
-  the code that still recognises their hosts. Making them sign anyone in on any other host, or
+  S3 website with no backend and no data. The sandboxes are retired, but the
+  demo login still works on their `sandbox-crm-*` hosts until issue #432 removes it, so this
+  exclusion applies until then. Making them sign anyone in on any other host, or
   restoring a demo session there, **is** in scope: the demo login ships in the production bundle
   and must stay inert off `sandbox-crm-*` S3 website hosts
   (`src/platform/features/session/utils/sandbox-demo-restore-source.ts` and
