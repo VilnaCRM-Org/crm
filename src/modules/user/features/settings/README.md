@@ -230,7 +230,7 @@ reaches a Repository, a Transformer or a Data provider; a hook reaches the Data 
 | Repository            | `GraphQLProfileRepository` and the three document seams          |
 | Repository (2FA)      | `GraphQLTwoFactorSettingsRepository` and the four document seams |
 | Repository → API edge | the container's Apollo client with the `SessionLinkFactory` link |
-| State                 | `useAuthStore`, read by the link and by `ProtectedRoute`         |
+| State                 | `sessionStore`, read by the link and by `ProtectedRoute`         |
 
 No file names a controller, a service or a handler: the board has none. Gaps that remain gaps: the
 board draws no popup or callback for linking a social account (see the
@@ -238,7 +238,8 @@ board draws no popup or callback for linking a social account (see the
 The header menu with the "Log-out" edge is now drawn (the app-shell user menu in
 `components/user-menu/`, declared as `shell.userMenu` in `routes/index.ts`, issue #362) and is no
 longer one of them, nor is the two-factor card (#331), whose layers are in the rows above. The
-session link reads and resets `useAuthStore` without a Repository → State edge on the board.
+session link reads and resets the platform `sessionStore` without a Repository → State edge
+on the board.
 
 ## Data provider outcomes
 

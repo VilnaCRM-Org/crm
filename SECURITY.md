@@ -458,18 +458,18 @@ state, `localStorage`, `sessionStorage` or IndexedDB (`expectNoSecrets`).
 
 ### Session lifetime and sign-out (user-service v2.9.2)
 
-The access token (900 s) and the refresh token live in memory only, in `useAuthStore`, and never
-reach storage, a URL, the history state or a telemetry payload (`piiScrubber` redacts any key
-containing `token`). While a protected page is open, the client rotates both through
-`refreshTokenUser` one minute before the access token expires. A transport `401` on a request that
-carried the current access token runs the same single-flight refresh before anything ends: a
-rotation lets the request be sent once more with the new token, and only a refused refresh ends the
-session, which is never retried, because user-service revokes a session whose refresh token is
-reused outside its 60 s grace window. Transient failures keep the session and retry every 15 s.
-Sign-out calls `POST /api/signout` with the Bearer token and `credentials: 'include'` before
-clearing the local session, so user-service revokes the server session and its `refresh_token`
-cookie; a failed or timed-out call still clears the local session. A tab closed without signing out
-leaves the server session to expire on its own.
+The access token (900 s) and the refresh token live in memory only, in the platform `sessionStore`
+(`@vilnacrm/platform-module/session`), and never reach storage, a URL, the history state or a
+telemetry payload (`piiScrubber` redacts any key containing `token`). While a protected page is
+open, the client rotates both through `refreshTokenUser` one minute before the access token
+expires. A transport `401` on a request that carried the current access token runs the same
+single-flight refresh before anything ends: a rotation lets the request be sent once more with the
+new token, and only a refused refresh ends the session, which is never retried, because
+user-service revokes a session whose refresh token is reused outside its 60 s grace window.
+Transient failures keep the session and retry every 15 s. Sign-out calls `POST /api/signout` with
+the Bearer token and `credentials: 'include'` before clearing the local session, so user-service
+revokes the server session and its `refresh_token` cookie; a failed or timed-out call still clears
+the local session. A tab closed without signing out leaves the server session to expire on its own.
 
 ### Correlation
 

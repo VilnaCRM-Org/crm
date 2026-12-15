@@ -1159,7 +1159,7 @@ flag it. Never satisfy either gate with `eslint-disable`, a dependency-cruiser i
 ### Client-state store pattern (Zustand, ADR-002)
 
 State is one of three categories — server (a repository over Apollo / `HttpsClient`),
-client/UI (a Zustand store), session (`useAuthStore`) — and the category decides the
+client/UI (a Zustand store), session (the platform `sessionStore`) — and the category decides the
 primitive; the decision rule and a worked example per category are in
 [`docs/state-architecture.md`](docs/state-architecture.md). A client/UI store is created with
 `create<State>()(…)` and no middleware in a `use-*-store.ts` hook file, with named patch types
