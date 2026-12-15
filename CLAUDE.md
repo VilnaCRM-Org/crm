@@ -3483,11 +3483,12 @@ override replaces.
 
 1. **API Error Handling**: Typed API error **classes** live in the platform
    staging package, `src/platform/lib/api-errors/` (`ApiError`, `ValidationError`,
-   `AuthenticationError`, `ConflictError`, `ApiErrorCodes`, with `ErrorParser`),
+   `AuthenticationError`, `ConflictError`, `ApiErrorCodes`),
    imported as `@vilnacrm/platform-module/api-errors` (issue #419); their **option
    types** (`ApiErrorOptions`, `ValidationErrorOptions`) stay in
    `src/platform/types/api-errors/` (type-only — see pattern 6).
-   - Check with the `apiErrorGuard.is()` singleton (`src/platform/lib/api-errors/is-api-error.ts`)
+   - Narrow with `instanceof`; the `apiErrorGuard` singleton
+     (`src/platform/lib/api-errors/is-api-error.ts`) is internal to the platform package
 
 2. **Form Validation**: Centralized in the user module (`src/modules/user/lib/validations/`),
    shared by every feature

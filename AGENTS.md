@@ -1204,20 +1204,20 @@ if (error instanceof ApiError) {
 }
 ```
 
-The concrete subclasses come from the same key. The structural guard is a singleton
-instance in `src/platform/lib/api-errors/is-api-error.ts`, so the call is `apiErrorGuard.is(...)`, not
-a bare function:
+The concrete subclasses come from the same key. Check them before the `ApiError` base class:
 
 ```typescript
-import { ValidationError } from '@vilnacrm/platform-module/api-errors';
-import apiErrorGuard from '@/platform/lib/api-errors/is-api-error';
+import { ApiError, ValidationError } from '@vilnacrm/platform-module/api-errors';
 
 if (error instanceof ValidationError) {
   console.error('validation failed', error.status);
-} else if (apiErrorGuard.is(error)) {
+} else if (error instanceof ApiError) {
   console.error(error.code, error.message);
 }
 ```
+
+The structural guard `apiErrorGuard` (`src/platform/lib/api-errors/is-api-error.ts`) is internal to
+the platform package: it has no `exports` entry, so shell and module code cannot import it.
 
 ### Component Creation Pattern
 
@@ -1809,7 +1809,8 @@ build goes red. Know them before you touch a config file:
 ### API Authentication
 
 - Access and refresh tokens are stored only in the in-memory platform session store
-  (`sessionStore` from `@vilnacrm/platform-module/session`, read through `useSessionToken`);
+  (`sessionStore` from `@vilnacrm/platform-module/session`, read through `useSessionToken` from
+  `@vilnacrm/platform-module/session/use-session-token`);
   neither is persisted to `localStorage`, cookies, or disk (ADR-002). The session is refreshed
   with `refreshTokenUser` shortly before the 900 s access token expires — one flight per held
   refresh token, rotating both tokens; a transient failure is
