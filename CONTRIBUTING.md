@@ -344,19 +344,16 @@ Satisfy it by keeping the seam gated. Never relax the scan, narrow its file set,
 out of the guarded method, or set `ENABLE_PRELOADED_AUTH_TOKEN_SEED` anywhere but the Dockerfile's
 `test-harness` stage.
 
-### Pull-request sandboxes and the demo login
+### The demo login
 
-The `sandbox` workflow triggers the `sandbox-crm-creation` AWS CodePipeline, which builds the pull
-request with `make build-out` — the same production bundle that ships — and syncs it to an S3
-static website. A sandbox has no backend, so two things make it reviewable (issue #309):
+Pull requests no longer get a sandbox: the AWS infrastructure behind it was deleted in the move to
+Kubernetes. Review a change locally with `make start`.
 
-- **A demo login.** On a sandbox, sign in with `demo@vilnacrm.com` / `Demo1234` to reach every
-  protected page. The session is client-only and never calls the API, and it survives a reload
-  until you sign out. The demo code ships in every production bundle but only activates on a
-  `sandbox-crm-*` S3 website host; anywhere else those credentials go to the API like any others.
-- **Deep links.** Every build emits `404.html` as a copy of `index.html`, so S3 answers
-  `/sign-in`, `/forbidden` or any other route with the app instead of its own error page. S3
-  still reports HTTP status 404 for those responses; the page itself renders normally.
+In development, sign in with `demo@vilnacrm.com` / `Demo1234` to reach every protected page. The
+session is client-only and never calls the API, and it survives a reload until you sign out. In a
+production build those credentials go to the API like any others. The code still recognises the
+retired `sandbox-crm-*` S3 hosts and every build still emits the `404.html` copy they needed;
+issue #432 tracks removing both.
 
 ### Social sign-in in development
 
@@ -553,9 +550,8 @@ every PR, and no threshold (Stryker, metrics, jscpd, dependency-cruiser, Lightho
 
 **Cancel superseded runs.** Every workflow declares a `concurrency` group keyed on the workflow and
 the PR (or ref) with `cancel-in-progress: true`, so pushing a new commit aborts the previous run for
-that PR instead of letting it finish. The release and sandbox-lifecycle workflows
-(`autorelease`, on its `build` job, `sandbox-creating`, `sandbox-deleting`) use
-`cancel-in-progress: false` so an in-flight release or sandbox trigger is never aborted.
+that PR instead of letting it finish. The release workflow (`autorelease`, on its `build` job)
+uses `cancel-in-progress: false` so an in-flight release is never aborted.
 
 **Mutation testing is sharded and incremental, not slowed.** Stryker mutates the whole logic layer
 plus module UI — repositories, the whole platform infrastructure tree (`src/platform/lib/**`, from

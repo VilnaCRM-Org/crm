@@ -307,7 +307,7 @@ mutants the diff touches re-run while the gate still scores the whole set;
 `mutation-testing-full.yml` runs the same matrix weekly, cold and from scratch, as the authoritative
 baseline. Lighthouse desktop/mobile run as
 a parallel matrix (`performance-testing.yml`). Every workflow declares `concurrency` with
-`cancel-in-progress: true` (release/sandbox workflows use `false`) so a new push cancels the previous
+`cancel-in-progress: true` (release workflows use `false`) so a new push cancels the previous
 run. No gate is weakened. See "CI speed and the mutation-testing gate" in `CONTRIBUTING.md` for the
 full flow and the branch-protection required-checks update.
 
@@ -3327,12 +3327,15 @@ narrowing its file set, or moving a read out of the guarded method.
 
 ### Sandbox demo login and deep-link fallback (issue #309)
 
-A pull-request sandbox is built by the `sandbox-crm-creation` pipeline in
-`VilnaCRM-Org/crm-infrastructure` with `make build-out` — the same `production` target that
-ships — and synced to an S3 static website with no backend, whose error document is `404.html`.
-Without help every deep link returns S3's own error page and no login can ever succeed, so no
-protected page (the 403 page included) can be reviewed there. Two runtime pieces fix that
-without a separate build:
+**Retired.** The AWS infrastructure behind the pull-request sandboxes was deleted in the move to
+Kubernetes, so no workflow creates or deletes one any more. The runtime pieces below are still in
+the code, and the demo login still works in development; issue #432 tracks removing the sandbox-host
+branch and the `404.html` copy.
+
+A sandbox was the `production` build synced to an S3 static website with no backend, whose error
+document was `404.html`. Without help every deep link returned S3's own error page and no login
+could succeed, so no protected page could be reviewed there. Two runtime pieces fixed that without
+a separate build:
 
 - **A deep-link fallback.** `scripts/spa-fallback-document-plugin.ts` is registered for every
   build and copies the built `index.html` byte for byte to `404.html`, so S3 answers a deep link

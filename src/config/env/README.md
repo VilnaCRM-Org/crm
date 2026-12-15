@@ -80,4 +80,4 @@ the host without touching globals. The sign-in submit path asks the credential h
 resolving the sign-in provider: `SignInSubmitProcessor.signInDemo` in
 `src/modules/user/features/auth/utils/sign-in-submit-processor.ts` short-circuits to the demo
 session unless the sign-in's signal is already aborted. The reviewer instructions are in
-[CONTRIBUTING.md](../../../CONTRIBUTING.md#pull-request-sandboxes-and-the-demo-login).
+[CONTRIBUTING.md](../../../CONTRIBUTING.md#the-demo-login).

@@ -471,38 +471,36 @@ a row names a workflow that does not exist.
 
 ### Pull-request checks
 
-| Workflow                   | What it enforces                                       |
-| -------------------------- | ------------------------------------------------------ |
-| `static testing`           | `make lint`, ADR drift, and fresh generated contracts  |
-| `unit testing`             | Jest unit suites at 100% coverage thresholds           |
-| `integration testing`      | Jest integration suite over the DI graph               |
-| `e2e testing`              | Playwright E2E, mobile touch lane, route coverage      |
-| `visual tests`             | Playwright visual regression against baselines         |
-| `accessibility testing`    | WCAG 2.1 AA axe gate on components and routes          |
-| `mutation testing`         | Sharded Stryker run gated at 100% (also on push)       |
-| `performance testing`      | Lighthouse desktop and mobile budgets                  |
-| `bundle size`              | Gzip budgets per entrypoint and chunk                  |
-| `memory leak testing`      | memlab scenarios, fail-closed on a leak                |
-| `load testing`             | k6 latency, error-rate and check-pass thresholds       |
-| `contract testing`         | Semantic OpenAPI and GraphQL breaking-change gates     |
-| `dependency cruiser`       | Architecture boundary rules                            |
-| `rust-code-analysis`       | Complexity, size, Halstead and maintainability metrics |
-| `eslint-suppressions`      | No inline lint suppressions in the tree                |
-| `gate ratchet`             | No silent relaxation of a guarded threshold            |
-| `security testing`         | CodeQL `security-extended` and the auth-seed gate      |
-| `supply-chain security`    | gitleaks history scan, Trivy on dependencies and image |
-| `sbom`                     | CycloneDX SBOMs for the image and dependencies         |
-| `workflow security`        | zizmor audit of the workflows themselves               |
-| `commitlint`               | Conventional-commit contract incl. the squash header   |
-| `format yaml files`        | Container-free Prettier check over YAML                |
-| `bats testing`             | Bats contracts for the Makefile and CI scripts         |
-| `scaffold testing`         | A generated module clears every static gate            |
-| `storybook testing`        | Storybook builds                                       |
-| `dockerfile performance`   | Image size budget, hadolint and dive efficiency        |
-| `codecov`                  | Coverage upload                                        |
-| `image optimization`       | Lossless compression of committed images               |
-| `sandbox`                  | Sandbox environment creation via AWS CodePipeline      |
-| `Trigger Sandbox Deletion` | Sandbox environment teardown                           |
+| Workflow                 | What it enforces                                       |
+| ------------------------ | ------------------------------------------------------ |
+| `static testing`         | `make lint`, ADR drift, and fresh generated contracts  |
+| `unit testing`           | Jest unit suites at 100% coverage thresholds           |
+| `integration testing`    | Jest integration suite over the DI graph               |
+| `e2e testing`            | Playwright E2E, mobile touch lane, route coverage      |
+| `visual tests`           | Playwright visual regression against baselines         |
+| `accessibility testing`  | WCAG 2.1 AA axe gate on components and routes          |
+| `mutation testing`       | Sharded Stryker run gated at 100% (also on push)       |
+| `performance testing`    | Lighthouse desktop and mobile budgets                  |
+| `bundle size`            | Gzip budgets per entrypoint and chunk                  |
+| `memory leak testing`    | memlab scenarios, fail-closed on a leak                |
+| `load testing`           | k6 latency, error-rate and check-pass thresholds       |
+| `contract testing`       | Semantic OpenAPI and GraphQL breaking-change gates     |
+| `dependency cruiser`     | Architecture boundary rules                            |
+| `rust-code-analysis`     | Complexity, size, Halstead and maintainability metrics |
+| `eslint-suppressions`    | No inline lint suppressions in the tree                |
+| `gate ratchet`           | No silent relaxation of a guarded threshold            |
+| `security testing`       | CodeQL `security-extended` and the auth-seed gate      |
+| `supply-chain security`  | gitleaks history scan, Trivy on dependencies and image |
+| `sbom`                   | CycloneDX SBOMs for the image and dependencies         |
+| `workflow security`      | zizmor audit of the workflows themselves               |
+| `commitlint`             | Conventional-commit contract incl. the squash header   |
+| `format yaml files`      | Container-free Prettier check over YAML                |
+| `bats testing`           | Bats contracts for the Makefile and CI scripts         |
+| `scaffold testing`       | A generated module clears every static gate            |
+| `storybook testing`      | Storybook builds                                       |
+| `dockerfile performance` | Image size budget, hadolint and dive efficiency        |
+| `codecov`                | Coverage upload                                        |
+| `image optimization`     | Lossless compression of committed images               |
 
 ### Scheduled, push and release monitors
 
