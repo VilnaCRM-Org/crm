@@ -6,9 +6,9 @@ import type {
   UserServiceFailureReason,
 } from '@/modules/user/types/user-service/user-service-failure';
 import GraphQLSignInTransformer from '@auth/transformers/graphql-sign-in-transformer';
-import type { SessionRefreshKind } from '@auth/types/session/session-refresh';
 import { buildToken } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
+import type { SessionRefreshKind } from '@vilnacrm/platform-module/session/types';
 
 const failure = (reason: UserServiceFailureReason): UserServiceFailure => ({
   reason,

@@ -4,11 +4,11 @@ import userEvent from '@testing-library/user-event';
 import type { JSX } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { paletteColors } from '@/styles/colors';
 import RegSuccessView from '@auth/components/form-section/auth-forms/registration-success-view';
+import { paletteColors } from '@vilnacrm/platform-module/ui/theme/colors';
 
-jest.mock('@/assets/notification/confetti.svg', () => ({ ReactComponent: 'svg' }));
-jest.mock('@/assets/notification/settings.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/notification/confetti.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/notification/settings.svg', () => ({ ReactComponent: 'svg' }));
 
 const TITLE = 'Вітаємо!';
 const DESCRIPTION = 'Ви успішно увійшли';

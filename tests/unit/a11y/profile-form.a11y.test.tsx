@@ -13,7 +13,7 @@ const NEW_PASSWORD = buildPassword();
 
 const mockUpdate = jest.fn();
 
-jest.mock('@/providers/di', () => ({
+jest.mock('@vilnacrm/platform-module/di', () => ({
   __esModule: true,
   useService: (): object => ({ update: mockUpdate, resend: jest.fn() }),
 }));

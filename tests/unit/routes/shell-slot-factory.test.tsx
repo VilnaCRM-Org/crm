@@ -5,8 +5,8 @@ import userEvent from '@testing-library/user-event';
 import { type JSX, Suspense, useCallback } from 'react';
 
 import ShellSlotFactory from '@/routes/shell-slot-factory';
-import type { ShellSlotLayout, ShellSlotProps } from '@/routes/types/shell-slot';
-import { paletteColors } from '@/styles/colors';
+import type { ShellSlotLayout, ShellSlotProps } from '@vilnacrm/platform-module/routes';
+import { paletteColors } from '@vilnacrm/platform-module/ui/theme/colors';
 
 const chunkFailure = (): Error =>
   Object.assign(new Error('Loading chunk user-menu failed.'), { name: 'ChunkLoadError' });
@@ -229,4 +229,72 @@ describe('ShellSlotFactory', () => {
       expect(await screen.findByText(`layout:${layout}`)).toBeInTheDocument();
     }
   );
+});
+
+describe('ShellSlotFactory.banner', () => {
+  function LoadedBanner(): JSX.Element {
+    return <p>banner copy {useTheme().palette.primary.main}</p>;
+  }
+
+  const mountBanner = (Banner: ReturnType<ShellSlotFactory['banner']>): RenderResult =>
+    render(
+      <div role="group" aria-label="banner">
+        <Suspense fallback={<p>pending</p>}>
+          <Banner />
+        </Suspense>
+      </div>
+    );
+
+  it('renders the loaded banner inside the CRM theme', async () => {
+    const report = jest.fn();
+    const Banner = new ShellSlotFactory(report).banner(() =>
+      Promise.resolve({ default: LoadedBanner })
+    );
+
+    mountBanner(Banner);
+
+    expect(
+      await screen.findByText(`banner copy ${paletteColors.primary.main}`)
+    ).toBeInTheDocument();
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it('holds an aria-hidden placeholder of its own while the banner chunk is pending', () => {
+    const Banner = new ShellSlotFactory(jest.fn()).banner(() => new Promise(() => undefined));
+
+    mountBanner(Banner);
+
+    expect(screen.queryByText('pending')).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'banner' }).innerHTML).toBe(
+      '<span aria-hidden="true"></span>'
+    );
+  });
+
+  it('renders nothing and reports app-shell:banner once when the chunk fails twice', async () => {
+    const report = jest.fn();
+    const failure = chunkFailure();
+    const load = jest.fn().mockRejectedValue(failure);
+    const Banner = new ShellSlotFactory(report).banner(load);
+
+    mountBanner(Banner);
+
+    await waitFor(() => expect(report).toHaveBeenCalledTimes(1));
+    expect(report).toHaveBeenCalledWith('app-shell:banner', failure);
+    expect(load).toHaveBeenCalledTimes(2);
+    await waitFor(() =>
+      expect(screen.getByRole('group', { name: 'banner' })).toBeEmptyDOMElement()
+    );
+  });
+
+  it('keeps one load per host across its re-renders', async () => {
+    const load = jest.fn().mockResolvedValue({ default: LoadedBanner });
+    const Banner = new ShellSlotFactory(jest.fn()).banner(load);
+    const view = render(<Banner />);
+    const copy = await screen.findByText(`banner copy ${paletteColors.primary.main}`);
+
+    view.rerender(<Banner />);
+
+    expect(screen.getByText(`banner copy ${paletteColors.primary.main}`)).toBe(copy);
+    expect(load).toHaveBeenCalledTimes(1);
+  });
 });

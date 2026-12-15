@@ -1,6 +1,6 @@
 import '../setup';
 
-import rawEnv from '@/config/env/raw-env';
+import rawEnv from '@vilnacrm/platform-module/env/raw-env';
 
 describe('env config Integration', () => {
   const ORIGINAL_ENV = { ...process.env };
@@ -18,7 +18,7 @@ describe('env config Integration', () => {
     process.env.REACT_APP_GRAPHQL_URL = 'https://api.example.com/graphql';
     process.env.NODE_ENV = 'production';
 
-    const { env, EnvSchema } = await import('@/config/env');
+    const { env, EnvSchema } = await import('@vilnacrm/platform-module/env');
 
     expect(env.get().graphqlUrl).toBe('https://api.example.com/graphql');
     expect(env.graphqlUrl()).toBe('https://api.example.com/graphql');
@@ -29,7 +29,9 @@ describe('env config Integration', () => {
   it('fails fast with an aggregated error when the environment is malformed', async () => {
     process.env.REACT_APP_GRAPHQL_URL = 'not-a-url';
 
-    await expect(import('@/config/env')).rejects.toThrow(/Invalid environment configuration/);
+    await expect(import('@vilnacrm/platform-module/env')).rejects.toThrow(
+      /Invalid environment configuration/
+    );
   });
 
   it('reads build-inlined variables through rawEnv', () => {

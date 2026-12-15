@@ -1,6 +1,6 @@
-import sandboxDemoSessionProvider from '@/config/env/sandbox-demo-session-provider';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import observabilityCore from '@/services/observability/observability-core';
+import sandboxDemoSessionProvider from '@/modules/user/lib/sandbox/sandbox-demo-session-provider';
+import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
 import type { AuthProviderLoader } from '@auth/stores';
 import authSessionProvider from '@auth/stores/auth-session-provider';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
@@ -17,6 +17,10 @@ import {
 } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import sessionStore from '@vilnacrm/platform-module/session';
+import demoRestoreSource from '@vilnacrm/platform-module/session/sandbox-demo-restore-source';
+import type { PlatformSession } from '@vilnacrm/platform-module/session/types';
 
 const DEMO = { email: 'demo@vilnacrm.com', password: 'Demo1234' };
 const DEMO_TOKEN = 'sandbox-demo-session-token';
@@ -54,7 +58,34 @@ const contextOf = (s: Stubs): SignInSubmitContext => ({
   store: useAuthStore,
   demoSession: sandboxDemoSessionProvider,
   session: authSessionProvider,
+  sessionStore,
   signedOut: CLEARED_AUTH_STATE,
+  twoFactorStatus: twoFactorStatusStore,
+});
+
+interface HeldSession {
+  readonly token: string | null;
+  readonly refreshToken: string | null;
+}
+
+const held = (): HeldSession => ({
+  token: sessionStore.token(),
+  refreshToken: sessionStore.refreshToken(),
+});
+
+const holdEarlierSession = (): void => {
+  sessionStore.establish({ token: buildToken(), refreshToken: buildToken(), email: buildEmail() });
+};
+
+const fakeSession = (): PlatformSession => ({
+  token: () => null,
+  refreshToken: () => null,
+  subscribe: () => () => undefined,
+  establish: jest.fn(),
+  end: jest.fn(),
+  seed: jest.fn(),
+  provide: jest.fn(),
+  rejected: jest.fn(),
 });
 
 const runWith = (
@@ -93,61 +124,60 @@ describe('SignInSubmitProcessor', () => {
     const refreshToken = buildToken();
     const s = stubs({ ok: true, value: { kind: 'session', email, token, refreshToken } });
     const setState = jest.spyOn(useAuthStore, 'setState');
+    const record = jest.spyOn(twoFactorStatusStore, 'record');
+    const establish = jest.spyOn(sessionStore, 'establish');
 
     await runWith(s);
 
-    expect(useAuthStore.getState()).toEqual({
-      ...CLEARED_AUTH_STATE,
-      email,
-      token,
-      refreshToken,
-      twoFactorStatus: 'disabled',
-    });
-    expect(setState).toHaveBeenLastCalledWith({
-      ...CLEARED_AUTH_STATE,
-      email,
-      token,
-      refreshToken,
-      twoFactorStatus: 'disabled',
-    });
+    expect(useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
+    expect(setState).toHaveBeenLastCalledWith(CLEARED_AUTH_STATE);
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(record).toHaveBeenCalledWith('disabled');
+    expect(twoFactorStatusStore.status()).toBe('disabled');
+    expect(establish).toHaveBeenCalledTimes(1);
+    expect(establish).toHaveBeenCalledWith({ token, refreshToken, email });
+    expect(held()).toEqual({ token, refreshToken });
+    expect(setState.mock.invocationCallOrder.at(-1)).toBeLessThan(
+      record.mock.invocationCallOrder[0] ?? 0
+    );
+    expect(record.mock.invocationCallOrder[0]).toBeLessThan(
+      establish.mock.invocationCallOrder[0] ?? 0
+    );
   });
 
   it('ends an earlier session completely before recording a new session over it', async () => {
     const email = buildEmail();
     const token = buildToken();
     const refreshToken = buildToken();
-    useAuthStore.setState({
-      token: buildToken(),
-      email: buildEmail(),
-      twoFactorStatus: 'enabled',
-      recoveryCodesRemaining: buildRecoveryCodeSet().items.length,
-    });
+    holdEarlierSession();
+    useAuthStore.setState({ recoveryCodesRemaining: buildRecoveryCodeSet().items.length });
+    twoFactorStatusStore.record('enabled');
     const s = stubs({ ok: true, value: { kind: 'session', email, token, refreshToken } });
     const clearUser = jest.spyOn(observabilityCore, 'clearUser');
-    const demoSignOut = jest.spyOn(sandboxDemoSessionProvider, 'signOut');
+    const demoForget = jest.spyOn(demoRestoreSource, 'forget');
     const setState = jest.spyOn(useAuthStore, 'setState');
+    const end = jest.spyOn(sessionStore, 'end');
+    const establish = jest.spyOn(sessionStore, 'establish');
 
     await runWith(s);
 
-    expect(useAuthStore.getState()).toEqual({
-      ...CLEARED_AUTH_STATE,
-      email,
-      token,
-      refreshToken,
-      twoFactorStatus: 'disabled',
-    });
+    expect(useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
     expect(useAuthStore.getState().recoveryCodesRemaining).toBeNull();
+    expect(twoFactorStatusStore.status()).toBe('disabled');
+    expect(held()).toEqual({ token, refreshToken });
     expect(clearUser).toHaveBeenCalledTimes(1);
-    expect(demoSignOut).toHaveBeenCalledTimes(1);
-    expect(setState).toHaveBeenCalledTimes(2);
+    expect(demoForget).toHaveBeenCalledTimes(1);
+    expect(end).toHaveBeenCalledTimes(1);
+    expect(end).toHaveBeenCalledWith('signed-out');
+    expect(setState).toHaveBeenCalledTimes(3);
     expect(setState).toHaveBeenNthCalledWith(1, CLEARED_AUTH_STATE);
-    expect(setState).toHaveBeenLastCalledWith({
-      ...CLEARED_AUTH_STATE,
-      email,
-      token,
-      refreshToken,
-      twoFactorStatus: 'disabled',
-    });
+    expect(setState).toHaveBeenNthCalledWith(2, CLEARED_AUTH_STATE);
+    expect(setState).toHaveBeenLastCalledWith(CLEARED_AUTH_STATE);
+    expect(establish).toHaveBeenCalledTimes(1);
+    expect(establish).toHaveBeenCalledWith({ token, refreshToken, email });
+    expect(end.mock.invocationCallOrder[0]).toBeLessThan(
+      establish.mock.invocationCallOrder[0] ?? 0
+    );
   });
 
   it('records a new session without a logout when no token is held', async () => {
@@ -157,15 +187,20 @@ describe('SignInSubmitProcessor', () => {
     useAuthStore.setState({ recoveryCodesRemaining: buildRecoveryCodeSet().items.length });
     const s = stubs({ ok: true, value: { kind: 'session', email, token, refreshToken } });
     const clearUser = jest.spyOn(observabilityCore, 'clearUser');
-    const demoSignOut = jest.spyOn(sandboxDemoSessionProvider, 'signOut');
+    const demoForget = jest.spyOn(demoRestoreSource, 'forget');
     const setState = jest.spyOn(useAuthStore, 'setState');
+    const end = jest.spyOn(sessionStore, 'end');
+    const establish = jest.spyOn(sessionStore, 'establish');
 
     await runWith(s);
 
     expect(useAuthStore.getState().recoveryCodesRemaining).toBeNull();
     expect(clearUser).not.toHaveBeenCalled();
-    expect(demoSignOut).not.toHaveBeenCalled();
+    expect(demoForget).not.toHaveBeenCalled();
+    expect(end).not.toHaveBeenCalled();
     expect(setState).toHaveBeenCalledTimes(1);
+    expect(establish).toHaveBeenCalledTimes(1);
+    expect(establish).toHaveBeenCalledWith({ token, refreshToken, email });
   });
 
   it('ends a held sandbox demo session when a real session is issued', async () => {
@@ -173,18 +208,13 @@ describe('SignInSubmitProcessor', () => {
     const token = buildToken();
     const refreshToken = buildToken();
     await runWith(stubs(), DEMO);
-    expect(sandboxDemoSessionProvider.restore()).not.toBeNull();
+    expect(demoRestoreSource.restore()).not.toBeNull();
 
     await runWith(stubs({ ok: true, value: { kind: 'session', email, token, refreshToken } }));
 
-    expect(sandboxDemoSessionProvider.restore()).toBeNull();
-    expect(useAuthStore.getState()).toEqual({
-      ...CLEARED_AUTH_STATE,
-      email,
-      token,
-      refreshToken,
-      twoFactorStatus: 'disabled',
-    });
+    expect(demoRestoreSource.restore()).toBeNull();
+    expect(useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
+    expect(held()).toEqual({ token, refreshToken });
   });
 
   it('drops a pending session left by an earlier challenge when a session is issued', async () => {
@@ -196,51 +226,48 @@ describe('SignInSubmitProcessor', () => {
 
     await runWith(s);
 
-    expect(useAuthStore.getState()).toEqual({
-      ...CLEARED_AUTH_STATE,
-      email,
-      token,
-      refreshToken,
-      twoFactorStatus: 'disabled',
-    });
+    expect(useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
     expect(useAuthStore.getState().pendingSessionId).toBeNull();
+    expect(held()).toEqual({ token, refreshToken });
   });
 
   it('writes a challenge patch with the pending session and never a token', async () => {
     const email = buildEmail();
     const pendingSessionId = buildPendingSessionId();
     const s = stubs({ ok: true, value: { kind: 'challenge', email, pendingSessionId } });
+    const establish = jest.spyOn(sessionStore, 'establish');
 
     await runWith(s);
 
     const state = useAuthStore.getState();
-    expect(state).toEqual({ ...CLEARED_AUTH_STATE, email, pendingSessionId });
-    expect(state.token).toBeNull();
-    expect(state.twoFactorStatus).toBe('unknown');
+    expect(state).toEqual({ ...CLEARED_AUTH_STATE, pendingSessionId });
+    expect(sessionStore.token()).toBeNull();
+    expect(establish).not.toHaveBeenCalled();
+    expect(twoFactorStatusStore.status()).toBe('unknown');
   });
 
   it('ends an earlier session completely when a challenge follows a held token', async () => {
     const email = buildEmail();
     const pendingSessionId = buildPendingSessionId();
-    useAuthStore.setState({
-      token: buildToken(),
-      twoFactorStatus: 'enabled',
-      recoveryCodesRemaining: buildRecoveryCodeSet().items.length,
-    });
+    holdEarlierSession();
+    useAuthStore.setState({ recoveryCodesRemaining: buildRecoveryCodeSet().items.length });
+    twoFactorStatusStore.record('enabled');
     const s = stubs({ ok: true, value: { kind: 'challenge', email, pendingSessionId } });
     const clearUser = jest.spyOn(observabilityCore, 'clearUser');
-    const demoSignOut = jest.spyOn(sandboxDemoSessionProvider, 'signOut');
+    const demoForget = jest.spyOn(demoRestoreSource, 'forget');
     const setState = jest.spyOn(useAuthStore, 'setState');
+    const establish = jest.spyOn(sessionStore, 'establish');
 
     await runWith(s);
 
-    expect(useAuthStore.getState()).toEqual({ ...CLEARED_AUTH_STATE, email, pendingSessionId });
-    expect(useAuthStore.getState().twoFactorStatus).toBe('unknown');
+    expect(useAuthStore.getState()).toEqual({ ...CLEARED_AUTH_STATE, pendingSessionId });
+    expect(twoFactorStatusStore.status()).toBe('unknown');
     expect(useAuthStore.getState().recoveryCodesRemaining).toBeNull();
-    expect(useAuthStore.getState().token).toBeNull();
+    expect(held()).toEqual({ token: null, refreshToken: null });
+    expect(establish).not.toHaveBeenCalled();
     expect(clearUser).toHaveBeenCalledTimes(1);
-    expect(demoSignOut).toHaveBeenCalledTimes(1);
-    expect(setState).toHaveBeenLastCalledWith({ ...CLEARED_AUTH_STATE, email, pendingSessionId });
+    expect(demoForget).toHaveBeenCalledTimes(1);
+    expect(setState).toHaveBeenLastCalledWith({ ...CLEARED_AUTH_STATE, pendingSessionId });
   });
 
   it('ends a held sandbox demo session when a challenge is issued', async () => {
@@ -249,57 +276,57 @@ describe('SignInSubmitProcessor', () => {
       value: { kind: 'challenge', email: buildEmail(), pendingSessionId: buildPendingSessionId() },
     });
     await runWith(stubs(), DEMO);
-    expect(sandboxDemoSessionProvider.restore()).not.toBeNull();
+    expect(demoRestoreSource.restore()).not.toBeNull();
 
     await runWith(s);
 
-    expect(sandboxDemoSessionProvider.restore()).toBeNull();
-    expect(useAuthStore.getState().token).toBeNull();
+    expect(demoRestoreSource.restore()).toBeNull();
+    expect(sessionStore.token()).toBeNull();
   });
 
-  it('clears a stale status from the patch without a logout when no token is held', async () => {
+  it('clears stale fields from the patch without a logout when no token is held', async () => {
     const email = buildEmail();
     const pendingSessionId = buildPendingSessionId();
-    useAuthStore.setState({
-      twoFactorStatus: 'enabled',
-      recoveryCodesRemaining: buildRecoveryCodeSet().items.length,
-    });
+    useAuthStore.setState({ recoveryCodesRemaining: buildRecoveryCodeSet().items.length });
     const s = stubs({ ok: true, value: { kind: 'challenge', email, pendingSessionId } });
     const clearUser = jest.spyOn(observabilityCore, 'clearUser');
-    const demoSignOut = jest.spyOn(sandboxDemoSessionProvider, 'signOut');
+    const demoForget = jest.spyOn(demoRestoreSource, 'forget');
     const setState = jest.spyOn(useAuthStore, 'setState');
+    const record = jest.spyOn(twoFactorStatusStore, 'record');
 
     await runWith(s);
 
-    expect(useAuthStore.getState()).toEqual({ ...CLEARED_AUTH_STATE, email, pendingSessionId });
+    expect(useAuthStore.getState()).toEqual({ ...CLEARED_AUTH_STATE, pendingSessionId });
     expect(clearUser).not.toHaveBeenCalled();
-    expect(demoSignOut).not.toHaveBeenCalled();
+    expect(demoForget).not.toHaveBeenCalled();
     expect(setState).toHaveBeenCalledTimes(1);
-    expect(setState).toHaveBeenCalledWith({ ...CLEARED_AUTH_STATE, email, pendingSessionId });
+    expect(setState).toHaveBeenCalledWith({ ...CLEARED_AUTH_STATE, pendingSessionId });
+    expect(record).not.toHaveBeenCalled();
   });
 
   it('keeps a held session and logs nobody out for a failed sign-in', async () => {
     const token = buildToken();
     const recoveryCodesRemaining = buildRecoveryCodeSet().items.length;
-    useAuthStore.setState({ token, twoFactorStatus: 'enabled', recoveryCodesRemaining });
+    sessionStore.establish({ token, refreshToken: null });
+    useAuthStore.setState({ recoveryCodesRemaining });
+    twoFactorStatusStore.record('enabled');
     const clearUser = jest.spyOn(observabilityCore, 'clearUser');
-    const demoSignOut = jest.spyOn(sandboxDemoSessionProvider, 'signOut');
+    const demoForget = jest.spyOn(demoRestoreSource, 'forget');
 
     await runWith(stubs({ ok: false, error: invalid }));
 
-    expect(useAuthStore.getState()).toMatchObject({
-      token,
-      twoFactorStatus: 'enabled',
-      recoveryCodesRemaining,
-    });
+    expect(useAuthStore.getState()).toMatchObject({ recoveryCodesRemaining });
+    expect(twoFactorStatusStore.status()).toBe('enabled');
+    expect(sessionStore.token()).toBe(token);
     expect(clearUser).not.toHaveBeenCalled();
-    expect(demoSignOut).not.toHaveBeenCalled();
+    expect(demoForget).not.toHaveBeenCalled();
   });
 
   it('keeps a held session when a session resolves after the abort', async () => {
     const token = buildToken();
     const recoveryCodesRemaining = buildRecoveryCodeSet().items.length;
-    useAuthStore.setState({ token, recoveryCodesRemaining });
+    sessionStore.establish({ token, refreshToken: null });
+    useAuthStore.setState({ recoveryCodesRemaining });
     const s = stubs();
     const controller = new AbortController();
     const clearUser = jest.spyOn(observabilityCore, 'clearUser');
@@ -313,7 +340,8 @@ describe('SignInSubmitProcessor', () => {
 
     await runWith(s, dto(), controller.signal);
 
-    expect(useAuthStore.getState()).toMatchObject({ token, recoveryCodesRemaining });
+    expect(useAuthStore.getState()).toMatchObject({ recoveryCodesRemaining });
+    expect(sessionStore.token()).toBe(token);
     expect(clearUser).not.toHaveBeenCalled();
     expect(s.resolve).toHaveBeenCalledTimes(1);
     expect(s.loginSettled).not.toHaveBeenCalled();
@@ -335,16 +363,13 @@ describe('SignInSubmitProcessor', () => {
       aborted: true,
     };
     const s = stubs({ ok: false, error: aborted });
-    const kept = buildEmail();
-    useAuthStore.setState({ email: kept });
+    const kept = { token: buildToken(), refreshToken: buildToken() };
+    sessionStore.establish(kept);
 
     await runWith(s);
 
-    expect(useAuthStore.getState()).toMatchObject({
-      loginLoading: false,
-      loginError: null,
-      email: kept,
-    });
+    expect(useAuthStore.getState()).toMatchObject({ loginLoading: false, loginError: null });
+    expect(held()).toEqual(kept);
     expect(s.resolve).toHaveBeenCalledTimes(1);
     expect(s.loginSettled).not.toHaveBeenCalled();
   });
@@ -407,7 +432,7 @@ describe('SignInSubmitProcessor', () => {
     await expect(runWith(s, dto(), controller.signal)).resolves.toBe(true);
 
     expect(useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
-    expect(useAuthStore.getState().token).toBeNull();
+    expect(sessionStore.token()).toBeNull();
     expect(s.resolve).toHaveBeenCalledTimes(1);
     expect(s.loginSettled).not.toHaveBeenCalled();
   });
@@ -431,7 +456,7 @@ describe('SignInSubmitProcessor', () => {
 
   it('keeps a held session when a challenge resolves after the abort', async () => {
     const token = buildToken();
-    useAuthStore.setState({ token });
+    sessionStore.establish({ token, refreshToken: null });
     const s = stubs();
     const controller = new AbortController();
     const clearUser = jest.spyOn(observabilityCore, 'clearUser');
@@ -449,7 +474,8 @@ describe('SignInSubmitProcessor', () => {
 
     await runWith(s, dto(), controller.signal);
 
-    expect(useAuthStore.getState()).toMatchObject({ token, pendingSessionId: null });
+    expect(useAuthStore.getState()).toMatchObject({ pendingSessionId: null });
+    expect(sessionStore.token()).toBe(token);
     expect(clearUser).not.toHaveBeenCalled();
   });
 
@@ -481,6 +507,7 @@ describe('SignInSubmitProcessor', () => {
   describe('sandbox demo credentials', () => {
     it('signs in without resolving the provider or sending a request', async () => {
       const s = stubs();
+      const establish = jest.spyOn(sessionStore, 'establish');
 
       await expect(runWith(s, DEMO)).resolves.toBe(true);
 
@@ -488,38 +515,34 @@ describe('SignInSubmitProcessor', () => {
       expect(s.resolve).toHaveBeenCalledWith(AUTH_TOKENS.AuthSecuritySignals);
       expect(s.resolve).not.toHaveBeenCalledWith(AUTH_TOKENS.GraphQLSignInProvider);
       expect(s.login).not.toHaveBeenCalled();
-      expect(useAuthStore.getState()).toEqual({
-        ...CLEARED_AUTH_STATE,
-        email: DEMO.email,
+      expect(useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
+      expect(twoFactorStatusStore.status()).toBe('disabled');
+      expect(establish).toHaveBeenCalledTimes(1);
+      expect(establish).toHaveBeenCalledWith({
         token: DEMO_TOKEN,
-        twoFactorStatus: 'disabled',
+        refreshToken: null,
+        email: DEMO.email,
       });
-      sandboxDemoSessionProvider.signOut();
+      expect(held()).toEqual({ token: DEMO_TOKEN, refreshToken: null });
+      demoRestoreSource.forget();
     });
 
     it('ends an earlier real session before recording the demo session', async () => {
-      useAuthStore.setState({
-        token: buildToken(),
-        email: buildEmail(),
-        twoFactorStatus: 'enabled',
-        recoveryCodesRemaining: buildRecoveryCodeSet().items.length,
-      });
+      holdEarlierSession();
+      useAuthStore.setState({ recoveryCodesRemaining: buildRecoveryCodeSet().items.length });
+      twoFactorStatusStore.record('enabled');
       const clearUser = jest.spyOn(observabilityCore, 'clearUser');
+      const establish = jest.spyOn(sessionStore, 'establish');
 
       await runWith(stubs(), DEMO);
 
       expect(clearUser).toHaveBeenCalledTimes(1);
-      expect(sandboxDemoSessionProvider.restore()).toEqual({
-        email: DEMO.email,
-        token: DEMO_TOKEN,
-      });
-      expect(useAuthStore.getState()).toEqual({
-        ...CLEARED_AUTH_STATE,
-        email: DEMO.email,
-        token: DEMO_TOKEN,
-        twoFactorStatus: 'disabled',
-      });
-      sandboxDemoSessionProvider.signOut();
+      expect(demoRestoreSource.restore()).toBe(DEMO_TOKEN);
+      expect(useAuthStore.getState()).toEqual(CLEARED_AUTH_STATE);
+      expect(twoFactorStatusStore.status()).toBe('disabled');
+      expect(establish).toHaveBeenCalledTimes(1);
+      expect(held()).toEqual({ token: DEMO_TOKEN, refreshToken: null });
+      demoRestoreSource.forget();
     });
 
     it('keeps the demo session remembered when the demo signs in over itself', async () => {
@@ -529,12 +552,9 @@ describe('SignInSubmitProcessor', () => {
       await runWith(stubs(), DEMO);
 
       expect(clearUser).toHaveBeenCalledTimes(1);
-      expect(sandboxDemoSessionProvider.restore()).toEqual({
-        email: DEMO.email,
-        token: DEMO_TOKEN,
-      });
-      expect(useAuthStore.getState().token).toBe(DEMO_TOKEN);
-      sandboxDemoSessionProvider.signOut();
+      expect(demoRestoreSource.restore()).toBe(DEMO_TOKEN);
+      expect(sessionStore.token()).toBe(DEMO_TOKEN);
+      demoRestoreSource.forget();
     });
 
     it('records the demo session as a settled successful sign-in', async () => {
@@ -547,7 +567,7 @@ describe('SignInSubmitProcessor', () => {
         ok: true,
         value: { kind: 'session', email: DEMO.email, token: DEMO_TOKEN, refreshToken: null },
       });
-      sandboxDemoSessionProvider.signOut();
+      demoRestoreSource.forget();
     });
 
     it('keeps the demo session when the signals fail to load', async () => {
@@ -557,8 +577,9 @@ describe('SignInSubmitProcessor', () => {
       await expect(runWith(s, DEMO)).resolves.toBe(true);
 
       expect(s.loginSettled).not.toHaveBeenCalled();
-      expect(useAuthStore.getState()).toMatchObject({ loginLoading: false, token: DEMO_TOKEN });
-      sandboxDemoSessionProvider.signOut();
+      expect(useAuthStore.getState()).toMatchObject({ loginLoading: false });
+      expect(sessionStore.token()).toBe(DEMO_TOKEN);
+      demoRestoreSource.forget();
     });
 
     it('does not use the demo session for an aborted signal', async () => {
@@ -569,7 +590,7 @@ describe('SignInSubmitProcessor', () => {
       await runWith(s, DEMO, controller.signal);
 
       expect(s.login).toHaveBeenCalledTimes(1);
-      expect(useAuthStore.getState().token).toBeNull();
+      expect(sessionStore.token()).toBeNull();
     });
 
     it('sends other credentials to the provider', async () => {
@@ -586,7 +607,12 @@ describe('SignInSubmitProcessor settled patch loaded inside the test', () => {
   const runLoaded = async (
     result: SignInResult,
     aborting = false
-  ): Promise<{ readonly patches: unknown[][]; readonly handled: boolean }> => {
+  ): Promise<{
+    readonly patches: unknown[][];
+    readonly grants: unknown[][];
+    readonly records: unknown[][];
+    readonly handled: boolean;
+  }> => {
     const { processor, tokens } = await loadIsolated(async () => ({
       processor: (await import('@auth/utils/sign-in-submit-processor')).default,
       tokens: (await import('@/modules/user/config/tokens')).default,
@@ -602,18 +628,27 @@ describe('SignInSubmitProcessor settled patch loaded inside the test', () => {
       )
     );
     const setState = jest.fn();
+    const record = jest.fn();
+    const session = fakeSession();
     const handled = await processor.run(
       {
         loader: { resolve } as unknown as AuthProviderLoader,
         store: { setState },
         demoSession: sandboxDemoSessionProvider,
         session: { token: () => null, signOut: jest.fn() },
+        sessionStore: session,
         signedOut: CLEARED_AUTH_STATE,
+        twoFactorStatus: { record },
       },
       dto(),
       controller.signal
     );
-    return { patches: setState.mock.calls, handled };
+    return {
+      patches: setState.mock.calls,
+      grants: jest.mocked(session.establish).mock.calls,
+      records: record.mock.calls,
+      handled,
+    };
   };
 
   it('writes the signed-out state plus the session with loading cleared', async () => {
@@ -621,15 +656,15 @@ describe('SignInSubmitProcessor settled patch loaded inside the test', () => {
     const token = buildToken();
     const refreshToken = buildToken();
 
-    const { patches, handled } = await runLoaded({
+    const { patches, grants, records, handled } = await runLoaded({
       ok: true,
       value: { kind: 'session', email, token, refreshToken },
     });
 
     expect(handled).toBe(true);
-    expect(patches).toStrictEqual([
-      [{ ...CLEARED_AUTH_STATE, email, token, refreshToken, twoFactorStatus: 'disabled' }],
-    ]);
+    expect(patches).toStrictEqual([[CLEARED_AUTH_STATE]]);
+    expect(records).toStrictEqual([['disabled']]);
+    expect(grants).toStrictEqual([[{ token, refreshToken, email }]]);
   });
 
   it('logs a held session out before writing the new session', async () => {
@@ -642,6 +677,8 @@ describe('SignInSubmitProcessor settled patch loaded inside the test', () => {
     const refreshToken = buildToken();
     const signOut = jest.fn();
     const setState = jest.fn();
+    const record = jest.fn();
+    const session = fakeSession();
     const login = jest.fn(async () => ({
       ok: true,
       value: { kind: 'session', email, token, refreshToken },
@@ -658,25 +695,29 @@ describe('SignInSubmitProcessor settled patch loaded inside the test', () => {
         store: { setState },
         demoSession: sandboxDemoSessionProvider,
         session: { token: () => buildToken(), signOut },
+        sessionStore: session,
         signedOut: CLEARED_AUTH_STATE,
+        twoFactorStatus: { record },
       },
       dto(),
       new AbortController().signal
     );
 
     expect(signOut).toHaveBeenCalledTimes(1);
-    expect(setState.mock.calls).toStrictEqual([
-      [{ ...CLEARED_AUTH_STATE, email, token, refreshToken, twoFactorStatus: 'disabled' }],
-    ]);
+    expect(setState.mock.calls).toStrictEqual([[CLEARED_AUTH_STATE]]);
+    expect(record.mock.calls).toStrictEqual([['disabled']]);
+    expect(session.establish).toHaveBeenCalledTimes(1);
+    expect(session.establish).toHaveBeenCalledWith({ token, refreshToken, email });
     expect(signOut.mock.invocationCallOrder[0]).toBeLessThan(
       setState.mock.invocationCallOrder[0] ?? 0
     );
   });
 
   it('writes the failure with loading cleared', async () => {
-    const { patches } = await runLoaded({ ok: false, error: invalid });
+    const { patches, grants } = await runLoaded({ ok: false, error: invalid });
 
     expect(patches).toStrictEqual([[{ loginLoading: false, loginError: invalid }]]);
+    expect(grants).toStrictEqual([]);
   });
 
   it('writes only the cleared loading flag for an aborted failure', async () => {
@@ -702,11 +743,12 @@ describe('SignInSubmitProcessor settled patch loaded inside the test', () => {
     const email = buildEmail();
     const pendingSessionId = buildPendingSessionId();
 
-    const { patches } = await runLoaded({
+    const { patches, grants } = await runLoaded({
       ok: true,
       value: { kind: 'challenge', email, pendingSessionId },
     });
 
-    expect(patches).toStrictEqual([[{ ...CLEARED_AUTH_STATE, email, pendingSessionId }]]);
+    expect(patches).toStrictEqual([[{ ...CLEARED_AUTH_STATE, pendingSessionId }]]);
+    expect(grants).toStrictEqual([]);
   });
 });

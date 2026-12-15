@@ -13,6 +13,30 @@ const SEAM_TYPES = 'src/config/env/types/preloaded-auth-token.ts';
 const WINDOW_KEY = '__PRELOADED_AUTH_TOKEN__';
 const ENV_TOKEN_VAR = 'REACT_APP_LHCI_PRELOADED_AUTH_TOKEN';
 const OPT_IN_FLAG = 'ENABLE_PRELOADED_AUTH_TOKEN_SEED';
+const SEED_SOURCE = 'src/config/env/session-seed-source.ts';
+const SESSION_FILES = [
+  'src/platform/features/session/stores/session-store.ts',
+  'src/platform/features/session/hooks/use-session-state.ts',
+  'src/platform/features/session/hooks/use-session-token.ts',
+];
+const READ_FILES = [
+  SEAM,
+  SEAM_TYPES,
+  SEED_SOURCE,
+  ...SESSION_FILES,
+  '.env.example',
+  'rsbuild.config.ts',
+  'Dockerfile',
+  'docker-compose.test.yml',
+  '.github/workflows/security-testing.yml',
+  'Makefile',
+];
+
+const missingOrEmpty = (relativePaths: readonly string[]): string[] =>
+  relativePaths.filter((relativePath) => {
+    const absolute = path.join(projectRoot, relativePath);
+    return !fs.existsSync(absolute) || fs.readFileSync(absolute, 'utf8').trim() === '';
+  });
 
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx']);
 
@@ -28,7 +52,27 @@ function walkSource(dir: string, acc: string[] = []): string[] {
 const sourceFilesMentioning = (identifier: string): string[] =>
   walkSource('src').filter((file) => readFile(file).includes(identifier));
 
+const SEAM_IMPORT = /from\s+['"][^'"]*\/preloaded-auth-token['"]/;
+
+const seamImporters = (sources: Readonly<Record<string, string>>): string[] =>
+  Object.keys(sources)
+    .filter((file) => file !== SEAM && SEAM_IMPORT.test(sources[file] ?? ''))
+    .sort();
+
+const realSources = (): Record<string, string> =>
+  Object.fromEntries(walkSource('src').map((file) => [file, readFile(file)]));
+
 describe('preloaded-auth-token seed gate (issue #158)', () => {
+  it('reads only files that exist and are non-empty', () => {
+    expect(missingOrEmpty(READ_FILES)).toEqual([]);
+  });
+
+  it('names a file it reads that is missing', () => {
+    const moved = 'src/platform/config/env/preloaded-auth-token.ts';
+
+    expect(missingOrEmpty([...READ_FILES, moved])).toEqual([moved]);
+  });
+
   it('confines both seed reads and the guard to a single foldable function', () => {
     const seam = readFile(SEAM);
     const guardIndex = seam.indexOf(`process.env.NODE_ENV === 'production'`);
@@ -45,6 +89,33 @@ describe('preloaded-auth-token seed gate (issue #158)', () => {
     // being a helper the bundler leaves in place — ban it outright.
     expect(seam.match(/^\s*(?:public|private|protected)\s/gm)).toHaveLength(1);
     expect(seam).not.toMatch(/^\s*#/m);
+  });
+
+  it('reaches the seam only through the shell session seed source (Story 2.14)', () => {
+    expect(seamImporters(realSources())).toEqual([SEED_SOURCE]);
+  });
+
+  it('names a second importer of the seam (must-fail)', () => {
+    const store = 'src/modules/user/features/auth/stores/use-auth-store.ts';
+    const tainted = {
+      ...realSources(),
+      [store]: `import preloadedAuthTokenSeed from '@/config/env/preloaded-auth-token';\n`,
+    };
+
+    expect(seamImporters(tainted)).toEqual([SEED_SOURCE, store].sort());
+  });
+
+  it('keeps the platform session store free of the seed seam', () => {
+    SESSION_FILES.forEach((file) => {
+      const text = readFile(file);
+
+      expect(text).not.toContain('preloaded-auth-token');
+      expect(text).not.toContain(WINDOW_KEY);
+      expect(text).not.toContain(ENV_TOKEN_VAR);
+    });
+    expect(
+      walkSource('src/platform/features/session').filter((file) => SEAM_IMPORT.test(readFile(file)))
+    ).toEqual([]);
   });
 
   it('keeps the seed identifiers out of every other source file', () => {

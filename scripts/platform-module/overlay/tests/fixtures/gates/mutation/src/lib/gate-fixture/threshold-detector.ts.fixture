@@ -1,0 +1,5 @@
+export default class ThresholdDetector {
+  public exceeds(value: number, limit: number): boolean {
+    return value > limit;
+  }
+}

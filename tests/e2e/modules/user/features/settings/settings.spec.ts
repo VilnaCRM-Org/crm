@@ -1,13 +1,6 @@
 import { buildCredentials } from '@tests/builders';
 import { chipOf } from '@tests/e2e/utils/app-shell';
 import { test, expect } from '@tests/e2e/utils/fixtures';
-import { continueButtonOf, expectSignInSuccessCard } from '@tests/e2e/utils/sign-in-result-card';
-import { bounceFromProtectedDestination, signOutToSignIn } from '@tests/e2e/utils/sign-out';
-import { stubSignIn } from '@tests/e2e/utils/two-factor-responses';
-
-import fillInput from '../../../../utils/fill-input';
-import { t } from '../../../../utils/initialize-localization';
-
 import {
   PROFILE_MONOGRAM,
   PROFILE_NODE,
@@ -16,7 +9,13 @@ import {
   signInToSettings,
   stubProfile,
   type StubbedProfile,
-} from './utils/profile-stub';
+} from '@tests/e2e/utils/profile-stub';
+import { continueButtonOf, expectSignInSuccessCard } from '@tests/e2e/utils/sign-in-result-card';
+import { bounceFromProtectedDestination, signOutToSignIn } from '@tests/e2e/utils/sign-out';
+import { stubSignIn } from '@tests/e2e/utils/two-factor-responses';
+
+import fillInput from '../../../../utils/fill-input';
+import { t } from '../../../../utils/initialize-localization';
 
 const SETTINGS_URL = '/settings';
 

@@ -7,8 +7,8 @@ import { Suspense } from 'react';
 import type { ReactElement } from 'react';
 
 import router, { onRouteError } from '@/routes/routes';
-import boundaryErrorReporter from '@/services/error-reporting/boundary-error-reporter';
 import { buildToken } from '@tests/builders';
+import { boundaryErrorReporter } from '@vilnacrm/platform-module/error-reporting';
 
 let mockCurrentPath = '/sign-up';
 let mockPageError: Error | undefined;
@@ -43,7 +43,7 @@ jest.mock('react-router', () => {
   };
 });
 
-jest.mock('@auth/components/protected-route', () => {
+jest.mock('@/components/layouts/protected-route', () => {
   const { Outlet } = jest.requireActual('react-router');
   return {
     __esModule: true,

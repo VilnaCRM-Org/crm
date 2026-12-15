@@ -5,8 +5,7 @@ import type { Locator, Page, Route } from '@playwright/test';
 
 import { buildAvatarKey } from '@tests/builders';
 import { t } from '@tests/e2e/utils/initialize-localization';
-
-import type { Reply } from './profile-stub';
+import type { Reply } from '@tests/e2e/utils/profile-stub';
 
 const UPLOAD_URL = '**/api/users/*/avatar';
 const PHOTO_URL = '**/api/avatars/*.webp';

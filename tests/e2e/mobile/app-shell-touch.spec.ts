@@ -1,11 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import ROUTE_PATHS from '@/routes/route-paths';
-import {
-  PROFILE_MONOGRAM,
-  PROFILE_NODE,
-  stubProfile,
-} from '@tests/e2e/modules/user/features/settings/utils/profile-stub';
 import {
   bellOf,
   burgerOf,
@@ -19,6 +15,7 @@ import {
 } from '@tests/e2e/utils/app-shell';
 import { test, expect } from '@tests/e2e/utils/fixtures';
 import { t } from '@tests/e2e/utils/initialize-localization';
+import { PROFILE_MONOGRAM, PROFILE_NODE, stubProfile } from '@tests/e2e/utils/profile-stub';
 import { expectSignInPage } from '@tests/e2e/utils/sign-out';
 import expectNoAxeViolations from '@tests/utils/a11y/expect-no-axe-violations';
 import { seedPreloadedAuthToken } from '@tests/utils/seed-preloaded-auth-token';
@@ -218,7 +215,7 @@ test.describe('App shell on touch devices (issue #362)', () => {
     await drawerLinkOf(page, 'settings').tap();
 
     await expect(drawerOf(page)).toHaveCount(0);
-    await expect(page).toHaveURL(ROUTE_PATHS.settings);
+    await expect(page).toHaveURL(USER_ROUTE_PATHS.settings);
     await expect(page.locator('main')).toBeFocused();
   });
 
@@ -238,7 +235,7 @@ test.describe('App shell on touch devices (issue #362)', () => {
     await chipOf(page).tap();
     await menuItemOf(page, shellText.settingsItem).tap();
 
-    await expect(page).toHaveURL(ROUTE_PATHS.settings);
+    await expect(page).toHaveURL(USER_ROUTE_PATHS.settings);
     await expect(page.getByRole('main')).toBeFocused();
   });
 
@@ -352,7 +349,7 @@ test.describe('App shell on touch devices (issue #362)', () => {
   test('keeps the drawer sub-items at the recorded 42 px pitch, whole and not overlapping', async ({
     page,
   }) => {
-    await openAt(page, ROUTE_PATHS.settings);
+    await openAt(page, USER_ROUTE_PATHS.settings);
     await burgerOf(page).tap();
     await expect(drawerOf(page)).toBeVisible();
 
@@ -392,7 +389,7 @@ test.describe('App shell on touch devices (issue #362)', () => {
 
   test('scrolls the drawer to a reachable Sign out on a short viewport', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 480 });
-    await openAt(page, ROUTE_PATHS.settings);
+    await openAt(page, USER_ROUTE_PATHS.settings);
     await burgerOf(page).tap();
     await expect(drawerOf(page)).toBeVisible();
 
@@ -449,7 +446,7 @@ test.describe('App shell on touch devices (issue #362)', () => {
   });
 
   test('has no horizontal overflow at device width, with the drawer open', async ({ page }) => {
-    await openAt(page, ROUTE_PATHS.settings);
+    await openAt(page, USER_ROUTE_PATHS.settings);
     await expectNoHorizontalOverflow(page);
 
     await burgerOf(page).tap();
@@ -470,7 +467,7 @@ test.describe('App shell on touch devices (issue #362)', () => {
 
   test('has no horizontal overflow at 320 px, with the drawer open', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
-    await openAt(page, ROUTE_PATHS.settings);
+    await openAt(page, USER_ROUTE_PATHS.settings);
     await expectNoHorizontalOverflow(page);
 
     await burgerOf(page).tap();
@@ -480,7 +477,7 @@ test.describe('App shell on touch devices (issue #362)', () => {
   });
 
   test('has no axe violations with the drawer open on /settings', async ({ page }) => {
-    await openAt(page, ROUTE_PATHS.settings);
+    await openAt(page, USER_ROUTE_PATHS.settings);
     await burgerOf(page).tap();
     await expect(drawerOf(page)).toBeVisible();
     await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));

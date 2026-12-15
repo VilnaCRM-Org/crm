@@ -1,0 +1,7 @@
+import { sessionStore } from '../../features/session/stores/session-store';
+
+export default class SessionPeekProvider {
+  public peek(): unknown {
+    return sessionStore;
+  }
+}

@@ -52,9 +52,12 @@ const firedRules = async (baseDir, entries) => {
 const variantsOf = ([name, fixture]) =>
   Object.entries(fixture.variants ?? {}).map(([variant, files]) => [`${name}/${variant}`, files]);
 const variants = Object.entries(FIXTURES).flatMap(variantsOf);
+const silentOf = ([name, fixture]) =>
+  Object.entries(fixture.silent ?? {}).map(([silent, files]) => [`${name}/${silent}`, files]);
+const silents = Object.entries(FIXTURES).flatMap(silentOf);
 
 const root = mkdtempSync(path.join(os.tmpdir(), 'depcruise-rule-fixtures-'));
-const report = { rules: {}, fired: {}, variantFired: {} };
+const report = { rules: {}, fired: {}, variantFired: {}, silentFired: {} };
 try {
   for (const [name, fixture] of Object.entries(FIXTURES)) {
     materialize(root, name, fixture.files);
@@ -68,6 +71,11 @@ try {
     materialize(path.join(root, 'variants'), name, files);
     report.variantFired[name] = await firedRules(baseDir, entryDirectories(baseDir));
   }
+  for (const [name, files] of silents) {
+    const baseDir = path.join(root, 'silent', name);
+    materialize(path.join(root, 'silent'), name, files);
+    report.silentFired[name] = await firedRules(baseDir, entryDirectories(baseDir));
+  }
 } finally {
   rmSync(root, { recursive: true, force: true });
 }
@@ -80,8 +88,20 @@ report.expected = Object.fromEntries(
     [qualify(name), ...(fixture.alsoFires ?? []).map(qualify)].sort(),
   ])
 );
+const variantAlsoFiresOf = (name) => {
+  const [rule, variant] = name.split('/');
+  return FIXTURES[rule].variantAlsoFires?.[variant] ?? [];
+};
 report.variantExpected = Object.fromEntries(
-  variants.map(([name]) => [name, [qualify(name.slice(0, name.indexOf('/')))]])
+  variants.map(([name]) => [
+    name,
+    [qualify(name.slice(0, name.indexOf('/'))), ...variantAlsoFiresOf(name).map(qualify)].sort(),
+  ])
+);
+report.variantAlsoFires = Object.fromEntries(
+  variants
+    .filter(([name]) => variantAlsoFiresOf(name).length > 0)
+    .map(([name]) => [name, variantAlsoFiresOf(name)])
 );
 report.alsoFires = Object.fromEntries(
   Object.entries(FIXTURES)

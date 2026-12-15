@@ -2,7 +2,7 @@ import Box from '@mui/material/Box';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UICheckbox from '@/components/ui-checkbox';
+import UICheckbox from '@/modules/user/components/ui-checkbox';
 
 import type { SavedCheckboxProps } from '../../types/components/two-factor-settings';
 

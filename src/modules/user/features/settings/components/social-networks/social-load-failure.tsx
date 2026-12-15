@@ -2,7 +2,7 @@ import Box from '@mui/material/Box';
 import { type JSX, useCallback, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UIButton from '@/components/ui-button';
+import UIButton from '@vilnacrm/platform-module/ui/ui-button';
 
 import type { SocialLoadFailureProps } from '../../types/components/social-networks';
 

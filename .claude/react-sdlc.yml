@@ -102,8 +102,6 @@ ci:
       'nightly flake audit',
       'performance testing',
       'rust-code-analysis',
-      'sandbox',
-      'Trigger Sandbox Deletion',
       'scaffold testing',
       'scorecard',
       'security testing',

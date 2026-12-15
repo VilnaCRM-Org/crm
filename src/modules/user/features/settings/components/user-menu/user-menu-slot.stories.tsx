@@ -1,11 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
-import {
-  storySession,
-  withCurrentUserAnswer,
-  withCurrentUserFailure,
-} from '@stories/current-user-decorators';
-import { withProtectedOutlet } from '@stories/router-decorators';
+import { withCurrentUserAnswer, withCurrentUserFailure } from '@stories/current-user-decorators';
+import { storySession, withProtectedOutlet } from '@stories/router-decorators';
 import { noop } from '@stories/story-callbacks';
 
 import UserMenuSlot from './user-menu-slot';
@@ -15,7 +11,10 @@ const meta: Meta<typeof UserMenuSlot> = {
   component: UserMenuSlot,
   tags: ['autodocs'],
   decorators: [withProtectedOutlet(storySession)],
-  args: { signOut: noop, onChunkFailure: noop, onAvatar: noop },
+  args: { layout: 'desktop', signOut: noop, onChunkFailure: noop, onAvatar: noop },
+  argTypes: {
+    layout: { control: { type: 'inline-radio' }, options: ['mobile', 'tablet', 'desktop'] },
+  },
   parameters: {
     docs: {
       description: {
@@ -39,3 +38,13 @@ type Story = StoryObj<typeof UserMenuSlot>;
 export const Reading: Story = { decorators: [withCurrentUserAnswer()] };
 
 export const ReadFailed: Story = { decorators: [withCurrentUserFailure()] };
+
+export const ReadingTablet: Story = {
+  args: { layout: 'tablet' },
+  decorators: [withCurrentUserAnswer()],
+};
+
+export const ReadingMobile: Story = {
+  args: { layout: 'mobile' },
+  decorators: [withCurrentUserAnswer()],
+};

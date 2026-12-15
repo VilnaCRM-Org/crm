@@ -2,11 +2,11 @@ import '@testing-library/jest-dom';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import UserMenu from '@/modules/user/features/settings/components/user-menu';
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
 import type { UserDisplayName } from '@/modules/user/types/lib/user-display-name';
 import { buildFullName } from '@tests/builders';
 import renderShell from '@tests/unit/utils/render-shell';
+import ShellHostedUserMenu from '@tests/unit/utils/shell-hosted-user-menu';
 import stubViewportWidth from '@tests/unit/utils/stub-viewport-width';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
 
@@ -47,9 +47,10 @@ describe('the user chip and its menu accessibility (Story 2.4)', () => {
     'has no axe violation at $width px in the $name state, closed and open',
     async ({ width, identity, chipName }) => {
       stubViewportWidth(width);
-      const { container } = renderShell(<UserMenu identity={identity} signOut={jest.fn()} />, {
-        locale: 'uk',
-      });
+      const { container } = renderShell(
+        <ShellHostedUserMenu identity={identity} signOut={jest.fn()} />,
+        { locale: 'uk' }
+      );
 
       expect(screen.getByRole('button', { name: chipName })).toHaveAttribute(
         'aria-expanded',

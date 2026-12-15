@@ -2,7 +2,6 @@ import 'reflect-metadata';
 import { container } from 'tsyringe';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import type { RejectableSession } from '@/routes/types/protected-outlet-context';
 import SessionTokenProvider from '@auth/data-providers/session-token-provider';
 import SocialSignInProvider from '@auth/data-providers/social-sign-in-provider';
 import authFeatureRegistrar from '@auth/di';
@@ -12,6 +11,7 @@ import authSessionProvider from '@auth/stores/auth-session-provider';
 import { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import SocialSignInTransformer from '@auth/transformers/social-sign-in-transformer';
 import { buildToken } from '@tests/builders';
+import type { RejectableSession } from '@vilnacrm/platform-module/routes';
 
 describe('auth feature registrar', () => {
   it('registers the social sign-in and session classes as singletons', () => {
@@ -29,22 +29,19 @@ describe('auth feature registrar', () => {
     ]);
   });
 
-  it('binds the sign-in provider, sign-out repository, store and session link of a session', () => {
+  it('binds the sign-in provider, session store and session link', () => {
     const child = container.createChildContainer();
     authFeatureRegistrar.register(child);
     const provider = { refresh: jest.fn() };
-    const signOutRepository = { signOut: jest.fn() };
-    const authStore = { getState: jest.fn(), setState: jest.fn() };
+    const sessionStore = { token: jest.fn(), refreshToken: jest.fn(), establish: jest.fn() };
     const sessionLink = { endSessionFor: jest.fn() };
     child.register(AUTH_TOKENS.GraphQLSignInProvider, { useValue: provider });
-    child.register(AUTH_TOKENS.RestSignOutRepository, { useValue: signOutRepository });
-    child.register(AUTH_TOKENS.AuthStore, { useValue: authStore });
+    child.register(AUTH_TOKENS.SessionStore, { useValue: sessionStore });
     child.register(AUTH_TOKENS.SessionLinkFactory, { useValue: sessionLink });
 
     expect(child.resolve(AUTH_TOKENS.SessionTokenProviderDeps)).toEqual({
       provider,
-      signOutRepository,
-      authStore,
+      sessionStore,
       sessionLink,
     });
     expect(child.resolve(AUTH_TOKENS.SessionTokenProvider)).toBeInstanceOf(SessionTokenProvider);
@@ -71,14 +68,20 @@ describe('auth feature registrar', () => {
 
     const authStore = { setState: jest.fn() };
     const securitySignals = { signedIn: jest.fn() };
+    const sessionStore = { token: jest.fn(), establish: jest.fn(), subscribe: jest.fn() };
+    const twoFactorStatus = { record: jest.fn() };
     child.register(AUTH_TOKENS.AuthStore, { useValue: authStore });
     child.register(AUTH_TOKENS.AuthSecuritySignals, { useValue: securitySignals });
+    child.register(AUTH_TOKENS.SessionStore, { useValue: sessionStore });
+    child.register(AUTH_TOKENS.TwoFactorStatusStore, { useValue: twoFactorStatus });
 
     expect(child.resolve(AUTH_TOKENS.SocialSignInDeps)).toEqual({
       authState: authStore,
       securitySignals,
       session: authSessionProvider,
+      sessionStore,
       signedOut: CLEARED_AUTH_STATE,
+      twoFactorStatus,
     });
     expect(child.resolve(AUTH_TOKENS.AuthSession)).toBe(authSessionProvider);
   });
@@ -89,6 +92,8 @@ describe('auth feature registrar', () => {
     authFeatureRegistrar.register(child);
     child.register(AUTH_TOKENS.AuthStore, { useValue: { setState: jest.fn() } });
     child.register(AUTH_TOKENS.AuthSecuritySignals, { useValue: { signedIn: jest.fn() } });
+    child.register(AUTH_TOKENS.SessionStore, { useValue: { token: jest.fn() } });
+    child.register(AUTH_TOKENS.TwoFactorStatusStore, { useValue: { record: jest.fn() } });
 
     child.register(AUTH_TOKENS.AuthSession, { useValue: session });
 

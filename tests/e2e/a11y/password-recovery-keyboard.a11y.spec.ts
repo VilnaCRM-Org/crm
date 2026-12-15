@@ -1,6 +1,6 @@
 import type { Locator, Page, Route } from '@playwright/test';
 
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import { buildEmail, buildResetToken, seedFaker } from '@tests/builders';
 import { test, expect } from '@tests/e2e/utils/fixtures';
 import { freezeClock, installClock } from '@tests/e2e/utils/freeze-clock';
@@ -38,13 +38,13 @@ const firstFooterLinkOf = (page: Page): Locator =>
   page.getByRole('contentinfo').getByRole('link', { name: privacyLabel });
 
 async function openRequestForm(page: Page): Promise<void> {
-  await page.goto(ROUTE_PATHS.passwordRecovery, { waitUntil: 'domcontentloaded' });
+  await page.goto(USER_ROUTE_PATHS.passwordRecovery, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('form button[type="submit"]')).toBeVisible();
   await expect(page.getByRole('contentinfo')).toBeVisible();
 }
 
 async function openNewPasswordForm(page: Page): Promise<void> {
-  await page.goto(`${ROUTE_PATHS.passwordReset}?token=${buildResetToken()}`, {
+  await page.goto(`${USER_ROUTE_PATHS.passwordReset}?token=${buildResetToken()}`, {
     waitUntil: 'domcontentloaded',
   });
   await expect(page.getByRole('heading', { level: 1, name: resetTitle })).toBeVisible();
@@ -131,7 +131,7 @@ test.describe('Password recovery keyboard contract (issue #315)', () => {
 
     await link.press('Enter');
 
-    await expect(page).toHaveURL(ROUTE_PATHS.signIn);
+    await expect(page).toHaveURL(USER_ROUTE_PATHS.signIn);
     await expect(page.getByRole('main')).toBeFocused();
   });
 
@@ -163,7 +163,7 @@ test.describe('Password recovery keyboard contract (issue #315)', () => {
   });
 
   test('the invalid-link state is operable in reading order', async ({ page }) => {
-    await page.goto(ROUTE_PATHS.passwordReset, { waitUntil: 'domcontentloaded' });
+    await page.goto(USER_ROUTE_PATHS.passwordReset, { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('heading', { level: 1, name: invalidTitle })).toBeFocused();
     await expect(page.getByRole('contentinfo')).toBeVisible();
     await page.keyboard.press('Shift+Tab');

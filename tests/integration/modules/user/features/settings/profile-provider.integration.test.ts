@@ -1,16 +1,10 @@
 import { HttpResponse } from 'msw';
 
 import '../../../../setup';
-import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import ProfileProvider from '@/modules/user/features/settings/data-providers/profile-provider';
 import type GraphQLProfileRepository from '@/modules/user/features/settings/repositories';
 import type GraphQLProfileTransformer from '@/modules/user/features/settings/transformers';
-import DeadlineFetchAdapter from '@/services/https-client/deadline-fetch-adapter';
-import { HttpError } from '@/services/https-client/http-error';
-import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
-import UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
-import type { ObservabilityService } from '@/services/types/observability/observability';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import {
   buildCodedError,
@@ -28,6 +22,13 @@ import {
   buildViolation,
   TAKEN_EMAIL_CODE,
 } from '@tests/builders';
+import container from '@tests/utils/shell-container';
+import DeadlineFetchAdapter from '@vilnacrm/platform-module/https-client/deadline-fetch-adapter';
+import { HttpError } from '@vilnacrm/platform-module/https-client/http-error';
+import OBSERVABILITY_TOKENS from '@vilnacrm/platform-module/observability/tokens';
+import type { ObservabilityService } from '@vilnacrm/platform-module/observability/types';
+import UnseenFailureReporter from '@vilnacrm/platform-module/observability/unseen-failure-reporter';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import {
   answerProfileOperation,
@@ -76,7 +77,8 @@ describe('ProfileProvider over the container client (integration)', () => {
   const token = buildToken();
 
   beforeEach(() => {
-    useAuthStore.setState({ ...CLEARED_AUTH_STATE, token });
+    useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.establish({ token, refreshToken: null });
   });
 
   afterEach(() => {
@@ -86,6 +88,7 @@ describe('ProfileProvider over the container client (integration)', () => {
 
   afterAll(() => {
     useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.seed(null);
   });
 
   it('resolves one singleton', () => {
@@ -157,7 +160,7 @@ describe('ProfileProvider over the container client (integration)', () => {
       answerProfileOperation(operation, { respond: (): Response => problem(401) });
 
       await expect(run(operation)).resolves.toEqual(failed('session_ended'));
-      expect(useAuthStore.getState().token).toBeNull();
+      expect(sessionStore.token()).toBeNull();
     });
 
     it.each([
@@ -167,7 +170,7 @@ describe('ProfileProvider over the container client (integration)', () => {
       answerProfileOperation(operation, { respond: (): Response => graphQLError(error) });
 
       await expect(run(operation)).resolves.toEqual(failed('rejected'));
-      expect(useAuthStore.getState().token).toBe(token);
+      expect(sessionStore.token()).toBe(token);
     });
 
     it.each([
@@ -190,14 +193,14 @@ describe('ProfileProvider over the container client (integration)', () => {
 
       await expect(run(operation)).resolves.toEqual(failed(reason));
       expect(answered).toHaveLength(1);
-      expect(useAuthStore.getState().token).toBe(token);
+      expect(sessionStore.token()).toBe(token);
     });
 
     it(`answers a network failure with ${NO_ANSWER[operation]}`, async () => {
       answerProfileOperation(operation, { respond: (): Response => HttpResponse.error() });
 
       await expect(run(operation)).resolves.toEqual(failed(NO_ANSWER[operation]));
-      expect(useAuthStore.getState().token).toBe(token);
+      expect(sessionStore.token()).toBe(token);
     });
 
     it(`answers a deadline with ${NO_ANSWER[operation]}`, async () => {
@@ -421,7 +424,7 @@ describe('ProfileProvider over the container client (integration)', () => {
 
       await expect(provider.update(buildProfileChange(), signal)).resolves.toEqual(failed(reason));
       expect(report).not.toHaveBeenCalled();
-      expect(useAuthStore.getState().token).toBe(token);
+      expect(sessionStore.token()).toBe(token);
     }
   );
 
@@ -443,7 +446,7 @@ describe('ProfileProvider over the container client (integration)', () => {
       kind: 'invalid',
       errors: { items: [{ field: 'twoFactorCode', reason }] },
     });
-    expect(useAuthStore.getState().token).toBe(token);
+    expect(sessionStore.token()).toBe(token);
   });
 
   it('sends an e-mail change with its code and no password', async () => {

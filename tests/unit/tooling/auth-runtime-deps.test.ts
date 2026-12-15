@@ -3,7 +3,11 @@
 import fs from 'fs';
 import path from 'path';
 
+import PlatformBoundPathGuard from '@tests/utils/platform-bound-path-guard';
+
 const projectRoot = path.resolve(__dirname, '..', '..', '..');
+
+new PlatformBoundPathGuard(projectRoot).verify('auth-runtime-deps');
 
 const readFile = (relativePath: string): string =>
   fs.readFileSync(path.join(projectRoot, relativePath), 'utf8');
@@ -15,14 +19,14 @@ describe('auth client runtime dependencies', () => {
     const registrationMapper = readFile('src/modules/user/store/registration-response-mapper.ts');
 
     expect(apiResponses).not.toContain('z.object');
-    expect(responseSchemas).toContain("from '@/config/zod'");
+    expect(responseSchemas).toContain("from '@vilnacrm/platform-module/config/zod'");
     expect(responseSchemas).toContain('z.object');
     expect(registrationMapper).toContain('RegistrationResponseSchema.safeParse(apiResponse)');
   });
 
   it('keeps auth hooks and shared UI decoupled from redux and router bindings', () => {
     const authHook = readFile('src/modules/user/features/auth/hooks/use-registration-form.ts');
-    const uiButton = readFile('src/components/ui-button/index.tsx');
+    const uiButton = readFile('src/platform/components/ui-button/index.tsx');
 
     expect(authHook).not.toContain("from '@/stores/hooks'");
     expect(authHook).not.toContain("from '@/stores'");

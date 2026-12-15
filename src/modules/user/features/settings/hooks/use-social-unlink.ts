@@ -1,4 +1,4 @@
-import useAbortableSubmit from '@/hooks/use-abortable-submit';
+import useAbortableSubmit from '@/modules/user/hooks/use-abortable-submit';
 import type { SocialLinkProviderId } from '@/modules/user/types/social-link/social-link-callback';
 
 import type {

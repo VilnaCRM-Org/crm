@@ -7,6 +7,7 @@ import UserMenu from '@/modules/user/features/settings/components/user-menu';
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
 import { buildFullName } from '@tests/builders';
 import renderShell from '@tests/unit/utils/render-shell';
+import ShellHostedUserMenu from '@tests/unit/utils/shell-hosted-user-menu';
 import ShellLocation from '@tests/unit/utils/shell-location';
 import stubLiveViewportWidth from '@tests/unit/utils/stub-live-viewport-width';
 import stubViewportWidth from '@tests/unit/utils/stub-viewport-width';
@@ -22,7 +23,7 @@ const renderMenu = (props: Partial<MenuProps> = {}, path = '/'): ReturnType<type
         path="*"
         element={
           <>
-            <UserMenu
+            <ShellHostedUserMenu
               identity={props.identity === undefined ? identity : props.identity}
               signOut={props.signOut ?? jest.fn()}
             />
@@ -251,6 +252,28 @@ describe('UserMenu', () => {
     screen.getAllByRole('menuitem').forEach((item) => expect(item).toHaveStyle({ height }));
   });
 
+  it.each([
+    ['desktop', '44px', true],
+    ['tablet', '60px', true],
+    ['mobile', '44px', false],
+  ] as const)(
+    'takes the %s layout from its slot prop, not from the viewport',
+    async (layout, itemHeight, showsName) => {
+      stubViewportWidth(layout === 'desktop' ? 375 : 1440);
+      const user = userEvent.setup();
+      renderShell(<UserMenu layout={layout} identity={identity} signOut={jest.fn()} />, {
+        locale: 'uk',
+      });
+
+      expect(screen.queryByText(identity.displayName) !== null).toBe(showsName);
+      await user.click(chip());
+
+      screen
+        .getAllByRole('menuitem')
+        .forEach((item) => expect(item).toHaveStyle({ height: itemHeight }));
+    }
+  );
+
   it('is an icon-only 44 px avatar on mobile with the monogram hidden', () => {
     stubViewportWidth(375);
     renderMenu();
@@ -303,9 +326,10 @@ describe('UserMenu', () => {
   it('publishes an aria-hidden copy of its own avatar through onAvatar', () => {
     const onAvatar = jest.fn();
     stubViewportWidth(375);
-    renderShell(<UserMenu identity={identity} signOut={jest.fn()} onAvatar={onAvatar} />, {
-      locale: 'uk',
-    });
+    renderShell(
+      <UserMenu layout="mobile" identity={identity} signOut={jest.fn()} onAvatar={onAvatar} />,
+      { locale: 'uk' }
+    );
 
     expect(onAvatar).toHaveBeenCalledTimes(1);
     renderShell(<>{onAvatar.mock.calls[0]?.[0]}</>);

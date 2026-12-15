@@ -4,6 +4,7 @@
   "locales": ["en", "uk"],
   "module": {
     "allowedFolders": [
+      "components",
       "config",
       "features",
       "hooks",
@@ -29,6 +30,10 @@
       "utils"
     ]
   },
+  "platform": {
+    "root": "src/platform",
+    "testsRoots": ["tests/unit/platform", "tests/integration/platform"]
+  },
   "tests": {
     "rootAllowedFolders": [
       "apollo-server",
@@ -45,7 +50,18 @@
       "utils",
       "visual"
     ],
-    "moduleAllowedFolders": ["features", "helpers", "lib", "repositories", "store", "transformers"],
+    "moduleAllowedFolders": [
+      "components",
+      "config",
+      "features",
+      "helpers",
+      "hooks",
+      "lib",
+      "repositories",
+      "store",
+      "transformers",
+      "utils"
+    ],
     "featureAllowedFolders": [
       "assets",
       "components",

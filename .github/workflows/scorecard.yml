@@ -19,7 +19,7 @@ permissions: {}
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   # Never cancel a posture run: unlike a PR check, a superseded scheduled run has no successor
-  # until the next cron tick. Matches the release/sandbox workflow convention.
+  # until the next cron tick. Matches the release workflow convention.
   cancel-in-progress: false
 
 jobs:

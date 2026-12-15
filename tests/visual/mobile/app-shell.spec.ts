@@ -1,11 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import ROUTE_PATHS from '@/routes/route-paths';
-import {
-  PROFILE_MONOGRAM,
-  PROFILE_NODE,
-  stubProfile,
-} from '@tests/e2e/modules/user/features/settings/utils/profile-stub';
 import {
   burgerOf,
   chipOf,
@@ -15,6 +11,7 @@ import {
   userMenuOf,
 } from '@tests/e2e/utils/app-shell';
 import { t } from '@tests/e2e/utils/initialize-localization';
+import { PROFILE_MONOGRAM, PROFILE_NODE, stubProfile } from '@tests/e2e/utils/profile-stub';
 import { seedPreloadedAuthToken } from '@tests/utils/seed-preloaded-auth-token';
 import stabilizePage from '@tests/visual/stabilize-page';
 import waitForStableDom from '@tests/visual/wait-for-stable-dom';
@@ -51,7 +48,7 @@ test.describe.parallel('Mobile device app shell visual tests (issue #362)', () =
   });
 
   test('[mobile] app shell drawer open on settings', async ({ page }) => {
-    await openShell(page, ROUTE_PATHS.settings);
+    await openShell(page, USER_ROUTE_PATHS.settings);
     await expect(page.getByLabel(t('settings.profile.full_name'))).toBeVisible();
     await burgerOf(page).tap();
     await expect(drawerOf(page)).toBeVisible();

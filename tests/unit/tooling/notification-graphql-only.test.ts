@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 const root = resolve(__dirname, '..', '..', '..');
 
 const SOURCE = 'src';
-const FEATURE = 'src/modules/user/features/notifications';
+const FEATURE = 'src/modules/notifications/features/notifications';
 const CLIENT = `${FEATURE}/utils/broadcast-event-client.ts`;
 const README = `${FEATURE}/README.md`;
 const URL_BUILDER = `${FEATURE}/utils/broadcast-subscription-url.ts`;

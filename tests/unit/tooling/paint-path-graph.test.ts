@@ -3,7 +3,13 @@
 import fs from 'fs';
 import path from 'path';
 
+import { PLATFORM_SPECIFIER, PlatformStagingAliasReader } from '@scripts/platform-staging-aliases';
+import PlatformBoundPathGuard from '@tests/utils/platform-bound-path-guard';
+
 const projectRoot = path.resolve(__dirname, '..', '..', '..');
+
+new PlatformBoundPathGuard(projectRoot).verify('paint-path-graph');
+const PLATFORM_EXPORTS = new PlatformStagingAliasReader(projectRoot).exportsMap();
 
 const ENTRY = 'src/index.tsx';
 
@@ -44,8 +50,15 @@ function packageOf(specifier: string): string {
     : (specifier.split('/')[0] as string);
 }
 
+function platformPath(specifier: string): string {
+  const target = PLATFORM_EXPORTS[`./${specifier.slice(PLATFORM_SPECIFIER.length + 1)}`];
+  if (target === undefined) throw new Error(`Unknown platform key ${specifier}`);
+  return `src/platform/${target.slice(2)}`;
+}
+
 function aliasedPath(specifier: string, importer: string): string | null {
   if (specifier.startsWith('.')) return path.join(path.dirname(importer), specifier);
+  if (specifier.startsWith(`${PLATFORM_SPECIFIER}/`)) return platformPath(specifier);
   const alias = ALIASES.find(([prefix]) => specifier.startsWith(prefix));
   return alias ? alias[1] + specifier.slice(alias[0].length) : null;
 }
@@ -96,10 +109,28 @@ describe('render-path import graph', () => {
 
   it('reaches the app shell it is supposed to reach', () => {
     expect(graph.files.has(ENTRY)).toBe(true);
-    expect(graph.files.has('src/components/error-boundary/ui-error-boundary.tsx')).toBe(true);
-    expect(graph.files.has('src/services/error-reporting/boundary-error-reporter.ts')).toBe(true);
-    expect(graph.files.has('src/services/observability/observability-core.ts')).toBe(true);
+    expect(graph.files.has('src/platform/components/error-boundary/ui-error-boundary.tsx')).toBe(
+      true
+    );
+    expect(graph.files.has('src/platform/lib/error-reporting/boundary-error-reporter.ts')).toBe(
+      true
+    );
+    expect(graph.files.has('src/platform/lib/observability/observability-core.ts')).toBe(true);
+    expect(graph.files.has('src/platform/config/runtime-config/app-config-source.ts')).toBe(true);
     expect(graph.files.size).toBeGreaterThan(10);
+  });
+
+  it('holds the DI container holder and the shell source but no aggregator or bridge', () => {
+    expect(graph.files.has('src/platform/lib/di/container-provider.ts')).toBe(true);
+    expect(graph.files.has('src/config/shell-registrar-source.ts')).toBe(true);
+    expect(graph.files.has('src/config/dependency-injection-config.ts')).toBe(false);
+    expect(graph.files.has('src/platform/hooks/use-service.ts')).toBe(false);
+  });
+
+  it('fails on a platform key the exports map does not declare', () => {
+    expect(() => aliasedPath(`${PLATFORM_SPECIFIER}/no-such-key`, ENTRY)).toThrow(
+      `Unknown platform key ${PLATFORM_SPECIFIER}/no-such-key`
+    );
   });
 
   it.each(FORBIDDEN)('never statically imports %s', (packageName) => {
@@ -108,12 +139,22 @@ describe('render-path import graph', () => {
 });
 
 describe('notifications port import graph (#391)', () => {
-  const graph = walkStaticGraph('src/hooks/use-notifications.ts');
+  const graph = walkStaticGraph(
+    'src/platform/features/notification-outlet/hooks/use-notifications.ts'
+  );
   const files = [...graph.files];
 
   it('reaches the outlet store and its actions', () => {
-    expect(graph.files.has('src/lib/notifications/use-notification-outlet-store.ts')).toBe(true);
-    expect(graph.files.has('src/lib/notifications/notification-outlet-actions.ts')).toBe(true);
+    expect(
+      graph.files.has(
+        'src/platform/features/notification-outlet/stores/use-notification-outlet-store.ts'
+      )
+    ).toBe(true);
+    expect(
+      graph.files.has(
+        'src/platform/features/notification-outlet/stores/notification-outlet-actions.ts'
+      )
+    ).toBe(true);
   });
 
   it.each(FORBIDDEN)('never statically imports %s', (packageName) => {
@@ -121,9 +162,10 @@ describe('notifications port import graph (#391)', () => {
   });
 
   it('reaches no DI bridge, composition root or runtime schema', () => {
-    expect(files.filter((file) => file.startsWith('src/providers/di'))).toEqual([]);
+    expect(files).not.toContain('src/platform/hooks/use-service.ts');
+    expect(files.filter((file) => file.startsWith('src/platform/lib/di/'))).toEqual([]);
     expect(files).not.toContain('src/config/dependency-injection-config.ts');
-    expect(files).not.toContain('src/config/runtime/app-config.ts');
-    expect(files).not.toContain('src/config/runtime/app-config-schema.ts');
+    expect(files).not.toContain('src/platform/config/runtime-config/app-config.ts');
+    expect(files).not.toContain('src/platform/config/runtime-config/app-config-schema.ts');
   });
 });

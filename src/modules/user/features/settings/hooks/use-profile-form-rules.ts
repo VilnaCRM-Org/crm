@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 import type { ValidateResult } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import type { PasswordRuleViewSet } from '@/components/types/ui-password-policy-rules';
+import type { PasswordRuleViewSet } from '@/modules/user/components/types/ui-password-policy-rules';
 import emailValidator from '@/modules/user/lib/validations/email';
 import fullNameValidator from '@/modules/user/lib/validations/name';
 import passwordValidator from '@/modules/user/lib/validations/password';

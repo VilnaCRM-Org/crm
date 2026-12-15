@@ -4,8 +4,7 @@ import SvgIcon from '@mui/material/SvgIcon';
 import { type JSX, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ReactComponent as EditIcon } from '@/assets/icons/edit-02.svg';
-
+import { ReactComponent as EditIcon } from '../../assets/edit-02.svg';
 import useAvatarChange from '../../hooks/use-avatar-change';
 import useDisplayName from '../../hooks/use-display-name';
 import type {

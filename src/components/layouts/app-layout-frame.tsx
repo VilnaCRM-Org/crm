@@ -3,7 +3,7 @@ import { type ComponentType, type JSX, lazy, Suspense } from 'react';
 import { Outlet, useOutletContext } from 'react-router';
 
 import type { AppLayoutFrameProps } from '@/components/types/layouts/app-layout-frame';
-import type { ProtectedOutletContext } from '@/routes/types/protected-outlet-context';
+import type { ProtectedOutletContext } from '@vilnacrm/platform-module/routes';
 
 import styles from './app-layout.styles';
 import AppShellPlaceholders from './app-shell-placeholders';
@@ -31,6 +31,7 @@ export default function AppLayoutFrame({
   shellLoader,
   userMenu,
   notifications,
+  banner: Banner,
   onShellFailure,
 }: AppLayoutFrameProps): JSX.Element {
   const focusOnArrival = useFrameFocus();
@@ -47,7 +48,7 @@ export default function AppLayoutFrame({
         />
       </Suspense>
       <Main ref={focusOnArrival} tabIndex={-1}>
-        {outletContext.banner}
+        {Banner === undefined ? null : <Banner />}
         <Outlet context={outletContext} />
       </Main>
       <FooterArea>

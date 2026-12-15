@@ -37,7 +37,7 @@ React reaches a repository through `useService` and a feature hook; it never imp
 
 ```typescript
 // src/modules/contacts/features/contact-list/hooks/use-contact-list.ts
-import { useService } from '@/providers/di';
+import { useService } from '@vilnacrm/platform-module/di';
 import CONTACTS_TOKENS from '@/modules/contacts/config/tokens';
 import useAsyncList from '@/hooks/use-async-list';
 import type { AsyncListState } from '@/hooks/types/use-async-list';
@@ -131,21 +131,31 @@ setup file, because a setup import would load the store modules before the tests
 them.
 
 The reference implementation is `src/modules/user/features/auth/stores/` — `use-auth-store.ts`,
-`use-auth-state.ts`, `use-auth-token.ts` — and `src/lib/connectivity/use-connectivity-store.ts`.
+`use-auth-state.ts` — and `src/platform/features/connectivity/stores/use-connectivity-store.ts`.
 
 ## Session state
 
-Session state is its own category, not a kind of client/UI state: `useAuthStore` is built the
-same way as any other store, but the token has a written persistence contract that no other
-store carries — the access token and the refresh token beside it are in memory only, live as
-long as the page, are never written to storage or a cookie, and are cleared together by
-`authActions.logout()` or by the session link on a transport `401`. While a protected page is
-mounted, `useSessionRefresh` rotates both through `refreshTokenUser` one minute before the access
-token expires (see "Session refresh" in `src/modules/user/README.md`); user-service's own
-`refresh_token` cookie is a server concern the client never reads. A `401` surfaces as an
-`AuthError` on the calling flow. Read it with `useAuthToken()` (re-renders only when the
-token changes) or `useAuthState()`. Adding persistence is an architecture change that needs a
-new ADR, not a `localStorage` line.
+Session state is its own category, not a kind of client/UI state: the platform `sessionStore`
+(`src/platform/features/session/`, served as `@vilnacrm/platform-module/session`) holds the token,
+the refresh token and the e-mail in a store built the same way as any other. The signed-in `user`,
+the pending two-factor session id, the remaining recovery-code count and the loading and error flags
+stay in `useAuthStore`; the account's two-factor status lives in the user module's
+`twoFactorStatusStore` (`src/modules/user/lib/two-factor/`). The token has a written persistence
+contract that no other store carries — the access token and the refresh token beside it are in
+memory only, live as long as the page, are never written to storage or a cookie, and are cleared
+together by `sessionStore.end(…)` from the platform sign-out or from the session link on a
+transport `401`. A sign-in, a completed challenge, a social sign-in and a refresh each call
+`sessionStore.establish(…)`; `src/index.tsx` seeds it once with
+`sessionStore.seed(sessionSeedSource.read())`. While a protected page is mounted,
+`useSessionRefresh` rotates both through `refreshTokenUser` one minute before the access token
+expires (see "Session refresh" in `src/modules/user/README.md`); user-service's own `refresh_token`
+cookie is a server concern the client never reads. A `401` surfaces as an `AuthError` on the calling
+flow. Read it with `useSessionToken()` (re-renders only when the token changes) or
+`sessionStore.token()` outside React. The one exception to the memory-only rule is the host-gated
+sandbox demo login: on a sandbox S3 host or a non-production build, `SandboxDemoRestoreSource` keeps
+the demo e-mail (never a token) in `localStorage`, so `SessionSeedSource` restores the demo session
+after a reload (see "Sandbox demo login" in `CLAUDE.md`). Adding persistence is an architecture
+change that needs a new ADR, not a `localStorage` line.
 
 ## What fails CI
 

@@ -4,6 +4,7 @@ import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router';
 
 import UserProfile from '@/modules/user/features/settings/routes/user-profile';
+import '@tests/utils/shell-container';
 
 import SessionOutlet from './session-outlet';
 

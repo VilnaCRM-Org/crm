@@ -2,9 +2,7 @@ import type { ApolloClient, NormalizedCacheObject } from '@apollo/client';
 import { HttpResponse } from 'msw';
 
 import '../../../../setup';
-import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
-import observabilityCore from '@/services/observability/observability-core';
 import PasswordRecoveryProvider from '@auth/data-providers/password-recovery-provider';
 import { AuthProviderLoader } from '@auth/stores';
 import type {
@@ -19,6 +17,8 @@ import {
   buildValidationError,
   buildViolation,
 } from '@tests/builders';
+import container from '@tests/utils/shell-container';
+import observabilityCore from '@vilnacrm/platform-module/observability';
 
 import { answerRecoveryOperation } from '../../../../mocks/password-recovery-operations';
 import server from '../../../../mocks/server';
@@ -220,7 +220,18 @@ describe('PasswordRecoveryProvider over failures the Apollo link never saw', () 
   });
 });
 
+const useShellSource = async (): Promise<void> => {
+  const { default: holder } = await import('@vilnacrm/platform-module/di/container');
+  const { default: source } = await import('@/config/shell-registrar-source');
+  holder.use('shell', source);
+};
+
 describe('AuthProviderLoader load failure', () => {
+  beforeEach(async () => {
+    jest.resetModules();
+    await useShellSource();
+  });
+
   afterEach(() => {
     jest.resetModules();
     jest.restoreAllMocks();
@@ -234,21 +245,22 @@ describe('AuthProviderLoader load failure', () => {
       if (attempts === 1) throw failure;
       return jest.requireActual('@/config/dependency-injection-config');
     });
-    const observability = (await import('@/services/observability/observability-core')).default;
+    const observability = (await import('@vilnacrm/platform-module/observability')).default;
     const capture = jest.spyOn(observability, 'captureError').mockImplementation(() => undefined);
     const { AuthProviderLoader: Loader } = await import('@auth/stores');
+    const { default: tokens } = await import('@/modules/user/config/tokens');
     const loader = new Loader();
 
-    await expect(loader.resolve(AUTH_TOKENS.PasswordRecoveryProvider)).rejects.toBe(failure);
+    await expect(loader.resolve(tokens.PasswordRecoveryProvider)).rejects.toBe(failure);
     expect(capture).toHaveBeenCalledTimes(1);
     expect(capture).toHaveBeenCalledWith(failure, { source: 'auth:provider-load' });
 
-    await expect(loader.resolve(AUTH_TOKENS.PasswordRecoveryProvider)).resolves.toBeDefined();
+    await expect(loader.resolve(tokens.PasswordRecoveryProvider)).resolves.toBeDefined();
     expect(attempts).toBe(2);
   });
 
   it('captures an unregistered token under provider-resolve, not provider-load', async () => {
-    const observability = (await import('@/services/observability/observability-core')).default;
+    const observability = (await import('@vilnacrm/platform-module/observability')).default;
     const capture = jest.spyOn(observability, 'captureError').mockImplementation(() => undefined);
     const { AuthProviderLoader: Loader } = await import('@auth/stores');
     const loader = new Loader();
@@ -262,7 +274,7 @@ describe('AuthProviderLoader load failure', () => {
   });
 
   it('reports a sign-in chunk load failure once under sign-in-load', async () => {
-    const observability = (await import('@/services/observability/observability-core')).default;
+    const observability = (await import('@vilnacrm/platform-module/observability')).default;
     const capture = jest.spyOn(observability, 'captureError').mockImplementation(() => undefined);
     const { AuthProviderLoader: Loader } = await import('@auth/stores');
     const failure = new Error('sign-in processor chunk failed');

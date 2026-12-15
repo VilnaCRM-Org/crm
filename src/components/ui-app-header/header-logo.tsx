@@ -6,7 +6,7 @@ import logoDesktop from '@/assets/icons/shell/logo-desktop.svg';
 import logoMobile from '@/assets/icons/shell/logo-mobile.svg';
 import type { HeaderLogoProps } from '@/components/types/ui-app-header';
 import ROUTE_PATHS from '@/routes/route-paths';
-import type { RedirectNavigationState } from '@/routes/types/navigation-state';
+import type { RedirectNavigationState } from '@vilnacrm/platform-module/routes';
 
 import styles from './styles';
 

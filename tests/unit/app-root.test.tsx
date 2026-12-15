@@ -25,7 +25,7 @@ jest.mock('react-i18next', () => ({
   }),
 }));
 
-jest.mock('@auth/components/protected-route', () => {
+jest.mock('@/components/layouts/protected-route', () => {
   const { Outlet } = jest.requireActual('react-router');
   return { __esModule: true, default: (): JSX.Element => <Outlet /> };
 });
@@ -40,9 +40,14 @@ jest.mock('@/components/layouts/app-layout', () => {
   return { __esModule: true, default: (): JSX.Element => <Outlet /> };
 });
 
-jest.mock('@/providers/mui-theme/mui-theme-shell', () => ({
+jest.mock('@vilnacrm/platform-module/ui/theme/mui-theme-shell-loader', () => ({
   __esModule: true,
-  default: ({ children }: { children: ReactNode }): JSX.Element => <>{children}</>,
+  default: {
+    load: (): Promise<unknown> =>
+      Promise.resolve({
+        default: ({ children }: { children: ReactNode }): JSX.Element => <>{children}</>,
+      }),
+  },
 }));
 
 jest.mock('@/components/error-boundary/route-error', () => ({

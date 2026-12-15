@@ -3,12 +3,15 @@ import { fireEvent, screen } from '@testing-library/react';
 import type { JSX } from 'react';
 
 import localization from '@/i18n/localization.json';
-import type { RecoverableError, RecoveryStrategy } from '@/lib/reliability/types/recoverable-error';
 import AuthErrorFallback from '@auth/components/auth-error-boundary/auth-error-fallback';
 import type { AuthErrorFallbackProps } from '@auth/types/auth-error-boundary';
 import createLocaleI18n from '@tests/unit/utils/create-locale-i18n';
 import { mediaStyleRuleFor, styleRuleFor } from '@tests/unit/utils/emotion-style-rules';
 import renderWithProviders from '@tests/unit/utils/render-with-providers';
+import type {
+  RecoverableError,
+  RecoveryStrategy,
+} from '@vilnacrm/platform-module/reliability/types';
 
 const EN = {
   title: 'Something went wrong',

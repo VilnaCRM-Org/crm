@@ -1,5 +1,5 @@
 import type { NavigationRowId, RailShape } from '@/components/types/ui-navigation-list';
-import { customColors, paletteColors } from '@/styles/colors';
+import { customColors, paletteColors } from '@vilnacrm/platform-module/ui/theme/colors';
 
 import { control } from './styles';
 

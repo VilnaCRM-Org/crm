@@ -55,7 +55,7 @@ jest.mock('react-i18next', () => ({
 
 const mockUIForm = jest.fn();
 
-jest.mock('@/components/ui-form', () => ({
+jest.mock('@/modules/user/components/ui-form', () => ({
   __esModule: true,
   default: (props: {
     children: ReactNode;

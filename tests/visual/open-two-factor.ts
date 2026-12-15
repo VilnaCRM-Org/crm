@@ -2,14 +2,11 @@ import { expect, type Page } from '@playwright/test';
 
 import { buildCredentials, seedFaker } from '@tests/builders';
 import {
-  signInToSettings,
-  stubProfile,
-} from '@tests/e2e/modules/user/features/settings/utils/profile-stub';
-import {
   sectionOf,
   startOf,
 } from '@tests/e2e/modules/user/features/settings/utils/two-factor-page';
 import { t } from '@tests/e2e/utils/initialize-localization';
+import { signInToSettings, stubProfile } from '@tests/e2e/utils/profile-stub';
 import { challengeHeadingOf } from '@tests/e2e/utils/reach-challenge';
 import { stubSignIn } from '@tests/e2e/utils/two-factor-responses';
 import {

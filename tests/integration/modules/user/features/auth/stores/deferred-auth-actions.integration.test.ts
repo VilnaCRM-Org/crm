@@ -1,9 +1,9 @@
 import '../../../../../setup';
 
-import container from '@/config/dependency-injection-config';
 import { useAuthStore, authActions } from '@auth/stores';
 import { buildUser } from '@tests/builders';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import container from '@tests/utils/shell-container';
 
 import server from '../../../../../mocks/server';
 

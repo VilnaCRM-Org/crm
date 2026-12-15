@@ -3,7 +3,11 @@
 import fs from 'fs';
 import path from 'path';
 
+import PlatformBoundPathGuard from '@tests/utils/platform-bound-path-guard';
+
 const repoRoot = path.resolve(__dirname, '..', '..', '..');
+
+new PlatformBoundPathGuard(repoRoot).verify('storybook-story-coverage');
 const srcRoot = path.join(repoRoot, 'src');
 const authRoot = 'src/modules/user/features/auth';
 
@@ -14,21 +18,21 @@ const EXEMPT: Readonly<Record<string, string>> = {
   'src/index.tsx': 'browser entrypoint: boots i18n, observability and the router',
   'src/app.tsx': 'application root: mounts the providers and the router',
   'src/providers/app-providers.tsx': 'context providers only; every story already has a theme',
-  'src/providers/mui-theme/mui-theme-shell.tsx': 'theme provider shell for the lazy chunks',
+  'src/platform/lib/theme/mui-theme-shell.tsx': 'theme provider shell for the lazy chunks',
   'src/routes/routes.tsx': 'router construction; the pages it routes to have stories',
   'src/routes/route-composer.tsx': 'route tree builder; renders no UI of its own',
   'src/routes/route-mapper.tsx': 'maps route contracts to lazy elements; renders no UI',
-  'src/components/render-with-theme.tsx': 'helper function, not a component',
-  'src/components/ui-form/form-provider-bridge.tsx':
+  'src/platform/components/render-with-theme.tsx': 'helper function, not a component',
+  'src/modules/user/components/ui-form/form-provider-bridge.tsx':
     'react-hook-form context pass-through, shown through the UIForm stories',
-  [`${authRoot}/components/protected-route/index.tsx`]:
+  'src/components/layouts/protected-route.tsx':
     'redirect-only guard; renders its outlet or a Navigate, nothing of its own',
-  'src/components/ui-server-field-error/index.tsx':
+  'src/modules/user/components/ui-server-field-error/index.tsx':
     'renders no DOM: it only sets a server error and focus on a field of the enclosing form',
   'src/modules/user/features/settings/components/profile-form/server-field-errors.tsx':
     'renders no DOM: one UIServerFieldError per section field, shown through ProfileSectionForm',
   [`${authRoot}/components/auth-skeleton/index.tsx`]:
-    're-export of src/components/skeletons/auth-skeleton, which has its own story',
+    're-export of src/modules/user/components/skeletons/auth-skeleton, which has its own story',
 };
 
 const toPosix = (filePath: string): string =>

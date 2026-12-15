@@ -5,10 +5,7 @@ import {
   ConfirmEmailChangeUserDocument,
   ConfirmUserDocument,
 } from '@/api/generated/graphql';
-import ApiError from '@/modules/user/lib/api-errors/api-error';
 import type UserServiceGraphQLClient from '@/modules/user/lib/graphql/user-service-graphql-client';
-import observabilityCore from '@/services/observability/observability-core';
-import sessionCorrelation from '@/services/observability/session-correlation';
 import authSessionProvider from '@auth/stores/auth-session-provider';
 import type EmailTokenTransformer from '@auth/transformers/email-token-transformer';
 import type { EmailTokenAction } from '@auth/types/email-token/email-token-action';
@@ -16,6 +13,10 @@ import emailTokenRedeemHandler, {
   EmailTokenRedeemHandler,
 } from '@auth/utils/email-token-redeem-handler';
 import { buildCodedError, buildEmailToken } from '@tests/builders';
+import loadIsolated from '@tests/unit/utils/isolated-module';
+import { ApiError } from '@vilnacrm/platform-module/api-errors';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import sessionCorrelation from '@vilnacrm/platform-module/observability/session-correlation';
 
 const DOCUMENTS: ReadonlyArray<[EmailTokenAction, string, DocumentNode]> = [
   ['confirm_email', 'ConfirmUser', ConfirmUserDocument],
@@ -70,6 +71,23 @@ describe('emailTokenRedeemHandler', () => {
         query: print(document),
       });
       expect(capture).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(DOCUMENTS)(
+    'builds the %s request from the %s literals evaluated inside the test',
+    async (action, operationName, document) => {
+      const handler = await loadIsolated(
+        async () => (await import('@auth/utils/email-token-redeem-handler')).default
+      );
+      const fetchSpy = answer('{"data":{}}');
+
+      await expect(handler.redeem(action, buildEmailToken())).resolves.toEqual(REDEEMED);
+
+      expect(JSON.parse(String(sentInit(fetchSpy).body))).toMatchObject({
+        operationName,
+        query: print(document),
+      });
     }
   );
 

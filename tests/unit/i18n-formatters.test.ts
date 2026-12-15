@@ -1,6 +1,7 @@
 import type { i18n as I18nType } from 'i18next';
 
 import i18nMod from '@/i18n';
+import localeFormatter from '@vilnacrm/platform-module/locale';
 
 const i18n = i18nMod as unknown as I18nType;
 const JANUARY_15_2026_13_45 = new Date(2026, 0, 15, 13, 45);
@@ -45,5 +46,17 @@ describe('i18n formatters (issue #155)', () => {
     expect(i18n.t('probe_number', { value: 1234.5, lng: 'en' })).toBe('1,234.5');
     expect(i18n.t('probe_percent', { value: 0.1234, lng: 'uk' })).toBe('12,3%');
     expect(i18n.t('probe_relative', { value: -2, lng: 'uk' })).toBe('позавчора');
+  });
+
+  it('binds i18next as the formatter language source in the shell', async () => {
+    const original = { ...process.env };
+    const previousLanguage = i18n.language;
+    process.env.REACT_APP_MAIN_LANGUAGE = 'uk';
+    await i18n.changeLanguage('en');
+
+    expect(localeFormatter.currency(1234.5)).toBe('₴1,234.50');
+
+    await i18n.changeLanguage(previousLanguage);
+    process.env = original;
   });
 });

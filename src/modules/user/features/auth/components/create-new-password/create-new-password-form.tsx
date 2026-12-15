@@ -2,11 +2,11 @@ import { type JSX, useEffect } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import type { PasswordRuleViewSet } from '@/components/types/ui-password-policy-rules';
-import UIForm from '@/components/ui-form';
-import UIPasswordField from '@/components/ui-password-field';
-import UIPasswordPolicyRules from '@/components/ui-password-policy-rules';
-import UIServerFieldError from '@/components/ui-server-field-error';
+import type { PasswordRuleViewSet } from '@/modules/user/components/types/ui-password-policy-rules';
+import UIForm from '@/modules/user/components/ui-form';
+import UIPasswordField from '@/modules/user/components/ui-password-field';
+import UIPasswordPolicyRules from '@/modules/user/components/ui-password-policy-rules';
+import UIServerFieldError from '@/modules/user/components/ui-server-field-error';
 import passwordValidator from '@/modules/user/lib/validations/password';
 import fieldStyles from '@auth/components/form-section/components/styles';
 import useRecoveryFailureBanner from '@auth/hooks/use-recovery-failure-banner';

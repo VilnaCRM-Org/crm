@@ -1,4 +1,4 @@
-import { stubProfile } from '../../e2e/modules/user/features/settings/utils/profile-stub';
+import { stubProfile } from '../../e2e/utils/profile-stub';
 import { stubChallenge, stubSignIn } from '../../e2e/utils/two-factor-responses';
 
 type RouteHandler = (route: unknown) => Promise<unknown>;

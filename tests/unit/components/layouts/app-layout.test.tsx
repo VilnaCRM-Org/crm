@@ -4,15 +4,14 @@ import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter, Outlet, Route, Routes, useNavigate, useOutletContext } from 'react-router';
 
 import AppLayout from '@/components/layouts/app-layout';
-import type { UIAppShellProps } from '@/components/types/ui-app-shell';
-import type { ProtectedOutletContext } from '@/routes/types/protected-outlet-context';
-import type { ShellSlot } from '@/routes/types/shell-slot';
 import testI18n from '@tests/i18n/test-i18n';
+import type { ProtectedOutletContext, ShellSlot } from '@vilnacrm/platform-module/routes';
+import type { UIAppShellProps } from '@vilnacrm/platform-module/ui/types';
 
 let mockFooterPending = false;
 const mockNeverSettles = new Promise<never>(() => undefined);
 
-jest.mock('@/components/ui-footer', () => ({
+jest.mock('@vilnacrm/platform-module/ui/ui-footer', () => ({
   __esModule: true,
   default: (): ReactElement => {
     if (mockFooterPending) throw mockNeverSettles;

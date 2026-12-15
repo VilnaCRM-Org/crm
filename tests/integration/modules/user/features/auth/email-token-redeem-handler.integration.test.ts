@@ -1,7 +1,6 @@
 import { HttpResponse } from 'msw';
 
 import '../../../../setup';
-import observabilityCore from '@/services/observability/observability-core';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import type { EmailTokenAction } from '@auth/types/email-token/email-token-action';
 import type { EmailTokenOutcome } from '@auth/types/email-token/outcome';
@@ -15,6 +14,8 @@ import {
   buildViolation,
   TAKEN_EMAIL_CODE,
 } from '@tests/builders';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import { answerEmailTokenOperation } from '../../../../mocks/email-token-operations';
 import server from '../../../../mocks/server';
@@ -51,12 +52,14 @@ const failed = (reason: string): EmailTokenOutcome =>
 describe('emailTokenRedeemHandler over msw', () => {
   beforeEach(() => {
     useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.seed(null);
     jest.spyOn(observabilityCore, 'captureError').mockImplementation(() => undefined);
   });
 
   afterEach(() => {
     server.resetHandlers();
     useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.seed(null);
     jest.restoreAllMocks();
   });
 
@@ -157,37 +160,37 @@ describe('emailTokenRedeemHandler over msw', () => {
   });
 
   it('ends the local session after a confirmed e-mail change', async () => {
-    useAuthStore.setState({ token: buildAccessToken() });
+    sessionStore.establish({ token: buildAccessToken(), refreshToken: null });
     answerEmailTokenOperation('confirm_email_change', () => redeemedBody('confirm_email_change'));
 
     await emailTokenRedeemHandler.redeem('confirm_email_change', buildEmailToken());
 
-    expect(useAuthStore.getState().token).toBeNull();
+    expect(sessionStore.token()).toBeNull();
   });
 
   it.each<EmailTokenAction>(['confirm_email', 'cancel_email_change'])(
     'keeps the local session after %s',
     async (action) => {
       const token = buildAccessToken();
-      useAuthStore.setState({ token });
+      sessionStore.establish({ token, refreshToken: null });
       answerEmailTokenOperation(action, () => redeemedBody(action));
 
       await emailTokenRedeemHandler.redeem(action, buildEmailToken());
 
-      expect(useAuthStore.getState().token).toBe(token);
+      expect(sessionStore.token()).toBe(token);
     }
   );
 
   it('keeps the local session when the e-mail change is refused', async () => {
     const token = buildAccessToken();
-    useAuthStore.setState({ token });
+    sessionStore.establish({ token, refreshToken: null });
     answerEmailTokenOperation('confirm_email_change', () =>
       codedBody('EMAIL_CHANGE_TOKEN_EXPIRED', 400)
     );
 
     await emailTokenRedeemHandler.redeem('confirm_email_change', buildEmailToken());
 
-    expect(useAuthStore.getState().token).toBe(token);
+    expect(sessionStore.token()).toBe(token);
   });
 
   it('reports a refused redemption through the observability boundary', async () => {

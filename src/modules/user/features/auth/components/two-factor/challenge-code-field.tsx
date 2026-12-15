@@ -2,7 +2,7 @@ import { type JSX, useEffect } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import UIPinInput from '@/components/ui-pin-input';
+import UIPinInput from '@/modules/user/components/ui-pin-input';
 import type { TwoFactorFieldError } from '@/modules/user/types/two-factor/code';
 import type { TwoFactorDto } from '@/modules/user/types/user/two-factor-dto';
 import useChallengeAutoSubmit from '@auth/hooks/use-challenge-auto-submit';

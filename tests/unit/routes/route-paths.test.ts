@@ -6,17 +6,6 @@ const loadRoutePaths = (): Promise<typeof ROUTE_PATHS_TYPE> =>
 
 const EXPECTED_ROUTE_PATHS: ReadonlyArray<readonly [string, string]> = [
   ['home', '/'],
-  ['signUp', '/sign-up'],
-  ['signIn', '/sign-in'],
-  ['twoFactorChallenge', '/sign-in/two-factor'],
-  ['passwordRecovery', '/password-recovery'],
-  ['passwordReset', '/password-reset'],
-  ['socialCallback', '/auth/callback/:provider'],
-  ['socialLinkReturn', '/auth/social-link'],
-  ['confirmEmail', '/confirm-email'],
-  ['emailChangeConfirm', '/email-change/confirm'],
-  ['emailChangeCancel', '/email-change/cancel'],
-  ['settings', '/settings'],
   ['forbidden', '/forbidden'],
   ['serverError', '/server-error'],
   ['boards', '/boards'],

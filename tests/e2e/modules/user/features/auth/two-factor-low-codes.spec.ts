@@ -5,6 +5,7 @@ import { sidebarOf } from '@tests/e2e/utils/app-shell';
 import { expectNoSecrets } from '@tests/e2e/utils/expect-no-secrets';
 import { expect, test } from '@tests/e2e/utils/fixtures';
 import { t } from '@tests/e2e/utils/initialize-localization';
+import { stubProfile } from '@tests/e2e/utils/profile-stub';
 import {
   confirmButtonOf,
   recoveryFieldOf,
@@ -16,8 +17,6 @@ import {
   replyWithRemainingCodes,
   stubChallenge,
 } from '@tests/e2e/utils/two-factor-responses';
-
-import { stubProfile } from '../settings/utils/profile-stub';
 
 const NOTICE_CHUNK = /recovery-codes-notice(?:\.[\w-]+)?\.js$/;
 const RECOVERY_CODE = buildRecoveryCode();

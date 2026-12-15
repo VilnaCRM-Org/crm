@@ -30,7 +30,7 @@ describe('public index performance safeguards', () => {
     expect(rootLayoutSource).not.toContain('CircularProgress');
 
     const fallbackSource = fs.readFileSync(
-      path.resolve(__dirname, '../../../src/components/route-fallback/index.tsx'),
+      path.resolve(__dirname, '../../../src/platform/components/route-fallback/index.tsx'),
       'utf8'
     );
 

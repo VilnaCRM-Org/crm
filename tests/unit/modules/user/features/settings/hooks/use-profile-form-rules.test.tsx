@@ -13,8 +13,6 @@ import TwoFactorCodeNormalizer from '@/modules/user/lib/two-factor-code-normaliz
 import { buildProfileFormValues, buildUserEntity } from '@tests/builders';
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 
-jest.mock('@/i18n', () => ({ __esModule: true, default: { addResourceBundle: jest.fn() } }));
-
 const wrapper = ({ children }: { children: ReactNode }): JSX.Element => (
   <I18nextProvider i18n={createSettingsLocaleI18n('uk')}>{children}</I18nextProvider>
 );

@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import { buildTotpCode } from '@tests/builders';
 import { expectNoSecrets } from '@tests/e2e/utils/expect-no-secrets';
 import { test, expect } from '@tests/e2e/utils/fixtures';
@@ -53,11 +53,11 @@ async function typeByTap(field: Locator, value: string): Promise<void> {
 
 async function reachChallengeByTap(page: Page): Promise<void> {
   await stubSignIn(page, ['challenge']);
-  await page.goto(ROUTE_PATHS.signIn, { waitUntil: 'domcontentloaded' });
+  await page.goto(USER_ROUTE_PATHS.signIn, { waitUntil: 'domcontentloaded' });
   await typeByTap(page.getByPlaceholder(signIn.emailPlaceholder), credentials.email);
   await typeByTap(page.getByPlaceholder(signIn.passwordPlaceholder), credentials.password);
   await page.locator('button', { hasText: signIn.submitLabel }).tap();
-  await expect(page).toHaveURL(new RegExp(`${ROUTE_PATHS.twoFactorChallenge}$`));
+  await expect(page).toHaveURL(new RegExp(`${USER_ROUTE_PATHS.twoFactorChallenge}$`));
   await expect(challengeHeadingOf(page)).toBeVisible();
   await expectNoSecrets(page, { sessionId: secrets.sessionId, password: secrets.password });
 }
@@ -84,7 +84,7 @@ test.describe('The sign-in challenge on touch devices (issue #331)', () => {
       pendingSessionId: SIGN_IN_PENDING_SESSION_ID,
       twoFactorCode: CODE,
     });
-    await expect(page).not.toHaveURL(new RegExp(`${ROUTE_PATHS.twoFactorChallenge}$`));
+    await expect(page).not.toHaveURL(new RegExp(`${USER_ROUTE_PATHS.twoFactorChallenge}$`));
     await expectNoSecrets(page, secrets);
   });
 
@@ -98,7 +98,7 @@ test.describe('The sign-in challenge on touch devices (issue #331)', () => {
 
     await expect.poll(() => challenge.count()).toBe(1);
     expect(challenge.calls[0]?.variables['input']).toMatchObject({ twoFactorCode: 'ABCD-0001' });
-    await expect(page).not.toHaveURL(new RegExp(`${ROUTE_PATHS.twoFactorChallenge}$`));
+    await expect(page).not.toHaveURL(new RegExp(`${USER_ROUTE_PATHS.twoFactorChallenge}$`));
     await expectNoSecrets(page, { ...secrets, code: 'ABCD-0001', typed: RECOVERY_CODE });
   });
 

@@ -5,10 +5,10 @@ import { HttpResponse } from 'msw';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router';
 
-import useConnectivityStore from '@/lib/connectivity/use-connectivity-store';
 import UserProfile from '@/modules/user/features/settings/routes/user-profile';
-import type { TwoFactorStatus } from '@/routes/types/protected-outlet-context';
-import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
+import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
+import type { TwoFactorStatus } from '@/modules/user/types/two-factor/two-factor-status';
+import '@tests/utils/shell-container';
 import {
   buildEmail,
   buildFullName,
@@ -23,6 +23,9 @@ import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i
 import OutcomeNoticeHeader from '@tests/unit/utils/outcome-notice-header';
 import SessionOutlet from '@tests/unit/utils/session-outlet';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import seedSessionToken from '@tests/utils/seed-session-token';
+import useConnectivityStore from '@vilnacrm/platform-module/connectivity';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 jest.mock('@/modules/user/features/settings/hooks/use-social-links', () =>
   jest.requireActual('@tests/unit/utils/social-links-stub')
@@ -88,6 +91,7 @@ const mount = async ({
   twoFactorStatus = 'disabled',
   node = loaded,
 }: MountOptions = {}): Promise<void> => {
+  twoFactorStatusStore.record(twoFactorStatus);
   answerProfileOperation('CurrentUser', {
     respond: () => HttpResponse.json({ data: { meUser: node } }),
   });
@@ -96,7 +100,7 @@ const mount = async ({
       <OutcomeNoticeHeader />
       <main>
         <MemoryRouter>
-          <SessionOutlet signOut={signOut} twoFactorStatus={twoFactorStatus}>
+          <SessionOutlet signOut={signOut}>
             <UserProfile />
           </SessionOutlet>
         </MemoryRouter>
@@ -161,7 +165,7 @@ describe('settings page save outcomes (page)', () => {
 
   beforeEach(() => {
     resetClientStores();
-    useAuthStore.setState({ ...CLEARED_AUTH_STATE, token: buildToken() });
+    seedSessionToken(buildToken());
     useConnectivityStore.setState({ online: true });
   });
 
@@ -171,7 +175,7 @@ describe('settings page save outcomes (page)', () => {
 
   afterAll(() => {
     server.close();
-    useAuthStore.setState(CLEARED_AUTH_STATE);
+    resetClientStores();
     useConnectivityStore.setState({ online: true });
   });
 
@@ -229,7 +233,7 @@ describe('settings page save outcomes (page)', () => {
   });
 
   it('sends the app code with an e-mail change when 2FA is on', async () => {
-    await mount({ twoFactorStatus: 'enabled' });
+    await mount({ twoFactorStatus: 'enabled', node: { ...loaded, twoFactorEnabled: true } });
     await editEmail();
     await typeInto(CODE, TOTP);
 
@@ -261,7 +265,7 @@ describe('settings page save outcomes (page)', () => {
   ])('shows %s on the code field and keeps the session', async (_name, error, message) => {
     await mount();
     await editEmail();
-    const { token } = useAuthStore.getState();
+    const token = sessionStore.token();
 
     await submitEmailWith(() => graphQLError(error));
 
@@ -269,7 +273,7 @@ describe('settings page save outcomes (page)', () => {
     await waitFor(() => expect(field(CODE)).toHaveFocus());
     expect(field(CODE)).toHaveAttribute('aria-invalid', 'true');
     expect(field(EMAIL)).toHaveValue(NEW_EMAIL);
-    expect(useAuthStore.getState().token).toBe(token);
+    expect(sessionStore.token()).toBe(token);
     expect(screen.queryByText(GENERIC)).not.toBeInTheDocument();
   });
 
@@ -426,7 +430,7 @@ describe('settings page save outcomes (page)', () => {
     const signOut = jest.fn();
     await mount({ signOut });
     await editEmail(TAKEN_EMAIL);
-    const { token } = useAuthStore.getState();
+    const token = sessionStore.token();
 
     await submitEmailWith(() =>
       graphQLError({
@@ -443,7 +447,7 @@ describe('settings page save outcomes (page)', () => {
     ).toBeVisible();
     expect(screen.queryByText(GENERIC)).not.toBeInTheDocument();
     expect(field(EMAIL)).toHaveValue(TAKEN_EMAIL);
-    expect(useAuthStore.getState().token).toBe(token);
+    expect(sessionStore.token()).toBe(token);
     expect(signOut).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole('button', { name: 'Увійти знову' }));
@@ -454,7 +458,7 @@ describe('settings page save outcomes (page)', () => {
   it('shows the generic notice for "Access Denied." and keeps the session', async () => {
     await mount();
     await editName();
-    const { token } = useAuthStore.getState();
+    const token = sessionStore.token();
 
     await submitWith(() =>
       graphQLError({ message: 'Access Denied.', extensions: { code: 'FORBIDDEN', status: 403 } })
@@ -464,7 +468,7 @@ describe('settings page save outcomes (page)', () => {
     expect(screen.queryByRole('button', { name: RETRY })).not.toBeInTheDocument();
     await waitFor(() => expect(saveButton()).toHaveFocus());
     expect(field(NAME)).toHaveValue(NEW_NAME);
-    expect(useAuthStore.getState().token).toBe(token);
+    expect(sessionStore.token()).toBe(token);
   });
 
   it('shows the rate-limit notice without an action for an HTTP 429', async () => {
@@ -591,7 +595,7 @@ describe('settings page save outcomes (page)', () => {
         })
     );
 
-    await waitFor(() => expect(useAuthStore.getState().token).toBeNull());
+    await waitFor(() => expect(sessionStore.token()).toBeNull());
     expect(screen.queryByRole('button', { name: 'Закрити сповіщення' })).not.toBeInTheDocument();
     expect(screen.queryByText(GENERIC)).not.toBeInTheDocument();
     expect(screen.queryAllByRole('alert').filter((node) => node.textContent !== '')).toEqual([]);

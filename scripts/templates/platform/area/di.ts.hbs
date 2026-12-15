@@ -1,0 +1,17 @@
+import type { DependencyContainer } from 'tsyringe';
+
+import type { ModuleRegistrar } from '../../types/di';
+
+import {{constantCase area}}_TOKENS from './tokens';
+
+import {{camelCase area}}Provider from '.';
+
+class {{pascalCase area}}Registrar implements ModuleRegistrar {
+  public register(container: DependencyContainer): void {
+    container.register({{constantCase area}}_TOKENS.{{pascalCase area}}Provider, {
+      useValue: {{camelCase area}}Provider,
+    });
+  }
+}
+
+export default new {{pascalCase area}}Registrar();

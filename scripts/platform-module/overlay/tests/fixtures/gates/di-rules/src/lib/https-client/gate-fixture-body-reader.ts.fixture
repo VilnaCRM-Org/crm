@@ -1,0 +1,10 @@
+import ResponseMessages from './response-messages';
+import HttpResponseProcessor from './http-response-processor';
+
+export default class GateFixtureBodyReader {
+  private readonly processor = new HttpResponseProcessor(undefined as never);
+
+  public message(): string {
+    return `${String(this.processor)} ${String(ResponseMessages)}`;
+  }
+}

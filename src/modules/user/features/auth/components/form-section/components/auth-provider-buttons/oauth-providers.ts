@@ -1,7 +1,7 @@
-import { ReactComponent as Facebook } from '@/assets/icons/social/facebook-color.svg';
-import { ReactComponent as GitHub } from '@/assets/icons/social/github-color.svg';
-import { ReactComponent as Google } from '@/assets/icons/social/google-color.svg';
-import { ReactComponent as Twitter } from '@/assets/icons/social/twitter-color.svg';
+import { ReactComponent as Facebook } from '@auth/assets/social/facebook-color.svg';
+import { ReactComponent as GitHub } from '@auth/assets/social/github-color.svg';
+import { ReactComponent as Google } from '@auth/assets/social/google-color.svg';
+import { ReactComponent as Twitter } from '@auth/assets/social/twitter-color.svg';
 import type {
   OAuthProviderList,
   OAuthProviderStart,

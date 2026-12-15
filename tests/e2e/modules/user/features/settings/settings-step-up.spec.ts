@@ -1,14 +1,13 @@
 import { buildEmail, buildPassword } from '@tests/builders';
 import fillInput from '@tests/e2e/utils/fill-input';
 import { test, expect } from '@tests/e2e/utils/fixtures';
-
 import {
   replyWithCodedError,
   replyWithPasswordSet,
   replyWithProfile,
   signInToSettings,
   stubProfile,
-} from './utils/profile-stub';
+} from '@tests/e2e/utils/profile-stub';
 import {
   currentPasswordField,
   newPasswordField,
@@ -18,7 +17,7 @@ import {
   saveEditedEmail,
   setPasswordButton,
   text,
-} from './utils/settings-page';
+} from '@tests/e2e/utils/settings-page';
 
 const newEmail = buildEmail();
 const newPassword = buildPassword();

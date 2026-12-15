@@ -1,31 +1,22 @@
 import { create } from 'zustand';
 
-import preloadedAuthTokenSeed from '@/config/env/preloaded-auth-token';
-import sandboxDemoSessionProvider from '@/config/env/sandbox-demo-session-provider';
 import type { AuthState } from '@auth/types/auth-store';
+import sessionStore from '@vilnacrm/platform-module/session';
+
+import SessionEndHandler from './session-end-handler';
 
 export const CLEARED_AUTH_STATE: AuthState = {
-  email: '',
-  token: null,
-  refreshToken: null,
   user: null,
   loginLoading: false,
   loginError: null,
   registerLoading: false,
   registerError: null,
-  twoFactorStatus: 'unknown',
   pendingSessionId: null,
   recoveryCodesRemaining: null,
 };
 
-const useAuthStore = create<AuthState>()(() => {
-  const demoSession = sandboxDemoSessionProvider.restore();
+const useAuthStore = create<AuthState>()(() => CLEARED_AUTH_STATE);
 
-  return {
-    ...CLEARED_AUTH_STATE,
-    email: demoSession?.email ?? CLEARED_AUTH_STATE.email,
-    token: demoSession?.token ?? preloadedAuthTokenSeed.read(),
-  };
-});
+new SessionEndHandler(sessionStore, useAuthStore, CLEARED_AUTH_STATE).attach();
 
 export default useAuthStore;

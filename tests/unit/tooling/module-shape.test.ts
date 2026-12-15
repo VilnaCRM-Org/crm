@@ -26,6 +26,10 @@ const ruleFor = (name: string): ForbiddenRule => {
 };
 
 const disallowed = (folders: readonly string[]): string => `(?!(?:${folders.join('|')})/)[^/]+/`;
+const MODULE_ROOT = `(src/modules/[^/]+|${moduleShape.platform.root})`;
+const TESTS_ROOT =
+  '(tests/(?:e2e|integration|unit)/modules/[a-z0-9-]+|' +
+  `${moduleShape.platform.testsRoots.join('|')})`;
 
 const readText = (relativePath: string): string =>
   fs.readFileSync(path.join(repoRoot, relativePath), 'utf-8');
@@ -43,13 +47,10 @@ const folderSegments = (paths: string[], prefix: string): string[] =>
 
 describe('config/module-shape.json is the single source of the folder law (issue #108)', () => {
   it.each([
-    [
-      'module-allowed-folders',
-      `^src/modules/[^/]+/${disallowed(moduleShape.module.allowedFolders)}`,
-    ],
+    ['module-allowed-folders', `^${MODULE_ROOT}/${disallowed(moduleShape.module.allowedFolders)}`],
     [
       'feature-allowed-folders',
-      `^src/modules/[^/]+/features/[^/]+/${disallowed(moduleShape.feature.allowedFolders)}`,
+      `^${MODULE_ROOT}/features/[^/]+/${disallowed(moduleShape.feature.allowedFolders)}`,
     ],
     [
       'tests-top-level-allowed-folders',
@@ -57,15 +58,11 @@ describe('config/module-shape.json is the single source of the folder law (issue
     ],
     [
       'tests-module-allowed-folders',
-      `^tests/(?:e2e|integration|unit)/modules/[a-z0-9-]+/${disallowed(
-        moduleShape.tests.moduleAllowedFolders
-      )}`,
+      `^${TESTS_ROOT}/${disallowed(moduleShape.tests.moduleAllowedFolders)}`,
     ],
     [
       'tests-feature-allowed-folders',
-      `^tests/(?:e2e|integration|unit)/modules/[a-z0-9-]+/features/[a-z0-9-]+/${disallowed(
-        moduleShape.tests.featureAllowedFolders
-      )}`,
+      `^${TESTS_ROOT}/features/[a-z0-9-]+/${disallowed(moduleShape.tests.featureAllowedFolders)}`,
     ],
   ])('%s is built from the shared policy, not a second hardcoded list', (name, expected) => {
     const rule = ruleFor(name);
@@ -89,6 +86,30 @@ describe('config/module-shape.json is the single source of the folder law (issue
     expect(source).toContain("require('./config/module-shape.json')");
     expect(source).not.toContain('config|features|hooks|lib|store|types|utils');
     expect(source).not.toContain('assets|components|hooks|i18n|repositories');
+  });
+});
+
+describe('the platform root in config/module-shape.json (issue #419, Story 2.23, RP-10)', () => {
+  it('names the staging root and its two test roots in one block', () => {
+    expect(moduleShape.platform).toEqual({
+      root: 'src/platform',
+      testsRoots: ['tests/unit/platform', 'tests/integration/platform'],
+    });
+  });
+
+  it('lets a module test tree mirror config, hooks and utils as the platform and u/ do', () => {
+    expect(moduleShape.tests.moduleAllowedFolders).toEqual([
+      'components',
+      'config',
+      'features',
+      'helpers',
+      'hooks',
+      'lib',
+      'repositories',
+      'store',
+      'transformers',
+      'utils',
+    ]);
   });
 });
 

@@ -1,11 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
-import ROUTE_PATHS from '@/routes/route-paths';
-import {
-  type ProfileReplies,
-  replyWithProfile,
-  stubProfile,
-} from '@tests/e2e/modules/user/features/settings/utils/profile-stub';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import {
   burgerOf,
   chipOf,
@@ -18,6 +13,7 @@ import {
 } from '@tests/e2e/utils/app-shell';
 import { test, expect } from '@tests/e2e/utils/fixtures';
 import { t } from '@tests/e2e/utils/initialize-localization';
+import { type ProfileReplies, replyWithProfile, stubProfile } from '@tests/e2e/utils/profile-stub';
 import { seedPreloadedAuthToken } from '@tests/utils/seed-preloaded-auth-token';
 
 interface SpacingReport {
@@ -76,7 +72,7 @@ async function openShell(
   await page.setViewportSize(viewport);
   await seedPreloadedAuthToken(page);
   await stubProfile(page, replies);
-  await page.goto(ROUTE_PATHS.settings, { waitUntil: 'domcontentloaded' });
+  await page.goto(USER_ROUTE_PATHS.settings, { waitUntil: 'domcontentloaded' });
   await expectShellReady(page);
   await expect(chipOf(page)).toHaveAccessibleName(/\S/u);
   await page.evaluate(async () => {

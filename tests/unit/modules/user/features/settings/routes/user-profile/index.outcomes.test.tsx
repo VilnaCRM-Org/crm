@@ -4,13 +4,14 @@ import type { JSX, ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router';
 
-import useNotifications from '@/hooks/use-notifications';
-import type { NotificationDraft } from '@/lib/notifications/types/notification-draft';
-import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
 import UserProfile from '@/modules/user/features/settings/routes/user-profile';
+import '@tests/utils/shell-container';
 import createSettingsLocaleI18n from '@tests/unit/utils/create-settings-locale-i18n';
 import SessionOutlet from '@tests/unit/utils/session-outlet';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
+import type { NotificationDraft } from '@vilnacrm/platform-module/notifications/types';
 
 jest.mock('@/modules/user/features/settings/hooks/use-social-links', () =>
   jest.requireActual('@tests/unit/utils/social-links-stub')

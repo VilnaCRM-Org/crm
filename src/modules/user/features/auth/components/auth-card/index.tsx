@@ -1,4 +1,4 @@
-import { Box } from '@mui/material';
+import Box from '@mui/material/Box';
 import type { JSX } from 'react';
 
 import styles from '@auth/components/form-section/styles';

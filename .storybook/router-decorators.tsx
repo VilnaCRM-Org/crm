@@ -10,14 +10,23 @@ import {
   type RouteObject,
 } from 'react-router';
 
-import type { ProtectedOutletContext } from '../src/routes/types/protected-outlet-context';
+import type {
+  ProtectedOutletContext,
+  ProtectedSessionContext,
+} from '@vilnacrm/platform-module/routes';
 
 import { noop } from './story-callbacks';
 
 export const storySignOut: ProtectedOutletContext = {
   signOut: noop,
-  twoFactorStatus: 'unknown',
-  setTwoFactorStatus: noop,
+};
+
+export const storySession: ProtectedSessionContext = {
+  signOut: noop,
+  session: {
+    token: () => 'story-session-token',
+    rejected: () => Promise.resolve('transient'),
+  },
 };
 
 export function withMemoryRouter(initialPath = '/'): Decorator {

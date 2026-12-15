@@ -6,7 +6,7 @@ import { buildUserEntity } from '@tests/builders';
 const mockConnectivity = jest.fn<boolean, []>();
 const mockEmailResend = jest.fn();
 
-jest.mock('@/hooks/use-connectivity', () => ({
+jest.mock('@/modules/user/hooks/use-connectivity', () => ({
   __esModule: true,
   default: (): boolean => mockConnectivity(),
 }));

@@ -3,12 +3,15 @@
 import fs from 'fs';
 import path from 'path';
 
-import AppConfigSchema from '@/config/runtime/app-config-schema';
-import featureFlagService from '@/config/runtime/feature-flag-service';
+import AppConfigSchema from '@/platform/config/runtime-config/app-config-schema';
+import PlatformBoundPathGuard from '@tests/utils/platform-bound-path-guard';
+import featureFlagService from '@vilnacrm/platform-module/runtime-config/feature-flag-service';
 
 import { FLAG_ENV_PREFIX, renderAppConfig, toCamelCase } from '../../../scripts/render-app-config';
 
 const projectRoot = path.resolve(__dirname, '..', '..', '..');
+
+new PlatformBoundPathGuard(projectRoot).verify('runtime-config-contract');
 
 const readFile = (relativePath: string): string =>
   fs.readFileSync(path.join(projectRoot, relativePath), 'utf8');
@@ -17,11 +20,36 @@ const SHELL = 'public/index.html';
 const ROUTE_COVERAGE = 'tests/e2e/route-coverage.tsv';
 const USER_OPTIONS =
   'src/modules/user/features/auth/components/form-section/components/user-options/index.tsx';
-const SCHEMA = 'src/config/runtime/app-config-schema.ts';
-const UNION = 'src/config/runtime/types/feature-flag.ts';
+const SCHEMA = 'src/platform/config/runtime-config/app-config-schema.ts';
+const UNION = 'src/platform/types/runtime-config/feature-flag.ts';
 const RENDERER = 'scripts/render-app-config.js';
+const NON_URL_SETTINGS = ['flags', 'remotes'];
 const DOCS = 'docs/feature-flags.md';
 const ENTRY = 'src/index.tsx';
+const ROUTE_CONTRACTS = [
+  'src/routes/app-routes.ts',
+  'src/modules/user/features/auth/routes/index.ts',
+  'src/modules/user/features/settings/routes/index.ts',
+];
+
+const READ_FILES = [
+  SHELL,
+  ROUTE_COVERAGE,
+  USER_OPTIONS,
+  SCHEMA,
+  UNION,
+  RENDERER,
+  DOCS,
+  ENTRY,
+  '.env.example',
+  ...ROUTE_CONTRACTS,
+];
+
+const missingOrEmpty = (relativePaths: readonly string[]): string[] =>
+  relativePaths.filter((relativePath) => {
+    const absolute = path.join(projectRoot, relativePath);
+    return !fs.existsSync(absolute) || fs.readFileSync(absolute, 'utf8').trim() === '';
+  });
 
 // Both the id AND the JSON type are part of the contract: a block that loses `application/json`
 // would become an executable script, so matching the id alone would let that regression pass.
@@ -92,15 +120,9 @@ const urlSettings = (): Array<{ envVar: string; key: string }> => {
   );
 };
 
-const ROUTE_CONTRACTS = [
-  'src/routes/app-routes.ts',
-  'src/modules/user/features/auth/routes/index.ts',
-  'src/modules/user/features/settings/routes/index.ts',
-];
-
 const isRouteRegistered = (routePathKey: string): boolean =>
   ROUTE_CONTRACTS.map(readFile).some((source) =>
-    new RegExp(`path:\\s*ROUTE_PATHS\\.${routePathKey}\\b`).test(source)
+    new RegExp(`path:\\s*(?:USER_)?ROUTE_PATHS\\.${routePathKey}\\b`).test(source)
   );
 
 const routeCoverageRows = (routePathKey: string): string[][] =>
@@ -114,6 +136,16 @@ const routeCoverageRows = (routePathKey: string): string[][] =>
 // FEATURE_FLAG_DEFAULTS. Adding a flag to three of them ships a flag that silently cannot be
 // turned on (or one the container entrypoint rejects at start-up). This suite is the tie.
 describe('runtime configuration contract', () => {
+  it('reads only files that exist and are non-empty', () => {
+    expect(missingOrEmpty(READ_FILES)).toEqual([]);
+  });
+
+  it('names a file it reads that is missing', () => {
+    const moved = 'src/config/runtime/app-config-schema.ts';
+
+    expect(missingOrEmpty([...READ_FILES, moved])).toEqual([moved]);
+  });
+
   it('declares the same flags in the HTML shell, the zod schema and the flag service', () => {
     const registered = registeredFlagNames();
 
@@ -152,7 +184,7 @@ describe('runtime configuration contract', () => {
     const settings = urlSettings();
     const declared = appConfigEnvKeys('.env.example');
     const schemaKeys = Object.keys(AppConfigSchema.shape)
-      .filter((key) => key !== 'flags')
+      .filter((key) => !NON_URL_SETTINGS.includes(key))
       .sort();
 
     expect(settings.length).toBeGreaterThan(0);
@@ -241,7 +273,7 @@ describe('runtime configuration contract', () => {
     expect(isRouteRegistered('signIn')).toBe(true);
     expect(isRouteRegistered('notARealRouteKey')).toBe(false);
 
-    expect(readFile(USER_OPTIONS)).toContain('href={ROUTE_PATHS.passwordRecovery}');
+    expect(readFile(USER_OPTIONS)).toContain('href={USER_ROUTE_PATHS.passwordRecovery}');
     expect(isRouteRegistered('passwordRecovery')).toBe(true);
 
     const rows = routeCoverageRows('passwordRecovery');

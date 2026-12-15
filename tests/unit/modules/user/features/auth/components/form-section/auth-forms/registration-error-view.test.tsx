@@ -4,10 +4,10 @@ import userEvent from '@testing-library/user-event';
 import type { JSX } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { paletteColors } from '@/styles/colors';
 import RegErrorView from '@auth/components/form-section/auth-forms/registration-error-view';
+import { paletteColors } from '@vilnacrm/platform-module/ui/theme/colors';
 
-jest.mock('@/assets/notification/error.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/notification/error.svg', () => ({ ReactComponent: 'svg' }));
 
 jest.mock('react-i18next', () => ({
   useTranslation: (): { t: (key: string) => string } => ({

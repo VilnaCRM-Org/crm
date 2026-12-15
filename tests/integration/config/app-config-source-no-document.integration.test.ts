@@ -6,8 +6,8 @@
  *
  * @jest-environment @stryker-mutator/jest-runner/jest-env/node
  */
-import appConfigSource from '@/config/runtime/app-config-source';
-import type { AppConfigValues } from '@/config/runtime/types/app-config';
+import appConfigSource from '@vilnacrm/platform-module/runtime-config';
+import type { AppConfigValues } from '@vilnacrm/platform-module/runtime-config/types';
 
 describe('runtime configuration source without a document global', () => {
   it('runs in an environment where no document global is declared', () => {

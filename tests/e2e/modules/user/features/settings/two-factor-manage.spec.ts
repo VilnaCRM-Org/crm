@@ -3,6 +3,11 @@ import type { Page } from '@playwright/test';
 import { buildCredentials, buildRecoveryCode, buildTotpCode } from '@tests/builders';
 import { expectNoSecrets } from '@tests/e2e/utils/expect-no-secrets';
 import { expect, test } from '@tests/e2e/utils/fixtures';
+import {
+  replyWithEndedSession,
+  signInToSettings,
+  stubProfile,
+} from '@tests/e2e/utils/profile-stub';
 import { submitSignIn, typeCode as typeChallengeCode } from '@tests/e2e/utils/reach-challenge';
 import { stubChallenge, stubSignIn } from '@tests/e2e/utils/two-factor-responses';
 import {
@@ -16,7 +21,6 @@ import {
   stubSetup,
 } from '@tests/e2e/utils/two-factor-settings-responses';
 
-import { replyWithEndedSession, signInToSettings, stubProfile } from './utils/profile-stub';
 import {
   cancelOf,
   codeListOf,

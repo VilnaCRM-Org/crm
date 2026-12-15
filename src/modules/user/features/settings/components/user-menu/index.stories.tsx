@@ -11,16 +11,21 @@ const meta: Meta<typeof UserMenu> = {
   component: UserMenu,
   tags: ['autodocs'],
   args: {
+    layout: 'desktop',
     identity: { displayName: 'Євгенія Маслова', monogram: 'ЄМ' },
     signOut: noop,
+  },
+  argTypes: {
+    layout: { control: { type: 'inline-radio' }, options: ['mobile', 'tablet', 'desktop'] },
   },
   decorators: [withMemoryRouter('/'), withUserMenuPadding],
   parameters: {
     docs: {
       description: {
         component:
-          'The user chip and its menu. The layout follows the viewport: the chip at 1024 px and ' +
-          'wider, the avatar below. Pending (no name yet) shows the person glyph and is still ' +
+          'The user chip and its menu. The layout comes from the `layout` prop the shell slot ' +
+          'passes, which the shell derives from the viewport: the chip on tablet and desktop, ' +
+          'the avatar on mobile. Pending (no name yet) shows the person glyph and is still ' +
           'operable. Escape returns focus to the chip, Tab closes the menu and moves on, and a ' +
           'click outside closes it without activating what lies under the pointer and returns ' +
           'focus to the chip.',
@@ -38,6 +43,12 @@ export const Ready: Story = {};
 
 export const Pending: Story = { args: { identity: null } };
 
-export const ReadyMobile: Story = { globals: { viewport: { value: 'xs', isRotated: false } } };
+export const ReadyMobile: Story = {
+  args: { layout: 'mobile' },
+  globals: { viewport: { value: 'xs', isRotated: false } },
+};
 
-export const ReadyDesktop: Story = { globals: { viewport: { value: 'xl', isRotated: false } } };
+export const ReadyDesktop: Story = {
+  args: { layout: 'desktop' },
+  globals: { viewport: { value: 'xl', isRotated: false } },
+};

@@ -1,16 +1,21 @@
-import { useTheme } from '@mui/material/styles';
+import { ThemeProvider, useTheme } from '@mui/material/styles';
 import { render, screen } from '@testing-library/react';
 import { Component, type JSX, type ReactNode, Suspense } from 'react';
 
-import pageReloadNavigator from '@/lib/reliability/page-reload-navigator';
 import routeMapper from '@/routes/route-mapper';
-import type { AppRouteObject } from '@/routes/types/app-route';
-import { paletteColors } from '@/styles/colors';
 import { buildToken } from '@tests/builders';
+import pageReloadNavigator from '@vilnacrm/platform-module/reliability/page-reload-navigator';
+import type { AppRouteObject } from '@vilnacrm/platform-module/routes';
+import theme from '@vilnacrm/platform-module/ui/theme';
+import { paletteColors } from '@vilnacrm/platform-module/ui/theme/colors';
 
 const mockShellLoad = jest.fn();
 
-jest.mock('@/providers/mui-theme/mui-theme-shell-loader', () => ({
+const AppThemeShell = ({ children }: { children: ReactNode }): JSX.Element => (
+  <ThemeProvider theme={theme}>{children}</ThemeProvider>
+);
+
+jest.mock('@vilnacrm/platform-module/ui/theme/mui-theme-shell-loader', () => ({
   __esModule: true,
   default: { load: (): Promise<unknown> => mockShellLoad() },
 }));
@@ -60,10 +65,7 @@ describe('route mapper MUI theme chunk', () => {
   });
 
   it('renders every page inside the application theme', async () => {
-    const { default: MuiThemeShell } = jest.requireActual<
-      typeof import('@/providers/mui-theme/mui-theme-shell')
-    >('@/providers/mui-theme/mui-theme-shell');
-    mockShellLoad.mockResolvedValue({ default: MuiThemeShell });
+    mockShellLoad.mockResolvedValue({ default: AppThemeShell });
 
     mount({
       path: `/${buildToken()}`,

@@ -1,0 +1,9 @@
+import type { Meta, StoryObj } from '@storybook/react-webpack5';
+
+import MissingComponent from './missing-component';
+
+const meta: Meta<typeof MissingComponent> = { title: 'Gate fixture/Missing', component: MissingComponent };
+
+export default meta;
+
+export const Default: StoryObj<typeof MissingComponent> = {};

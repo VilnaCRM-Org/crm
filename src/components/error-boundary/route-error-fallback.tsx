@@ -1,11 +1,10 @@
 import { type JSX, useCallback, useEffect } from 'react';
 import { isRouteErrorResponse, useLocation, useNavigate, useRouteError } from 'react-router';
 
-import type { RouteErrorProps } from '@/components/types/error-boundary';
-import pageReloadNavigator from '@/lib/reliability/page-reload-navigator';
-import recoveryStrategyDetector from '@/lib/reliability/recovery-strategy-detector';
-
-import ErrorFallback from './error-fallback';
+import pageReloadNavigator from '@vilnacrm/platform-module/reliability/page-reload-navigator';
+import strategyDetector from '@vilnacrm/platform-module/reliability/recovery-strategy-detector';
+import ErrorFallback from '@vilnacrm/platform-module/ui/error-boundary/error-fallback';
+import type { RouteErrorProps } from '@vilnacrm/platform-module/ui/error-boundary/types';
 
 function toError(routeError: unknown): Error {
   if (routeError instanceof Error) return routeError;
@@ -32,7 +31,7 @@ export default function RouteErrorFallback({ landmark }: RouteErrorProps): JSX.E
   const routeError = useRouteError();
   const navigate = useNavigate();
   const location = useLocation();
-  const recovery = recoveryStrategyDetector.classify(routeError);
+  const recovery = strategyDetector.classify(routeError);
   const { pathname, search, hash, state, key } = location;
   const reset = useCallback((): void => {
     navigate({ pathname, search, hash }, { replace: true, state });

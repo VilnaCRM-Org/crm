@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import CardPendingView from '@auth/components/card-pending-view';
 import CardBackControl from '@auth/components/reset-password/card-back-control';
 import RecoveryResultView from '@auth/components/reset-password/recovery-result-view';
@@ -14,7 +14,7 @@ export default function EmailTokenSection({ action }: EmailTokenSectionProps): J
   if (view.status === 'pending') return <CardPendingView message={view.message} />;
   return (
     <>
-      {view.back && <CardBackControl to={ROUTE_PATHS.signIn} />}
+      {view.back && <CardBackControl to={USER_ROUTE_PATHS.signIn} />}
       <RecoveryResultView title={view.title} body={view.body} action={view.action} />
     </>
   );

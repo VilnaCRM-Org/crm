@@ -2,7 +2,7 @@ import { act, renderHook, type RenderHookResult } from '@testing-library/react';
 import * as React from 'react';
 
 import useStore from '@/modules/user/features/settings/hooks/use-two-factor-transition';
-import type { TwoFactorStatus } from '@/routes/types/protected-outlet-context';
+import type { TwoFactorStatus } from '@/modules/user/types/two-factor/two-factor-status';
 import { buildOtpauthUri, buildRecoveryCodeSet, buildTotpSecret } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 

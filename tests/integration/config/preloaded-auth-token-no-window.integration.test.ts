@@ -10,6 +10,7 @@ import preloadedAuthTokenSeed from '@/config/env/preloaded-auth-token';
 import { buildToken } from '@tests/builders';
 
 const ENV_KEY = 'REACT_APP_LHCI_PRELOADED_AUTH_TOKEN';
+const OPT_IN_KEY = 'ENABLE_PRELOADED_AUTH_TOKEN_SEED';
 
 describe('preloaded auth token seed without a window global', () => {
   const originalEnv = process.env[ENV_KEY];
@@ -30,5 +31,39 @@ describe('preloaded auth token seed without a window global', () => {
 
     delete process.env[ENV_KEY];
     expect(preloadedAuthTokenSeed.read()).toBeNull();
+  });
+});
+
+describe('preloaded auth token seed in a production build', () => {
+  const originalEnv = process.env;
+
+  beforeEach(() => {
+    process.env = { ...originalEnv, NODE_ENV: 'production' };
+    delete process.env[OPT_IN_KEY];
+  });
+
+  afterEach(() => {
+    process.env = originalEnv;
+  });
+
+  it('returns null without the opt-in flag even when the env carries a token', () => {
+    process.env[ENV_KEY] = buildToken();
+
+    expect(preloadedAuthTokenSeed.read()).toBeNull();
+  });
+
+  it('returns null when the opt-in flag is anything but true', () => {
+    process.env[ENV_KEY] = buildToken();
+    process.env[OPT_IN_KEY] = 'false';
+
+    expect(preloadedAuthTokenSeed.read()).toBeNull();
+  });
+
+  it('seeds the env token once the build opted in', () => {
+    const envToken = buildToken();
+    process.env[ENV_KEY] = envToken;
+    process.env[OPT_IN_KEY] = 'true';
+
+    expect(preloadedAuthTokenSeed.read()).toBe(envToken);
   });
 });

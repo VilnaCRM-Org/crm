@@ -1,0 +1,5 @@
+export default class UncoveredValueNormalizer {
+  public normalize(value: string): string {
+    return value.trim().toLowerCase();
+  }
+}

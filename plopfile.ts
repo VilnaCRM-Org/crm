@@ -9,6 +9,7 @@ export interface ModuleShape {
   locales: string[];
   module: { allowedFolders: string[] };
   feature: { allowedFolders: string[] };
+  platform: { root: string; testsRoots: string[] };
   tests: {
     rootAllowedFolders: string[];
     moduleAllowedFolders: string[];
@@ -21,12 +22,27 @@ export interface ScaffoldFile {
   path: string;
 }
 
-export type TemplateData = Record<string, string> & { module: string; feature: string };
+export type RenderData = Record<string, string>;
+
+export type TemplateData = RenderData & { module: string; feature: string };
 
 export interface ScaffoldContext {
   root: string;
   camel: (input: string) => string;
-  render: (template: string, data: TemplateData) => string;
+  render: (template: string, data: RenderData) => string;
+}
+
+export type PlatformEntries = Record<string, string>;
+
+export interface PlatformRegistrarLine {
+  name: string;
+  specifier: string;
+}
+
+export interface PlatformEntryFiles {
+  exports: string;
+  tsconfig: string;
+  readme: string;
 }
 
 export interface Undo {
@@ -96,6 +112,54 @@ export const FEATURE_FILES: ScaffoldFile[] = [
   { template: 'tests/e2e/feature.spec.ts.hbs', path: `${E2E_ROOT}/{{feature}}.spec.ts` },
 ];
 
+const PLATFORM_ROOT = 'src/platform';
+const PLATFORM_UNIT_ROOT = 'tests/unit/platform';
+const PLATFORM_SPECIFIER = '@vilnacrm/platform-module';
+
+export const PLATFORM_LAYERS = ['lib', 'utils', 'config'];
+
+export const PLATFORM_AREA_FILES: ScaffoldFile[] = [
+  { template: 'platform/area/index.ts.hbs', path: `${PLATFORM_ROOT}/{{layer}}/{{area}}/index.ts` },
+  { template: 'platform/area/types.ts.hbs', path: `${PLATFORM_ROOT}/types/{{area}}/index.ts` },
+  {
+    template: 'platform/tests/area.test.ts.hbs',
+    path: `${PLATFORM_UNIT_ROOT}/{{layer}}/{{area}}/index.test.ts`,
+  },
+];
+
+export const PLATFORM_REGISTRAR_FILES: ScaffoldFile[] = [
+  {
+    template: 'platform/area/tokens.ts.hbs',
+    path: `${PLATFORM_ROOT}/{{layer}}/{{area}}/tokens.ts`,
+  },
+  { template: 'platform/area/di.ts.hbs', path: `${PLATFORM_ROOT}/{{layer}}/{{area}}/di.ts` },
+  {
+    template: 'platform/tests/area-di.test.ts.hbs',
+    path: `${PLATFORM_UNIT_ROOT}/{{layer}}/{{area}}/di.test.ts`,
+  },
+];
+
+const PLATFORM_FEATURE_ROOT = `${PLATFORM_ROOT}/features/{{feature}}`;
+
+export const PLATFORM_FEATURE_FILES: ScaffoldFile[] = [
+  {
+    template: 'platform/feature/types/index.ts.hbs',
+    path: `${PLATFORM_FEATURE_ROOT}/types/index.ts`,
+  },
+  {
+    template: 'platform/feature/stores/use-feature-store.ts.hbs',
+    path: `${PLATFORM_FEATURE_ROOT}/stores/use-{{feature}}-store.ts`,
+  },
+  {
+    template: 'platform/feature/hooks/use-feature.ts.hbs',
+    path: `${PLATFORM_FEATURE_ROOT}/hooks/use-{{feature}}.ts`,
+  },
+  {
+    template: 'platform/tests/use-feature.test.ts.hbs',
+    path: `${PLATFORM_UNIT_ROOT}/features/{{feature}}/hooks/use-{{feature}}.test.ts`,
+  },
+];
+
 const FILLED_MODULE_FOLDERS = ['config', 'features'];
 const FILLED_FEATURE_FOLDERS = [
   'components',
@@ -121,6 +185,122 @@ export function placeholderFolders(allowed: string[], filled: string[]): string[
 
 export function fillPath(template: string, module: string, feature: string): string {
   return template.split('{{module}}').join(module).split('{{feature}}').join(feature);
+}
+
+export function fillTokens(template: string, data: RenderData): string {
+  return Object.entries(data).reduce(
+    (path, [name, value]) => path.split(`{{${name}}}`).join(value),
+    template
+  );
+}
+
+export function platformAreaEntries(
+  layer: string,
+  area: string,
+  registrar: boolean
+): PlatformEntries {
+  const folder = `./${layer}/${area}`;
+  const di = registrar
+    ? { [`./${area}/di`]: `${folder}/di.ts`, [`./${area}/tokens`]: `${folder}/tokens.ts` }
+    : {};
+  return {
+    [`./${area}`]: `${folder}/index.ts`,
+    [`./${area}/types`]: `./types/${area}/index.ts`,
+    ...di,
+  };
+}
+
+export function platformFeatureEntries(feature: string): PlatformEntries {
+  const folder = `./features/${feature}`;
+  return {
+    [`./${feature}`]: `${folder}/hooks/use-${feature}.ts`,
+    [`./${feature}/store`]: `${folder}/stores/use-${feature}-store.ts`,
+    [`./${feature}/types`]: `${folder}/types/index.ts`,
+  };
+}
+
+export function readmeGroup(target: string): { folder: string; relative: string } {
+  const segments = target.slice(2).split('/');
+  const folder = `${segments.slice(0, segments.length > 2 ? 2 : 1).join('/')}/`;
+  return { folder, relative: target.slice(2 + folder.length) };
+}
+
+export function addReadmeRow(readme: string, key: string, target: string): string {
+  const { folder, relative } = readmeGroup(target);
+  const row = `| \`${key}\` | \`${relative}\` |`;
+  const lines = readme.replace(/\n*$/, '').split('\n');
+  const heading = lines.indexOf(`### \`${folder}\``);
+  const separator = lines.findIndex((line, index) => index > heading && line.startsWith('| -'));
+  if (heading === -1 || separator === -1) {
+    const table = ['| Key | Target |', '| --- | ------ |', row].join('\n');
+    return `${lines.join('\n')}\n\n### \`${folder}\`\n\n${table}\n`;
+  }
+  lines.splice(separator + 1, 0, row);
+  return `${lines.join('\n')}\n`;
+}
+
+export function applyPlatformEntries(
+  files: PlatformEntryFiles,
+  entries: PlatformEntries
+): PlatformEntryFiles {
+  const manifest = JSON.parse(files.exports) as { exports: Record<string, string> };
+  const tsconfig = JSON.parse(files.tsconfig) as {
+    compilerOptions: { paths: Record<string, string[]> };
+  };
+  Object.entries(entries).forEach(([key, target]) => {
+    manifest.exports[key] = target;
+    tsconfig.compilerOptions.paths[`${PLATFORM_SPECIFIER}/${key.slice(2)}`] = [
+      `./${PLATFORM_ROOT}/${target.slice(2)}`,
+    ];
+  });
+  return {
+    exports: `${JSON.stringify(manifest, null, 2)}\n`,
+    tsconfig: `${JSON.stringify(tsconfig, null, 2)}\n`,
+    readme: Object.entries(entries).reduce(
+      (readme, [key, target]) => addReadmeRow(readme, key, target),
+      files.readme
+    ),
+  };
+}
+
+export function platformInstructions(
+  entries: PlatformEntries,
+  registrar: PlatformRegistrarLine | null
+): string {
+  const pairs = Object.entries(entries);
+  const shell = registrar
+    ? [
+        '',
+        '  src/config/dependency-injection-config.ts',
+        `    import ${registrar.name} from '${registrar.specifier}';`,
+        '    const shellRegistrars: ModuleRegistrarSet = ' +
+          `{ items: [/* ... */, ${registrar.name}] };`,
+      ]
+    : [];
+  return [
+    '',
+    'The order-sensitive files below were deliberately NOT rewritten.',
+    'Add these lines yourself:',
+    '',
+    '  src/platform/package.json ("exports")',
+    ...pairs.map(([key, target]) => `    "${key}": "${target}",`),
+    '',
+    '  tsconfig.paths.json ("compilerOptions.paths")',
+    ...pairs.map(
+      ([key, target]) =>
+        `    "${PLATFORM_SPECIFIER}/${key.slice(2)}": ["./${PLATFORM_ROOT}/${target.slice(2)}"],`
+    ),
+    '',
+    '  src/platform/README.md (key table)',
+    ...pairs.map(([key, target]) => {
+      const { folder, relative } = readmeGroup(target);
+      return `    under ### \`${folder}\`: | \`${key}\` | \`${relative}\` |`;
+    }),
+    ...shell,
+    '',
+    'Then run: make format && make lint && make test-unit-all',
+    '',
+  ].join('\n');
 }
 
 export function modulePaths(shape: ModuleShape, module: string, feature: string): string[] {
@@ -258,7 +438,7 @@ async function formatGenerated(root: string, paths: string[]): Promise<void> {
   );
 }
 
-function assertName(shape: ModuleShape, label: string, value: string): void {
+export function assertName(shape: ModuleShape, label: string, value: string): void {
   if (!new RegExp(shape.namePattern).test(value ?? '')) {
     throw new Error(`${label} "${value}" must be lowercase kebab-case (${shape.namePattern})`);
   }
@@ -272,7 +452,7 @@ function instructions(module: string, feature: string, registrar: string, routes
     '',
     '  src/config/dependency-injection-config.ts',
     `    import ${registrar} from '@/modules/${module}/config/di';`,
-    `    const registrars: ModuleRegistrar[] = [/* ... */, ${registrar}];`,
+    `    const shellRegistrars: ModuleRegistrarSet = { items: [/* ... */, ${registrar}] };`,
     '',
     '  src/routes/registry.ts',
     `    import ${routes} from '@/modules/${module}/features/${feature}/routes';`,
@@ -289,9 +469,9 @@ function instructions(module: string, feature: string, registrar: string, routes
 // failure part-way leaves the earlier files behind and sits outside the rollback wrapper.
 // Rendering the whole set first makes a template error a no-op, and doing the writes here
 // puts them inside the transaction with every other mutation.
-function writeGenerated(ctx: ScaffoldContext, files: ScaffoldFile[], data: TemplateData): string {
+function writeGenerated(ctx: ScaffoldContext, files: ScaffoldFile[], data: RenderData): string {
   const rendered = files.map((file) => ({
-    path: fillPath(file.path, data.module, data.feature),
+    path: fillTokens(file.path, data),
     content: ctx.render(
       readFileSync(join(ctx.root, 'scripts', 'templates', file.template), 'utf8'),
       data
@@ -351,20 +531,59 @@ function guarded<T>(ctx: ScaffoldContext, undo: Undo, step: () => T): () => T {
 // fail too (a closed or broken stdout), and that must not strand a generated tree either.
 async function finalize(
   ctx: ScaffoldContext,
-  data: TemplateData,
+  closing: () => string,
   paths: string[],
   undo: Undo
 ): Promise<string> {
   try {
     await formatGenerated(ctx.root, paths);
     assertLineLength(ctx.root, paths);
-    const registrar = `${ctx.camel(data.module)}Registrar`;
-    const routes = `${ctx.camel(data.feature)}Routes`;
-    process.stdout.write(instructions(data.module, data.feature, registrar, routes));
+    process.stdout.write(closing());
     return 'formatted, auto-fixed and length-checked the generated files';
   } catch (error) {
     rollback(ctx, undo);
     throw error;
+  }
+}
+
+export function guardFreshKeys(root: string, entries: PlatformEntries): void {
+  const manifest = JSON.parse(readFileSync(join(root, PLATFORM_ROOT, 'package.json'), 'utf8')) as {
+    exports: Record<string, string>;
+  };
+  const taken = Object.keys(entries).filter((key) => key in manifest.exports);
+  if (taken.length > 0) {
+    throw new Error(`Refusing to generate: these platform keys already exist: ${taken.join(', ')}`);
+  }
+}
+
+// plop's `add` fails on the first existing destination, and the actions before it have
+// already written. Refuse the whole run up front instead — this also covers the mirrored
+// tests/ roots, which a previous aborted run can leave behind without a src/ counterpart.
+function guardDestinations(root: string, paths: string[]): void {
+  const taken = paths.filter((path) => existsSync(join(root, path)));
+  if (taken.length > 0) {
+    throw new Error(
+      `Refusing to generate: these paths already exist:\n  ${taken.join('\n  ')}\n` +
+        'Remove them (or pick another name) and generate again.'
+    );
+  }
+}
+
+function guardOwner(owner: string): void {
+  if (!/^@[\w./-]+$/.test(owner ?? '')) {
+    throw new Error(
+      `CODEOWNERS owner "${owner}" must be an @user or @org/team handle. ` +
+        'Pass owner=@handle, or add a `*` owner line to .github/CODEOWNERS.'
+    );
+  }
+}
+
+export function guardPlatformAreaAnswers(layer: string, di: string): void {
+  if (!PLATFORM_LAYERS.includes(layer) || !['yes', 'no'].includes(di)) {
+    throw new Error(
+      `layer must be one of ${PLATFORM_LAYERS.join(', ')} and di yes or no, ` +
+        `not "${layer}" and "${di}"`
+    );
   }
 }
 
@@ -383,31 +602,19 @@ export default function plopfile(plop: NodePlopAPI): void {
 
   plop.setHelper('routePath', (module: string, feature: string) => routePath(module, feature));
 
+  const moduleClosing =
+    (data: TemplateData): (() => string) =>
+    () =>
+      instructions(
+        data.module,
+        data.feature,
+        `${camel(data.module)}Registrar`,
+        `${camel(data.feature)}Routes`
+      );
+
   const guardNames = (data: TemplateData): void => {
     assertName(shape, 'Module name', data.module);
     assertName(shape, 'Feature name', data.feature);
-  };
-
-  // plop's `add` fails on the first existing destination, and the actions before it have
-  // already written. Refuse the whole run up front instead — this also covers the mirrored
-  // tests/ roots, which a previous aborted run can leave behind without a src/ counterpart.
-  const guardDestinations = (paths: string[]): void => {
-    const taken = paths.filter((path) => existsSync(join(root, path)));
-    if (taken.length > 0) {
-      throw new Error(
-        `Refusing to generate: these paths already exist:\n  ${taken.join('\n  ')}\n` +
-          'Remove them (or pick another name) and generate again.'
-      );
-    }
-  };
-
-  const guardOwner = (owner: string): void => {
-    if (!/^@[\w./-]+$/.test(owner ?? '')) {
-      throw new Error(
-        `CODEOWNERS owner "${owner}" must be an @user or @org/team handle. ` +
-          'Pass owner=@handle, or add a `*` owner line to .github/CODEOWNERS.'
-      );
-    }
   };
 
   plop.setGenerator('module', {
@@ -433,7 +640,7 @@ export default function plopfile(plop: NodePlopAPI): void {
         ...modulePaths(shape, data.module, data.feature),
         ...featurePaths(shape, data.module, data.feature),
       ];
-      guardDestinations([
+      guardDestinations(root, [
         ...paths,
         `tests/unit/modules/${data.module}`,
         `tests/e2e/modules/${data.module}`,
@@ -454,7 +661,7 @@ export default function plopfile(plop: NodePlopAPI): void {
           writeFileSync(codeownersPath, codeownersEntry(codeowners, data.module, data.owner));
           return '.github/CODEOWNERS';
         }),
-        (): Promise<string> => finalize(ctx, data, paths, undo),
+        (): Promise<string> => finalize(ctx, moduleClosing(data), paths, undo),
       ];
     },
   });
@@ -489,7 +696,7 @@ export default function plopfile(plop: NodePlopAPI): void {
         tokens: readFileSync(tokensPath, 'utf8'),
         di: readFileSync(diPath, 'utf8'),
       };
-      guardDestinations([
+      guardDestinations(root, [
         ...paths,
         `tests/unit/modules/${data.module}/features/${data.feature}`,
         `tests/e2e/modules/${data.module}/features/${data.feature}`,
@@ -513,7 +720,7 @@ export default function plopfile(plop: NodePlopAPI): void {
         (): Promise<string> =>
           finalize(
             ctx,
-            data,
+            moduleClosing(data),
             [
               ...paths,
               `src/modules/${data.module}/config/tokens.ts`,
@@ -521,6 +728,63 @@ export default function plopfile(plop: NodePlopAPI): void {
             ],
             undo
           ),
+      ];
+    },
+  });
+  plop.setGenerator('platform-area', {
+    description: 'Scaffold a platform area in lib/, utils/ or config/',
+    prompts: [
+      { type: 'input', name: 'area', message: 'Area name (kebab-case)' },
+      { type: 'input', name: 'layer', message: 'Layer (lib, utils or config)', default: 'lib' },
+      { type: 'input', name: 'di', message: 'Add a di.ts registrar (yes or no)', default: 'no' },
+    ],
+    actions: (answers) => {
+      const data = answers as unknown as RenderData & { area: string; layer: string; di: string };
+      assertName(shape, 'Area name', data.area);
+      guardPlatformAreaAnswers(data.layer, data.di);
+      const registrar = data.di === 'yes';
+      const files = [...PLATFORM_AREA_FILES, ...(registrar ? PLATFORM_REGISTRAR_FILES : [])];
+      const paths = files.map((file) => fillTokens(file.path, data));
+      const entries = platformAreaEntries(data.layer, data.area, registrar);
+      const roots = [
+        `${PLATFORM_ROOT}/${data.layer}/${data.area}`,
+        `${PLATFORM_ROOT}/types/${data.area}`,
+        `${PLATFORM_UNIT_ROOT}/${data.layer}/${data.area}`,
+      ];
+      guardDestinations(root, roots);
+      guardFreshKeys(root, entries);
+      const undo: Undo = { roots, files: {} };
+      const line: PlatformRegistrarLine = {
+        name: `${camel(data.area)}Registrar`,
+        specifier: `${PLATFORM_SPECIFIER}/${data.area}/di`,
+      };
+      return [
+        guarded(ctx, undo, () => writeGenerated(ctx, files, data)),
+        (): Promise<string> =>
+          finalize(ctx, () => platformInstructions(entries, registrar ? line : null), paths, undo),
+      ];
+    },
+  });
+
+  plop.setGenerator('platform-feature', {
+    description: 'Scaffold a platform feature from the feature-allowed folders only',
+    prompts: [{ type: 'input', name: 'feature', message: 'Feature name (kebab-case)' }],
+    actions: (answers) => {
+      const data = answers as unknown as RenderData & { feature: string };
+      assertName(shape, 'Feature name', data.feature);
+      const paths = PLATFORM_FEATURE_FILES.map((file) => fillTokens(file.path, data));
+      const entries = platformFeatureEntries(data.feature);
+      const roots = [
+        `${PLATFORM_ROOT}/features/${data.feature}`,
+        `${PLATFORM_UNIT_ROOT}/features/${data.feature}`,
+      ];
+      guardDestinations(root, roots);
+      guardFreshKeys(root, entries);
+      const undo: Undo = { roots, files: {} };
+      return [
+        guarded(ctx, undo, () => writeGenerated(ctx, PLATFORM_FEATURE_FILES, data)),
+        (): Promise<string> =>
+          finalize(ctx, () => platformInstructions(entries, null), paths, undo),
       ];
     },
   });

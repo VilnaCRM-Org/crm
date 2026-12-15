@@ -11,7 +11,7 @@ import type { UserEntity } from '@/modules/user/types/user/user-entity';
 
 import { buildUserId } from './auth';
 import { buildGraphqlUser } from './graphql';
-import { buildEmail, buildFullName, buildPassword } from './user';
+import { buildEmail, buildFullName, buildPassword } from './primitives';
 
 const ACCOUNT_DEFAULTS = {
   twoFactorEnabled: false,

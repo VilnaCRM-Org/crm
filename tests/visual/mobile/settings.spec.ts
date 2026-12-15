@@ -1,7 +1,7 @@
 import { test } from '@playwright/test';
 
-import { stubProfile } from '@tests/e2e/modules/user/features/settings/utils/profile-stub';
 import { t } from '@tests/e2e/utils/initialize-localization';
+import { stubProfile } from '@tests/e2e/utils/profile-stub';
 import { seedPreloadedAuthToken } from '@tests/utils/seed-preloaded-auth-token';
 import { PAGES } from '@tests/visual/constants';
 

@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import AuthCard from '@auth/components/auth-card';
 import CardBackControl from '@auth/components/reset-password/card-back-control';
 import RecoveryResultView from '@auth/components/reset-password/recovery-result-view';
@@ -18,7 +18,7 @@ function useSentResult(maskedEmail: string | null): RecoveryResultViewProps {
   return {
     title: t('password_recovery.sent.title'),
     body: t('password_recovery.sent.body', { email: maskedEmail }),
-    action: { label: t('password_recovery.sent.to_sign_in'), to: ROUTE_PATHS.signIn },
+    action: { label: t('password_recovery.sent.to_sign_in'), to: USER_ROUTE_PATHS.signIn },
   };
 }
 
@@ -41,7 +41,7 @@ export default function ResetPasswordFormSection(): JSX.Element {
         <SentStep maskedEmail={state.maskedEmail} onBack={callbacks.backToForm} />
       ) : (
         <>
-          <CardBackControl to={ROUTE_PATHS.signIn} />
+          <CardBackControl to={USER_ROUTE_PATHS.signIn} />
           <ResetPasswordForm
             defaultValues={{ email: state.submittedEmail }}
             onSubmit={callbacks.submit}

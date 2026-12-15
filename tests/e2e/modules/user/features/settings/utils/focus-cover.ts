@@ -1,8 +1,7 @@
 import type { Page } from '@playwright/test';
 
+import { noticeCardOf } from '@tests/e2e/utils/settings-page';
 import waitForSettledScroll from '@tests/e2e/utils/wait-for-settled-scroll';
-
-import { noticeCardOf } from './settings-page';
 
 interface EdgeReading {
   readonly left: number;

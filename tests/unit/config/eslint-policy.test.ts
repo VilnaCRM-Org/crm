@@ -22,26 +22,34 @@
 // loads the flat eslint.config.mjs via a native dynamic import() that fails inside Jest's vm.
 import { execFileSync } from 'node:child_process';
 
-const LOGIC_TS = 'src/services/https-client/fetch-https-client.ts'; // non-hook logic .ts
+const LOGIC_TS = 'src/platform/lib/https-client/fetch-https-client.ts'; // non-hook logic .ts
 const COMPONENT_TSX = 'src/modules/user/features/auth/components/auth-switcher/index.tsx';
-const TYPE_ONLY_TS = 'src/modules/user/types/api-errors/validation-error.ts';
-const HOOK_TS = 'src/modules/user/features/auth/stores/use-auth-token.ts';
+const TYPE_ONLY_TS = 'src/modules/user/types/user/sign-in-dto.ts';
+const HOOK_TS = 'src/modules/user/features/auth/stores/use-auth-state.ts';
 const PLAYWRIGHT_SPEC = 'tests/e2e/modules/back-to-main.spec.ts';
 const ROUTE_SHELL_TSX = 'src/routes/routes.tsx';
-const CONTAINER_SEAM_TSX = 'src/components/ui-container/index.tsx';
-const BREAKPOINTS_SEAM_TS = 'src/components/ui-breakpoints/index.ts';
+const CONTAINER_SEAM_TSX = 'src/platform/components/ui-container/index.tsx';
+const BREAKPOINTS_SEAM_TS = 'src/platform/components/ui-breakpoints/index.ts';
 const BASE_SRC_JS = 'src/i18n.js';
-const TEXT_LINK_SEAM_TSX = 'src/components/ui-text-link/index.tsx';
-const PIN_INPUT_SEAM_TSX = 'src/components/ui-pin-input/index.tsx';
-const STATUS_BADGE_SEAM_TSX = 'src/components/ui-status-badge/index.tsx';
-const OUTLINED_SMALL_BUTTON_SEAM_TSX = 'src/components/ui-outlined-small-button/index.tsx';
-const LOCAL_LINK_TSX = 'src/components/ui-link/index.tsx';
-const LOCAL_BUTTON_TSX = 'src/components/ui-button/index.tsx';
+const TEXT_LINK_SEAM_TSX = 'src/modules/user/components/ui-text-link/index.tsx';
+const PIN_INPUT_SEAM_TSX = 'src/modules/user/components/ui-pin-input/index.tsx';
+const STATUS_BADGE_SEAM_TSX = 'src/modules/user/components/ui-status-badge/index.tsx';
+const OUTLINED_SMALL_BUTTON_SEAM_TSX =
+  'src/modules/user/components/ui-outlined-small-button/index.tsx';
+const LOCAL_LINK_TSX = 'src/platform/components/ui-link/index.tsx';
+const LOCAL_BUTTON_TSX = 'src/platform/components/ui-button/index.tsx';
+const MODULE_STORE_TS = 'src/modules/user/store/auth-ui-error-mapper.ts';
+const MODULE_DI_TS = 'src/modules/user/config/di.ts';
+const MUI_BARREL = '@mui/material';
+const MUI_BARREL_MESSAGE =
+  'Import MUI through its deep entry (`@mui/material/Box`, `@mui/material/styles`), never the ' +
+  '`@mui/material` barrel (issue #419, AD-9).';
 const UI_TOOLKIT = '@vilnacrm/ui-toolkit';
 const UI_TOOLKIT_SUBPATHS = `${UI_TOOLKIT}/*`;
 
 interface ResolvedConfig {
   rules: Record<string, unknown>;
+  settings?: Record<string, unknown>;
 }
 
 interface RestrictedImportPath {
@@ -78,6 +86,8 @@ const printedConfigs: Record<string, ResolvedConfig> = Object.fromEntries(
     OUTLINED_SMALL_BUTTON_SEAM_TSX,
     LOCAL_LINK_TSX,
     LOCAL_BUTTON_TSX,
+    MODULE_STORE_TS,
+    MODULE_DI_TS,
   ].map((file) => [
     file,
     JSON.parse(
@@ -152,9 +162,9 @@ const CLASS_NAMING_MESSAGES = [
 ];
 
 const ROUTE_COMPOSER_TSX = 'src/routes/route-composer.tsx';
-const LOCALE_FORMATTER_TS = 'src/services/locale-formatter/locale-formatter-core.ts';
-const ENV_TS = 'src/config/env/raw-env.ts';
-const RESTRICTED_ADAPTER_TS = 'src/services/observability/apollo-link-factory.ts';
+const LOCALE_FORMATTER_TS = 'src/platform/lib/locale-formatter/locale-formatter-core.ts';
+const ENV_TS = 'src/platform/config/env/raw-env.ts';
+const RESTRICTED_ADAPTER_TS = 'src/modules/user/lib/apollo/apollo-link-factory.ts';
 
 // One distinctive fragment per TB-1 entry (issue #332). The code array's fragments appear on
 // every block that replaces `no-restricted-syntax` for code; the type-file array's on the
@@ -498,5 +508,152 @@ describe('eslint.config.mjs policy integrity (issue #165)', () => {
     [COMPONENT_TSX, HOOK_TS, ROUTE_SHELL_TSX].forEach((file) => {
       expect(groupsFor(file)).toContain('@/features/*/*');
     });
+  });
+});
+
+interface LintMessage {
+  readonly ruleId: string | null;
+  readonly message: string;
+}
+
+const lintProbe = (
+  file: string,
+  source: string,
+  rules = 'no-restricted-imports',
+  settings: Record<string, string> = {}
+): LintMessage[] =>
+  JSON.parse(
+    execFileSync(
+      'node',
+      ['scripts/ci/restricted-import-probe.mjs', file, source, rules, JSON.stringify(settings)],
+      { encoding: 'utf8', maxBuffer: 1024 * 1024 * 16 }
+    )
+  ) as LintMessage[];
+
+describe('the platform specifier is internal to the import plugin (issue #419, RP-22)', () => {
+  const INTERNAL_REGEX = '^@(?:/|stories/|vilnacrm/platform-module/)';
+  const PREVIOUS_INTERNAL_REGEX = '^@(?:/|stories/)';
+  const MODULE_PROBE = 'src/modules/user/store/platform-probe.ts';
+  const PLATFORM_IMPORT =
+    "import { ApiError } from '@vilnacrm/platform-module/api-errors';\n\n" +
+    'export default ApiError;\n';
+
+  it('resolves the internal regex on the src and module blocks', () => {
+    [LOCAL_LINK_TSX, MODULE_STORE_TS, MODULE_DI_TS].forEach((file) => {
+      expect(printedConfigs[file]?.settings?.['import/internal-regex']).toBe(INTERNAL_REGEX);
+    });
+  });
+
+  it('lints a module value import of the platform errors entry clean', () => {
+    expect(lintProbe(MODULE_PROBE, PLATFORM_IMPORT, 'import/no-extraneous-dependencies')).toEqual(
+      []
+    );
+  });
+
+  it('would report the import as extraneous under the previous regex', () => {
+    expect(
+      lintProbe(MODULE_PROBE, PLATFORM_IMPORT, 'import/no-extraneous-dependencies', {
+        'import/internal-regex': PREVIOUS_INTERNAL_REGEX,
+      })
+    ).toEqual([expect.objectContaining({ ruleId: 'import/no-extraneous-dependencies' })]);
+  });
+
+  it('keeps the ui-toolkit ordered as external, before the internal imports', () => {
+    const external =
+      `import { UIButton } from '${UI_TOOLKIT}';\n\n` +
+      "import { ApiError } from '@vilnacrm/platform-module/api-errors';\n\n" +
+      'export default { UIButton, ApiError };\n';
+    const reversed =
+      "import { ApiError } from '@vilnacrm/platform-module/api-errors';\n\n" +
+      `import { UIButton } from '${UI_TOOLKIT}';\n\n` +
+      'export default { UIButton, ApiError };\n';
+
+    expect(lintProbe(MODULE_PROBE, external, 'import/order')).toEqual([]);
+    expect(lintProbe(MODULE_PROBE, reversed, 'import/order')).toEqual([
+      expect.objectContaining({ ruleId: 'import/order' }),
+    ]);
+  });
+});
+
+describe('the @mui/material barrel ban (issue #419, AD-9)', () => {
+  it('lists the barrel on every src block that sets no-restricted-imports', () => {
+    [...SRC_PROBES, BASE_SRC_JS, MODULE_STORE_TS, MODULE_DI_TS].forEach((file) => {
+      expect(restrictedImportsFor(file).paths).toContainEqual({
+        name: MUI_BARREL,
+        message: MUI_BARREL_MESSAGE,
+      });
+    });
+  });
+
+  it.each([
+    ['a value import', "import { Box } from '@mui/material';\n\nexport default Box;\n"],
+    [
+      'a type import',
+      "import type { Theme } from '@mui/material';\n\nexport type Probe = Theme;\n",
+    ],
+  ])('fails %s of the barrel with the new message', (_name, source) => {
+    expect(lintProbe(LOCAL_LINK_TSX, source)).toEqual([
+      expect.objectContaining({
+        ruleId: 'no-restricted-imports',
+        message: `'${MUI_BARREL}' import is restricted from being used. ${MUI_BARREL_MESSAGE}`,
+      }),
+    ]);
+  });
+
+  it('lets the deep entries through', () => {
+    const source =
+      "import Box from '@mui/material/Box';\n" +
+      "import { createTheme } from '@mui/material/styles';\n\n" +
+      'export default { Box, createTheme };\n';
+
+    expect(lintProbe(LOCAL_LINK_TSX, source)).toEqual([]);
+  });
+});
+
+describe('the user module reads the generated contract (issue #419, Story 2.21, M6)', () => {
+  it('lints a module file importing @/api/generated/graphql clean', () => {
+    const source =
+      "import type { User } from '@/api/generated/graphql';\n\n" +
+      'export default class GeneratedUserMapper {\n' +
+      '  public map(user: User): string {\n' +
+      '    return user.id;\n' +
+      '  }\n' +
+      '}\n';
+
+    expect(
+      lintProbe(
+        'src/modules/user/features/auth/repositories/generated-user-mapper.ts',
+        source,
+        'no-restricted-imports,no-restricted-syntax,import/no-extraneous-dependencies'
+      )
+    ).toEqual([]);
+  });
+});
+
+describe('the test-only @notifications alias is banned in src (issue #419)', () => {
+  const ALIAS_MESSAGE =
+    'The @notifications/* alias is for tests only; import the notifications feature through ' +
+    'relative paths inside it, or through @/modules/notifications (issue #419).';
+
+  it('lists the alias pattern on every src block that sets no-restricted-imports', () => {
+    [...SRC_PROBES, BASE_SRC_JS, MODULE_STORE_TS, MODULE_DI_TS].forEach((file) => {
+      expect(restrictedImportsFor(file).patterns).toContainEqual({
+        group: ['@notifications', '@notifications/*'],
+        message: ALIAS_MESSAGE,
+      });
+    });
+  });
+
+  it('fails a source import through the alias', () => {
+    const source = "import useBellEscape from '@notifications/hooks/use-bell-escape';\n";
+
+    expect(lintProbe(LOCAL_LINK_TSX, source)).toEqual([
+      expect.objectContaining({
+        ruleId: 'no-restricted-imports',
+        message:
+          "'@notifications/hooks/use-bell-escape' import is restricted from being used by a " +
+          `pattern. ${ALIAS_MESSAGE}`,
+      }),
+    ]);
   });
 });

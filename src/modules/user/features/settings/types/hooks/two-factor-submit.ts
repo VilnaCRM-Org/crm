@@ -1,7 +1,7 @@
 import type { SubmitHandler } from 'react-hook-form';
 
-import type { AbortableRun } from '@/hooks/types/use-abortable-submit';
 import type TwoFactorCodeNormalizer from '@/modules/user/lib/two-factor-code-normalizer';
+import type { AbortableRun } from '@/modules/user/types/hooks/use-abortable-submit';
 import type {
   TwoFactorCodeAcceptance,
   TwoFactorFieldError,

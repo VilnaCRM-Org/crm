@@ -1,8 +1,8 @@
 import Box from '@mui/material/Box';
 import type { JSX, ReactNode, RefObject } from 'react';
 
-import type { BellAnchorMoment } from '@/components/types/ui-bell-notice';
-import useBellAnchor from '@/components/ui-bell-notice/use-bell-anchor';
+import type { BellAnchorMoment } from '@/modules/notifications/features/notifications/types/ui-bell-notice';
+import useBellAnchor from '@/modules/notifications/features/notifications/components/ui-bell-notice/use-bell-anchor';
 
 interface StagePageProps {
   readonly children: ReactNode;

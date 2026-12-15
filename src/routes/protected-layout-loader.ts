@@ -1,7 +1,9 @@
 import { lazy, type LazyExoticComponent } from 'react';
 
-import ChunkRetryLoader from '@/lib/reliability/chunk-retry-loader';
+import ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
+import type { ShellChunkFailureHandler, ShellSlot } from '@vilnacrm/platform-module/routes';
 
+import protectedBannerLoader from './protected-banner-loader';
 import type {
   ProtectedLayout,
   ProtectedLayoutExport,
@@ -9,10 +11,9 @@ import type {
   ProtectedShell,
   ShellSlotRequest,
 } from './types/protected-layout';
-import type { ShellChunkFailureHandler, ShellSlot } from './types/shell-slot';
 
 class ProtectedLayoutLoader {
-  public create({ userMenu, notifications, report }: ProtectedShell): ProtectedLayout {
+  public create({ userMenu, notifications, banner, report }: ProtectedShell): ProtectedLayout {
     const chunk = new ChunkRetryLoader<ProtectedLayoutModule>(
       () => import(/* webpackChunkName: "protected-layout" */ './protected-layout')
     );
@@ -33,6 +34,9 @@ class ProtectedLayoutLoader {
               source: 'app-shell:notifications',
             }),
           }),
+      ...(banner === undefined
+        ? {}
+        : { banner: protectedBannerLoader.create(chunk, report, banner) }),
     };
   }
 

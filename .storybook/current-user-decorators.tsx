@@ -1,20 +1,7 @@
 import type { Decorator } from '@storybook/react-webpack5';
 import { type JSX, useLayoutEffect } from 'react';
 
-import type { ProtectedSessionContext } from '../src/routes/types/protected-outlet-context';
-
 import { STORY_USER } from './profile-provider-decorators';
-import { noop } from './story-callbacks';
-
-export const storySession: ProtectedSessionContext = {
-  signOut: noop,
-  session: {
-    token: () => 'story-session-token',
-    rejected: () => Promise.resolve('transient'),
-  },
-  twoFactorStatus: 'unknown',
-  setTwoFactorStatus: noop,
-};
 
 function currentUserAnswer(fullName: string): Response {
   const node = { ...STORY_USER, initials: fullName };

@@ -1,15 +1,16 @@
 import Box from '@mui/material/Box';
+import i18n from 'i18next';
 import { type JSX, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useOutletContext } from 'react-router';
 
-import UINotificationOutlet from '@/components/ui-notification-outlet';
-import UIShellContent from '@/components/ui-shell-content';
-import UITypography from '@/components/ui-typography';
-import usePageTitle from '@/hooks/use-page-title';
-import i18n from '@/i18n';
-import lazyCatalogLoader from '@/lib/locale-catalog/lazy-catalog-loader';
-import type { ProtectedOutletContext } from '@/routes/types/protected-outlet-context';
+import useTwoFactorStatus from '@/modules/user/hooks/use-two-factor-status';
+import usePageTitle from '@vilnacrm/platform-module/hooks/use-page-title';
+import lazyCatalogLoader from '@vilnacrm/platform-module/locale-catalog';
+import type { ProtectedOutletContext } from '@vilnacrm/platform-module/routes';
+import UINotificationOutlet from '@vilnacrm/platform-module/ui/notification-outlet';
+import UIShellContent from '@vilnacrm/platform-module/ui/ui-shell-content';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 import SettingsGrid from '../../components/settings-grid';
 import SocialNetworks from '../../components/social-networks';
@@ -38,7 +39,8 @@ function SettingsHeading({ headingRef }: SettingsHeadingProps): JSX.Element {
 }
 
 function ProfileColumn({ load, saveRef, headingRef }: ProfileColumnProps): JSX.Element {
-  const { twoFactorStatus, signOut } = useOutletContext<ProtectedOutletContext>();
+  const { signOut } = useOutletContext<ProtectedOutletContext>();
+  const { status } = useTwoFactorStatus();
 
   return (
     <Box sx={styles.profileColumn}>
@@ -50,7 +52,7 @@ function ProfileColumn({ load, saveRef, headingRef }: ProfileColumnProps): JSX.E
         adoption={load.adoption}
         saveRef={saveRef}
         headingRef={headingRef}
-        twoFactorOn={twoFactorStatus === 'enabled'}
+        twoFactorOn={status === 'enabled'}
         signOut={signOut}
       />
       <SocialNetworks returnFocusRef={saveRef} />

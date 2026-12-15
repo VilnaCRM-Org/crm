@@ -2,9 +2,6 @@ import { buildCredentials, buildFullName, buildPassword } from '@tests/builders'
 import fillInput from '@tests/e2e/utils/fill-input';
 import { test, expect } from '@tests/e2e/utils/fixtures';
 import { t } from '@tests/e2e/utils/initialize-localization';
-import { continueButtonOf, expectSignInSuccessCard } from '@tests/e2e/utils/sign-in-result-card';
-import { stubSignIn } from '@tests/e2e/utils/two-factor-responses';
-
 import {
   PROFILE_NODE,
   replyWithEndedSession,
@@ -12,7 +9,7 @@ import {
   stubProfile,
   watchContactedOrigins,
   type StubbedProfile,
-} from './utils/profile-stub';
+} from '@tests/e2e/utils/profile-stub';
 import {
   expectEveryPasswordFieldEmpty,
   expectNoPersonalDataInUrls,
@@ -23,7 +20,9 @@ import {
   saveEmailButton,
   saveNameButton,
   text,
-} from './utils/settings-page';
+} from '@tests/e2e/utils/settings-page';
+import { continueButtonOf, expectSignInSuccessCard } from '@tests/e2e/utils/sign-in-result-card';
+import { stubSignIn } from '@tests/e2e/utils/two-factor-responses';
 
 const NEW_NAME = buildFullName();
 const password = buildPassword();

@@ -100,6 +100,28 @@ describe('LocalizationGenerator', () => {
       );
     });
 
+    it('reads the platform catalogs from the folders the package exports (Story 2.22)', () => {
+      fs.existsSync.mockReturnValue(true);
+      mockReaddirWithStructure({
+        src: [directoryEntry('platform', true)],
+        'src/platform': [directoryEntry('ui', true), directoryEntry('package.json', false)],
+        'src/platform/ui': [
+          directoryEntry('error-boundary', true),
+          directoryEntry('route-fallback', true),
+          directoryEntry('ui-footer', true),
+        ],
+        'src/platform/ui/error-boundary': [directoryEntry('i18n', true)],
+        'src/platform/ui/route-fallback': [directoryEntry('i18n', true)],
+        'src/platform/ui/ui-footer': [directoryEntry('i18n', true)],
+      });
+
+      expect(generator.getFeaturePaths().sort()).toEqual(
+        ['error-boundary', 'route-fallback', 'ui-footer'].map((seam) =>
+          path.join('src', 'platform', 'ui', seam, 'i18n')
+        )
+      );
+    });
+
     it('should return empty array when no i18n folders exist', () => {
       const mockDirectoryStructure = {
         'src/modules': [directoryEntry('feature1', true), directoryEntry('feature2', true)],
@@ -182,15 +204,15 @@ describe('LocalizationGenerator', () => {
       expect(policy.lazyCatalogs.map((entry) => entry.catalog)).toEqual([
         'modules/user/features/auth/routes/recovery-catalog/i18n',
         'modules/user/features/auth/routes/email-token-catalog/i18n',
-        'components/ui-password-policy-rules/i18n',
+        'modules/user/components/ui-password-policy-rules/i18n',
         'modules/user/features/settings/i18n',
         'components/ui-app-shell/i18n',
         'components/coming-soon/i18n',
         'modules/user/features/settings/components/user-menu/i18n',
         'modules/user/features/auth/routes/two-factor-catalog/i18n',
         'modules/user/features/auth/components/recovery-codes-notice/i18n',
-        'modules/user/features/notifications/i18n',
-        'components/ui-notification-content/i18n',
+        'modules/notifications/features/notifications/i18n',
+        'modules/notifications/features/notifications/components/ui-notification-content/i18n',
       ]);
     });
   });

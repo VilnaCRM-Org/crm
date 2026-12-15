@@ -3,7 +3,7 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ReactComponent as ChevronIcon } from '@/assets/icons/shell/chevron-left.svg';
-import type { CollapseHandleProps } from '@/components/types/ui-sidebar';
+import type { CollapseHandleProps } from '@vilnacrm/platform-module/ui/types';
 
 import styles from './styles';
 

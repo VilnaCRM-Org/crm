@@ -1,6 +1,6 @@
-import { ApiError } from '@/modules/user/lib/api-errors';
 import ApiErrorFactory from '@auth/repositories/api-error-factory';
 import BaseAPI from '@auth/repositories/base-api';
+import { ApiError } from '@vilnacrm/platform-module/api-errors';
 
 class TestAPI extends BaseAPI {
   public exposeHandleApiError(error: unknown, context: string): ApiError {

@@ -77,11 +77,14 @@ Out of scope, with where to report instead:
 - a vulnerability in a development-only dependency that no production artifact ships — it is
   tracked by the weekly full-tree audit below, not disclosed as an advisory
 - signing in to a pull-request sandbox with the published demo credentials
-  (`demo@vilnacrm.com` / `Demo1234`, issue #309) — they are public by design, and a sandbox is an
-  S3 website with no backend and no data. Making them sign anyone in on any other host, or
+  (`demo@vilnacrm.com` / `Demo1234`, issue #309) — they are public by design, and a sandbox was an
+  S3 website with no backend and no data. The sandboxes are retired, but the
+  demo login still works on their `sandbox-crm-*` hosts until issue #432 removes it, so this
+  exclusion applies until then. Making them sign anyone in on any other host, or
   restoring a demo session there, **is** in scope: the demo login ships in the production bundle
   and must stay inert off `sandbox-crm-*` S3 website hosts
-  (`src/config/env/sandbox-demo-session-provider.ts`)
+  (`src/platform/features/session/utils/sandbox-demo-restore-source.ts` and
+  `src/modules/user/lib/sandbox/sandbox-demo-session-provider.ts`)
 
 ## Automated controls
 
@@ -279,26 +282,26 @@ events only (PRD items 37 to 40), and the setting may name a gateway origin inst
 change. The service authorizes no subscriber, so the CRM takes broadcast events only from it, sends
 it no token, and shows no text an event carries, except the string values a catalog key
 interpolates, which must not carry personal data (feature
-[README](src/modules/user/features/notifications/README.md), "Broadcast events"); a stream served
-from the app's own origin would receive that origin's cookies. Neither the first GET nor a browser
-reconnect that carries `Last-Event-ID` is preflighted: the Fetch standard preflights a request with
-a non-safelisted header only when its unsafe-request flag is set, and an `EventSource` request does
-not set it, because the browser adds the header, not page script. Should an engine preflight all the
-same, the service's preflight answer allows `last-event-id` for a listed origin. The service sends
-no `Access-Control-Allow-Credentials`, which is why `withCredentials` stays off: with it on, the
-cross-origin read would fail. The REST base URL (`REACT_APP_MOCKOON_URL`,
+[README](src/modules/notifications/features/notifications/README.md), "Broadcast events"); a stream
+served from the app's own origin would receive that origin's cookies. Neither the first GET nor a
+browser reconnect that carries `Last-Event-ID` is preflighted: the Fetch standard preflights a
+request with a non-safelisted header only when its unsafe-request flag is set, and an `EventSource`
+request does not set it, because the browser adds the header, not page script. Should an engine
+preflight all the same, the service's preflight answer allows `last-event-id` for a listed origin.
+The service sends no `Access-Control-Allow-Credentials`, which is why `withCredentials` stays off:
+with it on, the cross-origin read would fail. The REST base URL (`REACT_APP_MOCKOON_URL`,
 `APP_CONFIG_API_BASE_URL`) is read by the four REST callers user-service has no GraphQL operation
 for: server sign-out, the social sign-in start and callback, the social link start, and the
-profile-photo upload (`POST /api/users/{id}/avatar`, multipart). The generator reads the
-build-time values from the tracked `.env.example` — never from the untracked local `.env`
-(issue #142) — so the committed `serve.json` is identical on every machine; the container
-entrypoint renders the served `/app/serve.json` from the immutable baseline the image ships
-(`/app/config/serve.json`) plus the origins of the runtime overrides, after it renders the same
-values into the HTML shell, so a repointed API or a configured notification event stream is
-reachable under the enforced policy and an override that is changed or cleared between restarts
-leaves no stale origin behind. Runtime overrides extend the list rather than replace it, and the
-entrypoint refuses to start on a value that is not an absolute `http(s)` URL. Sentry is a build-time
-value: a DSN set at build time allows its ingest origin, an empty DSN allows nothing extra.
+profile-photo upload (`POST /api/users/{id}/avatar`, multipart). The generator reads the build-time
+values from the tracked `.env.example` — never from the untracked local `.env` (issue #142) — so the
+committed `serve.json` is identical on every machine; the container entrypoint renders the served
+`/app/serve.json` from the immutable baseline the image ships (`/app/config/serve.json`) plus the
+origins of the runtime overrides, after it renders the same values into the HTML shell, so a
+repointed API or a configured notification event stream is reachable under the enforced policy and
+an override that is changed or cleared between restarts leaves no stale origin behind. Runtime
+overrides extend the list rather than replace it, and the entrypoint refuses to start on a value
+that is not an absolute `http(s)` URL. Sentry is a build-time value: a DSN set at build time allows
+its ingest origin, an empty DSN allows nothing extra.
 
 **How `img-src` is derived.** `'self' data:` covers the bundle: RSBuild inlines icons under
 4 KiB as `data:`. A profile photo is the one foreign image (PR #416, story S8): user-service answers
@@ -361,8 +364,8 @@ in front of the container must not log query strings either.
 
 The frontend emits structured security signals so authentication abuse and client-side
 exploitation attempts are visible to monitoring instead of terminating silently in UI state.
-Every signal is produced by `src/services/security-events/` and leaves the process through the
-observability boundary (`src/services/observability/`), which means it inherits the correlation
+Every signal is produced by `src/platform/lib/security-events/` and leaves the process through the
+observability boundary (`src/platform/lib/observability/`), which means it inherits the correlation
 IDs, the PII scrubbing pass, and the DSN gate. With an empty `REACT_APP_SENTRY_DSN` the whole
 path is a verified no-op.
 
@@ -455,18 +458,18 @@ state, `localStorage`, `sessionStorage` or IndexedDB (`expectNoSecrets`).
 
 ### Session lifetime and sign-out (user-service v2.9.2)
 
-The access token (900 s) and the refresh token live in memory only, in `useAuthStore`, and never
-reach storage, a URL, the history state or a telemetry payload (`piiScrubber` redacts any key
-containing `token`). While a protected page is open, the client rotates both through
-`refreshTokenUser` one minute before the access token expires. A transport `401` on a request that
-carried the current access token runs the same single-flight refresh before anything ends: a
-rotation lets the request be sent once more with the new token, and only a refused refresh ends the
-session, which is never retried, because user-service revokes a session whose refresh token is
-reused outside its 60 s grace window. Transient failures keep the session and retry every 15 s.
-Sign-out calls `POST /api/signout` with the Bearer token and `credentials: 'include'` before
-clearing the local session, so user-service revokes the server session and its `refresh_token`
-cookie; a failed or timed-out call still clears the local session. A tab closed without signing out
-leaves the server session to expire on its own.
+The access token (900 s) and the refresh token live in memory only, in the platform `sessionStore`
+(`@vilnacrm/platform-module/session`), and never reach storage, a URL, the history state or a
+telemetry payload (`piiScrubber` redacts any key containing `token`). While a protected page is
+open, the client rotates both through `refreshTokenUser` one minute before the access token
+expires. A transport `401` on a request that carried the current access token runs the same
+single-flight refresh before anything ends: a rotation lets the request be sent once more with the
+new token, and only a refused refresh ends the session, which is never retried, because
+user-service revokes a session whose refresh token is reused outside its 60 s grace window.
+Transient failures keep the session and retry every 15 s. Sign-out calls `POST /api/signout` with
+the Bearer token and `credentials: 'include'` before clearing the local session, so user-service
+revokes the server session and its `refresh_token` cookie; a failed or timed-out call still clears
+the local session. A tab closed without signing out leaves the server session to expire on its own.
 
 ### Correlation
 

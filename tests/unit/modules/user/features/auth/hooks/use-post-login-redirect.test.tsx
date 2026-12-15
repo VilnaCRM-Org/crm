@@ -5,7 +5,7 @@ import type { JSX } from 'react';
 import { MemoryRouter } from 'react-router';
 
 import usePostLoginRedirect from '@auth/hooks/use-post-login-redirect';
-import useAuthToken from '@auth/stores/use-auth-token';
+import useSessionToken from '@vilnacrm/platform-module/session/use-session-token';
 
 const mockNavigate = jest.fn();
 
@@ -14,12 +14,12 @@ jest.mock('react-router', () => ({
   useNavigate: (): jest.Mock => mockNavigate,
 }));
 
-jest.mock('@auth/stores/use-auth-token', () => ({
+jest.mock('@vilnacrm/platform-module/session/use-session-token', () => ({
   __esModule: true,
   default: jest.fn(),
 }));
 
-const mockUseAuthToken = useAuthToken as jest.Mock;
+const mockUseSessionToken = jest.mocked(useSessionToken);
 
 function Probe(): JSX.Element {
   const { signedIn, proceed } = usePostLoginRedirect();
@@ -39,7 +39,7 @@ function mountProbe(entries: Entry = ['/sign-in']): (token: string | null) => vo
     </MemoryRouter>
   );
   return (token: string | null): void => {
-    mockUseAuthToken.mockReturnValue(token);
+    mockUseSessionToken.mockReturnValue(token);
     view.rerender(
       <MemoryRouter initialEntries={entries}>
         <Probe />
@@ -55,7 +55,7 @@ describe('usePostLoginRedirect', () => {
   beforeEach(() => mockNavigate.mockReset());
 
   it('reports a sign-in after a null-to-token transition without navigating by itself', () => {
-    mockUseAuthToken.mockReturnValue(null);
+    mockUseSessionToken.mockReturnValue(null);
     const rerenderWith = mountProbe();
     expect(button(false)).toBeInTheDocument();
 
@@ -66,7 +66,7 @@ describe('usePostLoginRedirect', () => {
   });
 
   it('proceeds home and marks the target for focus', async () => {
-    mockUseAuthToken.mockReturnValue(null);
+    mockUseSessionToken.mockReturnValue(null);
     const rerenderWith = mountProbe();
     rerenderWith('fresh-token');
 
@@ -80,7 +80,7 @@ describe('usePostLoginRedirect', () => {
   });
 
   it('proceeds back to the preserved location from the router state', async () => {
-    mockUseAuthToken.mockReturnValue(null);
+    mockUseSessionToken.mockReturnValue(null);
     const entries = [
       { pathname: '/sign-in', state: { from: { pathname: '/deals', search: '?tab=open' } } },
     ] as Entry;
@@ -96,7 +96,7 @@ describe('usePostLoginRedirect', () => {
   });
 
   it('never reports a sign-in when the page mounts with a token already present', () => {
-    mockUseAuthToken.mockReturnValue('seeded-token');
+    mockUseSessionToken.mockReturnValue('seeded-token');
     const rerenderWith = mountProbe();
 
     rerenderWith('seeded-token');
@@ -105,7 +105,7 @@ describe('usePostLoginRedirect', () => {
   });
 
   it('never reports a sign-in while the token stays null', () => {
-    mockUseAuthToken.mockReturnValue(null);
+    mockUseSessionToken.mockReturnValue(null);
     const rerenderWith = mountProbe();
 
     rerenderWith(null);
@@ -114,7 +114,7 @@ describe('usePostLoginRedirect', () => {
   });
 
   it('re-arms after a logout and reports each fresh login', () => {
-    mockUseAuthToken.mockReturnValue('seeded-token');
+    mockUseSessionToken.mockReturnValue('seeded-token');
     const rerenderWith = mountProbe();
 
     rerenderWith(null);

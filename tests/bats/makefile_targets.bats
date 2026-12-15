@@ -545,6 +545,35 @@ EOF
   assert_log_contains 'bun x plop module orders orders @octocat'
 }
 
+@test "platform scaffolding targets drive plop and default layer and di (#419, Story 2.23)" {
+  reset_command_log
+  run_make_target new-platform-area area=feature-flags layer=utils di=yes
+  [ "$status" -eq 0 ]
+  assert_log_contains 'bun x plop platform-area feature-flags utils yes'
+
+  reset_command_log
+  run_make_target new-platform-area area=feature-flags
+  [ "$status" -eq 0 ]
+  assert_log_contains 'bun x plop platform-area feature-flags lib no'
+
+  reset_command_log
+  run_make_target new-platform-feature feature=presence
+  [ "$status" -eq 0 ]
+  assert_log_contains 'bun x plop platform-feature presence'
+}
+
+@test "platform scaffolding targets fail fast without a name (#419, Story 2.23)" {
+  reset_command_log
+  run_make_target new-platform-area
+  [ "$status" -ne 0 ]
+  assert_output_contains 'area= is required'
+
+  reset_command_log
+  run_make_target new-platform-feature
+  [ "$status" -ne 0 ]
+  assert_output_contains 'feature= is required'
+}
+
 @test "scaffolding targets fail fast when a required name is missing (issue #108)" {
   reset_command_log
   run_make_target new-module

@@ -1,8 +1,6 @@
 import 'reflect-metadata';
 import { container, type DependencyContainer } from 'tsyringe';
 
-import sandboxDemoSessionProvider from '@/config/env/sandbox-demo-session-provider';
-import runtimeConfigRegistrar from '@/config/runtime/di';
 import userModuleRegistrar from '@/modules/user/config/di';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import ProfileProvider, {
@@ -17,14 +15,12 @@ import GraphQLProfileTransformer, {
   SocialLinkStartTransformer,
 } from '@/modules/user/features/settings/transformers';
 import type { SocialLinkProviderDeps } from '@/modules/user/features/settings/types/social-link';
+import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
+import GraphQLUrl from '@/modules/user/lib/user-service/get-graphql-url';
+import UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
 import RegistrationResponseMapper from '@/modules/user/store/registration-response-mapper';
 import UserDisplayNameMapper from '@/modules/user/store/user-display-name-mapper';
 import UserServiceErrorTransformer from '@/modules/user/transformers';
-import type { RejectableSession } from '@/routes/types/protected-outlet-context';
-import HTTP_TOKENS from '@/services/https-client/tokens';
-import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
-import GraphQLUrl from '@/utils/get-graphql-url';
-import UserServiceApiUrl from '@/utils/user-service-api-url';
 import PasswordRecoveryProvider from '@auth/data-providers/password-recovery-provider';
 import { GraphQLPasswordRecoveryRepository } from '@auth/repositories';
 import SessionLinkFactory from '@auth/repositories/session-link-factory';
@@ -34,6 +30,11 @@ import SocialSignInTransformer from '@auth/transformers/social-sign-in-transform
 import type { AuthStoreActionsDeps } from '@auth/types/auth-store-actions-deps';
 import type { SessionLinkDeps } from '@auth/types/session-link-deps';
 import { buildToken } from '@tests/builders';
+import HTTP_TOKENS from '@vilnacrm/platform-module/https-client';
+import OBSERVABILITY_TOKENS from '@vilnacrm/platform-module/observability/tokens';
+import type { RejectableSession } from '@vilnacrm/platform-module/routes';
+import runtimeConfigRegistrar from '@vilnacrm/platform-module/runtime-config/di';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 const GRAPHQL_CLIENT_TOKENS = [AUTH_TOKENS.GraphQLUrl, AUTH_TOKENS.ApolloClient];
 const ERROR_FACTORY_TOKENS = [AUTH_TOKENS.ApiStatusErrorFactory, AUTH_TOKENS.ApiErrorFactory];
@@ -88,7 +89,8 @@ const AVATAR_TOKENS = [
 ];
 const AUTH_STATE_TOKENS = [
   AUTH_TOKENS.AuthStore,
-  AUTH_TOKENS.SandboxDemoSessionProvider,
+  AUTH_TOKENS.SessionStore,
+  AUTH_TOKENS.TwoFactorStatusStore,
   AUTH_TOKENS.AuthStoreActionsDeps,
   AUTH_TOKENS.SessionLinkDeps,
 ];
@@ -182,6 +184,8 @@ describe('user module composition root', () => {
       'ApiErrorFactory',
       'ApiStatusErrorFactory',
       'ApolloClient',
+      'ApolloLinkFactory',
+      'ApolloLinkFactoryDeps',
       'AuthErrorHandler',
       'AuthRepository',
       'AuthRepositoryDeps',
@@ -215,10 +219,10 @@ describe('user module composition root', () => {
       'RestAvatarRepository',
       'RestSignOutRepository',
       'RestSocialLinkRepository',
-      'SandboxDemoSessionProvider',
       'SessionLinkDeps',
       'SessionLinkFactory',
       'SessionRenewal',
+      'SessionStore',
       'SessionTokenProvider',
       'SessionTokenProviderDeps',
       'SocialLinkProvider',
@@ -229,6 +233,7 @@ describe('user module composition root', () => {
       'SocialSignInRepository',
       'SocialSignInTransformer',
       'TwoFactorSettingsProvider',
+      'TwoFactorStatusStore',
       'UserDisplayNameMapper',
       'UserServiceApiUrl',
       'UserServiceErrorTransformer',
@@ -370,29 +375,45 @@ describe('user module composition root', () => {
     expect(child.resolve(AUTH_TOKENS.AuthStore)).toBe(useAuthStore);
   });
 
-  it('registers the sandbox demo seed by value, out of the store deps', () => {
+  it('binds the platform session singleton by value, not by construction', () => {
+    const child = registeredContainer();
+
+    expect(child.resolve(AUTH_TOKENS.SessionStore)).toBe(sessionStore);
+  });
+
+  it('binds the two-factor status store singleton by value, not by construction', () => {
+    const child = registeredContainer();
+
+    expect(child.resolve(AUTH_TOKENS.TwoFactorStatusStore)).toBe(twoFactorStatusStore);
+  });
+
+  it('registers no sandbox demo token and keeps it out of the store deps', () => {
     const child = registeredContainer();
     child.register(AUTH_TOKENS.AuthRepository, { useValue: {} });
     child.register(AUTH_TOKENS.AuthRequestErrors, { useValue: {} });
     child.register(AUTH_TOKENS.AuthSecuritySignals, { useValue: {} });
 
-    expect(child.resolve(AUTH_TOKENS.SandboxDemoSessionProvider)).toBe(sandboxDemoSessionProvider);
+    expect(Object.keys(AUTH_TOKENS)).not.toContain('SandboxDemoSessionProvider');
     expect(
       Object.keys(child.resolve<AuthStoreActionsDeps>(AUTH_TOKENS.AuthStoreActionsDeps)).sort()
     ).toEqual(['authRequestErrors', 'authState', 'repository', 'securitySignals']);
   });
 
-  it('hands the session link the logout() collaborators and the cleared auth state', () => {
+  it('hands the session link the session-ending collaborators and the cleared auth state', () => {
     const child = registeredContainer();
-    const observability = { clearUser: jest.fn() };
-    child.register(OBSERVABILITY_TOKENS.ObservabilityService, { useValue: observability });
 
     const deps = child.resolve<SessionLinkDeps>(AUTH_TOKENS.SessionLinkDeps);
 
     expect(deps.authStore).toBe(useAuthStore);
+    expect(deps.sessionStore).toBe(sessionStore);
     expect(deps.signedOut).toBe(CLEARED_AUTH_STATE);
-    expect(deps.sandboxDemoSession).toBe(sandboxDemoSessionProvider);
-    expect(deps.observability).toBe(observability);
+    expect(Object.keys(deps).sort()).toEqual([
+      'authStore',
+      'errors',
+      'session',
+      'sessionStore',
+      'signedOut',
+    ]);
     expect(deps.errors).toBe(child.resolve(AUTH_TOKENS.UserServiceErrorTransformer));
   });
 

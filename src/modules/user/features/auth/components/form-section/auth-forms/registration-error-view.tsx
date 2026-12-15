@@ -1,11 +1,9 @@
-import { Box, Typography } from '@mui/material';
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
 import { type JSX, type RefObject, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ReactComponent as ErrorImage } from '@/assets/notification/error.svg';
-import UIButton from '@/components/ui-button';
-import UILiveStatus from '@/components/ui-live-status';
-import UITypography from '@/components/ui-typography';
+import { ReactComponent as ErrorImage } from '@auth/assets/notification/error.svg';
 import type {
   ErrorActionButtonProps,
   ErrorAlertProps,
@@ -14,6 +12,9 @@ import type {
   ErrorMessageProps,
   Props,
 } from '@auth/types/auth-forms/registration-error-view';
+import UIButton from '@vilnacrm/platform-module/ui/ui-button';
+import UILiveStatus from '@vilnacrm/platform-module/ui/ui-live-status';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 import styles from './registration-notification.error-styles';
 

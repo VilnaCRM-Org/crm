@@ -100,6 +100,11 @@ describe('component DI gate (issue #128)', () => {
     expect(report.depcruise.eagerShellImportsBridge).toEqual(['no-eager-shell-import-di-bridge']);
   });
 
+  it('dependency-cruiser lets the auth path and the app shell reach the container holder', () => {
+    expect(report.depcruise.authImportsHolder).toEqual([]);
+    expect(report.depcruise.eagerShellImportsHolder).toEqual([]);
+  });
+
   it('dependency-cruiser allows a lazily routed page to use the bridge', () => {
     expect(report.depcruise.lazyRouteReachesBridge).toEqual([]);
   });

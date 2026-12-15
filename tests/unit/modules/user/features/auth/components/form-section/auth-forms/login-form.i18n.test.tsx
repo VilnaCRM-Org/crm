@@ -11,12 +11,12 @@ jest.mock('react-i18next', () => ({
   }),
 }));
 
-jest.mock('@/components/ui-form-field', () => ({
+jest.mock('@/modules/user/components/ui-form-field', () => ({
   __esModule: true,
   default: (): ReactElement => <input aria-label="email" />,
 }));
 
-jest.mock('@/components/ui-password-field', () => ({
+jest.mock('@/modules/user/components/ui-password-field', () => ({
   __esModule: true,
   default: (): ReactElement => <input aria-label="password" type="password" />,
 }));
@@ -26,7 +26,7 @@ jest.mock('@auth/components/form-section/components/user-options', () => ({
   default: (): ReactElement => <div />,
 }));
 
-jest.mock('@/components/ui-form', () => ({
+jest.mock('@/modules/user/components/ui-form', () => ({
   __esModule: true,
   default: (props: { children: ReactNode }): ReactElement => {
     mockUIForm(props);

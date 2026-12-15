@@ -1,20 +1,19 @@
 import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 
-import AUTH_TOKENS from '@/modules/user/config/tokens';
-import ProtectedRoute from '@auth/components/protected-route';
-import { AuthProviderLoader, useAuthStore } from '@auth/stores';
-import { buildToken } from '@tests/builders';
-import { resetClientStores } from '@tests/utils/reset-client-stores';
+import ProtectedRoute from '@/components/layouts/protected-route';
+import { buildToken } from '@tests/builders/primitives';
+import resetShellPlatformStores from '@tests/utils/reset-shell-platform-stores';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 const FALLBACK_DELAY = 14 * 60_000;
 
 const mountSession = (refreshToken: string | null): jest.Mock => {
-  const refresh = jest.fn().mockResolvedValue({ kind: 'refused' });
-  jest.spyOn(AuthProviderLoader.prototype, 'resolve').mockResolvedValue({ refresh });
+  const refresh = jest.fn().mockResolvedValue('refused');
   act(() => {
-    resetClientStores();
-    useAuthStore.setState({ token: 'opaque-access-token', refreshToken });
+    resetShellPlatformStores();
+    sessionStore.establish({ token: 'opaque-access-token', refreshToken });
+    sessionStore.provide({ refresh, signOut: jest.fn().mockResolvedValue(undefined) });
   });
   render(
     <MemoryRouter initialEntries={['/']}>
@@ -36,7 +35,7 @@ describe('ProtectedRoute session refresh', () => {
 
   afterEach(() => {
     act(() => {
-      resetClientStores();
+      resetShellPlatformStores();
     });
     jest.useRealTimers();
     jest.restoreAllMocks();
@@ -47,13 +46,16 @@ describe('ProtectedRoute session refresh', () => {
 
     expect(screen.getByText('dashboard')).toBeInTheDocument();
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(FALLBACK_DELAY);
+      await jest.advanceTimersByTimeAsync(FALLBACK_DELAY - 1);
+    });
+    expect(refresh).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1);
     });
 
-    expect(AuthProviderLoader.prototype.resolve).toHaveBeenCalledWith(
-      AUTH_TOKENS.SessionTokenProvider
-    );
     expect(refresh).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledWith();
   });
 
   it('leaves a session without a refresh token to the 401 path', async () => {

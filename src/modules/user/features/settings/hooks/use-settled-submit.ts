@@ -1,4 +1,4 @@
-import useAbortableSubmit from '@/hooks/use-abortable-submit';
+import useAbortableSubmit from '@/modules/user/hooks/use-abortable-submit';
 
 import type { SettledSubmit, SettledSubmitOptions } from '../types/hooks/two-factor-submit';
 

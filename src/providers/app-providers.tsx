@@ -3,8 +3,8 @@ import type { i18n as I18nType } from 'i18next';
 import React, { type JSX } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
-import RouteFallback from '@/components/route-fallback';
-import type { AppProvidersProps } from '@/components/types/providers';
+import RouteFallback from '@vilnacrm/platform-module/ui/route-fallback';
+import type { AppProvidersProps } from '@vilnacrm/platform-module/ui/theme/types';
 
 import i18nMod from '../i18n';
 

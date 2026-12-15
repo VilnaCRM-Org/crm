@@ -2,9 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import RegNotification from '@auth/components/form-section/auth-forms/registration-notification';
 
-jest.mock('@/assets/notification/confetti.svg', () => ({ ReactComponent: 'svg' }));
-jest.mock('@/assets/notification/error.svg', () => ({ ReactComponent: 'svg' }));
-jest.mock('@/assets/notification/settings.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/notification/confetti.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/notification/error.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/notification/settings.svg', () => ({ ReactComponent: 'svg' }));
 
 jest.mock('react-i18next', () => ({
   useTranslation: (): { t: (key: string) => string } => ({

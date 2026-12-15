@@ -1,6 +1,5 @@
 import { injectable } from 'tsyringe';
 
-import type { AuthFailureReason } from '@/services/types/security-events/security-event';
 import type { SocialFailureSignal } from '@auth/types/social-sign-in/social-failure-signal';
 import type { SocialSignInErrorKind } from '@auth/types/social-sign-in/social-sign-in-error-kind';
 import type {
@@ -15,6 +14,7 @@ import type {
   SocialProblem,
 } from '@auth/types/social-sign-in/social-sign-in-result';
 import { SocialProblemSchema } from '@auth/utils/response-schemas';
+import type { AuthFailureReason } from '@vilnacrm/platform-module/security-events/types';
 
 const ERROR_KINDS = new Map<string, SocialSignInErrorKind>([
   ['missing_oauth_parameters', 'missing_parameters'],

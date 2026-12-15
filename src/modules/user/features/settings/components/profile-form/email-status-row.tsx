@@ -2,7 +2,7 @@ import Box from '@mui/material/Box';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UILinkButton from '@/components/ui-link-button';
+import UILinkButton from '@/modules/user/components/ui-link-button';
 
 import type { EmailStatusRowProps } from '../../types/components/profile-form';
 

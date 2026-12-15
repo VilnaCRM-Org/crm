@@ -5,10 +5,10 @@ import { MemoryRouter } from 'react-router';
 import AuthProviderButtons from '@auth/components/form-section/components/auth-provider-buttons';
 import socialSignInNavigator from '@auth/utils/social-sign-in-navigator';
 
-jest.mock('@/assets/icons/social/facebook-color.svg', () => ({ ReactComponent: 'svg' }));
-jest.mock('@/assets/icons/social/github-color.svg', () => ({ ReactComponent: 'svg' }));
-jest.mock('@/assets/icons/social/google-color.svg', () => ({ ReactComponent: 'svg' }));
-jest.mock('@/assets/icons/social/twitter-color.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/social/facebook-color.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/social/github-color.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/social/google-color.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/social/twitter-color.svg', () => ({ ReactComponent: 'svg' }));
 
 // The accessible name is a single interpolated key (`auth.oauth.continue_with`), so a stub that
 // echoed the key alone would give all four buttons the same name and no query could tell them

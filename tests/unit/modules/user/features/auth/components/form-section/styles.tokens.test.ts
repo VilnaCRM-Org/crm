@@ -2,7 +2,7 @@ import {
   formSection as sharedFormSection,
   formWrapper as sharedFormWrapper,
   formWrapperBottomPadding as sharedFormWrapperBottomPadding,
-} from '@/components/skeletons/base/auth-form-shared-styles';
+} from '@/modules/user/components/skeletons/base/auth-form-shared-styles';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 
 type FormSectionStyles = (typeof import('@auth/components/form-section/styles'))['default'];

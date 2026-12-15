@@ -1,4 +1,4 @@
-import { z } from '@/config/zod';
+import { z } from '@vilnacrm/platform-module/config/zod';
 
 export const RegistrationResponseSchema = z.object({
   fullName: z.string().optional(),

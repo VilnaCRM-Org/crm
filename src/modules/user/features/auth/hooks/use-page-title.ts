@@ -1,1 +1,1 @@
-export { default } from '@/hooks/use-page-title';
+export { default } from '@vilnacrm/platform-module/hooks/use-page-title';

@@ -1,7 +1,7 @@
 import type useAuthStoreHook from '@auth/stores/use-auth-store';
 import type { AuthError } from '@auth/types/auth-error';
 import type { AuthActions, AuthState } from '@auth/types/auth-store';
-import { buildEmail, buildFullName, buildPendingSessionId, buildToken } from '@tests/builders';
+import { buildEmail, buildFullName, buildPendingSessionId } from '@tests/builders';
 
 interface Barrel {
   authActions: AuthActions;
@@ -10,18 +10,13 @@ interface Barrel {
 
 const email = buildEmail();
 const fullName = buildFullName();
-const token = buildToken();
 
 const CLEARED: AuthState = {
-  email: '',
-  token: null,
-  refreshToken: null,
   user: null,
   loginLoading: false,
   loginError: null,
   registerLoading: false,
   registerError: null,
-  twoFactorStatus: 'unknown',
   pendingSessionId: null,
   recoveryCodesRemaining: null,
 };
@@ -30,15 +25,11 @@ const loginError: AuthError = { kind: 'authentication', displayMessage: 'No', re
 const registerError: AuthError = { kind: 'conflict', displayMessage: 'Taken', retryable: false };
 
 const POPULATED: AuthState = {
-  email,
-  token,
-  refreshToken: buildToken(),
   user: { email, fullName },
   loginLoading: true,
   loginError,
   registerLoading: true,
   registerError,
-  twoFactorStatus: 'enabled',
   pendingSessionId: buildPendingSessionId(),
   recoveryCodesRemaining: 2,
 };

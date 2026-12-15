@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { type NavigateFunction, useNavigate } from 'react-router';
 
-import useAbortableSubmit from '@/hooks/use-abortable-submit';
+import useAbortableSubmit from '@/modules/user/hooks/use-abortable-submit';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import type { CreateNewPasswordDto } from '@/modules/user/types/user/create-new-password-dto';
-import ROUTE_PATHS from '@/routes/route-paths';
-import type { RedirectNavigationState } from '@/routes/types/navigation-state';
 import useRecoveryRun from '@auth/hooks/use-recovery-run';
 import type { AuthProviderLoader } from '@auth/stores';
 import type {
@@ -20,6 +19,7 @@ import type {
   RecordedRecoveryFailure,
   RecoveryProviderStep,
 } from '@auth/types/password-recovery/state';
+import type { RedirectNavigationState } from '@vilnacrm/platform-module/routes';
 
 const PASSWORD_RESET_ARRIVAL: RedirectNavigationState = {
   focusMain: true,
@@ -50,7 +50,7 @@ function recordFailure(
 }
 
 function goToSignIn(navigate: NavigateFunction): void {
-  navigate(ROUTE_PATHS.signIn, { replace: true, state: PASSWORD_RESET_ARRIVAL });
+  navigate(USER_ROUTE_PATHS.signIn, { replace: true, state: PASSWORD_RESET_ARRIVAL });
 }
 
 function useCreateNewPasswordView(): CreateNewPasswordViewState {

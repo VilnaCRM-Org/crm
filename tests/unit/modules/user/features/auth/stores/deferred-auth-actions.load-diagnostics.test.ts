@@ -1,14 +1,18 @@
-import type { ObservabilityCore } from '@/services/observability/observability-core';
 import type useAuthStoreHook from '@auth/stores/use-auth-store';
 import type { AuthActions } from '@auth/types/auth-store';
 import { buildUser } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
+import type { ObservabilityCore } from '@vilnacrm/platform-module/observability';
 
 const resolveMock = jest.fn();
 
-jest.mock('@/config/dependency-injection-config', () => ({
+jest.mock('@vilnacrm/platform-module/di/container', () => ({
   __esModule: true,
-  default: { resolve: (token: unknown): unknown => resolveMock(token) },
+  default: {
+    load: async (): Promise<unknown> => ({
+      resolve: (token: unknown): unknown => resolveMock(token),
+    }),
+  },
 }));
 
 const LOAD_FAILURE = {
@@ -29,7 +33,7 @@ interface Loaded {
 
 const loadBarrel = (): Promise<Loaded> =>
   loadIsolated(async () => {
-    const observability = (await import('@/services/observability/observability-core')).default;
+    const observability = (await import('@vilnacrm/platform-module/observability')).default;
     const barrel = (await import('@auth/stores')) as unknown as Omit<Loaded, 'observability'>;
     return { ...barrel, observability };
   });

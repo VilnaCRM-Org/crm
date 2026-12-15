@@ -1,6 +1,6 @@
-import { ApiErrorCodes } from '@/modules/user/lib/api-errors';
-import type { HttpError } from '@/services/https-client/http-error';
 import type ApiErrorFactory from '@auth/repositories/api-error-factory';
+import { ApiErrorCodes } from '@vilnacrm/platform-module/api-errors';
+import type { HttpError } from '@vilnacrm/platform-module/https-client/http-error';
 
 const NETWORK_KEYWORDS = [
   'failed to fetch',
@@ -28,14 +28,15 @@ const loadFactory = async (): Promise<ApiErrorFactory> => {
   const [{ default: Factory }, { default: StatusFactory }, { default: Guard }] = await Promise.all([
     import('@auth/repositories/api-error-factory'),
     import('@auth/repositories/api-status-error-factory'),
-    import('@/services/https-client/http-error-guard'),
+    import('@vilnacrm/platform-module/https-client/http-error-guard'),
   ]);
 
   return new Factory(new StatusFactory(), new Guard());
 };
 
 const loadStatuslessHttpError = async (message: string): Promise<HttpError> => {
-  const { HttpError: FreshHttpError } = await import('@/services/https-client/http-error');
+  const { HttpError: FreshHttpError } =
+    await import('@vilnacrm/platform-module/https-client/http-error');
 
   return new FreshHttpError({ status: undefined as unknown as number, message });
 };

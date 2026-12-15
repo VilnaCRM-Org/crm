@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import ROUTE_PATHS from '@/routes/route-paths';
-import { stubProfile } from '@tests/e2e/modules/user/features/settings/utils/profile-stub';
 import {
   bellOf,
   burgerOf,
@@ -18,6 +18,7 @@ import {
 } from '@tests/e2e/utils/app-shell';
 import { test, expect } from '@tests/e2e/utils/fixtures';
 import { t } from '@tests/e2e/utils/initialize-localization';
+import { stubProfile } from '@tests/e2e/utils/profile-stub';
 import { expectArrowKeyWalk, expectTabOrder, type TabStop } from '@tests/utils/a11y/keyboard';
 import { seedPreloadedAuthToken } from '@tests/utils/seed-preloaded-auth-token';
 
@@ -110,7 +111,7 @@ for (const width of [1440, 1024]) {
     });
 
     test('Tab puts the three sub-items after the chevron on /settings', async ({ page }) => {
-      await openAs(page, ROUTE_PATHS.settings);
+      await openAs(page, USER_ROUTE_PATHS.settings);
 
       await expectTabOrder(page, sidebarStops(page, true));
     });
@@ -133,7 +134,7 @@ for (const width of [1440, 1024]) {
     });
 
     test('keeps the page where it was when Tab moves between header controls', async ({ page }) => {
-      await openAs(page, ROUTE_PATHS.settings);
+      await openAs(page, USER_ROUTE_PATHS.settings);
       await page.evaluate(() => {
         const filler = document.createElement('div');
         filler.style.height = '3000px';
@@ -315,7 +316,7 @@ test.describe('App shell keyboard contract at 375 px (issue #362)', () => {
 
   for (const { path, subItems } of [
     { path: ROUTE_PATHS.home, subItems: false },
-    { path: ROUTE_PATHS.settings, subItems: true },
+    { path: USER_ROUTE_PATHS.settings, subItems: true },
   ]) {
     test(`cycles Tab and Shift+Tab in order with visible focus in the drawer on ${path}`, async ({
       page,
@@ -364,7 +365,7 @@ test.describe('App shell drawer keyboard contract at 375x600 (issue #362)', () =
     drawerOf(page).getByRole('navigation').locator('xpath=..');
 
   test('cycles Tab with no unnamed stop while the drawer panel overflows', async ({ page }) => {
-    await openAs(page, ROUTE_PATHS.settings);
+    await openAs(page, USER_ROUTE_PATHS.settings);
     await burgerOf(page).focus();
 
     await page.keyboard.press('Enter');
@@ -380,7 +381,7 @@ test.describe('App shell drawer keyboard contract at 375x600 (issue #362)', () =
   });
 
   test('scrolls the overflowing drawer panel to Sign out when it takes focus', async ({ page }) => {
-    await openAs(page, ROUTE_PATHS.settings);
+    await openAs(page, USER_ROUTE_PATHS.settings);
     await burgerOf(page).click();
     const signOut = drawerOf(page).getByRole('button', { name: shellText.signOut, exact: true });
     await expect(drawerCloseOf(page)).toBeFocused();

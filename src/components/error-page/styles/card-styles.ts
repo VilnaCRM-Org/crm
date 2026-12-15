@@ -8,7 +8,7 @@ import type {
   ErrorPageGeometry,
   ErrorPageVariant,
 } from '@/components/types/error-page';
-import { customColors, paletteColors } from '@/styles/colors';
+import { customColors, paletteColors } from '@vilnacrm/platform-module/ui/theme/colors';
 
 import responsiveStyles from './responsive-styles';
 

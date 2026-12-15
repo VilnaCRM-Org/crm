@@ -1,6 +1,6 @@
 import { useReducer } from 'react';
 
-import useAbortableSubmit from '@/hooks/use-abortable-submit';
+import useAbortableSubmit from '@/modules/user/hooks/use-abortable-submit';
 import type { RestorePasswordDto } from '@/modules/user/types/user/restore-password-dto';
 import useRecoveryRun from '@auth/hooks/use-recovery-run';
 import type { AuthProviderLoader } from '@auth/stores';

@@ -5,9 +5,9 @@ import { MemoryRouter, Outlet, Route, Routes } from 'react-router';
 
 import AppLayoutFrame from '@/components/layouts/app-layout-frame';
 import type { AppShellModuleLoader } from '@/components/types/layouts/app-layout-frame';
-import type { UIAppShellProps } from '@/components/types/ui-app-shell';
-import type { ShellFailureHandler, ShellSlot } from '@/routes/types/shell-slot';
 import testI18n from '@tests/i18n/test-i18n';
+import type { ShellBanner, ShellFailureHandler, ShellSlot } from '@vilnacrm/platform-module/routes';
+import type { UIAppShellProps } from '@vilnacrm/platform-module/ui/types';
 
 jest.mock('@/components/layouts/footer-loader', () => ({
   __esModule: true,
@@ -42,13 +42,18 @@ function StubUserMenu(): JSX.Element {
   return <span>user menu</span>;
 }
 
+function StubBanner(): JSX.Element {
+  return <p>banner slot</p>;
+}
+
 const loaderOf = (load: AppShellModuleLoader['load']): AppShellModuleLoader => ({ load });
 
 function renderFrame(
   shellLoader: AppShellModuleLoader,
   onShellFailure?: ShellFailureHandler,
   userMenu?: ShellSlot,
-  notifications?: ShellSlot
+  notifications?: ShellSlot,
+  banner?: ShellBanner
 ): { signOut: jest.Mock } {
   const signOut = jest.fn();
   render(
@@ -63,6 +68,7 @@ function renderFrame(
                   onShellFailure={onShellFailure}
                   userMenu={userMenu}
                   notifications={notifications}
+                  banner={banner}
                 />
               }
             >
@@ -136,5 +142,22 @@ describe('AppLayoutFrame', () => {
 
     expect(await screen.findByRole('banner')).toHaveTextContent('notifications slot');
     expect(screen.getByRole('banner')).not.toHaveTextContent('user menu');
+  });
+
+  it('renders the banner slot first inside main, above the page', () => {
+    const load = jest.fn((): Promise<never> => new Promise(() => undefined));
+
+    renderFrame(loaderOf(load), undefined, undefined, undefined, StubBanner);
+
+    expect(screen.getByRole('main')).toHaveTextContent(/^banner slotWelcome$/u);
+  });
+
+  it('renders nothing above the page when no module declares a banner', () => {
+    const load = jest.fn((): Promise<never> => new Promise(() => undefined));
+
+    renderFrame(loaderOf(load));
+
+    expect(screen.getByRole('main')).toHaveTextContent(/^Welcome$/u);
+    expect(screen.queryByText('banner slot')).not.toBeInTheDocument();
   });
 });

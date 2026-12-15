@@ -1,5 +1,5 @@
-import breakpointsTheme from '@/components/ui-breakpoints';
-import { customColors, paletteColors } from '@/styles/colors';
+import { customColors, paletteColors } from '@vilnacrm/platform-module/ui/theme/colors';
+import breakpointsTheme from '@vilnacrm/platform-module/ui/ui-breakpoints';
 
 export default {
   backControl: {

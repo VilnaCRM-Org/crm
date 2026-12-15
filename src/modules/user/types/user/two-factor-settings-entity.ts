@@ -1,4 +1,4 @@
-import type { TwoFactorStatus } from '@/routes/types/protected-outlet-context';
+import type { TwoFactorStatus } from '@/modules/user/types/two-factor/two-factor-status';
 
 export interface RecoveryCode {
   readonly value: string;

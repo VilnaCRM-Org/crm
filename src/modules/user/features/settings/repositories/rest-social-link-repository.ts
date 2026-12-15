@@ -1,10 +1,10 @@
 import { inject, injectable } from 'tsyringe';
 
 import AUTH_TOKENS from '@/modules/user/config/tokens';
+import type UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
 import type { SocialLinkProviderId } from '@/modules/user/types/social-link/social-link-callback';
-import HTTP_TOKENS from '@/services/https-client/tokens';
-import type { HttpsClient, RequestHeaders } from '@/services/types/https-client/https-client';
-import type UserServiceApiUrl from '@/utils/user-service-api-url';
+import HTTP_TOKENS from '@vilnacrm/platform-module/https-client';
+import type { HttpsClient, RequestHeaders } from '@vilnacrm/platform-module/https-client/types';
 
 import type { SocialLinkSession } from '../types/social-link/session';
 import type { SocialLinkStartResult } from '../types/social-link/start-result';
@@ -15,7 +15,7 @@ export default class RestSocialLinkRepository {
   constructor(
     @inject(HTTP_TOKENS.HttpsClient) private readonly httpsClient: HttpsClient,
     @inject(AUTH_TOKENS.UserServiceApiUrl) private readonly apiUrl: UserServiceApiUrl,
-    @inject(AUTH_TOKENS.AuthStore) private readonly session: SocialLinkSession
+    @inject(AUTH_TOKENS.SessionStore) private readonly session: SocialLinkSession
   ) {}
 
   public start(
@@ -36,7 +36,7 @@ export default class RestSocialLinkRepository {
   }
 
   private headers(): RequestHeaders {
-    const { token } = this.session.getState();
+    const token = this.session.token();
     return { items: token === null ? [] : [{ name: 'Authorization', value: `Bearer ${token}` }] };
   }
 }

@@ -1,7 +1,6 @@
 import 'reflect-metadata';
 import { container } from 'tsyringe';
 
-import RUNTIME_TOKENS from '@/config/runtime/tokens';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import ProfileProvider, {
   AvatarProvider,
@@ -22,9 +21,10 @@ import GraphQLProfileTransformer, {
   ProfileFailureTransformer,
   SocialLinkStartTransformer,
 } from '@/modules/user/features/settings/transformers';
-import HTTP_TOKENS from '@/services/https-client/tokens';
-import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
-import UserServiceApiUrl from '@/utils/user-service-api-url';
+import UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
+import HTTP_TOKENS from '@vilnacrm/platform-module/https-client';
+import OBSERVABILITY_TOKENS from '@vilnacrm/platform-module/observability/tokens';
+import RUNTIME_TOKENS from '@vilnacrm/platform-module/runtime-config/tokens';
 
 describe('user settings registrar', () => {
   it('registers the profile, two-factor settings and social link layers as singletons', () => {
@@ -60,7 +60,7 @@ describe('user settings registrar', () => {
     userSettingsRegistrar.register(child);
     child.register(AUTH_TOKENS.ApolloClient, { useValue: {} });
     child.register(AUTH_TOKENS.UserServiceErrorTransformer, { useValue: {} });
-    child.register(AUTH_TOKENS.AuthStore, { useValue: {} });
+    child.register(AUTH_TOKENS.SessionStore, { useValue: { token: jest.fn() } });
     child.register(AUTH_TOKENS.SessionTokenProvider, { useValue: session });
     child.register(HTTP_TOKENS.HttpsClient, { useValue: {} });
     child.register(RUNTIME_TOKENS.AppConfig, { useValue: {} });
@@ -83,7 +83,7 @@ describe('user settings registrar', () => {
     userSettingsRegistrar.register(child);
     child.register(AUTH_TOKENS.ApolloClient, { useValue: {} });
     child.register(AUTH_TOKENS.UserServiceErrorTransformer, { useValue: {} });
-    child.register(AUTH_TOKENS.AuthStore, { useValue: {} });
+    child.register(AUTH_TOKENS.SessionStore, { useValue: { token: jest.fn() } });
     child.register(AUTH_TOKENS.SessionTokenProvider, { useValue: session });
     child.register(HTTP_TOKENS.HttpsClient, { useValue: {} });
     child.register(RUNTIME_TOKENS.AppConfig, { useValue: {} });

@@ -174,7 +174,8 @@ COMMIT_RANGE_TO             ?= HEAD
 # ShellCheck gate over the CI gate shell scripts (issue #163). Digest-pinned like the
 # other CI images; lints the standalone scripts, git hooks, and the Bats shared helper.
 SHELLCHECK_IMAGE            = koalaman/shellcheck:v0.10.0@sha256:2097951f02e735b613f4a34de20c40f937a6c8f18ecb170612c88c34517221fb
-SHELL_LINT_PATHS            = scripts/*.sh scripts/ci/*.sh scripts/docker/*.sh .husky/pre-commit .husky/commit-msg tests/bats/*.bash
+SHELL_LINT_PATHS            = scripts/*.sh scripts/ci/*.sh scripts/docker/*.sh scripts/bootstrap/*.sh scripts/platform-module/*.sh scripts/platform-module/overlay/scripts/*.sh .husky/pre-commit .husky/commit-msg tests/bats/*.bash
+PLATFORM_MODULE_WORKFLOWS      = $(wildcard scripts/platform-module/overlay/.github/workflows/*.yml)
 # actionlint gate for the GitHub Actions workflows (issue #162). Digest-pinned like the
 # other CI images; shellcheck is disabled (-shellcheck=) so the gate stays zero-noise
 # pure-correctness (expressions, contexts, needs graphs, event names). run: scripts are
@@ -219,6 +220,13 @@ RELEASE_IMAGE               = ghcr.io/vilnacrm-org/crm
 RELEASE_DIR                 = ./release
 RELEASE_TARBALL             = $(RELEASE_DIR)/crm-dist-$(RELEASE_VERSION).tar.gz
 RELEASE_DIGEST_FILE         = $(RELEASE_DIR)/image-digest
+GATE_POLICY_NODE            = $(EXEC_DEV_TTYLESS) node
+GATE_POLICY_DIR             = $(RELEASE_DIR)/gate-policies
+GATE_POLICY_TARBALL         = $(RELEASE_DIR)/crm-gate-policies-$(RELEASE_VERSION).tgz
+GATE_POLICY_SHA256          = $(RELEASE_DIR)/crm-gate-policies-$(RELEASE_VERSION).sha256
+GATE_POLICY_SHA256SUM       = $$(command -v sha256sum || echo shasum -a 256)
+GATE_POLICY_CLEAR           = require('node:fs').rmSync('$(GATE_POLICY_DIR)', \
+                              { recursive: true, force: true })
 RELEASE_GIT_SHA             = $(shell git rev-parse --short=12 HEAD)
 # Locale-parity gate (issue #151). Pure Node over the working tree, so it runs on the host
 # like lint-lockfile and check-env-sync instead of inside the dev container.
@@ -307,6 +315,7 @@ RUN_MEMLAB                  = $(MEMLEAK_RUN_DOCKER)
 .PHONY: lint-commit-message lint-commit-bot-message lint-commit-range
 .PHONY: scan-secrets scan-dependencies scan-image sbom report-dependency-audit
 .PHONY: check-release-version check-release-health release-tarball publish-image
+.PHONY: pack-gate-policies
 .PHONY: test-a11y test-a11y-unit test-a11y-e2e
 all: help
 test: test-unit-all
@@ -505,7 +514,7 @@ lint-md: ## This command executes Markdown linter
 	$(MARKDOWNLINT_BIN) $(MD_LINT_ARGS)
 
 lint-deps: ## This command executes dependency-cruiser
-	$(BUNX) depcruise --exclude '^\.stryker-tmp/|^src/api/generated/' .
+	$(BUNX) depcruise --exclude '^\.stryker-tmp/|^src/api/generated/|^scripts/platform-module/overlay/' .
 
 lint-dup: ## Run the jscpd copy/paste duplication gate (thresholds in .jscpd.json)
 	$(BUNX) jscpd
@@ -518,12 +527,12 @@ lint-shell: ## ShellCheck all repo gate shell scripts at --severity=warning (req
 		--severity=warning --external-sources $(SHELL_LINT_PATHS)
 
 lint-actionlint: ## Lint the GitHub Actions workflows with actionlint (requires Docker, like lint-metrics)
-	docker run --rm -v "$(CURDIR):/repo" -w /repo $(ACTIONLINT_IMAGE) -shellcheck=
+	docker run --rm -v "$(CURDIR):/repo" -w /repo $(ACTIONLINT_IMAGE) -shellcheck= $(if $(PLATFORM_MODULE_WORKFLOWS),$(wildcard .github/workflows/*.yml .github/workflows/*.yaml) $(PLATFORM_MODULE_WORKFLOWS))
 
 # Standalone by design, not part of `make lint`: needing no dev container is what lets the
 # `workflow security` job report in seconds and still report when the compose stack cannot start.
 lint-zizmor: ## Audit the workflows for security regressions with zizmor (Docker; standalone)
-	docker run --rm -v "$(CURDIR):/repo" -w /repo $(ZIZMOR_IMAGE) $(ZIZMOR_ARGS) .github/workflows/
+	docker run --rm -v "$(CURDIR):/repo" -w /repo $(ZIZMOR_IMAGE) $(ZIZMOR_ARGS) .github/workflows/ $(PLATFORM_MODULE_WORKFLOWS)
 
 scan-secrets: ## Scan the git history for committed secrets with gitleaks, then prove the scanner still detects one (Docker; standalone)
 	docker run --rm -v "$(CURDIR):/repo:ro" -w /repo $(GITLEAKS_IMAGE) $(GITLEAKS_ARGS) .
@@ -557,6 +566,17 @@ release-tarball: build-out ## Pack the production bundle into $(RELEASE_DIR) for
 	mkdir -p $(RELEASE_DIR)
 	tar -czf $(RELEASE_TARBALL) -C ./out .
 	@echo "✅ Release tarball written to $(RELEASE_TARBALL)"
+
+pack-gate-policies: ## Pack the gate policies and their copy checker for the extracted repositories, with a sha256 list (#419, Story 2.24)
+	rm -f $(GATE_POLICY_TARBALL) $(GATE_POLICY_SHA256) $(GATE_POLICY_SHA256).tmp
+	mkdir -p $(RELEASE_DIR)
+	$(GATE_POLICY_NODE) -e "$(GATE_POLICY_CLEAR)"
+	$(GATE_POLICY_NODE) scripts/ci/pack-gate-policies.mjs --root . --out $(GATE_POLICY_DIR)
+	cd $(GATE_POLICY_DIR) && find . -type f | sed 's|^\./||' | LC_ALL=C sort \
+		| xargs $(GATE_POLICY_SHA256SUM) > $(abspath $(GATE_POLICY_SHA256)).tmp
+	tar -czf $(GATE_POLICY_TARBALL) -C $(GATE_POLICY_DIR) .
+	mv $(GATE_POLICY_SHA256).tmp $(GATE_POLICY_SHA256)
+	@echo "✅ Gate-policy pack written to $(GATE_POLICY_TARBALL) with $(GATE_POLICY_SHA256)"
 
 publish-image: ## Build the production image, push it to GHCR under the package.json version and the commit, and record its digest (issues #138, #136)
 	docker build -t $(RELEASE_IMAGE):$(RELEASE_VERSION) -t $(RELEASE_IMAGE):sha-$(RELEASE_GIT_SHA) -f Dockerfile --target production .
@@ -697,6 +717,14 @@ new-feature: ensure-dev ## Scaffold a compliant feature in an existing module: m
 	@[ -n "$(module)" ] || { printf '❌ module= is required, e.g. make new-feature module=orders feature=order-detail\n' >&2; exit 1; }
 	@[ -n "$(feature)" ] || { printf '❌ feature= is required, e.g. make new-feature module=orders feature=order-detail\n' >&2; exit 1; }
 	$(PLOP) feature "$(module)" "$(feature)"
+
+new-platform-area: ensure-dev ## Scaffold a platform area: make new-platform-area area=feature-flags [layer=lib|utils|config] [di=yes]
+	@[ -n "$(area)" ] || { printf '❌ area= is required, e.g. make new-platform-area area=feature-flags\n' >&2; exit 1; }
+	$(PLOP) platform-area "$(area)" "$(or $(layer),lib)" "$(or $(di),no)"
+
+new-platform-feature: ensure-dev ## Scaffold a platform feature from feature-allowed folders: make new-platform-feature feature=presence
+	@[ -n "$(feature)" ] || { printf '❌ feature= is required, e.g. make new-platform-feature feature=presence\n' >&2; exit 1; }
+	$(PLOP) platform-feature "$(feature)"
 
 verify-scaffold: ensure-dev ## Generate a throwaway module, run the static gates against it, then remove it (issue #108)
 	SCAFFOLD_VERIFY_TARGETS="$(SCAFFOLD_VERIFY_TARGETS)" sh scripts/ci/verify-scaffold.sh

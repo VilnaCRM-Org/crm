@@ -64,6 +64,10 @@ class ChevronGeometryInspector {
 
 const inspector = new ChevronGeometryInspector();
 const source = fs.readFileSync(chevronPath, 'utf8');
+const chipSource = fs.readFileSync(
+  path.resolve(chevronPath, '../../../../modules/user/features/settings/assets/chevron-left.svg'),
+  'utf8'
+);
 
 describe('chevron direction inspector (must-fail fixtures)', () => {
   it('reads the rotated chip-caret appearance as a downward chevron', () => {
@@ -112,10 +116,23 @@ describe('src/assets/icons/shell/chevron-left.svg', () => {
     ['the rail collapse handle', sidebarStyles.handlePoints.rail.transform, 'right'],
     ['the expanded Settings chevron', groupStyles.toggleGlyph.expanded.transform, 'up'],
     ['the collapsed Settings chevron', groupStyles.toggleGlyph.collapsed.transform, 'down'],
+  ])('turns %s with %s to point %s, as Figma draws it', (_surface, transform, expected) => {
+    expect(inspector.direction(inspector.rotate(inspector.pointing(source), transform))).toBe(
+      expected
+    );
+  });
+});
+
+describe('src/modules/user/features/settings/assets/chevron-left.svg', () => {
+  it('is the same glyph as the shell chevron', () => {
+    expect(chipSource).toBe(source);
+  });
+
+  it.each<[string, string, Direction]>([
     ['the desktop chip caret', userMenuStyles.caret.desktop.transform, 'down'],
     ['the tablet chip caret', userMenuStyles.caret.tablet.transform, 'down'],
   ])('turns %s with %s to point %s, as Figma draws it', (_surface, transform, expected) => {
-    expect(inspector.direction(inspector.rotate(inspector.pointing(source), transform))).toBe(
+    expect(inspector.direction(inspector.rotate(inspector.pointing(chipSource), transform))).toBe(
       expected
     );
   });

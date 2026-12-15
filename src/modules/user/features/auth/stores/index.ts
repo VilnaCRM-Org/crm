@@ -1,23 +1,17 @@
 import type { DependencyContainer, InjectionToken } from 'tsyringe';
 
-import ChunkRetryLoader from '@/lib/reliability/chunk-retry-loader';
 import type { SignUpDto } from '@/modules/user/types/user/sign-up-dto';
-import observabilityCore from '@/services/observability/observability-core';
-import type SessionTokenProvider from '@auth/data-providers/session-token-provider';
 import type { AuthError } from '@auth/types/auth-error';
 import type { AuthActions, AuthStateWriter } from '@auth/types/auth-store';
+import containerProvider from '@vilnacrm/platform-module/di/container';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
 
-import authSessionProvider from './auth-session-provider';
 import type AuthStoreActions from './auth-store-actions';
 import useAuthState from './use-auth-state';
 import useAuthStore, { CLEARED_AUTH_STATE } from './use-auth-store';
-import useAuthToken from './use-auth-token';
 
 export class AuthProviderLoader {
-  private readonly container = new ChunkRetryLoader(
-    () => import('@/config/dependency-injection-config')
-  );
-
   public async resolve<T>(token: InjectionToken<T>): Promise<T> {
     const container = await this.loadContainer();
     try {
@@ -34,8 +28,7 @@ export class AuthProviderLoader {
 
   private async loadContainer(): Promise<DependencyContainer> {
     try {
-      const { default: container } = await this.container.load();
-      return container;
+      return await containerProvider.load('shell');
     } catch (error) {
       observabilityCore.captureError(error, { source: 'auth:provider-load' });
       throw error;
@@ -54,10 +47,6 @@ class DeferredAuthActions implements AuthActions {
 
   private readonly loader = new ChunkRetryLoader(() => this.load());
 
-  private readonly providers = new AuthProviderLoader();
-
-  private readonly tokens = new ChunkRetryLoader(() => import('@/modules/user/config/tokens'));
-
   private readonly loadFailure: AuthError = {
     kind: 'network',
     displayMessage: 'Failed to load the authentication service. Please try again.',
@@ -70,20 +59,6 @@ class DeferredAuthActions implements AuthActions {
       this.state.setState({ registerLoading: false, registerError: error })
     );
     if (actions) await actions.register(credentials, signal);
-  }
-
-  public async logout(): Promise<void> {
-    let session: SessionTokenProvider | null = null;
-    try {
-      const { default: tokens } = await this.tokens.load();
-      session = await this.providers
-        .resolve<SessionTokenProvider>(tokens.SessionTokenProvider)
-        .catch(() => null);
-    } catch (error) {
-      observabilityCore.captureError(error, { source: 'auth:sign-out-session' });
-    }
-    await session?.signOut();
-    authSessionProvider.signOut();
   }
 
   public reset(): void {
@@ -114,7 +89,7 @@ class DeferredAuthActions implements AuthActions {
   // The container import must finish first: it loads reflect-metadata, which the
   // @injectable decorator on the action class needs at definition time.
   private async load(): Promise<AuthStoreActions> {
-    const { default: container } = await import('@/config/dependency-injection-config');
+    const container = await containerProvider.load('shell');
     const { default: ActionsClass } = await import('./auth-store-actions');
     return container.resolve(ActionsClass);
   }
@@ -123,5 +98,5 @@ class DeferredAuthActions implements AuthActions {
 export const authActions: AuthActions = new DeferredAuthActions();
 
 export { default as AuthStoreSelectors } from './auth-store-selectors';
-export { useAuthState, useAuthStore, useAuthToken };
+export { useAuthState, useAuthStore };
 export type { AuthState } from '@auth/types/auth-store';

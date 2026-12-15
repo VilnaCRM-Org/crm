@@ -1,0 +1,7 @@
+import ThresholdDetector from '../../../../../src/lib/gate-fixture/threshold-detector';
+
+describe('ThresholdDetector', () => {
+  it('answers with a boolean', () => {
+    expect(typeof new ThresholdDetector().exceeds(2, 1)).toBe('boolean');
+  });
+});

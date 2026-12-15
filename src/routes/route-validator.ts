@@ -1,12 +1,16 @@
-import type { AppRouteObject } from './types/app-route';
-import type { RouteModule, RouteModuleRegistry } from './types/route-module';
-import type { ShellSlotKey } from './types/shell-slot';
+import type {
+  AppRouteObject,
+  RouteModule,
+  RouteModuleRegistry,
+  ShellSlotKey,
+} from '@vilnacrm/platform-module/routes';
 
 class RouteValidator {
   public validate({ items: modules }: RouteModuleRegistry): void {
     this.assertUniqueIds(modules);
     this.assertOneSlot(modules, 'userMenu');
     this.assertOneSlot(modules, 'notifications');
+    this.assertOneSlot(modules, 'banner');
     modules.forEach((module) => module.routes.forEach((route) => this.assertRoute(route, false)));
   }
 

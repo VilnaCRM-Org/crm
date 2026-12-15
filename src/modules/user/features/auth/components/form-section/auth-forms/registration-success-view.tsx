@@ -1,11 +1,9 @@
-import { Box, Typography } from '@mui/material';
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
 import { type JSX, useEffect, useState } from 'react';
 
-import { ReactComponent as ConfettiImage } from '@/assets/notification/confetti.svg';
-import { ReactComponent as SettingsImage } from '@/assets/notification/settings.svg';
-import UIButton from '@/components/ui-button';
-import UITypography from '@/components/ui-typography';
-import useFocusOnMount from '@/utils/use-focus-on-mount';
+import { ReactComponent as ConfettiImage } from '@auth/assets/notification/confetti.svg';
+import { ReactComponent as SettingsImage } from '@auth/assets/notification/settings.svg';
 import type {
   MessageContainerProps,
   Props,
@@ -13,6 +11,9 @@ import type {
   SuccessDescriptionProps,
   SuccessTitleProps,
 } from '@auth/types/auth-forms/registration-success-view';
+import useFocusOnMount from '@vilnacrm/platform-module/hooks/use-focus-on-mount';
+import UIButton from '@vilnacrm/platform-module/ui/ui-button';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 import styles from './registration-notification.success-styles';
 

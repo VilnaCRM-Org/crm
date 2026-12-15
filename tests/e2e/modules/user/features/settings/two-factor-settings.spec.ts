@@ -6,6 +6,12 @@ import { expectNoSecrets } from '@tests/e2e/utils/expect-no-secrets';
 import { expect, test } from '@tests/e2e/utils/fixtures';
 import { t } from '@tests/e2e/utils/initialize-localization';
 import {
+  holdReply,
+  replyWithProfile,
+  signInToSettings,
+  stubProfile,
+} from '@tests/e2e/utils/profile-stub';
+import {
   RECOVERY_CODES,
   SETUP_REPLIES,
   SETUP_SECRET,
@@ -14,7 +20,6 @@ import {
   stubSetup,
 } from '@tests/e2e/utils/two-factor-settings-responses';
 
-import { holdReply, replyWithProfile, signInToSettings, stubProfile } from './utils/profile-stub';
 import {
   codeCellsOf,
   codeListOf,

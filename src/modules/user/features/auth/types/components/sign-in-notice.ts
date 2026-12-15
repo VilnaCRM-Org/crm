@@ -1,6 +1,6 @@
 import type { SvgIconComponent } from '@mui/icons-material';
 
-import type { ArrivalNotice } from '@/routes/types/navigation-state';
+import type { ArrivalNotice } from '@vilnacrm/platform-module/routes';
 
 export interface SignInNoticeProps {
   readonly notice: ArrivalNotice | null;

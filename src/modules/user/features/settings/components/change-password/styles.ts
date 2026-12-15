@@ -1,4 +1,4 @@
-import { customColors } from '@/styles/colors';
+import { customColors } from '@vilnacrm/platform-module/ui/theme/colors';
 
 import { SETTINGS_TABLET } from '../profile-form/styles';
 

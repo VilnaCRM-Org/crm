@@ -3,22 +3,26 @@ import { createRoot } from 'react-dom/client';
 
 import '@/styles/fonts.css';
 
-import ErrorFallback from '@/components/error-boundary/error-fallback';
 import errorPageLoader from '@/components/error-boundary/error-page-loader';
-import UIErrorBoundary from '@/components/error-boundary/ui-error-boundary';
 import ERROR_PAGE_FONT_FACES from '@/components/error-page/config/error-page-fonts';
 import type { ErrorPageModule } from '@/components/types/error-page';
-import appConfigSource from '@/config/runtime/app-config-source';
-import BrowserConnectivityAdapter from '@/lib/connectivity/browser-connectivity-adapter';
-import useConnectivityStore from '@/lib/connectivity/use-connectivity-store';
-import FontFaceLoader from '@/lib/reliability/font-face-loader';
-import pageReloadNavigator from '@/lib/reliability/page-reload-navigator';
-import PostLoadPrefetcher from '@/lib/reliability/post-load-prefetcher';
-import type { RecoverableError } from '@/lib/reliability/types/recoverable-error';
+import sessionSeedSource from '@/config/env/session-seed-source';
+import shellRegistrarSource from '@/config/shell-registrar-source';
 import AppProviders from '@/providers/app-providers';
-import muiThemeShellLoader from '@/providers/mui-theme/mui-theme-shell-loader';
-import boundaryErrorReporter from '@/services/error-reporting/boundary-error-reporter';
-import observabilityCore from '@/services/observability/observability-core';
+import useConnectivityStore from '@vilnacrm/platform-module/connectivity';
+import Connectivity from '@vilnacrm/platform-module/connectivity/browser-connectivity-adapter';
+import containerProvider from '@vilnacrm/platform-module/di/container';
+import { boundaryErrorReporter } from '@vilnacrm/platform-module/error-reporting';
+import observabilityCore from '@vilnacrm/platform-module/observability';
+import FontFaceLoader from '@vilnacrm/platform-module/reliability/font-face-loader';
+import pageReloadNavigator from '@vilnacrm/platform-module/reliability/page-reload-navigator';
+import PostLoadPrefetcher from '@vilnacrm/platform-module/reliability/post-load-prefetcher';
+import type { RecoverableError } from '@vilnacrm/platform-module/reliability/types';
+import appConfigSource from '@vilnacrm/platform-module/runtime-config';
+import sessionStore from '@vilnacrm/platform-module/session';
+import UIErrorBoundary from '@vilnacrm/platform-module/ui/error-boundary';
+import ErrorFallback from '@vilnacrm/platform-module/ui/error-boundary/error-fallback';
+import muiThemeShellLoader from '@vilnacrm/platform-module/ui/theme/mui-theme-shell-loader';
 
 import App from './app';
 import i18n from './i18n';
@@ -33,7 +37,9 @@ const root = createRoot(rootElement);
 
 observabilityCore.init();
 muiThemeShellLoader.load().catch(() => undefined);
-new BrowserConnectivityAdapter(useConnectivityStore).attach(window);
+new Connectivity(useConnectivityStore).attach(window);
+containerProvider.use('shell', shellRegistrarSource);
+sessionStore.seed(sessionSeedSource.read());
 
 const BOOTSTRAP_RECOVERY: RecoverableError = {
   recoverable: true,

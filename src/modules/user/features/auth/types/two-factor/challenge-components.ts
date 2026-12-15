@@ -1,4 +1,4 @@
-import type { UIFormErrorAction, UIFormProps } from '@/components/types/ui-form';
+import type { UIFormErrorAction, UIFormProps } from '@/modules/user/components/types/ui-form';
 import type { TwoFactorCodeKind } from '@/modules/user/types/two-factor/code';
 import type { TwoFactorDto } from '@/modules/user/types/user/two-factor-dto';
 import type { TwoFactorChallengeState } from '@auth/types/two-factor/challenge-view';

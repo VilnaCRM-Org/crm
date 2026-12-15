@@ -10,9 +10,9 @@ import createLocaleI18n from '@tests/unit/utils/create-locale-i18n';
 import { testTheme } from '@tests/unit/utils/render-with-providers';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
 
-jest.mock('@/assets/notification/confetti.svg', () => ({ ReactComponent: 'svg' }));
-jest.mock('@/assets/notification/error.svg', () => ({ ReactComponent: 'svg' }));
-jest.mock('@/assets/notification/settings.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/notification/confetti.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/notification/error.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/notification/settings.svg', () => ({ ReactComponent: 'svg' }));
 
 type Reason = 'invalid_credentials' | 'locked' | 'rate_limited' | 'transient';
 type Locale = 'uk' | 'en';

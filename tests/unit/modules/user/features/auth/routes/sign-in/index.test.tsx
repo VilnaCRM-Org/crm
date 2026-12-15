@@ -10,12 +10,14 @@ import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter, Route, Routes } from 'react-router';
 
 import SignIn from '@/modules/user/features/auth/routes/sign-in';
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import useAuthStore from '@auth/stores/use-auth-store';
 import { buildPendingSessionId, buildToken } from '@tests/builders';
 import renderWithProviders, { testI18n, testTheme } from '@tests/unit/utils/render-with-providers';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import seedSessionToken from '@tests/utils/seed-session-token';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 jest.mock('@auth/components/form-section/auth-forms/use-login-submitter', () => ({
   __esModule: true,
@@ -34,9 +36,9 @@ jest.mock('@auth/components/form-section/auth-forms/use-login-submitter', () => 
   }),
 }));
 
-jest.mock('@/assets/notification/confetti.svg', () => ({ ReactComponent: 'svg' }));
-jest.mock('@/assets/notification/error.svg', () => ({ ReactComponent: 'svg' }));
-jest.mock('@/assets/notification/settings.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/notification/confetti.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/notification/error.svg', () => ({ ReactComponent: 'svg' }));
+jest.mock('@auth/assets/notification/settings.svg', () => ({ ReactComponent: 'svg' }));
 
 jest.mock('@/modules/user/lib/validations', () => ({
   __esModule: true,
@@ -53,17 +55,17 @@ jest.mock('@auth/components/form-section/components/auth-provider-buttons', () =
   default: (): ReactElement => <div>oauth-row</div>,
 }));
 
-jest.mock('@/components/ui-back-to-main', () => ({
+jest.mock('@/modules/user/components/ui-back-to-main', () => ({
   __esModule: true,
   default: (): ReactElement => <div>auth shell header</div>,
 }));
 
-jest.mock('@/components/ui-footer', () => ({
+jest.mock('@vilnacrm/platform-module/ui/ui-footer', () => ({
   __esModule: true,
   default: (): ReactElement => <div>auth shell footer</div>,
 }));
 
-jest.mock('@/components/skeletons/auth-skeleton', () => ({
+jest.mock('@/modules/user/components/skeletons/auth-skeleton', () => ({
   __esModule: true,
   default: (): ReactElement => <div data-testid="auth-shell-skeleton" />,
 }));
@@ -74,7 +76,7 @@ const CHALLENGE_TEXT = 'challenge page';
 
 function renderSignInRoute(): RenderResult {
   const entry = {
-    pathname: ROUTE_PATHS.signIn,
+    pathname: USER_ROUTE_PATHS.signIn,
     state: { from: { pathname: PROTECTED_DESTINATION, search: '?tab=open' } },
   };
   return render(
@@ -82,7 +84,7 @@ function renderSignInRoute(): RenderResult {
       <ThemeProvider theme={testTheme}>
         <I18nextProvider i18n={testI18n}>
           <Routes>
-            <Route path={ROUTE_PATHS.signIn} element={<SignIn />} />
+            <Route path={USER_ROUTE_PATHS.signIn} element={<SignIn />} />
             <Route path={PROTECTED_DESTINATION} element={<p>{DESTINATION_TEXT}</p>} />
           </Routes>
         </I18nextProvider>
@@ -121,7 +123,7 @@ describe('SignIn page', () => {
       ).toBeInTheDocument();
       expect(screen.queryByText(DESTINATION_TEXT)).not.toBeInTheDocument();
 
-      act(() => useAuthStore.setState({ token: buildToken() }));
+      act(() => seedSessionToken(buildToken()));
 
       expect(await screen.findByRole('heading', { level: 2, name: 'Welcome back!' })).toHaveFocus();
       expect(screen.queryByText(DESTINATION_TEXT)).not.toBeInTheDocument();
@@ -135,7 +137,7 @@ describe('SignIn page', () => {
     });
 
     it('stays on the sign-in page when it mounts with a token already present', async () => {
-      useAuthStore.setState({ token: buildToken() });
+      seedSessionToken(buildToken());
 
       renderSignInRoute();
 
@@ -151,13 +153,16 @@ describe('SignIn page', () => {
     const { container } = render(
       <MemoryRouter
         initialEntries={[
-          { pathname: ROUTE_PATHS.signIn, state: { focusMain: true, notice: 'password_reset' } },
+          {
+            pathname: USER_ROUTE_PATHS.signIn,
+            state: { focusMain: true, notice: 'password_reset' },
+          },
         ]}
       >
         <ThemeProvider theme={testTheme}>
           <I18nextProvider i18n={testI18n}>
             <Routes>
-              <Route path={ROUTE_PATHS.signIn} element={<SignIn />} />
+              <Route path={USER_ROUTE_PATHS.signIn} element={<SignIn />} />
             </Routes>
           </I18nextProvider>
         </ThemeProvider>
@@ -197,7 +202,7 @@ describe('SignIn page', () => {
 
     it('moves to the challenge route with the from target when a session appears', async () => {
       const entry = {
-        pathname: ROUTE_PATHS.signIn,
+        pathname: USER_ROUTE_PATHS.signIn,
         state: { from: { pathname: PROTECTED_DESTINATION } },
       };
       render(
@@ -205,8 +210,11 @@ describe('SignIn page', () => {
           <ThemeProvider theme={testTheme}>
             <I18nextProvider i18n={testI18n}>
               <Routes>
-                <Route path={ROUTE_PATHS.signIn} element={<SignIn />} />
-                <Route path={ROUTE_PATHS.twoFactorChallenge} element={<p>{CHALLENGE_TEXT}</p>} />
+                <Route path={USER_ROUTE_PATHS.signIn} element={<SignIn />} />
+                <Route
+                  path={USER_ROUTE_PATHS.twoFactorChallenge}
+                  element={<p>{CHALLENGE_TEXT}</p>}
+                />
               </Routes>
             </I18nextProvider>
           </ThemeProvider>
@@ -217,7 +225,7 @@ describe('SignIn page', () => {
       act(() => useAuthStore.setState({ pendingSessionId: buildPendingSessionId() }));
 
       expect(await screen.findByText(CHALLENGE_TEXT)).toBeInTheDocument();
-      expect(useAuthStore.getState().token).toBeNull();
+      expect(sessionStore.token()).toBeNull();
     });
   });
 });

@@ -2,10 +2,10 @@ import type { ApolloClient, NormalizedCacheObject } from '@apollo/client';
 import { http, HttpResponse } from 'msw';
 
 import '../../../../setup';
-import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import { GraphQLPasswordRecoveryRepository } from '@auth/repositories';
 import { buildClientMutationId, buildEmail, buildPassword, buildResetToken } from '@tests/builders';
+import container from '@tests/utils/shell-container';
 
 import { answerRecoveryOperation } from '../../../../mocks/password-recovery-operations';
 import server, { GRAPHQL_URL } from '../../../../mocks/server';

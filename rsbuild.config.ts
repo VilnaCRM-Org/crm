@@ -11,6 +11,7 @@ import {
   authFormsVendorsCacheGroup,
   authPageVendorsCacheGroup,
 } from './scripts/auth-forms-chunk-group';
+import { PlatformStagingAliasReader } from './scripts/platform-staging-aliases';
 import {
   documentHeaders,
   loadPolicy,
@@ -18,6 +19,9 @@ import {
   responseHeaders,
 } from './scripts/security-headers';
 import { pluginSpaFallbackDocument } from './scripts/spa-fallback-document-plugin';
+
+const platformAliasReader = new PlatformStagingAliasReader(__dirname);
+const platformAliases = platformAliasReader.bundlerAliases(platformAliasReader.exportsMap());
 
 const mode = process.env.NODE_ENV || 'production';
 const isDev = mode === 'development';
@@ -173,6 +177,7 @@ export default defineConfig({
       plugins: analyzerPlugins,
       resolve: {
         alias: {
+          ...platformAliases,
           '@': path.resolve(__dirname, 'src'),
           '@auth': path.resolve(__dirname, 'src/modules/user/features/auth'),
         },

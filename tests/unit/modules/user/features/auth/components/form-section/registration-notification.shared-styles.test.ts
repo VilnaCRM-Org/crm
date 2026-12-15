@@ -1,4 +1,5 @@
-import colorTheme from '@/components/ui-color-theme';
+import { createTheme } from '@mui/material/styles';
+
 import {
   centeredColumnFlex,
   compactViewport,
@@ -41,7 +42,7 @@ describe('registration notification shared styles', () => {
   });
 
   it('builds the message button text style from the supplied theme', () => {
-    expect(notificationStyles.messageButtonText(colorTheme)).toEqual({
+    expect(notificationStyles.messageButtonText(createTheme())).toEqual({
       fontFamily: 'Golos, sans-serif',
       fontSize: '0.9375rem',
       lineHeight: '1.125rem',

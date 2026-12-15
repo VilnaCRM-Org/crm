@@ -1,0 +1,10 @@
+name: gate-fixture
+
+on:
+  pull_request:
+
+jobs:
+  broken:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "${{ github.event.nope( }}"

@@ -21,12 +21,12 @@ jest.mock('@auth/hooks/use-auth-provider-loader', () => ({
   }),
 }));
 
-jest.mock('@/assets/icons/eye.svg', () => ({
+jest.mock('@/modules/user/components/ui-password-field/assets/eye.svg', () => ({
   __esModule: true,
   ReactComponent: (): JSX.Element => <svg />,
 }));
 
-jest.mock('@/assets/icons/eye-off.svg', () => ({
+jest.mock('@/modules/user/components/ui-password-field/assets/eye-off.svg', () => ({
   __esModule: true,
   ReactComponent: (): JSX.Element => <svg />,
 }));

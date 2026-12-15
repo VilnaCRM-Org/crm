@@ -2,7 +2,6 @@ import '../../../../../setup';
 
 import { act, renderHook } from '@testing-library/react';
 
-import authStoreSelectors from '@auth/stores/auth-store-selectors';
 import useAuthState from '@auth/stores/use-auth-state';
 import type useAuthStoreHook from '@auth/stores/use-auth-store';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
@@ -21,9 +20,11 @@ describe('useAuthStore integration coverage', () => {
   beforeEach(() => resetClientStores());
 
   it('merges updates, exposes a cleared baseline, and resets', () => {
-    const token = buildToken();
-    useAuthStore.setState({ email: 'a@b.c', token });
-    expect(useAuthStore.getState()).toMatchObject({ email: 'a@b.c', token });
+    useAuthStore.setState({ loginLoading: true, recoveryCodesRemaining: 3 });
+    expect(useAuthStore.getState()).toMatchObject({
+      loginLoading: true,
+      recoveryCodesRemaining: 3,
+    });
 
     useAuthStore.setState(CLEARED_AUTH_STATE);
 
@@ -31,17 +32,16 @@ describe('useAuthStore integration coverage', () => {
   });
 
   it('re-renders consumers of useAuthState on change', () => {
-    const token = buildToken();
     const { result } = renderHook(() => useAuthState());
-    expect(result.current.token).toBeNull();
+    expect(result.current.recoveryCodesRemaining).toBeNull();
 
-    act(() => useAuthStore.setState({ token }));
+    act(() => useAuthStore.setState({ recoveryCodesRemaining: 2 }));
 
-    expect(result.current.token).toBe(token);
+    expect(result.current.recoveryCodesRemaining).toBe(2);
   });
 });
 
-describe('preloaded auth token seed integration coverage', () => {
+describe('useAuthStore ignores the preloaded auth token seed (integration)', () => {
   const originalEnv = process.env;
 
   beforeEach(() => {
@@ -56,33 +56,25 @@ describe('preloaded auth token seed integration coverage', () => {
     delete window[PRELOADED_AUTH_TOKEN_WINDOW_KEY];
   });
 
-  it('seeds the loaded store from the window token, trimmed', async () => {
-    const token = buildToken();
-    window[PRELOADED_AUTH_TOKEN_WINDOW_KEY] = ` ${token} `;
+  it('starts the loaded store cleared with a window token preset', async () => {
+    window[PRELOADED_AUTH_TOKEN_WINDOW_KEY] = ` ${buildToken()} `;
 
-    expect((await loadFresh()).getState().token).toBe(token);
+    expect((await loadFresh()).getState()).toEqual(CLEARED_AUTH_STATE);
   });
 
-  it('leaves a production build unauthenticated even when both sources are preset', async () => {
+  it('starts a production build cleared when both sources are preset', async () => {
     process.env.NODE_ENV = 'production';
     window[PRELOADED_AUTH_TOKEN_WINDOW_KEY] = buildToken();
     process.env[ENV_KEY] = buildToken();
 
-    const state = (await loadFresh()).getState();
-
-    expect(state.token).toBeNull();
-    expect(authStoreSelectors.isAuthenticated(state)).toBe(false);
+    expect((await loadFresh()).getState()).toEqual(CLEARED_AUTH_STATE);
   });
 
-  it('still seeds a production build that opted in, as the test image does', async () => {
-    const token = buildToken();
+  it('starts a production build that opted in cleared too, as the test image does', async () => {
     process.env.NODE_ENV = 'production';
     process.env[OPT_IN_KEY] = 'true';
-    process.env[ENV_KEY] = token;
+    process.env[ENV_KEY] = buildToken();
 
-    const state = (await loadFresh()).getState();
-
-    expect(state.token).toBe(token);
-    expect(authStoreSelectors.isAuthenticated(state)).toBe(true);
+    expect((await loadFresh()).getState()).toEqual(CLEARED_AUTH_STATE);
   });
 });

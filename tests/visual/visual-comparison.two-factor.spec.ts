@@ -1,12 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import ROUTE_PATHS from '@/routes/route-paths';
 import { buildRecoveryCode, buildTotpCode } from '@tests/builders';
-import {
-  PROFILE_MONOGRAM,
-  PROFILE_NODE,
-  stubProfile,
-} from '@tests/e2e/modules/user/features/settings/utils/profile-stub';
 import {
   disableHeadingOf,
   enableTwoFactor,
@@ -22,6 +18,7 @@ import {
 } from '@tests/e2e/modules/user/features/settings/utils/two-factor-page';
 import { chipOf } from '@tests/e2e/utils/app-shell';
 import { t } from '@tests/e2e/utils/initialize-localization';
+import { PROFILE_MONOGRAM, PROFILE_NODE, stubProfile } from '@tests/e2e/utils/profile-stub';
 import {
   challengeText,
   codeCellsOf,
@@ -100,7 +97,7 @@ test.describe.parallel('Two-factor visual tests (issue #331)', () => {
       await stubChallenge(page, ['expired_session']);
       await openChallenge(page);
       await submitWrongCode(page);
-      await expect(page).toHaveURL(new RegExp(`${ROUTE_PATHS.signIn}$`));
+      await expect(page).toHaveURL(new RegExp(`${USER_ROUTE_PATHS.signIn}$`));
       await expect(page.getByRole('heading', { level: 1, name: t('sign_in.title') })).toBeVisible();
       await expect(page.getByText(challengeText.expiredNotice)).toBeVisible();
 

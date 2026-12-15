@@ -1,14 +1,14 @@
-import { Box } from '@mui/material';
+import Box from '@mui/material/Box';
 import { type JSX, useEffect, useState } from 'react';
 
-import UIButton from '@/components/ui-button';
-import formStyles from '@/components/ui-form/styles';
-import UITypography from '@/components/ui-typography';
-import useFocusOnMount from '@/utils/use-focus-on-mount';
+import formStyles from '@/modules/user/components/ui-form/styles';
 import type {
   RecoveryResultActionProps,
   RecoveryResultViewProps,
 } from '@auth/types/password-recovery/components';
+import useFocusOnMount from '@vilnacrm/platform-module/hooks/use-focus-on-mount';
+import UIButton from '@vilnacrm/platform-module/ui/ui-button';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 import InCardLink from './in-card-link';
 import styles from './styles';

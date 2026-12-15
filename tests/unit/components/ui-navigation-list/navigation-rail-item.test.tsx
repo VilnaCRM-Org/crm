@@ -2,9 +2,9 @@ import '@testing-library/jest-dom';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import type { NavigationIcon } from '@/components/types/ui-app-shell/navigation-item';
 import NavigationRailItem from '@/components/ui-navigation-list/navigation-rail-item';
 import renderShell from '@tests/unit/utils/render-shell';
+import type { NavigationIcon } from '@vilnacrm/platform-module/ui/types';
 
 const icon = 'svg' as unknown as NavigationIcon;
 

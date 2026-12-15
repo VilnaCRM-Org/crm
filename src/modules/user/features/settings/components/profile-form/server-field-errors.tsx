@@ -1,7 +1,7 @@
 import { type JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UIServerFieldError from '@/components/ui-server-field-error';
+import UIServerFieldError from '@/modules/user/components/ui-server-field-error';
 
 import type {
   SectionErrorField,

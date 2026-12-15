@@ -1,11 +1,9 @@
 import { http, HttpResponse } from 'msw';
 
 import '../../../../setup';
-import container from '@/config/dependency-injection-config';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
 import { AvatarProvider } from '@/modules/user/features/settings/data-providers';
-import UnseenFailureReporter from '@/services/observability/unseen-failure-reporter';
-import UserServiceApiUrl from '@/utils/user-service-api-url';
+import UserServiceApiUrl from '@/modules/user/lib/user-service/user-service-api-url';
 import useAuthStore, { CLEARED_AUTH_STATE } from '@auth/stores/use-auth-store';
 import {
   buildAppConfigReader,
@@ -17,6 +15,9 @@ import {
 } from '@tests/builders';
 import { assertInstanceOf } from '@tests/utils/assert-result';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import container from '@tests/utils/shell-container';
+import UnseenFailureReporter from '@vilnacrm/platform-module/observability/unseen-failure-reporter';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 import { answerProfileOperation } from '../../../../mocks/profile-operations';
 import server from '../../../../mocks/server';
@@ -62,7 +63,8 @@ describe('AvatarProvider over the container clients (integration)', () => {
 
   beforeEach(() => {
     resetClientStores();
-    useAuthStore.setState({ ...CLEARED_AUTH_STATE, token });
+    useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.establish({ token, refreshToken: null });
   });
 
   afterEach(() => {
@@ -72,6 +74,7 @@ describe('AvatarProvider over the container clients (integration)', () => {
 
   afterAll(() => {
     useAuthStore.setState(CLEARED_AUTH_STATE);
+    sessionStore.seed(null);
   });
 
   it('resolves one singleton of the provider class', () => {
@@ -138,6 +141,7 @@ describe('AvatarProvider over the container clients (integration)', () => {
 
     it('posts without an Authorization header when no one is signed in', async () => {
       useAuthStore.setState(CLEARED_AUTH_STATE);
+      sessionStore.seed(null);
       const uploaded = answerUpload(() => problem(401));
 
       await expect(
@@ -169,7 +173,7 @@ describe('AvatarProvider over the container clients (integration)', () => {
 
     it('answers an upload refused with a 401 as transient once the session refreshed', async () => {
       const rotated = buildToken();
-      useAuthStore.setState({ refreshToken: buildToken() });
+      sessionStore.establish({ token, refreshToken: buildToken() });
       answerRefresh(() =>
         HttpResponse.json({
           data: {
@@ -182,7 +186,7 @@ describe('AvatarProvider over the container clients (integration)', () => {
       await expect(
         provider.change({ kind: 'upload', userId: buildUserIri(), file: buildAvatarFile() }, signal)
       ).resolves.toEqual(failed('transient'));
-      expect(useAuthStore.getState().token).toBe(rotated);
+      expect(sessionStore.token()).toBe(rotated);
     });
 
     it('ends the session for an upload refused with a 401', async () => {
@@ -191,7 +195,7 @@ describe('AvatarProvider over the container clients (integration)', () => {
       await expect(
         provider.change({ kind: 'upload', userId: buildUserIri(), file: buildAvatarFile() }, signal)
       ).resolves.toEqual(failed('session_ended'));
-      expect(useAuthStore.getState().token).toBeNull();
+      expect(sessionStore.token()).toBeNull();
     });
   });
 

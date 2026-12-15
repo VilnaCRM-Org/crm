@@ -1,7 +1,7 @@
 import type {
   NotificationDraft,
   NotificationDraftSet,
-} from '@/lib/notifications/types/notification-draft';
+} from '@vilnacrm/platform-module/notifications/types';
 
 const DEFAULT_DRAFT_COUNT = 3;
 

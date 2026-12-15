@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import * as React from 'react';
 
-import sandboxDemoSessionProvider from '@/config/env/sandbox-demo-session-provider';
-import ChunkRetryLoader from '@/lib/reliability/chunk-retry-loader';
 import AUTH_TOKENS from '@/modules/user/config/tokens';
+import sandboxDemoSessionProvider from '@/modules/user/lib/sandbox/sandbox-demo-session-provider';
+import twoFactorStatusStore from '@/modules/user/lib/two-factor/two-factor-status-store';
 import useSignInSubmit from '@auth/hooks/use-sign-in-submit';
 import type { AuthProviderLoader } from '@auth/stores';
 import authSessionProvider from '@auth/stores/auth-session-provider';
@@ -13,6 +13,8 @@ import signInSubmitProcessor from '@auth/utils/sign-in-submit-processor';
 import { buildEmail, buildPassword } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 import { resetClientStores } from '@tests/utils/reset-client-stores';
+import ChunkRetryLoader from '@vilnacrm/platform-module/reliability';
+import sessionStore from '@vilnacrm/platform-module/session';
 
 const LOAD_FAILURE: AuthError = {
   kind: 'network',
@@ -105,7 +107,7 @@ describe('useSignInSubmit', () => {
     expect(result.current).toBe(first);
   });
 
-  it('hands the loader, store, both sessions, dto and signal to the processor', async () => {
+  it('hands the loader, store, the sessions, dto and signal to the processor', async () => {
     const s = stubs();
     const run = jest.spyOn(signInSubmitProcessor, 'run');
     const credentials = dto();
@@ -120,7 +122,9 @@ describe('useSignInSubmit', () => {
         store: useAuthStore,
         demoSession: sandboxDemoSessionProvider,
         session: authSessionProvider,
+        sessionStore,
         signedOut: CLEARED_AUTH_STATE,
+        twoFactorStatus: twoFactorStatusStore,
       },
       credentials,
       signal

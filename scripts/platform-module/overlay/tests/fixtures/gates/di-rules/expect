@@ -1,0 +1,1 @@
+Value-importing a project module inside a logic class bypasses DI

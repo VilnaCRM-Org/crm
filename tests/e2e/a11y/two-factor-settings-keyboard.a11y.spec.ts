@@ -1,12 +1,6 @@
 import type { Locator } from '@playwright/test';
 
 import { buildTotpCode } from '@tests/builders';
-import {
-  PROFILE_NODE,
-  signInToSettings,
-  stubProfile,
-} from '@tests/e2e/modules/user/features/settings/utils/profile-stub';
-import { nameField } from '@tests/e2e/modules/user/features/settings/utils/settings-page';
 import { linkButton } from '@tests/e2e/modules/user/features/settings/utils/social-links-page';
 import {
   cancelOf,
@@ -41,6 +35,8 @@ import {
 import { expectNoSecrets } from '@tests/e2e/utils/expect-no-secrets';
 import { test, expect } from '@tests/e2e/utils/fixtures';
 import { t } from '@tests/e2e/utils/initialize-localization';
+import { PROFILE_NODE, signInToSettings, stubProfile } from '@tests/e2e/utils/profile-stub';
+import { nameField } from '@tests/e2e/utils/settings-page';
 import {
   RECOVERY_CODES,
   SETUP_SECRET,

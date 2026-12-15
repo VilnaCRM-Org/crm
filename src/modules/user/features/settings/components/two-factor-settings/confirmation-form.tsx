@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import type { FieldValues } from 'react-hook-form';
 
-import UIForm from '@/components/ui-form';
+import UIForm from '@/modules/user/components/ui-form';
 
 import type { ConfirmationFormViewProps } from '../../types/components/two-factor-settings';
 

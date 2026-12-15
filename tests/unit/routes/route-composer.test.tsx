@@ -3,15 +3,16 @@ import type { ClientOnErrorFunction, RouteObject } from 'react-router';
 
 import RouteError from '@/components/error-boundary/route-error';
 import RootLayout from '@/components/layouts/root-layout';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import protectedLayoutLoader from '@/routes/protected-layout-loader';
 import registry from '@/routes/registry';
 import routeComposer from '@/routes/route-composer';
 import routeMapper from '@/routes/route-mapper';
 import ROUTE_PATHS from '@/routes/route-paths';
 import type { ProtectedLayout, ProtectedShell } from '@/routes/types/protected-layout';
-import type { RouteModule } from '@/routes/types/route-module';
-import boundaryErrorReporter from '@/services/error-reporting/boundary-error-reporter';
 import { buildToken } from '@tests/builders';
+import { boundaryErrorReporter } from '@vilnacrm/platform-module/error-reporting';
+import type { RouteModule } from '@vilnacrm/platform-module/routes';
 
 type ErrorInfoArg = Parameters<ClientOnErrorFunction>[1];
 
@@ -31,11 +32,16 @@ function NotificationsSlot(): null {
   return null;
 }
 
-const stubLayout = ({ userMenu, notifications }: ProtectedShell): ProtectedLayout => ({
+function BannerSlot(): null {
+  return null;
+}
+
+const stubLayout = ({ userMenu, notifications, banner }: ProtectedShell): ProtectedLayout => ({
   ProtectedRoute,
   AppLayout,
   ...(userMenu === undefined ? {} : { userMenu: UserMenuSlot }),
   ...(notifications === undefined ? {} : { notifications: NotificationsSlot }),
+  ...(banner === undefined ? {} : { banner: BannerSlot }),
 });
 
 let createLayout: jest.SpyInstance<ProtectedLayout, [ProtectedShell]>;
@@ -149,7 +155,8 @@ describe('route composer', () => {
 
     expect(createLayout).toHaveBeenCalledWith({
       userMenu: shellOf('user.settings')?.userMenu,
-      notifications: shellOf('user.notifications')?.notifications,
+      notifications: shellOf('notifications.notifications')?.notifications,
+      banner: shellOf('user.auth')?.banner,
       report: slotReporter,
     });
     expect(reporterFor).toHaveBeenCalledWith('app-shell:load');
@@ -163,7 +170,38 @@ describe('route composer', () => {
     const { layout } = protectedBranchOf(tree);
     const { props } = layout.element as ReactElement<Record<string, unknown>>;
 
-    expect(Object.keys(props).sort()).toEqual(['notifications', 'onShellFailure', 'userMenu']);
+    expect(Object.keys(props).sort()).toEqual([
+      'banner',
+      'notifications',
+      'onShellFailure',
+      'userMenu',
+    ]);
+  });
+
+  it('hands the layout loader and AppLayout the banner the auth contract declares', () => {
+    const bannerLoad = shellOf('user.auth')?.banner;
+
+    const tree = routeComposer.compose(registry).items;
+    const { layout } = protectedBranchOf(tree);
+    const { props } = layout.element as ReactElement<{ banner: unknown }>;
+
+    expect(bannerLoad).toEqual(expect.any(Function));
+    expect(createLayout).toHaveBeenCalledWith(expect.objectContaining({ banner: bannerLoad }));
+    expect(props.banner).toBe(BannerSlot);
+  });
+
+  it('gives AppLayout no banner when no module declares shell.banner', () => {
+    const tree = routeComposer.compose({
+      items: registry.items.map(({ shell, ...module }) => ({
+        ...module,
+        ...(shell === undefined ? {} : { shell: { ...shell, banner: undefined } }),
+      })),
+    }).items;
+    const { layout } = protectedBranchOf(tree);
+    const { props } = layout.element as ReactElement<{ banner: unknown }>;
+
+    expect(createLayout).toHaveBeenCalledWith(expect.objectContaining({ banner: undefined }));
+    expect(props.banner).toBeUndefined();
   });
 
   it('gives AppLayout no slot when no module declares shell.userMenu', () => {
@@ -173,7 +211,8 @@ describe('route composer', () => {
 
     expect(createLayout).toHaveBeenCalledWith({
       userMenu: undefined,
-      notifications: shellOf('user.notifications')?.notifications,
+      notifications: shellOf('notifications.notifications')?.notifications,
+      banner: shellOf('user.auth')?.banner,
       report: expect.any(Function) as unknown,
     });
     expect(props.userMenu).toBeUndefined();
@@ -182,7 +221,7 @@ describe('route composer', () => {
   it('hands AppLayout both shell slots when a module declares shell.notifications', () => {
     const notificationsLoad = jest.fn();
     const modules: RouteModule[] = [
-      ...withoutModule('user.notifications'),
+      ...withoutModule('notifications.notifications'),
       {
         id: 'notifications-probe',
         routes: [{ path: '/probe', guard: 'protected', load: page }],
@@ -200,6 +239,7 @@ describe('route composer', () => {
     expect(createLayout).toHaveBeenCalledWith({
       userMenu: shellOf('user.settings')?.userMenu,
       notifications: notificationsLoad,
+      banner: shellOf('user.auth')?.banner,
       report: expect.any(Function) as unknown,
     });
     expect(props.userMenu).toBe(UserMenuSlot);
@@ -208,7 +248,9 @@ describe('route composer', () => {
   });
 
   it('gives AppLayout no notifications slot when no module declares one', () => {
-    const tree = routeComposer.compose({ items: withoutModule('user.notifications') }).items;
+    const tree = routeComposer.compose({
+      items: withoutModule('notifications.notifications'),
+    }).items;
     const { layout } = protectedBranchOf(tree);
     const { props } = layout.element as ReactElement<{ notifications: unknown }>;
     const [shell] = createLayout.mock.calls[0] ?? [];
@@ -246,16 +288,16 @@ describe('route composer', () => {
       ROUTE_PATHS.forbidden,
       ROUTE_PATHS.serverError,
       ROUTE_PATHS.notFound,
-      ROUTE_PATHS.signUp,
-      ROUTE_PATHS.signIn,
-      ROUTE_PATHS.twoFactorChallenge,
-      ROUTE_PATHS.passwordRecovery,
-      ROUTE_PATHS.passwordReset,
-      ROUTE_PATHS.socialCallback,
-      ROUTE_PATHS.socialLinkReturn,
-      ROUTE_PATHS.confirmEmail,
-      ROUTE_PATHS.emailChangeConfirm,
-      ROUTE_PATHS.emailChangeCancel,
+      USER_ROUTE_PATHS.signUp,
+      USER_ROUTE_PATHS.signIn,
+      USER_ROUTE_PATHS.twoFactorChallenge,
+      USER_ROUTE_PATHS.passwordRecovery,
+      USER_ROUTE_PATHS.passwordReset,
+      USER_ROUTE_PATHS.socialCallback,
+      USER_ROUTE_PATHS.socialLinkReturn,
+      USER_ROUTE_PATHS.confirmEmail,
+      USER_ROUTE_PATHS.emailChangeConfirm,
+      USER_ROUTE_PATHS.emailChangeCancel,
     ]);
   });
 
@@ -269,11 +311,22 @@ describe('route composer', () => {
       ROUTE_PATHS.orders,
       ROUTE_PATHS.contacts,
       ROUTE_PATHS.analytics,
-      ROUTE_PATHS.settings,
       ROUTE_PATHS.settingsIntegrations,
       ROUTE_PATHS.settingsWebhooks,
       ROUTE_PATHS.settingsBilling,
+      USER_ROUTE_PATHS.settings,
     ]);
+  });
+
+  it('keeps /settings/billing behind the guard that redirects a signed-out visitor', () => {
+    const tree = routeComposer.compose(registry).items;
+    const { guard, layout } = protectedBranchOf(tree);
+
+    expect(isGuard(guard)).toBe(true);
+    expect(layout.children?.map((route) => route.path)).toContain(ROUTE_PATHS.settingsBilling);
+    expect(publicLevelOf(tree).map((route) => route.path)).not.toContain(
+      ROUTE_PATHS.settingsBilling
+    );
   });
 
   it('attaches a RouteError errorElement to every route object in the tree (issue #116)', () => {

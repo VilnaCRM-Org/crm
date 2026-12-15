@@ -2,11 +2,7 @@ import { faker } from '@faker-js/faker';
 
 import type { RegistrationResponse } from '@/modules/user/features/auth/types/api-responses';
 
-import { buildEmail, buildFullName } from './user';
-
-export function buildToken(): string {
-  return faker.internet.jwt();
-}
+import { buildEmail, buildFullName } from './primitives';
 
 export function buildAccessToken(expiresInSeconds = 900): string {
   const iat = Math.floor(Date.now() / 1000);

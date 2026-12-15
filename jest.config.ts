@@ -1,6 +1,12 @@
 import type { Config } from 'jest';
 
+import { PlatformStagingAliasReader } from './scripts/platform-staging-aliases.ts';
+
 const { TEST_ENV } = process.env;
+const platformAliasReader = new PlatformStagingAliasReader(process.cwd());
+const platformModuleNameMapper = platformAliasReader.jestModuleNameMapper(
+  platformAliasReader.exportsMap()
+);
 const defaultRoots = ['./tests/unit'];
 const rootsMap: Record<string, string[]> = {
   server: ['./tests/apollo-server'],
@@ -96,9 +102,11 @@ const config: Config = {
   modulePathIgnorePatterns: ['<rootDir>/.stryker-tmp/'],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'mts', 'json', 'node'],
   moduleNameMapper: {
+    ...platformModuleNameMapper,
     '^@auth$': '<rootDir>/src/modules/user/features/auth',
     '^@auth/(.*)$': '<rootDir>/src/modules/user/features/auth/$1',
     '^@tests/(.*)$': '<rootDir>/tests/$1',
+    '^@notifications/(.*)$': '<rootDir>/src/modules/notifications/features/notifications/$1',
     '/icons/shell/logo-(desktop|mobile)\\.svg$': '<rootDir>/tests/__mocks__/shell-logo-$1.ts',
     '\\.svg$': '<rootDir>/tests/__mocks__/svg-stub.ts',
     '^@scripts/(.*)$': '<rootDir>/scripts/$1',

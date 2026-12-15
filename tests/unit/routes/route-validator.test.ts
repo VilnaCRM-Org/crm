@@ -1,14 +1,19 @@
 import type { ComponentType } from 'react';
 
 import routeValidator from '@/routes/route-validator';
-import type { AppRouteObject } from '@/routes/types/app-route';
-import type { RouteModule } from '@/routes/types/route-module';
-import type { ShellSlotModule } from '@/routes/types/shell-slot';
+import type {
+  AppRouteObject,
+  RouteModule,
+  ShellBannerModule,
+  ShellSlotModule,
+} from '@vilnacrm/platform-module/routes';
 
 const page = (): Promise<{ default: ComponentType }> =>
   Promise.resolve({ default: (): null => null });
 
 const slotLoad = (): Promise<ShellSlotModule> => Promise.resolve({ default: (): null => null });
+
+const bannerLoad = (): Promise<ShellBannerModule> => Promise.resolve({ default: (): null => null });
 
 describe('route validator', () => {
   it('accepts unique module ids and locatable routes', () => {
@@ -99,6 +104,26 @@ describe('route validator', () => {
         routes: [{ path: '/a', load: page }],
         shell: { userMenu: slotLoad, notifications: slotLoad },
       },
+    ];
+
+    expect(() => routeValidator.validate({ items: modules })).not.toThrow();
+  });
+
+  it('rejects two modules that both declare shell.banner (negative)', () => {
+    const modules: RouteModule[] = [
+      { id: 'one', routes: [{ path: '/a', load: page }], shell: { banner: bannerLoad } },
+      { id: 'two', routes: [{ path: '/b', load: page }], shell: { banner: bannerLoad } },
+    ];
+
+    expect(() => routeValidator.validate({ items: modules })).toThrow(
+      'Only one route module may declare shell.banner (one, two)'
+    );
+  });
+
+  it('accepts one module that declares shell.banner', () => {
+    const modules: RouteModule[] = [
+      { id: 'one', routes: [{ path: '/a', load: page }], shell: { banner: bannerLoad } },
+      { id: 'two', routes: [{ path: '/b', load: page }] },
     ];
 
     expect(() => routeValidator.validate({ items: modules })).not.toThrow();

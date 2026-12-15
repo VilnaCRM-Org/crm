@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 
-import observabilityCore from '@/services/observability/observability-core';
 import useFailureCapture from '@auth/stores/use-failure-capture';
+import observabilityCore from '@vilnacrm/platform-module/observability';
 
 describe('useFailureCapture', () => {
   afterEach(() => {

@@ -1,0 +1,149 @@
+import { act, renderHook, type RenderHookResult } from '@testing-library/react';
+import type { JSX, ReactNode } from 'react';
+import { I18nextProvider } from 'react-i18next';
+import { MemoryRouter, type NavigateFunction, useNavigate } from 'react-router';
+
+import useDisclose from '@notifications/hooks/use-bell-disclosure';
+import * as repositories from '@notifications/repositories';
+import type * as Bell from '@notifications/types/bell-disclosure';
+import { buildNotificationDraftSet } from '@tests/builders/notification-draft';
+import testI18n from '@tests/i18n/test-i18n';
+import resetShellPlatformStores from '@tests/utils/reset-shell-platform-stores';
+import useNotifications from '@vilnacrm/platform-module/hooks/use-notifications';
+import useNotificationOutletStore from '@vilnacrm/platform-module/notifications';
+import type {
+  NotificationsPort,
+  NotificationOutletState,
+} from '@vilnacrm/platform-module/notifications/types';
+import type { ShellLayout } from '@vilnacrm/platform-module/ui/types';
+
+const { inMemoryNotificationRepository } = repositories;
+
+interface HookProps {
+  readonly layout: ShellLayout;
+}
+
+function RouterWrapper({ children }: { children: ReactNode }): JSX.Element {
+  return (
+    <I18nextProvider i18n={testI18n}>
+      <MemoryRouter>{children}</MemoryRouter>
+    </I18nextProvider>
+  );
+}
+
+interface HookResult {
+  readonly disclosure: Bell.BellDisclosure;
+  readonly port: NotificationsPort;
+  readonly navigate: NavigateFunction;
+}
+
+const setup = (layout: ShellLayout = 'desktop'): RenderHookResult<HookResult, HookProps> =>
+  renderHook(
+    (props: HookProps) => ({
+      disclosure: useDisclose(props.layout),
+      port: useNotifications(),
+      navigate: useNavigate(),
+    }),
+    { wrapper: RouterWrapper, initialProps: { layout } }
+  );
+
+const state = (): NotificationOutletState => useNotificationOutletStore.getState();
+
+describe('useBellDisclosure', () => {
+  beforeEach(() => resetShellPlatformStores());
+
+  it('starts closed and unvisited', () => {
+    const { result } = setup();
+
+    expect(result.current.disclosure.expanded).toBe(false);
+    expect(result.current.disclosure.visited).toBe(false);
+  });
+
+  it('show opens, marks visited and hides the merged card, reading nothing', () => {
+    const markAllRead = jest.spyOn(inMemoryNotificationRepository, 'markAllRead');
+    const { result } = setup();
+    act(() => result.current.port.raise(buildNotificationDraftSet(3)));
+    expect(state().shown.items).toHaveLength(3);
+
+    act(() => result.current.disclosure.show());
+
+    expect(result.current.disclosure.expanded).toBe(true);
+    expect(result.current.disclosure.visited).toBe(true);
+    expect(state().shown.items).toEqual([]);
+    expect(markAllRead).not.toHaveBeenCalled();
+  });
+
+  it('keeps visited after the panel was opened once and closed', () => {
+    const { result } = setup();
+
+    act(() => result.current.disclosure.show());
+    act(() => result.current.disclosure.close());
+
+    expect(result.current.disclosure.expanded).toBe(false);
+    expect(result.current.disclosure.visited).toBe(true);
+  });
+
+  it('counts every time the panel is opened', () => {
+    const { result } = setup();
+    expect(result.current.disclosure.opens).toBe(0);
+
+    act(() => result.current.disclosure.show());
+    act(() => result.current.disclosure.close());
+    expect(result.current.disclosure.opens).toBe(1);
+
+    act(() => result.current.disclosure.show());
+    expect(result.current.disclosure.opens).toBe(2);
+  });
+
+  it('toggles between open and closed', () => {
+    const { result } = setup();
+
+    act(() => result.current.disclosure.toggle());
+    expect(result.current.disclosure.expanded).toBe(true);
+
+    act(() => result.current.disclosure.toggle());
+    expect(result.current.disclosure.expanded).toBe(false);
+    expect(result.current.disclosure.visited).toBe(true);
+  });
+
+  it('never opens because an outcome was raised', () => {
+    const { result } = setup();
+
+    act(() => result.current.port.raise(buildNotificationDraftSet(1)));
+
+    expect(result.current.disclosure.expanded).toBe(false);
+    expect(result.current.disclosure.visited).toBe(false);
+  });
+
+  it('closes when the route changes and when the layout changes', () => {
+    const { result, rerender } = setup();
+    act(() => result.current.disclosure.show());
+
+    act(() => result.current.navigate('/elsewhere'));
+    expect(result.current.disclosure.expanded).toBe(false);
+
+    act(() => result.current.disclosure.show());
+    rerender({ layout: 'mobile' });
+    expect(result.current.disclosure.expanded).toBe(false);
+    expect(result.current.disclosure.visited).toBe(true);
+  });
+
+  it('hands out the refs and the dismissal handler the wrapper needs', () => {
+    const { result } = setup();
+
+    expect(result.current.disclosure.bell.current).toBeNull();
+    expect(result.current.disclosure.wrapper.current).toBeNull();
+    expect(result.current.disclosure.focusOut).toEqual(expect.any(Function));
+  });
+
+  it('keeps show, close and toggle stable between unrelated renders', () => {
+    const { result, rerender } = setup();
+    const first = result.current.disclosure;
+
+    rerender({ layout: 'desktop' });
+
+    expect(result.current.disclosure.show).toBe(first.show);
+    expect(result.current.disclosure.close).toBe(first.close);
+    expect(result.current.disclosure.toggle).toBe(first.toggle);
+  });
+});

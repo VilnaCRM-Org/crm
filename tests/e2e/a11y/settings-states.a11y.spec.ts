@@ -2,26 +2,6 @@ import type { Locator, Page } from '@playwright/test';
 
 import { buildEmail, buildFullName } from '@tests/builders';
 import {
-  PROFILE_NODE,
-  replyWithViolations,
-  TAKEN_EMAIL_VIOLATION,
-  replyWithProfile,
-  replyWithSaved,
-  replyWithStatus,
-  signInToSettings,
-  stubProfile,
-} from '@tests/e2e/modules/user/features/settings/utils/profile-stub';
-import {
-  editName,
-  expectErrorOutcome,
-  expectSuccessOutcome,
-  nameField,
-  saveEditedEmail,
-  saveEditedName,
-  saveNameButton,
-  text,
-} from '@tests/e2e/modules/user/features/settings/utils/settings-page';
-import {
   cancelUnlinkButton,
   confirmUnlinkButton,
   openSocialLinks,
@@ -31,6 +11,26 @@ import {
 import { bellOf, expectShellReady } from '@tests/e2e/utils/app-shell';
 import { test, expect } from '@tests/e2e/utils/fixtures';
 import { t } from '@tests/e2e/utils/initialize-localization';
+import {
+  PROFILE_NODE,
+  replyWithViolations,
+  TAKEN_EMAIL_VIOLATION,
+  replyWithProfile,
+  replyWithSaved,
+  replyWithStatus,
+  signInToSettings,
+  stubProfile,
+} from '@tests/e2e/utils/profile-stub';
+import {
+  editName,
+  expectErrorOutcome,
+  expectSuccessOutcome,
+  nameField,
+  saveEditedEmail,
+  saveEditedName,
+  saveNameButton,
+  text,
+} from '@tests/e2e/utils/settings-page';
 import expectNoAxeViolations from '@tests/utils/a11y/expect-no-axe-violations';
 import { expectNextTabStop } from '@tests/utils/a11y/keyboard';
 

@@ -1,6 +1,6 @@
 import type { Locator, Page, Route } from '@playwright/test';
 
-import ROUTE_PATHS from '@/routes/route-paths';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import { buildCredentials, buildTotpCode } from '@tests/builders';
 import { expectNoSecrets } from '@tests/e2e/utils/expect-no-secrets';
 import { test, expect } from '@tests/e2e/utils/fixtures';
@@ -71,9 +71,9 @@ test.describe('Sign-in challenge on /sign-in/two-factor (issue #331)', () => {
     const signIn = await stubSignIn(page);
     const challenge = await stubChallenge(page);
 
-    await page.goto(ROUTE_PATHS.twoFactorChallenge, { waitUntil: 'domcontentloaded' });
+    await page.goto(USER_ROUTE_PATHS.twoFactorChallenge, { waitUntil: 'domcontentloaded' });
 
-    await expect(page).toHaveURL(new RegExp(`${ROUTE_PATHS.signIn}$`));
+    await expect(page).toHaveURL(new RegExp(`${USER_ROUTE_PATHS.signIn}$`));
     await expect(page.getByRole('heading', { level: 1, name: t('sign_in.title') })).toBeVisible();
     await expect(page.getByRole('status').filter({ hasText: /\S/ })).toHaveCount(0);
     expect(signIn.count()).toBe(0);
@@ -89,7 +89,7 @@ test.describe('Sign-in challenge on /sign-in/two-factor (issue #331)', () => {
 
     await page.reload({ waitUntil: 'domcontentloaded' });
 
-    await expect(page).toHaveURL(new RegExp(`${ROUTE_PATHS.signIn}$`));
+    await expect(page).toHaveURL(new RegExp(`${USER_ROUTE_PATHS.signIn}$`));
     await expect(page.getByRole('status').filter({ hasText: /\S/ })).toHaveCount(0);
     expect(challenge.count()).toBe(0);
   });
@@ -101,12 +101,12 @@ test.describe('Sign-in challenge on /sign-in/two-factor (issue #331)', () => {
     await signInToChallenge(page, credentials);
 
     await page.evaluate(() => window.history.back());
-    await expect(page).toHaveURL(new RegExp(`${ROUTE_PATHS.signIn}$`));
+    await expect(page).toHaveURL(new RegExp(`${USER_ROUTE_PATHS.signIn}$`));
     await expect(page.getByRole('heading', { level: 1, name: t('sign_in.title') })).toBeVisible();
 
     await page.evaluate(() => window.history.forward());
 
-    await expect(page).toHaveURL(new RegExp(`${ROUTE_PATHS.signIn}$`));
+    await expect(page).toHaveURL(new RegExp(`${USER_ROUTE_PATHS.signIn}$`));
     await expect(page.getByRole('heading', { level: 1, name: t('sign_in.title') })).toBeVisible();
     await expect(challengeHeadingOf(page)).toHaveCount(0);
     expect(challenge.count()).toBe(0);
@@ -125,7 +125,7 @@ test.describe('Sign-in challenge on /sign-in/two-factor (issue #331)', () => {
 
     await page.evaluate(() => window.history.back());
 
-    await expect(page).toHaveURL(new RegExp(`${ROUTE_PATHS.signIn}$`));
+    await expect(page).toHaveURL(new RegExp(`${USER_ROUTE_PATHS.signIn}$`));
     await expect(page.getByRole('heading', { level: 1, name: t('sign_in.title') })).toBeVisible();
     await expect(challengeHeadingOf(page)).toHaveCount(0);
     await expect(codeCellsOf(page)).toHaveCount(0);
@@ -199,7 +199,7 @@ test.describe('Sign-in challenge on /sign-in/two-factor (issue #331)', () => {
       await expect(cell).toHaveAttribute('aria-invalid', 'true');
     }
     await expect(codeCellsOf(page).first()).toBeFocused();
-    await expect(page).toHaveURL(new RegExp(`${ROUTE_PATHS.twoFactorChallenge}$`));
+    await expect(page).toHaveURL(new RegExp(`${USER_ROUTE_PATHS.twoFactorChallenge}$`));
     expect(challenge.count()).toBe(1);
     await expectNoSecrets(page, secrets);
   });
@@ -210,7 +210,7 @@ test.describe('Sign-in challenge on /sign-in/two-factor (issue #331)', () => {
 
     await typeCode(page, CODE);
 
-    await expect(page).toHaveURL(new RegExp(`${ROUTE_PATHS.signIn}$`));
+    await expect(page).toHaveURL(new RegExp(`${USER_ROUTE_PATHS.signIn}$`));
     await expect(
       page.getByRole('status').filter({ hasText: challengeText.expiredNotice })
     ).toHaveCount(1);
@@ -234,7 +234,7 @@ test.describe('Sign-in challenge on /sign-in/two-factor (issue #331)', () => {
 
     await typeCode(page, CODE);
 
-    await expect(page).toHaveURL(new RegExp(`${ROUTE_PATHS.signIn}$`));
+    await expect(page).toHaveURL(new RegExp(`${USER_ROUTE_PATHS.signIn}$`));
     await expect(page.getByText(challengeText.lockedNotice)).toHaveCount(1);
     await expect(page.getByRole('main')).toBeFocused();
   });
@@ -321,7 +321,7 @@ test.describe('Sign-in challenge on /sign-in/two-factor (issue #331)', () => {
 
     await challengeBackOf(page).click();
 
-    await expect(page).toHaveURL(new RegExp(`${ROUTE_PATHS.signIn}$`));
+    await expect(page).toHaveURL(new RegExp(`${USER_ROUTE_PATHS.signIn}$`));
     release();
     await expect(page.getByRole('alert')).toHaveCount(0);
   });

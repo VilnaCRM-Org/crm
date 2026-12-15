@@ -12,7 +12,10 @@ import type {
   SocialSignInOutcome,
   SocialStartOutcome,
 } from '@auth/types/social-sign-in/social-sign-in-outcome';
-import type { SocialCompletion } from '@auth/types/social-sign-in/social-sign-in-result';
+import type {
+  SocialCompletion,
+  SocialDirectCompletion,
+} from '@auth/types/social-sign-in/social-sign-in-result';
 
 @injectable()
 export default class SocialSignInProvider {
@@ -61,24 +64,41 @@ export default class SocialSignInProvider {
 
   private settle(completion: SocialCompletion): SocialSignInOutcome {
     this.endEarlierSession();
-    const { signedOut } = this.deps;
     if (completion.twoFactorEnabled) {
+      const { signedOut } = this.deps;
       this.deps.authState.setState({ ...signedOut, pendingSessionId: completion.pendingSessionId });
     } else {
-      this.deps.authState.setState({
-        ...signedOut,
-        token: completion.accessToken,
-        refreshToken: completion.refreshToken,
-        twoFactorStatus: 'disabled',
-      });
-      this.deps.securitySignals.signedIn();
+      this.signIn(completion);
     }
     return this.transformer.toOutcome(completion);
   }
 
+  private signIn(completion: SocialDirectCompletion): void {
+    this.deps.authState.setState(this.deps.signedOut);
+    this.deps.twoFactorStatus.record('disabled');
+    this.deps.sessionStore.establish({
+      token: completion.accessToken,
+      refreshToken: completion.refreshToken,
+    });
+    this.deps.securitySignals.signedIn();
+  }
+
   private onSessionChange(notify: VoidFunction): VoidFunction {
-    return this.deps.authState.subscribe((now, before) => {
-      if (now.token !== before.token || now.pendingSessionId !== before.pendingSessionId) notify();
+    const stopSession = this.onTokenChange(notify);
+    const stopPending = this.deps.authState.subscribe((now, before) => {
+      if (now.pendingSessionId !== before.pendingSessionId) notify();
+    });
+    return (): void => {
+      stopSession();
+      stopPending();
+    };
+  }
+
+  private onTokenChange(notify: VoidFunction): VoidFunction {
+    const { sessionStore } = this.deps;
+    const token = sessionStore.token();
+    return sessionStore.subscribe(() => {
+      if (sessionStore.token() !== token) notify();
     });
   }
 

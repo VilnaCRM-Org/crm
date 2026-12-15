@@ -1,4 +1,4 @@
-import { customColors } from '@/styles/colors';
+import { customColors } from '@vilnacrm/platform-module/ui/theme/colors';
 
 const groupBase = { position: 'relative', flexShrink: 0, margin: 0, listStyle: 'none' };
 

@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import ROUTE_PATHS from '@/routes/route-paths';
-import { useAuthToken } from '@auth/stores';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import type { EmailTokenAction } from '@auth/types/email-token/email-token-action';
 import type { EmailTokenOutcome } from '@auth/types/email-token/outcome';
 import type {
@@ -12,6 +11,8 @@ import type {
   EmailTokenViewState,
 } from '@auth/types/email-token/view';
 import type { RecoveryResultViewAction } from '@auth/types/password-recovery/components';
+import { PLATFORM_ROUTE_PATHS } from '@vilnacrm/platform-module/routes';
+import useSessionToken from '@vilnacrm/platform-module/session/use-session-token';
 
 const PENDING_KEYS: Readonly<Record<EmailTokenAction, string>> = {
   confirm_email: 'email_token.confirm_email.pending',
@@ -27,9 +28,9 @@ const ACTION_LABEL_KEYS: Readonly<Record<EmailTokenNextStep, string>> = {
 };
 
 const NEXT_PATHS = new Map<EmailTokenNextStep, string>([
-  ['sign_in', ROUTE_PATHS.signIn],
-  ['home', ROUTE_PATHS.home],
-  ['settings', ROUTE_PATHS.settings],
+  ['sign_in', USER_ROUTE_PATHS.signIn],
+  ['home', PLATFORM_ROUTE_PATHS.home],
+  ['settings', USER_ROUTE_PATHS.settings],
 ]);
 
 const SHARED_ROWS = new Map<EmailTokenViewState, EmailTokenRow>([
@@ -171,7 +172,7 @@ export default function useEmailTokenView(
   { outcome, retry }: EmailTokenRun
 ): EmailTokenView {
   const { t } = useTranslation();
-  const signedIn = useAuthToken() !== null;
+  const signedIn = useSessionToken() !== null;
   const found = outcome === null ? undefined : rowOf(action, stateOf(outcome));
   if (found === undefined) return { status: 'pending', message: t(PENDING_KEYS[action]) };
   const row = (signedIn ? found.signedIn : undefined) ?? found;

@@ -1,15 +1,15 @@
-import { Grid } from '@mui/material';
+import Grid from '@mui/material/Grid';
 import type { JSX } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import UIFormInputField from '@/components/ui-form-input-field';
-import UIServerFieldError from '@/components/ui-server-field-error';
-import UITypography from '@/components/ui-typography';
+import UIFormInputField from '@/modules/user/components/ui-form-input-field';
+import UIServerFieldError from '@/modules/user/components/ui-server-field-error';
 import type { TwoFactorFieldError } from '@/modules/user/types/two-factor/code';
 import type { TwoFactorDto } from '@/modules/user/types/user/two-factor-dto';
 import useChallengeFieldSync, { CODE_FIELD_NAME } from '@auth/hooks/use-challenge-field-sync';
 import type { RecoveryCodeFieldProps } from '@auth/types/two-factor/challenge-components';
+import UITypography from '@vilnacrm/platform-module/ui/ui-typography';
 
 import styles from './styles';
 

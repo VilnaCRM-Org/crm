@@ -1,11 +1,12 @@
 import type { Page } from '@playwright/test';
 
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import ROUTE_PATHS from '@/routes/route-paths';
 import { buildCredentials, buildResetToken } from '@tests/builders';
-import { stubProfile } from '@tests/e2e/modules/user/features/settings/utils/profile-stub';
 import { chipOf, openChipMenu, sidebarOf } from '@tests/e2e/utils/app-shell';
 import { test, expect } from '@tests/e2e/utils/fixtures';
 import { t } from '@tests/e2e/utils/initialize-localization';
+import { stubProfile } from '@tests/e2e/utils/profile-stub';
 import { signInToChallenge } from '@tests/e2e/utils/reach-challenge';
 import expectNoAxeViolations from '@tests/utils/a11y/expect-no-axe-violations';
 import expectNoPositiveTabindex from '@tests/utils/a11y/expect-no-positive-tabindex';
@@ -13,8 +14,10 @@ import { seedPreloadedAuthToken } from '@tests/utils/seed-preloaded-auth-token';
 
 const UNKNOWN_PATH = '/definitely-not-a-route';
 
+const COMPOSED_ROUTE_PATHS = { ...ROUTE_PATHS, ...USER_ROUTE_PATHS };
+
 interface RouteScan {
-  key: keyof typeof ROUTE_PATHS;
+  key: keyof typeof COMPOSED_ROUTE_PATHS;
   path: string;
   query?: () => string;
   ready: string;
@@ -47,7 +50,7 @@ async function expectShellRendered(page: Page): Promise<void> {
 
 const shellScan = (key: RouteScan['key'], ready = 'main h1'): RouteScan => ({
   key,
-  path: ROUTE_PATHS[key],
+  path: COMPOSED_ROUTE_PATHS[key],
   ready,
   prepare: prepareShell,
   rendered: expectShellRendered,
@@ -66,32 +69,32 @@ const routeScans: readonly RouteScan[] = [
   shellScan('settingsBilling'),
   {
     key: 'signIn',
-    path: ROUTE_PATHS.signIn,
+    path: COMPOSED_ROUTE_PATHS.signIn,
     ready: 'form button[type="submit"]',
     rendered: expectFooterRendered,
   },
   {
     key: 'signUp',
-    path: ROUTE_PATHS.signUp,
+    path: COMPOSED_ROUTE_PATHS.signUp,
     ready: 'form button[type="submit"]',
     rendered: expectFooterRendered,
   },
   {
     key: 'twoFactorChallenge',
-    path: ROUTE_PATHS.twoFactorChallenge,
+    path: COMPOSED_ROUTE_PATHS.twoFactorChallenge,
     ready: 'form button[type="submit"]',
     open: openChallenge,
     rendered: expectFooterRendered,
   },
   {
     key: 'passwordRecovery',
-    path: ROUTE_PATHS.passwordRecovery,
+    path: COMPOSED_ROUTE_PATHS.passwordRecovery,
     ready: 'form button[type="submit"]',
     rendered: expectFooterRendered,
   },
   {
     key: 'passwordReset',
-    path: ROUTE_PATHS.passwordReset,
+    path: COMPOSED_ROUTE_PATHS.passwordReset,
     query: (): string => `?token=${buildResetToken()}`,
     ready: 'form #newPassword',
     rendered: expectFooterRendered,
@@ -110,7 +113,7 @@ const routeScans: readonly RouteScan[] = [
   },
   {
     key: 'socialLinkReturn',
-    path: ROUTE_PATHS.socialLinkReturn,
+    path: COMPOSED_ROUTE_PATHS.socialLinkReturn,
     query: () => '?social_link=linked&provider=google',
     ready: 'main h1',
     prepare: keepWindowOpen,
@@ -118,31 +121,31 @@ const routeScans: readonly RouteScan[] = [
   },
   {
     key: 'confirmEmail',
-    path: ROUTE_PATHS.confirmEmail,
+    path: COMPOSED_ROUTE_PATHS.confirmEmail,
     ready: 'main h1[tabindex="-1"]',
     rendered: expectFooterRendered,
   },
   {
     key: 'emailChangeConfirm',
-    path: ROUTE_PATHS.emailChangeConfirm,
+    path: COMPOSED_ROUTE_PATHS.emailChangeConfirm,
     ready: 'main h1[tabindex="-1"]',
     rendered: expectFooterRendered,
   },
   {
     key: 'emailChangeCancel',
-    path: ROUTE_PATHS.emailChangeCancel,
+    path: COMPOSED_ROUTE_PATHS.emailChangeCancel,
     ready: 'main h1[tabindex="-1"]',
     rendered: expectFooterRendered,
   },
   {
     key: 'forbidden',
-    path: ROUTE_PATHS.forbidden,
+    path: COMPOSED_ROUTE_PATHS.forbidden,
     ready: 'main h1',
     rendered: expectFooterRendered,
   },
   {
     key: 'serverError',
-    path: ROUTE_PATHS.serverError,
+    path: COMPOSED_ROUTE_PATHS.serverError,
     ready: 'main h1',
     rendered: expectFooterRendered,
   },
@@ -183,7 +186,7 @@ test.describe('WCAG 2.1 AA route scans (issue #118)', () => {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await prepareShell(page);
-    await page.goto(ROUTE_PATHS.home, { waitUntil: 'domcontentloaded' });
+    await page.goto(COMPOSED_ROUTE_PATHS.home, { waitUntil: 'domcontentloaded' });
     await expectShellRendered(page);
     await openChipMenu(page);
 

@@ -2,6 +2,15 @@ import type { Locator, Page } from '@playwright/test';
 
 import { buildEmail, buildFullName, buildPassword } from '@tests/builders';
 import {
+  linkButton,
+  stubSocialLinks,
+} from '@tests/e2e/modules/user/features/settings/utils/social-links-page';
+import { startOf } from '@tests/e2e/modules/user/features/settings/utils/two-factor-page';
+import { bellOf, chipOf, expectShellReady, logoOf, shellText } from '@tests/e2e/utils/app-shell';
+import fillInput from '@tests/e2e/utils/fill-input';
+import { test, expect } from '@tests/e2e/utils/fixtures';
+import { t } from '@tests/e2e/utils/initialize-localization';
+import {
   PROFILE_NODE,
   replyWithEndedSession,
   replyWithViolations,
@@ -12,7 +21,7 @@ import {
   signInToSettings,
   stubProfile,
   type StubbedProfile,
-} from '@tests/e2e/modules/user/features/settings/utils/profile-stub';
+} from '@tests/e2e/utils/profile-stub';
 import {
   clearButtonOf,
   currentPasswordField,
@@ -32,16 +41,7 @@ import {
   saveNameButton,
   text,
   unreadDescription,
-} from '@tests/e2e/modules/user/features/settings/utils/settings-page';
-import {
-  linkButton,
-  stubSocialLinks,
-} from '@tests/e2e/modules/user/features/settings/utils/social-links-page';
-import { startOf } from '@tests/e2e/modules/user/features/settings/utils/two-factor-page';
-import { bellOf, chipOf, expectShellReady, logoOf, shellText } from '@tests/e2e/utils/app-shell';
-import fillInput from '@tests/e2e/utils/fill-input';
-import { test, expect } from '@tests/e2e/utils/fixtures';
-import { t } from '@tests/e2e/utils/initialize-localization';
+} from '@tests/e2e/utils/settings-page';
 import { expectTabOrder } from '@tests/utils/a11y/keyboard';
 
 const NEW_NAME = buildFullName();

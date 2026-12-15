@@ -74,7 +74,12 @@ describe('UserMenuSlot', () => {
   it('shows the operable name-less chip, then reads once', async () => {
     const user = userEvent.setup();
     renderSlot(
-      <UserMenuSlot signOut={jest.fn()} onChunkFailure={jest.fn()} onAvatar={jest.fn()} />
+      <UserMenuSlot
+        layout="desktop"
+        signOut={jest.fn()}
+        onChunkFailure={jest.fn()}
+        onAvatar={jest.fn()}
+      />
     );
 
     expect(screen.getByRole('button', { name: 'User menu' })).toBeInTheDocument();
@@ -84,12 +89,41 @@ describe('UserMenuSlot', () => {
     expect(screen.getAllByRole('menuitem')).toHaveLength(3);
   });
 
+  it.each([
+    ['mobile', '44px'],
+    ['tablet', '60px'],
+  ] as const)(
+    'hands the menu the %s layout the shell passes, whatever the viewport',
+    async (layout, itemHeight) => {
+      const user = userEvent.setup();
+      renderSlot(
+        <UserMenuSlot
+          layout={layout}
+          signOut={jest.fn()}
+          onChunkFailure={jest.fn()}
+          onAvatar={jest.fn()}
+        />
+      );
+
+      await user.click(screen.getByRole('button', { name: 'User menu' }));
+
+      screen
+        .getAllByRole('menuitem')
+        .forEach((item) => expect(item).toHaveStyle({ height: itemHeight }));
+    }
+  );
+
   it('keeps the open menu and its focused item when the current-user chunk resolves', async () => {
     mockRead.mockResolvedValue(READ_USER);
     const resolveChunk = holdCurrentUserChunk();
     const user = userEvent.setup();
     renderSlot(
-      <UserMenuSlot signOut={jest.fn()} onChunkFailure={jest.fn()} onAvatar={jest.fn()} />
+      <UserMenuSlot
+        layout="desktop"
+        signOut={jest.fn()}
+        onChunkFailure={jest.fn()}
+        onAvatar={jest.fn()}
+      />
     );
     const chip = screen.getByRole('button', { name: 'User menu' });
 
@@ -117,7 +151,14 @@ describe('UserMenuSlot', () => {
     mockRead.mockResolvedValue(READ_USER);
     const resolveChunk = holdCurrentUserChunk();
     const onAvatar = jest.fn();
-    renderSlot(<UserMenuSlot signOut={jest.fn()} onChunkFailure={jest.fn()} onAvatar={onAvatar} />);
+    renderSlot(
+      <UserMenuSlot
+        layout="desktop"
+        signOut={jest.fn()}
+        onChunkFailure={jest.fn()}
+        onAvatar={onAvatar}
+      />
+    );
     const chip = screen.getByRole('button', { name: 'User menu' });
     act(() => chip.focus());
 
@@ -135,7 +176,14 @@ describe('UserMenuSlot', () => {
     const resolveChunk = holdCurrentUserChunk();
     const signOut = jest.fn();
     const user = userEvent.setup();
-    renderSlot(<UserMenuSlot signOut={signOut} onChunkFailure={jest.fn()} onAvatar={jest.fn()} />);
+    renderSlot(
+      <UserMenuSlot
+        layout="desktop"
+        signOut={signOut}
+        onChunkFailure={jest.fn()}
+        onAvatar={jest.fn()}
+      />
+    );
     const pendingChip = screen.getByRole('button', { name: 'User menu' });
 
     await user.click(pendingChip);
@@ -155,7 +203,12 @@ describe('UserMenuSlot', () => {
     const user = userEvent.setup();
     const signOut = jest.fn();
     renderSlot(
-      <UserMenuSlot signOut={signOut} onChunkFailure={onChunkFailure} onAvatar={jest.fn()} />
+      <UserMenuSlot
+        layout="desktop"
+        signOut={signOut}
+        onChunkFailure={onChunkFailure}
+        onAvatar={jest.fn()}
+      />
     );
 
     await waitFor(() => expect(onChunkFailure).toHaveBeenCalledTimes(1));
@@ -180,10 +233,22 @@ describe('UserMenuSlot', () => {
     const first = jest.fn();
     const latest = jest.fn();
     const { rerender } = renderSlot(
-      <UserMenuSlot signOut={jest.fn()} onChunkFailure={first} onAvatar={jest.fn()} />
+      <UserMenuSlot
+        layout="desktop"
+        signOut={jest.fn()}
+        onChunkFailure={first}
+        onAvatar={jest.fn()}
+      />
     );
 
-    rerender(<UserMenuSlot signOut={jest.fn()} onChunkFailure={latest} onAvatar={jest.fn()} />);
+    rerender(
+      <UserMenuSlot
+        layout="desktop"
+        signOut={jest.fn()}
+        onChunkFailure={latest}
+        onAvatar={jest.fn()}
+      />
+    );
     await act(async () => fail(failure));
 
     await waitFor(() => expect(latest).toHaveBeenCalledWith('app-shell:current-user', failure));
@@ -192,7 +257,14 @@ describe('UserMenuSlot', () => {
 
   it('publishes the no-data avatar copy while the current user is pending', async () => {
     const onAvatar = jest.fn();
-    renderSlot(<UserMenuSlot signOut={jest.fn()} onChunkFailure={jest.fn()} onAvatar={onAvatar} />);
+    renderSlot(
+      <UserMenuSlot
+        layout="desktop"
+        signOut={jest.fn()}
+        onChunkFailure={jest.fn()}
+        onAvatar={onAvatar}
+      />
+    );
 
     await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(1));
     const { container } = renderShell(<>{onAvatar.mock.calls.at(-1)?.[0]}</>);
@@ -204,7 +276,12 @@ describe('UserMenuSlot', () => {
     const onAvatar = jest.fn();
     const onChunkFailure = jest.fn();
     renderSlot(
-      <UserMenuSlot signOut={jest.fn()} onChunkFailure={onChunkFailure} onAvatar={onAvatar} />
+      <UserMenuSlot
+        layout="desktop"
+        signOut={jest.fn()}
+        onChunkFailure={onChunkFailure}
+        onAvatar={onAvatar}
+      />
     );
 
     await waitFor(() => expect(onChunkFailure).toHaveBeenCalledTimes(1));
@@ -219,7 +296,12 @@ describe('UserMenuSlot', () => {
     const user = userEvent.setup();
     renderSlot(
       <>
-        <UserMenuSlot signOut={jest.fn()} onChunkFailure={jest.fn()} onAvatar={jest.fn()} />
+        <UserMenuSlot
+          layout="desktop"
+          signOut={jest.fn()}
+          onChunkFailure={jest.fn()}
+          onAvatar={jest.fn()}
+        />
         <GoToSettings />
       </>
     );

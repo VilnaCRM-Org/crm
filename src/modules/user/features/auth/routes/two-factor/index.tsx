@@ -1,15 +1,16 @@
+import i18n from 'i18next';
 import { type JSX, lazy, useEffect, useState } from 'react';
 import { Navigate } from 'react-router';
 
-import useOnceCallback from '@/hooks/use-once-callback';
-import i18n from '@/i18n';
-import lazyCatalogLoader from '@/lib/locale-catalog/lazy-catalog-loader';
-import ROUTE_PATHS from '@/routes/route-paths';
+import useOnceCallback from '@/modules/user/hooks/use-once-callback';
+import USER_ROUTE_PATHS from '@/modules/user/lib/route-paths';
 import RecoveryPageLayout from '@auth/components/recovery-page-layout';
 import usePostLoginRedirect from '@auth/hooks/use-post-login-redirect';
 import en from '@auth/routes/two-factor-catalog/i18n/en.json';
 import uk from '@auth/routes/two-factor-catalog/i18n/uk.json';
 import useAuthStore from '@auth/stores/use-auth-store';
+import lazyCatalogLoader from '@vilnacrm/platform-module/locale-catalog';
+import useSessionToken from '@vilnacrm/platform-module/session/use-session-token';
 
 import TwoFactorFormSectionLoader from './form-section-loader';
 
@@ -28,7 +29,7 @@ function useProceedWhenSignedIn(): void {
 
 export default function TwoFactorChallenge(): JSX.Element | null {
   const pending = useAuthStore((state) => state.pendingSessionId !== null);
-  const signedIn = useAuthStore((state) => state.token !== null);
+  const signedIn = useSessionToken() !== null;
   const [arrivedWithSession] = useState(pending);
   useProceedWhenSignedIn();
 
@@ -39,5 +40,5 @@ export default function TwoFactorChallenge(): JSX.Element | null {
       </RecoveryPageLayout>
     );
   }
-  return arrivedWithSession && signedIn ? null : <Navigate to={ROUTE_PATHS.signIn} replace />;
+  return arrivedWithSession && signedIn ? null : <Navigate to={USER_ROUTE_PATHS.signIn} replace />;
 }

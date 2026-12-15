@@ -6,8 +6,8 @@ import { I18nextProvider } from 'react-i18next';
 import type { Location } from 'react-router';
 
 import RouteErrorFallback from '@/components/error-boundary/route-error-fallback';
-import type { FallbackLandmark } from '@/components/types/error-boundary';
-import pageReloadNavigator from '@/lib/reliability/page-reload-navigator';
+import pageReloadNavigator from '@vilnacrm/platform-module/reliability/page-reload-navigator';
+import type { FallbackLandmark } from '@vilnacrm/platform-module/ui/error-boundary/types';
 
 import createLocaleI18n from '../../utils/create-locale-i18n';
 

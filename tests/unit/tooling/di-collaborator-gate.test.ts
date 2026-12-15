@@ -3,6 +3,10 @@
 import fs from 'fs';
 import path from 'path';
 
+import * as ts from 'typescript';
+
+import PlatformBoundPathGuard from '@tests/utils/platform-bound-path-guard';
+
 type AllowedTarget = {
   id: string;
   reason: string;
@@ -43,7 +47,20 @@ type ForbiddenRule = {
 
 const projectRoot = path.resolve(__dirname, '..', '..', '..');
 
-const policy = require('../../../config/di-collaborator-policy.js') as DiCollaboratorPolicy;
+new PlatformBoundPathGuard(projectRoot).verify('di-collaborator-gate');
+
+type DiCollaboratorPaths = {
+  ALLOWED_TARGET_LOCATIONS: Record<string, Omit<AllowedTarget, 'id' | 'reason'>>;
+  COMPOSITION_ROOT_FILES: string[];
+};
+
+type DiCollaboratorRules = {
+  withPaths: (paths: DiCollaboratorPaths) => DiCollaboratorPolicy;
+};
+
+const rules = require('../../../config/di-collaborator-policy.js') as DiCollaboratorRules;
+const paths = require('../../../config/di-collaborator-paths.js') as DiCollaboratorPaths;
+const policy = rules.withPaths(paths);
 const depcruise = require('../../../.dependency-cruiser.js') as { forbidden: ForbiddenRule[] };
 
 const rule = depcruise.forbidden.find(
@@ -67,6 +84,29 @@ const walk = (relativeDir: string): string[] => {
     return entry.isDirectory() ? walk(child) : [child];
   });
 };
+
+const ERRORS_BARREL = '@vilnacrm/platform-module/api-errors';
+
+const barrelLaundering = (file: string, source: string): string[] =>
+  ts
+    .createSourceFile(file, source, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS)
+    .statements.filter(ts.isImportDeclaration)
+    .filter(
+      (statement) =>
+        ts.isStringLiteral(statement.moduleSpecifier) &&
+        statement.moduleSpecifier.text === ERRORS_BARREL &&
+        !statement.importClause?.isTypeOnly
+    )
+    .flatMap((statement) => {
+      const bindings = statement.importClause?.namedBindings;
+      if (bindings && ts.isNamespaceImport(bindings)) {
+        return [`${file}: * as ${bindings.name.text}`];
+      }
+      return (bindings?.elements ?? [])
+        .filter((element) => !element.isTypeOnly)
+        .filter((element) => (element.propertyName ?? element.name).text === 'ErrorParser')
+        .map(() => `${file}: ErrorParser`);
+    });
 
 const inScope = (file: string): boolean =>
   matchesAny(policy.LOGIC_SOURCE_PATHS, file) && !matchesAny(policy.exemptPaths(), file);
@@ -118,12 +158,81 @@ describe('DI collaborator gate — one policy, two layers (issue #130)', () => {
     expect(inScope(file)).toBe(true);
   });
 
+  it('gates the platform api-errors folder on both layers', () => {
+    const file = 'src/platform/lib/api-errors/hypothetical-thing.ts';
+
+    expect(policy.LOGIC_SOURCE_GLOBS).toContain('src/platform/lib/api-errors/**/*.ts');
+    expect(inScope(file)).toBe(true);
+  });
+
+  it('admits the platform error classes, their code map and the barrel, not the parser', () => {
+    const targets = policy.allowedTargetPaths();
+    const admitted = (file: string): boolean => matchesAny(targets, file);
+
+    expect(admitted('src/platform/lib/api-errors/index.ts')).toBe(true);
+    expect(admitted('src/platform/lib/api-errors/authentication-error.ts')).toBe(true);
+    expect(admitted('src/platform/lib/api-errors/api-error-codes.ts')).toBe(true);
+    expect(admitted('src/platform/utils/error-parsing/error-parser.ts')).toBe(false);
+    expect(admitted('src/platform/utils/error-parsing/abort-error-detector.ts')).toBe(false);
+  });
+
+  it('lets no logic file value-import ErrorParser through the platform api-errors barrel', () => {
+    const files = walk('src').filter(inScope);
+
+    expect(files.length).toBeGreaterThan(0);
+    expect(files.flatMap((file) => barrelLaundering(file, readFile(file)))).toEqual([]);
+  });
+
+  it.each([
+    [
+      'a named ErrorParser binding',
+      "import { ApiError, ErrorParser } from '@vilnacrm/platform-module/api-errors';\n",
+      ['probe.ts: ErrorParser'],
+    ],
+    [
+      'an aliased ErrorParser binding',
+      "import { ErrorParser as Parser } from '@vilnacrm/platform-module/api-errors';\n",
+      ['probe.ts: ErrorParser'],
+    ],
+    [
+      'a namespace import of the barrel',
+      "import * as Errors from '@vilnacrm/platform-module/api-errors';\n",
+      ['probe.ts: * as Errors'],
+    ],
+  ])('flags %s', (_name, source, expected) => {
+    expect(barrelLaundering('probe.ts', source)).toEqual(expected);
+  });
+
+  it.each([
+    [
+      'a plain error-class import',
+      "import { ApiError } from '@vilnacrm/platform-module/api-errors';\n",
+    ],
+    [
+      'a type-only ErrorParser import',
+      "import type { ErrorParser } from '@vilnacrm/platform-module/api-errors';\n",
+    ],
+    [
+      'an inline type ErrorParser specifier',
+      "import { type ErrorParser, ApiError } from '@vilnacrm/platform-module/api-errors';\n",
+    ],
+    [
+      'a type-only namespace import',
+      "import type * as Errors from '@vilnacrm/platform-module/api-errors';\n",
+    ],
+    ['ErrorParser from its own file', "import ErrorParser from './error-parser';\n"],
+  ])('leaves %s alone', (_name, source) => {
+    expect(barrelLaundering('probe.ts', source)).toEqual([]);
+  });
+
   it('wires the ESLint gate straight from the same shared policy', () => {
     const config = readFile('eslint.config.mjs');
 
+    expect(config).toContain("import diCollaboratorPaths from './config/di-collaborator-paths.js'");
     expect(config).toContain(
-      "import diCollaboratorPolicy from './config/di-collaborator-policy.js'"
+      "import diCollaboratorRules from './config/di-collaborator-policy.js'"
     );
+    expect(config).toContain('diCollaboratorRules.withPaths(diCollaboratorPaths)');
     expect(config).toContain('diCollaboratorPolicy.LOGIC_SOURCE_GLOBS');
     expect(config).toContain('diCollaboratorPolicy.exemptGlobs()');
     expect(config).toContain('diCollaboratorPolicy.collaboratorSelectors()');
@@ -168,7 +277,7 @@ describe('DI collaborator gate — scope covers every injectable class (issue #1
   // explicit `.tsx` exclusion or a component placed in a gated directory would be flagged by
   // BOTH this rule and the #128 component rule — the double-flag the policy promises not to do.
   it('excludes .tsx on the dependency-cruiser layer too, not just by convention', () => {
-    const hypothetical = 'src/services/observability/hypothetical-widget.tsx';
+    const hypothetical = 'src/platform/lib/observability/hypothetical-widget.tsx';
 
     expect(matchesAny(policy.LOGIC_SOURCE_PATHS, hypothetical)).toBe(true);
     expect(inScope(hypothetical)).toBe(false);
@@ -184,8 +293,8 @@ describe('DI collaborator gate — scope covers every injectable class (issue #1
     );
 
     expect(hookPatterns).toHaveLength(1);
-    expect(carveOutGlobs).toEqual(['src/**/use-*.ts']);
-    expect(gatedHooks).toContain('src/modules/user/features/auth/stores/use-auth-token.ts');
+    expect(carveOutGlobs).toEqual(['**/use-*.ts']);
+    expect(gatedHooks).toContain('src/modules/user/features/auth/stores/use-auth-state.ts');
     expect(gatedHooks.filter((file) => !matchesAny(carveOutPaths, file))).toEqual([]);
     expect(gatedHooks.filter(inScope)).toEqual([]);
   });
@@ -236,13 +345,15 @@ describe('DI collaborator gate — the ESLint specifier policy behaves (issue #1
   const forbidden = [
     './api-status-error-factory',
     '../repositories/login-api',
-    '@/services/https-client/http-error-guard',
+    '@vilnacrm/platform-module/https-client/http-error-guard',
     '@/services/observability/observability-core',
+    '@vilnacrm/platform-module/observability',
+    '@vilnacrm/platform-module/observability/pii-scrubber',
     '@auth/utils/auth-request-errors',
     '@auth/stores/use-auth-store',
     '@auth/repositories',
     '@auth/stores',
-    '@/services/error',
+    '@vilnacrm/platform-module/error-handling',
     '@/modules/user/store/login-response-mapper',
     './tokens-registry',
     '@/services/foo/tokens-thing',
@@ -260,10 +371,14 @@ describe('DI collaborator gate — the ESLint specifier policy behaves (issue #1
     '@/services/https-client/response-messages-builder',
     '@/utils/error-codes',
     '@auth/stores/response-schemas',
-    '@/modules/user/lib/api-errors-extra',
-    '@/services/error/../lib/api-errors',
-    '@/modules/user/lib/api-errors/../../store/response-mapper',
-    '@/config/env/../../services/observability/observability-core',
+    '@vilnacrm/platform-module/api-errors-extra',
+    '@vilnacrm/platform-module/api-errors/error-parser',
+    '@vilnacrm/platform-module/api-errors/abort-error-detector',
+    '@vilnacrm/platform-module/api-errors/../../services/error',
+    './error-parser',
+    './api-error-guard',
+    '@vilnacrm/platform-module/env/../../services/observability/observability-core',
+    '@vilnacrm/platform-module/env/env-schema',
     '@auth/types/../repositories/registration-api',
     '@/config/api-config',
     '@/config/api-config-builder',
@@ -284,18 +399,21 @@ describe('DI collaborator gate — the ESLint specifier policy behaves (issue #1
   ];
 
   const allowed = [
-    '@/config/env',
-    '@/config/env/raw-env',
+    '@vilnacrm/platform-module/env',
+    '@vilnacrm/platform-module/env/raw-env',
     '@/routes/route-paths',
     '@/modules/user/config/tokens',
     './tokens',
-    '@/modules/user/lib/api-errors',
-    '@/modules/user/lib/api-errors/api-error',
+    '@vilnacrm/platform-module/https-client',
+    '@vilnacrm/platform-module/api-errors',
+    '@vilnacrm/platform-module/error-parsing/tokens',
+    './api-error',
+    './api-error-codes',
+    '../api-errors/authentication-error',
     './http-error',
-    '@/services/https-client/http-error',
+    '@vilnacrm/platform-module/https-client/http-error',
     './response-messages',
-    '@/services/https-client/response-messages',
-    '@/services/error/error-codes',
+    './error-codes',
     '@auth/utils/response-schemas',
     './create-user-mutation',
     './current-user-query',
@@ -306,6 +424,8 @@ describe('DI collaborator gate — the ESLint specifier policy behaves (issue #1
     '@/modules/user/features/auth',
     '@auth',
     '@/services/types/observability/observability',
+    '@vilnacrm/platform-module/observability/types',
+    '@vilnacrm/platform-module/observability/tokens',
     'tsyringe',
     'reflect-metadata',
     'uuid',
@@ -338,8 +458,15 @@ describe('DI collaborator gate — allowlisted barrels expose data only (issue #
   // barrel the only legal way across the boundary. That is only safe while the barrel's VALUE
   // surface stays data — a barrel that re-exported an injectable implementation would launder it
   // past the gate. This pins the invariant the honest-limitation section relies on.
-  const barrelPaths = ['src/modules/user/index.ts', 'src/modules/user/features/auth/index.ts'];
-  const typesOnlyBarrelPaths = ['src/modules/user/features/notifications/index.ts'];
+  const barrelPaths = [
+    'src/modules/user/features/auth/index.ts',
+    'src/platform/lib/api-errors/index.ts',
+  ];
+  const typesOnlyBarrelPaths = [
+    'src/modules/user/index.ts',
+    'src/modules/notifications/index.ts',
+    'src/modules/notifications/features/notifications/index.ts',
+  ];
 
   // Collapse the barrel to one statement per line first: a multi-line
   // `export {\n  A,\n} from './x'` would otherwise be invisible to a line-oriented scan and
@@ -406,10 +533,58 @@ describe('DI collaborator gate — allowlisted barrels expose data only (issue #
     const allowlisted = walk('src').filter(
       (file) =>
         /^src\/modules\/[^/]+\/index\.ts$/.test(file) ||
-        /^src\/modules\/[^/]+\/features\/[^/]+\/index\.ts$/.test(file)
+        /^src\/modules\/[^/]+\/features\/[^/]+\/index\.ts$/.test(file) ||
+        file === 'src/platform/lib/api-errors/index.ts'
     );
 
     expect(allowlisted.sort()).toEqual([...barrelPaths, ...typesOnlyBarrelPaths].sort());
+  });
+});
+
+describe('DI collaborator gate — platform entries a logic class may import (#419)', () => {
+  const PLATFORM_KEY = '@vilnacrm/platform-module/';
+  const INJECTABLE_ENTRIES = [
+    'error-handling',
+    'error-parsing/abort-error-detector',
+    'https-client/deadline-fetch-adapter',
+    'https-client/http-error-guard',
+    'observability/unseen-failure-reporter',
+    'resilience',
+  ];
+  const entries = Object.entries(
+    (JSON.parse(readFile('src/platform/package.json')) as { exports: Record<string, string> })
+      .exports
+  )
+    .filter(([, target]) => /\.tsx?$/.test(target))
+    .map(([key, target]) => ({ key: key.slice(2), file: `src/platform/${target.slice(2)}` }));
+
+  const resolveRelative = (from: string, specifier: string): string | null =>
+    ['.ts', '.tsx', '/index.ts', '/index.tsx']
+      .map((extension) => path.posix.join(path.posix.dirname(from), specifier) + extension)
+      .find((candidate) => exists(candidate)) ?? null;
+
+  const valueSources = (file: string): string[] =>
+    [...readFile(file).matchAll(/export\s+(?!type\b)[^;]*?from\s+'(\.[^']+)'/g)]
+      .map(([, specifier]) => resolveRelative(file, specifier ?? ''))
+      .filter((source): source is string => source !== null);
+
+  const exposesInjectable = (file: string): boolean =>
+    [file, ...valueSources(file)].some((source) => readFile(source).includes('@injectable()'));
+
+  it('admits no platform entry that declares or re-exports an `@injectable()` class', () => {
+    const admitted = entries.filter(({ key }) => allowedTargetSpecifier.test(PLATFORM_KEY + key));
+
+    expect(admitted.length).toBeGreaterThan(0);
+    expect(admitted.filter(({ file }) => exposesInjectable(file))).toEqual([]);
+  });
+
+  it('names every platform entry that exposes an `@injectable()` class', () => {
+    expect(
+      entries
+        .filter(({ file }) => exposesInjectable(file))
+        .map(({ key }) => key)
+        .sort()
+    ).toEqual(INJECTABLE_ENTRIES);
   });
 });
 
@@ -460,9 +635,23 @@ describe('DI collaborator gate — the real ESLint selectors compile and match (
     expect(() => lint("import { injectable } from 'tsyringe';\n")).not.toThrow();
   });
 
+  it('rejects a value import of the platform HTTPS client inside a logic class', () => {
+    expect(lint("import FetchHttpsClient from '../https-client/fetch-https-client';\n")).toEqual([
+      1,
+    ]);
+    expect(
+      lint(
+        'import FetchHttpsClient from ' +
+          "'@vilnacrm/platform-module/https-client/fetch-https-client';\n"
+      )
+    ).toEqual([1]);
+  });
+
   it('rejects a value import of a project collaborator', () => {
     expect(
-      lint("import HttpErrorGuard from '@/services/https-client/http-error-guard';\n")
+      lint(
+        "import HttpErrorGuard from '@vilnacrm/platform-module/https-client/http-error-guard';\n"
+      )
     ).toEqual([1]);
     expect(lint("import Sibling from './api-status-error-factory';\n")).toEqual([1]);
   });
@@ -473,8 +662,8 @@ describe('DI collaborator gate — the real ESLint selectors compile and match (
       "import BaseAPI from './base-api';",
       "import CREATE_USER from './create-user-mutation';",
       "import { RegistrationResponseSchema } from '@auth/utils/response-schemas';",
-      "import { ApiError } from '@/modules/user/lib/api-errors';",
-      "import { HttpError } from '@/services/https-client/http-error';",
+      "import { ApiError, ApiErrorCodes } from '@vilnacrm/platform-module/api-errors';",
+      "import { HttpError } from '@vilnacrm/platform-module/https-client/http-error';",
       "import Contract from '@/services/types/observability/observability';",
     ].join('\n');
 
@@ -483,8 +672,9 @@ describe('DI collaborator gate — the real ESLint selectors compile and match (
 
   it('rejects an allowlisted prefix that traverses back out of its directory', () => {
     const traversals = [
-      "import M from '@/modules/user/lib/api-errors/../../store/response-mapper';",
-      "import C from '@/config/env/../../services/observability/observability-core';",
+      "import M from '@vilnacrm/platform-module/api-errors/../../store/response-mapper';",
+      'import C from ' +
+        "'@vilnacrm/platform-module/env/../../services/observability/observability-core';",
       "import R from '@auth/types/../repositories/registration-api';",
     ];
 
@@ -494,13 +684,19 @@ describe('DI collaborator gate — the real ESLint selectors compile and match (
   });
 
   it('accepts type-only imports in both spellings, and rejects a mixed one', () => {
-    expect(lint("import type Guard from '@/services/https-client/http-error-guard';\n")).toEqual(
-      []
-    );
+    expect(
+      lint("import type Guard from '@vilnacrm/platform-module/https-client/http-error-guard';\n")
+    ).toEqual([]);
     // Inline-type specifiers are erased by the compiler, so they are not collaborator edges —
     // rejecting them would put this layer at odds with dependency-cruiser's `type-only` class.
-    expect(lint("import { type UiError } from '@/services/error';\n")).toEqual([]);
-    expect(lint("import { type UiError, ErrorHandler } from '@/services/error';\n")).toEqual([1]);
+    expect(
+      lint("import { type UiError } from '@vilnacrm/platform-module/error-handling';\n")
+    ).toEqual([]);
+    expect(
+      lint(
+        "import { type UiError, ErrorHandler } from '@vilnacrm/platform-module/error-handling';\n"
+      )
+    ).toEqual([1]);
   });
 
   it('rejects a value import of a library outside the allowlist, and side-effect imports', () => {
@@ -515,5 +711,61 @@ describe('DI collaborator gate — the real ESLint selectors compile and match (
     expect(lint("import 'reflect-metadata';\n")).toEqual([]);
     expect(lint("import { v4 as uuidv4 } from 'uuid';\n")).toEqual([]);
     expect(lint("import type { ZodType } from 'zod';\n")).toEqual([]);
+  });
+});
+
+const RULES_HALF = 'config/di-collaborator-policy.js';
+const STRING_LITERAL = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g;
+const REPOSITORY_LITERAL = /(?:^|[^\w.-])src\/|@\/|@auth(?![\w-])/;
+
+const COMMENT = /^[ \t]*\/\*\*[\s\S]*?\*\/|^[ \t]*\/\/.*$/gm;
+
+const repositoryLiterals = (text: string): string[] =>
+  (text.replace(COMMENT, '').match(STRING_LITERAL) ?? []).filter((literal) =>
+    REPOSITORY_LITERAL.test(literal)
+  );
+
+describe('the DI collaborator policy split into rules and paths (#419, Story 2.24)', () => {
+  it('keeps every repository path and alias out of the rules half', () => {
+    expect(repositoryLiterals(readFile(RULES_HALF))).toEqual([]);
+  });
+
+  it.each([
+    ["  globs: ['src/services/**'],\n"],
+    ["const REPOSITORIES = '^@auth/repositories/';\n"],
+    ["const ALIAS = '^@/modules/[^/]+/';\n"],
+    ['const PATH = `^src/platform/lib/`;\n'],
+  ])('fails a rules half that holds %s (must-fail)', (line) => {
+    expect(repositoryLiterals(`${readFile(RULES_HALF)}${line}`)).toHaveLength(1);
+  });
+
+  it('keeps the paths half the one owner of the repository paths and aliases', () => {
+    expect(repositoryLiterals(readFile('config/di-collaborator-paths.js')).length).toBeGreaterThan(
+      50
+    );
+  });
+
+  it('adds the repository composition roots to the file-kind composition-root carve-out', () => {
+    const roots = policy.EXEMPT_PATTERNS.find((pattern) => pattern.id === 'composition-roots');
+
+    expect(roots?.globs).toEqual(['**/di.ts', 'src/config/dependency-injection-config.ts']);
+    expect(roots?.paths).toEqual(['/di[.]ts$', '^src/config/dependency-injection-config\\.ts$']);
+  });
+
+  it('fails a paths half that locates an unknown target kind', () => {
+    const location = { path: 'x', specifier: 'x', sample: 'x', sampleSpecifier: 'x' };
+    const locations = { ...paths.ALLOWED_TARGET_LOCATIONS, 'no-such-kind': location };
+
+    expect(() => rules.withPaths({ ...paths, ALLOWED_TARGET_LOCATIONS: locations })).toThrow(
+      'di-collaborator-paths locates unknown target kinds: no-such-kind'
+    );
+  });
+
+  it('fails a paths half that leaves a target kind without files', () => {
+    const { 'di-tokens': _dropped, ...locations } = paths.ALLOWED_TARGET_LOCATIONS;
+
+    expect(() => rules.withPaths({ ...paths, ALLOWED_TARGET_LOCATIONS: locations })).toThrow(
+      'di-collaborator-paths locates no files for the target kind di-tokens'
+    );
   });
 });

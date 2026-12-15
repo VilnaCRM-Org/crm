@@ -1,0 +1,2 @@
+STRYKER_CONFIG=stryker.config.mjs
+STRYKER_ARGS=--mutate=src/lib/gate-fixture/threshold-detector.ts

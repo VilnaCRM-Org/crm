@@ -110,7 +110,7 @@ describe('browser security-header baseline (issue #113)', () => {
       ],
     });
 
-    const rawEnv = readRepoFile('src/config/env/raw-env.ts');
+    const rawEnv = readRepoFile('src/platform/config/env/raw-env.ts');
     const renderer = readRepoFile('scripts/render-app-config.js');
 
     for (const variable of policy.contentSecurityPolicy.connectSrcFromEnv.build) {
@@ -128,7 +128,7 @@ describe('browser security-header baseline (issue #113)', () => {
       runtime: ['APP_CONFIG_API_BASE_URL', 'APP_CONFIG_AVATAR_ORIGIN'],
     });
 
-    expect(readRepoFile('src/config/env/raw-env.ts')).toContain(
+    expect(readRepoFile('src/platform/config/env/raw-env.ts')).toContain(
       'process.env.REACT_APP_MOCKOON_URL'
     );
     expect(readRepoFile('scripts/render-app-config.js')).toContain("'APP_CONFIG_API_BASE_URL'");
