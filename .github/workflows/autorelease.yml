@@ -6,11 +6,13 @@ name: generate changelog and create release
 # default `[skip ci]`, so it does not start a verification (and a release) of its own.
 on:
   workflow_call:
+    # Not required: the `build` job's environment (org-deploy-app) supplies both, and
+    # `required` only checks that a caller passes them, not that they hold a value (#370).
     secrets:
       VILNACRM_APP_ID:
-        required: true
+        required: false
       VILNACRM_APP_PRIVATE_KEY:
-        required: true
+        required: false
 
 permissions: {}
 
@@ -43,6 +45,9 @@ jobs:
     needs: tip
     if: ${{ needs.tip.outputs.current == 'true' }}
     runs-on: ubuntu-latest
+    # The App key and id live in this environment (branch policy: main only, no
+    # required reviewer), so only a job on main can mint the App token (#370).
+    environment: org-deploy-app
     # The caller already runs one verification at a time; this keeps any second caller from
     # aborting an in-flight release.
     concurrency:
@@ -66,8 +71,8 @@ jobs:
 
           if [ -z "$APP_ID" ] || [ -z "$APP_PRIVATE_KEY" ]; then
             echo "::error::VILNACRM_APP_ID and VILNACRM_APP_PRIVATE_KEY must be" \
-              "visible to this repository. They are organisation secrets. Grant" \
-              "this repository access to both before re-running."
+              "visible to this job. They are secrets of the org-deploy-app environment" \
+              "(limited to main). Add both there before re-running."
             exit 1
           fi
 
@@ -77,7 +82,7 @@ jobs:
         id: generate_token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          # `app-id`, not the newer `client-id`: the org secret holds the App ID. Switching
+          # `app-id`, not the newer `client-id`: the environment secret holds the App ID. Switching
           # inputs would need a new secret carrying the App's Client ID.
           app-id: ${{ secrets.VILNACRM_APP_ID }}
           private-key: ${{ secrets.VILNACRM_APP_PRIVATE_KEY }}
