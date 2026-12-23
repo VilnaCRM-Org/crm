@@ -1,0 +1,175 @@
+# scripts/ci/test-chart.sh runs the two expected scripts through node and compares them with the
+# values the old entrypoint rendered (scripts/render-app-config.js).
+suite: runtime config script
+set:
+  missingChunksNotCached: true
+  vilna-service.image.digest: sha256:abababababababababababababababababababababababababababababababab
+release:
+  name: crm
+  namespace: crm
+tests:
+  - it: generates the prod script from the structured values
+    template: templates/crm.tpl
+    values:
+      - ../values-prod.yaml
+    documentSelector: { path: '$[?(@.kind == "ConfigMap")].metadata.name', value: crm }
+    asserts:
+      - equal:
+          path: data
+          value:
+            RUNTIME_CONFIG_JS: 'document.getElementById("app-runtime-config").textContent = "{\"apiBaseUrl\":\"https://api.vilnacrm.com\",\"flags\":{},\"graphqlUrl\":\"https://api.vilnacrm.com/graphql\",\"notificationEventsUrl\":\"https://api.vilnacrm.com\"}";'
+
+  - it: generates the test script from the structured values
+    template: templates/crm.tpl
+    values:
+      - ../values-test.yaml
+    documentSelector: { path: '$[?(@.kind == "ConfigMap")].metadata.name', value: crm }
+    asserts:
+      - equal:
+          path: data
+          value:
+            RUNTIME_CONFIG_JS: 'document.getElementById("app-runtime-config").textContent = "{\"apiBaseUrl\":\"https://api.vilnacrmtest.com\",\"flags\":{},\"graphqlUrl\":\"https://api.vilnacrmtest.com/graphql\",\"notificationEventsUrl\":\"https://api.vilnacrmtest.com\"}";'
+
+  - it: does not render the avatar origin into the script, only into the policy
+    template: templates/crm.tpl
+    values:
+      - ../values-prod.yaml
+    set:
+      runtimeConfig.avatarOrigin: https://cdn.vilnacrm.com
+    documentSelector: { path: '$[?(@.kind == "ConfigMap")].metadata.name', value: crm }
+    asserts:
+      - notMatchRegex: { path: data.RUNTIME_CONFIG_JS, pattern: 'cdn' }
+
+  - it: accepts a flag set to true or false
+    template: templates/crm.tpl
+    values:
+      - ../values-prod.yaml
+    set:
+      runtimeConfig.flags: { someFlag: true, otherFlag: false }
+    documentSelector: { path: '$[?(@.kind == "ConfigMap")].metadata.name', value: crm }
+    asserts:
+      - matchRegex:
+          path: data.RUNTIME_CONFIG_JS
+          pattern: '\\"flags\\":\{\\"otherFlag\\":false,\\"someFlag\\":true\}'
+
+  - it: refuses a flag that is not a boolean
+    values:
+      - ../values-prod.yaml
+    set:
+      runtimeConfig.flags: { someFlag: 'yes' }
+    asserts:
+      - failedTemplate: { errorPattern: someFlag }
+
+  - it: refuses a flag name that is not camel case
+    values:
+      - ../values-prod.yaml
+    set:
+      runtimeConfig.flags: { SOME_FLAG: true }
+    asserts:
+      - failedTemplate: { errorPattern: SOME_FLAG }
+
+  - it: refuses each missing setting
+    values:
+      - ../values-prod.yaml
+    set:
+      runtimeConfig.graphqlUrl: null
+    asserts:
+      - failedTemplate: { errorPattern: graphqlUrl }
+
+  - it: refuses a missing notification address
+    values:
+      - ../values-prod.yaml
+    set:
+      runtimeConfig.notificationEventsUrl: null
+    asserts:
+      - failedTemplate: { errorPattern: notificationEventsUrl }
+
+  - it: needs no avatar origin, and then img-src holds the API origin only
+    template: templates/crm.tpl
+    values:
+      - ../values-prod.yaml
+    documentSelector: { path: '$[?(@.kind == "HTTPRoute")].metadata.name', value: crm }
+    asserts:
+      - matchRegex:
+          path: spec.rules[0].filters[0].responseHeaderModifier.set[6].value
+          pattern: "img-src 'self' data: https://api\\.vilnacrm\\.com; "
+
+  - it: refuses an address in the other environment's zone
+    values:
+      - ../values-prod.yaml
+    set:
+      runtimeConfig.graphqlUrl: https://api.vilnacrmtest.com/graphql
+    asserts:
+      - failedTemplate: { errorPattern: graphqlUrl }
+
+  - it: refuses an address that only starts like the zone
+    values:
+      - ../values-prod.yaml
+    set:
+      runtimeConfig.apiBaseUrl: https://api.vilnacrm.com.example.org
+    asserts:
+      - failedTemplate: { errorPattern: apiBaseUrl }
+
+  - it: refuses an address that only ends like the zone
+    values:
+      - ../values-prod.yaml
+    set:
+      runtimeConfig.apiBaseUrl: https://evilvilnacrm.com
+    asserts:
+      - failedTemplate: { errorPattern: apiBaseUrl }
+
+  - it: refuses an address with credentials
+    values:
+      - ../values-prod.yaml
+    set:
+      runtimeConfig.apiBaseUrl: https://example.org@api.vilnacrm.com
+    asserts:
+      - failedTemplate: { errorPattern: apiBaseUrl }
+
+  - it: refuses a clear-text address
+    values:
+      - ../values-prod.yaml
+    set:
+      runtimeConfig.notificationEventsUrl: http://api.vilnacrm.com
+    asserts:
+      - failedTemplate: { errorPattern: notificationEventsUrl }
+
+  - it: refuses a local address, which the prod policy must never name
+    values:
+      - ../values-prod.yaml
+    set:
+      runtimeConfig.avatarOrigin: http://localhost:8080
+    asserts:
+      - failedTemplate: { errorPattern: avatarOrigin }
+
+  - it: refuses an address with a port
+    values:
+      - ../values-prod.yaml
+    set:
+      runtimeConfig.apiBaseUrl: https://api.vilnacrm.com:8443
+    asserts:
+      - failedTemplate: { errorPattern: apiBaseUrl }
+
+  - it: refuses script text in an address
+    values:
+      - ../values-prod.yaml
+    set:
+      runtimeConfig.graphqlUrl: "https://api.vilnacrm.com/</script><script>alert(1)"
+    asserts:
+      - failedTemplate: { errorPattern: graphqlUrl }
+
+  - it: refuses an unknown setting
+    values:
+      - ../values-prod.yaml
+    set:
+      runtimeConfig.extra: x
+    asserts:
+      - failedTemplate: { errorPattern: extra }
+
+  - it: refuses a hand-written script
+    values:
+      - ../values-prod.yaml
+    set:
+      vilna-service.config.RUNTIME_CONFIG_JS: alert(1)
+    asserts:
+      - failedTemplate: { errorPattern: vilna-service/config }

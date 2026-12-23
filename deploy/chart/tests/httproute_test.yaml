@@ -1,0 +1,122 @@
+suite: app routes
+templates:
+  - templates/crm.tpl
+set:
+  missingChunksNotCached: true
+  vilna-service.image.digest: sha256:abababababababababababababababababababababababababababababababab
+tests:
+  - it: serves the prod app host without noindex
+    values: [../values-prod.yaml]
+    release: { name: crm, namespace: crm }
+    documentSelector: { path: '$[?(@.kind == "HTTPRoute")].metadata.name', value: crm }
+    asserts:
+      - equal:
+          path: spec.parentRefs
+          value: [{ group: gateway.networking.k8s.io, kind: Gateway, name: edge, namespace: edge }]
+      - lengthEqual: { path: spec.rules, count: 1 }
+      # Exactly this match: a longer one would take part of the host from the holding page.
+      - equal: { path: 'spec.rules[0].matches', value: [{ path: { type: PathPrefix, value: / } }] }
+      - lengthEqual: { path: 'spec.rules[0].filters', count: 1 }
+      - equal: { path: 'spec.rules[0].filters[0].type', value: ResponseHeaderModifier }
+      - equal: { path: spec.hostnames, value: [app.vilnacrm.com] }
+      - equal:
+          path: spec.rules[0].filters[0].responseHeaderModifier.remove
+          value: [Last-Modified]
+      - notContains:
+          path: spec.rules[0].filters[0].responseHeaderModifier.set
+          content: { name: X-Robots-Tag }
+          any: true
+
+  - it: serves the test app host with noindex on every response
+    values: [../values-test.yaml]
+    release: { name: crm, namespace: crm-test }
+    documentSelector: { path: '$[?(@.kind == "HTTPRoute")].metadata.name', value: crm }
+    asserts:
+      - equal: { path: metadata.namespace, value: crm-test }
+      - equal: { path: 'spec.rules[0].matches', value: [{ path: { type: PathPrefix, value: / } }] }
+      - equal: { path: spec.hostnames, value: [app.vilnacrmtest.com] }
+      - equal:
+          path: spec.rules[0].filters[0].responseHeaderModifier.remove
+          value: [Last-Modified]
+      - contains:
+          path: spec.rules[0].filters[0].responseHeaderModifier.set
+          content: { name: X-Robots-Tag, value: noindex }
+
+  - it: sets the browser security headers of config/security-headers.json
+    values: [../values-prod.yaml]
+    release: { name: crm, namespace: crm }
+    documentSelector: { path: '$[?(@.kind == "HTTPRoute")].metadata.name', value: crm }
+    asserts:
+      - contains:
+          path: spec.rules[0].filters[0].responseHeaderModifier.set
+          content: { name: x-frame-options, value: DENY }
+      - contains:
+          path: spec.rules[0].filters[0].responseHeaderModifier.set
+          content: { name: x-content-type-options, value: nosniff }
+      - contains:
+          path: spec.rules[0].filters[0].responseHeaderModifier.set
+          content: { name: referrer-policy, value: strict-origin }
+      - contains:
+          path: spec.rules[0].filters[0].responseHeaderModifier.set
+          content: { name: strict-transport-security, value: 'max-age=31536000; includeSubDomains; preload' }
+      - contains:
+          path: spec.rules[0].filters[0].responseHeaderModifier.set
+          content: { name: cross-origin-resource-policy, value: same-origin }
+
+  - it: derives the prod policy from the runtime config, without localhost
+    values: [../values-prod.yaml]
+    release: { name: crm, namespace: crm }
+    documentSelector: { path: '$[?(@.kind == "HTTPRoute")].metadata.name', value: crm }
+    asserts:
+      - contains:
+          path: spec.rules[0].filters[0].responseHeaderModifier.set
+          content:
+            name: content-security-policy
+            value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://api.vilnacrm.com; font-src 'self'; connect-src 'self' https://api.vilnacrm.com; manifest-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none'"
+      - notMatchRegex:
+          path: spec.rules[0].filters[0].responseHeaderModifier.set[6].value
+          pattern: 'localhost|127\.0\.0\.1|\[::1\]|http:'
+
+  - it: derives the test policy and widens it for each other origin of the runtime config
+    values: [../values-test.yaml]
+    release: { name: crm, namespace: crm-test }
+    set:
+      runtimeConfig.graphqlUrl: https://graphql.vilnacrmtest.com/graphql
+      runtimeConfig.notificationEventsUrl: https://events.vilnacrmtest.com
+      runtimeConfig.avatarOrigin: https://cdn.vilnacrmtest.com
+    documentSelector: { path: '$[?(@.kind == "HTTPRoute")].metadata.name', value: crm }
+    asserts:
+      - matchRegex:
+          path: spec.rules[0].filters[0].responseHeaderModifier.set[6].value
+          pattern: "img-src 'self' data: https://api\\.vilnacrmtest\\.com https://cdn\\.vilnacrmtest\\.com; "
+      - matchRegex:
+          path: spec.rules[0].filters[0].responseHeaderModifier.set[6].value
+          pattern: "connect-src 'self' https://api\\.vilnacrmtest\\.com https://graphql\\.vilnacrmtest\\.com https://events\\.vilnacrmtest\\.com; "
+
+  - it: keeps the synthetic load on a gateway that visitors cannot reach
+    values: [../values-prod.yaml]
+    release: { name: crm, namespace: crm }
+    documentSelector:
+      { path: '$[?(@.kind == "HTTPRoute")].metadata.name', value: crm-synthetic }
+    asserts:
+      - equal:
+          path: spec.parentRefs
+          value:
+            [{ group: gateway.networking.k8s.io, kind: Gateway, name: edge-load, namespace: edge }]
+      - equal: { path: spec.hostnames, value: [app.vilnacrm.com] }
+
+  - it: sends the route to the two Services of this chart, and everything to the running version
+    values: [../values-prod.yaml]
+    release: { name: crm, namespace: crm }
+    asserts:
+      - equal:
+          path: spec.rules[0].backendRefs
+          value:
+            - { group: '', kind: Service, name: crm, port: 8080, weight: 100 }
+            - { group: '', kind: Service, name: crm-canary, port: 8080, weight: 0 }
+        documentSelector: { path: '$[?(@.kind == "HTTPRoute")].metadata.name', value: crm }
+      - contains:
+          path: spec.ports
+          content: { name: http, port: 8080 }
+          any: true
+        documentSelector: { path: kind, value: Service, matchMany: true }

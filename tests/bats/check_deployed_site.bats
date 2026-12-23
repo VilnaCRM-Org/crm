@@ -1,0 +1,394 @@
+#!/usr/bin/env bats
+#
+# Coverage for scripts/ci/check-deployed-site.mjs (S18.7, S18.8): a release whose shell, files,
+# headers, runtime config or version are wrong must block the serve, and a canary that answers
+# from two versions must read as void, not as a pass or a failure of the site. The origin is a real
+# HTTP server (fixtures/deployed-site-origin.mjs) that records every method it receives.
+
+load './test_helper.bash'
+
+SCRIPT="$PROJECT_ROOT/scripts/ci/check-deployed-site.mjs"
+FIXTURES="$PROJECT_ROOT/tests/bats/fixtures"
+COMMIT='614bbbbad2bbdd795c3b65b90de4329ab94720c6'
+OTHER='0123456789abcdef0123456789abcdef01234567'
+
+setup() {
+  ORIGIN_PID=''
+  METHODS="$BATS_TEST_TMPDIR/methods.log"
+  : > "$METHODS"
+}
+
+teardown() {
+  if [ -n "$ORIGIN_PID" ]; then
+    kill "$ORIGIN_PID" 2> /dev/null || true
+    wait "$ORIGIN_PID" 2> /dev/null || true
+  fi
+}
+
+# Serves the healthy site of $1 (test or prod) changed by the jq filter $2, then runs the check
+# with the remaining arguments after `--env $1`.
+check_site() {
+  local environment="$1" filter="$2" config="$BATS_TEST_TMPDIR/site.json" log="$BATS_TEST_TMPDIR/origin.log" port=''
+  shift 2
+  node "$FIXTURES/deployed-site-healthy.mjs" "$environment" "$COMMIT" | jq "$filter" > "$config"
+  node "$FIXTURES/deployed-site-origin.mjs" "$config" "$METHODS" > "$log" 2>&1 &
+  ORIGIN_PID=$!
+  for _ in $(seq 1 50); do
+    port="$(sed -n 's/^PORT=//p' "$log" | head -n 1)"
+    [ -n "$port" ] && break
+    sleep 0.1
+  done
+  [ -n "$port" ]
+  run node "$SCRIPT" "http://127.0.0.1:${port}" --env "$environment" --samples 3 --timeout 3000 "$@"
+}
+
+@test "passes on a healthy test site, with GET and HEAD only" {
+  check_site test '.' --commit "$COMMIT"
+  [ "$status" -eq 0 ]
+  assert_output_contains "PASS http://127.0.0.1:"
+  assert_output_contains 'names the expected commit 614bbbbad2bb'
+  [ -s "$METHODS" ]
+  [ -z "$(cut -d' ' -f1 "$METHODS" | sort -u | grep -vxE 'GET|HEAD')" ]
+}
+
+@test "passes on a healthy prod site, which has no robots header" {
+  check_site prod '.' --commit "$COMMIT"
+  [ "$status" -eq 0 ]
+}
+
+@test "passes without a commit and says that none was compared" {
+  check_site test '.'
+  [ "$status" -eq 0 ]
+  assert_output_contains 'no commit given to compare'
+}
+
+@test "blocks on another commit than the given one" {
+  check_site test '.' --commit "$OTHER"
+  [ "$status" -eq 1 ]
+  assert_output_contains "names $COMMIT, expected $OTHER"
+}
+
+@test "is void, not failed, while two versions answer" {
+  check_site test ".[\"/version.json\"].bodies = ([{commit: \"$COMMIT\"}, {commit: \"$OTHER\"}] | map(tojson)) | del(.[\"/version.json\"].body)" --commit "$COMMIT"
+  [ "$status" -eq 3 ]
+  assert_output_contains 'VOID two commits answered'
+  assert_output_contains 'a rollout is running'
+  [[ "$output" != *FAIL* ]]
+}
+
+@test "is void when the version changes during the run" {
+  # Three answers of the expected commit, then the others: the first sample is clean, the last is not.
+  check_site test ".[\"/version.json\"].bodies = (([range(0; 3)] | map({commit: \"$COMMIT\"} | tojson)) + ([range(0; 3)] | map({commit: \"$OTHER\"} | tojson))) | del(.[\"/version.json\"].body)" --commit "$COMMIT"
+  [ "$status" -eq 3 ]
+  assert_output_contains 'VOID the version changed during the run'
+}
+
+@test "blocks on a version that Cloudflare could keep" {
+  check_site test '.["/version.json"].headers["cache-control"] = "public, max-age=60"'
+  [ "$status" -eq 1 ]
+  assert_output_contains '/version.json: expected 200'
+}
+
+@test "blocks on an app route that answers another document than the shell" {
+  check_site test '.["/sign-in"] = {headers: .["/"].headers, body: "<html>other</html>"}'
+  [ "$status" -eq 1 ]
+  assert_output_contains '/sign-in: the document differs from the shell of /'
+}
+
+@test "blocks on an app route that is a 404" {
+  check_site test '.["/settings"] = {status: 404, headers: .["/"].headers, body: "x"}'
+  [ "$status" -eq 1 ]
+  assert_output_contains '/settings: expected 200, got 404'
+}
+
+@test "blocks on a script that answers with the shell" {
+  check_site test '.["/static/js/index.abc12345.js"] = .["/"]'
+  [ "$status" -eq 1 ]
+  assert_output_contains '/static/js/index.abc12345.js:'
+  assert_output_contains 'the answer is HTML'
+}
+
+@test "blocks on a style with the type of a script, and on a missing file that the shell names" {
+  check_site test '.["/static/css/index.abc12345.css"].headers["content-type"] = "text/javascript"
+    | del(.["/favicon.ico"])'
+  [ "$status" -eq 1 ]
+  assert_output_contains '/static/css/index.abc12345.css: type "text/javascript"'
+  assert_output_contains '/favicon.ico: expected 200, got 404'
+}
+
+@test "blocks on a hashed file that is not immutable and on an empty one" {
+  check_site test '.["/static/js/index.abc12345.js"].headers["cache-control"] = "no-cache"
+    | .["/static/css/index.abc12345.css"].body = ""'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'is not immutable for a year'
+  assert_output_contains 'empty body'
+}
+
+@test "blocks on a missing hashed file that answers 200 with the shell" {
+  check_site test '.["$missing"] = .["/"] | .["$fallback"] = .["/"]'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'first answer is 200, not 404'
+  assert_output_contains 'first answer is the shell'
+}
+
+@test "blocks on a missing hashed file that is cached for a year" {
+  check_site test '.["$missing"].headers["cache-control"] = "public, max-age=31536000, immutable"'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'which may be stored'
+}
+
+@test "blocks on a missing hashed file that Cloudflare answers from its cache" {
+  check_site test '.["$missing"].headers["cf-cache-status"] = "HIT"'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'came from the Cloudflare cache'
+}
+
+@test "blocks on a missing hashed file with no cache header at all" {
+  check_site test 'del(.["$missing"].headers["cache-control"])'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'which may be stored'
+}
+
+@test "blocks on a policy that names a local address, in connect-src or in img-src" {
+  check_site test '.["/"].headers["content-security-policy"] |= sub("(?<a>connect-src [^;]*)"; "\(.a) http://localhost:8080")'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'the policy names a local address'
+  assert_output_contains '/: connect-src is'
+  kill "$ORIGIN_PID"; wait "$ORIGIN_PID" 2> /dev/null || true
+  check_site test '.["/"].headers["content-security-policy"] |= sub("(?<a>img-src [^;]*)"; "\(.a) http://127.0.0.1:9000")'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'the policy names a local address'
+}
+
+@test "blocks on a policy that repeats a directive" {
+  check_site test '.["/"].headers["content-security-policy"] += "; connect-src https://evil.example"'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'the policy repeats connect-src'
+}
+
+@test "blocks on a policy that lacks an origin of the runtime config" {
+  check_site test '.["/"].headers["content-security-policy"] |= gsub(" https://api.vilnacrmtest.com/graphql"; "")
+    | .["/"].headers["content-security-policy"] |= sub("connect-src '"'"'self'"'"' https://api.vilnacrmtest.com"; "connect-src '"'"'self'"'"'")'
+  [ "$status" -eq 1 ]
+  assert_output_contains '/: connect-src is'
+}
+
+@test "blocks on a missing security header" {
+  check_site test 'del(.["/"].headers["strict-transport-security"])'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'strict-transport-security is ""'
+}
+
+@test "blocks on a test site that can be indexed, and on a prod site that cannot" {
+  check_site test 'del(.["/"].headers["x-robots-tag"])'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'test must send X-Robots-Tag: noindex'
+  kill "$ORIGIN_PID"; wait "$ORIGIN_PID" 2> /dev/null || true
+  check_site prod '.["/"].headers["x-robots-tag"] = "noindex"'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'prod must not send X-Robots-Tag'
+}
+
+@test "blocks on a page that lets a browser revalidate against an older release" {
+  check_site test '.["/"].headers["last-modified"] = "Wed, 21 Oct 2026 07:28:00 GMT"'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'Last-Modified must be removed'
+}
+
+@test "blocks on a shell that browsers may reuse without asking" {
+  check_site test '.["/"].headers["cache-control"] = "public, max-age=3600"'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'lets it be reused unchecked'
+}
+
+@test "blocks when the runtime config is missing" {
+  check_site test 'del(.["/runtime-config.js"]) | .["$missing"].status = 404'
+  [ "$status" -eq 1 ]
+  assert_output_contains '/runtime-config.js: expected 200, got 404'
+}
+
+@test "blocks when the runtime config answers with the shell, as HTML with status 200" {
+  check_site test '.["/runtime-config.js"] = .["/"]'
+  [ "$status" -eq 1 ]
+  assert_output_contains '/runtime-config.js: expected a JavaScript type'
+}
+
+@test "blocks on a runtime config that is cached or not the generated script" {
+  check_site test '.["/runtime-config.js"].headers["cache-control"] = "max-age=60" | .["/runtime-config.js"].body = "alert(1)"'
+  [ "$status" -eq 1 ]
+  assert_output_contains '/runtime-config.js: expected no-store'
+  assert_output_contains 'not the generated script'
+}
+
+@test "blocks on a runtime config with a local, clear-text, foreign or unknown value" {
+  check_site test '.["/runtime-config.js"].body = "document.getElementById(\"app-runtime-config\").textContent = \"{\\\"apiBaseUrl\\\":\\\"http://localhost:8080\\\",\\\"graphqlUrl\\\":\\\"https://api.vilnacrm.com/graphql\\\",\\\"notificationEventsUrl\\\":\\\"https://api.vilnacrmtest.com\\\",\\\"flags\\\":{\\\"x\\\":\\\"yes\\\"},\\\"extra\\\":1}\";"'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'apiBaseUrl must use https'
+  assert_output_contains 'apiBaseUrl names a local address'
+  assert_output_contains 'graphqlUrl must be a host of vilnacrmtest.com'
+  assert_output_contains 'flag x must be true or false'
+  assert_output_contains 'unknown key: extra'
+}
+
+@test "blocks on a runtime config of the other environment" {
+  check_site prod '.["/runtime-config.js"].body |= gsub("vilnacrm\\.com"; "vilnacrmtest.com")'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'must be a host of vilnacrm.com'
+}
+
+@test "blocks on a shell that never loads the runtime config, or loads it after the bundle" {
+  check_site test '.["/"].body |= sub("<script src=\"/runtime-config.js\"></script>"; "")'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'does not load /runtime-config.js'
+  kill "$ORIGIN_PID"; wait "$ORIGIN_PID" 2> /dev/null || true
+  check_site test '.["/"].body |= (sub("<script src=\"/runtime-config.js\"></script>"; "") | sub("</head>"; "<script src=\"/runtime-config.js\"></script></head>"))'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'must come before the first script under /static/'
+}
+
+@test "blocks on a shell without a script under /static/" {
+  check_site test '.["/"].body |= sub("<script defer src=\"/static/js/index.abc12345.js\"></script>"; "")'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'names no script under /static/'
+}
+
+@test "checks /sign-in/ with the trailing slash by default" {
+  check_site test '.'
+  [ "$status" -eq 0 ]
+  assert_output_contains '/sign-in/ answers the shell'
+}
+
+@test "passes an unknown address that answers 404 with the shell, and does not compare its bytes" {
+  check_site test '.["$fallback"].body += " "'
+  [ "$status" -eq 0 ]
+  assert_output_contains '/no/such/route-<random> answers 404 with the shell'
+}
+
+@test "blocks on an unknown address that answers 200, 404 being what the image sends" {
+  check_site test '.["$fallback"].status = 200'
+  [ "$status" -eq 1 ]
+  assert_output_contains '/no/such/route-<random>: expected 404, got 200'
+}
+
+@test "blocks on an unknown address that has no route headers or can be reused unchecked" {
+  check_site test 'del(.["$fallback"].headers["content-security-policy"]) | .["$fallback"].headers["cache-control"] = "public, max-age=3600"'
+  [ "$status" -eq 1 ]
+  assert_output_contains '/no/such/route-<random>: '
+  assert_output_contains 'no Content-Security-Policy'
+  assert_output_contains 'lets it be reused unchecked'
+}
+
+@test "blocks on an unknown address that answers something else than the shell" {
+  check_site test '.["$fallback"].body = "not found" | .["$fallback"].headers["content-type"] = "text/plain"'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'is not HTML'
+  assert_output_contains 'the title is missing'
+}
+
+@test "blocks on a blank page: no #root, however well the headers are set" {
+  check_site test '.["/"].body |= sub("<div id=\"root\"></div>"; "") | .["/sign-in"].body = .["/"].body'
+  [ "$status" -eq 1 ]
+  assert_output_contains '/: the document has 0 #root element(s), expected exactly 1'
+}
+
+@test "blocks on a page with two #root elements" {
+  check_site test '.["/"].body |= sub("<div id=\"root\"></div>"; "<div id=\"root\"></div><div id=\"root\"></div>")'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'the document has 2 #root element(s)'
+}
+
+@test "blocks on a page with another title" {
+  check_site test '.["/"].body |= sub("<title>VilnaCRM</title>"; "<title>Welcome to nginx!</title>")'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'the title is "Welcome to nginx!", expected "VilnaCRM"'
+}
+
+@test "blocks on a page with no title" {
+  check_site test '.["/"].body |= sub("<title>VilnaCRM</title>"; "")'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'the title is missing'
+}
+
+@test "blocks, and does not say void, when only the old version answers the first samples" {
+  check_site test ".[\"/version.json\"].bodies = ([{commit: \"$OTHER\"}] | map(tojson)) | del(.[\"/version.json\"].body)" --commit "$COMMIT"
+  [ "$status" -eq 1 ]
+  assert_output_contains "names $OTHER, expected $COMMIT"
+  assert_output_contains 'ends or use --direct'
+}
+
+@test "is void when the expected commit shows up only after the first samples, a canary at a small weight" {
+  check_site test ".[\"/version.json\"].bodies = ([{commit: \"$OTHER\"}, {commit: \"$OTHER\"}, {commit: \"$OTHER\"}, {commit: \"$COMMIT\"}] | map(tojson)) | del(.[\"/version.json\"].body)" --commit "$COMMIT"
+  [ "$status" -eq 3 ]
+  assert_output_contains 'VOID two commits answered'
+}
+
+@test "reports a real fault and one bad final version answer as a failure, not as void" {
+  check_site test ".[\"/version.json\"].bodies = ([{commit: \"$COMMIT\"}, {commit: \"$COMMIT\"}, {commit: \"$COMMIT\"}] | map(tojson)) + [\"not json\", \"{}\", \"{}\"] | del(.[\"/version.json\"].body) | .[\"/health\"].status = 503" --commit "$COMMIT"
+  [ "$status" -eq 1 ]
+  [[ "$output" != *VOID* ]]
+  assert_output_contains '/health: GET 503'
+  assert_output_contains '/version.json: expected 200'
+}
+
+@test "blocks on a health route that is down" {
+  check_site test '.["/health"].status = 503'
+  [ "$status" -eq 1 ]
+  assert_output_contains '/health: GET 503'
+}
+
+@test "blocks on a HEAD that disagrees with GET, on the shell, on a file and on the config" {
+  check_site test '.["/"].head = {status: 500}'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'HEAD /: status 500'
+  kill "$ORIGIN_PID"; wait "$ORIGIN_PID" 2> /dev/null || true
+  check_site test '.["/static/js/index.abc12345.js"].head = {status: 404}'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'HEAD answers 404'
+  kill "$ORIGIN_PID"; wait "$ORIGIN_PID" 2> /dev/null || true
+  check_site test '.["/runtime-config.js"].head = {status: 404}'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'HEAD /runtime-config.js: status 404 against 200'
+}
+
+@test "does not follow a redirect: it reports the 301 and not the page behind it" {
+  check_site test '.["/"] = {status: 301, headers: {location: "/en"}, body: ""}'
+  [ "$status" -eq 1 ]
+  assert_output_contains '/: expected 200, got 301'
+}
+
+@test "--direct leaves out the headers that only the route sets" {
+  check_site test 'del(.["/"].headers["content-security-policy"], .["/"].headers["x-robots-tag"]) | .["/static/js/index.abc12345.js"].headers |= del(."x-content-type-options")' --direct --commit "$COMMIT"
+  [ "$status" -eq 0 ]
+  kill "$ORIGIN_PID"; wait "$ORIGIN_PID" 2> /dev/null || true
+  check_site test 'del(.["/"].headers["content-security-policy"], .["/"].headers["x-robots-tag"])' --commit "$COMMIT"
+  [ "$status" -eq 1 ]
+}
+
+@test "checks the routes it is given, and always the shell" {
+  check_site test '.["/custom"] = .["/"] | .["/other"] = .["/"]' --route /custom --route /other
+  [ "$status" -eq 0 ]
+  assert_output_contains '/custom answers the shell'
+  assert_output_contains '/ answers the shell'
+  [[ "$output" != *'/sign-in'* ]]
+}
+
+@test "refuses a wrong call before it sends anything" {
+  run node "$SCRIPT"
+  [ "$status" -eq 2 ]
+  run node "$SCRIPT" http://127.0.0.1:1 
+  [ "$status" -eq 2 ]
+  assert_output_contains '--env must be test or prod'
+  run node "$SCRIPT" http://127.0.0.1:1 --env prod --commit abc
+  [ "$status" -eq 2 ]
+  assert_output_contains '40-character'
+  run node "$SCRIPT" ftp://x --env prod
+  [ "$status" -eq 2 ]
+  run node "$SCRIPT" http://127.0.0.1:1 --env prod --route //evil
+  [ "$status" -eq 2 ]
+}
+
+@test "reports an unreachable site as a failure and not as a pass" {
+  run node "$SCRIPT" http://127.0.0.1:9 --env test --samples 1 --timeout 500
+  [ "$status" -eq 1 ]
+  assert_output_contains '/version.json: expected 200'
+}
