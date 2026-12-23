@@ -84,9 +84,8 @@ values, so the policy never names `localhost`.
 A script that only another script names at run time is out of the sight of the check, which requests
 what the shell names. The image build keeps the hashed files of the previous release for that reason
 (`docs/service-release.md` of `bootstrap-infrastructure`, "An image keeps the files of the last
-release"). The platform does not yet demand this of the crm: `PREDECESSOR_SERVICES` names only the
-website, so add `crm` there before the second release in prod (`docs/crm-launch.md`, "Not proven
-yet").
+release"). For the crm the platform asks this too, so the image must record
+`PREDECESSOR_DIGEST` (`docs/crm-launch.md`, "Not proven yet").
 
 ### While a canary runs
 
@@ -132,11 +131,12 @@ nothing else. Compare its path `/static/` with the built image before the apply.
 
 **Prod does not render until this is solved.** `values-prod.yaml` has `missingChunksNotCached:
 false`, and the chart refuses the host `app.vilnacrm.com` while it is false. Set it to `true` in
-a pull request of this repository only after the proof in test (the check of step 8 of the launch:
-a missing file under `/static/` is 404 with `no-store` twice and never `cf-cache-status: HIT`). The
-promoted release must render in prod, so this pull request must be on `main` before the release that
-the first promotion takes (step 9). Prod is only protected from then on by the order of the
-platform: the rule is applied in prod at step 10, and nothing renders in prod before step 13.
+a pull request of this repository only after the behaviour is seen in test (the check of step 8 of
+the launch: a missing file under `/static/` is 404 with `no-store` twice and never
+`cf-cache-status: HIT`). That proves the rule in the zone of test only. The promoted release must
+render in prod, so this pull request is the second release of step 9. The rule for prod follows in
+step 10, before anything renders in prod at step 13, and the check of step 13 repeats the proof on
+`app.vilnacrm.com`.
 
 ## Pages after a rollback
 
@@ -155,18 +155,21 @@ observability entries, the environment `publish`, the add-on `argo-rollouts-crm`
 prod all live there). If the two disagree, the platform wins. The steps that belong to this
 repository are the following. The numbers are those of that list.
 
-- **Step 2: what this repository brings.** The image pull request and this pull request, in that
-  order, merged by the owner. The chart renders HTTPRoutes only for `app.vilnacrmtest.com` and
-  `app.vilnacrm.com`, the file `deploy/chart/release.yaml` is the placeholder, and `/version.json`
-  names the commit. Before the first publish the workflows pull request must also be on `main`,
-  because both its checks must be **required** first (rulesets `main: checks`):
-  - `release / Release shape`, reported by the caller of `service-ci.yml`;
-  - the check of the chart test workflow, which runs the chart tests with the pinned helm and
-    helm-unittest. A ruleset can require a check only when its workflow is on `main`, or no pull
-    request can be merged.
-
-  `publish.yml` is part of the image pull request and calls the org workflow after the quality gate.
-  It runs only while the switch `CRM_PUBLISH_ENABLED` of this repository is `true` (step 3).
+- **Step 2: what this repository brings, with the publish switch off.** The owner merges, in this
+  order: the image pull request, this pull request, and the workflows pull request. The chart
+  renders HTTPRoutes only for `app.vilnacrmtest.com` and `app.vilnacrm.com`, the file
+  `deploy/chart/release.yaml` is the placeholder, and `/version.json` names the commit. The
+  workflows pull request brings the caller of `service-ci.yml` (it reports `release / Release
+  shape`) and the chart test workflow, which runs the chart tests with the pinned helm and
+  helm-unittest. `publish.yml` is part of the image pull request. It calls the org workflow after
+  the quality gate and runs only while the variable `CRM_PUBLISH_ENABLED` is `true`.
+- **Step 3: the order of publishing.** (a) The rulesets `main: checks` and `main: history`, where
+  `main: checks` requires **both** checks, `release / Release shape` and the check of the chart test
+  workflow. A ruleset can require a check only when its workflow is on `main`, or no pull request
+  can be merged. (b) The environment `publish` with its keys. (c) **Last**, the switch
+  `CRM_PUBLISH_ENABLED`. **Never set it before the chart and the workflows pull requests are on
+  `main`:** the publish would run without the chart and without the checks. Step 4 (rulesets for the
+  App, then the App) follows in the platform list.
 - **Step 5 and step 10: the cache rule** of [Missing scripts](#missing-scripts).
 - **Step 8: the first release in test.** Start the release with the command below and merge its
   pull request in this repository. The first release has no canary, because nothing is older.
@@ -183,18 +186,24 @@ repository are the following. The numbers are those of that list.
   `/static/` that is 404 with `no-store` twice. Way back: a release of a newer commit, or the
   holding page. **A release pull request cannot be reverted.** The Release shape check refuses
   anything that is not a newer release. Revert the code on `main` and release again.
-- **Step 9: the second release and the first promotion.** Merge the pull request that sets
-  `missingChunksNotCached: true` (it is a code change, so it releases) and no other for about an
-  hour. When the canary has ended, run the check again, then start the promotion:
+- **Step 9: the first promotion, then the second release.** The order matters:
+  1. Set the switch and start **Promote** until the run says that test serves the first commit:
 
-  ```bash
-  gh variable set CRM_PROMOTION_AUTOMATION_ENABLED -R VilnaCRM-Org/bootstrap-infrastructure \
-    --body true
-  gh workflow run promote.yml -R VilnaCRM-Org/bootstrap-infrastructure --ref main -f service=crm
-  ```
+     ```bash
+     gh variable set CRM_PROMOTION_AUTOMATION_ENABLED -R VilnaCRM-Org/bootstrap-infrastructure \
+       --body true
+     gh workflow run promote.yml -R VilnaCRM-Org/bootstrap-infrastructure --ref main \
+       -f service=crm
+     ```
+
+  2. Only then merge the second release: the pull request that sets `missingChunksNotCached: true`
+     (a code change, so it releases), and no other for about an hour. If the second release came
+     before step 1, release one more.
+  3. Wait until its canary has ended, run the check of step 8 again, and start **Promote** again
+     with the same command.
 
   Without `-f service=crm` the run is for the website. The first promotion creates `deploy/prod` in
-  this repository, and the soak is 30 minutes. Check `helm template` with the prod values for the
+  this repository, and its soak is 30 minutes. Check `helm template` with the prod values for the
   commit that is promoted before the merge.
 - **Step 12: `deploy/prod` exists.** Only then may the platform set `deploy.prod: true`. A missing
   branch stops the Argo CD ApplicationSet of **all** services, the website too.
@@ -204,7 +213,7 @@ repository are the following. The numbers are those of that list.
   `curl -sI https://app.vilnacrm.com/` has no `x-robots-tag` and that `/runtime-config.js` names
   `api.vilnacrm.com`. Nobody can see the pods in prod from outside, so prepare the commit of the way
   back before the second pull request.
-- **Step 14 and 15:** the promotion of the healthy release, the site probe and the uptime check.
+- **Steps 14 and 15:** the promotion of the healthy release, the site probe and the uptime check.
 
 Open `/`, `/sign-in` and `/boards` in a browser once the site serves. The console shows no blocked
 script or style. It shows failed requests to `api.<domain>` while the backends are missing, which is
@@ -223,7 +232,9 @@ All workflows run in `bootstrap-infrastructure`. Every one takes `service`, and 
   and takes the namespace of the CRM out of the listener `app` in the edge values. The pods keep
   running and visitors see the holding page. **`deploy.prod: false` does not stop a release that is
   serving**, and listing the host again is not enough alone: the younger route would lose the tie.
-- **The first release is bad.** There is no older release, so use the holding page.
+- **The first release is bad.** There is no older release, so use the holding page, then follow
+  "After a failed first release" of `docs/crm-launch.md`: a repaired version, a prepared pull
+  request that hands `app` back, and the owner closing the `hold-prod` issue only then.
 - **A later release is bad during its canary.** The cluster stops it and the stable version serves
   everything. Wait 20 minutes before the next release.
 - **A later release is bad after its canary.** Start **Service rollback**. Without a tag it takes
@@ -268,14 +279,16 @@ test against the real backends, which is not part of this runbook.
 The order of the platform is in `docs/crm-launch.md`. Seen from this repository:
 
 1. `bootstrap-infrastructure`: the platform pull request of step 1 (tenant `crm`, switched off).
-2. The image pull request (`feat/417-k8s-image`), which brings `config/security-headers.json` with
-   HSTS `preload`, `publish.yml` and the Dockerfile. This pull request needs it: the check
-   `check-chart-config.mjs` compares the headers of the route with that file, and fails until it has
-   `preload`.
+2. The image pull request (`feat/417-k8s-image`), with the publish switch off. It brings
+   `config/security-headers.json` with HSTS `preload`, `publish.yml` and the Dockerfile. This pull
+   request needs it: the check `check-chart-config.mjs` compares the headers of the route with that
+   file, and fails until it has `preload`.
 3. This pull request (`feat/417-k8s-chart`): the chart, the checks and this runbook.
 4. The workflows pull request: the caller of `service-ci.yml`, the chart test workflow, the
    post-deploy check and the targets below. Both checks become required before the first publish.
-5. Then the steps of [First serve](#first-serve), from step 3 of the platform list.
+5. Then the steps of [First serve](#first-serve), from step 3 of the platform list. The switch
+   `CRM_PUBLISH_ENABLED` is never set before the chart and the workflows pull requests are on
+   `main`.
 
 ## Make targets and workflow calls that these changes need
 
@@ -300,12 +313,12 @@ They are not part of this pull request, which must not touch the `Makefile` or `
 ## Known limits of the library
 
 - The library chart has no `setCanaryScale` step (`docs/vilna-service-chart.md` of the platform:
-  `setCanaryScale` and `setHeaderRoute` are not in the schema). The canary pods are therefore not
-  scaled by weight: with traffic routing each version keeps its full set of pods during a canary.
-  The quota of `crm` allows it (`docs/crm-launch.md`, "Does it fit?").
-- It renders one route per rule, so there is no second route that carries only `/static/` with
-  different cache headers. The cache of `/static/` is set by the image, and its 404 by the
-  Cloudflare rule.
+  `setCanaryScale` and `setHeaderRoute` are not in the schema). The canary has no step that sets how
+  many pods the new version gets. What the library then does with the pods is not tested here: the
+  first canary in test shows it.
+- It renders one HTTPRoute with all the rules of the chart, so there is no second route that carries
+  only `/static/` with different cache headers. The cache of `/static/` is set by the image, and
+  its 404 by the Cloudflare rule.
 - It always adds an emptyDir at `/tmp`, though the image needs no writable path.
 - A script that only the loader names at run time is out of the sight of the deployed check.
 
@@ -319,7 +332,8 @@ They are not part of this pull request, which must not touch the `Makefile` or `
   sign-up form for the same reason. The platform asks the same question before step 10.
 - **Before prod:** whether `app.vilnacrm.com` has a DNS record. The platform says DNS and the tunnel
   lead `app` to the cluster since the launch of the website.
-- **Canary and hashed files:** `PREDECESSOR_SERVICES` of the platform does not yet name `crm`
-  (see above).
+- **Canary and hashed files:** the image must record `PREDECESSOR_DIGEST`, or the release of an
+  image without the files of the release before is refused (`docs/crm-launch.md`, "Not proven
+  yet").
 - **Request rate:** `minRequestRate: 0.5` is calculated, not measured on a cluster, as for the
   website. The first canary in test measures it.

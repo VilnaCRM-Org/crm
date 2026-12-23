@@ -41,8 +41,14 @@ case "$1" in
       [ "${GUARD_MISSES:-0}" = 0 ] || exit 0
       echo 'crm: prod stays off' >&2; exit 1
     fi
-    if [[ "$*" == *values-prod.yaml* && "$*" != *missingChunksNotCached=true* && "${PROD_RENDERS:-0}" = 0 ]]; then
-      echo 'crm: prod stays off' >&2; exit 1
+    if [[ "$*" == *values-prod.yaml* && "${PROD_RENDERS:-0}" = 0 ]]; then
+      # The switch of the call, else the committed value of values-prod.yaml.
+      switch=''
+      for argument in "$@"; do
+        case "$argument" in missingChunksNotCached=*) switch="${argument#*=}" ;; esac
+      done
+      [ -n "$switch" ] || switch="$(sed -n 's/^missingChunksNotCached: *\([a-z]*\).*/\1/p' "${CHART_DIR}/values-prod.yaml")"
+      [ "$switch" = true ] || { echo 'crm: prod stays off' >&2; exit 1; }
     fi
     ;;
 esac
@@ -53,7 +59,7 @@ STUB
 }
 
 run_check() { # run_check [NAME=value ...]
-  run env -u CI -u VILNA_SERVICE_CHART_DIR -u CHART_ADMISSION_CHECKER -u HELM "$@" \
+  run env -u CI -u VILNA_SERVICE_CHART_DIR -u CHART_ADMISSION_CHECKER -u HELM CHART_DIR="$SANDBOX/deploy/chart" "$@" \
     bash "$SANDBOX/scripts/ci/test-chart.sh"
 }
 
@@ -107,12 +113,30 @@ run_check() { # run_check [NAME=value ...]
   assert_output_contains 'the cache guard lets app.vilnacrm.com render'
 }
 
-@test "the check fails when the committed prod values render, which would open prod early" {
+@test "the check fails when the committed prod values render while the switch is false" {
   python3 -c 'import yaml' 2> /dev/null || skip 'PyYAML is not installed'
   printf '%s\n' "$DIGEST" > "$SANDBOX/deploy/chart/vilna-service.digest"
+  grep -q '^missingChunksNotCached: false' "$SANDBOX/deploy/chart/values-prod.yaml" || skip 'the switch is on'
+  # The later render checks need the app's scripts, which the sandbox does not hold: judge the guard.
+  run_check
+  assert_output_contains 'prod is refused while missingChunksNotCached is false'
+  [[ "$output" != *'test-chart: '* ]]
   run_check PROD_RENDERS=1
   [ "$status" -ne 0 ]
-  assert_output_contains 'the committed prod values render'
+  assert_output_contains 'the cache guard lets prod render with the switch off'
+}
+
+@test "the check passes once prod commits the switch as true, and still tests the switch off" {
+  python3 -c 'import yaml' 2> /dev/null || skip 'PyYAML is not installed'
+  printf '%s\n' "$DIGEST" > "$SANDBOX/deploy/chart/vilna-service.digest"
+  sed -i 's/^missingChunksNotCached: false/missingChunksNotCached: true/' "$SANDBOX/deploy/chart/values-prod.yaml"
+  run_check
+  assert_output_contains 'prod renders with missingChunksNotCached: true'
+  [[ "$output" != *'test-chart: '* ]]
+  # A guard that lets the switch off render fails the check in this state too.
+  run_check PROD_RENDERS=1
+  [ "$status" -ne 0 ]
+  assert_output_contains 'the cache guard lets prod render with the switch off'
 }
 
 @test "Chart.lock and Chart.yaml pin the same library" {

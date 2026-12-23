@@ -1,7 +1,8 @@
 # Every response carries X-Robots-Tag: noindex (added by the template).
 noindex: true
 
-# What the browser reads, and the origins the CSP derives from it. Public. All are required, and `avatarOrigin` is optional (see the schema).
+# What the browser reads, and the origins the CSP derives from it. Public. All are required, and
+# `avatarOrigin` is optional (see the schema).
 # The hosts are the plan's `api.<domain>`; the owner confirms them (open question in the PR).
 runtimeConfig:
   apiBaseUrl: https://api.vilnacrmtest.com

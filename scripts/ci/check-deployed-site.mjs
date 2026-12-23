@@ -13,7 +13,8 @@
  *      address answers 404 with the shell (ADR 007) and the same headers, not 200.
  *   4. Every script, style and icon that the shell names: 200, the right type, not HTML, and
  *      `immutable` under /static/.
- *   5. A missing file under /static/: 404, never HTML, never cached, asked twice.
+ *   5. A missing file under /static/: 404 (the image sends the shell with it, which is fine with
+ *      that status), never 200, never cached, asked twice.
  *   6. /health, and HEAD on the shell, the files and the config, which must agree with GET.
  *
  * During a canary the public host answers each request from either version, so one run can see a
@@ -174,8 +175,8 @@ export function referencedFiles(html, origin) {
 
   for (const [tag, name] of tags) {
     const attribute = name.toLowerCase() === 'script' ? 'src' : 'href';
-    const value = new RegExp(`\\b${attribute}\\s*=\\s*("([^"]*)"|'([^']*)')`, 'i').exec(tag);
-    const reference = value?.[2] ?? value?.[3];
+    const value = new RegExp(`\\b${attribute}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s>"']+))`, 'i').exec(tag);
+    const reference = value?.[2] ?? value?.[3] ?? value?.[4];
 
     if (!reference || reference.startsWith('data:') || reference.startsWith('#')) continue;
 
@@ -191,11 +192,19 @@ export function referencedFiles(html, origin) {
   return [...files];
 }
 
+/**
+ * A tag with this id, quoted or not: a minifier may drop the quotes (`<div id=root>`).
+ * With `global`, the pattern finds every such tag; with `tag`, only that element.
+ */
+function hasId(id, global = false, tag = '[a-z][a-z0-9]*') {
+  return new RegExp(`<${tag}\\b[^>]*\\bid\\s*=\\s*(?:"${id}"|'${id}'|${id}(?=[\\s>/]))[^>]*>`, global ? 'gi' : 'i');
+}
+
 /** Why a document is not the app shell: no title, or not exactly one #root (a blank or wrong page). */
 export function shellMarkerProblems(html) {
   const problems = [];
   const titles = [...html.matchAll(/<title[^>]*>([\s\S]*?)<\/title>/gi)].map((match) => match[1].trim());
-  const roots = [...html.matchAll(/<[a-z][^>]*\bid\s*=\s*["']root["'][^>]*>/gi)].length;
+  const roots = [...html.matchAll(hasId('root', true))].length;
 
   if (titles.length !== 1 || titles[0] !== TITLE) {
     problems.push(`the title is ${titles.length ? `"${titles.join('", "')}"` : 'missing'}, expected "${TITLE}"`);
@@ -359,7 +368,7 @@ export async function run(options, write = console.log) {
   if (!/text\/html/i.test(header(unknown, 'content-type'))) unknownProblems.push(`type "${header(unknown, 'content-type')}" is not HTML`);
   if (!revalidates(header(unknown, 'cache-control'))) unknownProblems.push(`cache-control "${header(unknown, 'cache-control')}" lets it be reused unchecked`);
   unknownProblems.push(...shellMarkerProblems(unknown.body.toString('utf8')));
-  if (!/id\s*=\s*["']app-runtime-config["']/i.test(unknown.body.toString('utf8'))) {
+  if (!hasId('app-runtime-config').test(unknown.body.toString('utf8'))) {
     unknownProblems.push('no #app-runtime-config block');
   }
   if (!options.direct) unknownProblems.push(...routeHeaderProblems(unknown, baseline, policy, config, options.env));
@@ -381,7 +390,7 @@ export async function run(options, write = console.log) {
     `HEAD /: status ${head.status || head.error}, ${head.body.length} bytes, type "${header(head, 'content-type')}"`
   );
 
-  const configTag = /<script\b[^>]*\bid\s*=\s*["']app-runtime-config["'][^>]*>/i.exec(html);
+  const configTag = hasId('app-runtime-config', true, 'script').exec(html);
   const files = referencedFiles(html, options.origin);
   const scriptOrder = files.filter((file) => /\.m?js$/.test(file));
 

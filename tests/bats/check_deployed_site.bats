@@ -285,6 +285,24 @@ check_site() {
   assert_output_contains 'the title is missing'
 }
 
+@test "accepts a minified shell whose attributes have no quotes" {
+  check_site test 'with_entries(.value.body |= (if type == "string" then gsub("id=\"root\""; "id=root") | gsub("id=\"app-runtime-config\""; "id=app-runtime-config") | gsub("src=\"/runtime-config.js\""; "src=/runtime-config.js") | gsub("href=\"/favicon.ico\""; "href=/favicon.ico") else . end))'
+  [ "$status" -eq 0 ]
+  assert_output_contains 'the shell holds the #app-runtime-config block'
+  assert_output_contains 'the shell loads /runtime-config.js'
+}
+
+@test "accepts a shell whose attributes use single quotes" {
+  check_site test 'with_entries(.value.body |= (if type == "string" then gsub("id=\"root\""; "id=\u0027root\u0027") | gsub("id=\"app-runtime-config\""; "id=\u0027app-runtime-config\u0027") else . end))'
+  [ "$status" -eq 0 ]
+}
+
+@test "does not take an id that only starts with root for the root" {
+  check_site test 'with_entries(.value.body |= (if type == "string" then gsub("id=\"root\""; "id=rootx") else . end))'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'the document has 0 #root element(s), expected exactly 1'
+}
+
 @test "blocks on a blank page: no #root, however well the headers are set" {
   check_site test '.["/"].body |= sub("<div id=\"root\"></div>"; "") | .["/sign-in"].body = .["/"].body'
   [ "$status" -eq 1 ]
