@@ -9,7 +9,8 @@
 # skips, so a green run always means the published library was used.
 #
 # Prod stays off while `missingChunksNotCached` is false in values-prod.yaml: the committed prod
-# values must be refused, and the render checks use the switch only through --set.
+# values must be refused. Once it is true they must render. The case with the switch off is always
+# tested through --set.
 #
 # Environment:
 #   VILNA_SERVICE_CHART_DIR   use this unpacked library instead of GHCR (local work only; refused in CI)
@@ -92,11 +93,28 @@ for environment in test prod; do
   grep -q "digest" <<< "$refusal" || fail "$environment is refused without a digest, but not for the digest: $refusal"
 done
 
-# The committed prod values must be refused while the switch is off, by the guard and by itself.
-if refusal="$("$helm" template crm "$chart" --namespace crm -f "$chart/values-prod.yaml" "${image[@]}" 2>&1)"; then
-  fail "the committed prod values render: prod must stay off until the Cloudflare rule is proven"
+# The cache guard, in both states. With the switch off prod must be refused, by the guard and by
+# itself, whatever the committed value is. Then the committed value decides what prod does alone:
+# false must be refused until the Cloudflare rule is proven, true must render (the pull request that
+# sets it has to be able to pass this check).
+committed="$(sed -n 's/^missingChunksNotCached:[[:space:]]*\(true\|false\)[[:space:]]*\(#.*\)\{0,1\}$/\1/p' "$chart/values-prod.yaml")"
+case "$committed" in true | false) ;; *) fail "values-prod.yaml must set missingChunksNotCached to true or false" ;; esac
+if refusal="$("$helm" template crm "$chart" --namespace crm -f "$chart/values-prod.yaml" "${image[@]}" \
+  --set missingChunksNotCached=false 2>&1)"; then
+  fail "the cache guard lets prod render with the switch off"
 fi
-grep -q 'prod stays off' <<< "$refusal" || fail "prod is refused, but not by the cache guard: $refusal"
+grep -q 'prod stays off' <<< "$refusal" || fail "prod is refused with the switch off, but not by the cache guard: $refusal"
+if [ "$committed" = false ]; then
+  if refusal="$("$helm" template crm "$chart" --namespace crm -f "$chart/values-prod.yaml" "${image[@]}" 2>&1)"; then
+    fail "the committed prod values render: prod must stay off until the Cloudflare rule is proven"
+  fi
+  grep -q 'prod stays off' <<< "$refusal" || fail "prod is refused, but not by the cache guard: $refusal"
+  echo "ok  prod is refused while missingChunksNotCached is false"
+else
+  "$helm" template crm "$chart" --namespace crm -f "$chart/values-prod.yaml" "${image[@]}" > /dev/null \
+    || fail "the committed prod values (missingChunksNotCached: true) do not render"
+  echo "ok  prod renders with missingChunksNotCached: true"
+fi
 if refusal="$("$helm" template crm "$chart" --namespace crm-test --skip-schema-validation \
   -f "$chart/values-test.yaml" "${image[@]}" --set missingChunksNotCached=false \
   --set "vilna-service.httpRoute.hostnames={app.vilnacrm.com}" 2>&1)"; then
@@ -106,7 +124,7 @@ grep -q 'prod stays off' <<< "$refusal" || fail "app.vilnacrm.com is refused, bu
 
 for environment in test prod; do
   namespace="$(namespace_of "$environment")"
-  # The switch is set only here: the committed prod values are refused above.
+  # The switch is set here for the renders that follow, so they do not depend on the committed value.
   values=(-f "$chart/values-$environment.yaml" "${image[@]}" --set missingChunksNotCached=true)
   "$helm" lint --strict "$chart" --namespace "$namespace" "${values[@]}"
   "$helm" template crm "$chart" --namespace "$namespace" "${values[@]}" > "$output/$environment.yaml"

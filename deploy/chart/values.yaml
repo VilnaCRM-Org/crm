@@ -4,7 +4,9 @@
 
 # While false, the prod hosts do not render: a missing file under /static/ would be stored for a
 # year (docs/runbooks/k8s-release-and-rollback.md, "Missing scripts"). values-prod.yaml says false
-# until the owner has seen the Cloudflare rule work for app.vilnacrm.com.
+# until the owner has seen the rule work in test, and sets it true in the second release (step 9
+# of docs/crm-launch.md of bootstrap-infrastructure). The rule for prod follows in step 10, before
+# anything renders in prod at step 13.
 missingChunksNotCached: false
 
 # Adds `X-Robots-Tag: noindex` to every response. True in values-test.yaml only (schema).

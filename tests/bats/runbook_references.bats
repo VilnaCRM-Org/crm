@@ -60,3 +60,35 @@ EXTERNAL='docs/service-release.md docs/platform-tenancy.md docs/vilna-service-ch
   grep -q 'edgeCache.app' "$RUNBOOK"
   grep -q '404 with the shell' "$RUNBOOK"
 }
+
+# The line number of the first line of the runbook that matches the pattern.
+line_of() { grep -n -m1 -F -- "$1" "$RUNBOOK" | cut -d: -f1; }
+
+@test "the first promotion comes before the second release, which comes before the second promotion" {
+  local set_switch run_promote second_release canary_ended promote_again
+  set_switch="$(line_of 'gh variable set CRM_PROMOTION_AUTOMATION_ENABLED')"
+  run_promote="$(line_of 'gh workflow run promote.yml')"
+  second_release="$(line_of 'Only then merge the second release')"
+  canary_ended="$(line_of 'Wait until its canary has ended')"
+  promote_again="$(line_of 'and start **Promote** again')"
+  [ -n "$set_switch" ] && [ -n "$run_promote" ] && [ -n "$second_release" ] && [ -n "$canary_ended" ]
+  [ "$set_switch" -lt "$run_promote" ]
+  [ "$run_promote" -lt "$second_release" ]
+  [ "$second_release" -lt "$canary_ended" ]
+  [ "$canary_ended" -le "$promote_again" ]
+  grep -q 'If the second release came' "$RUNBOOK"
+}
+
+@test "the publish switch comes last: rulesets, then the environment, then the switch" {
+  local rulesets environment switch
+  rulesets="$(line_of '(a) The rulesets')"
+  environment="$(line_of '(b) The environment `publish`')"
+  switch="$(line_of '(c) **Last**')"
+  [ -n "$rulesets" ] && [ "$rulesets" -le "$environment" ] && [ "$environment" -le "$switch" ]
+  grep -q 'Never set it before the chart and the workflows pull requests are on' "$RUNBOOK"
+}
+
+@test "the runbook does not claim what only the website's platform list does" {
+  ! grep -q 'names only the' "$RUNBOOK"
+  ! grep -q 'full set of pods' "$RUNBOOK"
+}
