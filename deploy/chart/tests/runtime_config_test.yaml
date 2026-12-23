@@ -84,13 +84,15 @@ tests:
     asserts:
       - failedTemplate: { errorPattern: notificationEventsUrl }
 
-  - it: refuses a missing avatar origin
+  - it: needs no avatar origin, and then img-src holds the API origin only
+    template: templates/crm.tpl
     values:
       - ../values-prod.yaml
-    set:
-      runtimeConfig.avatarOrigin: null
+    documentSelector: { path: '$[?(@.kind == "HTTPRoute")].metadata.name', value: crm }
     asserts:
-      - failedTemplate: { errorPattern: avatarOrigin }
+      - matchRegex:
+          path: spec.rules[0].filters[0].responseHeaderModifier.set[6].value
+          pattern: "img-src 'self' data: https://api\\.vilnacrm\\.com; "
 
   - it: refuses an address in the other environment's zone
     values:

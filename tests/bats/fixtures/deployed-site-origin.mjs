@@ -1,7 +1,8 @@
 // A stand-in origin for the deployed-site check. It serves what a JSON file describes:
 //   { "<path>": { status, headers, body } , ... , "$fallback": {...}, "$missing": {...} }
-// `$fallback` answers any other path whose last segment has no dot (the single-page shell),
-// `$missing` any other path. A path with `bodies` answers them in turn, so /version.json can
+// `$fallback` answers any other path whose last segment has no dot (an unknown address),
+// `$missing` any other path. An entry with `head: { status, headers }` answers HEAD with those
+// values instead, so a HEAD can differ from the GET. A path with `bodies` answers them in turn, so /version.json can
 // change between requests, the way a canary does. It records every method it receives in the
 // file named by the second argument. Prints PORT=<n> when it listens.
 import { appendFileSync, readFileSync } from 'node:fs';
@@ -24,7 +25,9 @@ createServer((request, response) => {
     body = entry.bodies[(turns[path] - 1) % entry.bodies.length];
   }
 
-  response.writeHead(entry.status ?? 200, entry.headers ?? {});
+  const answer = request.method === 'HEAD' && entry.head ? { ...entry, ...entry.head } : entry;
+
+  response.writeHead(answer.status ?? 200, answer.headers ?? {});
   response.end(request.method === 'HEAD' ? undefined : body);
 }).listen(0, '127.0.0.1', function listening() {
   console.log(`PORT=${this.address().port}`);

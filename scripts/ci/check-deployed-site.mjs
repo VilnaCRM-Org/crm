@@ -8,8 +8,9 @@
  *   1. /version.json, sampled several times: 200, `no-store`, one commit, the expected one.
  *   2. /runtime-config.js: the generated script, `no-store`, valid addresses in the zone.
  *   3. The shell: every app route answers 200 with the same document (the single-page fallback),
- *      and the headers of config/security-headers.json, the derived Content-Security-Policy and
- *      the robots header of the environment.
+ *      the title `VilnaCRM`, exactly one #root, and the headers of config/security-headers.json,
+ *      the derived Content-Security-Policy and the robots header of the environment. An unknown
+ *      address answers 404 with the shell (ADR 007) and the same headers, not 200.
  *   4. Every script, style and icon that the shell names: 200, the right type, not HTML, and
  *      `immutable` under /static/.
  *   5. A missing file under /static/: 404, never HTML, never cached, asked twice.
@@ -45,12 +46,15 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const DEFAULT_ROUTES = [
   '/',
   '/sign-in',
+  '/sign-in/',
   '/sign-up',
   '/password-recovery',
   '/settings',
   '/boards',
-  '/no/such/route',
 ];
+/** An address that no route knows. The image answers it with the shell and status 404 (ADR 007). */
+export const UNKNOWN_ROUTE = '/no/such/route';
+const TITLE = 'VilnaCRM';
 const VOID = 3;
 
 function usage(message) {
@@ -187,6 +191,20 @@ export function referencedFiles(html, origin) {
   return [...files];
 }
 
+/** Why a document is not the app shell: no title, or not exactly one #root (a blank or wrong page). */
+export function shellMarkerProblems(html) {
+  const problems = [];
+  const titles = [...html.matchAll(/<title[^>]*>([\s\S]*?)<\/title>/gi)].map((match) => match[1].trim());
+  const roots = [...html.matchAll(/<[a-z][^>]*\bid\s*=\s*["']root["'][^>]*>/gi)].length;
+
+  if (titles.length !== 1 || titles[0] !== TITLE) {
+    problems.push(`the title is ${titles.length ? `"${titles.join('", "')}"` : 'missing'}, expected "${TITLE}"`);
+  }
+  if (roots !== 1) problems.push(`the document has ${roots} #root element(s), expected exactly 1`);
+
+  return problems;
+}
+
 export async function run(options, write = console.log) {
   const request = client(options);
   const policy = loadPolicy(resolve(root, 'config/security-headers.json'));
@@ -201,11 +219,11 @@ export async function run(options, write = console.log) {
   const expect = (condition, passed, problem) => (condition ? ok(passed) : fail(problem));
 
   // 1. The version: one commit, the expected one, and not an answer that Cloudflare kept.
-  const sample = async () => {
+  const sample = async (count = options.samples) => {
     const commits = new Set();
     let bad = 0;
 
-    for (let index = 0; index < options.samples; index += 1) {
+    for (let index = 0; index < count; index += 1) {
       const response = await request('GET', '/version.json');
       let commit;
 
@@ -238,13 +256,25 @@ export async function run(options, write = console.log) {
     return { commits, bad };
   };
 
-  const first = await sample();
+  let first = await sample();
 
-  if (first.bad === 0) {
-    ok(`/version.json answered ${options.samples} times with no-store`);
-  } else {
-    return finish(failures, write);
+  if (first.bad > 0) return finish(failures, write);
+
+  ok(`/version.json answered ${options.samples} times with no-store`);
+
+  // A given commit that did not answer may still be the canary at a small weight. Ask more often
+  // before calling it a wrong release: if it answers now, two versions are serving and the run is void.
+  if (options.commit && first.commits.size === 1 && !first.commits.has(options.commit)) {
+    const more = await sample(Math.max(30, options.samples * 3));
+
+    if (more.bad === 0) {
+      first = { commits: new Set([...first.commits, ...more.commits]), bad: 0 };
+    } else {
+      first = more;
+    }
   }
+
+  if (first.bad > 0) return finish(failures, write);
 
   if (first.commits.size > 1) {
     return void_(write, `two commits answered (${[...first.commits].join(', ')}): a rollout is running`);
@@ -254,7 +284,9 @@ export async function run(options, write = console.log) {
 
   if (options.commit) {
     if (served !== options.commit) {
-      fail(`/version.json names ${served}, expected ${options.commit}`);
+      fail(
+        `/version.json names ${served}, expected ${options.commit}. If a canary of that commit is running, ask again when the rollout ends or use --direct.`
+      );
       return finish(failures, write);
     }
     ok(`/version.json names the expected commit ${served.slice(0, 12)}`);
@@ -308,12 +340,38 @@ export async function run(options, write = console.log) {
     if (response.status !== 200) problems.push(`expected 200, got ${response.status || response.error}`);
     if (!/text\/html/i.test(header(response, 'content-type'))) problems.push(`type "${header(response, 'content-type')}" is not HTML`);
     if (sha(response.body) !== shellHash) problems.push('the document differs from the shell of /');
+    problems.push(...shellMarkerProblems(response.body.toString('utf8')));
     if (!revalidates(header(response, 'cache-control'))) problems.push(`cache-control "${header(response, 'cache-control')}" lets it be reused unchecked`);
 
     if (!options.direct && response.status === 200) problems.push(...routeHeaderProblems(response, baseline, policy, config, options.env));
 
     expect(problems.length === 0, `${route} answers the shell`, `${route}: ${problems.join('; ')}`);
   }
+
+  // An address that no route knows: the shell again, but with status 404, so that no crawler keeps
+  // it. Its size may differ from the shell of /, so the documents are not compared byte for byte.
+  const unknownPath = `${UNKNOWN_ROUTE}-${randomBytes(4).toString('hex')}`;
+  const unknown = await request('GET', unknownPath);
+  const unknownHead = await request('HEAD', unknownPath);
+  const unknownProblems = [];
+
+  if (unknown.status !== 404) unknownProblems.push(`expected 404, got ${unknown.status || unknown.error}`);
+  if (!/text\/html/i.test(header(unknown, 'content-type'))) unknownProblems.push(`type "${header(unknown, 'content-type')}" is not HTML`);
+  if (!revalidates(header(unknown, 'cache-control'))) unknownProblems.push(`cache-control "${header(unknown, 'cache-control')}" lets it be reused unchecked`);
+  unknownProblems.push(...shellMarkerProblems(unknown.body.toString('utf8')));
+  if (!/id\s*=\s*["']app-runtime-config["']/i.test(unknown.body.toString('utf8'))) {
+    unknownProblems.push('no #app-runtime-config block');
+  }
+  if (!options.direct) unknownProblems.push(...routeHeaderProblems(unknown, baseline, policy, config, options.env));
+  if (unknownHead.status !== 404 || unknownHead.body.length !== 0) {
+    unknownProblems.push(`HEAD answers ${unknownHead.status || unknownHead.error} with ${unknownHead.body.length} bytes`);
+  }
+
+  expect(
+    unknownProblems.length === 0,
+    `${UNKNOWN_ROUTE}-<random> answers 404 with the shell`,
+    `${UNKNOWN_ROUTE}-<random>: ${unknownProblems.join('; ')}`
+  );
 
   const head = await request('HEAD', '/');
 
@@ -417,7 +475,9 @@ export async function run(options, write = console.log) {
   const last = await sample();
   const [lastCommit] = last.commits;
 
-  if (last.bad > 0 || last.commits.size !== 1 || lastCommit !== served) {
+  if (last.bad > 0) return finish(failures, write);
+
+  if (last.commits.size !== 1 || lastCommit !== served) {
     return void_(write, `the version changed during the run (${served.slice(0, 12)} then ${[...last.commits].map((c) => c.slice(0, 12)).join(', ') || 'no valid answer'})`);
   }
 

@@ -152,7 +152,6 @@
         "apiBaseUrl",
         "graphqlUrl",
         "notificationEventsUrl",
-        "avatarOrigin",
         "flags"
       ],
       "properties": {
@@ -166,7 +165,8 @@
           "type": "string"
         },
         "avatarOrigin": {
-          "type": "string"
+          "type": "string",
+          "description": "Optional: an origin that serves profile photos other than the API (a CDN). Only widens img-src."
         },
         "flags": {
           "description": "APP_CONFIG_FLAG_*: exactly true or false. scripts/ci/test-chart.sh checks the names against src/config/runtime/types/feature-flag.ts.",

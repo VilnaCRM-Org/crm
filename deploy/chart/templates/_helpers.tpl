@@ -7,7 +7,8 @@ JavaScript string. It also escapes <, >, & and the two Unicode line separators, 
 the string or a script element.
 
 Only the keys that the app reads from the block: `avatarOrigin` was never rendered into it (it only
-widens the CSP img-src), so it is not here either.
+widens the CSP img-src), so it is not here either. It is optional: user-service answers the photo
+URL on the API origin, so the plan has no other origin and the value stays unset.
 */}}
 {{- define "crm.runtimeConfigScript" -}}
 {{- $r := .Values.runtimeConfig -}}
@@ -36,9 +37,10 @@ and nothing else, so no localhost origin can get in (the schema allows https in 
   (include "crm.origin" (required "crm: runtimeConfig.apiBaseUrl is required" $r.apiBaseUrl))
   (include "crm.origin" (required "crm: runtimeConfig.graphqlUrl is required" $r.graphqlUrl))
   (include "crm.origin" (required "crm: runtimeConfig.notificationEventsUrl is required" $r.notificationEventsUrl))) -}}
-{{- $img := uniq (list
-  (include "crm.origin" $r.apiBaseUrl)
-  (include "crm.origin" (required "crm: runtimeConfig.avatarOrigin is required" $r.avatarOrigin))) -}}
+{{- $img := list (include "crm.origin" $r.apiBaseUrl) -}}
+{{- if $r.avatarOrigin -}}
+{{- $img = uniq (append $img (include "crm.origin" $r.avatarOrigin)) -}}
+{{- end -}}
 {{- $directives := list
   "default-src 'self'"
   "script-src 'self'"

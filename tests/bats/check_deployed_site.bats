@@ -128,6 +128,7 @@ check_site() {
   check_site test '.["$missing"] = .["/"] | .["$fallback"] = .["/"]'
   [ "$status" -eq 1 ]
   assert_output_contains 'first answer is 200, not 404'
+  assert_output_contains 'first answer is the shell'
 }
 
 @test "blocks on a missing hashed file that is cached for a year" {
@@ -148,8 +149,19 @@ check_site() {
   assert_output_contains 'which may be stored'
 }
 
-@test "blocks on a policy that names a local address" {
-  check_site test '.["/"].headers["content-security-policy"] += "; connect-src http://localhost:8080"'
+@test "blocks on a policy that names a local address, in connect-src or in img-src" {
+  check_site test '.["/"].headers["content-security-policy"] |= sub("(?<a>connect-src [^;]*)"; "\(.a) http://localhost:8080")'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'the policy names a local address'
+  assert_output_contains '/: connect-src is'
+  kill "$ORIGIN_PID"; wait "$ORIGIN_PID" 2> /dev/null || true
+  check_site test '.["/"].headers["content-security-policy"] |= sub("(?<a>img-src [^;]*)"; "\(.a) http://127.0.0.1:9000")'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'the policy names a local address'
+}
+
+@test "blocks on a policy that repeats a directive" {
+  check_site test '.["/"].headers["content-security-policy"] += "; connect-src https://evil.example"'
   [ "$status" -eq 1 ]
   assert_output_contains 'the policy repeats connect-src'
 }
@@ -189,10 +201,16 @@ check_site() {
   assert_output_contains 'lets it be reused unchecked'
 }
 
-@test "blocks when the runtime config is missing, is HTML, or is cached" {
+@test "blocks when the runtime config is missing" {
   check_site test 'del(.["/runtime-config.js"]) | .["$missing"].status = 404'
   [ "$status" -eq 1 ]
   assert_output_contains '/runtime-config.js: expected 200, got 404'
+}
+
+@test "blocks when the runtime config answers with the shell, as HTML with status 200" {
+  check_site test '.["/runtime-config.js"] = .["/"]'
+  [ "$status" -eq 1 ]
+  assert_output_contains '/runtime-config.js: expected a JavaScript type'
 }
 
 @test "blocks on a runtime config that is cached or not the generated script" {
@@ -234,15 +252,105 @@ check_site() {
   assert_output_contains 'names no script under /static/'
 }
 
+@test "checks /sign-in/ with the trailing slash by default" {
+  check_site test '.'
+  [ "$status" -eq 0 ]
+  assert_output_contains '/sign-in/ answers the shell'
+}
+
+@test "passes an unknown address that answers 404 with the shell, and does not compare its bytes" {
+  check_site test '.["$fallback"].body += " "'
+  [ "$status" -eq 0 ]
+  assert_output_contains '/no/such/route-<random> answers 404 with the shell'
+}
+
+@test "blocks on an unknown address that answers 200, 404 being what the image sends" {
+  check_site test '.["$fallback"].status = 200'
+  [ "$status" -eq 1 ]
+  assert_output_contains '/no/such/route-<random>: expected 404, got 200'
+}
+
+@test "blocks on an unknown address that has no route headers or can be reused unchecked" {
+  check_site test 'del(.["$fallback"].headers["content-security-policy"]) | .["$fallback"].headers["cache-control"] = "public, max-age=3600"'
+  [ "$status" -eq 1 ]
+  assert_output_contains '/no/such/route-<random>: '
+  assert_output_contains 'no Content-Security-Policy'
+  assert_output_contains 'lets it be reused unchecked'
+}
+
+@test "blocks on an unknown address that answers something else than the shell" {
+  check_site test '.["$fallback"].body = "not found" | .["$fallback"].headers["content-type"] = "text/plain"'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'is not HTML'
+  assert_output_contains 'the title is missing'
+}
+
+@test "blocks on a blank page: no #root, however well the headers are set" {
+  check_site test '.["/"].body |= sub("<div id=\"root\"></div>"; "") | .["/sign-in"].body = .["/"].body'
+  [ "$status" -eq 1 ]
+  assert_output_contains '/: the document has 0 #root element(s), expected exactly 1'
+}
+
+@test "blocks on a page with two #root elements" {
+  check_site test '.["/"].body |= sub("<div id=\"root\"></div>"; "<div id=\"root\"></div><div id=\"root\"></div>")'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'the document has 2 #root element(s)'
+}
+
+@test "blocks on a page with another title" {
+  check_site test '.["/"].body |= sub("<title>VilnaCRM</title>"; "<title>Welcome to nginx!</title>")'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'the title is "Welcome to nginx!", expected "VilnaCRM"'
+}
+
+@test "blocks on a page with no title" {
+  check_site test '.["/"].body |= sub("<title>VilnaCRM</title>"; "")'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'the title is missing'
+}
+
+@test "blocks, and does not say void, when only the old version answers the first samples" {
+  check_site test ".[\"/version.json\"].bodies = ([{commit: \"$OTHER\"}] | map(tojson)) | del(.[\"/version.json\"].body)" --commit "$COMMIT"
+  [ "$status" -eq 1 ]
+  assert_output_contains "names $OTHER, expected $COMMIT"
+  assert_output_contains 'ends or use --direct'
+}
+
+@test "is void when the expected commit shows up only after the first samples, a canary at a small weight" {
+  check_site test ".[\"/version.json\"].bodies = ([{commit: \"$OTHER\"}, {commit: \"$OTHER\"}, {commit: \"$OTHER\"}, {commit: \"$COMMIT\"}] | map(tojson)) | del(.[\"/version.json\"].body)" --commit "$COMMIT"
+  [ "$status" -eq 3 ]
+  assert_output_contains 'VOID two commits answered'
+}
+
+@test "reports a real fault and one bad final version answer as a failure, not as void" {
+  check_site test ".[\"/version.json\"].bodies = ([{commit: \"$COMMIT\"}, {commit: \"$COMMIT\"}, {commit: \"$COMMIT\"}] | map(tojson)) + [\"not json\", \"{}\", \"{}\"] | del(.[\"/version.json\"].body) | .[\"/health\"].status = 503" --commit "$COMMIT"
+  [ "$status" -eq 1 ]
+  [[ "$output" != *VOID* ]]
+  assert_output_contains '/health: GET 503'
+  assert_output_contains '/version.json: expected 200'
+}
+
 @test "blocks on a health route that is down" {
   check_site test '.["/health"].status = 503'
   [ "$status" -eq 1 ]
   assert_output_contains '/health: GET 503'
 }
 
-@test "blocks on a HEAD that disagrees with GET" {
-  # The origin cannot answer a HEAD differently, so a route that is a redirect for both is the proof
-  # that redirects are not followed: the check sees 301, not the page behind it.
+@test "blocks on a HEAD that disagrees with GET, on the shell, on a file and on the config" {
+  check_site test '.["/"].head = {status: 500}'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'HEAD /: status 500'
+  kill "$ORIGIN_PID"; wait "$ORIGIN_PID" 2> /dev/null || true
+  check_site test '.["/static/js/index.abc12345.js"].head = {status: 404}'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'HEAD answers 404'
+  kill "$ORIGIN_PID"; wait "$ORIGIN_PID" 2> /dev/null || true
+  check_site test '.["/runtime-config.js"].head = {status: 404}'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'HEAD /runtime-config.js: status 404 against 200'
+}
+
+@test "does not follow a redirect: it reports the 301 and not the page behind it" {
   check_site test '.["/"] = {status: 301, headers: {location: "/en"}, body: ""}'
   [ "$status" -eq 1 ]
   assert_output_contains '/: expected 200, got 301'
@@ -257,7 +365,7 @@ check_site() {
 }
 
 @test "checks the routes it is given, and always the shell" {
-  check_site test '.' --route /custom --route /other
+  check_site test '.["/custom"] = .["/"] | .["/other"] = .["/"]' --route /custom --route /other
   [ "$status" -eq 0 ]
   assert_output_contains '/custom answers the shell'
   assert_output_contains '/ answers the shell'

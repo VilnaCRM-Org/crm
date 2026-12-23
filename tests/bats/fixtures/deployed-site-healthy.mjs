@@ -27,6 +27,7 @@ const asset = (type) => ({
 });
 const shell = [
   '<!doctype html><html><head>',
+  '<title>VilnaCRM</title>',
   '<script id="app-runtime-config" type="application/json">{ "flags": {} }</script>',
   '<script src="/runtime-config.js"></script>',
   '<script defer src="/static/js/index.abc12345.js"></script>',
@@ -40,9 +41,14 @@ const shellEntry = {
 };
 const script = `document.getElementById("app-runtime-config").textContent = ${JSON.stringify(JSON.stringify(config))};`;
 
+// The routes that the image lists as app routes answer 200. Any other address answers 404 with the
+// same shell (ADR 007 of the image).
+const routes = ['/sign-in', '/sign-in/', '/sign-up', '/password-recovery', '/settings', '/boards'];
+
 console.log(
   JSON.stringify({
-    $fallback: shellEntry,
+    ...Object.fromEntries(routes.map((path) => [path, shellEntry])),
+    $fallback: { ...shellEntry, status: 404 },
     $missing: {
       status: 404,
       headers: { 'content-type': 'text/plain', 'cache-control': 'no-store', ...route },

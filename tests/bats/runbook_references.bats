@@ -10,7 +10,7 @@ RUNBOOK="$PROJECT_ROOT/docs/runbooks/k8s-release-and-rollback.md"
 
 # Paths that belong to other repositories and are named in the runbook as theirs, and the release
 # record, which only the org App writes.
-EXTERNAL='docs/service-release.md docs/platform-tenancy.md docs/vilna-service-chart.md docs/runbooks/first-serve.md deploy/chart/release.yaml deploy/prod'
+EXTERNAL='docs/service-release.md docs/platform-tenancy.md docs/vilna-service-chart.md docs/runbooks/first-serve.md docs/crm-launch.md docs/cloudflare-edge-tls.md deploy/chart/release.yaml deploy/prod'
 
 @test "every repository path that the runbook names exists" {
   local missing='' path
@@ -36,9 +36,27 @@ EXTERNAL='docs/service-release.md docs/platform-tenancy.md docs/vilna-service-ch
 
 @test "the runbook has the diagram, both first serves, the way back and the backends" {
   local heading
-  for heading in '## Delivery' '## First serve in test' '## First serve in prod' '## Go back' '## What works without the backends' '## Merge order'; do
+  for heading in '## Delivery' '## First serve' '## Go back' '## What works without the backends' '## Merge order'; do
     grep -qxF "$heading" "$RUNBOOK"
   done
   grep -qx '```mermaid' "$RUNBOOK"
   grep -q 'A green check does not mean that users can sign in' "$RUNBOOK"
+}
+
+@test "every gh workflow run of the runbook names the service crm, because the default is the website" {
+  local command
+  while IFS= read -r command; do
+    [[ "$command" == *'-f service=crm'* ]] || { echo "no service: $command" >&2; return 1; }
+  done < <(awk '/gh workflow run/{buf=$0; while (buf ~ /\\$/) { getline nxt; buf = buf " " nxt } print buf}' "$RUNBOOK")
+  [ "$(grep -c 'gh workflow run' "$RUNBOOK")" -ge 3 ]
+}
+
+@test "the runbook sends the way back to the holding page procedure and not to deploy.prod false" {
+  grep -q 'Holding page back' "$RUNBOOK"
+  grep -q 'deploy.prod: false` does not stop a release' "$RUNBOOK"
+}
+
+@test "the runbook says the cache rule is Pulumi-managed and the unknown address is a 404" {
+  grep -q 'edgeCache.app' "$RUNBOOK"
+  grep -q '404 with the shell' "$RUNBOOK"
 }
