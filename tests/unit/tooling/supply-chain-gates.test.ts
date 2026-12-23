@@ -75,8 +75,9 @@ describe('supply-chain scanners (issue #140)', () => {
     expect(recipeOf(makefile, 'scan-secrets')).toMatch(/-v "\$\(CURDIR\):\/repo:ro"/);
   });
 
-  it('scans the deployable production target, never the test harness', () => {
+  it('scans the deployable targets, never the test harness', () => {
     expect(recipeOf(makefile, 'scan-image')).toContain('--target production');
+    expect(recipeOf(makefile, 'scan-image')).toContain('--target serving');
     expect(recipeOf(makefile, 'sbom')).toContain('--target production');
     expect(recipeOf(makefile, 'scan-image')).not.toContain('test-harness');
   });

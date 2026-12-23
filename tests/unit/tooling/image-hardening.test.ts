@@ -60,8 +60,10 @@ const stageNames = (dockerfile: string): Set<string> =>
 const registryFromLines = (dockerfile: string): string[] => {
   const stages = stageNames(dockerfile);
   return fromLines(dockerfile).filter((line) => {
-    const reference = line.replace(/^FROM /, '').split(' ')[0] ?? '';
-    return !stages.has(reference);
+    const reference =
+      line.replace(/^FROM (?:--platform=\$BUILDPLATFORM )?/, '').split(' ')[0] ?? '';
+    // `scratch` is the empty base that BuildKit provides: it has no registry and no digest.
+    return reference !== 'scratch' && !stages.has(reference);
   });
 };
 
@@ -130,7 +132,9 @@ describe('image hardening (issue #139, item 4)', () => {
 
       expect(lines.length).toBeGreaterThan(0);
       for (const line of lines) {
-        expect(line).toMatch(/^FROM \S+:[^@\s]+@sha256:[0-9a-f]{64}( AS \S+)?$/);
+        expect(line).toMatch(
+          /^FROM (?:--platform=\$BUILDPLATFORM )?\S+:[^@\s]+@sha256:[0-9a-f]{64}( AS \S+)?$/
+        );
       }
     });
   });

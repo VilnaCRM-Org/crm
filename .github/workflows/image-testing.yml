@@ -1,0 +1,36 @@
+# Builds the cluster image on every pull request and runs it the way the cluster does (issue #417):
+# read-only root, user 65532, no capabilities (scripts/ci/test-image.sh). publish.yml publishes it.
+# No path filter: the build context is the whole repository, so any change can change the image.
+name: image testing
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    name: cluster image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # No predecessor: a pull request is never released, so its image holds only its own files.
+      - name: Build the image
+        run: make build-image
+
+      # The budget holds only here: a published image also carries the files of earlier releases.
+      - name: Test the image
+        run: SERVING_IMAGE_MAX_BYTES=71250000 make test-image

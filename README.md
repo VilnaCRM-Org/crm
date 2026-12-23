@@ -144,8 +144,10 @@ Linting & Formatting
   make lint-i18n: checks en/uk locale parity, merged-catalog freshness, and t() key resolution
   make i18n-generate: regenerates src/i18n/localization.json from the src/**/i18n catalogs
   make check-auth-seed-gate: scans the built bundles so the test-only preloaded-auth seed cannot ship
-  make lint-security-headers: fails when serve.json drifts from config/security-headers.json
-  make security-headers-generate: regenerates the serve.json headers block from the policy
+  make build-image: builds the cluster image, the last stage of the Dockerfile
+  make test-image: runs that image as the cluster does and probes it
+  make lint-security-headers: fails when a serve config drifts from config/security-headers.json
+  make security-headers-generate: regenerates the headers of both serve configs from the policy
   make check-security-headers: boots the production image and asserts the security-header baseline
 ```
 
@@ -449,6 +451,7 @@ In-repository documentation:
 - [Feature flags — lifecycle and rollout](docs/feature-flags.md)
 - [Where does my state go? — server, client and session state](docs/state-architecture.md)
 - [Runtime configuration (`@/config/runtime`)](src/config/runtime/README.md)
+- [Serving — the cluster image, its runtime configuration and publishing](docs/serving.md)
 - [Operational runbooks — what each automated tracking issue means and how it closes](docs/runbooks/README.md)
 - [Branch protection and repository rulesets](docs/governance/branch-protection.md)
 
@@ -471,38 +474,37 @@ a row names a workflow that does not exist.
 
 ### Pull-request checks
 
-| Workflow                   | What it enforces                                       |
-| -------------------------- | ------------------------------------------------------ |
-| `static testing`           | `make lint`, ADR drift, and fresh generated contracts  |
-| `unit testing`             | Jest unit suites at 100% coverage thresholds           |
-| `integration testing`      | Jest integration suite over the DI graph               |
-| `e2e testing`              | Playwright E2E, mobile touch lane, route coverage      |
-| `visual tests`             | Playwright visual regression against baselines         |
-| `accessibility testing`    | WCAG 2.1 AA axe gate on components and routes          |
-| `mutation testing`         | Sharded Stryker run gated at 100% (also on push)       |
-| `performance testing`      | Lighthouse desktop and mobile budgets                  |
-| `bundle size`              | Gzip budgets per entrypoint and chunk                  |
-| `memory leak testing`      | memlab scenarios, fail-closed on a leak                |
-| `load testing`             | k6 latency, error-rate and check-pass thresholds       |
-| `contract testing`         | Semantic OpenAPI and GraphQL breaking-change gates     |
-| `dependency cruiser`       | Architecture boundary rules                            |
-| `rust-code-analysis`       | Complexity, size, Halstead and maintainability metrics |
-| `eslint-suppressions`      | No inline lint suppressions in the tree                |
-| `gate ratchet`             | No silent relaxation of a guarded threshold            |
-| `security testing`         | CodeQL `security-extended` and the auth-seed gate      |
-| `supply-chain security`    | gitleaks history scan, Trivy on dependencies and image |
-| `sbom`                     | CycloneDX SBOMs for the image and dependencies         |
-| `workflow security`        | zizmor audit of the workflows themselves               |
-| `commitlint`               | Conventional-commit contract incl. the squash header   |
-| `format yaml files`        | Container-free Prettier check over YAML                |
-| `bats testing`             | Bats contracts for the Makefile and CI scripts         |
-| `scaffold testing`         | A generated module clears every static gate            |
-| `storybook testing`        | Storybook builds                                       |
-| `dockerfile performance`   | Image size budget, hadolint and dive efficiency        |
-| `codecov`                  | Coverage upload                                        |
-| `image optimization`       | Lossless compression of committed images               |
-| `sandbox`                  | Sandbox environment creation via AWS CodePipeline      |
-| `Trigger Sandbox Deletion` | Sandbox environment teardown                           |
+| Workflow                 | What it enforces                                       |
+| ------------------------ | ------------------------------------------------------ |
+| `static testing`         | `make lint`, ADR drift, and fresh generated contracts  |
+| `unit testing`           | Jest unit suites at 100% coverage thresholds           |
+| `integration testing`    | Jest integration suite over the DI graph               |
+| `e2e testing`            | Playwright E2E, mobile touch lane, route coverage      |
+| `visual tests`           | Playwright visual regression against baselines         |
+| `accessibility testing`  | WCAG 2.1 AA axe gate on components and routes          |
+| `mutation testing`       | Sharded Stryker run gated at 100% (also on push)       |
+| `performance testing`    | Lighthouse desktop and mobile budgets                  |
+| `bundle size`            | Gzip budgets per entrypoint and chunk                  |
+| `memory leak testing`    | memlab scenarios, fail-closed on a leak                |
+| `load testing`           | k6 latency, error-rate and check-pass thresholds       |
+| `contract testing`       | Semantic OpenAPI and GraphQL breaking-change gates     |
+| `dependency cruiser`     | Architecture boundary rules                            |
+| `rust-code-analysis`     | Complexity, size, Halstead and maintainability metrics |
+| `eslint-suppressions`    | No inline lint suppressions in the tree                |
+| `gate ratchet`           | No silent relaxation of a guarded threshold            |
+| `security testing`       | CodeQL `security-extended` and the auth-seed gate      |
+| `supply-chain security`  | gitleaks history scan, Trivy on dependencies and image |
+| `sbom`                   | CycloneDX SBOMs for the image and dependencies         |
+| `workflow security`      | zizmor audit of the workflows themselves               |
+| `commitlint`             | Conventional-commit contract incl. the squash header   |
+| `format yaml files`      | Container-free Prettier check over YAML                |
+| `bats testing`           | Bats contracts for the Makefile and CI scripts         |
+| `scaffold testing`       | A generated module clears every static gate            |
+| `storybook testing`      | Storybook builds                                       |
+| `dockerfile performance` | Image size budget, hadolint and dive efficiency        |
+| `codecov`                | Coverage upload                                        |
+| `image optimization`     | Lossless compression of committed images               |
+| `image testing`          | The cluster image runs as the cluster runs it          |
 
 ### Scheduled, push and release monitors
 
@@ -518,6 +520,7 @@ a row names a workflow that does not exist.
 | `nightly flake audit`                   | Nightly Playwright retries under a zero budget   |
 | `main verification`                     | Lint, codegen check and unit tests after a merge |
 | `generate changelog and create release` | Changelog, version bump, tag, release assets     |
+| `publish`                               | Cluster image, behind `CRM_PUBLISH_ENABLED`      |
 | `release health`                        | Daily release-train check to a tracking issue    |
 | `sentry release and source maps`        | Sentry release with uploaded source maps         |
 | `storybook deploy`                      | Storybook published to GitHub Pages from `main`  |

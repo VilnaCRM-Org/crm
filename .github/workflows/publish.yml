@@ -1,0 +1,196 @@
+# Publishes the cluster image of the CRM (issue #417; docs/serving.md, "Publish and promote").
+#
+# The org reusable workflow `service-publish.yml` of bootstrap-infrastructure, pinned by a full
+# commit SHA, builds the last stage of the Dockerfile, packages the chart, writes the SBOM and the
+# SLSA provenance, signs both and pushes by digest. This file adds what that workflow does not do:
+# the quality gate (it takes no such input), the previous release as an input of the build, and a
+# test of the signed digest.
+#
+# The repository variable CRM_PUBLISH_ENABLED is the switch. Unless it is `true`, every job here is
+# skipped, and autorelease.yml keeps pushing the old `production` image to the same package. When it
+# is `true`, autorelease.yml pushes no image (docs/serving.md, "The publishing switch").
+name: publish
+
+on:
+  push:
+    branches:
+      - main
+    # The release pull request of the org `release-pr.yml` changes only this file; building again
+    # from it would publish a new digest for every release.
+    paths-ignore:
+      - deploy/chart/release.yaml
+
+permissions: {}
+
+# Never cancel a publish: a run that stops after the push leaves an unsigned digest behind.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  quality:
+    name: pass the publish gate
+    if: ${{ vars.CRM_PUBLISH_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Run the publish gate
+        run: make ci-publish-gate
+
+  # The image keeps the scripts of earlier releases, which the build takes from the released image.
+  # They run on our site, so that image must be one that the org workflow signed for this
+  # repository. When it cannot be read or verified, nothing is published.
+  predecessor:
+    name: find the released image
+    if: ${{ vars.CRM_PUBLISH_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      build-contexts: ${{ steps.released.outputs.build-contexts }}
+      digest-arg: ${{ steps.released.outputs.digest-arg }}
+      serving-arg: ${{ steps.serving.outputs.serving-arg }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read the released digest
+        id: released
+        run: |
+          set -euo pipefail
+          released="$(./scripts/ci/released-image.sh)"
+          [ -n "$released" ] || exit 0
+          {
+            echo "image=${released}"
+            echo "build-contexts=predecessor=docker-image://${released}"
+            echo "digest-arg=PREDECESSOR_DIGEST=${released#*@}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Install cosign
+        if: ${{ steps.released.outputs.image != '' }}
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: 'v3.1.6'
+
+      # An earlier pin of the org workflow signed this image, so any full commit SHA of it is
+      # accepted, not only the SIGNER_REF of `smoke`. The package is public and needs no login.
+      - name: Verify the keyless signature of the released image
+        if: ${{ steps.released.outputs.image != '' }}
+        env:
+          RELEASED: ${{ steps.released.outputs.image }}
+        run: |
+          set -euo pipefail
+          signer='^https://github\.com/VilnaCRM-Org/bootstrap-infrastructure/'
+          signer+='\.github/workflows/service-publish\.yml@[0-9a-f]{40}$'
+          cosign verify \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-identity-regexp "$signer" \
+            --certificate-github-workflow-repository "$GITHUB_REPOSITORY" \
+            --certificate-github-workflow-ref refs/heads/main \
+            --certificate-github-workflow-trigger push \
+            "$RELEASED" > /dev/null || {
+            echo "::error::cannot verify that the org workflow signed ${RELEASED} for main of this repository"
+            exit 1
+          }
+
+      # Prod can hold an older release for weeks, or go back to one. No build sees that in the
+      # repository, so the public site is asked. No answer only means that nothing extra is kept.
+      - name: Read the release that prod serves
+        id: serving
+        run: |
+          set -euo pipefail
+          commit="$(./scripts/ci/serving-release.sh)"
+          [ -n "$commit" ] || exit 0
+          echo "serving-arg=SERVING_RELEASE=${commit}" >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: build, sign and push
+    needs: [quality, predecessor]
+    if: ${{ vars.CRM_PUBLISH_ENABLED == 'true' }}
+    # A called workflow cannot exceed the permissions of its caller.
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    uses: VilnaCRM-Org/bootstrap-infrastructure/.github/workflows/service-publish.yml@39155cc08fe2907624a978597ceff3ed65ebf4a8 # v0.53.0
+    with:
+      context: .
+      dockerfile: Dockerfile
+      chart: deploy/chart
+      # /version.json reports the commit, which the promotion to prod reads.
+      build-args: |
+        COMMIT_SHA=${{ github.sha }}
+        ${{ needs.predecessor.outputs.digest-arg }}
+        ${{ needs.predecessor.outputs.serving-arg }}
+      build-contexts: ${{ needs.predecessor.outputs.build-contexts }}
+    # The key exists only in the environment `publish` of this repository, which admits only `main`
+    # and which the job of the org workflow enters. Never create the two as repository or
+    # organisation secrets: a workflow of any branch could read them. GitHub hands an environment
+    # secret to a called workflow only when the caller names it, so both lines stay.
+    secrets:
+      COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+      COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+
+  smoke:
+    name: verify and test the digest
+    needs: publish
+    if: ${{ vars.CRM_PUBLISH_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    env:
+      IMAGE: ${{ needs.publish.outputs.image }}
+      DIGEST: ${{ needs.publish.outputs.digest }}
+      # The certificate names the reusable workflow at the SHA pinned above. Move both together.
+      SIGNER_REF: 39155cc08fe2907624a978597ceff3ed65ebf4a8
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: 'v3.1.6'
+
+      - name: Log in to the GitHub Container Registry
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      # cosign reads the Docker credential store, so a package that is not public yet verifies too.
+      - name: Verify the keyless signature of the digest
+        run: |
+          set -euo pipefail
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::publish returned no digest"; exit 1; }
+          cosign verify \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-identity "https://github.com/VilnaCRM-Org/bootstrap-infrastructure/.github/workflows/service-publish.yml@${SIGNER_REF}" \
+            --certificate-github-workflow-repository "$GITHUB_REPOSITORY" \
+            --certificate-github-workflow-ref refs/heads/main \
+            --certificate-github-workflow-trigger push \
+            "${IMAGE}@${DIGEST}" > /dev/null
+
+      - name: Test the published digest
+        run: |
+          set -euo pipefail
+          docker pull --platform linux/amd64 "${IMAGE}@${DIGEST}"
+          bash scripts/ci/test-image.sh "${IMAGE}@${DIGEST}"

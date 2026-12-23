@@ -144,11 +144,7 @@ describe('browser security-header baseline (issue #113)', () => {
   it('applies the response rule everywhere and the document rule to the shell', () => {
     expect(serveConfig.headers[0]?.source).toBe('**');
     expect(serveConfig.headers[1]?.source).toBe('/index.html');
-    expect(servedCsp['connect-src']).toEqual([
-      "'self'",
-      'http://localhost:8080',
-      'http://localhost:4000',
-    ]);
+    expect(servedCsp['connect-src']).toEqual(["'self'"]);
     for (const { key, value } of policy.response.headers) {
       expect(responseRule?.headers).toContainEqual({ key, value });
     }
@@ -188,6 +184,16 @@ describe('browser security-header baseline (issue #113)', () => {
       'COPY --chown=node:node config/security-headers.json serve.json ./config/'
     );
     expect(dockerfile).toContain('COPY --chown=node:node serve.json ./serve.json');
+  });
+
+  it('gives the baseline with the mocks to the test-harness image alone', () => {
+    const [shipped, harness] = readRepoFile('Dockerfile').split(' AS test-harness\n');
+    const stage = harness?.slice(0, harness.indexOf('\nFROM ')) ?? '';
+
+    expect(stage).toContain('ENV SECURITY_HEADERS_PROFILE=harness');
+    expect(stage).toContain('ENV SERVE_CONFIG_BASELINE=/app/config/serve.harness.json');
+    expect(shipped).not.toContain('serve.harness.json');
+    expect(harness?.slice(stage.length)).not.toContain('serve.harness.json');
   });
 
   it('renders the served config from the immutable baseline at every container start', () => {

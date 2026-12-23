@@ -17,10 +17,8 @@ const SCRIPT = path.resolve(
 );
 const PROBE_TOKEN = 'probe-token-for-the-gate';
 const WINDOW_KEY = '__PRELOADED_AUTH_TOKEN__';
-const DEMO_STORAGE_KEY = 'vilnacrm.sandbox-demo-session';
-const DEMO_EMAIL = 'demo@vilnacrm.com';
 const SHELL = '<!doctype html><html lang="uk"><body><div id="root"></div></body></html>';
-const DEMO_PROVIDER = `this.storageKey="${DEMO_STORAGE_KEY}";this.session={email:"${DEMO_EMAIL}"}`;
+const SANDBOX_HOST_PREFIX = 'sandbox-crm-';
 
 const run = (args: string[]): { status: number | null; output: string } => {
   const result = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
@@ -38,15 +36,8 @@ const makeBundle = (files: Record<string, string>): string => {
   return dir;
 };
 
-// What every deployable build ships besides the app itself (issue #309): the runtime-gated sandbox
-// demo provider and a 404.html that is a byte copy of index.html.
 const shippable = (files: Record<string, string> = {}): string =>
-  makeBundle({
-    'index.html': SHELL,
-    '404.html': SHELL,
-    'static/js/auth.js': DEMO_PROVIDER,
-    ...files,
-  });
+  makeBundle({ 'index.html': SHELL, 'static/js/auth.js': 'console.log("auth")', ...files });
 
 const absent = (dir: string): { status: number | null; output: string } =>
   run(['--dir', dir, '--expect', 'absent', '--token', PROBE_TOKEN]);
@@ -78,7 +69,7 @@ describe('check-auth-seed-gate', () => {
 
   it('scans assets that are not scripts', () => {
     const page = `<script>window.${WINDOW_KEY}=1</script>`;
-    const leaked = shippable({ 'index.html': page, '404.html': page });
+    const leaked = shippable({ 'index.html': page });
 
     expect(run(['--dir', leaked, '--expect', 'absent', '--token', PROBE_TOKEN]).status).toBe(1);
   });
@@ -127,38 +118,22 @@ describe('check-auth-seed-gate', () => {
     expect(failure.output).toContain(marker);
   });
 
-  it('confirms the deployable bundle keeps what a sandbox needs', () => {
+  it('confirms that nothing of the retired sandboxes is left', () => {
     const result = absent(shippable());
 
     expect(result.status).toBe(0);
-    expect(result.output).toContain('keeps the sandbox demo login and the 404.html fallback');
+    expect(result.output).toContain('No sandbox host and no 404.html');
   });
 
   it.each([
-    ['the demo storage key', DEMO_STORAGE_KEY, { 'static/js/auth.js': `"${DEMO_EMAIL}"` }],
-    ['the demo email', DEMO_EMAIL, { 'static/js/auth.js': `"${DEMO_STORAGE_KEY}"` }],
-  ])('fails a deployable bundle that lost %s', (_label, marker, files) => {
+    ['a sandbox host', { 'static/js/auth.js': `h.startsWith("${SANDBOX_HOST_PREFIX}")` }],
+    ['the 404.html copy', { '404.html': SHELL }],
+  ])('fails a deployable bundle that still carries %s', (_label, files) => {
     const failure = absent(shippable(files));
 
     expect(failure.status).toBe(1);
-    expect(failure.output).toContain(`missing ${marker}`);
-    expect(failure.output).toContain('issue #309');
-  });
-
-  it.each([
-    ['no 404.html', { '404.html': null }, '404.html is missing'],
-    ['a 404.html that is not the shell', { '404.html': '<p>Not found</p>' }, 'not a byte copy'],
-    ['no shell to compare against', { 'index.html': null }, 'index.html is missing'],
-  ])('fails a deployable bundle with %s', (_label, overrides, problem) => {
-    const documents = Object.fromEntries(
-      Object.entries({ 'index.html': SHELL, '404.html': SHELL, ...overrides }).filter(
-        (entry): entry is [string, string] => entry[1] !== null
-      )
-    );
-    const failure = absent(makeBundle({ ...documents, 'static/js/auth.js': DEMO_PROVIDER }));
-
-    expect(failure.status).toBe(1);
-    expect(failure.output).toContain(problem);
+    expect(failure.output).toContain('retired sandboxes');
+    expect(failure.output).toContain(Object.keys(files)[0]);
   });
 
   it('rejects a malformed invocation instead of silently scanning nothing', () => {

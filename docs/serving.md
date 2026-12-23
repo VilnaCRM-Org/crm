@@ -1,0 +1,150 @@
+# Serving
+
+The VilnaCRM clusters run the CRM as one image: static-web-server with the built files (issue #417,
+[ADR-007](adr/007-static-web-server-runtime.md)). This page is the contract of that image. The chart
+that runs it is in `deploy/chart`, and the platform rules are in
+[bootstrap-infrastructure](https://github.com/VilnaCRM-Org/bootstrap-infrastructure).
+
+## The image
+
+`serving` is the last stage of the `Dockerfile`, because the org workflow publishes the last stage.
+Its files come from the stage `build`, never from the test harness.
+
+| Contract                      | Value                                               |
+| ----------------------------- | --------------------------------------------------- |
+| Port                          | 8080                                                |
+| Health path                   | `/health`                                           |
+| User and group                | 65532                                               |
+| Root file system              | read-only; the server writes nothing                |
+| Site root                     | `/srv/crm/site`                                     |
+| Server configuration          | `/etc/static-web-server/static-web-server.toml`     |
+| Runtime configuration         | one mounted file, `/srv/crm/site/runtime-config.js` |
+| Commit of the running release | `/version.json`, field `commit`                     |
+
+Build it with `make build-image` and test it with `make test-image`. The test runs the image as the
+cluster does and checks the table above, every route, the headers and the compressed copies. The
+workflow `image testing` does the same on every pull request, where the image may have at most
+71.25 MB.
+
+`/version.json` also has the fields `version` and `builtAt`. The version is the one in
+`package.json` at the published commit. The release job raises it in a later commit, so it names the
+release before. Identify a running image by `commit`.
+
+## What an address answers
+
+| Address                               | Status | `Cache-Control`                       |
+| ------------------------------------- | ------ | ------------------------------------- |
+| `/` and every route of the app        | 200    | `no-cache`                            |
+| An unknown address                    | 404    | `no-cache`, with the app shell        |
+| A hashed file of the image            | 200    | `public, max-age=31536000, immutable` |
+| Any other address below `/static/`    | 404    | `no-store`                            |
+| `/runtime-config.js`, `/version.json` | 200    | `no-store`                            |
+
+The routes are listed in `config/serving-policy.json`, and a test compares them with
+`src/routes/route-paths.ts`. An unknown address gets the shell with status 404, so the router shows
+its own page and a crawler or a monitor sees the truth.
+
+The server cannot set a header by status. A rule for `/static/**` would let a browser or a CDN keep
+the 404 of a missing file for a year. So the build lists the exact files that may be kept, and
+everything else below `/static/` is `no-store`.
+
+The server compresses nothing itself. The build writes a brotli and a gzip copy beside each text
+file, when the copy is smaller.
+
+## Runtime configuration
+
+The chart mounts one generated script. The shell loads it before the app starts, and it replaces the
+text of the `app-runtime-config` block:
+
+```js
+document.getElementById('app-runtime-config').textContent =
+  '{"apiBaseUrl":"https://…","graphqlUrl":"https://…","notificationEventsUrl":"https://…","flags":{}}';
+```
+
+The image does not hold this file, so a readiness probe on `/runtime-config.js` fails without the
+mount. The app shows its error page when the script is missing or when one of the three addresses is
+absent or is not an `http(s)` URL ([runtime configuration](../src/config/runtime/README.md)).
+
+| Setting                 | Variable of the other stacks         |
+| ----------------------- | ------------------------------------ |
+| `apiBaseUrl`            | `APP_CONFIG_API_BASE_URL`            |
+| `graphqlUrl`            | `APP_CONFIG_GRAPHQL_URL`             |
+| `notificationEventsUrl` | `APP_CONFIG_NOTIFICATION_EVENTS_URL` |
+| `flags.<name>`          | `APP_CONFIG_FLAG_<NAME>`             |
+
+`APP_CONFIG_AVATAR_ORIGIN` is not in the script. It only widens the Content-Security-Policy.
+
+## Headers
+
+The image sends the baseline of `config/security-headers.json` on every answer. It sends no
+`Content-Security-Policy`, because that names the origins of an environment. The route of the chart
+sends it, and it has to be this policy:
+
+```text
+default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
+img-src 'self' data: <API origin> <avatar origin>; font-src 'self';
+connect-src 'self' <API origin> <GraphQL origin> <notification events origin> <Sentry origin>;
+manifest-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none'
+```
+
+Leave out an origin that the environment does not use. `<Sentry origin>` is the origin of
+`REACT_APP_SENTRY_DSN`, which is empty in the image build today, so no image reports to Sentry yet.
+
+`Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy` are not sent.
+[ADR-007](adr/007-static-web-server-runtime.md) has the reasons.
+
+## Files of earlier releases
+
+A page that was opened before a release still loads its lazy chunks afterwards. So an image also
+holds the hashed files of earlier releases, which the build copies from the released image
+(`PREDECESSOR_DIGEST` and the build context `predecessor`). The rules are those of the website:
+
+- A release stays for 14 days after its service ended. The first build that sees it replaced records
+  the end as seven days later, which leaves time for a rollout.
+- The two releases that served last always stay. A release that was aborted before any user reached
+  it does not count.
+- The release that production serves always stays. `publish.yml` reads it from
+  `https://app.vilnacrm.com/version.json`.
+
+`/srv/crm/retention-manifest.json` lists the releases and their files. It is not served. Without a
+predecessor the image holds only its own files. A predecessor that cannot be read or verified stops
+the publish.
+
+## Publish and promote
+
+`publish.yml` runs on every push to `main`, except one that changes only
+`deploy/chart/release.yaml`:
+
+1. `quality` runs `make ci-publish-gate`: all linters, the seed gate over the images, and the unit
+   and integration tests. Any red check stops the publish. The org workflow has no input for such a
+   gate, so it is a job that the publish needs.
+2. `predecessor` finds the released image and verifies its signature.
+3. `publish` calls the org workflow `service-publish.yml`, which builds, signs and pushes by digest
+   and packages the chart.
+4. `smoke` verifies the signature of the new digest and runs `make test-image` on it.
+
+The workflow `release-pr.yml` of bootstrap-infrastructure then writes `deploy/chart/release.yaml`
+in a pull request, and `promote.yml` moves the release to production.
+
+### The publishing switch
+
+The repository variable `CRM_PUBLISH_ENABLED` decides which workflow pushes
+`ghcr.io/vilnacrm-org/crm`:
+
+| `CRM_PUBLISH_ENABLED` | `publish.yml`            | Image steps of `autorelease.yml`       |
+| --------------------- | ------------------------ | -------------------------------------- |
+| not `true`            | every job is skipped     | push the old `production` image        |
+| `true`                | pushes the cluster image | skipped; the tarball is still released |
+
+Both read the variable when their run starts. Change it only while no `main verification` run is in
+progress. Before the first `true`:
+
+1. `deploy/chart` is on `main`, with the placeholder `release.yaml` and the digest of the library
+   chart. The placeholder names no digest.
+2. The environment `publish` exists, admits only `main`, and holds `COSIGN_PRIVATE_KEY` and
+   `COSIGN_PASSWORD`. Never store them as repository or organisation secrets.
+3. The package `ghcr.io/vilnacrm-org/crm` is public.
+4. bootstrap-infrastructure lists `crm` as a service whose image has a predecessor.
+
+To move the pin of the org workflow, change the SHA in the job `publish` and `SIGNER_REF` in the job
+`smoke` together.

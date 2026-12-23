@@ -12,7 +12,6 @@ on:
       # browser-support polyfill policy decide what is emitted, so editing them alone must re-run
       # the gate.
       - 'scripts/auth-forms-chunk-group.ts'
-      - 'scripts/spa-fallback-document-plugin.ts'
       - 'config/browser-support.json'
       - 'config/browser-support.schema.json'
       - 'package.json'

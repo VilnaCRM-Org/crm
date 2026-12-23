@@ -34,9 +34,6 @@ collect_lighthouse_reports() {
 run_memory_leak_tests_dind() {
     setup_docker_network
 
-    export REACT_APP_CONTINUOUS_DEPLOYMENT_HEADER_NAME=no-aws-header-name
-    export REACT_APP_CONTINUOUS_DEPLOYMENT_HEADER_VALUE=no-aws-header-value
-
     exit_code=0
     if (
         export DIND=1

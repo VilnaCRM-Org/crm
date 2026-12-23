@@ -123,19 +123,12 @@ Three invariants keep that guard real, and breaking any of them is a security re
 bundle: one build must not contain the seam, and the opted-in build must, so the scan cannot pass
 against the wrong artifact.
 
-## The sandbox demo session (issue #309)
+## The demo session (issue #309)
 
-`sandbox-demo-session-provider.ts` (`SandboxDemoSessionProvider`) gives a pull-request sandbox — a
-static S3 website with no backend — a working login. It is **runtime**-gated, unlike the seed
-above: the production bundle carries it, and it is active only when
-
-```ts
-process.env.NODE_ENV !== 'production' || isSandboxHost(location.hostname);
-```
-
-where a sandbox host starts with `sandbox-crm-`, ends with `.amazonaws.com`, and has an
-`s3-website` or `s3-website-<region>` label. The check is plain `startsWith` / `endsWith` /
-`split`, so it has no regular expression to backtrack. While active:
+`sandbox-demo-session-provider.ts` (`SandboxDemoSessionProvider`) gives a development build a working
+login without a backend. It is active only when `process.env.NODE_ENV !== 'production'`, so no
+deployed host can switch it on. The pull-request sandboxes on AWS that it was written for are gone
+(issue #417); `make check-auth-seed-gate` fails if their host check returns. While active:
 
 - `signIn({ email, password })` returns the demo session for exactly `demo@vilnacrm.com` /
   `Demo1234` and remembers the demo **email** (never the password or a token) in `localStorage`
@@ -146,15 +139,15 @@ where a sandbox host starts with `sandbox-crm-`, ends with `.amazonaws.com`, and
   after a reload or a deep link;
 - `signOut()` removes the marker; the auth composition root's `logout` calls it.
 
-Inactive, `match`, `signIn` and `restore` return `null` and nothing is written. Every storage call is
-wrapped, so a browser that refuses storage simply gets no persistence. The location and the
-storage are constructor parameters defaulting to `globalThis`, so tests drive the host without
-touching globals. The auth module's composition root registers the singleton by value under
-`AUTH_TOKENS.SandboxDemoSessionProvider`; the sign-in submit path asks it before resolving the
-sign-in provider: `SignInSubmitProcessor.signInDemo` in
+Inactive, `match`, `signIn` and `restore` return `null` and nothing is written. Every storage call
+is wrapped, so a browser that refuses storage simply gets no persistence. The storage is a
+constructor parameter defaulting to `globalThis`, so tests pass their own. The auth module's
+composition root registers the singleton by value under `AUTH_TOKENS.SandboxDemoSessionProvider`;
+the sign-in submit path asks it before resolving the sign-in provider:
+`SignInSubmitProcessor.signInDemo` in
 `src/modules/user/features/auth/utils/sign-in-submit-processor.ts` short-circuits to the demo
-session unless the sign-in's signal is already aborted. The reviewer instructions are in
-[CONTRIBUTING.md](../../../CONTRIBUTING.md#pull-request-sandboxes-and-the-demo-login).
+session unless the sign-in's signal is already aborted. The instructions are in
+[CONTRIBUTING.md](../../../CONTRIBUTING.md#the-demo-login-in-development).
 
 ## Adding a variable
 

@@ -5,7 +5,9 @@
  * Reads config/security-headers.json, the single source of truth, and renders it into the
  * `headers` block of serve.json. connect-src and img-src are the two directives extended with
  * origins read from the environment: the build-time ones here, the runtime ones at container
- * start. Shared by scripts/generate-serve-config.js (build time),
+ * start. Two profiles exist (issue #417): `production` never allows a loopback origin, `harness` is
+ * the ephemeral test image, whose bundle talks to the mocks on localhost. Shared by
+ * scripts/generate-serve-config.js (build time),
  * scripts/render-security-headers.js (container start) and scripts/ci/check-security-headers.mjs
  * (the CI gate), so the three can never disagree about what the baseline is.
  *
@@ -60,7 +62,8 @@ function assertPolicyShape(policy) {
   return policy;
 }
 
-const HSTS_MIN_MAX_AGE = 15552000;
+// One year with `preload` is what browsers ask of a host on their built-in HTTPS list.
+const HSTS_MIN_MAX_AGE = 31536000;
 const LOCKED_DIRECTIVES = {
   'default-src': ["'self'"],
   'frame-ancestors': ["'none'"],
@@ -84,7 +87,8 @@ function acceptsHsts(value) {
   return (
     maxAge !== undefined &&
     Number(maxAge.slice('max-age='.length)) >= HSTS_MIN_MAX_AGE &&
-    directives.includes('includesubdomains')
+    directives.includes('includesubdomains') &&
+    directives.includes('preload')
   );
 }
 
@@ -92,6 +96,7 @@ const REQUIRED_HEADERS = {
   'Strict-Transport-Security': acceptsHsts,
   'X-Frame-Options': (value) => value === 'DENY' || value === 'SAMEORIGIN',
   'X-Content-Type-Options': (value) => value === 'nosniff',
+  'Cross-Origin-Resource-Policy': (value) => value === 'same-origin',
   'Referrer-Policy': (value) => value.length > 0 && value !== 'unsafe-url',
   'Permissions-Policy': (value) => value.length > 0,
 };
@@ -175,6 +180,56 @@ function originOf(raw) {
   }
 
   return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.origin : null;
+}
+
+const PRODUCTION_PROFILE = 'production';
+const HARNESS_PROFILE = 'harness';
+const PROFILES = [PRODUCTION_PROFILE, HARNESS_PROFILE];
+const LOOPBACK_HOSTS = [
+  /^(?:.+\.)?localhost\.?$/,
+  /^127(?:\.\d+){3}$/,
+  /^0\.0\.0\.0$/,
+  /^\[::1?\]$/,
+  // `new URL` writes ::ffff:127.0.0.1 as [::ffff:7f00:1].
+  /^\[::ffff:7f[0-9a-f]{2}:[0-9a-f]{1,4}\]$/,
+];
+
+function isLoopbackOrigin(origin) {
+  const { hostname } = new URL(origin);
+
+  return LOOPBACK_HOSTS.some((pattern) => pattern.test(hostname));
+}
+
+function assertProfile(profile) {
+  if (!PROFILES.includes(profile)) {
+    throw new Error(`the header profile must be ${PROFILES.join(' or ')}, got "${profile}".`);
+  }
+
+  return profile;
+}
+
+/** The build-time origins a profile may allow: production drops the mocks, and keeps Sentry. */
+function buildOrigins(variables, env, profile) {
+  const origins = originsFromEnv(variables, env);
+
+  return profile === HARNESS_PROFILE
+    ? origins
+    : origins.filter((origin) => !isLoopbackOrigin(origin));
+}
+
+/** Refuses a production start whose runtime settings point the browser at its own machine. */
+function assertRuntimeOrigins(policy, env, profile) {
+  if (assertProfile(profile) === HARNESS_PROFILE) {
+    return;
+  }
+
+  const { connectSrcFromEnv, imgSrcFromEnv } = policy.contentSecurityPolicy;
+
+  for (const variable of [...connectSrcFromEnv.runtime, ...imgSrcFromEnv.runtime]) {
+    if (originsFromEnv([variable], env).some(isLoopbackOrigin)) {
+      throw new Error(`${variable} must not be a loopback address, got "${env[variable]}".`);
+    }
+  }
 }
 
 function originsFromEnv(variables, env) {
@@ -276,10 +331,12 @@ function renderHeadersBlock(policy, extraConnectSrc = [], extraImgSrc = []) {
   ];
 }
 
-function renderServeConfig(policy, env, existing = {}) {
+function renderServeConfig(policy, env, { existing = {}, profile = PRODUCTION_PROFILE } = {}) {
+  assertProfile(profile);
+
   const { connectSrcFromEnv, imgSrcFromEnv } = policy.contentSecurityPolicy;
-  const connectOrigins = originsFromEnv(connectSrcFromEnv.build, env);
-  const imgOrigins = originsFromEnv(imgSrcFromEnv.build, env);
+  const connectOrigins = buildOrigins(connectSrcFromEnv.build, env, profile);
+  const imgOrigins = buildOrigins(imgSrcFromEnv.build, env, profile);
 
   return { ...existing, headers: renderHeadersBlock(policy, connectOrigins, imgOrigins) };
 }
@@ -334,9 +391,12 @@ module.exports = {
   CACHE_CONTROL,
   CONNECT_SRC,
   CSP_HEADER,
+  HARNESS_PROFILE,
   IMG_SRC,
   POLICY_PATH,
+  PRODUCTION_PROFILE,
   assertBaselineFloors,
+  assertRuntimeOrigins,
   buildCsp,
   cacheControlRules,
   committedConnectSrc,
@@ -344,6 +404,7 @@ module.exports = {
   documentHeaders,
   extendRuntimeConnectSrc,
   extendRuntimeImgSrc,
+  isLoopbackOrigin,
   loadPolicy,
   originOf,
   originsFromEnv,

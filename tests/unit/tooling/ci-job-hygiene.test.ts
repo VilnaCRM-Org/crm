@@ -24,6 +24,9 @@ interface Workflow {
 }
 
 const LOCAL_WORKFLOW = /^\.\/\.github\/workflows\/([^/]+\.ya?ml)$/;
+/** The shared workflows of the organisation, by full commit SHA; their jobs carry the bound. */
+const ORG_WORKFLOW =
+  /^VilnaCRM-Org\/bootstrap-infrastructure\/\.github\/workflows\/service-[a-z]+\.yml@[0-9a-f]{40}$/;
 
 const workflows = (): [string, Workflow][] =>
   fs
@@ -38,7 +41,7 @@ const jobsOf = (): { file: string; id: string; job: WorkflowJob }[] =>
   );
 
 const isReusableWorkflowCall = (job: WorkflowJob): boolean =>
-  job.uses !== undefined && LOCAL_WORKFLOW.test(job.uses);
+  job.uses !== undefined && (LOCAL_WORKFLOW.test(job.uses) || ORG_WORKFLOW.test(job.uses));
 
 const walk = (dir: string): string[] =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -62,11 +65,13 @@ describe('CI job hygiene (issue #144)', () => {
     expect(unbounded).toEqual([]);
   });
 
-  it('exempts only calls of an in-repo workflow_call workflow; its jobs carry the bound', () => {
-    const calls = jobsOf().filter(({ job }) => job.uses !== undefined);
+  it('exempts only calls of a reusable workflow in this repository or pinned from the org', () => {
+    const called = jobsOf().filter(({ job }) => job.uses !== undefined);
+    const calls = called.filter(({ job }) => !ORG_WORKFLOW.test(job.uses ?? ''));
     const byFile = new Map(workflows());
 
     expect(calls.length).toBeGreaterThan(0);
+    for (const { job } of called) expect(job['timeout-minutes']).toBeUndefined();
     for (const { job } of calls) {
       const callee = LOCAL_WORKFLOW.exec(job.uses ?? '')?.[1];
       const workflow = callee === undefined ? undefined : byFile.get(callee);

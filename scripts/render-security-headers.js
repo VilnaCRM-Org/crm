@@ -3,7 +3,9 @@
  * scripts/render-security-headers.js - extend the Content-Security-Policy connect-src and img-src
  * of the served serve.json with the runtime origins (issue #113).
  *
- * The committed serve.json allows the build-time REACT_APP_* API origins. When a deployment
+ * The committed serve.json allows no loopback origin; config/serve.harness.json, the baseline of the
+ * test image, also allows the mocks. SECURITY_HEADERS_PROFILE is `production` unless that image says
+ * `harness`, and production refuses a loopback runtime origin (issue #417). When a deployment
  * repoints the app through APP_CONFIG_API_BASE_URL / APP_CONFIG_GRAPHQL_URL (issue #145) or names
  * a stream through APP_CONFIG_NOTIFICATION_EVENTS_URL (issue #391), the browser connects to those
  * origins, so the same container start that renders them into the HTML shell also allows them
@@ -21,9 +23,17 @@
 
 const fs = require('fs');
 
-const { extendRuntimeConnectSrc, extendRuntimeImgSrc, loadPolicy } = require('./security-headers');
+const {
+  PRODUCTION_PROFILE,
+  assertRuntimeOrigins,
+  extendRuntimeConnectSrc,
+  extendRuntimeImgSrc,
+  loadPolicy,
+} = require('./security-headers');
 
 function renderSecurityHeaders(serveJson, env, policy) {
+  assertRuntimeOrigins(policy, env, env.SECURITY_HEADERS_PROFILE || PRODUCTION_PROFILE);
+
   const serveConfig = JSON.parse(serveJson);
   const origins = extendRuntimeConnectSrc(serveConfig, policy, env);
   const imgOrigins = extendRuntimeImgSrc(serveConfig, policy, env);

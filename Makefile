@@ -22,6 +22,8 @@ JEST_CMD                    = node $(JEST_BIN)
 PLAYWRIGHT_BIN              = $(BIN_DIR)/playwright
 
 RSBUILD_BUILD               = bun x rsbuild build
+SERVING_IMAGE               ?= crm-serving:local
+SERVING_IMAGE_TEST_SCRIPT   = scripts/ci/test-image.sh
 AUTH_SEED_GATE_SCRIPT       = scripts/ci/check-auth-seed-gate.mjs
 AUTH_SEED_PROBE_TOKEN       = auth-seed-gate-probe-token
 AUTH_SEED_PROBE_IMAGE       = crm-auth-seed-probe
@@ -374,6 +376,15 @@ ci: ## Run the full local CI flow: setup, lint, dev tests, mutation, prod setup,
 	make ci-prod-setup
 	make ci-test-prod
 
+# What must pass before the cluster image is published (publish.yml, issue #417). It is `make ci`
+# without mutation testing and without the suites that need the prod stack: every pull request runs
+# those in workflows of their own, and a push to main would wait for hours here.
+ci-publish-gate: ## Run every check that must pass before the cluster image is published (issue #417)
+	make ci-setup
+	make ci-lint
+	make check-auth-seed-gate
+	make ci-test
+
 ensure-dev: ## Start dev only when it is not already running
 	@if $(DOCKER_COMPOSE) $(DOCKER_COMPOSE_DEV_FILE) ps --status running --services | grep -qx dev; then \
 		echo "✅ Dev service is already running."; \
@@ -466,17 +477,27 @@ perf-budget: ## Build the production bundle and enforce the gzip byte budgets in
 	$(DOCKER_COMPOSE) $(DOCKER_COMPOSE_DEV_FILE) run --rm dev sh -c '$(RSBUILD_BUILD) && node scripts/bundle-size-report.mjs --dir dist'
 
 check-auth-seed-gate: create-network ## Scan built bundles so the preloaded-auth seed cannot ship
-	@echo "🔒 [1/3] the artifact that actually ships: docker --target production"
+	@echo "🔒 [1/3] the artifacts that actually ship: docker --target production and --target serving"
 	docker build -t $(AUTH_SEED_PROBE_IMAGE) -f Dockerfile --target production .
 	@cid=$$(docker create $(AUTH_SEED_PROBE_IMAGE)); \
 		trap 'docker rm "$$cid" >/dev/null 2>&1 || true' EXIT INT TERM; \
 		rm -rf $(AUTH_SEED_PROBE_DIR) && \
 		docker cp "$$cid":/app/dist $(AUTH_SEED_PROBE_DIR)
+	docker build -t $(AUTH_SEED_PROBE_IMAGE)-serving -f Dockerfile --target serving .
+	@cid=$$(docker create $(AUTH_SEED_PROBE_IMAGE)-serving); \
+		trap 'docker rm "$$cid" >/dev/null 2>&1 || true' EXIT INT TERM; \
+		docker cp "$$cid":/srv/crm/site $(AUTH_SEED_PROBE_DIR)/cluster
 	$(DOCKER_COMPOSE) $(DOCKER_COMPOSE_DEV_FILE) run --rm dev node $(AUTH_SEED_GATE_SCRIPT) --dir $(AUTH_SEED_PROBE_DIR) --expect absent --token $(AUTH_SEED_PROBE_TOKEN)
 	@echo "🔒 [2/3] a source build with the token set but no opt-in must still strip it"
 	$(DOCKER_COMPOSE) $(DOCKER_COMPOSE_DEV_FILE) run --rm -e REACT_APP_LHCI_PRELOADED_AUTH_TOKEN=$(AUTH_SEED_PROBE_TOKEN) dev sh -c '$(RSBUILD_BUILD) && node $(AUTH_SEED_GATE_SCRIPT) --dir dist --expect absent --token $(AUTH_SEED_PROBE_TOKEN)'
 	@echo "🔒 [3/3] positive control: an opted-in build must still carry the seam"
 	$(DOCKER_COMPOSE) $(DOCKER_COMPOSE_DEV_FILE) run --rm -e REACT_APP_LHCI_PRELOADED_AUTH_TOKEN=$(AUTH_SEED_PROBE_TOKEN) -e ENABLE_PRELOADED_AUTH_TOKEN_SEED=true dev sh -c '$(RSBUILD_BUILD) && node $(AUTH_SEED_GATE_SCRIPT) --dir dist --expect present --token $(AUTH_SEED_PROBE_TOKEN)'
+
+build-image: ## Build the cluster image, the last stage of the Dockerfile, as $(SERVING_IMAGE) (issue #417)
+	docker build -t $(SERVING_IMAGE) -f Dockerfile --build-arg COMMIT_SHA=$(shell git rev-parse HEAD) .
+
+test-image: ## Run $(SERVING_IMAGE) as the cluster does and probe it (issue #417)
+	bash $(SERVING_IMAGE_TEST_SCRIPT) $(SERVING_IMAGE)
 
 build-out: ## Build production artifacts to ./out directory (via Docker)
 	@echo "🏗️ Building production Docker image for Rsbuild bundle..."
@@ -533,10 +554,13 @@ scan-dependencies: ## Fail on a fixable HIGH/CRITICAL CVE in the production depe
 	mkdir -p "$(TRIVY_CACHE_DIR)"
 	$(TRIVY_RUN) $(TRIVY_IMAGE) fs $(TRIVY_ARGS) --exit-code 1 bun.lock
 
-scan-image: ## Build the deployable production image and fail on a fixable HIGH/CRITICAL CVE in it (Docker; standalone)
+scan-image: ## Build the production image and the cluster image and fail on a fixable HIGH/CRITICAL CVE in either (Docker; standalone)
 	mkdir -p "$(TRIVY_CACHE_DIR)"
 	docker build -t $(SCAN_IMAGE_TAG) -f Dockerfile --target production .
 	docker save -o $(SCAN_IMAGE_TAR) $(SCAN_IMAGE_TAG)
+	$(TRIVY_RUN) $(TRIVY_IMAGE) image $(TRIVY_ARGS) --exit-code 1 --input $(SCAN_IMAGE_TAR)
+	docker build -t $(SCAN_IMAGE_TAG)-serving -f Dockerfile --target serving .
+	docker save -o $(SCAN_IMAGE_TAR) $(SCAN_IMAGE_TAG)-serving
 	$(TRIVY_RUN) $(TRIVY_IMAGE) image $(TRIVY_ARGS) --exit-code 1 --input $(SCAN_IMAGE_TAR)
 
 sbom: ## Generate CycloneDX SBOMs for the production image and the lockfile into ./sbom (Docker; standalone)
@@ -606,10 +630,10 @@ lint-i18n: ## Fail if locales lose key parity or src/i18n/localization.json is s
 i18n-generate: ## Regenerate src/i18n/localization.json from the module i18n catalogs (issue #151)
 	node $(I18N_PARITY_SCRIPT) --write
 
-lint-security-headers: ## Fail if serve.json drifts from config/security-headers.json (issue #113)
+lint-security-headers: ## Fail if serve.json or config/serve.harness.json drifts from config/security-headers.json (issue #113)
 	$(EXEC_DEV_TTYLESS) node $(SERVE_CONFIG_GENERATOR) --check
 
-security-headers-generate: ## Regenerate the serve.json headers block from config/security-headers.json (issue #113)
+security-headers-generate: ## Regenerate the headers of serve.json and config/serve.harness.json from config/security-headers.json (issue #113)
 	$(EXEC_DEV_TTYLESS) node $(SERVE_CONFIG_GENERATOR)
 
 check-security-headers: ## Build the production image and assert the security-header baseline on its responses (issue #113)

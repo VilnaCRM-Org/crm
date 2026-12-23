@@ -169,6 +169,10 @@ describe('release sequenced behind main verification (issue #185)', () => {
   });
 });
 
+const ON_RELEASE = "${{ steps.changelog.outputs.skipped == 'false' }}";
+const ON_RELEASE_WITHOUT_PUBLISHER =
+  "${{ steps.changelog.outputs.skipped == 'false' && vars.CRM_PUBLISH_ENABLED != 'true' }}";
+
 describe('release build provenance (issue #136)', () => {
   const build = jobIn(release, 'autorelease.yml', 'build');
   const tarball = stepNamed(build, 'Attest the release tarball');
@@ -224,9 +228,8 @@ describe('release build provenance (issue #136)', () => {
     expect(names.indexOf('Attest the release tarball')).toBe(
       names.indexOf('Attest the production image') + 1
     );
-    for (const step of [tarball, image]) {
-      expect(step.if).toBe("${{ steps.changelog.outputs.skipped == 'false' }}");
-    }
+    expect(tarball.if).toBe(ON_RELEASE);
+    expect(image.if).toBe(ON_RELEASE_WITHOUT_PUBLISHER);
   });
 });
 
@@ -277,9 +280,8 @@ describe('release keyless cosign signatures (issue #136)', () => {
     expect(names.indexOf('Sign the release tarball')).toBe(
       names.indexOf('Sign the production image') + 1
     );
-    for (const step of [installer, image, tarball]) {
-      expect(step.if).toBe("${{ steps.changelog.outputs.skipped == 'false' }}");
-    }
+    for (const step of [installer, tarball]) expect(step.if).toBe(ON_RELEASE);
+    expect(image.if).toBe(ON_RELEASE_WITHOUT_PUBLISHER);
   });
 
   it('signs the image by the digest docker push reported, never by a movable tag', () => {

@@ -77,7 +77,7 @@ describe('preloaded-auth-token seed gate (issue #158)', () => {
     expect(rsbuildConfig).not.toContain(`'process.env.${ENV_TOKEN_VAR}'`);
   });
 
-  it('never hands the deployable production image the seed', () => {
+  it('never hands a deployable image the seed', () => {
     // Sliced on the `FROM … AS <stage>` headers, never on the banner comments: a renamed
     // banner would make indexOf return -1 and every assertion below would pass against an
     // empty string while the real stage carried the seed.
@@ -97,6 +97,11 @@ describe('preloaded-auth-token seed gate (issue #158)', () => {
     expect(stage('production')).toContain('COPY --from=build --chown=node:node');
     expect(stage('production')).not.toContain('build-test-harness');
     expect(stage('test-harness')).toContain('COPY --from=build-test-harness');
+    expect(stage('served-root')).toContain('COPY --from=build /app/dist-production ./dist');
+    expect(stage('serving')).toContain('COPY --from=served-root /srv/crm /srv/crm');
+    for (const name of ['predecessor', 'served-root', 'serving']) {
+      expect(stage(name).replace(/^#.*$/gm, '')).not.toContain('test-harness');
+    }
   });
 
   it('builds the ephemeral harness image, not the deployable one, for the test stack', () => {
@@ -112,6 +117,8 @@ describe('preloaded-auth-token seed gate (issue #158)', () => {
 
     expect(workflow).toContain('make check-auth-seed-gate');
     expect(makefile).toContain('--expect absent');
+    expect(makefile).toContain('$(AUTH_SEED_PROBE_IMAGE) -f Dockerfile --target production .');
+    expect(makefile).toContain('$(AUTH_SEED_PROBE_IMAGE)-serving -f Dockerfile --target serving .');
     expect(makefile).toContain('--expect present');
   });
 

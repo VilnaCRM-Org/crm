@@ -24,14 +24,7 @@ const AVATAR_ORIGIN = 'https://cdn.vilnacrm.example';
 const baseline = (): HeaderList => {
   const policy = loadPolicy();
 
-  return [
-    ...responseHeaders(policy),
-    ...documentHeaders(
-      policy,
-      ['http://localhost:8080', 'http://localhost:4000'],
-      ['http://localhost:8080']
-    ),
-  ];
+  return [...responseHeaders(policy), ...documentHeaders(policy)];
 };
 
 const cacheControlFor = (path: string): string => {

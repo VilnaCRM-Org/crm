@@ -522,3 +522,16 @@ strip_config_block() {
   [[ "$stderr" == *"$expected"* ]]
   [[ "$output" != *"started"* ]]
 }
+
+@test "the header renderer refuses a loopback API origin in the production image and accepts it in the harness" {
+  local url='http://localhost:4000/graphql'
+  run --separate-stderr env APP_CONFIG_GRAPHQL_URL="$url" \
+    node "$HEADERS_RENDERER" "$SERVE_CONFIG_BASELINE" "$SERVE_CONFIG"
+  [ "$status" -ne 0 ]
+  [[ "$stderr" == *'APP_CONFIG_GRAPHQL_URL must not be a loopback address'* ]]
+
+  run env APP_CONFIG_GRAPHQL_URL="$url" SECURITY_HEADERS_PROFILE=harness \
+    node "$HEADERS_RENDERER" "$SERVE_CONFIG_BASELINE" "$SERVE_CONFIG"
+  [ "$status" -eq 0 ]
+  [[ "$(connect_src "$SERVE_CONFIG")" == *'http://localhost:4000'* ]]
+}
