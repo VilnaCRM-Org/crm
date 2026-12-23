@@ -1,0 +1,27 @@
+# Every response carries X-Robots-Tag: noindex (added by the template).
+noindex: true
+
+# What the browser reads, and the origins the CSP derives from it. Public, and all required.
+# The hosts are the plan's `api.<domain>`; the owner confirms them (open question in the PR).
+runtimeConfig:
+  apiBaseUrl: https://api.vilnacrmtest.com
+  graphqlUrl: https://api.vilnacrmtest.com/graphql
+  notificationEventsUrl: https://api.vilnacrmtest.com
+  avatarOrigin: https://api.vilnacrmtest.com
+  flags: {}
+
+vilna-service:
+  replicas: 1
+  priorityClassName: vilna-test
+  canary:
+    # At most 80 % and under 40 minutes in total.
+    steps:
+      - setWeight: 50
+      - analysis:
+          templates:
+            - templateName: error-rate
+            - templateName: latency-p95
+            - templateName: restarts
+  httpRoute:
+    hostnames:
+      - app.vilnacrmtest.com

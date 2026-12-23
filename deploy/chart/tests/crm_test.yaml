@@ -1,0 +1,240 @@
+suite: crm chart
+templates:
+  - templates/crm.tpl
+values:
+  - ../values-prod.yaml
+set:
+  missingChunksNotCached: true
+  vilna-service.image.digest: sha256:abababababababababababababababababababababababababababababababab
+release:
+  name: crm
+  namespace: crm
+tests:
+  - it: renders the objects of a web service and nothing else
+    asserts:
+      - hasDocuments:
+          count: 13
+      - containsDocument:
+          { apiVersion: v1, kind: ServiceAccount, name: crm, namespace: crm, any: true }
+      - containsDocument:
+          { apiVersion: v1, kind: ConfigMap, name: crm, namespace: crm, any: true }
+      - containsDocument:
+          { apiVersion: v1, kind: Service, name: crm, namespace: crm, any: true }
+      - containsDocument:
+          { apiVersion: v1, kind: Service, name: crm-canary, namespace: crm, any: true }
+      - containsDocument:
+          {
+            apiVersion: argoproj.io/v1alpha1,
+            kind: AnalysisTemplate,
+            name: error-rate,
+            namespace: crm,
+            any: true,
+          }
+      - containsDocument:
+          {
+            apiVersion: argoproj.io/v1alpha1,
+            kind: AnalysisTemplate,
+            name: latency-p95,
+            namespace: crm,
+            any: true,
+          }
+      - containsDocument:
+          {
+            apiVersion: argoproj.io/v1alpha1,
+            kind: AnalysisTemplate,
+            name: restarts,
+            namespace: crm,
+            any: true,
+          }
+      - containsDocument:
+          {
+            apiVersion: argoproj.io/v1alpha1,
+            kind: AnalysisTemplate,
+            name: synthetic-load,
+            namespace: crm,
+            any: true,
+          }
+      - containsDocument:
+          { apiVersion: v1, kind: ConfigMap, name: crm-load, namespace: crm, any: true }
+      - containsDocument:
+          {
+            apiVersion: gateway.networking.k8s.io/v1,
+            kind: HTTPRoute,
+            name: crm-synthetic,
+            namespace: crm,
+            any: true,
+          }
+      - containsDocument:
+          {
+            apiVersion: gateway.networking.k8s.io/v1,
+            kind: HTTPRoute,
+            name: crm,
+            namespace: crm,
+            any: true,
+          }
+      - containsDocument:
+          {
+            apiVersion: argoproj.io/v1alpha1,
+            kind: Rollout,
+            name: crm,
+            namespace: crm,
+            any: true,
+          }
+      - containsDocument:
+          {
+            apiVersion: policy/v1,
+            kind: PodDisruptionBudget,
+            name: crm,
+            namespace: crm,
+            any: true,
+          }
+
+  - it: runs two prod replicas of the released digest without losing capacity in a rollout
+    documentSelector: { path: kind, value: Rollout }
+    asserts:
+      - equal: { path: spec.replicas, value: 2 }
+      - equal: { path: spec.strategy.canary.maxUnavailable, value: 0 }
+      - equal: { path: spec.strategy.canary.maxSurge, value: 1 }
+      - equal: { path: spec.template.spec.priorityClassName, value: vilna-prod }
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/vilnacrm-org/crm@sha256:abababababababababababababababababababababababababababababababab
+      - notExists: { path: spec.template.spec.initContainers }
+      - lengthEqual: { path: spec.template.spec.containers, count: 1 }
+
+  - it: spreads the replicas over nodes and keeps one through a node drain
+    asserts:
+      - equal:
+          path: spec.template.spec.topologySpreadConstraints[0].topologyKey
+          value: kubernetes.io/hostname
+        documentSelector: { path: kind, value: Rollout }
+      - equal:
+          path: spec.template.spec.topologySpreadConstraints[0].whenUnsatisfiable
+          value: DoNotSchedule
+        documentSelector: { path: kind, value: Rollout }
+      - equal: { path: spec.maxUnavailable, value: 1 }
+        documentSelector: { path: kind, value: PodDisruptionBudget }
+
+  - it: runs one test replica in the test priority class
+    values:
+      - ../values-test.yaml
+    release:
+      namespace: crm-test
+    documentSelector: { path: kind, value: Rollout }
+    asserts:
+      - equal: { path: spec.replicas, value: 1 }
+      - equal: { path: spec.template.spec.priorityClassName, value: vilna-test }
+
+  - it: opens only the site port and proves the site and the mount before it takes traffic
+    documentSelector: { path: kind, value: Rollout }
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].ports
+          value: [{ name: http, containerPort: 8080, protocol: TCP }]
+      - equal:
+          {
+            path: 'spec.template.spec.containers[0].startupProbe.httpGet',
+            value: { path: /, port: http },
+          }
+      - equal:
+          {
+            path: 'spec.template.spec.containers[0].readinessProbe.httpGet',
+            value: { path: /runtime-config.js, port: http },
+          }
+      - equal:
+          {
+            path: 'spec.template.spec.containers[0].livenessProbe.httpGet',
+            value: { path: /health, port: http },
+          }
+
+  - it: runs under the restricted settings with requests and a memory limit
+    documentSelector: { path: kind, value: Rollout }
+    asserts:
+      - equal: { path: spec.template.spec.securityContext.runAsNonRoot, value: true }
+      - equal: { path: spec.template.spec.automountServiceAccountToken, value: false }
+      - equal:
+          {
+            path: 'spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem',
+            value: true,
+          }
+      - equal:
+          {
+            path: 'spec.template.spec.containers[0].securityContext.capabilities.drop',
+            value: [ALL],
+          }
+      - equal:
+          path: spec.template.spec.containers[0].resources
+          value:
+            requests: { cpu: 25m, memory: 64Mi }
+            limits: { memory: 128Mi }
+
+  - it: asks for no egress beyond DNS
+    documentSelector: { path: kind, value: Rollout }
+    asserts:
+      - notExists: { path: 'spec.template.metadata.labels["vilna.io/egress"]' }
+
+  - it: mounts the runtime config as one read-only file
+    documentSelector: { path: kind, value: Rollout }
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: config-files
+            mountPath: /srv/crm/site/runtime-config.js
+            subPath: RUNTIME_CONFIG_JS
+            readOnly: true
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: config-files
+            configMap:
+              name: crm
+              defaultMode: 292
+              items: [{ key: RUNTIME_CONFIG_JS, path: RUNTIME_CONFIG_JS }]
+
+  - it: restarts the pods when the runtime config changes
+    documentSelector: { path: kind, value: Rollout }
+    asserts:
+      - exists: { path: 'spec.template.metadata.annotations["checksum/config"]' }
+
+  - it: measures every prod step before the next one
+    documentSelector: { path: kind, value: Rollout }
+    asserts:
+      - lengthEqual: { path: spec.strategy.canary.steps, count: 4 }
+      - equal: { path: 'spec.strategy.canary.steps[0].setWeight', value: 25 }
+      - equal: { path: 'spec.strategy.canary.steps[2].setWeight', value: 50 }
+      - equal: &measured
+          path: 'spec.strategy.canary.steps[1].analysis.templates'
+          value:
+            - templateName: error-rate
+            - templateName: latency-p95
+            - templateName: restarts
+      - equal:
+          <<: *measured
+          path: 'spec.strategy.canary.steps[3].analysis.templates'
+
+  - it: measures the test step before the release takes over
+    values:
+      - ../values-test.yaml
+    release:
+      namespace: crm-test
+    documentSelector: { path: kind, value: Rollout }
+    asserts:
+      - lengthEqual: { path: spec.strategy.canary.steps, count: 2 }
+      - equal: { path: 'spec.strategy.canary.steps[0].setWeight', value: 50 }
+      - equal:
+          path: 'spec.strategy.canary.steps[1].analysis.templates'
+          value:
+            - templateName: error-rate
+            - templateName: latency-p95
+            - templateName: restarts
+
+  - it: lets the gateway split the requests between the two versions
+    documentSelector: { path: kind, value: Rollout }
+    asserts:
+      - equal: { path: spec.strategy.canary.stableService, value: crm }
+      - equal: { path: spec.strategy.canary.canaryService, value: crm-canary }
+      - equal:
+          path: spec.strategy.canary.trafficRouting.plugins["argoproj-labs/gatewayAPI"]
+          value:
+            { httpRoutes: [{ name: crm }, { name: crm-synthetic }], namespace: crm }

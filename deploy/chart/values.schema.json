@@ -1,0 +1,300 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "crm chart values",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "missingChunksNotCached",
+    "runtimeConfig",
+    "vilna-service",
+    "noindex"
+  ],
+  "properties": {
+    "global": {
+      "type": "object"
+    },
+    "vilna-service": {
+      "description": "CRM rules on top of the library's own schema.",
+      "type": "object",
+      "required": [
+        "configFiles",
+        "httpRoute",
+        "metrics",
+        "priorityClassName"
+      ],
+      "properties": {
+        "name": {
+          "const": "crm"
+        },
+        "image": {
+          "type": "object",
+          "properties": {
+            "repository": {
+              "const": "ghcr.io/vilnacrm-org/crm"
+            }
+          }
+        },
+        "metrics": {
+          "type": "object",
+          "required": [
+            "enabled"
+          ],
+          "properties": {
+            "enabled": {
+              "const": false
+            }
+          }
+        },
+        "config": {
+          "description": "Always generated from runtimeConfig.",
+          "type": "object",
+          "maxProperties": 0
+        },
+        "httpRoute": {
+          "type": "object",
+          "required": [
+            "enabled",
+            "parentRefs",
+            "hostnames",
+            "rules"
+          ],
+          "properties": {
+            "enabled": {
+              "const": true
+            },
+            "parentRefs": {
+              "const": [
+                {
+                  "name": "edge",
+                  "namespace": "edge"
+                }
+              ]
+            },
+            "hostnames": {
+              "enum": [
+                [
+                  "app.vilnacrm.com"
+                ],
+                [
+                  "app.vilnacrmtest.com"
+                ]
+              ]
+            },
+            "rules": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 1,
+              "items": {
+                "type": "object",
+                "required": [
+                  "port",
+                  "responseHeaders"
+                ],
+                "properties": {
+                  "port": {
+                    "const": "http"
+                  },
+                  "matches": false,
+                  "responseHeaders": {
+                    "type": "object",
+                    "required": [
+                      "set",
+                      "remove"
+                    ],
+                    "properties": {
+                      "remove": {
+                        "const": [
+                          "Last-Modified"
+                        ]
+                      },
+                      "set": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "not": {
+                                "enum": [
+                                  "content-security-policy",
+                                  "Content-Security-Policy",
+                                  "CONTENT-SECURITY-POLICY"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "configFiles": {
+          "const": [
+            {
+              "key": "RUNTIME_CONFIG_JS",
+              "mountPath": "/srv/crm/site/runtime-config.js"
+            }
+          ]
+        }
+      }
+    },
+    "missingChunksNotCached": {
+      "type": "boolean"
+    },
+    "runtimeConfig": {
+      "description": "Becomes a script that every visitor runs and the Content-Security-Policy, so every field is limited. The zone of the URLs is checked below.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "apiBaseUrl",
+        "graphqlUrl",
+        "notificationEventsUrl",
+        "avatarOrigin",
+        "flags"
+      ],
+      "properties": {
+        "apiBaseUrl": {
+          "type": "string"
+        },
+        "graphqlUrl": {
+          "type": "string"
+        },
+        "notificationEventsUrl": {
+          "type": "string"
+        },
+        "avatarOrigin": {
+          "type": "string"
+        },
+        "flags": {
+          "description": "APP_CONFIG_FLAG_*: exactly true or false. scripts/ci/test-chart.sh checks the names against src/config/runtime/types/feature-flag.ts.",
+          "type": "object",
+          "maxProperties": 16,
+          "propertyNames": {
+            "pattern": "^[a-z][A-Za-z0-9]{0,63}$"
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "noindex": {
+      "type": "boolean"
+    }
+  },
+  "$defs": {
+    "prodUrl": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^https://([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+vilnacrm\\.com(/[A-Za-z0-9/_-]*)?$"
+    },
+    "testUrl": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^https://([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+vilnacrmtest\\.com(/[A-Za-z0-9/_-]*)?$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "vilna-service": {
+            "properties": {
+              "httpRoute": {
+                "properties": {
+                  "hostnames": {
+                    "const": [
+                      "app.vilnacrm.com"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "runtimeConfig": {
+            "properties": {
+              "apiBaseUrl": {
+                "$ref": "#/$defs/prodUrl"
+              },
+              "graphqlUrl": {
+                "$ref": "#/$defs/prodUrl"
+              },
+              "notificationEventsUrl": {
+                "$ref": "#/$defs/prodUrl"
+              },
+              "avatarOrigin": {
+                "$ref": "#/$defs/prodUrl"
+              }
+            }
+          },
+          "vilna-service": {
+            "properties": {
+              "priorityClassName": {
+                "const": "vilna-prod"
+              }
+            }
+          },
+          "noindex": {
+            "const": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "vilna-service": {
+            "properties": {
+              "httpRoute": {
+                "properties": {
+                  "hostnames": {
+                    "const": [
+                      "app.vilnacrmtest.com"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "runtimeConfig": {
+            "properties": {
+              "apiBaseUrl": {
+                "$ref": "#/$defs/testUrl"
+              },
+              "graphqlUrl": {
+                "$ref": "#/$defs/testUrl"
+              },
+              "notificationEventsUrl": {
+                "$ref": "#/$defs/testUrl"
+              },
+              "avatarOrigin": {
+                "$ref": "#/$defs/testUrl"
+              }
+            }
+          },
+          "vilna-service": {
+            "properties": {
+              "priorityClassName": {
+                "const": "vilna-test"
+              }
+            }
+          },
+          "noindex": {
+            "const": true
+          }
+        }
+      }
+    }
+  ]
+}

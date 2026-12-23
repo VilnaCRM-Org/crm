@@ -1,0 +1,85 @@
+# Values shared by both environments. The keys below `vilna-service` are documented in
+# bootstrap-infrastructure docs/vilna-service-chart.md, this chart in
+# docs/runbooks/k8s-release-and-rollback.md.
+
+# While false, the prod hosts do not render: a missing file under /static/ would be stored for a
+# year (docs/runbooks/k8s-release-and-rollback.md, "Missing scripts"). values-prod.yaml says false
+# until the owner has seen the Cloudflare rule work for app.vilnacrm.com.
+missingChunksNotCached: false
+
+# Adds `X-Robots-Tag: noindex` to every response. True in values-test.yaml only (schema).
+noindex: false
+
+vilna-service:
+  name: crm
+  image:
+    # No digest here on purpose: a render without one fails, so an unreleased chart cannot run.
+    repository: ghcr.io/vilnacrm-org/crm
+  ports:
+    - name: http
+      port: 8080
+      containerPort: 8080
+      protocol: TCP
+  # The gateway sends the share of a step to the new version and counts the requests of each version.
+  # The analysis steps are in the values of the environment.
+  canary:
+    trafficRouting:
+      enabled: true
+  # A version with fewer requests per second proves nothing, so the rollout pauses. The rate is
+  # calculated, not measured (the website chart uses the same value).
+  analysis:
+    enabled: true
+    minRequestRate: 0.5
+  # Supplies these requests while a rollout runs, because the app has too few visitors.
+  syntheticLoad:
+    enabled: true
+    paths: [/]
+  # static-web-server would serve its metrics on the public port.
+  metrics:
+    enabled: false
+  # Startup proves the site, readiness the mounted runtime config: the image holds no file at that
+  # path, so a missing mount is a 404. /health answers without looking at either.
+  probes:
+    startup:
+      path: /
+    readiness:
+      path: /runtime-config.js
+    liveness:
+      path: /health
+  # The one file the chart adds to the image. `config` is generated from `runtimeConfig`.
+  configFiles:
+    - key: RUNTIME_CONFIG_JS
+      mountPath: /srv/crm/site/runtime-config.js
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 128Mi
+  httpRoute:
+    enabled: true
+    # No sectionName: the route attaches to the listener whose host it lists.
+    parentRefs:
+      - name: edge
+        namespace: edge
+    # No `matches`: the hand-over from the holding page needs exactly one `PathPrefix /`.
+    # The Content-Security-Policy is added by the template from `runtimeConfig`, never written here.
+    # Without Last-Modified a browser cannot ask an older release whether its page is still
+    # current: the server would say yes and keep a rolled-back page alive.
+    rules:
+      - port: http
+        responseHeaders:
+          remove: [Last-Modified]
+          set:
+            - name: x-frame-options
+              value: 'DENY'
+            - name: x-content-type-options
+              value: 'nosniff'
+            - name: referrer-policy
+              value: 'strict-origin'
+            - name: strict-transport-security
+              value: 'max-age=31536000; includeSubDomains; preload'
+            - name: cross-origin-resource-policy
+              value: 'same-origin'
+            - name: permissions-policy
+              value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()'
