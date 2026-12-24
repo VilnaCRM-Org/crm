@@ -58,7 +58,11 @@ tests:
           content: { name: referrer-policy, value: strict-origin }
       - contains:
           path: spec.rules[0].filters[0].responseHeaderModifier.set
-          content: { name: strict-transport-security, value: 'max-age=31536000; includeSubDomains; preload' }
+          content:
+            {
+              name: strict-transport-security,
+              value: 'max-age=31536000; includeSubDomains; preload',
+            }
       - contains:
           path: spec.rules[0].filters[0].responseHeaderModifier.set
           content: { name: cross-origin-resource-policy, value: same-origin }
@@ -96,8 +100,7 @@ tests:
   - it: keeps the synthetic load on a gateway that visitors cannot reach
     values: [../values-prod.yaml]
     release: { name: crm, namespace: crm }
-    documentSelector:
-      { path: '$[?(@.kind == "HTTPRoute")].metadata.name', value: crm-synthetic }
+    documentSelector: { path: '$[?(@.kind == "HTTPRoute")].metadata.name', value: crm-synthetic }
     asserts:
       - equal:
           path: spec.parentRefs

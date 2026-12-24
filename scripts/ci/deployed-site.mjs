@@ -26,7 +26,9 @@ export function parseRuntimeConfigScript(text) {
   const match = SCRIPT_FORM.exec(text.trim());
 
   if (!match) {
-    return { problems: [`not the generated script: it must set the text of #${CONFIG_ELEMENT_ID}`] };
+    return {
+      problems: [`not the generated script: it must set the text of #${CONFIG_ELEMENT_ID}`],
+    };
   }
 
   try {
@@ -176,10 +178,12 @@ export function cspProblems(value, policy, config) {
   }
 
   for (const name of Object.keys(directives)) {
-    if (!(name in expected)) problems.push(`the policy has a directive that the baseline lacks: ${name}`);
+    if (!(name in expected))
+      problems.push(`the policy has a directive that the baseline lacks: ${name}`);
   }
 
-  if (/localhost|127\.0\.0\.1|\[::1\]/i.test(value)) problems.push('the policy names a local address');
+  if (/localhost|127\.0\.0\.1|\[::1\]/i.test(value))
+    problems.push('the policy names a local address');
 
   return problems;
 }

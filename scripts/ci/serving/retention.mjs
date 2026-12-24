@@ -9,7 +9,8 @@
  *    still serves, so it has no end and does not expire;
  *  - the two previous releases that served last are always kept. A release that was aborted before
  *    any user reached it does not count as one of them;
- *  - the release that production serves (`servingRelease`) is kept in addition to those two.
+ *  - the release that production serves (`servingRelease`) is kept in addition to those two, when it
+ *    is known and the predecessor still holds it.
  */
 
 /**
@@ -86,16 +87,16 @@ export function parseManifest(manifest) {
 }
 
 function closeReplaced(entries, aborted, nowMs) {
-  const endOfService = new Date(nowMs + ROLLOUT_MARGIN_DAYS * DAY_MS).toISOString();
-  const last = entries.length - 1;
+  const predecessor = entries.at(-1);
 
-  return entries.map((entry, i) => {
-    if (i === last) {
-      return {
-        ...entry,
-        endOfService: null,
-        abortedBeforeUserWeight: entry.abortedBeforeUserWeight || aborted,
-      };
+  if (aborted && predecessor?.endOfService !== null) {
+    throw new Error('the predecessor manifest has no open entry to mark as aborted');
+  }
+  const endOfService = new Date(nowMs + ROLLOUT_MARGIN_DAYS * DAY_MS).toISOString();
+
+  return entries.map((entry) => {
+    if (entry === predecessor) {
+      return { ...entry, abortedBeforeUserWeight: entry.abortedBeforeUserWeight || aborted };
     }
 
     return entry.endOfService === null ? { ...entry, endOfService } : entry;

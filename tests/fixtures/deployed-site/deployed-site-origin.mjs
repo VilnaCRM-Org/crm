@@ -17,7 +17,8 @@ createServer((request, response) => {
 
   const path = new URL(request.url, 'http://x').pathname;
   const last = path.split('/').pop();
-  const entry = site[path] ?? (last.includes('.') ? site.$missing : site.$fallback) ?? site.$missing;
+  const entry =
+    site[path] ?? (last.includes('.') ? site.$missing : site.$fallback) ?? site.$missing;
   let { body = '' } = entry;
 
   if (entry.bodies) {

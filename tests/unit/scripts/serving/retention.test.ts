@@ -85,6 +85,13 @@ describe('planRetention (issue #417)', () => {
     expect(kept(previous, { aborted: true })).toEqual(['a', 'b', 'c', 'new']);
   });
 
+  it('refuses to mark a release as aborted that does not exist or has ended', () => {
+    const message = 'the predecessor manifest has no open entry to mark as aborted';
+
+    expect(() => plan([], { aborted: true })).toThrow(message);
+    expect(() => plan([entry('a', { endOfService: at(-1) })], { aborted: true })).toThrow(message);
+  });
+
   it('keeps the release that production serves beside the two, and reopens it', () => {
     const previous = [
       entry('served', { endOfService: at(-90) }),

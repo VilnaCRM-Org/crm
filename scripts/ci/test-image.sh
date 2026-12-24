@@ -5,7 +5,7 @@
 #
 # Usage: test-image.sh <image>
 # Environment: SERVING_TEST_PORT (default 18085), SERVING_MOUNTED_PORT (default 18086),
-# SERVING_IMAGE_MAX_BYTES fails an image that is larger; unset means no limit.
+# SERVING_IMAGE_MAX_BYTES fails an image whose uncompressed files take more; unset means no limit.
 set -euo pipefail
 
 image="${1:?usage: test-image.sh <image>}"
@@ -60,14 +60,16 @@ check 'the image runs as 65532:65532' '65532:65532' "$(inspect '{{.Config.User}}
 check 'the image is for linux/amd64' 'linux/amd64' "$(inspect '{{.Os}}/{{.Architecture}}')"
 check 'the image declares 8080/tcp' 'true' \
   "$(inspect '{{json .Config.ExposedPorts}}' | jq 'has("8080/tcp")')"
-if [ -n "${SERVING_IMAGE_MAX_BYTES:-}" ]; then
-  size="$(inspect '{{.Size}}')"
-  [ "$size" -le "$SERVING_IMAGE_MAX_BYTES" ] ||
-    fail "the image has $size bytes, more than the budget of $SERVING_IMAGE_MAX_BYTES"
-  echo "ok  the image has $size bytes, at most $SERVING_IMAGE_MAX_BYTES"
-fi
 
 run "$server" "$port"
+# The size in `docker image inspect` depends on the image store and can include the compressed layers,
+# so this is the size of the exported file system.
+if [ -n "${SERVING_IMAGE_MAX_BYTES:-}" ]; then
+  size="$(docker export "$server" | wc -c)"
+  [ "$size" -le "$SERVING_IMAGE_MAX_BYTES" ] ||
+    fail "the image has $size bytes uncompressed, more than the budget of $SERVING_IMAGE_MAX_BYTES"
+  echo "ok  the image has $size bytes uncompressed, at most $SERVING_IMAGE_MAX_BYTES"
+fi
 wait_for "$base/health"
 echo 'ok  /health answers'
 

@@ -141,7 +141,7 @@ describe('buildServedRoot (issue #417)', () => {
     });
     fs.rmSync(path.join(second.dist, 'static/js/index.0123.js'));
 
-    expect(buildServedRoot(second).retained).toBe(1);
+    expect(buildServedRoot(second)).toMatchObject({ retained: 1, warnings: [] });
     expect(site(second, 'static/js/index.0123.js')).toEqual(site(first, 'static/js/index.0123.js'));
     expect(fs.readFileSync(second.serverConfig, 'utf8')).toContain(
       'source = "{/static/js/index.0123.js,/static/js/index.4567.js}"'
@@ -149,6 +149,14 @@ describe('buildServedRoot (issue #417)', () => {
     expect(
       JSON.parse(fs.readFileSync(path.join(second.output, 'retention-manifest.json'), 'utf8'))
     ).toMatchObject({ predecessorDigest: DIGEST, entries: [{ release: COMMIT }, {}] });
+  });
+
+  it('warns when the predecessor does not hold the release that prod serves', () => {
+    expect(buildServedRoot(input({ servingRelease: COMMIT })).warnings).toEqual([]);
+    expect(buildServedRoot(input({ servingRelease: NEXT_COMMIT })).warnings).toEqual([
+      `prod serves ${NEXT_COMMIT}, whose files the predecessor image does not hold: an open page ` +
+        'of that release can miss a script once this image serves',
+    ]);
   });
 
   it('stops when a file that the previous release lists is not there', () => {

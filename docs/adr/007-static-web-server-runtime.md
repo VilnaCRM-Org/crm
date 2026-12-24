@@ -46,7 +46,14 @@ neither a writable path nor code that runs at start. These artifacts implement i
 
 [`docs/serving.md`](../serving.md) is the contract of the image.
 
-Two headers that the plan asked for are accepted deviations:
+An unknown address answers with the app shell and status **404**. The plan asked for status 200
+(CRM-FR-5). The website answers 404 as well, a crawler does not index the address, and a monitor sees
+a wrong link. The user sees the same page either way, because the router renders it. The routes of the
+app are listed in `config/serving-policy.json`, so each of them still answers 200. The server reads
+the page of the 404 as text: it drops the last line break, so the body is one byte shorter than that
+of `/`, and it sends the page without compression.
+
+Two headers that the plan asked for are not sent, which is a deviation too:
 
 - **`Cross-Origin-Opener-Policy` is not sent.** Linking a social account opens a popup and keeps its
   handle to see that the user closed it. The popup goes to the provider and comes back to our

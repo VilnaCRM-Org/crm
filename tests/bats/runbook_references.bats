@@ -10,7 +10,7 @@ RUNBOOK="$PROJECT_ROOT/docs/runbooks/k8s-release-and-rollback.md"
 
 # Paths that belong to other repositories and are named in the runbook as theirs, and the release
 # record, which only the org App writes.
-EXTERNAL='docs/service-release.md docs/platform-tenancy.md docs/vilna-service-chart.md docs/runbooks/first-serve.md docs/crm-launch.md docs/cloudflare-edge-tls.md deploy/chart/release.yaml deploy/prod'
+EXTERNAL='docs/service-release.md docs/platform-tenancy.md docs/vilna-service-chart.md docs/runbooks/first-serve.md docs/crm-launch.md docs/cloudflare-edge-tls.md scripts/release_pr.py deploy/chart/release.yaml deploy/prod'
 
 @test "every repository path that the runbook names exists" {
   local missing='' path
@@ -29,9 +29,27 @@ EXTERNAL='docs/service-release.md docs/platform-tenancy.md docs/vilna-service-ch
   done
 }
 
-@test "the runbook names no command that does not exist yet as a make target" {
-  # The Makefile is outside this change, so a `make <target>` in a code span would fail lint-docs.
-  ! grep -qE '`[^`]*\bmake [a-z]' "$RUNBOOK"
+@test "every make target that the runbook names exists" {
+  local target
+  while IFS= read -r target; do
+    grep -qE "^${target}:" "$PROJECT_ROOT/Makefile" || { echo "no target: $target" >&2; return 1; }
+  done < <(grep -oE '`make [a-z][a-z-]*' "$RUNBOOK" | cut -d' ' -f2 | sort -u)
+  grep -q '`make test-chart`' "$RUNBOOK"
+}
+
+@test "the runbook names the check and the workflows of the chart as they are" {
+  grep -qx '    name: crm chart' "$PROJECT_ROOT/.github/workflows/chart-testing.yml"
+  grep -q '`crm chart`' "$RUNBOOK"
+  local workflow
+  for workflow in publish autorelease chart-testing service-ci deployed-site; do
+    grep -q "\`$workflow.yml\`" "$RUNBOOK"
+    [ -e "$PROJECT_ROOT/.github/workflows/$workflow.yml" ]
+  done
+}
+
+@test "one pull request brings the image, the chart and the workflows" {
+  run grep -iE '(image|chart|workflows) pull request' "$RUNBOOK"
+  [ "$status" -eq 1 ]
 }
 
 @test "the runbook has the diagram, both first serves, the way back and the backends" {
@@ -79,16 +97,32 @@ line_of() { grep -n -m1 -F -- "$1" "$RUNBOOK" | cut -d: -f1; }
   grep -q 'If the second release came' "$RUNBOOK"
 }
 
-@test "the publish switch comes last: rulesets, then the environment, then the switch" {
+@test "the second release is two merges: the prod switch, then its release pull request" {
+  local text
+  text="$(tr -s '\n ' ' ' < "$RUNBOOK")"
+  [[ "$text" == *'First the pull request that sets `missingChunksNotCached: true`'*'and merge the release pull request too'* ]]
+}
+
+@test "the platform knows the crm as a service with a predecessor before the crm merges" {
+  local platform crm
+  platform="$(line_of 'which adds `crm` to `PREDECESSOR_SERVICES`')"
+  crm="$(line_of '2. The pull request of issue #417')"
+  [ -n "$platform" ] && [ -n "$crm" ] && [ "$platform" -lt "$crm" ]
+  run grep 'Not proven' "$RUNBOOK"
+  [ "$status" -eq 1 ]
+}
+
+@test "the publish switch comes last: rulesets, environment, switch, and one more merge publishes" {
   local rulesets environment switch
   rulesets="$(line_of '(a) The rulesets')"
   environment="$(line_of '(b) The environment `publish`')"
   switch="$(line_of '(c) **Last**')"
   [ -n "$rulesets" ] && [ "$rulesets" -le "$environment" ] && [ "$environment" -le "$switch" ]
-  grep -q 'Never set it before the chart and the workflows pull requests are on' "$RUNBOOK"
+  tr -s '\n ' ' ' < "$RUNBOOK" | grep -q 'Never set it before both checks are required on `main`'
+  [ "$switch" -le "$(line_of '(d) Then merge one more pull request')" ]
 }
 
 @test "the runbook does not claim what only the website's platform list does" {
-  ! grep -q 'names only the' "$RUNBOOK"
-  ! grep -q 'full set of pods' "$RUNBOOK"
+  run grep -E 'names only the|full set of pods' "$RUNBOOK"
+  [ "$status" -eq 1 ]
 }

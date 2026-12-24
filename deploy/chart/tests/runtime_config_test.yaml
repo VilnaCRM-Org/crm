@@ -154,7 +154,7 @@ tests:
     values:
       - ../values-prod.yaml
     set:
-      runtimeConfig.graphqlUrl: "https://api.vilnacrm.com/</script><script>alert(1)"
+      runtimeConfig.graphqlUrl: 'https://api.vilnacrm.com/</script><script>alert(1)'
     asserts:
       - failedTemplate: { errorPattern: graphqlUrl }
 

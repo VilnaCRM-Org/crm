@@ -34,7 +34,8 @@ const FLAG_SOURCE = resolve(root, 'src/config/runtime/types/feature-flag.ts');
 function declaredFlags(source) {
   const declaration = /export type FeatureFlag\s*=\s*([^;]*);/.exec(source);
 
-  if (!declaration) throw new Error('src/config/runtime/types/feature-flag.ts declares no FeatureFlag');
+  if (!declaration)
+    throw new Error('src/config/runtime/types/feature-flag.ts declares no FeatureFlag');
 
   return [...declaration[1].matchAll(/'([^']+)'/g)].map((match) => match[1]);
 }
@@ -42,7 +43,8 @@ function declaredFlags(source) {
 function check(environment, { docs, runtimeConfig }) {
   const problems = [];
   const policy = loadPolicy(resolve(root, 'config/security-headers.json'));
-  const kind = (name, objectName) => docs.find((doc) => doc?.kind === name && doc.metadata.name === objectName);
+  const kind = (name, objectName) =>
+    docs.find((doc) => doc?.kind === name && doc.metadata.name === objectName);
 
   const map = kind('ConfigMap', 'crm');
   const parsed = parseRuntimeConfigScript(map?.data?.RUNTIME_CONFIG_JS ?? '');
@@ -85,8 +87,10 @@ function check(environment, { docs, runtimeConfig }) {
 
     const noindex = served.get('x-robots-tag');
 
-    if (environment === 'test' && noindex !== 'noindex') problems.push('test must send X-Robots-Tag: noindex');
-    if (environment === 'prod' && noindex !== undefined) problems.push('prod must not send X-Robots-Tag');
+    if (environment === 'test' && noindex !== 'noindex')
+      problems.push('test must send X-Robots-Tag: noindex');
+    if (environment === 'prod' && noindex !== undefined)
+      problems.push('prod must not send X-Robots-Tag');
   }
 
   const known = declaredFlags(readFileSync(FLAG_SOURCE, 'utf8'));

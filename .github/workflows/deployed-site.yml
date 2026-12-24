@@ -1,0 +1,47 @@
+# Checks https://app.vilnacrmtest.com after a release (issue #417; S18.8;
+# docs/runbooks/k8s-release-and-rollback.md). A release is a push to `main` that changes
+# deploy/chart/release.yaml; Argo CD then deploys it to test. This workflow deploys nothing: it only
+# sends GET and HEAD requests to the public site, and it has no secret.
+#
+# While the file is the placeholder of a service without a release, the job ends green and asks
+# nothing. Prod is checked by hand (`make check-deployed-site`), because a promotion does not push
+# to `main`.
+name: deployed site
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - deploy/chart/release.yaml
+  workflow_dispatch:
+
+permissions: {}
+
+# A newer release replaces the one that an older run still waits for. A run by hand on another
+# branch does not stop the check of main.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-site:
+    name: released commit on test
+    runs-on: ubuntu-latest
+    # The rollout in test takes less than 40 minutes (deploy/chart/values-test.yaml).
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Wait for the released commit and check the site
+        run: make check-released-site

@@ -10,11 +10,17 @@ const { requiredRuntimeConfig } = JSON.parse(
   fs.readFileSync(path.resolve('config/serving-policy.json'), 'utf8')
 ) as { requiredRuntimeConfig: string[] };
 
-// The form that the chart of the cluster generates for /runtime-config.js.
+// jsdom runs an inline script when it is attached. The text is the one assignment that the chart
+// generates for /runtime-config.js: the JSON of the block as a JavaScript string.
 const runMountedScript = (values: Record<string, unknown>): void => {
-  const block = document.getElementById(APP_CONFIG_ELEMENT_ID);
+  const json = JSON.stringify({ ...values, flags: {} });
+  const script = document.createElement('script');
 
-  if (block) block.textContent = JSON.stringify({ ...values, flags: {} });
+  script.textContent =
+    `document.getElementById(${JSON.stringify(APP_CONFIG_ELEMENT_ID)}).textContent = ` +
+    `${JSON.stringify(json)};`;
+  document.head.appendChild(script);
+  script.remove();
 };
 
 describe('runtime configuration guard Integration', () => {

@@ -193,4 +193,4 @@ jobs:
         run: |
           set -euo pipefail
           docker pull --platform linux/amd64 "${IMAGE}@${DIGEST}"
-          bash scripts/ci/test-image.sh "${IMAGE}@${DIGEST}"
+          SERVING_IMAGE_MAX_BYTES=71250000 bash scripts/ci/test-image.sh "${IMAGE}@${DIGEST}"

@@ -14,7 +14,7 @@ const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const { env } = process;
 
 try {
-  const { files, retained, expired } = buildServedRoot({
+  const { files, retained, expired, warnings } = buildServedRoot({
     dist: 'dist',
     predecessor: '/predecessor',
     output: '/srv/crm',
@@ -33,6 +33,7 @@ try {
     `served root ready: ${files.length} files, ${retained} earlier release(s) kept, ` +
       `expired: ${expired.join(', ') || 'none'}`
   );
+  for (const warning of warnings) console.warn(`::warning::${warning}`);
 } catch (error) {
   console.error(`build-served-root: ${error.message}`);
   process.exit(1);

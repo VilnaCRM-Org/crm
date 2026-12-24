@@ -22,7 +22,11 @@ const route = {
   ...(env === 'test' ? { 'x-robots-tag': 'noindex' } : {}),
 };
 const asset = (type) => ({
-  headers: { 'content-type': type, 'cache-control': 'public, max-age=31536000, immutable', ...route },
+  headers: {
+    'content-type': type,
+    'cache-control': 'public, max-age=31536000, immutable',
+    ...route,
+  },
   body: 'x',
 });
 const shell = [
@@ -66,6 +70,9 @@ console.log(
     '/health': { headers: { 'content-type': 'text/plain' }, body: 'OK' },
     '/static/js/index.abc12345.js': asset('text/javascript; charset=utf-8'),
     '/static/css/index.abc12345.css': asset('text/css; charset=utf-8'),
-    '/favicon.ico': { headers: { 'content-type': 'image/x-icon', 'cache-control': 'no-cache', ...route }, body: 'x' },
+    '/favicon.ico': {
+      headers: { 'content-type': 'image/x-icon', 'cache-control': 'no-cache', ...route },
+      body: 'x',
+    },
   })
 );

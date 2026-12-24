@@ -91,7 +91,7 @@ tests:
           responseHeaders:
             remove: [Last-Modified]
             set:
-              - { name: content-security-policy, value: "default-src *" }
+              - { name: content-security-policy, value: 'default-src *' }
     asserts:
       - failedTemplate: { errorPattern: responseHeaders/set }
 

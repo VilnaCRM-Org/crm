@@ -7,7 +7,7 @@
 load './test_helper.bash'
 
 SCRIPT="$PROJECT_ROOT/scripts/ci/check-chart-config.mjs"
-BUILDER="$PROJECT_ROOT/tests/bats/fixtures/chart-config-input.mjs"
+BUILDER="$PROJECT_ROOT/tests/fixtures/deployed-site/chart-config-input.mjs"
 
 # check_chart <environment> <jq filter>
 check_chart() {

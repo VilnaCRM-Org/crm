@@ -167,3 +167,7 @@ test-a11y-e2e	ci	.github/workflows/a11y-testing.yml	Executed directly by the acc
 ci-publish-gate	bats	tests/bats/serving_image.bats	Validated as setup, lint, seed gate and dev-side tests in that order, stopping at the first failure (issue #417).
 build-image	bats	tests/bats/serving_image.bats	Validated as the build of the last Dockerfile stage with the commit as an argument (issue #417).
 test-image	bats	tests/bats/serving_image.bats	Validated as the wrapper around scripts/ci/test-image.sh (issue #417).
+test-chart	ci	.github/workflows/chart-testing.yml	Executed directly by the chart testing PR workflow (issue #417).
+test-chart-scripts	ci	.github/workflows/chart-testing.yml	Executed directly by the chart testing PR workflow, on a host with PyYAML (issue #417).
+check-deployed-site	bats	tests/bats/check_released_site.bats	Validated as the wrapper around scripts/ci/check-deployed-site.mjs, with and without a commit (issue #417).
+check-released-site	bats	tests/bats/check_released_site.bats	Validated as the wrapper around scripts/ci/check-released-site.sh (issue #417).

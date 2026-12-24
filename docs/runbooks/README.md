@@ -16,7 +16,10 @@ of the gates `CLAUDE.md` describes; the gate itself is documented there.
 | [`contract-drift`](./contract-drift.md)     | `contract drift`, weekly            | No           |
 | [`sbom-missing`](./sbom-missing.md)         | `sbom`, on a published release      | No           |
 
-Two rules hold for all of them:
+One more runbook belongs to no monitor: [cluster release and rollback](./k8s-release-and-rollback.md)
+describes how the crm reaches the clusters, how a release is checked, and the way back (issue #417).
+
+Two rules hold for all monitors:
 
 - **Fix the cause, never the signal.** None of these issues is resolved by closing it, by
   re-running until green, by raising a budget, by adding an ignore entry, or by narrowing the

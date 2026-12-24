@@ -127,6 +127,16 @@ function copyRetained(entries, from, root) {
   }
 }
 
+// A lost release cannot be brought back from this predecessor, so the build says it and goes on.
+function servingWarnings({ entries }, servingRelease) {
+  if (servingRelease === '' || entries.some(({ release }) => release === servingRelease)) return [];
+
+  return [
+    `prod serves ${servingRelease}, whose files the predecessor image does not hold: an open page ` +
+      'of that release can miss a script once this image serves',
+  ];
+}
+
 // The server runs as another user than the build, so nothing may depend on the umask or a checkout.
 function makeReadable(dir) {
   fs.chmodSync(dir, 0o755);
@@ -200,5 +210,10 @@ export function buildServedRoot(input) {
   );
   makeReadable(path.dirname(input.serverConfig));
 
-  return { files, expired, retained: manifest.entries.length - 1 };
+  return {
+    files,
+    expired,
+    retained: manifest.entries.length - 1,
+    warnings: servingWarnings(manifest, input.servingRelease),
+  };
 }

@@ -24,7 +24,11 @@ Its files come from the stage `build`, never from the test harness.
 Build it with `make build-image` and test it with `make test-image`. The test runs the image as the
 cluster does and checks the table above, every route, the headers and the compressed copies. The
 workflow `image testing` does the same on every pull request, where the image may have at most
-71.25 MB.
+71.25 MB uncompressed.
+
+`make scan-image` scans this image too, but Trivy finds no package list in it: the server is one
+static binary. A green scan therefore says nothing about the server. Follow the advisories of
+static-web-server and move the pin when one is published.
 
 `/version.json` also has the fields `version` and `builtAt`. The version is the one in
 `package.json` at the published commit. The release job raises it in a later commit, so it names the
@@ -42,7 +46,10 @@ release before. Identify a running image by `commit`.
 
 The routes are listed in `config/serving-policy.json`, and a test compares them with
 `src/routes/route-paths.ts`. An unknown address gets the shell with status 404, so the router shows
-its own page and a crawler or a monitor sees the truth.
+its own page and a crawler or a monitor sees the truth. This differs from CRM-FR-5; the
+[ADR](adr/007-static-web-server-runtime.md) has the reason. The server reads this page as text and
+drops the last line break, so the body is one byte shorter than that of `/`. It sends the page
+without compression.
 
 The server cannot set a header by status. A rule for `/static/**` would let a browser or a CDN keep
 the 404 of a missing file for a year. So the build lists the exact files that may be kept, and
@@ -103,8 +110,11 @@ holds the hashed files of earlier releases, which the build copies from the rele
   the end as seven days later, which leaves time for a rollout.
 - The two releases that served last always stay. A release that was aborted before any user reached
   it does not count.
-- The release that production serves always stays. `publish.yml` reads it from
-  `https://app.vilnacrm.com/version.json`.
+- The release that production serves stays too, whatever its age, if two conditions hold.
+  `https://app.vilnacrm.com/version.json` must answer during the publish, and the predecessor image
+  must still hold the release. If the site does not answer, only the two rules above apply. If the
+  predecessor no longer holds the release, the build goes on with a warning, and an open page of that
+  release can miss a script.
 
 `/srv/crm/retention-manifest.json` lists the releases and their files. It is not served. Without a
 predecessor the image holds only its own files. A predecessor that cannot be read or verified stops
@@ -121,7 +131,10 @@ the publish.
 2. `predecessor` finds the released image and verifies its signature.
 3. `publish` calls the org workflow `service-publish.yml`, which builds, signs and pushes by digest
    and packages the chart.
-4. `smoke` verifies the signature of the new digest and runs `make test-image` on it.
+4. `smoke` verifies the signature of the new digest and runs the container test on it.
+
+A failed `smoke` leaves a digest that is published and signed. It is not released: `release-pr.yml`
+proposes a commit only when every publish run of it has ended as a success. Publish a fix.
 
 The workflow `release-pr.yml` of bootstrap-infrastructure then writes `deploy/chart/release.yaml`
 in a pull request, and `promote.yml` moves the release to production.
@@ -143,8 +156,15 @@ progress. Before the first `true`:
    chart. The placeholder names no digest.
 2. The environment `publish` exists, admits only `main`, and holds `COSIGN_PRIVATE_KEY` and
    `COSIGN_PASSWORD`. Never store them as repository or organisation secrets.
-3. The package `ghcr.io/vilnacrm-org/crm` is public.
-4. bootstrap-infrastructure lists `crm` as a service whose image has a predecessor.
+3. bootstrap-infrastructure lists `crm` in `PREDECESSOR_SERVICES`, so an image without the files of
+   the last release is not proposed.
+4. The check `release / Release shape` of `service-ci.yml` is required on `main`. Without it a pull
+   request can put any digest into `deploy/chart/release.yaml`.
+5. The check `crm chart` of `chart-testing.yml` is required on `main`.
+
+The packages `crm` and `charts/crm` may stay private until the release App is installed; the
+[runbook](runbooks/k8s-release-and-rollback.md) and the platform's `docs/crm-launch.md` have the
+order. They must be public before the second publish, which reads the image of the first release.
 
 To move the pin of the org workflow, change the SHA in the job `publish` and `SIGNER_REF` in the job
 `smoke` together.

@@ -16,10 +16,8 @@ tests:
           count: 13
       - containsDocument:
           { apiVersion: v1, kind: ServiceAccount, name: crm, namespace: crm, any: true }
-      - containsDocument:
-          { apiVersion: v1, kind: ConfigMap, name: crm, namespace: crm, any: true }
-      - containsDocument:
-          { apiVersion: v1, kind: Service, name: crm, namespace: crm, any: true }
+      - containsDocument: { apiVersion: v1, kind: ConfigMap, name: crm, namespace: crm, any: true }
+      - containsDocument: { apiVersion: v1, kind: Service, name: crm, namespace: crm, any: true }
       - containsDocument:
           { apiVersion: v1, kind: Service, name: crm-canary, namespace: crm, any: true }
       - containsDocument:
@@ -73,21 +71,9 @@ tests:
             any: true,
           }
       - containsDocument:
-          {
-            apiVersion: argoproj.io/v1alpha1,
-            kind: Rollout,
-            name: crm,
-            namespace: crm,
-            any: true,
-          }
+          { apiVersion: argoproj.io/v1alpha1, kind: Rollout, name: crm, namespace: crm, any: true }
       - containsDocument:
-          {
-            apiVersion: policy/v1,
-            kind: PodDisruptionBudget,
-            name: crm,
-            namespace: crm,
-            any: true,
-          }
+          { apiVersion: policy/v1, kind: PodDisruptionBudget, name: crm, namespace: crm, any: true }
 
   - it: runs two prod replicas of the released digest without losing capacity in a rollout
     documentSelector: { path: kind, value: Rollout }
@@ -236,5 +222,4 @@ tests:
       - equal: { path: spec.strategy.canary.canaryService, value: crm-canary }
       - equal:
           path: spec.strategy.canary.trafficRouting.plugins["argoproj-labs/gatewayAPI"]
-          value:
-            { httpRoutes: [{ name: crm }, { name: crm-synthetic }], namespace: crm }
+          value: { httpRoutes: [{ name: crm }, { name: crm-synthetic }], namespace: crm }

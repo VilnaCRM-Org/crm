@@ -3,12 +3,12 @@
 # Coverage for scripts/ci/check-deployed-site.mjs (S18.7, S18.8): a release whose shell, files,
 # headers, runtime config or version are wrong must block the serve, and a canary that answers
 # from two versions must read as void, not as a pass or a failure of the site. The origin is a real
-# HTTP server (fixtures/deployed-site-origin.mjs) that records every method it receives.
+# HTTP server (tests/fixtures/deployed-site/deployed-site-origin.mjs) that records every method it receives.
 
 load './test_helper.bash'
 
 SCRIPT="$PROJECT_ROOT/scripts/ci/check-deployed-site.mjs"
-FIXTURES="$PROJECT_ROOT/tests/bats/fixtures"
+FIXTURES="$PROJECT_ROOT/tests/fixtures/deployed-site"
 COMMIT='614bbbbad2bbdd795c3b65b90de4329ab94720c6'
 OTHER='0123456789abcdef0123456789abcdef01234567'
 
@@ -303,6 +303,23 @@ check_site() {
   assert_output_contains 'the document has 0 #root element(s), expected exactly 1'
 }
 
+@test "does not take id=root/, id=root/foo or data-id for the root" {
+  local attribute
+  for attribute in 'id=root/' 'id=root/foo' 'data-id=\"root\"'; do
+    check_site test "with_entries(.value.body |= (if type == \"string\" then gsub(\"id=\\\"root\\\"\"; \"$attribute\") else . end))"
+    [ "$status" -eq 1 ]
+    assert_output_contains 'the document has 0 #root element(s), expected exactly 1'
+    kill "$ORIGIN_PID"; wait "$ORIGIN_PID" 2> /dev/null || true
+  done
+}
+
+@test "reads src and href, not the data-src or data-href before them" {
+  check_site test 'with_entries(.value.body |= (if type == "string" then gsub("defer src="; "defer data-src=\"/static/js/gone.js\" src=") | gsub("href=\"/favicon.ico\""; "data-href=\"/gone.ico\" href=\"/favicon.ico\"") else . end))'
+  [ "$status" -eq 0 ]
+  assert_output_contains '/static/js/index.abc12345.js'
+  [[ "$output" != *gone* ]]
+}
+
 @test "blocks on a blank page: no #root, however well the headers are set" {
   check_site test '.["/"].body |= sub("<div id=\"root\"></div>"; "") | .["/sign-in"].body = .["/"].body'
   [ "$status" -eq 1 ]
@@ -319,6 +336,13 @@ check_site() {
   check_site test '.["/"].body |= sub("<title>VilnaCRM</title>"; "<title>Welcome to nginx!</title>")'
   [ "$status" -eq 1 ]
   assert_output_contains 'the title is "Welcome to nginx!", expected "VilnaCRM"'
+}
+
+@test "prints a title with a line break on one line, so it is no workflow command" {
+  check_site test '.["/"].body |= sub("<title>VilnaCRM</title>"; "<title>x\n::error::y</title>")'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'the title is "x\n::error::y", expected "VilnaCRM"'
+  ! grep -q '^::' <<< "$output"
 }
 
 @test "blocks on a page with no title" {

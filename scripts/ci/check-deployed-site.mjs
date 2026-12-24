@@ -104,12 +104,14 @@ function parseOptions(argv) {
     return usage(`not an absolute URL: ${base}`);
   }
 
-  if (!['http:', 'https:'].includes(url.protocol)) return usage('the base URL must use http or https');
+  if (!['http:', 'https:'].includes(url.protocol))
+    return usage('the base URL must use http or https');
 
   const samples = Number(values.samples);
   const timeout = Number(values.timeout);
 
-  if (!Number.isInteger(samples) || samples < 1 || samples > 100) return usage('--samples is 1 to 100');
+  if (!Number.isInteger(samples) || samples < 1 || samples > 100)
+    return usage('--samples is 1 to 100');
   if (!Number.isInteger(timeout) || timeout < 100) return usage('--timeout is at least 100 ms');
 
   const routes = values.route?.length ? values.route : DEFAULT_ROUTES;
@@ -120,7 +122,15 @@ function parseOptions(argv) {
 
   if (!routes.includes('/')) routes.unshift('/');
 
-  return { origin: url.origin, env: values.env, commit: values.commit, direct: values.direct, routes, samples, timeout };
+  return {
+    origin: url.origin,
+    env: values.env,
+    commit: values.commit,
+    direct: values.direct,
+    routes,
+    samples,
+    timeout,
+  };
 }
 
 /** Sends GET and HEAD only: any other method is a bug of this script and stops it. */
@@ -147,7 +157,12 @@ function client({ origin, timeout }) {
       }
     }
 
-    return { status: 0, headers: new Headers(), body: Buffer.alloc(0), error: String(lastError?.cause ?? lastError) };
+    return {
+      status: 0,
+      headers: new Headers(),
+      body: Buffer.alloc(0),
+      error: String(lastError?.cause ?? lastError),
+    };
   };
 }
 
@@ -175,7 +190,11 @@ export function referencedFiles(html, origin) {
 
   for (const [tag, name] of tags) {
     const attribute = name.toLowerCase() === 'script' ? 'src' : 'href';
-    const value = new RegExp(`\\b${attribute}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s>"']+))`, 'i').exec(tag);
+    // White space before the name: `data-src` is another attribute.
+    const value = new RegExp(
+      `\\s${attribute}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s>"']+))`,
+      'i'
+    ).exec(tag);
     const reference = value?.[2] ?? value?.[3] ?? value?.[4];
 
     if (!reference || reference.startsWith('data:') || reference.startsWith('#')) continue;
@@ -194,20 +213,31 @@ export function referencedFiles(html, origin) {
 
 /**
  * A tag with this id, quoted or not: a minifier may drop the quotes (`<div id=root>`).
+ * An unquoted value ends at white space or `>` only: `id=root/` is the id `root/`. `data-id` is no id.
  * With `global`, the pattern finds every such tag; with `tag`, only that element.
  */
 function hasId(id, global = false, tag = '[a-z][a-z0-9]*') {
-  return new RegExp(`<${tag}\\b[^>]*\\bid\\s*=\\s*(?:"${id}"|'${id}'|${id}(?=[\\s>/]))[^>]*>`, global ? 'gi' : 'i');
+  return new RegExp(
+    `<${tag}\\b[^>]*\\sid\\s*=\\s*(?:"${id}"|'${id}'|${id}(?=[\\s>]))[^>]*>`,
+    global ? 'gi' : 'i'
+  );
 }
 
-/** Why a document is not the app shell: no title, or not exactly one #root (a blank or wrong page). */
+/**
+ * Why a document is not the app shell: no title, or not exactly one #root (a blank or wrong page).
+ * The title is printed as JSON, so a line break in it cannot start a workflow command in the log.
+ */
 export function shellMarkerProblems(html) {
   const problems = [];
-  const titles = [...html.matchAll(/<title[^>]*>([\s\S]*?)<\/title>/gi)].map((match) => match[1].trim());
+  const titles = [...html.matchAll(/<title[^>]*>([\s\S]*?)<\/title>/gi)].map((match) =>
+    match[1].trim()
+  );
   const roots = [...html.matchAll(hasId('root', true))].length;
 
   if (titles.length !== 1 || titles[0] !== TITLE) {
-    problems.push(`the title is ${titles.length ? `"${titles.join('", "')}"` : 'missing'}, expected "${TITLE}"`);
+    problems.push(
+      `the title is ${titles.length ? titles.map((title) => JSON.stringify(title)).join(', ') : 'missing'}, expected "${TITLE}"`
+    );
   }
   if (roots !== 1) problems.push(`the document has ${roots} #root element(s), expected exactly 1`);
 
@@ -286,7 +316,10 @@ export async function run(options, write = console.log) {
   if (first.bad > 0) return finish(failures, write);
 
   if (first.commits.size > 1) {
-    return void_(write, `two commits answered (${[...first.commits].join(', ')}): a rollout is running`);
+    return void_(
+      write,
+      `two commits answered (${[...first.commits].join(', ')}): a rollout is running`
+    );
   }
 
   const [served] = first.commits;
@@ -309,7 +342,11 @@ export async function run(options, write = console.log) {
   const script = configGet.body.toString('utf8');
   const parsed = parseRuntimeConfigScript(script);
 
-  expect(configGet.status === 200, '/runtime-config.js answers 200', `/runtime-config.js: expected 200, got ${configGet.status || configGet.error}`);
+  expect(
+    configGet.status === 200,
+    '/runtime-config.js answers 200',
+    `/runtime-config.js: expected 200, got ${configGet.status || configGet.error}`
+  );
   expect(
     /(java|ecma)script/i.test(header(configGet, 'content-type')) && !looksLikeHtml(configGet),
     '/runtime-config.js is a script and not HTML',
@@ -334,7 +371,8 @@ export async function run(options, write = console.log) {
     const problems = runtimeConfigProblems(config, ZONES[options.env]);
 
     for (const problem of problems) fail(`/runtime-config.js: ${problem}`);
-    if (problems.length === 0) ok(`runtime config is valid for ${options.env}: ${Object.keys(config.flags).length} flag(s)`);
+    if (problems.length === 0)
+      ok(`runtime config is valid for ${options.env}: ${Object.keys(config.flags).length} flag(s)`);
   }
 
   // 3. The shell, on every route.
@@ -346,13 +384,19 @@ export async function run(options, write = console.log) {
     const response = route === '/' ? shell : await request('GET', route);
     const problems = [];
 
-    if (response.status !== 200) problems.push(`expected 200, got ${response.status || response.error}`);
-    if (!/text\/html/i.test(header(response, 'content-type'))) problems.push(`type "${header(response, 'content-type')}" is not HTML`);
+    if (response.status !== 200)
+      problems.push(`expected 200, got ${response.status || response.error}`);
+    if (!/text\/html/i.test(header(response, 'content-type')))
+      problems.push(`type "${header(response, 'content-type')}" is not HTML`);
     if (sha(response.body) !== shellHash) problems.push('the document differs from the shell of /');
     problems.push(...shellMarkerProblems(response.body.toString('utf8')));
-    if (!revalidates(header(response, 'cache-control'))) problems.push(`cache-control "${header(response, 'cache-control')}" lets it be reused unchecked`);
+    if (!revalidates(header(response, 'cache-control')))
+      problems.push(
+        `cache-control "${header(response, 'cache-control')}" lets it be reused unchecked`
+      );
 
-    if (!options.direct && response.status === 200) problems.push(...routeHeaderProblems(response, baseline, policy, config, options.env));
+    if (!options.direct && response.status === 200)
+      problems.push(...routeHeaderProblems(response, baseline, policy, config, options.env));
 
     expect(problems.length === 0, `${route} answers the shell`, `${route}: ${problems.join('; ')}`);
   }
@@ -364,16 +408,24 @@ export async function run(options, write = console.log) {
   const unknownHead = await request('HEAD', unknownPath);
   const unknownProblems = [];
 
-  if (unknown.status !== 404) unknownProblems.push(`expected 404, got ${unknown.status || unknown.error}`);
-  if (!/text\/html/i.test(header(unknown, 'content-type'))) unknownProblems.push(`type "${header(unknown, 'content-type')}" is not HTML`);
-  if (!revalidates(header(unknown, 'cache-control'))) unknownProblems.push(`cache-control "${header(unknown, 'cache-control')}" lets it be reused unchecked`);
+  if (unknown.status !== 404)
+    unknownProblems.push(`expected 404, got ${unknown.status || unknown.error}`);
+  if (!/text\/html/i.test(header(unknown, 'content-type')))
+    unknownProblems.push(`type "${header(unknown, 'content-type')}" is not HTML`);
+  if (!revalidates(header(unknown, 'cache-control')))
+    unknownProblems.push(
+      `cache-control "${header(unknown, 'cache-control')}" lets it be reused unchecked`
+    );
   unknownProblems.push(...shellMarkerProblems(unknown.body.toString('utf8')));
   if (!hasId('app-runtime-config').test(unknown.body.toString('utf8'))) {
     unknownProblems.push('no #app-runtime-config block');
   }
-  if (!options.direct) unknownProblems.push(...routeHeaderProblems(unknown, baseline, policy, config, options.env));
+  if (!options.direct)
+    unknownProblems.push(...routeHeaderProblems(unknown, baseline, policy, config, options.env));
   if (unknownHead.status !== 404 || unknownHead.body.length !== 0) {
-    unknownProblems.push(`HEAD answers ${unknownHead.status || unknownHead.error} with ${unknownHead.body.length} bytes`);
+    unknownProblems.push(
+      `HEAD answers ${unknownHead.status || unknownHead.error} with ${unknownHead.body.length} bytes`
+    );
   }
 
   expect(
@@ -385,7 +437,9 @@ export async function run(options, write = console.log) {
   const head = await request('HEAD', '/');
 
   expect(
-    head.status === 200 && head.body.length === 0 && header(head, 'content-type') === header(shell, 'content-type'),
+    head.status === 200 &&
+      head.body.length === 0 &&
+      header(head, 'content-type') === header(shell, 'content-type'),
     'HEAD / agrees with GET and has no body',
     `HEAD /: status ${head.status || head.error}, ${head.body.length} bytes, type "${header(head, 'content-type')}"`
   );
@@ -394,7 +448,11 @@ export async function run(options, write = console.log) {
   const files = referencedFiles(html, options.origin);
   const scriptOrder = files.filter((file) => /\.m?js$/.test(file));
 
-  expect(Boolean(configTag), 'the shell holds the #app-runtime-config block', 'the shell has no #app-runtime-config block: the runtime config has nowhere to go');
+  expect(
+    Boolean(configTag),
+    'the shell holds the #app-runtime-config block',
+    'the shell has no #app-runtime-config block: the runtime config has nowhere to go'
+  );
   expect(
     files.includes('/runtime-config.js'),
     'the shell loads /runtime-config.js',
@@ -402,16 +460,25 @@ export async function run(options, write = console.log) {
   );
   expect(
     scriptOrder.indexOf('/runtime-config.js') !== -1 &&
-      scriptOrder.indexOf('/runtime-config.js') < scriptOrder.findIndex((file) => file.startsWith('/static/')),
+      scriptOrder.indexOf('/runtime-config.js') <
+        scriptOrder.findIndex((file) => file.startsWith('/static/')),
     'the config script comes before the bundle',
     'the config script must come before the first script under /static/'
   );
-  expect(!/localhost|127\.0\.0\.1/i.test(html), 'the shell names no local address', 'the shell names a local address');
+  expect(
+    !/localhost|127\.0\.0\.1/i.test(html),
+    'the shell names no local address',
+    'the shell names a local address'
+  );
 
   // 4. Every file that the shell names.
   const statics = files.filter((file) => file.startsWith('/static/'));
 
-  expect(statics.some((file) => /\.m?js$/.test(file)), `the shell names ${statics.length} file(s) under /static/`, 'the shell names no script under /static/');
+  expect(
+    statics.some((file) => /\.m?js$/.test(file)),
+    `the shell names ${statics.length} file(s) under /static/`,
+    'the shell names no script under /static/'
+  );
 
   for (const file of files) {
     if (file === '/runtime-config.js') continue;
@@ -421,10 +488,13 @@ export async function run(options, write = console.log) {
     const problems = [];
     const expected = MIME.find(([pattern]) => pattern.test(file))?.[1];
 
-    if (response.status !== 200) problems.push(`expected 200, got ${response.status || response.error}`);
+    if (response.status !== 200)
+      problems.push(`expected 200, got ${response.status || response.error}`);
     if (response.status === 200 && response.body.length === 0) problems.push('empty body');
-    if (looksLikeHtml(response)) problems.push('the answer is HTML (the fallback shell, not the file)');
-    if (expected && !expected.test(header(response, 'content-type'))) problems.push(`type "${header(response, 'content-type')}"`);
+    if (looksLikeHtml(response))
+      problems.push('the answer is HTML (the fallback shell, not the file)');
+    if (expected && !expected.test(header(response, 'content-type')))
+      problems.push(`type "${header(response, 'content-type')}"`);
     if (!options.direct && header(response, 'x-content-type-options').toLowerCase() !== 'nosniff') {
       problems.push('no x-content-type-options: nosniff');
     }
@@ -438,7 +508,9 @@ export async function run(options, write = console.log) {
     }
 
     if (headResponse.status !== response.status || headResponse.body.length !== 0) {
-      problems.push(`HEAD answers ${headResponse.status || headResponse.error} with ${headResponse.body.length} bytes`);
+      problems.push(
+        `HEAD answers ${headResponse.status || headResponse.error} with ${headResponse.body.length} bytes`
+      );
     }
 
     expect(problems.length === 0, `${file} answers`, `${file}: ${problems.join('; ')}`);
@@ -455,19 +527,31 @@ export async function run(options, write = console.log) {
       const cacheControl = header(response, 'cache-control');
       const label = index === 0 ? 'first' : 'second';
 
-      if (response.status !== 404) problems.push(`${label} answer is ${response.status || response.error}, not 404`);
-      if (looksLikeHtml(response) && response.status === 200) problems.push(`${label} answer is the shell`);
-      if (!/no-store|no-cache|max-age=0/i.test(cacheControl) || /immutable|public/i.test(cacheControl) || maxAge(cacheControl) > 0) {
+      if (response.status !== 404)
+        problems.push(`${label} answer is ${response.status || response.error}, not 404`);
+      if (looksLikeHtml(response) && response.status === 200)
+        problems.push(`${label} answer is the shell`);
+      if (
+        !/no-store|no-cache|max-age=0/i.test(cacheControl) ||
+        /immutable|public/i.test(cacheControl) ||
+        maxAge(cacheControl) > 0
+      ) {
         problems.push(`${label} answer has cache-control "${cacheControl}", which may be stored`);
       }
-      if (/HIT/i.test(header(response, 'cf-cache-status'))) problems.push(`${label} answer came from the Cloudflare cache`);
+      if (/HIT/i.test(header(response, 'cf-cache-status')))
+        problems.push(`${label} answer came from the Cloudflare cache`);
     });
 
     const headMissing = await request('HEAD', missing);
 
-    if (headMissing.status !== 404) problems.push(`HEAD answers ${headMissing.status || headMissing.error}, not 404`);
+    if (headMissing.status !== 404)
+      problems.push(`HEAD answers ${headMissing.status || headMissing.error}, not 404`);
 
-    expect(problems.length === 0, `${missing.replace(token, '<random>')} is a 404 that is not cached`, `${missing.replace(token, '<random>')}: ${problems.join('; ')}`);
+    expect(
+      problems.length === 0,
+      `${missing.replace(token, '<random>')} is a 404 that is not cached`,
+      `${missing.replace(token, '<random>')}: ${problems.join('; ')}`
+    );
   }
 
   // 6. Health.
@@ -487,7 +571,10 @@ export async function run(options, write = console.log) {
   if (last.bad > 0) return finish(failures, write);
 
   if (last.commits.size !== 1 || lastCommit !== served) {
-    return void_(write, `the version changed during the run (${served.slice(0, 12)} then ${[...last.commits].map((c) => c.slice(0, 12)).join(', ') || 'no valid answer'})`);
+    return void_(
+      write,
+      `the version changed during the run (${served.slice(0, 12)} then ${[...last.commits].map((c) => c.slice(0, 12)).join(', ') || 'no valid answer'})`
+    );
   }
 
   ok('the same commit answered at the end of the run');
@@ -500,24 +587,32 @@ function routeHeaderProblems(response, baseline, policy, config, env) {
   const problems = [];
 
   for (const [name, value] of baseline) {
-    if (header(response, name) !== value) problems.push(`${name} is "${header(response, name)}", expected "${value}"`);
+    if (header(response, name) !== value)
+      problems.push(`${name} is "${header(response, name)}", expected "${value}"`);
   }
 
-  if (config) problems.push(...cspProblems(header(response, 'content-security-policy'), policy, config));
+  if (config)
+    problems.push(...cspProblems(header(response, 'content-security-policy'), policy, config));
 
   const robots = header(response, 'x-robots-tag');
 
-  if (env === 'test' && !/noindex/i.test(robots)) problems.push('test must send X-Robots-Tag: noindex');
+  if (env === 'test' && !/noindex/i.test(robots))
+    problems.push('test must send X-Robots-Tag: noindex');
   if (env === 'prod' && robots) problems.push(`prod must not send X-Robots-Tag, got "${robots}"`);
-  if (header(response, 'last-modified')) problems.push('Last-Modified must be removed, or a rolled-back page stays cached');
+  if (header(response, 'last-modified'))
+    problems.push('Last-Modified must be removed, or a rolled-back page stays cached');
 
   return problems;
 }
 
 function void_(write, reason) {
   write(`VOID ${reason}.`);
-  write('     The public host sends each request to either version while a canary runs, so this run proves nothing.');
-  write('     Run it again when the rollout has ended, or against the canary Service with --direct.');
+  write(
+    '     The public host sends each request to either version while a canary runs, so this run proves nothing.'
+  );
+  write(
+    '     Run it again when the rollout has ended, or against the canary Service with --direct.'
+  );
 
   return VOID;
 }
@@ -529,7 +624,9 @@ function finish(failures, write, origin, routeCount, fileCount) {
     return 1;
   }
 
-  write(`PASS ${origin}: ${routeCount} routes and ${fileCount} files answer as the deployed site must`);
+  write(
+    `PASS ${origin}: ${routeCount} routes and ${fileCount} files answer as the deployed site must`
+  );
 
   return 0;
 }

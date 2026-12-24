@@ -3,12 +3,7 @@
   "title": "crm chart values",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "missingChunksNotCached",
-    "runtimeConfig",
-    "vilna-service",
-    "noindex"
-  ],
+  "required": ["missingChunksNotCached", "runtimeConfig", "vilna-service", "noindex"],
   "properties": {
     "global": {
       "type": "object"
@@ -16,12 +11,7 @@
     "vilna-service": {
       "description": "CRM rules on top of the library's own schema.",
       "type": "object",
-      "required": [
-        "configFiles",
-        "httpRoute",
-        "metrics",
-        "priorityClassName"
-      ],
+      "required": ["configFiles", "httpRoute", "metrics", "priorityClassName"],
       "properties": {
         "name": {
           "const": "crm"
@@ -36,9 +26,7 @@
         },
         "metrics": {
           "type": "object",
-          "required": [
-            "enabled"
-          ],
+          "required": ["enabled"],
           "properties": {
             "enabled": {
               "const": false
@@ -52,12 +40,7 @@
         },
         "httpRoute": {
           "type": "object",
-          "required": [
-            "enabled",
-            "parentRefs",
-            "hostnames",
-            "rules"
-          ],
+          "required": ["enabled", "parentRefs", "hostnames", "rules"],
           "properties": {
             "enabled": {
               "const": true
@@ -71,14 +54,7 @@
               ]
             },
             "hostnames": {
-              "enum": [
-                [
-                  "app.vilnacrm.com"
-                ],
-                [
-                  "app.vilnacrmtest.com"
-                ]
-              ]
+              "enum": [["app.vilnacrm.com"], ["app.vilnacrmtest.com"]]
             },
             "rules": {
               "type": "array",
@@ -86,10 +62,7 @@
               "maxItems": 1,
               "items": {
                 "type": "object",
-                "required": [
-                  "port",
-                  "responseHeaders"
-                ],
+                "required": ["port", "responseHeaders"],
                 "properties": {
                   "port": {
                     "const": "http"
@@ -97,15 +70,10 @@
                   "matches": false,
                   "responseHeaders": {
                     "type": "object",
-                    "required": [
-                      "set",
-                      "remove"
-                    ],
+                    "required": ["set", "remove"],
                     "properties": {
                       "remove": {
-                        "const": [
-                          "Last-Modified"
-                        ]
+                        "const": ["Last-Modified"]
                       },
                       "set": {
                         "type": "array",
@@ -148,12 +116,7 @@
       "description": "Becomes a script that every visitor runs and the Content-Security-Policy, so every field is limited. The zone of the URLs is checked below.",
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "apiBaseUrl",
-        "graphqlUrl",
-        "notificationEventsUrl",
-        "flags"
-      ],
+      "required": ["apiBaseUrl", "graphqlUrl", "notificationEventsUrl", "flags"],
       "properties": {
         "apiBaseUrl": {
           "type": "string"
@@ -206,9 +169,7 @@
               "httpRoute": {
                 "properties": {
                   "hostnames": {
-                    "const": [
-                      "app.vilnacrm.com"
-                    ]
+                    "const": ["app.vilnacrm.com"]
                   }
                 }
               }
@@ -255,9 +216,7 @@
               "httpRoute": {
                 "properties": {
                   "hostnames": {
-                    "const": [
-                      "app.vilnacrmtest.com"
-                    ]
+                    "const": ["app.vilnacrmtest.com"]
                   }
                 }
               }

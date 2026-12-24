@@ -146,6 +146,10 @@ Linting & Formatting
   make check-auth-seed-gate: scans the built bundles so the test-only preloaded-auth seed cannot ship
   make build-image: builds the cluster image, the last stage of the Dockerfile
   make test-image: runs that image as the cluster does and probes it
+  make test-chart: lints, unit-tests and renders deploy/chart (needs helm and helm-unittest)
+  make test-chart-scripts: runs the Bats suites of the chart and the deployed-site checks on the host
+  make check-deployed-site: checks once that the app on test or prod is whole (SITE_ENV, SITE_COMMIT)
+  make check-released-site: waits for the released commit on test, then runs that check
   make lint-security-headers: fails when a serve config drifts from config/security-headers.json
   make security-headers-generate: regenerates the headers of both serve configs from the policy
   make check-security-headers: boots the production image and asserts the security-header baseline
@@ -505,6 +509,8 @@ a row names a workflow that does not exist.
 | `codecov`                | Coverage upload                                        |
 | `image optimization`     | Lossless compression of committed images               |
 | `image testing`          | The cluster image runs as the cluster runs it          |
+| `chart testing`          | The Helm chart passes its tests and the platform rules |
+| `service-ci`             | Only the release App changes `release.yaml`            |
 
 ### Scheduled, push and release monitors
 
@@ -521,6 +527,7 @@ a row names a workflow that does not exist.
 | `main verification`                     | Lint, codegen check and unit tests after a merge |
 | `generate changelog and create release` | Changelog, version bump, tag, release assets     |
 | `publish`                               | Cluster image, behind `CRM_PUBLISH_ENABLED`      |
+| `deployed site`                         | The test site serves a merged release whole      |
 | `release health`                        | Daily release-train check to a tracking issue    |
 | `sentry release and source maps`        | Sentry release with uploaded source maps         |
 | `storybook deploy`                      | Storybook published to GitHub Pages from `main`  |
