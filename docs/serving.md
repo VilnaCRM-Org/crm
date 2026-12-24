@@ -23,8 +23,9 @@ Its files come from the stage `build`, never from the test harness.
 
 Build it with `make build-image` and test it with `make test-image`. The test runs the image as the
 cluster does and checks the table above, every route, the headers and the compressed copies. The
-workflow `image testing` does the same on every pull request, where the image may have at most
-71.25 MB uncompressed.
+workflow `image testing` does the same on every pull request, and `publish.yml` on the published
+image. In both the image may have at most 71.25 MB uncompressed. The published one also holds the
+files of earlier releases.
 
 `make scan-image` scans this image too, but Trivy finds no package list in it: the server is one
 static binary. A green scan therefore says nothing about the server. Follow the advisories of

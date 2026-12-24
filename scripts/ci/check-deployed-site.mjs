@@ -223,10 +223,7 @@ function hasId(id, global = false, tag = '[a-z][a-z0-9]*') {
   );
 }
 
-/**
- * Why a document is not the app shell: no title, or not exactly one #root (a blank or wrong page).
- * The title is printed as JSON, so a line break in it cannot start a workflow command in the log.
- */
+/** Why a document is not the app shell: no title, or not exactly one #root (a blank or wrong page). */
 export function shellMarkerProblems(html) {
   const problems = [];
   const titles = [...html.matchAll(/<title[^>]*>([\s\S]*?)<\/title>/gi)].map((match) =>
@@ -236,7 +233,7 @@ export function shellMarkerProblems(html) {
 
   if (titles.length !== 1 || titles[0] !== TITLE) {
     problems.push(
-      `the title is ${titles.length ? titles.map((title) => JSON.stringify(title)).join(', ') : 'missing'}, expected "${TITLE}"`
+      `the title is ${titles.length ? `"${titles.join('", "')}"` : 'missing'}, expected "${TITLE}"`
     );
   }
   if (roots !== 1) problems.push(`the document has ${roots} #root element(s), expected exactly 1`);
@@ -244,7 +241,14 @@ export function shellMarkerProblems(html) {
   return problems;
 }
 
-export async function run(options, write = console.log) {
+/**
+ * One line of output for one message. The messages quote the site, and a line that starts with `::`
+ * is a command for the runner of GitHub Actions, so a line break is printed as an escape.
+ */
+const oneLine = (message) => String(message).replace(/\r/g, '\\r').replace(/\n/g, '\\n');
+
+export async function run(options, writeLine = console.log) {
+  const write = (message) => writeLine(oneLine(message));
   const request = client(options);
   const policy = loadPolicy(resolve(root, 'config/security-headers.json'));
   const baseline = baselineHeaders(policy);
@@ -637,7 +641,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try {
     process.exitCode = await run(options);
   } catch (error) {
-    console.error(`check-deployed-site: ${error.stack ?? error}`);
+    console.error(`check-deployed-site: ${oneLine(error.stack ?? error)}`);
     process.exitCode = 1;
   }
 }

@@ -46,8 +46,10 @@ describe('the caller of the release check (issue #417)', () => {
     const having = (pattern: RegExp): string[] =>
       files.filter((file) => pattern.test(readWorkflow(file)));
 
-    expect(having(/^\s+pull_request_target:/m)).toEqual(['service-ci.yml']);
+    expect(having(/^[^#\n]*\bpull_request_target\b/m)).toEqual(['service-ci.yml']);
     expect(having(/zizmor:\s*ignore/)).toEqual(['service-ci.yml']);
-    expect(text.match(/zizmor:\s*ignore.{20}/g)).toEqual(['zizmor: ignore[dangerous-triggers]']);
+    const exceptions = text.match(/zizmor:\s*ignore[^\n\]]*\]?/g);
+
+    expect(exceptions).toEqual(['zizmor: ignore[dangerous-triggers]']);
   });
 });

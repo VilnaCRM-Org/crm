@@ -345,6 +345,14 @@ check_site() {
   ! grep -q '^::' <<< "$output"
 }
 
+@test "prints a config value with a line break on one line, so it is no workflow command" {
+  check_site test '.["/runtime-config.js"].body |= sub("https://api.vilnacrmtest.com/graphql"; "x\\\\n::error::injected")'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'graphqlUrl must use https: x\n::error::injected'
+  run grep '^::' <<< "$output"
+  [ "$status" -eq 1 ]
+}
+
 @test "blocks on a page with no title" {
   check_site test '.["/"].body |= sub("<title>VilnaCRM</title>"; "")'
   [ "$status" -eq 1 ]

@@ -31,6 +31,7 @@ jobs:
       - name: Build the image
         run: make build-image
 
-      # The budget holds only here: a published image also carries the files of earlier releases.
+      # The budget of CRM-NFR-4. publish.yml holds the published image to the same limit, with the files
+      # of earlier releases in it.
       - name: Test the image
         run: SERVING_IMAGE_MAX_BYTES=71250000 make test-image
