@@ -51,6 +51,29 @@ issue rather than a red check.
 > token (see the top of this section), so treat them as not yet applied until the eleven
 > required checks are recorded here. Adding them is a maintainer action.
 
+### Cluster release checks — issue #417
+
+Both must be required before `CRM_PUBLISH_ENABLED` is set
+([runbook](../runbooks/k8s-release-and-rollback.md)). The rule names the job only:
+
+| Required check            | What a red run means                                               |
+| ------------------------- | ------------------------------------------------------------------ |
+| `crm chart`               | The chart fails its tests or a platform rule (`chart-testing.yml`) |
+| `release / Release shape` | Someone else than the org App changes `release.yaml`               |
+
+`release / Release shape` comes from `service-ci.yml`, whose event `pull_request_target` takes the
+workflow from `main`. So it cannot report on the pull request that adds it. Require it only after that
+merge, or no pull request can be merged.
+
+That event is the one exception in the scan of the workflows. `zizmor` reports it as
+`dangerous-triggers`, and the owner approved an inline `zizmor: ignore[dangerous-triggers]` on
+2026-12-24 for this rule in this file only. It is safe because the file only calls the org workflow
+with read rights: it has no checkout, no run step and no secret, and
+`tests/unit/tooling/service-ci-workflow.test.ts` fails when that changes. Every other rule of the scan
+stays as it is, for this file too.
+
+`deployed site` must **not** be required, because it has no `pull_request` trigger.
+
 ## Merge queue — issue #185 (phase 2)
 
 Pull-request checks run against the pull-request head, not against the tree that a merge

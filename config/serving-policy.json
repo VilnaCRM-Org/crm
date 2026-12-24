@@ -1,0 +1,29 @@
+{
+  "root": "/srv/crm/site",
+  "port": 8080,
+  "requiredRuntimeConfig": ["apiBaseUrl", "graphqlUrl", "notificationEventsUrl"],
+  "noStore": ["/runtime-config.js", "/version.json"],
+  "shellRoutes": [
+    "/sign-up",
+    "/sign-in",
+    "/sign-in/two-factor",
+    "/password-recovery",
+    "/password-reset",
+    "/auth/callback/*",
+    "/auth/social-link",
+    "/confirm-email",
+    "/email-change/confirm",
+    "/email-change/cancel",
+    "/settings",
+    "/forbidden",
+    "/server-error",
+    "/boards",
+    "/products",
+    "/orders",
+    "/contacts",
+    "/analytics",
+    "/settings/integrations",
+    "/settings/webhooks",
+    "/settings/billing"
+  ]
+}

@@ -8,6 +8,7 @@ import errorPageLoader from '@/components/error-boundary/error-page-loader';
 import UIErrorBoundary from '@/components/error-boundary/ui-error-boundary';
 import ERROR_PAGE_FONT_FACES from '@/components/error-page/config/error-page-fonts';
 import type { ErrorPageModule } from '@/components/types/error-page';
+import appConfigGuard from '@/config/runtime/app-config-guard';
 import appConfigSource from '@/config/runtime/app-config-source';
 import BrowserConnectivityAdapter from '@/lib/connectivity/browser-connectivity-adapter';
 import useConnectivityStore from '@/lib/connectivity/use-connectivity-store';
@@ -55,6 +56,7 @@ let configError: Error | undefined;
 
 try {
   appConfigSource.load();
+  appConfigGuard.assertComplete();
 } catch (cause) {
   configError = cause instanceof Error ? cause : new Error(String(cause));
   observabilityCore.report(configError, { source: 'bootstrap:runtime-config' });

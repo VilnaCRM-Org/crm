@@ -1,0 +1,139 @@
+suite: refused values
+values:
+  - ../values-prod.yaml
+set:
+  missingChunksNotCached: true
+  vilna-service.image.digest: sha256:abababababababababababababababababababababababababababababababab
+release: { name: crm, namespace: crm }
+tests:
+  - it: refuses a release that does not mount the runtime config
+    set:
+      vilna-service.configFiles: []
+    asserts:
+      - failedTemplate: { errorPattern: configFiles }
+
+  - it: refuses a runtime config mounted anywhere else
+    set:
+      vilna-service.configFiles: [{ key: RUNTIME_CONFIG_JS, mountPath: /srv/crm/site/other.js }]
+    asserts:
+      - failedTemplate: { errorPattern: configFiles }
+
+  - it: refuses a route that lets browsers revalidate against an older release
+    set:
+      vilna-service.httpRoute.rules[0].responseHeaders.remove: []
+    asserts:
+      - failedTemplate: { errorPattern: remove }
+
+  - it: refuses an unreleased chart, which has no image digest
+    set:
+      vilna-service.image.digest: null
+    asserts:
+      - failedTemplate: { errorPattern: digest }
+
+  - it: refuses another image
+    set:
+      vilna-service.image.repository: ghcr.io/vilnacrm-org/website
+    asserts:
+      - failedTemplate: { errorPattern: repository }
+
+  - it: refuses a rollout that nobody could judge, for lack of a minimum request rate
+    set:
+      vilna-service.analysis.minRequestRate: null
+    asserts:
+      - failedTemplate: { errorPattern: minRequestRate }
+
+  - it: refuses a rollout whose last step is not measured
+    set:
+      vilna-service.canary.steps: [{ setWeight: 50 }, { pause: { duration: 5m } }]
+    asserts:
+      - failedTemplate: { errorPattern: promoted unmeasured }
+
+  - it: refuses a more specific match, which would take a path from the holding page early
+    set:
+      vilna-service.httpRoute.rules[0].matches: [{ path: { type: Exact, value: /en } }]
+    asserts:
+      - failedTemplate: { errorPattern: "matches': false schema" }
+
+  - it: refuses a listener name, which would leave the host without the route
+    set:
+      vilna-service.httpRoute.parentRefs: [{ name: edge, namespace: edge, sectionName: app }]
+    asserts:
+      - failedTemplate: { errorPattern: parentRefs }
+
+  - it: refuses hosts of two environments, or hosts of the website
+    set:
+      vilna-service.httpRoute.hostnames: [app.vilnacrm.com, app.vilnacrmtest.com]
+    asserts:
+      - failedTemplate: { errorPattern: hostnames }
+
+  - it: refuses the apex of the website as a host of the app
+    set:
+      vilna-service.httpRoute.hostnames: [vilnacrm.com]
+    asserts:
+      - failedTemplate: { errorPattern: hostnames }
+
+  - it: refuses server metrics, which would be public
+    set:
+      vilna-service.metrics.enabled: true
+    asserts:
+      - failedTemplate: { errorPattern: metrics }
+
+  - it: refuses the test priority class in prod
+    set:
+      vilna-service.priorityClassName: vilna-test
+    asserts:
+      - failedTemplate: { errorPattern: priorityClassName }
+
+  - it: refuses a hand-written policy, which would not follow the runtime config
+    set:
+      vilna-service.httpRoute.rules:
+        - port: http
+          responseHeaders:
+            remove: [Last-Modified]
+            set:
+              - { name: content-security-policy, value: 'default-src *' }
+    asserts:
+      - failedTemplate: { errorPattern: responseHeaders/set }
+
+  - it: refuses a release without the runtime config
+    set:
+      runtimeConfig: null
+    asserts:
+      - failedTemplate: { errorPattern: runtimeConfig }
+
+  - it: keeps prod off while a missing script can be cached for a year
+    template: templates/cache-guard.tpl
+    set:
+      missingChunksNotCached: false
+    asserts:
+      - failedTemplate: { errorPattern: prod stays off }
+
+  - it: lets prod render once the Cloudflare rule is proven
+    template: templates/cache-guard.tpl
+    asserts:
+      - hasDocuments: { count: 0 }
+
+  - it: lets test render, where the Cloudflare rule is tried first
+    template: templates/cache-guard.tpl
+    values:
+      - ../values-test.yaml
+    set:
+      missingChunksNotCached: false
+    release: { name: crm, namespace: crm-test }
+    asserts:
+      - hasDocuments: { count: 0 }
+
+  - it: refuses noindex in prod, which would hide the app from search for good
+    set:
+      noindex: true
+    asserts:
+      - failedTemplate: { errorPattern: noindex }
+
+  - it: refuses a test render that can be indexed
+    values:
+      - ../values-test.yaml
+    set:
+      noindex: false
+    release: { name: crm, namespace: crm-test }
+    asserts:
+      - failedTemplate: { errorPattern: noindex }

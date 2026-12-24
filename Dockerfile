@@ -1,4 +1,6 @@
-FROM mirror.gcr.io/library/node:24.11.0-alpine3.21@sha256:0d4cd385375043fc4612c20ede8b240b6b560dfdaef7cdaeff8e440c6a5b8499 AS base
+# `base` and every stage built from it run on the build machine, whatever platform the image is for:
+# their output is static files, and an emulated Bun install would take many times longer.
+FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/node:24.11.0-alpine3.21@sha256:0d4cd385375043fc4612c20ede8b240b6b560dfdaef7cdaeff8e440c6a5b8499 AS base
 
 ARG BUN_VERSION=1.4.4
 ARG CURL_VERSION=8.14.1-r3
@@ -137,7 +139,7 @@ FROM mirror.gcr.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786
 ARG CURL_VERSION=8.23.0-r0
 ARG LIBSTDCPP_VERSION=15.2.0-r5
 ARG OPENSSL_VERSION=3.5.10-r0
-ARG BUSYBOX_VERSION=1.37.0-r32
+ARG BUSYBOX_VERSION=1.37.0-r35
 
 WORKDIR /app
 
@@ -184,5 +186,57 @@ USER node
 # -------- Test-harness Image --------
 FROM serve-base AS test-harness
 
+# The harness bundle talks to the mocks on localhost, so this image, and only this one, starts from
+# the baseline whose Content-Security-Policy allows them.
+ENV SECURITY_HEADERS_PROFILE=harness
+ENV SERVE_CONFIG_BASELINE=/app/config/serve.harness.json
+COPY --chown=node:node config/serve.harness.json ./config/
 COPY --from=build-test-harness --chown=node:node /app/dist-production ./dist
 USER node
+
+
+# -------- Previous Release --------
+# The image of the previous release, whose hashed files stay in the next one. The publish workflow
+# replaces this empty stage through a build context: `--build-context
+# predecessor=docker-image://ghcr.io/vilnacrm-org/crm@sha256:<digest>`. Without one the image holds
+# only its own files. Only files are read, so one platform of it is enough.
+FROM --platform=$BUILDPLATFORM scratch AS predecessor
+
+
+# -------- Served Root --------
+# The files, the retention manifest and the server configuration of the cluster image
+# (scripts/ci/serving/, docs/serving.md). Built from `build`, never from `build-test-harness`.
+FROM base AS served-root
+
+# The commit that /version.json reports: `unknown` for a bare `docker build`, else 40 hex characters.
+ARG COMMIT_SHA=unknown
+# ISO-8601 UTC instant of the release; the build time when empty.
+ARG SOURCE_DATE=
+# Digest of the predecessor image; required exactly when the predecessor stage is not empty.
+ARG PREDECESSOR_DIGEST=
+# `1` when the predecessor was aborted before any user reached it.
+ARG PREDECESSOR_ABORTED=
+# Commit that production still serves, whose files stay whatever their age; empty when unknown.
+ARG SERVING_RELEASE=
+
+COPY scripts/security-headers.js ./scripts/
+COPY scripts/ci/serving/ ./scripts/ci/serving/
+COPY config/security-headers.json config/serving-policy.json ./config/
+COPY --from=build /app/dist-production ./dist
+COPY --from=predecessor / /predecessor/
+RUN node scripts/ci/serving/build-served-root.mjs
+
+
+# -------- Cluster Image --------
+# What the VilnaCRM clusters run, and the stage that the org workflow publishes: it builds the last
+# stage of this file, so nothing may follow (tests/unit/tooling/serving-image.test.ts).
+# static-web-server without a shell or a package manager, as 65532, with a read-only root: it writes
+# nothing. The chart mounts /srv/crm/site/runtime-config.js, which this image does not hold.
+FROM ghcr.io/static-web-server/static-web-server:2.44.4@sha256:9816c7236b4ff2b591f0866870943efd56887803bf6fd4e7d7195790933b58d9 AS serving
+
+COPY --from=served-root /srv/crm /srv/crm
+COPY --from=served-root /etc/static-web-server/static-web-server.toml /etc/static-web-server/
+
+USER 65532:65532
+EXPOSE 8080
+CMD ["--config-file", "/etc/static-web-server/static-web-server.toml"]

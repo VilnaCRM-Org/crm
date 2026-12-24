@@ -47,11 +47,16 @@ export type Env = Record<string, string | undefined>;
 
 export const CACHE_CONTROL: string;
 export const CONNECT_SRC: string;
+export type HeaderProfile = 'production' | 'harness';
+
 export const CSP_HEADER: string;
+export const HARNESS_PROFILE: 'harness';
 export const IMG_SRC: string;
 export const POLICY_PATH: string;
+export const PRODUCTION_PROFILE: 'production';
 
 export function assertBaselineFloors(policy: SecurityHeaderPolicy): SecurityHeaderPolicy;
+export function assertRuntimeOrigins(policy: SecurityHeaderPolicy, env: Env, profile: string): void;
 export function buildCsp(
   policy: SecurityHeaderPolicy,
   extraConnectSrc?: string[],
@@ -76,6 +81,7 @@ export function extendRuntimeImgSrc(
   policy: SecurityHeaderPolicy,
   env: Env
 ): string[];
+export function isLoopbackOrigin(origin: string): boolean;
 export function loadPolicy(policyPath?: string): SecurityHeaderPolicy;
 export function originOf(raw: unknown): string | null;
 export function originsFromEnv(variables: readonly string[], env: Env): string[];
@@ -88,7 +94,7 @@ export function renderHeadersBlock(
 export function renderServeConfig(
   policy: SecurityHeaderPolicy,
   env: Env,
-  existing?: Record<string, unknown>
+  options?: { existing?: Record<string, unknown>; profile?: HeaderProfile }
 ): ServeConfig;
 export function documentHeaders(
   policy: SecurityHeaderPolicy,

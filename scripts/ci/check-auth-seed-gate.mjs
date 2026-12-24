@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Preloaded-auth-token seed gate (issue #158) and sandbox-support check (issue #309).
+ * Preloaded-auth-token seed gate (issue #158) and retired-sandbox check (issue #417).
  *
  * Scans an emitted bundle and asserts whether the test-only auth seed seam
  * (src/config/env/preloaded-auth-token.ts) survived the build:
@@ -8,11 +8,9 @@
  *   --expect absent   a deployable build: the window key, the opt-in flag name and the
  *                     token literal must all be gone, dead-code-eliminated by the
  *                     `NODE_ENV === 'production' && ENABLE_PRELOADED_AUTH_TOKEN_SEED !== 'true'`
- *                     guard. The same build must still carry what a pull-request sandbox
- *                     needs, because sandboxes are built from it (issue #309): the runtime-gated
- *                     demo login (src/config/env/sandbox-demo-session-provider.ts, found by its
- *                     storage key and demo email) and a 404.html that is a byte copy of
- *                     index.html.
+ *                     guard. The same build must also be free of what the retired pull-request
+ *                     sandboxes needed: the host prefix that switched the demo login on in a
+ *                     production build, and the 404.html copy of the shell.
  *   --expect present  the ephemeral Playwright/Lighthouse build: the seam must still be
  *                     there, otherwise the `absent` run proves nothing (it would pass just
  *                     as well against a bundle that never contained the seam).
@@ -26,7 +24,7 @@
  */
 
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { join, extname } from 'node:path';
+import { basename, extname, join } from 'node:path';
 
 // Everything except source maps: an allowlist of script extensions would miss a leak that
 // landed in an unexpected asset type, and reading a font or image as utf8 simply never matches.
@@ -34,8 +32,7 @@ const SKIPPED_EXTENSION = '.map';
 const WINDOW_KEY = '__PRELOADED_AUTH_TOKEN__';
 const OPT_IN_FLAG = 'ENABLE_PRELOADED_AUTH_TOKEN_SEED';
 const ENV_TOKEN_VAR = 'REACT_APP_LHCI_PRELOADED_AUTH_TOKEN';
-const SANDBOX_DEMO_MARKERS = ['vilnacrm.sandbox-demo-session', 'demo@vilnacrm.com'];
-const SHELL_DOCUMENT = 'index.html';
+const SANDBOX_HOST_PREFIX = 'sandbox-crm-';
 const FALLBACK_DOCUMENT = '404.html';
 
 const FLAGS = new Map([
@@ -136,42 +133,23 @@ function assertAbsent(files, token) {
   );
 }
 
-// The 404.html deep-link fallback must be the shell itself: a missing or stale copy would answer
-// a sandbox deep link with S3's error page or with a page the router cannot boot from.
-function fallbackDocumentProblem(dir) {
-  const fallback = join(dir, FALLBACK_DOCUMENT);
-  const shell = join(dir, SHELL_DOCUMENT);
-  if (!existsSync(fallback)) return `${FALLBACK_DOCUMENT} is missing`;
-  if (!existsSync(shell)) return `${SHELL_DOCUMENT} is missing`;
-  if (!readFileSync(fallback).equals(readFileSync(shell))) {
-    return `${FALLBACK_DOCUMENT} is not a byte copy of ${SHELL_DOCUMENT}`;
-  }
-  return null;
-}
+function assertNoSandboxSupport(files) {
+  const hosts = findIdentifiers(files, [SANDBOX_HOST_PREFIX]).get(SANDBOX_HOST_PREFIX);
+  const copies = files.filter((file) => basename(file) === FALLBACK_DOCUMENT);
 
-function assertSandboxSupport(dir, files) {
-  const missing = [...findIdentifiers(files, SANDBOX_DEMO_MARKERS)]
-    .filter(([, matches]) => matches.length === 0)
-    .map(([identifier]) => `missing ${identifier}`);
-  const problems = [...missing, fallbackDocumentProblem(dir)].filter((problem) => problem !== null);
-
-  if (problems.length > 0) {
+  if (hosts.length > 0 || copies.length > 0) {
+    console.error('❌ The deployable bundle still carries support for the retired sandboxes.');
+    reportHits(new Map([[SANDBOX_HOST_PREFIX, hosts]]));
+    for (const file of copies) console.error(`  ${file}`);
     console.error(
-      `❌ The deployable bundle cannot serve a pull-request sandbox (${files.length} assets ` +
-        `scanned): ${problems.join(', ')}.`
-    );
-    console.error(
-      '\nSandboxes are built from this bundle, so it must keep the runtime-gated demo login and\n' +
-        'emit 404.html as a byte copy of index.html; without them a sandbox has no login and no\n' +
-        'deep links (issue #309).'
+      '\nNo host may switch the demo login on in a production build (issue #417): it is for\n' +
+        'development only. Keep SandboxDemoSessionProvider gated by NODE_ENV alone.'
     );
     process.exitCode = 1;
     return;
   }
 
-  console.log(
-    `✅ The deployable bundle keeps the sandbox demo login and the ${FALLBACK_DOCUMENT} fallback.`
-  );
+  console.log('✅ No sandbox host and no 404.html in the deployable bundle.');
 }
 
 function assertPresent(files, token) {
@@ -203,7 +181,7 @@ const assets = collectAssets(args.dir);
 
 if (args.expect === 'absent') {
   assertAbsent(assets, args.token);
-  assertSandboxSupport(args.dir, assets);
+  assertNoSandboxSupport(assets);
 } else {
   assertPresent(assets, args.token);
 }

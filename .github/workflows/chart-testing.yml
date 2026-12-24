@@ -1,0 +1,114 @@
+# Tests deploy/chart on every pull request (issue #417; S18.4): scripts/ci/test-chart.sh lints,
+# unit-tests and renders the chart, and checks each render against the admission rules of
+# bootstrap-infrastructure and against the rules of the app. The bats suites then test the scripts
+# themselves on a host with PyYAML, which the dev container of `bats testing` does not have.
+#
+# No path filter: the check is meant to be required on `main`, and a required check that does not
+# run blocks the merge, also that of a release.
+#
+# The library chart comes from GHCR, by version and by the digest in
+# deploy/chart/vilna-service.digest. There is no local copy and no skip, so a green job always
+# tested the published library.
+name: chart testing
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  chart:
+    name: crm chart
+    # Not `latest`: the scripts need the PyYAML of this image.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      # The pins of platform/versions.yaml in bootstrap-infrastructure.
+      HELM_VERSION: 3.22.1
+      HELM_SHA256: 896cf63684a42a723d61c980369d6e588330927deb13676ca0d85006dd6da0ea
+      HELM_UNITTEST_VERSION: 1.3.0
+      HELM_UNITTEST_SHA256: 086174ce86e866266a70d1144764a8eac7dc04b9825141df09df0900773b040a
+      # The version and the integrity of bun.lock; a unit test compares them.
+      BATS_VERSION: 1.13.0
+      BATS_SHA512: 8224982864ce70f6722436df6d3b7301e74b70d59d8c22db5d8537fccc0f9e3caf0d7ceee83830f1dd8cfbc8c78595d29ac08c490a82a7e601b09eb4dd43b8bd
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The commit of `main` that published the library of deploy/chart/vilna-service.digest
+      # (v0.47.0). Move the two together.
+      - name: Checkout the admission rules
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: VilnaCRM-Org/bootstrap-infrastructure
+          ref: 00b52820a374c253bdd2f6f7be67a42ae9b40fd6
+          path: .bootstrap-infrastructure
+          sparse-checkout: scripts/platform_chart_admission.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: 'v3.1.6'
+
+      # The package is public, so no login is needed.
+      - name: Verify the signature of the library chart
+        run: |
+          set -euo pipefail
+          digest="$(cat deploy/chart/vilna-service.digest)"
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || {
+            echo "::error file=deploy/chart/vilna-service.digest::no digest of the library chart is recorded"
+            exit 1
+          }
+          cosign verify \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-identity https://github.com/VilnaCRM-Org/bootstrap-infrastructure/.github/workflows/library-chart-publish.yml@refs/heads/main \
+            "ghcr.io/vilnacrm-org/charts/vilna-service@${digest}" > /dev/null
+
+      - name: Install the pinned helm, helm-unittest and bats
+        run: |
+          set -euo pipefail
+          fetch() {
+            curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --retry 3 \
+              --output "$2" "$1"
+          }
+          fetch "https://get.helm.sh/helm-v${HELM_VERSION}-linux-amd64.tar.gz" "$RUNNER_TEMP/helm.tgz"
+          echo "${HELM_SHA256}  $RUNNER_TEMP/helm.tgz" | sha256sum --check --strict -
+          fetch "https://github.com/helm-unittest/helm-unittest/releases/download/v${HELM_UNITTEST_VERSION}/helm-unittest-linux-amd64-${HELM_UNITTEST_VERSION}.tgz" \
+            "$RUNNER_TEMP/unittest.tgz"
+          echo "${HELM_UNITTEST_SHA256}  $RUNNER_TEMP/unittest.tgz" | sha256sum --check --strict -
+          fetch "https://registry.npmjs.org/bats/-/bats-${BATS_VERSION}.tgz" "$RUNNER_TEMP/bats.tgz"
+          echo "${BATS_SHA512}  $RUNNER_TEMP/bats.tgz" | sha512sum --check --strict -
+          mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/bats" "$RUNNER_TEMP/helm-plugins/unittest"
+          tar -xzf "$RUNNER_TEMP/helm.tgz" -C "$RUNNER_TEMP/bin" --strip-components=1 linux-amd64/helm
+          tar -xzf "$RUNNER_TEMP/unittest.tgz" -C "$RUNNER_TEMP/helm-plugins/unittest"
+          tar -xzf "$RUNNER_TEMP/bats.tgz" -C "$RUNNER_TEMP/bats" --strip-components=1
+          {
+            echo "$RUNNER_TEMP/bin"
+            echo "$RUNNER_TEMP/bats/bin"
+          } >> "$GITHUB_PATH"
+          echo "HELM_PLUGINS=$RUNNER_TEMP/helm-plugins" >> "$GITHUB_ENV"
+
+      - name: Test the chart
+        env:
+          CHART_ADMISSION_CHECKER: .bootstrap-infrastructure/scripts/platform_chart_admission.py
+        run: make test-chart
+
+      - name: Test the chart and site scripts
+        run: make test-chart-scripts BATS_FORMATTER=tap

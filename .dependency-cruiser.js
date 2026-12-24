@@ -64,6 +64,7 @@ module.exports = {
           // test/runtime manual mocks
           '(^|/)__mocks__/.*[.](?:js|cjs|mjs|ts|cts|mts|jsx|tsx)$',
           '^src/index[.]tsx$', // app entrypoint
+          '^public/runtime-config[.]js$', // loaded by public/index.html, never imported
           '^codegen[.]ts$', // graphql-codegen config (consumed by the CLI, not imported)
           '^tests/load/utils/test-data[.]js$', // ad-hoc load-test data generator
           // console-gate fixtures: run by a child Jest process, never imported (issue #192)

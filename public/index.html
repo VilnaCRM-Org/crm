@@ -23,10 +23,15 @@
       from APP_CONFIG_* environment variables at container start, so the same built image
       serves any environment without a rebuild. The values here are the committed defaults;
       see src/config/runtime/README.md and docs/feature-flags.md.
+
+      In the cluster there is no entrypoint: the chart mounts /runtime-config.js, which replaces
+      the JSON below. Both scripts are deferred and run in document order, so it runs before the
+      bundle. Every other stack serves the empty public/runtime-config.js.
     -->
     <script id="app-runtime-config" type="application/json">
       { "flags": {} }
     </script>
+    <script defer src="/runtime-config.js"></script>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>

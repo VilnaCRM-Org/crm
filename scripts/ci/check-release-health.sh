@@ -14,6 +14,8 @@
 #   RELEASE_JOB                   name of the calling release job   (default release)
 #   RELEASE_ASSET_PREFIX          tarball name prefix               (default crm-dist-)
 #   RELEASE_IMAGE_NAME            GHCR container package name       (default crm)
+#   CRM_PUBLISH_ENABLED           `true` while publish.yml owns the package; a release then pushes
+#                                 no image tagged with its version  (default empty)
 #   RELEASE_HEALTH_BODY_FILE      issue body path                   (default reports/release-health/issue-body.md)
 #   RUN_URL                       link recorded in the issue        (optional)
 set -eu
@@ -106,7 +108,9 @@ else
   rm -f "$release_error"
 
   image_error="$(mktemp)"
-  if IMAGE_TAGS="$(gh api --paginate "orgs/$ORG/packages/container/$RELEASE_IMAGE_NAME/versions" \
+  if [ "${CRM_PUBLISH_ENABLED:-}" = 'true' ]; then
+    printf 'release-health: publish.yml owns the image, so no image tagged %s is expected\n' "$VERSION"
+  elif IMAGE_TAGS="$(gh api --paginate "orgs/$ORG/packages/container/$RELEASE_IMAGE_NAME/versions" \
     --jq '.[].metadata.container.tags[]' 2>"$image_error")"; then
     if ! printf '%s\n' "$IMAGE_TAGS" | grep -qxF "$VERSION"; then
       offend "GHCR package \`$RELEASE_IMAGE_NAME\` has no image tagged \`$VERSION\`; the \`make publish-image\` step did not push it"

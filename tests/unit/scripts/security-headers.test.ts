@@ -11,12 +11,15 @@ import {
 import * as headerRenderer from '../../../scripts/render-security-headers';
 import {
   CSP_HEADER,
+  HARNESS_PROFILE,
   assertBaselineFloors,
+  assertRuntimeOrigins,
   buildCsp,
   committedConnectSrc,
   committedImgSrc,
   extendRuntimeConnectSrc,
   extendRuntimeImgSrc,
+  isLoopbackOrigin,
   loadPolicy,
   originOf,
   originsFromEnv,
@@ -75,6 +78,61 @@ describe('scripts/security-headers.js (issue #113)', () => {
     });
   });
 
+  describe('isLoopbackOrigin', () => {
+    it.each([
+      'http://localhost:8080',
+      'http://localhost.',
+      'http://api.vilnacrm.localhost',
+      'http://127.0.0.1',
+      'http://127.8.9.10:3000',
+      'http://0.0.0.0:3000',
+      'http://[::1]:3000',
+      'http://[::]:3000',
+      'http://[::ffff:127.0.0.1]:3000',
+    ])('recognizes %s', (origin) => {
+      expect(isLoopbackOrigin(origin)).toBe(true);
+    });
+
+    it.each([
+      'https://api.vilnacrm.example',
+      'https://localhost.vilnacrm.example',
+      'https://mylocalhost',
+      'https://127.0.0.1.example',
+      'https://10.0.0.1',
+      'https://[2001:db8::1]',
+    ])('leaves %s alone', (origin) => {
+      expect(isLoopbackOrigin(origin)).toBe(false);
+    });
+  });
+
+  describe('assertRuntimeOrigins', () => {
+    it.each([
+      'APP_CONFIG_API_BASE_URL',
+      'APP_CONFIG_GRAPHQL_URL',
+      'APP_CONFIG_NOTIFICATION_EVENTS_URL',
+      'APP_CONFIG_AVATAR_ORIGIN',
+    ])('names %s when it points a production browser at its own machine', (variable) => {
+      const env = { [variable]: 'http://localhost:4000/graphql' };
+
+      expect(() => assertRuntimeOrigins(clonePolicy(), env, 'production')).toThrow(
+        `${variable} must not be a loopback address, got "http://localhost:4000/graphql".`
+      );
+      expect(() => assertRuntimeOrigins(clonePolicy(), env, HARNESS_PROFILE)).not.toThrow();
+    });
+
+    it('accepts public origins and unset settings', () => {
+      const env = { APP_CONFIG_API_BASE_URL: 'https://api.example', APP_CONFIG_GRAPHQL_URL: '' };
+
+      expect(() => assertRuntimeOrigins(clonePolicy(), env, 'production')).not.toThrow();
+    });
+
+    it('refuses an unknown profile', () => {
+      expect(() => assertRuntimeOrigins(clonePolicy(), {}, 'test')).toThrow(
+        'the header profile must be production or harness, got "test".'
+      );
+    });
+  });
+
   describe('CSP serialization', () => {
     it('round-trips a policy through serialize and parse', () => {
       const directives = clonePolicy().contentSecurityPolicy.directives;
@@ -124,7 +182,7 @@ describe('scripts/security-headers.js (issue #113)', () => {
           REACT_APP_MOCKOON_URL: 'http://localhost:8080',
           REACT_APP_GRAPHQL_URL: 'http://localhost:4000/graphql',
         },
-        { cleanUrls: false }
+        { existing: { cleanUrls: false }, profile: HARNESS_PROFILE }
       );
 
       expect(rendered.cleanUrls).toBe(false);
@@ -148,6 +206,27 @@ describe('scripts/security-headers.js (issue #113)', () => {
       ]);
     });
 
+    it('drops the mocks from the production profile and keeps Sentry', () => {
+      const policy = clonePolicy();
+      const rendered = composeServeConfig(policy, {
+        REACT_APP_MOCKOON_URL: 'http://localhost:8080',
+        REACT_APP_GRAPHQL_URL: 'http://127.0.0.1:4000/graphql',
+        REACT_APP_SENTRY_DSN: 'https://key@o1.ingest.sentry.example/1',
+      });
+
+      expect(parseCsp(cspOf(rendered))['connect-src']).toEqual([
+        "'self'",
+        'https://o1.ingest.sentry.example',
+      ]);
+      expect(parseCsp(cspOf(rendered))['img-src']).toEqual(["'self'", 'data:']);
+    });
+
+    it('refuses an unknown profile instead of guessing one', () => {
+      expect(() =>
+        composeServeConfig(clonePolicy(), {}, { profile: 'staging' as 'production' })
+      ).toThrow('the header profile must be production or harness, got "staging".');
+    });
+
     it('emits response headers everywhere and document headers after the CSP', () => {
       const policy = clonePolicy();
       const [response, document] = composeServeConfig(policy, {}).headers;
@@ -168,7 +247,7 @@ describe('scripts/security-headers.js (issue #113)', () => {
     it('appends runtime API origins to connect-src, idempotently', () => {
       const policy = clonePolicy();
       const serveConfig = composeServeConfig(policy, {
-        REACT_APP_MOCKOON_URL: 'http://localhost:8080',
+        REACT_APP_MOCKOON_URL: 'https://build.example',
       });
       const env = {
         APP_CONFIG_API_BASE_URL: 'https://api.example/api',
@@ -185,7 +264,7 @@ describe('scripts/security-headers.js (issue #113)', () => {
 
       expect(parseCsp(cspOf(serveConfig))['connect-src']).toEqual([
         "'self'",
-        'http://localhost:8080',
+        'https://build.example',
         'https://api.example',
         'https://graphql.example',
         'https://events.example',
@@ -212,7 +291,7 @@ describe('scripts/security-headers.js (issue #113)', () => {
     it('appends the runtime API and avatar origins to img-src only, idempotently', () => {
       const policy = clonePolicy();
       const serveConfig = composeServeConfig(policy, {
-        REACT_APP_MOCKOON_URL: 'http://localhost:8080',
+        REACT_APP_MOCKOON_URL: 'https://build.example',
       });
       const env = {
         APP_CONFIG_API_BASE_URL: 'https://api.example/api',
@@ -229,11 +308,11 @@ describe('scripts/security-headers.js (issue #113)', () => {
       expect(committedImgSrc(serveConfig, policy)).toEqual([
         "'self'",
         'data:',
-        'http://localhost:8080',
+        'https://build.example',
         'https://api.example',
         'https://cdn.example',
       ]);
-      expect(committedConnectSrc(serveConfig, policy)).toEqual(["'self'", 'http://localhost:8080']);
+      expect(committedConnectSrc(serveConfig, policy)).toEqual(["'self'", 'https://build.example']);
     });
 
     it('fails container start on an avatar origin that is not an http(s) URL', () => {
@@ -295,21 +374,41 @@ describe('scripts/security-headers.js (issue #113)', () => {
         'X-Content-Type-Options is missing',
       ],
       [
-        'HSTS max-age below 180 days',
+        'HSTS max-age below one year',
         (policy): Policy =>
-          withHeader(policy, 'Strict-Transport-Security', 'max-age=3600; includeSubDomains'),
-        'Strict-Transport-Security "max-age=3600; includeSubDomains" is weaker',
+          withHeader(
+            policy,
+            'Strict-Transport-Security',
+            'max-age=31535999; includeSubDomains; preload'
+          ),
+        'Strict-Transport-Security "max-age=31535999; includeSubDomains; preload" is weaker',
       ],
       [
         'HSTS without includeSubDomains',
-        (policy): Policy => withHeader(policy, 'Strict-Transport-Security', 'max-age=31536000'),
-        'Strict-Transport-Security "max-age=31536000" is weaker',
+        (policy): Policy =>
+          withHeader(policy, 'Strict-Transport-Security', 'max-age=31536000; preload'),
+        'Strict-Transport-Security "max-age=31536000; preload" is weaker',
+      ],
+      [
+        'HSTS without preload',
+        (policy): Policy =>
+          withHeader(policy, 'Strict-Transport-Security', 'max-age=31536000; includeSubDomains'),
+        'Strict-Transport-Security "max-age=31536000; includeSubDomains" is weaker',
+      ],
+      [
+        'Cross-Origin-Resource-Policy opened to other origins',
+        (policy): Policy => withHeader(policy, 'Cross-Origin-Resource-Policy', 'cross-origin'),
+        'Cross-Origin-Resource-Policy "cross-origin" is weaker',
       ],
       [
         'HSTS whose max-age is only a substring of another directive',
         (policy): Policy =>
-          withHeader(policy, 'Strict-Transport-Security', 'notmax-age=31536000; includeSubDomains'),
-        'Strict-Transport-Security "notmax-age=31536000; includeSubDomains" is weaker',
+          withHeader(
+            policy,
+            'Strict-Transport-Security',
+            'notmax-age=31536000; includeSubDomains; preload'
+          ),
+        'Strict-Transport-Security "notmax-age=31536000; includeSubDomains; preload" is weaker',
       ],
       [
         'X-Frame-Options ALLOWALL',
@@ -463,16 +562,40 @@ describe('scripts/generate-serve-config.js (issue #113)', () => {
     expect(loadBuildEnv(join(tmpdir(), 'absent-serve-config', '.env'))).toEqual({});
   });
 
-  it('renders the committed serve.json byte for byte from the policy and .env.example', () => {
-    const policy = loadPolicy();
+  it.each([
+    ['serve.json', 'production'],
+    ['config/serve.harness.json', 'harness'],
+  ] as const)('renders the committed %s byte for byte from the policy', (file, profile) => {
     const env = loadBuildEnv(join(projectRoot, '.env.example'));
-    const committed = readFileSync(join(projectRoot, 'serve.json'), 'utf8');
+    const committed = readFileSync(join(projectRoot, file), 'utf8');
 
-    expect(composeServeJson(policy, env, JSON.parse(committed))).toBe(committed);
+    expect(composeServeJson(loadPolicy(), env, JSON.parse(committed), profile)).toBe(committed);
+  });
+
+  it('allows the mocks in the harness baseline alone', () => {
+    const cspIn = (file: string): string =>
+      cspOf(JSON.parse(readFileSync(join(projectRoot, file), 'utf8')) as HeaderRules);
+
+    expect(cspIn('serve.json')).not.toMatch(/localhost|127\.0\.0\.1/);
+    expect(parseCsp(cspIn('config/serve.harness.json'))['connect-src']).toEqual([
+      "'self'",
+      'http://localhost:8080',
+      'http://localhost:4000',
+    ]);
   });
 });
 
 describe('scripts/render-security-headers.js (issue #113)', () => {
+  it('refuses a loopback runtime origin unless the image is the test harness', () => {
+    const committed = readFileSync(join(projectRoot, 'serve.json'), 'utf8');
+    const env = { APP_CONFIG_GRAPHQL_URL: 'http://localhost:4000/graphql' };
+    const render = (profile: Record<string, string>): string[] =>
+      headerRenderer.renderSecurityHeaders(committed, { ...env, ...profile }, loadPolicy()).origins;
+
+    expect(() => render({})).toThrow('APP_CONFIG_GRAPHQL_URL must not be a loopback address');
+    expect(render({ SECURITY_HEADERS_PROFILE: 'harness' })).toEqual(['http://localhost:4000']);
+  });
+
   it('rewrites only the connect-src and img-src directives of the served config', () => {
     const policy = loadPolicy();
     const committed = readFileSync(join(projectRoot, 'serve.json'), 'utf8');

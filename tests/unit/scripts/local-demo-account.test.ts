@@ -9,7 +9,6 @@ import { buildEmail, buildPassword } from '@tests/builders';
 const START_SCRIPT = resolve(__dirname, '../../../scripts/local-stack/start.sh');
 
 const localStackHost = (): SandboxDemoHost => ({
-  location: { hostname: 'vilnacrm.localhost' },
   localStorage: {
     getItem: () => null,
     setItem: (): void => undefined,

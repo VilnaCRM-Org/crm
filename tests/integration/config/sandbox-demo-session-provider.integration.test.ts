@@ -13,7 +13,6 @@ import {
 
 const STORAGE_KEY = 'vilnacrm.sandbox-demo-session';
 const demoCredentials = { email: 'demo@vilnacrm.com', password: 'Demo1234' };
-const sandboxHost = 'sandbox-crm-prod-main.s3-website.eu-central-1.amazonaws.com';
 
 const loadAuthState = async (): Promise<AuthState> => {
   const store = await loadIsolated(() => import('@auth/stores/use-auth-store'));
@@ -58,16 +57,13 @@ describe('sandbox demo session provider Integration', () => {
     expect(await loadAuthState()).toMatchObject({ email: '', token: null });
   });
 
-  it('is active in a production build only on a sandbox S3 website host', () => {
+  it('is inert in a production build', () => {
     process.env.NODE_ENV = 'production';
-    const onHost = (hostname: string): SandboxDemoSessionProvider =>
-      new SandboxDemoSessionProvider({ location: { hostname }, localStorage });
+    localStorage.setItem(STORAGE_KEY, demoCredentials.email);
+    const provider = new SandboxDemoSessionProvider({ localStorage });
 
-    expect(onHost(sandboxHost).signIn(demoCredentials)).not.toBeNull();
-    expect(onHost(sandboxHost).restore()).not.toBeNull();
-    expect(onHost('crm.vilnacrm.com').restore()).toBeNull();
-    expect(onHost('sandbox-crm-x.evil.com').signIn(demoCredentials)).toBeNull();
-    expect(new SandboxDemoSessionProvider({ localStorage }).signIn(demoCredentials)).toBeNull();
+    expect(provider.signIn(demoCredentials)).toBeNull();
+    expect(provider.restore()).toBeNull();
   });
 
   it('degrades to no persistence when storage refuses every call', () => {

@@ -8,6 +8,7 @@ This index lists the Architecture Decision Records for this repository.
 - [ADR-004: Read notification-service through GraphQL only](./004-notification-service-graphql-only.md)
 - [ADR-005: Link social accounts over GraphQL, with a REST link start and a public relay route](./005-social-account-linking-transport.md)
 - [ADR-006: Sign in with social providers over user-service's REST flow](./006-social-sign-in-over-rest.md)
+- [ADR-007: Serve the cluster image with static-web-server and a mounted runtime configuration](./007-static-web-server-runtime.md)
 
 ## Writing a new ADR
 

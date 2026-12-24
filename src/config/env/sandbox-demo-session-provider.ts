@@ -54,20 +54,7 @@ export class SandboxDemoSessionProvider {
   }
 
   private isActive(): boolean {
-    const hostname = this.host.location?.hostname;
-
-    return (
-      process.env.NODE_ENV !== 'production' ||
-      (hostname !== undefined && this.isSandboxHost(hostname))
-    );
-  }
-
-  private isSandboxHost(hostname: string): boolean {
-    return (
-      hostname.startsWith('sandbox-crm-') &&
-      hostname.endsWith('.amazonaws.com') &&
-      hostname.split('.').some((label) => label === 's3-website' || label.startsWith('s3-website-'))
-    );
+    return process.env.NODE_ENV !== 'production';
   }
 }
 

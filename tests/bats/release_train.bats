@@ -430,6 +430,20 @@ run_push() {
   grep -F 'GHCR has no `crm` container package' "$SANDBOX/body.md"
 }
 
+@test "health monitor expects no version-tagged image while publish.yml owns the package" {
+  export FAKE_GH_IMAGE_TAGS='0.2.0'
+  export CRM_PUBLISH_ENABLED=true
+  run_health
+  [ "$status" -eq 0 ]
+  assert_output_contains 'publish.yml owns the image'
+  run grep -F 'packages/container' "$COMMAND_LOG"
+  [ "$status" -ne 0 ]
+  export CRM_PUBLISH_ENABLED=false
+  run_health
+  [ "$status" -eq 1 ]
+  grep -F 'no image tagged `0.3.0`' "$SANDBOX/body.md"
+}
+
 @test "health monitor stays quiet when the offences are already recorded" {
   export FAKE_GH_JOBS='failure\trelease / build'
   export FAKE_GH_ISSUE_NUMBER=42
@@ -628,7 +642,7 @@ run_push() {
   printf '%s\n' "$step" | grep -qF 'bundle="${tarballs[0]}.sigstore.json"'
   printf '%s\n' "$step" | grep -qF 'cosign sign-blob --yes --bundle "$bundle" "${tarballs[0]}"'
   printf '%s\n' "$step" | grep -qF 'gh release upload "$RELEASE_TAG" "$bundle"'
-  for name in 'Install cosign' 'Sign the production image' 'Sign the release tarball'; do
+  for name in 'Install cosign' 'Sign the release tarball'; do
     step="$(step_code "$name")"
     printf '%s\n' "$step" | grep -qE "^[0-9]+: +if: \\\$\{\{ steps\.changelog\.outputs\.skipped == 'false' \}\}$"
   done
@@ -696,7 +710,7 @@ run_push() {
 
 @test "autorelease packs the tarball, attaches it at release creation, and publishes the image, all gated on a real release" {
   local step
-  for name in 'Pack the release tarball' 'Create Release' 'Log in to the GitHub Container Registry' 'Publish the production image'; do
+  for name in 'Pack the release tarball' 'Create Release'; do
     step="$(step_code "$name")"
     [ -n "$step" ]
     printf '%s\n' "$step" | grep -qE "^[0-9]+: +if: \\\$\{\{ steps\.changelog\.outputs\.skipped == 'false' \}\}$"
@@ -706,6 +720,25 @@ run_push() {
   [ -n "$(code_line 'gh release create "\$RELEASE_TAG" "\$\{tarballs\[0\]\}"')" ]
   [ -n "$(code_line '^[0-9]+: +packages: write$')" ]
   [ -n "$(workflow_job_code build | grep -E '^[0-9]+: +timeout-minutes: [0-9]+$')" ]
+}
+
+@test "autorelease touches the image only on a release and only while publish.yml does not own the package" {
+  local step
+  for name in 'Log in to the GitHub Container Registry' 'Publish the production image' \
+    'Attest the production image' 'Sign the production image'; do
+    step="$(step_code "$name")"
+    printf '%s\n' "$step" | grep -qE "^[0-9]+: +if: \\\$\{\{ steps\.changelog\.outputs\.skipped == 'false' && vars\.CRM_PUBLISH_ENABLED != 'true' \}\}$"
+  done
+  # Exactly these four know the switch: the tarball belongs to the release either way.
+  [ "$(workflow_code | grep -cF 'CRM_PUBLISH_ENABLED')" -eq 4 ]
+}
+
+@test "every job of publish.yml runs only while the switch is on, so one workflow pushes at a time" {
+  local jobs guards
+  jobs="$(sed -n '/^jobs:$/,$p' "$PROJECT_ROOT/.github/workflows/publish.yml" | grep -cE '^  [a-z-]+:$')"
+  guards="$(grep -cxF "    if: \${{ vars.CRM_PUBLISH_ENABLED == 'true' }}" "$PROJECT_ROOT/.github/workflows/publish.yml")"
+  [ "$jobs" -eq 4 ]
+  [ "$guards" -eq "$jobs" ]
 }
 
 # --- make targets ---------------------------------------------------------------

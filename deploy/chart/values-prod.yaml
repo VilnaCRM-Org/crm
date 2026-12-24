@@ -1,0 +1,31 @@
+# Prod stays off until the behaviour of the Cloudflare rule for /static/ is seen in test
+# (docs/runbooks/k8s-release-and-rollback.md, "Missing scripts"). A pull request sets it true in the
+# second release (step 9 of docs/crm-launch.md of bootstrap-infrastructure). That proves the rule in
+# test only: the rule for prod follows in step 10, before anything renders in prod at step 13.
+missingChunksNotCached: false
+
+# What the browser reads, and the origins the CSP derives from it. Public. All are required, and
+# `avatarOrigin` is optional (see the schema).
+runtimeConfig:
+  apiBaseUrl: https://api.vilnacrm.com
+  graphqlUrl: https://api.vilnacrm.com/graphql
+  notificationEventsUrl: https://api.vilnacrm.com
+  flags: {}
+
+vilna-service:
+  replicas: 2
+  priorityClassName: vilna-prod
+  canary:
+    # At most 80 % and under 40 minutes in total.
+    steps:
+      - setWeight: 25
+      - analysis: &measured
+          templates:
+            - templateName: error-rate
+            - templateName: latency-p95
+            - templateName: restarts
+      - setWeight: 50
+      - analysis: *measured
+  httpRoute:
+    hostnames:
+      - app.vilnacrm.com

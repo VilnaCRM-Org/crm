@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
- * scripts/generate-serve-config.js - render the `headers` block of serve.json from
- * config/security-headers.json (issue #113).
+ * scripts/generate-serve-config.js - render the `headers` block of serve.json and of
+ * config/serve.harness.json from config/security-headers.json (issues #113, #417). The first is the
+ * baseline of the deployable image and allows no loopback origin; the second is the baseline of the
+ * test image and allows the mocks.
  *
  * Build-time API origins (the REACT_APP_* URLs RSBuild inlines into the bundle) are read from the
  * tracked .env.example only — never from the untracked local .env (issue #142) — so the
@@ -9,8 +11,8 @@
  * (APP_CONFIG_*) are appended by scripts/render-security-headers.js at container start.
  *
  * Usage:
- *   node scripts/generate-serve-config.js            # rewrite serve.json
- *   node scripts/generate-serve-config.js --check    # exit 1 when serve.json is stale
+ *   node scripts/generate-serve-config.js            # rewrite both files
+ *   node scripts/generate-serve-config.js --check    # exit 1 when one of them is stale
  */
 
 'use strict';
@@ -21,10 +23,18 @@ const path = require('path');
 const dotenv = require('dotenv');
 const { expand } = require('dotenv-expand');
 
-const { loadPolicy, renderServeConfig } = require('./security-headers');
+const {
+  HARNESS_PROFILE,
+  PRODUCTION_PROFILE,
+  loadPolicy,
+  renderServeConfig,
+} = require('./security-headers');
 
 const projectRoot = path.resolve(__dirname, '..');
-const SERVE_CONFIG_PATH = path.join(projectRoot, 'serve.json');
+const SERVE_CONFIGS = [
+  { file: 'serve.json', profile: PRODUCTION_PROFILE },
+  { file: 'config/serve.harness.json', profile: HARNESS_PROFILE },
+];
 const DOTENV_PATH = path.join(projectRoot, '.env.example');
 
 function readIfPresent(filePath) {
@@ -52,35 +62,43 @@ function readExistingServeConfig(current) {
   return current === null ? {} : JSON.parse(current);
 }
 
-function renderServeJson(policy, env, existing) {
-  return `${JSON.stringify(renderServeConfig(policy, env, existing), null, 2)}\n`;
+/** @param {import('./security-headers').HeaderProfile} [profile] */
+function renderServeJson(policy, env, existing, profile = PRODUCTION_PROFILE) {
+  return `${JSON.stringify(renderServeConfig(policy, env, { existing, profile }), null, 2)}\n`;
 }
 
-function main(argv) {
-  const check = argv.includes('--check');
-  const policy = loadPolicy();
-  const env = loadBuildEnv();
-  const current = readIfPresent(SERVE_CONFIG_PATH);
-  const rendered = renderServeJson(policy, env, readExistingServeConfig(current));
+function processConfig({ file, profile }, { policy, env, check }) {
+  const target = path.join(projectRoot, file);
+  const current = readIfPresent(target);
+  const rendered = renderServeJson(policy, env, readExistingServeConfig(current), profile);
 
   if (rendered === current) {
-    process.stdout.write(
-      'generate-serve-config: serve.json matches config/security-headers.json\n'
-    );
-    return 0;
+    process.stdout.write(`generate-serve-config: ${file} matches config/security-headers.json\n`);
+    return true;
   }
 
   if (check) {
     process.stderr.write(
-      'generate-serve-config: serve.json is stale relative to config/security-headers.json and ' +
+      `generate-serve-config: ${file} is stale relative to config/security-headers.json and ` +
         '.env.example; run `make security-headers-generate` and commit the result.\n'
     );
-    return 1;
+    return false;
   }
 
-  fs.writeFileSync(SERVE_CONFIG_PATH, rendered);
-  process.stdout.write('generate-serve-config: wrote serve.json\n');
-  return 0;
+  fs.writeFileSync(target, rendered);
+  process.stdout.write(`generate-serve-config: wrote ${file}\n`);
+  return true;
+}
+
+function main(argv) {
+  const context = {
+    policy: loadPolicy(),
+    env: loadBuildEnv(),
+    check: argv.includes('--check'),
+  };
+  const results = SERVE_CONFIGS.map((config) => processConfig(config, context));
+
+  return results.every(Boolean) ? 0 : 1;
 }
 
 module.exports = { loadBuildEnv, renderServeJson };

@@ -26,6 +26,23 @@ Content-Security-Policy without a nonce.
 `serve.json` already sends `Cache-Control: no-cache` for `/` and `/index.html`, so a redeploy is
 never served from a stale cache.
 
+### In the cluster: a mounted script
+
+The cluster image runs a static server with a read-only root and has no entrypoint, so nothing can
+rewrite the shell there. The chart mounts one generated script at `/runtime-config.js`, and the
+shell loads it with `defer`, after the block and before the bundle. The script replaces the text of
+the block:
+
+```js
+document.getElementById('app-runtime-config').textContent = '{"apiBaseUrl":"https://…","flags":{}}';
+```
+
+The image does not hold the file, and its block carries
+`data-required="apiBaseUrl graphqlUrl notificationEventsUrl"`. `appConfigGuard` refuses to start
+the app when one of these is absent or is not an `http(s)` URL, so a missing mount shows the
+error page and never the addresses of the local mocks. Every other stack serves the empty
+`public/runtime-config.js`. See [`docs/serving.md`](../../../docs/serving.md).
+
 ### Why inline and not a fetched `app-config.json`
 
 The auth pages are gated by a Lighthouse mobile performance floor that has no headroom
@@ -42,6 +59,7 @@ Same reasoning as `@/config/env`, and measured on this codebase before choosing:
 | File                   | Deps  | Reads          | Use it from                            |
 | ---------------------- | ----- | -------------- | -------------------------------------- |
 | `app-config-source.ts` | none  | lazy, memoized | paint path / any zod-free code         |
+| `app-config-guard.ts`  | none  | when called    | `src/index.tsx`, before the render     |
 | `app-config.ts`        | `zod` | once, frozen   | container-resolved code wanting typing |
 | `app-config-schema.ts` | `zod` | —              | the zod contract (constraints)         |
 | `types/*.ts`           | none  | —              | the hand-authored interfaces           |
@@ -76,7 +94,8 @@ Fail-fast happens at the earliest point that can act on it, not only in the brow
    so a misconfigured deployment never starts serving.
 2. **Browser boot** — `src/index.tsx` calls `appConfigSource.load()` before rendering the app, so
    a malformed or non-object JSON block raises a named error that is reported and rendered through
-   the shell's `ErrorFallback` instead of silently degrading to defaults.
+   the shell's `ErrorFallback` instead of silently degrading to defaults. In the cluster image
+   `appConfigGuard.assertComplete()` then requires the three addresses.
 3. **Container-resolved code** — `appConfig` validates the same raw block, received through
    `appConfigSource.validated`, against the zod schema when the DI graph loads, and
    `tests/unit/config/runtime/app-config-defaults.test.ts` validates the **committed** block in
@@ -180,7 +199,8 @@ introduce, roll out, remove — is documented in `docs/feature-flags.md`.
 3. For a flag: add the name to the `FeatureFlag` union in `types/feature-flag.ts` and to
    `FEATURE_FLAG_DEFAULTS` in `feature-flag-service.ts`.
 4. For a URL setting: add the `APP_CONFIG_*` variable to `URL_SETTINGS` in
-   `scripts/render-app-config.js`.
+   `scripts/render-app-config.js`, and add the key to `requiredRuntimeConfig` in
+   `config/serving-policy.json` when the cluster cannot run without it.
 5. Declare the environment variable in the tracked `.env.example` and in your local `.env`
    (`make check-env-sync`), and pass it through the `prod` service in `docker-compose.test.yml`.
 6. Read it through `appConfigSource` (paint path) or `appConfig` (container-resolved code) — never

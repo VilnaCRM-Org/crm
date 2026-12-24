@@ -235,23 +235,21 @@ waiting forever on a check that never reports.
 The same standalone-Docker shape gates the supply chain (issue #140). `supply-chain security`
 runs `make scan-secrets` (gitleaks over the full git history, then a seeded-credential positive
 control that fails if the scanner detects nothing), `make scan-dependencies` (Trivy over the
-production closure of `bun.lock`) and `make scan-image` (Trivy over the built `production`
-image); the dependency and image scans block on a fixable HIGH/CRITICAL finding, while the
-secret scan fails on any detected secret or a failed positive control. `sbom` runs `make sbom`
-and uploads
-the CycloneDX documents, attaching them to a release after it is published (a failed attachment
-files an `sbom-missing` tracking issue; retry with `gh workflow run sbom.yml -f release_tag=<tag>`).
-Reproduce any of them with
-the same target — the Makefile owns the digest pins, severity floor and flags, so the local run
-and CI cannot disagree. `make scan-secrets` needs a full-depth clone: the job checks out with
-`fetch-depth: 0`, and a shallow clone (`--depth 1`, or a default GitHub checkout) scans only the
-tip and passes on a secret that was committed and later removed. The weekly
-`make report-dependency-audit` scans the full lockfile, dev tooling included, into one
-`dependency-audit` tracking issue; it is reporting, not blocking, and never runs on a pull
-request. Fix a finding by updating the dependency, rebuilding on a patched base image, or
-removing and rotating the secret — never with a `.trivyignore`, a widened `.gitleaks.toml`
-allowlist, or a lowered severity. Which of these jobs belong in the required list is in
-"Required status checks (maintainer action)" below.
+production closure of `bun.lock`) and `make scan-image` (Trivy over the built `production` image
+and the cluster image); the dependency and image scans block on a fixable HIGH/CRITICAL finding,
+while the secret scan fails on any detected secret or a failed positive control. `sbom` runs
+`make sbom` and uploads the CycloneDX documents, attaching them to a release after it is published
+(a failed attachment files an `sbom-missing` tracking issue; retry with `gh workflow run sbom.yml -f
+release_tag=<tag>`). Reproduce any of them with the same target — the Makefile owns the digest pins,
+severity floor and flags, so the local run and CI cannot disagree. `make scan-secrets` needs a
+full-depth clone: the job checks out with `fetch-depth: 0`, and a shallow clone (`--depth 1`, or a
+default GitHub checkout) scans only the tip and passes on a secret that was committed and later
+removed. The weekly `make report-dependency-audit` scans the full lockfile, dev tooling included,
+into one `dependency-audit` tracking issue; it is reporting, not blocking, and never runs on a pull
+request. Fix a finding by updating the dependency, rebuilding on a patched base image, or removing
+and rotating the secret — never with a `.trivyignore`, a widened `.gitleaks.toml` allowlist, or a
+lowered severity. Which of these jobs belong in the required list is in "Required status checks
+(maintainer action)" below.
 
 ### Scheduled runs and extra scans
 
@@ -331,29 +329,23 @@ so it is compiled out of every build that did not explicitly opt in — see "Pre
 gate" in [`CLAUDE.md`](CLAUDE.md) and [`src/config/env/README.md`](src/config/env/README.md) for the
 three invariants that keep the guard foldable.
 
-Run it locally with `make check-auth-seed-gate`. It builds `--target production`, scans the image's
-`dist` for the seam, and then re-scans a deliberately opted-in build that **must** still contain it,
-so the check cannot pass against the wrong artifact. In CI it is the `preloaded-auth seed gate` job
-of the `security testing` workflow, and it is the only job that exercises the deployable
-`--target production` image — every other prod-side suite builds the ephemeral `test-harness` target.
+Run it locally with `make check-auth-seed-gate`. It builds `--target production` and `--target
+serving`, the cluster image, scans the files of both for the seam, and then re-scans a deliberately
+opted-in build that **must** still contain it, so the check cannot pass against the wrong artifact.
+In CI it is the `preloaded-auth seed gate` job of the `security testing` workflow, and it is the
+only job that exercises the deployable `--target production` image — every other prod-side suite
+builds the ephemeral `test-harness` target.
 
 Satisfy it by keeping the seam gated. Never relax the scan, narrow its file set, move a seed read
 out of the guarded method, or set `ENABLE_PRELOADED_AUTH_TOKEN_SEED` anywhere but the Dockerfile's
 `test-harness` stage.
 
-### Pull-request sandboxes and the demo login
+### The demo login in development
 
-The `sandbox` workflow triggers the `sandbox-crm-creation` AWS CodePipeline, which builds the pull
-request with `make build-out` — the same production bundle that ships — and syncs it to an S3
-static website. A sandbox has no backend, so two things make it reviewable (issue #309):
-
-- **A demo login.** On a sandbox, sign in with `demo@vilnacrm.com` / `Demo1234` to reach every
-  protected page. The session is client-only and never calls the API, and it survives a reload
-  until you sign out. The demo code ships in every production bundle but only activates on a
-  `sandbox-crm-*` S3 website host; anywhere else those credentials go to the API like any others.
-- **Deep links.** Every build emits `404.html` as a copy of `index.html`, so S3 answers
-  `/sign-in`, `/forbidden` or any other route with the app instead of its own error page. S3
-  still reports HTTP status 404 for those responses; the page itself renders normally.
+In a development build, sign in with `demo@vilnacrm.com` / `Demo1234` to reach every protected page
+without a backend. The session is client-only, never calls the API, and survives a reload until you
+sign out. A production build sends those credentials to the API like any others: the pull-request
+sandboxes on AWS, where the demo login also worked, are gone (issue #417).
 
 ### Social sign-in in development
 
@@ -475,7 +467,7 @@ What that means when you test by hand:
   Settings. Test the challenge with another account, which signs in against user-service. Once 2FA
   is on, the start script can no longer issue a new demo token and says so; disable it for the demo
   user, or set `LOCAL_DEMO_EMAIL` to an account without it.
-- The local demo account is deliberately not the sandbox demo (`demo@vilnacrm.com` / `Demo1234`):
+- The local demo account is deliberately not the development demo (`demo@vilnacrm.com` / `Demo1234`):
   a development build accepts that pair without any request, so its fake token would reach the
   real user-service and end the session on the first settings call.
 - Settings is real. A rename and an e-mail change send no password; an e-mail change needs a
@@ -529,11 +521,14 @@ Every production response carries the header baseline — `Content-Security-Poli
 `Strict-Transport-Security`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`,
 `Permissions-Policy` and `Cross-Origin-Resource-Policy` — declared once in
 `config/security-headers.json`. The `headers` block of `serve.json` is generated from it and the
-RSBuild dev server reads the same file, so the two cannot drift; the full directive table and the
+RSBuild dev server reads the same file, so the two cannot drift. `serve.json` allows no loopback
+origin. The test-harness image, whose bundle talks to the mocks, starts from
+`config/serve.harness.json` instead, which the same generator writes. The cluster image has the same
+headers without the CSP ([`docs/serving.md`](docs/serving.md)). The full directive table and the
 `style-src` decision are in [`SECURITY.md`](SECURITY.md#browser-security-headers-issue-113).
 
 Change a header by editing the policy, running `make security-headers-generate`, and committing the
-regenerated `serve.json`. `make lint-security-headers` (part of `make lint`) fails when the two
+regenerated files. `make lint-security-headers` (part of `make lint`) fails when they
 disagree, and `make check-security-headers` — the `security headers` job of the `security testing`
 workflow — builds `--target production`, boots it, asserts every header on the HTML shell, a deep
 route, the manifest and a hashed asset, then boots it again with `APP_CONFIG_*` API overrides that
@@ -550,9 +545,8 @@ every PR, and no threshold (Stryker, metrics, jscpd, dependency-cruiser, Lightho
 
 **Cancel superseded runs.** Every workflow declares a `concurrency` group keyed on the workflow and
 the PR (or ref) with `cancel-in-progress: true`, so pushing a new commit aborts the previous run for
-that PR instead of letting it finish. The release and sandbox-lifecycle workflows
-(`autorelease`, on its `build` job, `sandbox-creating`, `sandbox-deleting`) use
-`cancel-in-progress: false` so an in-flight release or sandbox trigger is never aborted.
+that PR instead of letting it finish. `autorelease`, on its `build` job, and `publish` use
+`cancel-in-progress: false`, so a release or a publish that has started is never aborted.
 
 **Mutation testing is sharded and incremental, not slowed.** Stryker mutates the whole logic layer
 plus module UI — repositories, `src/services/**`, auth stores/state, validation policies, and the
@@ -902,6 +896,15 @@ the deployable image to `ghcr.io/vilnacrm-org/crm:<version>` and `:sha-<commit>`
 artifact can always be traced back to its release, its commit, and — through commitlint's
 `(#N)` scope — its issues. The `sbom` workflow then attaches the CycloneDX documents, each with
 its cosign signature bundle, on the `release: published` event.
+
+**Two images, one publisher.** `publish.yml` publishes the image of the VilnaCRM clusters, the last
+stage of the Dockerfile, to the same package. The repository variable `CRM_PUBLISH_ENABLED` decides
+which of the two workflows pushes. Unless it is `true`, `publish.yml` skips every job. When it is
+`true`, the release skips the login, push, attestation and signature of the old image, keeps its
+tarball, and `release health` stops expecting an image tagged with the version. `publish.yml` first
+runs `make ci-publish-gate`, and any red check there stops the publish. That gate is not `make ci`:
+mutation testing and the browser suites take hours and run on every pull request. See
+[`docs/serving.md`](docs/serving.md#publish-and-promote).
 
 The release commit (`chore(release): <version> [skip ci]`, the changelog action's default message
 and `skip-ci` input) starts no workflow, so it is neither verified nor released again. That marker

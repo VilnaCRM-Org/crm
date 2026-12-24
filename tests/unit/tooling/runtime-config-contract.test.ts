@@ -172,6 +172,10 @@ describe('runtime configuration contract', () => {
     expect(loaded).toBeGreaterThan(created);
     expect(rendered).toBeGreaterThan(loaded);
     expect(source.slice(source.lastIndexOf('try {', loaded), loaded)).toBe('try {\n  ');
+    // The guard needs the parsed block, and the same `catch` renders its error.
+    expect(source).toContain(
+      'appConfigSource.load();\n  appConfigGuard.assertComplete();\n} catch'
+    );
   });
 
   it('documents every registered feature flag in the feature-flag guide', () => {

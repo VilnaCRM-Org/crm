@@ -5,9 +5,6 @@ import { expand as dotenvExpand } from 'dotenv-expand';
 const env: DotenvConfigOutput = dotenvConfig({ quiet: true });
 dotenvExpand(env);
 
-const cdHeaderName = process.env.REACT_APP_CONTINUOUS_DEPLOYMENT_HEADER_NAME?.trim();
-const cdHeaderValue = process.env.REACT_APP_CONTINUOUS_DEPLOYMENT_HEADER_VALUE?.trim();
-
 const isDevMode = process.env.PLAYWRIGHT_DEV_MODE === '1';
 const prodBaseURL = process.env.REACT_APP_PROD_CONTAINER_API_URL || 'http://localhost:3001';
 const devBaseURL = process.env.WEBSITE_URL || `http://localhost:${process.env.DEV_PORT || '3000'}`;
@@ -77,13 +74,6 @@ export default defineConfig({
     trace: 'on-first-retry',
     ignoreHTTPSErrors: true,
     baseURL,
-    ...(cdHeaderName && cdHeaderValue
-      ? {
-          extraHTTPHeaders: {
-            [`aws-cf-cd-${cdHeaderName}`]: cdHeaderValue,
-          },
-        }
-      : {}),
   },
   projects: isDevMode
     ? [

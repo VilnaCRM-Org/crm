@@ -29,12 +29,15 @@ setup() {
   [ "$status" -ne 0 ]
 }
 
-@test "scan-image builds the deployable target, saves it, and scans the archive without the Docker socket" {
+@test "scan-image builds both deployable targets, saves each, and scans each archive without the Docker socket" {
   run_make_target scan-image
   [ "$status" -eq 0 ]
   assert_log_contains 'docker build -t crm-scan-probe -f Dockerfile --target production .'
   assert_log_contains 'docker save -o .scan-image.tar crm-scan-probe'
   assert_log_contains "$TRIVY_RUN image $TRIVY_ARGS --exit-code 1 --input .scan-image.tar"
+  assert_log_contains 'docker build -t crm-scan-probe-serving -f Dockerfile --target serving .'
+  assert_log_contains 'docker save -o .scan-image.tar crm-scan-probe-serving'
+  [ "$(grep -cF -- '--exit-code 1 --input .scan-image.tar' "$COMMAND_LOG")" -eq 2 ]
   run grep -F -- 'docker.sock' "$COMMAND_LOG"
   [ "$status" -ne 0 ]
   run grep -F -- 'test-harness' "$COMMAND_LOG"
