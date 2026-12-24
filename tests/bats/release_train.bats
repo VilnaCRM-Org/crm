@@ -589,13 +589,19 @@ run_push() {
 
 # --- autorelease.yml shape ------------------------------------------------------
 
-@test "autorelease is a reusable workflow only, requiring exactly the two App secrets" {
+@test "autorelease is a reusable workflow only, declaring exactly the two App secrets as optional" {
   [ -n "$(code_line '^[0-9]+:  workflow_call:$')" ]
   [ -z "$(code_line '^[0-9]+:  push:$')" ]
   [ -z "$(code_line 'paths-ignore')" ]
   [ -n "$(code_line '^[0-9]+:      VILNACRM_APP_ID:$')" ]
   [ -n "$(code_line '^[0-9]+:      VILNACRM_APP_PRIVATE_KEY:$')" ]
-  [ "$(workflow_code | grep -cE '^[0-9]+: +required: true$')" -eq 2 ]
+  [ "$(workflow_code | grep -cE '^[0-9]+: +required: false$')" -eq 2 ]
+  [ -z "$(workflow_code | grep -E '^[0-9]+: +required: true$')" ]
+}
+
+@test "autorelease build job reads the App key from the main-only org-deploy-app environment (#370)" {
+  workflow_job_code build | grep -qE '^[0-9]+:    environment: org-deploy-app$'
+  [ -z "$(code_line 'They are organisation secrets')" ]
 }
 
 @test "autorelease releases only when the tip guard says main is still at the verified commit" {

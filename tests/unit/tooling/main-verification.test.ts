@@ -23,6 +23,7 @@ type Job = {
   name?: string;
   needs?: string[] | string;
   if?: string;
+  environment?: string;
   uses?: string;
   secrets?: Record<string, string> | string;
   'continue-on-error'?: boolean;
@@ -141,11 +142,15 @@ describe('release sequenced behind main verification (issue #185)', () => {
     });
   });
 
+  it('reads the App key from the main-only org-deploy-app environment (issue #370)', () => {
+    expect(build.environment).toBe('org-deploy-app');
+  });
+
   it('makes autorelease callable only, so no push can cut an unverified release', () => {
     expect(Object.keys(release.on)).toEqual(['workflow_call']);
     expect(release.on.workflow_call?.secrets).toEqual({
-      VILNACRM_APP_ID: { required: true },
-      VILNACRM_APP_PRIVATE_KEY: { required: true },
+      VILNACRM_APP_ID: { required: false },
+      VILNACRM_APP_PRIVATE_KEY: { required: false },
     });
     expect(release.permissions).toEqual({});
   });
