@@ -115,15 +115,33 @@ function readPredecessor(dir, digest) {
   };
 }
 
+/**
+ * The bytes of a file that the predecessor lists. One handle serves the check and the read, so the
+ * file cannot change between them. A link is not followed, and a pipe does not block the build.
+ */
+function readRetained(from, file) {
+  const problem = `the predecessor image lists ${file}, but does not hold it`;
+  const { O_NOFOLLOW, O_NONBLOCK, O_RDONLY } = fs.constants;
+  let handle;
+
+  try {
+    handle = fs.openSync(path.join(from, file), O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+  } catch (cause) {
+    throw new Error(problem, { cause });
+  }
+
+  try {
+    if (!fs.fstatSync(handle).isFile()) throw new Error(problem);
+
+    return fs.readFileSync(handle);
+  } finally {
+    fs.closeSync(handle);
+  }
+}
+
 function copyRetained(entries, from, root) {
   for (const file of new Set(entries.flatMap(({ chunkIndex }) => chunkIndex))) {
-    if (!fs.existsSync(path.join(root, file))) {
-      const source = path.join(from, file);
-      if (!fs.lstatSync(source, { throwIfNoEntry: false })?.isFile()) {
-        throw new Error(`the predecessor image lists ${file}, but does not hold it`);
-      }
-      writeFile(root, file, fs.readFileSync(source));
-    }
+    if (!fs.existsSync(path.join(root, file))) writeFile(root, file, readRetained(from, file));
   }
 }
 

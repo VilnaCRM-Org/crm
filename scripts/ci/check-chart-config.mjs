@@ -40,66 +40,63 @@ function declaredFlags(source) {
   return [...declaration[1].matchAll(/'([^']+)'/g)].map((match) => match[1]);
 }
 
-function check(environment, { docs, runtimeConfig }) {
+/** What the browser gets from the route: the host, the policy, the baseline and the robots header. */
+function routeProblems(route, { environment, policy, config, avatarOrigin }) {
+  const set = route?.spec?.rules?.[0]?.filters?.[0]?.responseHeaderModifier?.set ?? [];
+  const served = new Map(set.map(({ name, value }) => [name.toLowerCase(), value]));
+  const csp = served.get('content-security-policy');
+  const robots = served.get('x-robots-tag');
   const problems = [];
-  const policy = loadPolicy(resolve(root, 'config/security-headers.json'));
-  const kind = (name, objectName) =>
-    docs.find((doc) => doc?.kind === name && doc.metadata.name === objectName);
 
-  const map = kind('ConfigMap', 'crm');
-  const parsed = parseRuntimeConfigScript(map?.data?.RUNTIME_CONFIG_JS ?? '');
-
-  problems.push(...parsed.problems);
-
-  if (parsed.config) {
-    problems.push(...runtimeConfigProblems(parsed.config, ZONES[environment]));
-
-    const wanted = {
-      apiBaseUrl: runtimeConfig.apiBaseUrl,
-      graphqlUrl: runtimeConfig.graphqlUrl,
-      notificationEventsUrl: runtimeConfig.notificationEventsUrl,
-      flags: runtimeConfig.flags ?? {},
-    };
-
-    if (!isDeepStrictEqual(parsed.config, wanted)) {
-      problems.push('the script does not hold exactly the values of runtimeConfig');
-    }
-
-    const route = kind('HTTPRoute', 'crm');
-    const set = route?.spec?.rules?.[0]?.filters?.[0]?.responseHeaderModifier?.set ?? [];
-    const served = new Map(set.map(({ name, value }) => [name.toLowerCase(), value]));
-
-    if (JSON.stringify(route?.spec?.hostnames) !== JSON.stringify([HOSTS[environment]])) {
-      problems.push(`the route must list ${HOSTS[environment]} only`);
-    }
-
-    const csp = served.get('content-security-policy');
-
-    problems.push(...cspProblems(csp, policy, parsed.config));
-
-    if (csp !== expectedCsp(policy, parsed.config, runtimeConfig.avatarOrigin)) {
-      problems.push('the policy is not the baseline widened by exactly the runtime origins');
-    }
-
-    for (const [name, value] of baselineHeaders(policy)) {
-      if (served.get(name) !== value) problems.push(`the route must set ${name}: ${value}`);
-    }
-
-    const noindex = served.get('x-robots-tag');
-
-    if (environment === 'test' && noindex !== 'noindex')
-      problems.push('test must send X-Robots-Tag: noindex');
-    if (environment === 'prod' && noindex !== undefined)
-      problems.push('prod must not send X-Robots-Tag');
+  if (JSON.stringify(route?.spec?.hostnames) !== JSON.stringify([HOSTS[environment]])) {
+    problems.push(`the route must list ${HOSTS[environment]} only`);
   }
 
-  const known = declaredFlags(readFileSync(FLAG_SOURCE, 'utf8'));
+  problems.push(...cspProblems(csp, policy, config));
 
-  for (const name of Object.keys(runtimeConfig.flags ?? {})) {
-    if (!known.includes(name)) problems.push(`flag ${name} is not declared in feature-flag.ts`);
+  if (csp !== expectedCsp(policy, config, avatarOrigin)) {
+    problems.push('the policy is not the baseline widened by exactly the runtime origins');
   }
+
+  for (const [name, value] of baselineHeaders(policy)) {
+    if (served.get(name) !== value) problems.push(`the route must set ${name}: ${value}`);
+  }
+
+  if (environment === 'test' && robots !== 'noindex')
+    problems.push('test must send X-Robots-Tag: noindex');
+  if (environment === 'prod' && robots !== undefined)
+    problems.push('prod must not send X-Robots-Tag');
 
   return problems;
+}
+
+function configProblems(config, environment, runtimeConfig) {
+  const { apiBaseUrl, graphqlUrl, notificationEventsUrl, flags = {} } = runtimeConfig;
+  const problems = runtimeConfigProblems(config, ZONES[environment]);
+
+  return isDeepStrictEqual(config, { apiBaseUrl, graphqlUrl, notificationEventsUrl, flags })
+    ? problems
+    : [...problems, 'the script does not hold exactly the values of runtimeConfig'];
+}
+
+function check(environment, { docs, runtimeConfig }) {
+  const policy = loadPolicy(resolve(root, 'config/security-headers.json'));
+  const find = (kind) => docs.find((doc) => doc?.kind === kind && doc.metadata.name === 'crm');
+  const script = find('ConfigMap')?.data?.RUNTIME_CONFIG_JS ?? '';
+  const { config, problems } = parseRuntimeConfigScript(script);
+  const known = declaredFlags(readFileSync(FLAG_SOURCE, 'utf8'));
+  const { avatarOrigin, flags } = runtimeConfig;
+
+  return [
+    ...problems,
+    ...(config ? configProblems(config, environment, runtimeConfig) : []),
+    ...(config
+      ? routeProblems(find('HTTPRoute'), { environment, policy, config, avatarOrigin })
+      : []),
+    ...Object.keys(flags ?? {})
+      .filter((name) => !known.includes(name))
+      .map((name) => `flag ${name} is not declared in feature-flag.ts`),
+  ];
 }
 
 const environment = process.argv[2];

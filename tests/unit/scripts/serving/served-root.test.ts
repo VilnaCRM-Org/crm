@@ -159,12 +159,18 @@ describe('buildServedRoot (issue #417)', () => {
     ]);
   });
 
-  it('stops when a file that the previous release lists is not there', () => {
+  it.each<[string, (file: string) => void]>([
+    ['is not there', (): void => undefined],
+    ['is a link', (file): void => fs.symlinkSync('/etc/hostname', file)],
+    ['is a directory', (file): void => void fs.mkdirSync(file)],
+  ])('stops when a file that the previous release lists %s', (_, replace) => {
     const first = input();
     buildServedRoot(first);
     const predecessor = directory();
     fs.cpSync(first.output, path.join(predecessor, 'srv/crm'), { recursive: true });
-    fs.rmSync(path.join(predecessor, 'srv/crm/site/static/js/index.0123.js'));
+    const retained = path.join(predecessor, 'srv/crm/site/static/js/index.0123.js');
+    fs.rmSync(retained);
+    replace(retained);
     const dist = directory({ ...BUNDLE, 'static/js/index.4567.js': 'next' });
     fs.rmSync(path.join(dist, 'static/js/index.0123.js'));
 

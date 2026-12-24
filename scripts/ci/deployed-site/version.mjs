@@ -1,0 +1,106 @@
+/** Which commit a deployed site serves, from several answers of /version.json. */
+import { cacheControl, contentType, header, statusOf, text } from './http.mjs';
+
+const short = (commit) => commit.slice(0, 12);
+
+function commitOf(response) {
+  try {
+    return JSON.parse(text(response)).commit;
+  } catch {
+    return undefined;
+  }
+}
+
+/** One commit, and not an answer that Cloudflare kept. */
+const isSound = (response, commit) =>
+  [
+    response.status === 200,
+    /json/i.test(contentType(response)),
+    /no-store/i.test(cacheControl(response)),
+    !/HIT/i.test(header(response, 'cf-cache-status')),
+    /^[0-9a-f]{40}$/.test(commit ?? ''),
+  ].every(Boolean);
+
+/** The commits of `count` answers, or null when one of them is bad. The first bad one is reported. */
+async function sample({ request, report, options }, count = options.samples) {
+  const commits = new Set();
+  let bad;
+
+  for (let index = 0; index < count; index += 1) {
+    const response = await request('GET', '/version.json');
+    const commit = commitOf(response);
+
+    if (isSound(response, commit)) commits.add(commit);
+    else bad ??= response;
+  }
+
+  if (!bad) return commits;
+
+  report.fail(
+    `/version.json: expected 200, JSON with a 40-character commit and no-store, got ${statusOf(bad)} ` +
+      `cache-control "${cacheControl(bad)}" cf-cache-status "${header(bad, 'cf-cache-status')}"`
+  );
+
+  return null;
+}
+
+/**
+ * A given commit that did not answer may still be the canary at a small weight. Ask more often before
+ * calling it a wrong release: if it answers now, two versions are serving and the run is void.
+ */
+async function sampleForCanary(site, commits) {
+  const { commit, samples } = site.options;
+
+  if (!commit || commits.size > 1 || commits.has(commit)) return commits;
+
+  const more = await sample(site, Math.max(30, samples * 3));
+
+  return more && new Set([...commits, ...more]);
+}
+
+/** `{ commit }` when the site serves one version, the expected one; `{ rollout }` for two; else `{}`. */
+export async function servedCommit(site) {
+  const { report, options } = site;
+  const first = await sample(site);
+
+  if (!first) return {};
+  report.ok(`/version.json answered ${options.samples} times with no-store`);
+
+  const commits = await sampleForCanary(site, first);
+
+  if (!commits) return {};
+  if (commits.size > 1) {
+    return { rollout: `two commits answered (${[...commits].join(', ')}): a rollout is running` };
+  }
+
+  const [commit] = commits;
+
+  if (options.commit && commit !== options.commit) {
+    report.fail(
+      `/version.json names ${commit}, expected ${options.commit}. If a canary of that commit is running, ask again when the rollout ends or use --direct.`
+    );
+
+    return {};
+  }
+  report.ok(
+    options.commit
+      ? `/version.json names the expected commit ${short(commit)}`
+      : `/version.json names ${short(commit)} (no commit given to compare)`
+  );
+
+  return { commit };
+}
+
+/** The result stands only if the same version answers at the end: why it does not, or nothing. */
+export async function changedVersion(site, commit) {
+  const commits = await sample(site);
+
+  if (!commits) return undefined;
+  if (commits.size === 1 && commits.has(commit)) {
+    site.report.ok('the same commit answered at the end of the run');
+
+    return undefined;
+  }
+
+  return `the version changed during the run (${short(commit)} then ${[...commits].map(short).join(', ')})`;
+}

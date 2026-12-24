@@ -55,7 +55,7 @@ The chart is `deploy/chart`: `values.yaml` for both environments, `values-test.y
 library it depends on. `scripts/ci/test-chart.sh` lints, tests and renders it, and
 `scripts/ci/check-chart-config.mjs` checks what it renders against the rules of the app. The check
 of a deployed site is `scripts/ci/check-deployed-site.mjs`, with its rules in
-`scripts/ci/deployed-site.mjs`.
+`scripts/ci/deployed-site.mjs` and its steps in `scripts/ci/deployed-site/`.
 
 The image holds no runtime configuration. The chart writes one script, `/runtime-config.js`, from
 the `runtimeConfig` values and mounts it over the missing file. The same image digest therefore runs

@@ -45,7 +45,7 @@ echo "Waiting up to ${wait_seconds}s for ${url} to serve ${commit}."
 deadline=$((SECONDS + wait_seconds))
 while true; do
   status=0
-  output="$(timeout --kill-after=10 "$check_seconds" \
+  output="$(timeout -k 10 "$check_seconds" \
     node "$check" "$url" --env "$environment" --commit "$commit" --samples 20 2>&1)" || status=$?
   [ "$status" -ne 0 ] || break
   # Wrong usage cannot become right by waiting.
@@ -59,7 +59,8 @@ printf '%s\n' "$output"
 case "$status" in
   0) ;;
   2) fail 'the check was called with wrong arguments' ;;
-  124 | 137) fail "the check of ${url} did not end in ${check_seconds}s: the site answers too slowly" ;;
+  # Stopped by timeout: 124 from GNU, 143 from BusyBox, 137 after the kill.
+  124 | 137 | 143) fail "the check of ${url} did not end in ${check_seconds}s: the site answers too slowly" ;;
   3) fail "two versions still answered at ${url} after ${wait_seconds}s: look at the rollout" ;;
   *) fail "${url} does not serve ${commit} as it must" ;;
 esac
