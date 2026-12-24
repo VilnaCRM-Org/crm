@@ -34,7 +34,10 @@ export function parseRuntimeConfigScript(text) {
   try {
     const config = JSON.parse(JSON.parse(match[1]));
 
-    return { config, problems: [] };
+    // No config is returned for `null` or `0`, or the callers would skip the rules that need one.
+    return isRecord(config)
+      ? { config, problems: [] }
+      : { problems: ['the runtime config is not an object'] };
   } catch (error) {
     return { problems: [`the script holds no valid JSON: ${error.message}`] };
   }

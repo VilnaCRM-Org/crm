@@ -121,6 +121,17 @@ holds the hashed files of earlier releases, which the build copies from the rele
 predecessor the image holds only its own files. A predecessor that cannot be read or verified stops
 the publish.
 
+Both rules together keep a release about 21 days after the build that sees it replaced. There is no
+upper limit on releases, because an open page may still need the files of any of them. One release
+adds at most 3.6 MB (files that releases share count once), so about 16 earlier releases fit in the
+71.25 MB. If every merge to `main` had been a release, the image would have held up to 23 in
+September 2026, at most 95.8 MB. Several merges in one release make it smaller.
+
+When the job `smoke` fails on the size, nothing is proposed for release and the sites keep their
+release. Do not delete files from the image. Release less often until old releases leave the image,
+and publish again with the next merge. If the release cannot wait, raise the limit in `publish.yml`
+and `image-testing.yml` in a reviewed pull request.
+
 ## Publish and promote
 
 `publish.yml` runs on every push to `main`, except one that changes only

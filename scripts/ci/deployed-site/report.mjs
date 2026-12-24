@@ -36,7 +36,9 @@ export function createReport(writeLine) {
 
       return VOID;
     },
+    /** Passes only with a summary: a run that stopped early without a failure proves nothing. */
     end(summary) {
+      if (failures === 0 && !summary) fail('the run ended before every check was done');
       if (failures > 0) {
         write(`${failures} problem(s): do not serve this release`);
 

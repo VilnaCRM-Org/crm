@@ -84,6 +84,15 @@ route_set='.docs[1].spec.rules[0].filters[0].responseHeaderModifier.set'
   assert_output_contains 'not the generated script'
 }
 
+@test "refuses a runtime config that is not an object" {
+  local value
+  for value in null false 0 '""' '[]'; do
+    check_chart prod ".docs[0].data.RUNTIME_CONFIG_JS = \"document.getElementById(\\\"app-runtime-config\\\").textContent = \" + ($(jq -n --arg value "$value" '$value | tojson')) + \";\""
+    [ "$status" -eq 1 ]
+    assert_output_contains 'the runtime config is not an object'
+  done
+}
+
 @test "refuses a wrong call" {
   run node "$SCRIPT" staging
   [ "$status" -eq 2 ]

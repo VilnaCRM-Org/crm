@@ -68,6 +68,16 @@ check_site() {
   assert_output_contains "names $COMMIT, expected $OTHER"
 }
 
+@test "blocks on a runtime config that is not an object" {
+  local value
+  for value in null false 0 '""' '[]'; do
+    check_site test ".[\"/runtime-config.js\"].body = \"document.getElementById(\\\"app-runtime-config\\\").textContent = \" + ($(jq -n --arg value "$value" '$value | tojson')) + \";\""
+    kill "$ORIGIN_PID"; wait "$ORIGIN_PID" 2> /dev/null || true
+    [ "$status" -eq 1 ]
+    assert_output_contains 'FAIL /runtime-config.js: the runtime config is not an object'
+  done
+}
+
 @test "is void, not failed, while two versions answer" {
   check_site test ".[\"/version.json\"].bodies = ([{commit: \"$COMMIT\"}, {commit: \"$OTHER\"}] | map(tojson)) | del(.[\"/version.json\"].body)" --commit "$COMMIT"
   [ "$status" -eq 3 ]

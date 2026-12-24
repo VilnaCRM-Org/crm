@@ -159,11 +159,24 @@ describe('buildServedRoot (issue #417)', () => {
     ]);
   });
 
-  it.each<[string, (file: string) => void]>([
-    ['is not there', (): void => undefined],
-    ['is a link', (file): void => fs.symlinkSync('/etc/hostname', file)],
-    ['is a directory', (file): void => void fs.mkdirSync(file)],
-  ])('stops when a file that the previous release lists %s', (_, replace) => {
+  it.each<[string, (file: string) => void, string]>([
+    ['is not there', (): void => undefined, 'but does not hold it'],
+    ['is a directory', (file): void => void fs.mkdirSync(file), 'but does not hold it'],
+    [
+      'is a link',
+      (file): void => fs.symlinkSync('/etc/hostname', file),
+      '/static/js/index.0123.js is neither a file nor a directory',
+    ],
+    [
+      'is below a linked folder',
+      (file): void => {
+        const linked = path.dirname(file);
+        fs.rmSync(linked, { recursive: true });
+        fs.symlinkSync(directory({ 'index.0123.js': 'from elsewhere' }), linked);
+      },
+      '/static/js is neither a file nor a directory',
+    ],
+  ])('stops when a file that the previous release lists %s', (_, replace, problem) => {
     const first = input();
     buildServedRoot(first);
     const predecessor = directory();
@@ -176,7 +189,7 @@ describe('buildServedRoot (issue #417)', () => {
 
     expect(() =>
       buildServedRoot(input({ dist, commit: NEXT_COMMIT, predecessor, predecessorDigest: DIGEST }))
-    ).toThrow('lists /static/js/index.0123.js, but does not hold it');
+    ).toThrow(problem);
   });
 
   it.each<[string, () => Partial<Input>, string]>([
