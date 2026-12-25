@@ -1,0 +1,45 @@
+# Asks on a schedule whether https://app.vilnacrm.com is up and whole (issue #417). It sends GET and
+# HEAD requests only. GitHub leaves many scheduled runs out, so do not count on two an hour. A
+# failure opens or updates one issue with the label `uptime-alert`, and the next pass closes it: the
+# issue is the alert, because nobody watches a scheduled run. See docs/runbooks/uptime-alert.md. The
+# uptime page of the platform asks from another place.
+name: uptime check
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+# One run at a time, on any branch: all of them write the same issue.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  prod-site:
+    name: production site
+    runs-on: ubuntu-latest
+    # Four checks of two minutes with a pause between them, and the issue.
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Check the site and keep its issue
+        run: bash scripts/ci/check-prod-site.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

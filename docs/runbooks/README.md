@@ -1,6 +1,6 @@
 # Operational runbooks
 
-Six scheduled or post-merge monitors in this repository file a GitHub issue when something an
+Seven scheduled or post-merge monitors in this repository file a GitHub issue when something an
 automated check cannot fix on its own goes wrong. Each one keeps **exactly one open issue per
 label**, comments only when the situation changes, and — where the monitor can observe the fix
 — closes the issue itself. These runbooks say what each signal means, how to reproduce it
@@ -11,6 +11,7 @@ of the gates `CLAUDE.md` describes; the gate itself is documented there.
 | ------------------------------------------- | ----------------------------------- | ------------ |
 | [`main-is-red`](./main-is-red.md)           | `main verification`, push to `main` | Yes          |
 | [`release-broken`](./release-broken.md)     | `release health`, daily             | Yes          |
+| [`uptime-alert`](./uptime-alert.md)         | `uptime check`, every few hours     | Yes          |
 | [`dependency-audit`](./dependency-audit.md) | `supply-chain security`, weekly     | Yes          |
 | [`flaky-tests`](./flaky-tests.md)           | `nightly flake audit`, nightly      | No           |
 | [`contract-drift`](./contract-drift.md)     | `contract drift`, weekly            | No           |
@@ -26,8 +27,9 @@ Two rules hold for all monitors:
   scope the monitor watches. The same root-cause-not-suppression policy the ESLint, TypeScript,
   metrics, jscpd and performance gates follow applies to every runbook here.
 - **A monitor that closes its own issue must be left to do so.** Closing `main-is-red`,
-  `release-broken` or `dependency-audit` by hand hides whether the fix actually landed; the next
-  scheduled run either closes it or comments that the offence persists.
+  `release-broken`, `uptime-alert` or `dependency-audit` by hand hides whether the fix
+  actually landed; the next scheduled run either closes it or comments that the offence
+  persists.
 
 The monitors share one helper, `scripts/ci/upsert-audit-issue.sh`, which is what guarantees
 the one-issue-per-label invariant and the comment-only-on-change behaviour; a monitor that

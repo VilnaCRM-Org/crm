@@ -69,7 +69,9 @@ values, so the policy never names `localhost`.
 - `scripts/ci/check-deployed-site.mjs` sends `GET` and `HEAD` only. It proves that:
   - one version answers, and it is the given commit;
   - every app route (also `/sign-in/` with the slash) returns the same shell, with the title
-    `VilnaCRM` and exactly one `#root`, so a blank or wrong page fails;
+    `VilnaCRM` and exactly one `#root`, so a blank or wrong page fails. In prod Cloudflare puts a
+    script with a new request id into each page. The check leaves out exactly that script
+    (`scripts/ci/deployed-site/cloudflare.mjs`), and any other difference fails;
   - an unknown address answers **404 with the shell** and the same headers. The plan asked for 200
     (CRM-FR-5). The image answers 404 on purpose, so that no crawler keeps an address that does not
     exist (ADR 007 of the image). The check demands 404, and a 200 fails it;
@@ -134,10 +136,8 @@ nothing else. Compare its path `/static/` with the built image before the apply.
 **The chart guards this.** It refuses the host `app.vilnacrm.com` while `missingChunksNotCached` is
 false. `values-prod.yaml` says `true` since 2026-12-25, when the check of step 8 of the launch passed
 in test: a missing file under `/static/` was 404 with `no-store` twice and never
-`cf-cache-status: HIT`. That proves the rule in the zone of test only. The promoted release must
-render in prod, so the second release of step 9 carries this change. The rule for prod follows in
-step 10, before anything renders in prod at step 13, and the check of step 13 repeats the proof on
-`app.vilnacrm.com`.
+`cf-cache-status: HIT`. The same check passed on `app.vilnacrm.com` after the first serve in
+prod on 2026-12-25.
 
 ## Pages after a rollback
 
@@ -217,17 +217,22 @@ repository are the following. The numbers are those of that list.
 
 - **Step 12: `deploy/prod` exists.** Only then may the platform set `deploy.prod: true`. A missing
   branch stops the Argo CD ApplicationSet of **all** services, the website too.
-- **Step 13: the first serve in prod.** Two platform pull requests, ten minutes apart: first only
-  `deploy.prod: true`, then the holding page (`hostnames: []`, `parked: true`). Run the check on
+- **Step 13: the first serve in prod.** Two platform pull requests: first only
+  `deploy.prod: true`, then, at least ten minutes later and when the pods of the crm are Healthy, the
+  holding page (`hostnames: []`, `parked: true`). Run the check on
   `https://app.vilnacrm.com --env prod --commit <full commit> --samples 20`, and check that
   `curl -sI https://app.vilnacrm.com/` has no `x-robots-tag` and that `/runtime-config.js` names
   `api.vilnacrm.com`. Nobody can see the pods in prod from outside, so prepare the commit of the way
   back before the second pull request.
-- **Steps 14 and 15:** the promotion of the healthy release, the site probe and the uptime check.
+- **Steps 14 and 15:** the promotion of the healthy release, the site probe and the uptime check
+  (`uptime-check.yml`, [runbook](./uptime-alert.md)).
 
 Open `/`, `/sign-in` and `/boards` in a browser once the site serves. The console shows no blocked
-script or style. It shows failed requests to `api.<domain>` while the backends are missing, which is
-expected ([what works](#what-works-without-the-backends)).
+style and no blocked script of the crm. In prod it shows two blocked scripts of Cloudflare, the
+inline one and `static.cloudflareinsights.com/beacon.min.js`: the policy allows only scripts of the
+site (seen on 2026-12-25), and the app works without them. It also shows failed requests to
+`api.<domain>` while the backends are missing, which is expected ([what
+works](#what-works-without-the-backends)).
 
 Every later release goes to 25 percent and then 50 percent of the requests in prod. The cluster
 stops it when the analysis is bad. Wait 20 minutes before the next release after a stopped one.
@@ -332,6 +337,7 @@ The workflows:
   `deploy/chart/release.yaml`. Its event `pull_request_target` has the one exception of the workflow
   scan. Never add a checkout, a run step, a secret or another job to it
   ([why](../governance/branch-protection.md)).
+- `uptime-check.yml` checks prod on a schedule and keeps one issue ([runbook](./uptime-alert.md)).
 - `deployed-site.yml` runs after each push to `main` that changes `deploy/chart/release.yaml`. It
   repeats the check for 50 minutes, because the old version and then the canary answer first. Red
   means that the test site did not serve the release whole in that time. It stops nothing: look at the
@@ -356,7 +362,5 @@ The workflows:
   GraphQL and the notification stream, as the plan says. The photo origin has no source in the plan,
   and user-service answers a photo on the API origin, so `avatarOrigin` stays unset. Set it only
   when photos come from another origin. The owner confirms the hosts or names the real ones.
-- **Before prod:** whether `app.vilnacrm.com` has a DNS record. The platform says DNS and the tunnel
-  lead `app` to the cluster since the launch of the website.
 - **Request rate:** `minRequestRate: 0.5` is calculated, not measured on a cluster, as for the
   website. The first canary in test measures it.
