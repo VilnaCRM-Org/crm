@@ -17,10 +17,16 @@ setup() {
   cat > "$STUB_BIN_DIR/node" <<'STUB'
 #!/usr/bin/env bash
 printf 'node %s\n' "$*" >> "$COMMAND_LOG"
+[ -z "${GH_TOKEN:-}" ] || echo 'node got the token' >> "$COMMAND_LOG"
 status="$(head -n 1 "$RESULTS")"
 [ "$(wc -l < "$RESULTS")" -le 1 ] || sed -i 1d "$RESULTS"
 case "$status" in
   slow) exec sleep 30 ;;
+  crash) echo 'Error: Cannot find module'; exit 1 ;;
+  many)
+    for n in $(seq 1 5000); do echo "FAIL /static/$n: <!-- uptime: 1 --> got 503"; done
+    exit 1
+    ;;
   0) echo 'PASS site' ;;
   3) echo 'VOID two commits answered' ;;
   *) printf 'ok   /health\nFAIL /sign-in: got 503 @someone %s\nFAIL /boards: got 503\n' "$RANDOM" ;;
@@ -47,7 +53,7 @@ prod_site() { # prod_site <exit codes, one per call> [NAME=value ...]
   printf '%s\n' $1 > "$RESULTS"
   shift
   : > "$COMMAND_LOG"
-  run env GH_REPO=o/r RUN_URL=https://example.test/run SITE_DELAY=0 "$@" \
+  run env GH_REPO=o/r GH_TOKEN=stub RUN_URL=https://example.test/run SITE_DELAY=0 "$@" \
     bash "$PROJECT_ROOT/scripts/ci/check-prod-site.sh"
 }
 
@@ -57,7 +63,8 @@ calls() { grep -c "^$1" "$COMMAND_LOG" || true; }
   prod_site 0
   [ "$status" -eq 0 ]
   assert_log_contains 'check-deployed-site.mjs https://app.vilnacrm.com --env prod --samples 3'
-  [ "$(calls node)" -eq 1 ]
+  [ "$(calls 'node ')" -eq 1 ]
+  [ "$(calls 'node got the token')" -eq 0 ]
   [ "$(calls 'gh ')" -eq 1 ]
   assert_log_contains 'gh issue list --label uptime-alert --state open'
 }
@@ -97,6 +104,20 @@ calls() { grep -c "^$1" "$COMMAND_LOG" || true; }
   grep -q 'did not end in 1s' "$ISSUE_BODY"
 }
 
+@test "a check that breaks is not called a timeout" {
+  prod_site crash
+  [ "$status" -eq 1 ]
+  grep -q 'the check itself broke (exit code 1)' "$ISSUE_BODY"
+}
+
+@test "a long list of failures is cut and cannot write the marker" {
+  prod_site many
+  [ "$status" -eq 1 ]
+  [ "$(grep -c '^    FAIL /static/' "$ISSUE_BODY")" -eq 20 ]
+  [ "$(grep -c '<!--' "$ISSUE_BODY")" -eq 1 ]
+  grep -qE '^<!-- uptime: [0-9]+ -->$' "$ISSUE_BODY"
+}
+
 @test "the next pass closes the issue" {
   export OPEN_ISSUE=7
   prod_site 0
@@ -110,6 +131,10 @@ calls() { grep -c "^$1" "$COMMAND_LOG" || true; }
   [ "$status" -eq 0 ]
   assert_output_contains 'no result'
   [ "$(calls 'gh ')" -eq 0 ]
+  # A void result ends the run at once.
+  prod_site '3 1'
+  [ "$status" -eq 0 ]
+  [ "$(calls 'node ')" -eq 1 ]
 }
 
 @test "wrong usage is an error of the check and files nothing" {
@@ -127,6 +152,10 @@ calls() { grep -c "^$1" "$COMMAND_LOG" || true; }
   prod_site 0
   [ "$status" -eq 1 ]
   assert_output_contains 'could not list'
+  export GH_FAILS='issue close'
+  OPEN_ISSUE=7 prod_site 0
+  [ "$status" -eq 1 ]
+  assert_output_contains 'could not close'
   export GH_FAILS='issue create'
   prod_site 1
   [ "$status" -eq 1 ]

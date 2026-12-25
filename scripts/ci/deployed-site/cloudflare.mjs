@@ -27,5 +27,5 @@ const pattern = escaped
   .replace('\\{time\\}', '[A-Za-z0-9+/]{8,24}={0,2}');
 const INJECTED = new RegExp(`${pattern}(?=</body>)`);
 
-/** The document without that script, or unchanged. Only the first one goes: a second is a problem. */
+/** The document without that script, or unchanged. Only one goes: a second is a problem. */
 export const withoutCloudflareScript = (html) => html.replace(INJECTED, '');

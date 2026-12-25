@@ -136,7 +136,8 @@ cloudflare_site() {
     'gsub("a6fa543d4d242dc9"; "A6FA543D")' \
     "sub(\"t:'[^']*'\"; \"t:'';alert(1);//'\")" \
     'sub("(?<s><script>[(]function.*</script>)</body>"; .s + .s + "</body>")' \
-    'sub("(?<s><script>[(]function.*</script>)</body>"; .s + " </body>")'; do
+    'sub("(?<s><script>[(]function.*</script>)</body>"; .s + " </body>")' \
+    'sub("(?<h></head>.*)(?<s><script>[(]function.*</script>)</body>"; .s + .h + "</body>"; "s")'; do
     check_site prod "$(cloudflare_site "$change")"
     kill "$ORIGIN_PID"; wait "$ORIGIN_PID" 2> /dev/null || true
     [ "$status" -eq 1 ] || { echo "passed with: $change" >&2; return 1; }
@@ -394,9 +395,9 @@ cloudflare_site() {
 }
 
 @test "prints a title with a line break on one line, so it is no workflow command" {
-  check_site test '.["/"].body |= sub("<title>VilnaCRM</title>"; "<title>x\n::error::y</title>")'
+  check_site test '.["/"].body |= sub("<title>VilnaCRM</title>"; "<title>x\n::error::y##[error]z</title>")'
   [ "$status" -eq 1 ]
-  assert_output_contains 'the title is "x\n::error::y", expected "VilnaCRM"'
+  assert_output_contains 'the title is "x\n::error::y# #[error]z", expected "VilnaCRM"'
   ! grep -q '^::' <<< "$output"
 }
 

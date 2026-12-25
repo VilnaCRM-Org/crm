@@ -140,7 +140,10 @@ describe('the check of the deployed site after a release (issue #417)', () => {
 
 describe('the uptime check of the production site (issue #417)', () => {
   it('runs on a schedule or by hand, one run at a time', () => {
-    expect(Object.keys(uptimeWorkflow.on)).toEqual(['schedule', 'workflow_dispatch']);
+    expect(uptimeWorkflow.on).toEqual({
+      schedule: [{ cron: '7,37 * * * *' }],
+      workflow_dispatch: null,
+    });
     expect(uptimeWorkflow.concurrency).toEqual({
       group: '${{ github.workflow }}',
       'cancel-in-progress': false,

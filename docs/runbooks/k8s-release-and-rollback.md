@@ -136,10 +136,8 @@ nothing else. Compare its path `/static/` with the built image before the apply.
 **The chart guards this.** It refuses the host `app.vilnacrm.com` while `missingChunksNotCached` is
 false. `values-prod.yaml` says `true` since 2026-12-25, when the check of step 8 of the launch passed
 in test: a missing file under `/static/` was 404 with `no-store` twice and never
-`cf-cache-status: HIT`. That proves the rule in the zone of test only. The promoted release must
-render in prod, so the second release of step 9 carries this change. The rule for prod follows in
-step 10, before anything renders in prod at step 13, and the check of step 13 repeats the proof on
-`app.vilnacrm.com`.
+`cf-cache-status: HIT`. The same check passed on `app.vilnacrm.com` after the first serve in
+prod on 2026-12-25.
 
 ## Pages after a rollback
 
@@ -219,8 +217,9 @@ repository are the following. The numbers are those of that list.
 
 - **Step 12: `deploy/prod` exists.** Only then may the platform set `deploy.prod: true`. A missing
   branch stops the Argo CD ApplicationSet of **all** services, the website too.
-- **Step 13: the first serve in prod.** Two platform pull requests, ten minutes apart: first only
-  `deploy.prod: true`, then the holding page (`hostnames: []`, `parked: true`). Run the check on
+- **Step 13: the first serve in prod.** Two platform pull requests: first only
+  `deploy.prod: true`, then, at least ten minutes later and when the pods of the crm are Healthy, the
+  holding page (`hostnames: []`, `parked: true`). Run the check on
   `https://app.vilnacrm.com --env prod --commit <full commit> --samples 20`, and check that
   `curl -sI https://app.vilnacrm.com/` has no `x-robots-tag` and that `/runtime-config.js` names
   `api.vilnacrm.com`. Nobody can see the pods in prod from outside, so prepare the commit of the way
@@ -363,7 +362,5 @@ The workflows:
   GraphQL and the notification stream, as the plan says. The photo origin has no source in the plan,
   and user-service answers a photo on the API origin, so `avatarOrigin` stays unset. Set it only
   when photos come from another origin. The owner confirms the hosts or names the real ones.
-- **Before prod:** whether `app.vilnacrm.com` has a DNS record. The platform says DNS and the tunnel
-  lead `app` to the cluster since the launch of the website.
 - **Request rate:** `minRequestRate: 0.5` is calculated, not measured on a cluster, as for the
   website. The first canary in test measures it.

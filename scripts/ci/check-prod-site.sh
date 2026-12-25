@@ -34,7 +34,8 @@ fail() {
 for ((attempt = 1; attempt <= attempts; attempt += 1)); do
   [ "$attempt" -eq 1 ] || sleep "$delay"
   status=0
-  output="$(timeout -k 10 "$check_seconds" \
+  # Only gh needs the token, and the check reads what the site answers.
+  output="$(env -u GH_TOKEN timeout -k 10 "$check_seconds" \
     node "$scripts/check-deployed-site.mjs" "$url" --env prod --samples 3 --timeout 10000 2>&1)" ||
     status=$?
   printf '%s\n' "$output"
@@ -59,11 +60,17 @@ if [ "$status" -eq 0 ]; then
   exit 0
 fi
 
-# Stopped by timeout: 124 from GNU, 143 from BusyBox, 137 after the kill.
-problems="$(grep -E '^(FAIL|check-deployed-site)' <<< "$output" | head -n 20 | cut -c1-300)" ||
-  problems="FAIL the check did not end in ${check_seconds}s (exit code ${status})"
+if ! problems="$(grep -m 20 -E '^(FAIL|check-deployed-site)' <<< "$output" | cut -c1-300)"; then
+  case "$status" in
+    # Stopped by timeout: 124 from GNU, 143 from BusyBox, 137 after the kill.
+    124 | 137 | 143) problems="FAIL the check did not end in ${check_seconds}s" ;;
+    *) problems="FAIL the check itself broke (exit code ${status}), see the log of the run" ;;
+  esac
+fi
+# The site must not be able to write the marker below.
+problems="${problems//<!--/<! --}"
 # What failed, without what it answered: the answer can differ each time.
-marker="uptime: $(cut -d: -f1 <<< "$problems" | cksum | cut -d' ' -f1)"
+marker="<!-- uptime: $(cut -d: -f1 <<< "$problems" | cksum | cut -d' ' -f1) -->"
 body="$(mktemp)"
 trap 'rm -f "$body"' EXIT
 {
@@ -72,7 +79,7 @@ trap 'rm -f "$body"' EXIT
   while IFS= read -r problem; do printf '    %s\n' "$problem"; done <<< "$problems"
   printf '\nRun: %s\n\n' "$RUN_URL"
   printf 'Start with [the runbook](https://github.com/%s/blob/main/docs/runbooks/uptime-alert.md).\n\n' "$GH_REPO"
-  printf '<!-- %s -->\n' "$marker"
+  printf '%s\n' "$marker"
 } > "$body"
 
 AUDIT_ISSUE_LABEL="$label" \

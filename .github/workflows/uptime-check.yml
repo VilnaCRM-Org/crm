@@ -1,7 +1,8 @@
 # Asks on a schedule whether https://app.vilnacrm.com is up and whole (issue #417). It sends GET and
-# HEAD requests only. GitHub leaves many scheduled runs out, so do not count on two an hour. A failure opens or updates one issue with the label `uptime-alert`, and the
-# next pass closes it: the issue is the alert, because nobody watches a scheduled run. See
-# docs/runbooks/uptime-alert.md. The uptime page of the platform asks from another place.
+# HEAD requests only. GitHub leaves many scheduled runs out, so do not count on two an hour. A
+# failure opens or updates one issue with the label `uptime-alert`, and the next pass closes it: the
+# issue is the alert, because nobody watches a scheduled run. See docs/runbooks/uptime-alert.md. The
+# uptime page of the platform asks from another place.
 name: uptime check
 
 on:

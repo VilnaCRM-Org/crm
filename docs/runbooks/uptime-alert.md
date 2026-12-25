@@ -27,7 +27,8 @@ changes no issue.
    the team `infra-admins` looks at `crm-prod` in `https://cluster.vilnacrm.com`.
 4. Every line names status 403, and the site works in a browser: Cloudflare refuses the runner of
    GitHub. The check of `website` had this in December 2026. The site is up; tell the owner of the zone.
-5. Only `the document differs from the shell of /` fails: compare two answers of the site. Cloudflare
+5. `the check itself broke`: the site may be up. The log of the run shows the error of the script.
+6. Only `the document differs from the shell of /` fails: compare two answers of the site. Cloudflare
    puts a script into each page. The check knows its exact text (`scripts/ci/deployed-site/cloudflare.mjs`)
    and fails when Cloudflare changes it.
 

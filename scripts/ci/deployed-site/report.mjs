@@ -5,10 +5,12 @@ const FAILED = 1;
 const VOID = 3;
 
 /**
- * One line of output for one message. The messages quote the site, and a line that starts with `::`
- * is a command for the runner of GitHub Actions, so a line break is printed as an escape.
+ * One line of output for one message. The messages quote the site. A line that starts with `::` is a
+ * command for the runner of GitHub Actions, and so is the older `##[` at any place of a line, so a
+ * line break is printed as an escape and `##[` is taken apart.
  */
-export const oneLine = (message) => String(message).replace(/\r/g, '\\r').replace(/\n/g, '\\n');
+export const oneLine = (message) =>
+  String(message).replace(/\r/g, '\\r').replace(/\n/g, '\\n').replace(/##\[/g, '# #[');
 
 export function createReport(writeLine) {
   const write = (message) => writeLine(oneLine(message));
