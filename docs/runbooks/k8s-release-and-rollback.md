@@ -131,11 +131,10 @@ The rule is Pulumi-managed. It is the switch `edgeCache.app` in the stack files 
 again in the stack of prod (step 10). A preview shows one update of `edge-cache-static-no-store` and
 nothing else. Compare its path `/static/` with the built image before the apply.
 
-**Prod does not render until this is solved.** `values-prod.yaml` has `missingChunksNotCached:
-false`, and the chart refuses the host `app.vilnacrm.com` while it is false. Set it to `true` in
-a pull request of this repository only after the behaviour is seen in test (the check of step 8 of
-the launch: a missing file under `/static/` is 404 with `no-store` twice and never
-`cf-cache-status: HIT`). That proves the rule in the zone of test only. The promoted release must
+**The chart guards this.** It refuses the host `app.vilnacrm.com` while `missingChunksNotCached` is
+false. `values-prod.yaml` says `true` since 2026-12-25, when the check of step 8 of the launch passed
+in test: a missing file under `/static/` was 404 with `no-store` twice and never
+`cf-cache-status: HIT`. That proves the rule in the zone of test only. The promoted release must
 render in prod, so the second release of step 9 carries this change. The rule for prod follows in
 step 10, before anything renders in prod at step 13, and the check of step 13 repeats the proof on
 `app.vilnacrm.com`.

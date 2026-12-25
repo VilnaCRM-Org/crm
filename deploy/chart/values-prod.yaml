@@ -1,8 +1,8 @@
-# Prod stays off until the behaviour of the Cloudflare rule for /static/ is seen in test
-# (docs/runbooks/k8s-release-and-rollback.md, "Missing scripts"). A pull request sets it true in the
-# second release (step 9 of docs/crm-launch.md of bootstrap-infrastructure). That proves the rule in
-# test only: the rule for prod follows in step 10, before anything renders in prod at step 13.
-missingChunksNotCached: false
+# True since 2026-12-25: the behaviour of the Cloudflare rule for /static/ was seen in test
+# (docs/runbooks/k8s-release-and-rollback.md, "Missing scripts"). That proves the rule in test only:
+# the rule for prod follows in step 10 of docs/crm-launch.md of bootstrap-infrastructure, before
+# anything renders in prod at step 13. Set it false again and prod does not render.
+missingChunksNotCached: true
 
 # What the browser reads, and the origins the CSP derives from it. Public. All are required, and
 # `avatarOrigin` is optional (see the schema).
