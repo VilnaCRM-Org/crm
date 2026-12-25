@@ -1,3 +1,9 @@
 # Written only by release-pr.yml of bootstrap-infrastructure. Do not edit.
 schemaVersion: 1
 service: crm
+source-sha: "eeb5353e7fc232b1d1d3766f653e638cd1850e58"
+image:
+  digest: sha256:d3734d4c6a7e95ef5c6394847ad4c75347d522d96a87c9dc7232298b1c734310
+chart:
+  version: "0.1.0"
+  digest: sha256:8637b054f556b0bd797da16711b08c5840814c8bfe11cb05c5fe8a77155f6da6
