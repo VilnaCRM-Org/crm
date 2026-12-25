@@ -105,6 +105,51 @@ check_site() {
   assert_output_contains '/sign-in: the document differs from the shell of /'
 }
 
+# The filter that puts the script of Cloudflare into the shell of every route, as prod serves it. Each
+# answer of /, and each route, has its own request id. $1 changes the text of /sign-in after that.
+cloudflare_site() {
+  jq -rn --rawfile script "$FIXTURES/cloudflare-script.html" --arg change "$1" '
+    ($script | rtrimstr("\n") | tojson) as $text
+    | "def ray($id): \($text) | gsub(\"a6fa5438da83e90c\"; $id);
+       def with($id): .body |= sub(\"</body>\"; ray($id) + \"</body>\");
+       .[\"/\"] |= with(\"a6fa5438da83e90c\")
+       | .[\"/sign-in\"] |= with(\"a6fa543d4d242dc9\")
+       | .[\"/boards\"] |= with(\"0123456789abcdef\")
+       | .[\"$fallback\"] |= with(\"fedcba9876543210\")
+       | .[\"/sign-in\"].body |= (\($change))"'
+}
+
+@test "passes when only the request id of the Cloudflare script differs between the pages" {
+  check_site prod "$(cloudflare_site '.')" --commit "$COMMIT"
+  [ "$status" -eq 0 ]
+  assert_output_contains 'ok   /sign-in answers the shell'
+}
+
+@test "blocks on any other change of the page beside the Cloudflare script" {
+  local change
+  for change in \
+    'sub("</body>"; "<script>alert(1)</script></body>")' \
+    'sub("</head>"; "<script>window.x=1</script></head>")' \
+    'sub("a.height=1"; "a.height=2")' \
+    'sub("/cdn-cgi/challenge-platform/"; "//evil.example/cdn-cgi/challenge-platform/")' \
+    'sub("ray=a6fa543d4d242dc9"; "ray=0000000000000000")' \
+    'gsub("a6fa543d4d242dc9"; "A6FA543D")' \
+    "sub(\"t:'[^']*'\"; \"t:'';alert(1);//'\")" \
+    'sub("(?<s><script>[(]function.*</script>)</body>"; .s + .s + "</body>")' \
+    'sub("(?<s><script>[(]function.*</script>)</body>"; .s + " </body>")'; do
+    check_site prod "$(cloudflare_site "$change")"
+    kill "$ORIGIN_PID"; wait "$ORIGIN_PID" 2> /dev/null || true
+    [ "$status" -eq 1 ] || { echo "passed with: $change" >&2; return 1; }
+    assert_output_contains '/sign-in: the document differs from the shell of /'
+  done
+}
+
+@test "blocks on the Cloudflare script behind a Service, where no Cloudflare is" {
+  check_site prod "$(cloudflare_site '.')" --direct
+  [ "$status" -eq 1 ]
+  assert_output_contains '/sign-in: the document differs from the shell of /'
+}
+
 @test "blocks on an app route that is a 404" {
   check_site test '.["/settings"] = {status: 404, headers: .["/"].headers, body: "x"}'
   [ "$status" -eq 1 ]

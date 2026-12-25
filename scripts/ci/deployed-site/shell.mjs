@@ -3,6 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 
 import { cspProblems } from '../deployed-site.mjs';
 
+import { withoutCloudflareScript } from './cloudflare.mjs';
 import { referencedFiles, shellMarkerProblems, tagsWithId } from './html.mjs';
 import {
   cacheControl,
@@ -17,7 +18,10 @@ import {
 /** An address that no route knows. The image answers it with the shell and status 404 (ADR 007). */
 const UNKNOWN_ROUTE = '/no/such/route';
 
-const sha = (buffer) => createHash('sha256').update(buffer).digest('hex');
+const sha = (content) => createHash('sha256').update(content).digest('hex');
+/** A Service or a pod has no Cloudflare in front, so nothing may be added to its documents. */
+const documentHash = ({ body }, { options }) =>
+  sha(options.direct ? body : withoutCloudflareScript(body.toString('latin1')));
 const isScript = (file) => /\.m?js$/.test(file);
 
 const documentProblems = (response, status) =>
@@ -61,14 +65,14 @@ function routeHeaderProblems(response, { options, baseline, policy, config }) {
 }
 
 async function checkRoutes(site, shell) {
-  const shellHash = sha(shell.body);
+  const shellHash = documentHash(shell, site);
 
   for (const route of site.options.routes) {
     const response = route === '/' ? shell : await site.request('GET', route);
     const problems = [
       ...documentProblems(response, 200),
       ...problemsOf([
-        [sha(response.body) !== shellHash, 'the document differs from the shell of /'],
+        [documentHash(response, site) !== shellHash, 'the document differs from the shell of /'],
       ]),
       ...shellMarkerProblems(text(response)),
       ...cacheProblems(response),

@@ -69,7 +69,9 @@ values, so the policy never names `localhost`.
 - `scripts/ci/check-deployed-site.mjs` sends `GET` and `HEAD` only. It proves that:
   - one version answers, and it is the given commit;
   - every app route (also `/sign-in/` with the slash) returns the same shell, with the title
-    `VilnaCRM` and exactly one `#root`, so a blank or wrong page fails;
+    `VilnaCRM` and exactly one `#root`, so a blank or wrong page fails. In prod Cloudflare puts a
+    script with a new request id into each page. The check leaves out exactly that script
+    (`scripts/ci/deployed-site/cloudflare.mjs`), and any other difference fails;
   - an unknown address answers **404 with the shell** and the same headers. The plan asked for 200
     (CRM-FR-5). The image answers 404 on purpose, so that no crawler keeps an address that does not
     exist (ADR 007 of the image). The check demands 404, and a 200 fails it;
@@ -223,11 +225,15 @@ repository are the following. The numbers are those of that list.
   `curl -sI https://app.vilnacrm.com/` has no `x-robots-tag` and that `/runtime-config.js` names
   `api.vilnacrm.com`. Nobody can see the pods in prod from outside, so prepare the commit of the way
   back before the second pull request.
-- **Steps 14 and 15:** the promotion of the healthy release, the site probe and the uptime check.
+- **Steps 14 and 15:** the promotion of the healthy release, the site probe and the uptime check
+  (`uptime-check.yml`, [runbook](./uptime-alert.md)).
 
 Open `/`, `/sign-in` and `/boards` in a browser once the site serves. The console shows no blocked
-script or style. It shows failed requests to `api.<domain>` while the backends are missing, which is
-expected ([what works](#what-works-without-the-backends)).
+style and no blocked script of the crm. In prod it shows two blocked scripts of Cloudflare, the
+inline one and `static.cloudflareinsights.com/beacon.min.js`: the policy allows only scripts of the
+site (seen on 2026-12-25), and the app works without them. It also shows failed requests to
+`api.<domain>` while the backends are missing, which is expected ([what
+works](#what-works-without-the-backends)).
 
 Every later release goes to 25 percent and then 50 percent of the requests in prod. The cluster
 stops it when the analysis is bad. Wait 20 minutes before the next release after a stopped one.
@@ -332,6 +338,7 @@ The workflows:
   `deploy/chart/release.yaml`. Its event `pull_request_target` has the one exception of the workflow
   scan. Never add a checkout, a run step, a secret or another job to it
   ([why](../governance/branch-protection.md)).
+- `uptime-check.yml` checks prod on a schedule and keeps one issue ([runbook](./uptime-alert.md)).
 - `deployed-site.yml` runs after each push to `main` that changes `deploy/chart/release.yaml`. It
   repeats the check for 50 minutes, because the old version and then the canary answer first. Red
   means that the test site did not serve the release whole in that time. It stops nothing: look at the

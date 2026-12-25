@@ -45,8 +45,10 @@ const runsOf = (job: Job): string[] => job.steps.flatMap(({ run }) => (run ? [ru
 
 const [chartText, chartWorkflow] = readWorkflow<'chart'>('chart-testing.yml');
 const [siteText, siteWorkflow] = readWorkflow<'test-site'>('deployed-site.yml');
+const [uptimeText, uptimeWorkflow] = readWorkflow<'prod-site'>('uptime-check.yml');
 const { chart } = chartWorkflow.jobs;
 const site = siteWorkflow.jobs['test-site'];
+const uptime = uptimeWorkflow.jobs['prod-site'];
 
 describe('the chart test workflow (issue #417)', () => {
   it('runs on every pull request to main, so that its check can be required', () => {
@@ -133,6 +135,35 @@ describe('the check of the deployed site after a release (issue #417)', () => {
     expect(runsOf(site)).toEqual(['make check-released-site']);
     expect(wait).toBeGreaterThan(40 * 60);
     expect(wait + 5 * 60).toBeLessThanOrEqual(site['timeout-minutes'] * 60);
+  });
+});
+
+describe('the uptime check of the production site (issue #417)', () => {
+  it('runs on a schedule or by hand, one run at a time', () => {
+    expect(Object.keys(uptimeWorkflow.on)).toEqual(['schedule', 'workflow_dispatch']);
+    expect(uptimeWorkflow.concurrency).toEqual({
+      group: '${{ github.workflow }}',
+      'cancel-in-progress': false,
+    });
+  });
+
+  it('may write issues and nothing else, and gets no secret', () => {
+    expect(uptimeWorkflow.permissions).toEqual({});
+    expect(uptime.permissions).toEqual({ contents: 'read', issues: 'write' });
+    expect(uptimeText).not.toMatch(/\bsecrets\b/);
+    expect(uptime.steps[0]?.with?.['persist-credentials']).toBe(false);
+  });
+
+  it('gives the script time for every attempt', () => {
+    const script = readRepoFile('scripts/ci/check-prod-site.sh');
+    const setting = (name: string): number =>
+      Number(new RegExp(`${name}:-(\\d+)`).exec(script)?.[1]);
+    const longest =
+      setting('SITE_ATTEMPTS') * (setting('SITE_CHECK_SECONDS') + 10 + setting('SITE_DELAY'));
+
+    expect(runsOf(uptime)).toEqual(['bash scripts/ci/check-prod-site.sh']);
+    expect(longest).toBeGreaterThan(0);
+    expect(longest + 2 * 60).toBeLessThanOrEqual(uptime['timeout-minutes'] * 60);
   });
 });
 
