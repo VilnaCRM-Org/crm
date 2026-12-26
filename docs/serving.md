@@ -140,7 +140,8 @@ and `image-testing.yml` in a reviewed pull request.
 Seven suites run against a published site (S18.7). Each is one make target that reads `SITE_URL`
 and ends with an error when its suite fails, misses a floor or lacks a baseline.
 `scripts/ci/deployed-suite.sh` accepts `https://app.vilnacrmtest.com`, `https://app.vilnacrm.com`
-and a local address, and refuses anything else.
+and a local address, and refuses anything else. These targets have no default address: without
+`SITE_URL` they end with an error.
 
 - `check-deployed-content`: `check-deployed-site.mjs`. The environment follows the address.
 - `test-deployed-e2e`: the Playwright specs tagged `@deployed`, desktop and phone, in Chromium. No

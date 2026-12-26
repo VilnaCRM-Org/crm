@@ -31,7 +31,8 @@ CHART_BATS                  ?= bats
 CHART_BATS_SUITES           = $(addprefix tests/bats/,helm_chart.bats check_chart_config.bats check_deployed_site.bats check_released_site.bats check_prod_site.bats deployed_suites.bats runbook_references.bats)
 DEPLOYED_SITE_SCRIPT        = scripts/ci/check-deployed-site.mjs
 RELEASED_SITE_SCRIPT        = scripts/ci/check-released-site.sh
-DEPLOYED_SUITE              = bash scripts/ci/deployed-suite.sh
+# These suites take no default address: SITE_URL must come from the caller, so an empty one is refused.
+DEPLOYED_SUITE              = $(if $(filter file,$(origin SITE_URL)),SITE_URL= )bash scripts/ci/deployed-suite.sh
 SITE_ENV                    ?= test
 SITE_URL                    ?= $(if $(filter prod,$(SITE_ENV)),https://app.vilnacrm.com,https://app.vilnacrmtest.com)
 SITE_COMMIT                 ?=

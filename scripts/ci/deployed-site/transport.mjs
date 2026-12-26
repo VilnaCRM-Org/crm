@@ -1,5 +1,6 @@
 /** What only a public https address has: the redirect, the TLS versions, the certificate, compression. */
 import { get } from 'node:http';
+import { isIP } from 'node:net';
 import { connect } from 'node:tls';
 
 import { header, statusOf } from './http.mjs';
@@ -22,15 +23,12 @@ function askPlain({ origin, httpPort, timeout }) {
 
   return new Promise((done) => {
     const request = get(
-      {
-        hostname,
-        port: httpPort,
-        path: PROBE,
-        headers: { 'user-agent': 'crm-deployed-site-check' },
-      },
+      new URL(PROBE, `http://${hostname}:${httpPort}`),
+      { headers: { 'user-agent': 'crm-deployed-site-check' } },
       (response) => {
-        response.resume();
         done({ status: response.statusCode, location: response.headers.location });
+        // The body is not read, and one without an end would keep the check running.
+        response.destroy();
       }
     );
 
@@ -42,15 +40,16 @@ function askPlain({ origin, httpPort, timeout }) {
 /** Opens a TLS connection, sends nothing, and returns the certificate or the error. */
 function handshake({ origin, timeout }, settings) {
   const { hostname, port } = new URL(origin);
+  // A URL has an IPv6 address in brackets, and a socket takes it without them.
+  const host = hostname.replace(/^\[|\]$/g, '');
+  // The name for SNI, which may not be an address.
+  const name = isIP(host) ? {} : { servername: host };
 
   return new Promise((done) => {
-    const socket = connect(
-      { host: hostname, port: Number(port) || 443, servername: hostname, ...settings },
-      () => {
-        done({ protocol: socket.getProtocol(), certificate: socket.getPeerCertificate() });
-        socket.destroy();
-      }
-    );
+    const socket = connect({ host, port: Number(port) || 443, ...name, ...settings }, () => {
+      done({ protocol: socket.getProtocol(), certificate: socket.getPeerCertificate() });
+      socket.destroy();
+    });
 
     socket.setTimeout(timeout, () => socket.destroy(new Error('no answer in time')));
     socket.on('error', (error) => done({ error: error.code ?? error.message }));

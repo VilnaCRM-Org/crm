@@ -116,7 +116,8 @@ run_memlab() {
 
 run_k6() {
   if [ "$on_host" = 1 ]; then
-    k6 run -e "LOAD_TARGET_URL=$url" -e "RESULTS_DIR=$root/$reports" tests/load/deployed-smoke.js
+    # Without the environment of the caller: a K6_* variable changes the load, and a proxy the server.
+    env -i "PATH=$PATH" "HOME=$HOME" k6 run -e "LOAD_TARGET_URL=$url" -e "RESULTS_DIR=$root/$reports" tests/load/deployed-smoke.js
     return
   fi
   local image

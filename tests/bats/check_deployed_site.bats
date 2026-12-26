@@ -552,16 +552,18 @@ cloudflare_site() {
 }
 
 # A public address: https with a certificate for $CERT_NAME (default localhost) that lasts
-# $CERT_DAYS days (default 90), and a plain http listener that redirects.
+# $CERT_DAYS days (default 90), and a plain http listener that redirects. SITE_HOST=::1 serves on IPv6.
 check_public_site() {
   local filter="$1" config="$BATS_TEST_TMPDIR/site.json" log="$BATS_TEST_TMPDIR/origin.log" port='' plain
+  local host='localhost' alternative="DNS:${CERT_NAME:-localhost}"
   local name="${CERT_NAME:-localhost}" cert="$BATS_TEST_TMPDIR/cert.pem" key="$BATS_TEST_TMPDIR/key.pem"
   command -v openssl > /dev/null || skip 'needs openssl, which the host of chart-testing.yml has'
   shift
+  [ "${SITE_HOST:-}" != '::1' ] || { host='[::1]'; alternative='IP:::1'; }
   openssl req -x509 -newkey rsa:2048 -nodes -keyout "$key" -out "$cert" -days "${CERT_DAYS:-90}" \
-    -subj "/CN=$name" -addext "subjectAltName=DNS:$name" 2> /dev/null
+    -subj "/CN=$name" -addext "subjectAltName=$alternative" 2> /dev/null
   node "$FIXTURES/deployed-site-healthy.mjs" test "$COMMIT" | jq "$filter" > "$config"
-  TLS_CERT="$cert" TLS_KEY="$key" node "$FIXTURES/deployed-site-origin.mjs" "$config" "$METHODS" > "$log" 2>&1 &
+  HOST="${SITE_HOST:-127.0.0.1}" TLS_CERT="$cert" TLS_KEY="$key" node "$FIXTURES/deployed-site-origin.mjs" "$config" "$METHODS" > "$log" 2>&1 &
   ORIGIN_PID=$!
   for _ in $(seq 1 50); do
     port="$(sed -n 's/^PORT=//p' "$log" | head -n 1)"
@@ -570,7 +572,7 @@ check_public_site() {
   done
   [ -n "$port" ]
   plain="$(sed -n 's/^HTTP_PORT=//p' "$log" | head -n 1)"
-  run env NODE_EXTRA_CA_CERTS="$cert" node "$SCRIPT" "https://localhost:${port}" --env test \
+  run env NODE_EXTRA_CA_CERTS="$cert" timeout 60 node "$SCRIPT" "https://${host}:${port}" --env test \
     --samples 3 --timeout 3000 --http-port "$plain" "$@"
 }
 
@@ -583,6 +585,21 @@ check_public_site() {
   assert_output_contains '/ answers br to a client that asks for it'
   assert_output_contains '/static/js/index.abc12345.js answers gzip to a client that asks for it'
   [ -z "$(cut -d' ' -f1 "$METHODS" | sort -u | grep -vxE 'GET|HEAD')" ]
+}
+
+@test "passes on a public address in IPv6" {
+  node -e 'require("net").createServer().listen(0, "::1", () => process.exit(0)).on("error", () => process.exit(1))' ||
+    skip 'needs IPv6 on the loopback'
+  SITE_HOST='::1' check_public_site '.' --commit "$COMMIT"
+  [ "$status" -eq 0 ]
+  assert_output_contains 'plain http redirects for good'
+  assert_output_contains 'the certificate matches the name'
+}
+
+@test "ends although the redirect sends a body without an end" {
+  check_public_site '."$redirect" = {endless: true}'
+  [ "$status" -eq 0 ]
+  assert_output_contains 'plain http redirects for good'
 }
 
 @test "asks nothing of the transport with --direct" {

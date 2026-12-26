@@ -134,6 +134,10 @@ describe('the suites on a deployed site', () => {
     const smoke = read('tests/load/deployed-smoke.js');
 
     expect(smoke).toContain("open('config.json.dist')");
+    // Not from Utils, which reads a local config.json that can name another server.
+    expect(smoke).toContain('const site = __ENV.LOAD_TARGET_URL;');
+    expect(smoke).not.toContain('utils/utils.js');
+    expect(smoke).toContain('redirects: 0,');
     expect(smoke).toContain('thresholds: { ...floorsByKind, ...defaults.thresholds },');
     expect(smoke).toContain('insecureSkipTLSVerify: false,');
     expect(smoke).toContain('const defaults = scenarioUtils.getOptions();');

@@ -1,22 +1,25 @@
+import { check } from 'k6';
 import http from 'k6/http';
 
 import ScenarioUtils from './utils/scenario-utils.js';
-import Utils from './utils/utils.js';
 
 // The smoke on a deployed site (S18.7, S18.11; docs/serving.md). It sends GET only, about 50 of
 // them, and measures the time to first byte per cache class. The floors are those of the homepage
-// smoke in config.json.dist. A local config.json is not read, so it cannot lower them.
+// smoke in config.json.dist. A local config.json is not read, so it can neither lower them nor name
+// another server: every request goes to the address that scripts/ci/deployed-suite.sh has checked.
 const PAGES = ['/', '/sign-in', '/sign-up', '/password-recovery', '/forbidden'];
 const SMOKE = 'run_smoke';
 const SCRIPT = /\/static\/js\/[^"']+\.js/;
 const CLASSES = ['page', 'file'];
+
+const site = __ENV.LOAD_TARGET_URL;
+if (!site) throw new Error('LOAD_TARGET_URL is not set: run scripts/ci/deployed-suite.sh');
 
 const config = JSON.parse(open('config.json.dist'));
 const scenarioUtils = new ScenarioUtils(
   { getConfig: () => config, shouldSkipScenario: (scenario) => scenario !== SMOKE },
   'homepage'
 );
-const utils = new Utils('homepage');
 // k6 reports a tag apart only when it has a threshold, so each kind gets the one of all requests.
 const FLOOR = [`p(99)<${config.endpoints.homepage.smoke.threshold}`];
 const metricOf = (name, kind) => `${name}{kind:${kind}}`;
@@ -29,6 +32,8 @@ const floorsByKind = Object.fromEntries(
 const defaults = scenarioUtils.getOptions();
 const params = {
   headers: { 'User-Agent': 'crm-deployed-load-smoke', 'Accept-Encoding': 'br, gzip' },
+  // A redirect could lead to another server, so it is an answer like any other, and a wrong one.
+  redirects: 0,
 };
 
 export const options = {
@@ -40,7 +45,7 @@ export const options = {
 };
 
 export function setup() {
-  const shell = http.get(`${utils.getBaseUrl()}/`, params);
+  const shell = http.get(`${site}/`, params);
   const script = SCRIPT.exec(shell.body)?.[0];
 
   if (!script)
@@ -52,14 +57,13 @@ export function setup() {
 export default function deployedSmoke({ script }) {
   const kind = CLASSES[__ITER % CLASSES.length];
   const path = kind === 'file' ? script : PAGES[(__VU + __ITER) % PAGES.length];
-  const response = http.get(`${utils.getBaseUrl()}${path}`, { ...params, tags: { kind } });
+  const response = http.get(`${site}${path}`, { ...params, tags: { kind } });
 
-  utils.checkResponse(response, `a ${kind} is status 200`, (res) => res.status === 200);
-  utils.checkResponse(response, `a ${kind} has the cache class of its kind`, (res) =>
-    kind === 'file'
-      ? /immutable/.test(res.headers['Cache-Control'])
-      : /no-cache/.test(res.headers['Cache-Control'])
-  );
+  check(response, {
+    [`a ${kind} is status 200`]: (res) => res.status === 200,
+    [`a ${kind} has the cache class of its kind`]: (res) =>
+      (kind === 'file' ? /immutable/ : /no-cache/).test(res.headers['Cache-Control']),
+  });
 }
 
 const round = (value) => Math.round(value * 10) / 10;
@@ -98,14 +102,14 @@ export function handleSummary({ metrics }) {
       `| ${[kind, measure, row.requests, row.medianMs, row.p95Ms, row.maxMs].join(' | ')} |`
   );
   const table = [
-    `${utils.getBaseUrl()}: ${requests} GET, without the time to connect`,
+    `${site}: ${requests} GET, without the time to connect`,
     '| Cache class | Measure | Requests | Median ms | p95 ms | Max ms |',
     '| --- | --- | --- | --- | --- | --- |',
     ...lines,
     ...failedThresholds(metrics),
     '',
   ].join('\n');
-  const summary = { site: utils.getBaseUrl(), requests, rows, failed: failedThresholds(metrics) };
+  const summary = { site, requests, rows, failed: failedThresholds(metrics) };
 
   return {
     stdout: `\n${table}\n`,

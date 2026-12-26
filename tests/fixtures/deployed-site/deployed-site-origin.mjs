@@ -9,7 +9,8 @@
 //
 // With TLS_CERT and TLS_KEY it is a public address: https on PORT, compressed as the client asks
 // unless `$encodings` lists less, and a second listener on HTTP_PORT that answers with `$redirect`
-// ({ status, origin }), by default 301 to the https address. TLS_MIN lowers the least TLS version.
+// ({ status, origin, endless }), by default 301 to the https address; `endless` sends a body without
+// an end. TLS_MIN lowers the least TLS version. HOST is the address to listen on, by default 127.0.0.1.
 import { appendFileSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createServer as createTlsServer } from 'node:https';
@@ -18,7 +19,8 @@ import { brotliCompressSync, gzipSync } from 'node:zlib';
 const site = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const methodLog = process.argv[3];
 const turns = {};
-const { TLS_CERT, TLS_KEY, TLS_MIN } = process.env;
+const { TLS_CERT, TLS_KEY, TLS_MIN, HOST = '127.0.0.1' } = process.env;
+const NAME = HOST === '::1' ? '[::1]' : 'localhost';
 const COMPRESS = { br: brotliCompressSync, gzip: gzipSync };
 
 function encoded(request, headers, body) {
@@ -67,18 +69,21 @@ const main = TLS_CERT
     )
   : createServer(answer);
 
-main.listen(0, '127.0.0.1', () => {
+main.listen(0, HOST, () => {
   const { port } = main.address();
 
   if (!TLS_CERT) return console.log(`PORT=${port}`);
 
-  const { status = 301, origin = `https://localhost:${port}` } = site.$redirect ?? {};
+  const { status = 301, origin = `https://${NAME}:${port}`, endless } = site.$redirect ?? {};
   const plain = createServer((request, response) => {
     if (methodLog) appendFileSync(methodLog, `${request.method} ${request.url}\n`);
-    response.writeHead(status, { location: `${origin}${request.url}` }).end();
+    response.writeHead(status, { location: `${origin}${request.url}` });
+    if (!endless) return response.end();
+    const more = setInterval(() => response.write('more'), 100);
+    return response.on('close', () => clearInterval(more));
   });
 
-  return plain.listen(0, '127.0.0.1', () =>
+  return plain.listen(0, HOST, () =>
     console.log(`HTTP_PORT=${plain.address().port}\nPORT=${port}`)
   );
 });

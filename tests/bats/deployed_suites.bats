@@ -73,6 +73,24 @@ nothing_ran() { ! grep -E 'docker run|k6 run|check-deployed-site|cli\.js' "$COMM
   nothing_ran
 }
 
+@test "every target and its twin refuses to run without an address, also for prod" {
+  local target
+  for target in $FULL $SAFE; do
+    run env PATH="$STUB_BIN_DIR:$PATH" COMMAND_LOG="$COMMAND_LOG" \
+      make -C "$MAKEFILE_SANDBOX" "$target" SITE_ENV=prod
+    [ "$status" -ne 0 ]
+    assert_output_contains 'must be the https address of a crm site, got ""'
+  done
+  nothing_ran
+}
+
+@test "the address can come from the environment" {
+  run env PATH="$STUB_BIN_DIR:$PATH" COMMAND_LOG="$COMMAND_LOG" SITE_URL="$TEST_SITE" \
+    make -C "$MAKEFILE_SANDBOX" test-deployed-load
+  [ "$status" -eq 0 ]
+  assert_log_contains "$TEST_SITE"
+}
+
 @test "production takes the prod-safe targets only" {
   local target
   for target in $FULL; do
@@ -107,6 +125,14 @@ nothing_ran() { ! grep -E 'docker run|k6 run|check-deployed-site|cli\.js' "$COMM
 @test "the k6 suite runs in the pinned image" {
   suite test-deployed-load "$TEST_SITE"
   assert_log_contains "$(sed -n 's/^FROM //p' "$PROJECT_ROOT/tests/load/deployed.Dockerfile") run"
+}
+
+@test "the k6 of this machine gets no setting from the environment of the caller" {
+  printf '#!/usr/bin/env bash\necho "k6 $*"\nenv\n' > "$STUB_BIN_DIR/k6"
+  suite test-deployed-load "$TEST_SITE" DEPLOYED_SUITE_HOST=1 K6_VUS=500 HTTPS_PROXY=http://elsewhere.test
+  [ "$status" -eq 0 ]
+  assert_output_contains "k6 run -e LOAD_TARGET_URL=$TEST_SITE"
+  [[ "$output" != *'K6_VUS'* && "$output" != *'elsewhere.test'* ]]
 }
 
 @test "the runner reads no workflow command in what a suite prints" {
