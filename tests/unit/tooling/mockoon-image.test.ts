@@ -27,6 +27,15 @@ describe('Mockoon image and entrypoint (specs/social-sign-in, S1.1)', () => {
     );
   });
 
+  it('repeats the download of the spec, which ADD cannot, and fails when every try failed', () => {
+    const download = /^RUN url=(\S+); \\\n([\s\S]*?)\n {4}exit 1$/mu.exec(dockerfile);
+
+    expect(dockerfile).not.toMatch(/^ADD /mu);
+    expect(download?.[1]).toMatch(/^https:\/\/raw\.githubusercontent\.com\/VilnaCRM-Org\//u);
+    expect(download?.[2]).toContain('for pause in 2 5 10 20 0; do');
+    expect(download?.[2]).toContain('-O /app/data.yaml "$url" && exit 0;');
+  });
+
   it('copies only the merge scripts, the mock photo and the entrypoint, all existing', () => {
     expect(copies).toEqual([
       { source: 'scripts/mockoon-social-oauth.js', target: '/app/mockoon-social-oauth.js' },

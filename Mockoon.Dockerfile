@@ -8,7 +8,15 @@ RUN npm install -g @mockoon/cli@9.2.0
 
 ARG OPENAPI_SPEC_SHA256=ff19031cc0f8c864f59c03abbb5f79e0f7bf0628af586d01504f5d1f8161fe0a
 
-ADD https://raw.githubusercontent.com/VilnaCRM-Org/user-service/v2.9.2/.github/openapi-spec/spec.yaml /app/data.yaml
+# Not ADD: it gives up at the first 5xx of GitHub, and that fails every job that starts the stack.
+# The checksum below still decides what gets in.
+RUN url=https://raw.githubusercontent.com/VilnaCRM-Org/user-service/v2.9.2/.github/openapi-spec/spec.yaml; \
+    for pause in 2 5 10 20 0; do \
+      wget -q -T 30 -O /app/data.yaml "$url" && exit 0; \
+      echo "the download of the spec failed" >&2; \
+      sleep "$pause"; \
+    done; \
+    exit 1
 
 RUN echo "${OPENAPI_SPEC_SHA256}  /app/data.yaml" | sha256sum -c - \
     && mockoon-cli import --input /app/data.yaml --output /app/base.json
