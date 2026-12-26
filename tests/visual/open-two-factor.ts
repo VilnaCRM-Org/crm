@@ -24,6 +24,7 @@ import {
 
 import { PAGES } from './constants';
 import stabilizePage from './stabilize-page';
+import submitAfterFill from './submit-after-fill';
 
 seedFaker();
 
@@ -60,8 +61,9 @@ export async function openChallenge(page: Page): Promise<void> {
   await stubSignIn(page, ['challenge']);
   await stabilizePage(page, PAGES.SIGN_IN);
   await page.getByPlaceholder(emailPlaceholder).fill(credentials.email);
-  await page.getByPlaceholder(passwordPlaceholder).fill(credentials.password);
-  await page.locator('button', { hasText: signInSubmit }).click();
+  const passwordField = page.getByPlaceholder(passwordPlaceholder);
+  await passwordField.fill(credentials.password);
+  await submitAfterFill(passwordField, page.locator('button', { hasText: signInSubmit }));
   await expect(challengeHeadingOf(page)).toBeVisible();
 }
 

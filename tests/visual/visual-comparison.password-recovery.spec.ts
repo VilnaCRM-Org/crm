@@ -5,6 +5,7 @@ import { t } from '@tests/e2e/utils/initialize-localization';
 
 import { currentLanguage, notFoundScreens, PAGES, type ScreenSize, screenSizes } from './constants';
 import stabilizePage from './stabilize-page';
+import submitAfterFill from './submit-after-fill';
 import takeStableSnapshot from './take-stable-snapshot';
 
 seedFaker();
@@ -79,13 +80,14 @@ test.describe.parallel('Password recovery visual tests (issue #315)', () => {
       await answer(page, 'RequestPasswordReset', { requestPasswordResetUser: null });
       await page.setViewportSize({ width: screen.width, height: screen.height });
       await stabilizePage(page, PAGES.PASSWORD_RECOVERY);
-      await page.getByPlaceholder(emailPlaceholder).fill('eirene@gmail.com');
+      const emailField = page.getByPlaceholder(emailPlaceholder);
+      await emailField.fill('eirene@gmail.com');
       const answered = page.waitForResponse(
         (response) =>
           response.url().includes('/graphql') &&
           operationOf(response.request().postDataJSON()) === 'RequestPasswordReset'
       );
-      await page.getByRole('button', { name: submitLabel }).click();
+      await submitAfterFill(emailField, page.getByRole('button', { name: submitLabel }));
       await answered;
       await expect(page.getByRole('heading', { level: 1, name: sentTitle })).toBeVisible();
 
@@ -104,8 +106,9 @@ test.describe.parallel('Password recovery visual tests (issue #315)', () => {
       await answer(page, 'ConfirmPasswordReset', { confirmPasswordResetUser: null });
       await openNewPasswordForm(page, screen);
       await page.getByLabel(newPasswordLabel).fill(NEW_PASSWORD);
-      await page.getByLabel(confirmLabel).fill(NEW_PASSWORD);
-      await page.getByRole('button', { name: submitLabel }).click();
+      const confirmField = page.getByLabel(confirmLabel);
+      await confirmField.fill(NEW_PASSWORD);
+      await submitAfterFill(confirmField, page.getByRole('button', { name: submitLabel }));
       await expect(page.getByRole('status').filter({ hasText: notice })).toBeVisible();
 
       await takeRecoverySnapshot(page, screen, 'sign-in-notice');

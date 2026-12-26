@@ -11,6 +11,7 @@ import fillInput from '../e2e/utils/fill-input';
 
 import { currentLanguage } from './constants';
 import stabilizePage from './stabilize-page';
+import submitAfterFill from './submit-after-fill';
 
 const GREY_DISABLED_FILL = 'rgb(225, 231, 234)'; // #E1E7EA
 
@@ -61,7 +62,7 @@ test.describe.parallel('Submit loader visual baseline (forced reduced motion)', 
       const idleFormHeight = await formHeight(signupButton);
       expect(idleButtonBox).not.toBeNull();
 
-      await signupButton.click();
+      await submitAfterFill(passwordInput, signupButton);
       await expect(signupButton).toBeDisabled();
       await expect(signupButton).toHaveCSS('background-color', GREY_DISABLED_FILL);
 
