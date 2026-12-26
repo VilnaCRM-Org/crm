@@ -39,17 +39,18 @@ missing:
 1. Settings, Rules, Rulesets, `main: checks`: add the eleven checks, each with the source GitHub
    Actions. Leave the bypass list as it is, and never add `vilna-release` to it.
 2. Compare the two lists. The command prints the checks of the classic rule that the ruleset lacks,
-   with the App that must report them. Go on only when it prints `active` and nothing else:
+   with the App that must report them. Go on only when it prints exactly `active` and `compared`; a
+   failed request prints no `compared`:
 
    ```bash
    repo=repos/VilnaCRM-Org/crm
-   gh api "$repo/rulesets/30418955" --jq .enforcement
-   comm -23 \
-     <(gh api "$repo/branches/main/protection/required_status_checks" \
-       --jq '.checks[] | "\(.context) \(.app_id)"' | sort) \
-     <(gh api "$repo/rulesets/30418955" --jq '.rules[]
+   gh api "$repo/rulesets/30418955" --jq .enforcement &&
+     classic="$(gh api "$repo/branches/main/protection/required_status_checks" \
+       --jq '.checks[] | "\(.context) \(.app_id)"')" &&
+     ruleset="$(gh api "$repo/rulesets/30418955" --jq '.rules[]
        | select(.type == "required_status_checks") | .parameters.required_status_checks[]
-       | "\(.context) \(.integration_id)"' | sort)
+       | "\(.context) \(.integration_id)"')" &&
+     comm -23 <(sort <<< "$classic") <(sort <<< "$ruleset") && echo compared
    ```
 
    The App is 15368, GitHub Actions. A check with any other source could be reported by another App.

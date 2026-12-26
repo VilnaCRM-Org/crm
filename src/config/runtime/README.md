@@ -196,9 +196,9 @@ introduce, roll out, remove — is documented in `docs/feature-flags.md`.
 `flagsEndpoint` names an optional flag relay and is set nowhere today. `flagRelaySource`
 (`flags/flag-relay-source.ts`) has no SDK dependency. Only when the setting is present does it load
 `flags/flag-relay-client.ts`, the one module that imports OpenFeature, through a dynamic import, so
-the main bundle does not grow. `di.ts` starts it when the DI graph loads (without a session, usually
-at the first submit), and does not wait for it. `flags/flag-targeting-key-source.ts` holds the random key of the session. The
-precedence, the latch, `waitForFlag` and the open work are in
+the main bundle does not grow. `di.ts` starts it when the DI graph loads (without a session,
+usually at the first submit), and does not wait for it. `flags/flag-targeting-key-source.ts` holds
+the random key of the session. The precedence, the latch, `waitForFlag` and the open work are in
 [`docs/feature-flags.md`](../../../docs/feature-flags.md#the-flag-relay).
 
 ## Adding a setting
