@@ -25,7 +25,8 @@ rules match the job name only. Read them back with the command in "Ruleset: requ
 
 bootstrap-infrastructure#949 joined the short checks and moved the long ones to the night. The list
 above holds once the owner has run this command, right before that pull request is merged. It
-removes `bats` (now nightly), `OpenAPI breaking-change gate`, `eslint-suppressions`,
+removes `bats` (now nightly, except the six suites of the security gates, which are a step of
+`quick checks`), `OpenAPI breaking-change gate`, `eslint-suppressions`,
 `no binding threshold weakened`, `zizmor` and `yamlfmt` (now steps of `quick checks`), and
 `dependency-cruiser` and `rust-code-analysis` (both already part of `make lint`, so `static` is
 required instead). 15368 is GitHub Actions:
@@ -48,7 +49,7 @@ report the new names.
 ### Supply-chain gates — issues #140 and #141
 
 The supply-chain checks of issue #140 report on every pull request, drafts included, as one job.
-GitHub shows it as `supply-chain security / supply-chain scan`. A red run means a committed secret,
+Its name is `supply-chain scan`. A red run means a committed secret,
 a scanner that detects none, a fixable HIGH/CRITICAL CVE in the production tree or in the deployable
 image, or a release that could ship no SBOM.
 

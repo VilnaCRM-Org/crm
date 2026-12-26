@@ -564,10 +564,10 @@ rust-code-analysis run only inside `make lint`, the jest-axe component gate only
 
 **Cancel superseded runs.** Every pull-request workflow except `service-ci.yml`, whose job is
 called from bootstrap-infrastructure, declares a `concurrency` group keyed on the
-workflow and the PR (or ref) with `cancel-in-progress: true`, so pushing a new commit aborts the
-previous run for that PR instead of letting it finish. `autorelease`, on its `build` job, `publish`
-and `nightly suites` use `cancel-in-progress: false`, so a release, a publish or a night that has
-started is never aborted.
+workflow and the PR (or ref) and cancels a superseded run of a pull request, so pushing a new commit
+aborts the previous run for that PR instead of letting it finish. `autorelease`, on its `build` job,
+`publish` and `nightly suites` use `cancel-in-progress: false`, so a release, a publish or a night
+that has started is never aborted.
 
 **Mutation testing is sharded and incremental, not slowed.** Stryker mutates the whole logic layer
 plus module UI — repositories, `src/services/**`, auth stores/state, validation policies, and the
@@ -707,19 +707,19 @@ job.
 **Required status checks (maintainer action).** The checks that `main` requires are listed in
 [`docs/governance/branch-protection.md`](docs/governance/branch-protection.md). A maintainer should
 also require these jobs under **Settings → Branches → Branch protection rules**
-(the rule matches the job name, without the workflow name before the slash):
+(the rule matches the job name, without the workflow name):
 
 - `conventional commit contract` (the job in `commitlint.yml` — issue #184; without a required
   status the `edited` trigger is decorative, since a title can be changed after the last green run)
-- `performance testing / lighthouse desktop`
-- `performance testing / lighthouse mobile`
-- `security testing / auth seed gate and security headers` (issue #113; the header baseline is
+- `lighthouse desktop`
+- `lighthouse mobile`
+- `auth seed gate and security headers` (issue #113; the header baseline is
   proven against the deployable image, so the check only protects a merge once it is required)
 - `quick checks` (the job in `quick-checks.yml`; it holds the OpenAPI and GraphQL breaking-change
   gates of issues #177 and #178, the gate ratchet, zizmor, the YAML format check and the ESLint
   suppression report; `contract drift`, `nightly flake audit` and the jobs of `nightly suites` must
   not be added, because none has a `pull_request` trigger)
-- `supply-chain security / supply-chain scan` (secrets, dependencies, image and SBOMs of issue #140;
+- `supply-chain scan` (secrets, dependencies, image and SBOMs of issue #140;
   the `full-tree dependency audit` of the same workflow is skipped on a pull request by its `if:`,
   and a skipped job satisfies a required check, so requiring it would gate nothing)
 

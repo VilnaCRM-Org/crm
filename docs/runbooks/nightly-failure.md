@@ -3,18 +3,19 @@
 ## Signal
 
 `nightly suites` ran mutation testing, bats, the memory-leak scenarios or the full load tests on
-`main` and one of them was not green. These suites do not run on a pull request, so the cause was
-merged since the last green night. The issue names the failed suites and links the run. `needed` in
-that list means that the run could not read its own history; start it again.
+`main` and one of them was not green. These suites do not run on a pull request, so the cause is
+usually a merge since the last green night. A time limit, a flaky test or an old mutation result
+that a cold run corrects can also turn the night red. The issue names the failed suites and links
+the run. `needed` in that list means that the run could not read its own history; start it again.
 
 ## Reproduce
 
-| Suite         | Command                                                                       |
-| ------------- | ----------------------------------------------------------------------------- |
-| `mutation`    | the shard command in [CONTRIBUTING.md](../../CONTRIBUTING.md), one shard only |
-| `bats`        | `make test-bats`                                                              |
-| `memory-leak` | `make test-memory-leak`                                                       |
-| `load`        | `make test-load`                                                              |
+| Suite         | Command                                                                              |
+| ------------- | ------------------------------------------------------------------------------------ |
+| `mutation`    | the shard command in [CONTRIBUTING.md](../../CONTRIBUTING.md), one shard only        |
+| `bats`        | `make test-bats`                                                                     |
+| `memory-leak` | `make test-memory-leak`                                                              |
+| `load`        | `make test-load`, or the same with `-signup`, `-error-pages` or `-password-recovery` |
 
 A cancelled suite usually passed its time limit. Look at the job that ended last.
 

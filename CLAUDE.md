@@ -1102,7 +1102,7 @@ shared upsert helper) naming the tag and the retry command,
 and attaches them. Moving generation in front of `gh release create` belongs to the release
 pipeline repair tracked in issue #138.
 
-Add `supply-chain security / supply-chain scan` to the branch-protection required checks; until then
+Add `supply-chain scan` to the branch-protection required checks; until then
 it reports but does not block. Do not add `full-tree dependency audit`,
 `attach to release` or `report a release without SBOM` — none of them runs on a pull request.
 
@@ -3234,7 +3234,7 @@ Two checks enforce this:
   `test-harness`, and `dockerfile performance` only builds `production` when the `Dockerfile`
   itself changes.
 
-Add `security testing / auth seed gate and security headers` to the branch-protection required
+Add `auth seed gate and security headers` to the branch-protection required
 checks; until then the gate is advisory and a PR that trips it stays mergeable.
 
 **Honest scope:** this stops the seam from reaching a deployable artifact; it is not a server-side
@@ -3383,7 +3383,7 @@ pins the schema, the generated `serve.json`, the Dockerfile and entrypoint wirin
 hook, the Makefile aggregate, the workflow job, and the `SECURITY.md` documentation.
 `tests/bats/security_headers.bats` covers the runner script and the make targets.
 
-Add `security testing / auth seed gate and security headers` to the branch-protection required
+Add `auth seed gate and security headers` to the branch-protection required
 checks; until then the gate is advisory and a PR that trips it stays mergeable.
 
 **Honest scope:** the CSP is enforced by the browser on responses `serve` emits; a reverse proxy
