@@ -66,14 +66,14 @@ describe('the suites on a deployed site', () => {
   });
 
   it('registers the deployed projects only for an address that the script has checked', () => {
-    const config = read('playwright.config.ts');
+    const config = read('tests/utils/deployed-playwright-config.ts');
 
     expect(config).toContain('process.env.DEPLOYED_SITE_URL');
     expect(config).not.toContain('process.env.SITE_URL');
-    expect(config).toContain(
-      'export default deployedSiteUrl ? deployedConfig(deployedSiteUrl) : harnessConfig;'
-    );
-    expect(config).not.toContain("name: 'deployed-");
+    // Local values in `.env` must not change a run on a published site.
+    expect(config).toContain("path.join(root, '.env.example')");
+    expect(read('playwright.config.ts')).not.toContain("name: 'deployed-");
+    expect(read('playwright.config.ts')).not.toContain('DEPLOYED_SITE_URL');
   });
 
   it('lets no deployed browser run retry, record a baseline or accept a bad certificate', () => {

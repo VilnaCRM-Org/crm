@@ -31,7 +31,9 @@ updates:
         versions: ['>=25.0.0']
 
   - package-ecosystem: 'github-actions'
-    directory: '/'
+    directories:
+      - '/'
+      - '/.github/actions/deployed-verify-setup'
     schedule:
       interval: 'weekly'
       day: 'monday'

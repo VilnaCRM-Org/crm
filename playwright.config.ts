@@ -2,13 +2,8 @@ import { defineConfig, devices, type ReporterDescription } from '@playwright/tes
 import { config as dotenvConfig, type DotenvConfigOutput } from 'dotenv';
 import { expand as dotenvExpand } from 'dotenv-expand';
 
-import deployedConfig from './tests/utils/deployed-playwright-config';
-
 const env: DotenvConfigOutput = dotenvConfig({ quiet: true });
 dotenvExpand(env);
-
-// Set only by scripts/ci/deployed-suite.sh, for a suite on a published site (S18.7).
-const deployedSiteUrl = process.env.DEPLOYED_SITE_URL?.trim();
 
 const isDevMode = process.env.PLAYWRIGHT_DEV_MODE === '1';
 const prodBaseURL = process.env.REACT_APP_PROD_CONTAINER_API_URL || 'http://localhost:3001';
@@ -55,7 +50,7 @@ const DESKTOP_LANE_IGNORE = '**/mobile/**';
 // files like `uk-desktop-chromium-linux.png` — Playwright auto-appends
 // `-{projectName}-{platform}`. Any future override (e.g. dev-mode) must preserve
 // this pattern so existing recorded snapshots resolve correctly.
-const harnessConfig = defineConfig({
+export default defineConfig({
   testMatch: ['**/*.spec.ts'],
   fullyParallel: true,
   // CI is now passed into the playwright container via docker-compose.test.yml, so
@@ -140,5 +135,3 @@ const harnessConfig = defineConfig({
         },
       ],
 });
-
-export default deployedSiteUrl ? deployedConfig(deployedSiteUrl) : harnessConfig;

@@ -94,6 +94,7 @@ with_chromium() {
 run_playwright() {
   in_browser_image "${LANGUAGES[@]}" "DEPLOYED_SITE_URL=$url" "DEPLOYED_PROD_SAFE=$safe" \
     "DEPLOYED_REPORTS=$reports" node node_modules/@playwright/test/cli.js test \
+    --config=tests/utils/deployed-playwright-config.ts \
     --update-snapshots=none "$@"
 }
 
@@ -111,7 +112,7 @@ run_memlab() {
   [ "$safe" -eq 1 ] || scenarios+=,password-recovery
   with_chromium "${LANGUAGES[@]}" NODE_ENV=production "REACT_APP_PROD_CONTAINER_API_URL=$url" \
     MEMLAB_SKIP_WARMUP=true "MEMLAB_SCENARIOS=$scenarios" \
-    node --require ./scripts/ci/select-memlab-scenarios.cjs tests/memory-leak/run-memlab-tests.js 2>&1 |
+    node --require ./tests/memory-leak/utils/select-scenarios.js tests/memory-leak/run-memlab-tests.js 2>&1 |
     tee "$reports/memlab.log"
 }
 

@@ -96,7 +96,7 @@ nothing_ran() { ! grep -E 'docker run|k6 run|check-deployed-site|cli\.js' "$COMM
 @test "the browser suites run in the image that recorded the baselines, and never record one" {
   suite test-deployed-visual "$TEST_SITE"
   assert_log_contains "$(sed -n 's/^FROM \([^ ]*playwright:[^ ]*\).*/\1/p' "$PROJECT_ROOT/Playwright.Dockerfile")"
-  assert_log_contains '--update-snapshots=none --project=deployed-visual'
+  assert_log_contains '--config=tests/utils/deployed-playwright-config.ts --update-snapshots=none --project=deployed-visual'
   suite test-deployed-e2e-prod-safe "$PROD_SITE"
   assert_log_contains 'DEPLOYED_PROD_SAFE=1'
   assert_log_contains '--project=deployed-e2e --project=deployed-mobile'
@@ -149,13 +149,13 @@ nothing_ran() { ! grep -E 'docker run|k6 run|check-deployed-site|cli\.js' "$COMM
   local list='const F = require("./tests/memory-leak/utils/scenario-finder"); console.log(new F().find("./tests/memory-leak/tests").map((f) => require("path").basename(f)).join(" "))'
   rm "$STUB_BIN_DIR/node"
   cd "$PROJECT_ROOT"
-  run env MEMLAB_SCENARIOS=signup,error-pages node --require ./scripts/ci/select-memlab-scenarios.cjs -e "$list"
+  run env MEMLAB_SCENARIOS=signup,error-pages node --require ./tests/memory-leak/utils/select-scenarios.js -e "$list"
   [ "$status" -eq 0 ]
   assert_output_contains 'signup'
   [[ "$output" != *home* ]]
-  run env MEMLAB_SCENARIOS=signup,gone node --require ./scripts/ci/select-memlab-scenarios.cjs -e "$list"
+  run env MEMLAB_SCENARIOS=signup,gone node --require ./tests/memory-leak/utils/select-scenarios.js -e "$list"
   [ "$status" -ne 0 ]
   assert_output_contains 'No memory leak scenario: gone'
-  run env MEMLAB_SCENARIOS= node --require ./scripts/ci/select-memlab-scenarios.cjs -e "$list"
+  run env MEMLAB_SCENARIOS= node --require ./tests/memory-leak/utils/select-scenarios.js -e "$list"
   [ "$status" -ne 0 ]
 }

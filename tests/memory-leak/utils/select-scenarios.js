@@ -5,7 +5,7 @@
  */
 const path = require('node:path');
 
-const ScenarioFinder = require('../../tests/memory-leak/utils/scenario-finder');
+const ScenarioFinder = require('./scenario-finder');
 
 const wanted = (process.env.MEMLAB_SCENARIOS ?? '').split(',').filter(Boolean);
 const findAll = ScenarioFinder.prototype.find;
