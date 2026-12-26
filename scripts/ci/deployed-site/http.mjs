@@ -4,26 +4,26 @@ const ATTEMPTS = 3;
 
 /** Sends GET and HEAD only: any other method is a bug of the check and stops it. */
 export function client({ origin, timeout }) {
-  const send = async (method, path) => {
+  const send = async (method, path, headers) => {
     const response = await fetch(`${origin}${path}`, {
       method,
       redirect: 'manual',
       signal: AbortSignal.timeout(timeout),
-      headers: { 'user-agent': 'crm-deployed-site-check', accept: '*/*' },
+      headers: { 'user-agent': 'crm-deployed-site-check', accept: '*/*', ...headers },
     });
     const body = Buffer.from(await response.arrayBuffer());
 
     return { status: response.status, headers: response.headers, body };
   };
 
-  return async function request(method, path) {
+  return async function request(method, path, headers = {}) {
     if (method !== 'GET' && method !== 'HEAD') throw new Error(`refusing to send ${method}`);
 
     let lastError;
 
     for (let attempt = 1; attempt <= ATTEMPTS; attempt += 1) {
       try {
-        return await send(method, path);
+        return await send(method, path, headers);
       } catch (error) {
         lastError = error;
         await new Promise((done) => setTimeout(done, 500 * attempt));

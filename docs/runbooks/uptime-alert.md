@@ -31,6 +31,9 @@ changes no issue.
 6. Only `the document differs from the shell of /` fails: compare two answers of the site. Cloudflare
    puts a script into each page. The check knows its exact text (`scripts/ci/deployed-site/cloudflare.mjs`)
    and fails when Cloudflare changes it.
+7. `its renewal has failed`, or a line about plain http, TLS 1.1 or an encoding: a setting or a
+   certificate at Cloudflare, not the crm. Tell the owner of the zone. A certificate that ends within
+   14 days leaves that long to act.
 
 ## Fix
 

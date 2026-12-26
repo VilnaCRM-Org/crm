@@ -16,6 +16,8 @@
  *   5. A missing file under /static/: 404 (the image sends the shell with it, which is fine with
  *      that status), never 200, never cached, asked twice.
  *   6. /health, and HEAD on the shell, the files and the config, which must agree with GET.
+ *   7. On a public https address only: plain http redirects for good, TLS 1.1 is refused, the
+ *      certificate matches the name for at least 14 more days, brotli and gzip are answered.
  *
  * During a canary the public host answers each request from either version, so one run can see a
  * shell of one version and a file of the other. The run then exits 3 and says that its result is
@@ -23,9 +25,10 @@
  * against the canary Service with --direct (docs/runbooks/k8s-release-and-rollback.md).
  *
  * Usage: check-deployed-site.mjs <base-url> --env <test|prod> [--commit <sha>] [--direct]
- *          [--route <path>]... [--samples <n>] [--timeout <ms>]
+ *          [--route <path>]... [--samples <n>] [--timeout <ms>] [--http-port <n>]
  *   --direct  the address is a Service or a pod, with no gateway in front: the headers that the
  *             route sets are not checked
+ *   --http-port  the port of the plain http address, default 80
  * Exit: 0 passed, 1 a check failed, 2 wrong usage, 3 void (two versions answered).
  */
 
@@ -39,6 +42,7 @@ import { parseOptions } from './deployed-site/options.mjs';
 import { createReport, oneLine } from './deployed-site/report.mjs';
 import { checkRuntimeConfig } from './deployed-site/runtime-config.mjs';
 import { checkShell } from './deployed-site/shell.mjs';
+import { checkTransport } from './deployed-site/transport.mjs';
 import { changedVersion, servedCommit } from './deployed-site/version.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -77,6 +81,8 @@ async function run(options) {
   await checkFiles(site, files);
   await checkMissingFiles(site);
   await checkHealth(site);
+
+  if (options.origin.startsWith('https:') && !options.direct) await checkTransport(site, files);
 
   const changed = await changedVersion(site, commit);
 

@@ -55,9 +55,11 @@ async function answer(page: Page, operation: string, data: unknown): Promise<voi
   });
 }
 
+const onDeployedSites = { tag: ['@deployed', '@prod-safe'] };
+
 test.describe.parallel('Password recovery visual tests (issue #315)', () => {
   for (const screen of screenSizes) {
-    test(`[password-recovery] request form ${screen.name}`, async ({ page }) => {
+    test(`[password-recovery] request form ${screen.name}`, onDeployedSites, async ({ page }) => {
       await page.setViewportSize({ width: screen.width, height: screen.height });
       await stabilizePage(page, PAGES.PASSWORD_RECOVERY);
       await expect(page.getByRole('button', { name: submitLabel })).toBeVisible();
@@ -65,7 +67,7 @@ test.describe.parallel('Password recovery visual tests (issue #315)', () => {
       await takeRecoverySnapshot(page, screen, 'request-form');
     });
 
-    test(`[password-reset] new-password form ${screen.name}`, async ({ page }) => {
+    test(`[password-reset] new-password form ${screen.name}`, onDeployedSites, async ({ page }) => {
       await openNewPasswordForm(page, screen);
 
       await takeRecoverySnapshot(page, screen, 'new-password-form');
@@ -90,7 +92,7 @@ test.describe.parallel('Password recovery visual tests (issue #315)', () => {
       await takeRecoverySnapshot(page, screen, 'sent-step');
     });
 
-    test(`[password-reset] invalid link ${screen.name}`, async ({ page }) => {
+    test(`[password-reset] invalid link ${screen.name}`, onDeployedSites, async ({ page }) => {
       await page.setViewportSize({ width: screen.width, height: screen.height });
       await stabilizePage(page, PAGES.PASSWORD_RESET);
       await expect(page.getByRole('heading', { level: 1, name: invalidTitle })).toBeVisible();
@@ -111,15 +113,19 @@ test.describe.parallel('Password recovery visual tests (issue #315)', () => {
   }
 
   for (const [width, recoveryWidth, signInWidth] of CARD_WIDTHS) {
-    test(`[password-recovery] card width follows Figma at ${width}px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 1000 });
-      await stabilizePage(page, PAGES.SIGN_IN);
-      const signInCard = await page.locator(CARD).boundingBox();
-      await stabilizePage(page, PAGES.PASSWORD_RECOVERY);
-      const recoveryCard = await page.locator(CARD).boundingBox();
+    test(
+      `[password-recovery] card width follows Figma at ${width}px`,
+      onDeployedSites,
+      async ({ page }) => {
+        await page.setViewportSize({ width, height: 1000 });
+        await stabilizePage(page, PAGES.SIGN_IN);
+        const signInCard = await page.locator(CARD).boundingBox();
+        await stabilizePage(page, PAGES.PASSWORD_RECOVERY);
+        const recoveryCard = await page.locator(CARD).boundingBox();
 
-      expect(Math.round(recoveryCard?.width ?? 0)).toBe(recoveryWidth);
-      expect(Math.round(signInCard?.width ?? 0)).toBe(signInWidth);
-    });
+        expect(Math.round(recoveryCard?.width ?? 0)).toBe(recoveryWidth);
+        expect(Math.round(signInCard?.width ?? 0)).toBe(signInWidth);
+      }
+    );
   }
 });

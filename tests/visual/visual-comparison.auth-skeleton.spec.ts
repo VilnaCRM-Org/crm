@@ -34,9 +34,11 @@ async function takeSkeletonSnapshot(page: Page, screen: ScreenSize): Promise<voi
   }
 }
 
+const onDeployedSites = { tag: ['@deployed', '@prod-safe'] };
+
 test.describe.parallel('Auth Skeleton Visual Tests', () => {
   for (const screen of screenSizes) {
-    test(`[auth-skeleton] ${screen.name}`, async ({ page }) => {
+    test(`[auth-skeleton] ${screen.name}`, onDeployedSites, async ({ page }) => {
       await takeSkeletonSnapshot(page, screen);
     });
   }

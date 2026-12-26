@@ -171,3 +171,17 @@ test-chart	ci	.github/workflows/chart-testing.yml	Executed directly by the chart
 test-chart-scripts	ci	.github/workflows/chart-testing.yml	Executed directly by the chart testing PR workflow, on a host with PyYAML (issue #417).
 check-deployed-site	bats	tests/bats/check_released_site.bats	Validated as the wrapper around scripts/ci/check-deployed-site.mjs, with and without a commit (issue #417).
 check-released-site	bats	tests/bats/check_released_site.bats	Validated as the wrapper around scripts/ci/check-released-site.sh (issue #417).
+check-deployed-content	bats	tests/bats/deployed_suites.bats	Validated as the wrapper around scripts/ci/deployed-suite.sh content, with a red suite and refused addresses (issue #417).
+check-deployed-content-prod-safe	bats	tests/bats/deployed_suites.bats	Validated as the wrapper around scripts/ci/deployed-suite.sh content, with a red suite and refused addresses (issue #417).
+test-deployed-e2e	bats	tests/bats/deployed_suites.bats	Validated as the wrapper around scripts/ci/deployed-suite.sh e2e, with a red suite and refused addresses (issue #417).
+test-deployed-e2e-prod-safe	bats	tests/bats/deployed_suites.bats	Validated as the wrapper around scripts/ci/deployed-suite.sh e2e, with a red suite and refused addresses (issue #417).
+test-deployed-visual	bats	tests/bats/deployed_suites.bats	Validated as the wrapper around scripts/ci/deployed-suite.sh visual, with a red suite and refused addresses (issue #417).
+test-deployed-visual-prod-safe	bats	tests/bats/deployed_suites.bats	Validated as the wrapper around scripts/ci/deployed-suite.sh visual, with a red suite and refused addresses (issue #417).
+test-deployed-lighthouse-desktop	bats	tests/bats/deployed_suites.bats	Validated as the wrapper around scripts/ci/deployed-suite.sh lighthouse-desktop, with a red suite and refused addresses (issue #417).
+test-deployed-lighthouse-desktop-prod-safe	bats	tests/bats/deployed_suites.bats	Validated as the wrapper around scripts/ci/deployed-suite.sh lighthouse-desktop, with a red suite and refused addresses (issue #417).
+test-deployed-lighthouse-mobile	bats	tests/bats/deployed_suites.bats	Validated as the wrapper around scripts/ci/deployed-suite.sh lighthouse-mobile, with a red suite and refused addresses (issue #417).
+test-deployed-lighthouse-mobile-prod-safe	bats	tests/bats/deployed_suites.bats	Validated as the wrapper around scripts/ci/deployed-suite.sh lighthouse-mobile, with a red suite and refused addresses (issue #417).
+test-deployed-memory-leak	bats	tests/bats/deployed_suites.bats	Validated as the wrapper around scripts/ci/deployed-suite.sh memory-leak, with a red suite and refused addresses (issue #417).
+test-deployed-memory-leak-prod-safe	bats	tests/bats/deployed_suites.bats	Validated as the wrapper around scripts/ci/deployed-suite.sh memory-leak, with a red suite and refused addresses (issue #417).
+test-deployed-load	bats	tests/bats/deployed_suites.bats	Validated as the wrapper around scripts/ci/deployed-suite.sh load, with a red suite and refused addresses (issue #417).
+test-deployed-load-prod-safe	bats	tests/bats/deployed_suites.bats	Validated as the wrapper around scripts/ci/deployed-suite.sh load, with a red suite and refused addresses (issue #417).

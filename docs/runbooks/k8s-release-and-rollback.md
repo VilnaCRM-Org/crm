@@ -77,7 +77,10 @@ values, so the policy never names `localhost`.
     exist (ADR 007 of the image). The check demands 404, and a 200 fails it;
   - every script and style the shell names answers with its type, is not HTML and is `immutable`;
   - a missing file is a 404 that nobody keeps;
-  - the headers, the policy, the robots header and the runtime config are right.
+  - the headers, the policy, the robots header and the runtime config are right;
+  - on a public address, plain http redirects for good to the same address, TLS 1.1 is refused, the
+    certificate matches the name for at least 14 more days, and brotli and gzip are answered. With
+    `--direct` these are not checked, because Cloudflare gives them.
 
   It does not prove that the API answers or that anyone can sign in.
 
@@ -325,6 +328,9 @@ All of them run on the host, not in the dev container:
 - `make test-chart-scripts` runs the bats suites of the chart, of the site checks and of this
   runbook. `chart-testing.yml` runs it too.
 - `make check-deployed-site` checks a site once: `SITE_ENV=test` or `prod`, and `SITE_COMMIT`.
+- `make check-deployed-content` and the targets `test-deployed-*` run the suites on a deployed site
+  ([Serving](../serving.md#the-suites-on-a-deployed-site)). Prod accepts only the targets that end in
+  `-prod-safe`.
 - `make check-released-site` waits until test serves the commit of `deploy/chart/release.yaml`, then
   checks the site. `deployed-site.yml` runs it.
 

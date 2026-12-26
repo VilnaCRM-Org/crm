@@ -18,7 +18,7 @@ function usage(message) {
   console.error(`check-deployed-site: ${message}`);
   console.error(
     'usage: check-deployed-site.mjs <base-url> --env <test|prod> [--commit <40-hex sha>] [--direct]\n' +
-      '         [--route <path>]... [--samples <n>] [--timeout <ms>]'
+      '         [--route <path>]... [--samples <n>] [--timeout <ms>] [--http-port <n>]'
   );
   process.exit(2);
 }
@@ -35,6 +35,7 @@ function parse(argv) {
         route: { type: 'string', multiple: true },
         samples: { type: 'string', default: '10' },
         timeout: { type: 'string', default: '20000' },
+        'http-port': { type: 'string', default: '80' },
       },
     });
   } catch (error) {
@@ -53,6 +54,7 @@ export function parseOptions(argv) {
   const url = URL.canParse(base) ? new URL(base) : null;
   const samples = Number(values.samples);
   const timeout = Number(values.timeout);
+  const httpPort = Number(values['http-port']);
   const routes = values.route?.length ? values.route : DEFAULT_ROUTES;
 
   // The first rule that is broken is named.
@@ -64,6 +66,7 @@ export function parseOptions(argv) {
     [!/^https?:$/.test(url?.protocol), 'the base URL must use http or https'],
     [!isWhole(samples, 1, 100), '--samples is 1 to 100'],
     [!isWhole(timeout, 100), '--timeout is at least 100 ms'],
+    [!isWhole(httpPort, 1, 65535), '--http-port is 1 to 65535'],
     [!routes.every(isPath), 'every --route starts with a single /'],
   ].find(([isBroken]) => isBroken);
 
@@ -77,5 +80,6 @@ export function parseOptions(argv) {
     routes: routes.includes('/') ? routes : ['/', ...routes],
     samples,
     timeout,
+    httpPort,
   };
 }

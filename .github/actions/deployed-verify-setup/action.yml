@@ -1,0 +1,29 @@
+# The tools of the suites on a deployed site (S18.7; docs/serving.md). The reusable workflow
+# deployed-verify.yml of bootstrap-infrastructure runs this action before each suite, without an
+# input. The browser and k6 are not installed here: scripts/ci/deployed-suite.sh runs their pinned
+# images, and only the suites that need one download it.
+name: Set up the suites for a deployed site
+description: Installs the pinned Node.js and Bun and the locked dependencies.
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version-file: '.nvmrc'
+
+    - name: Install Bun, with a pinned checksum
+      shell: bash
+      env:
+        BUN_INSTALL: ${{ runner.temp }}/bun
+      run: |
+        sh scripts/docker/install-bun.sh "$(node -p 'require("./package.json").packageManager.split("@")[1]')"
+        echo "${BUN_INSTALL}/bin" >> "$GITHUB_PATH"
+
+    - name: Install the locked dependencies
+      shell: bash
+      env:
+        PUPPETEER_SKIP_DOWNLOAD: 'true'
+        PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      run: bun install --frozen-lockfile

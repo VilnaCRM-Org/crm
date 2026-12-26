@@ -498,3 +498,78 @@ cloudflare_site() {
   [ "$status" -eq 1 ]
   assert_output_contains '/version.json: expected 200'
 }
+
+# A public address: https with a certificate for $CERT_NAME (default localhost) that lasts
+# $CERT_DAYS days (default 90), and a plain http listener that redirects.
+check_public_site() {
+  local filter="$1" config="$BATS_TEST_TMPDIR/site.json" log="$BATS_TEST_TMPDIR/origin.log" port='' plain
+  local name="${CERT_NAME:-localhost}" cert="$BATS_TEST_TMPDIR/cert.pem" key="$BATS_TEST_TMPDIR/key.pem"
+  command -v openssl > /dev/null || skip 'needs openssl, which the host of chart-testing.yml has'
+  shift
+  openssl req -x509 -newkey rsa:2048 -nodes -keyout "$key" -out "$cert" -days "${CERT_DAYS:-90}" \
+    -subj "/CN=$name" -addext "subjectAltName=DNS:$name" 2> /dev/null
+  node "$FIXTURES/deployed-site-healthy.mjs" test "$COMMIT" | jq "$filter" > "$config"
+  TLS_CERT="$cert" TLS_KEY="$key" node "$FIXTURES/deployed-site-origin.mjs" "$config" "$METHODS" > "$log" 2>&1 &
+  ORIGIN_PID=$!
+  for _ in $(seq 1 50); do
+    port="$(sed -n 's/^PORT=//p' "$log" | head -n 1)"
+    [ -n "$port" ] && break
+    sleep 0.1
+  done
+  [ -n "$port" ]
+  plain="$(sed -n 's/^HTTP_PORT=//p' "$log" | head -n 1)"
+  run env NODE_EXTRA_CA_CERTS="$cert" node "$SCRIPT" "https://localhost:${port}" --env test \
+    --samples 3 --timeout 3000 --http-port "$plain" "$@"
+}
+
+@test "passes on a public address that redirects, refuses TLS 1.1 and compresses" {
+  check_public_site '.' --commit "$COMMIT"
+  [ "$status" -eq 0 ]
+  assert_output_contains 'plain http redirects for good'
+  assert_output_contains 'a client that knows only TLS 1.1 is refused'
+  assert_output_contains 'the certificate matches the name and is valid for 89 more days'
+  assert_output_contains '/ answers br to a client that asks for it'
+  assert_output_contains '/static/js/index.abc12345.js answers gzip to a client that asks for it'
+  [ -z "$(cut -d' ' -f1 "$METHODS" | sort -u | grep -vxE 'GET|HEAD')" ]
+}
+
+@test "asks nothing of the transport with --direct" {
+  check_public_site '."$encodings" = []' --direct
+  [ "$status" -eq 0 ]
+  [[ "$output" != *'TLS 1.1'* ]]
+}
+
+@test "blocks on a redirect that is not for good, or that leads elsewhere" {
+  check_public_site '."$redirect" = {status: 302}'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'plain http answers 302'
+  kill "$ORIGIN_PID"; wait "$ORIGIN_PID" 2> /dev/null || true
+  check_public_site '."$redirect" = {origin: "https://elsewhere.test"}'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'plain http answers 301 to "https://elsewhere.test/sign-in?probe=1"'
+}
+
+@test "blocks on a site that accepts TLS 1.1" {
+  TLS_MIN=TLSv1 check_public_site '.'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'the site accepts TLSv1.1, but TLS 1.2 is the least'
+}
+
+@test "blocks on a certificate that ends within 14 days" {
+  CERT_DAYS=13 check_public_site '.'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'fewer than 14: its renewal has failed'
+}
+
+@test "blocks on a certificate for another name" {
+  CERT_NAME=other.test check_public_site '.'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'ERR_TLS_CERT_ALTNAME_INVALID'
+}
+
+@test "blocks on a site that answers gzip but no brotli" {
+  check_public_site '."$encodings" = ["gzip"]'
+  [ "$status" -eq 1 ]
+  assert_output_contains '/: asked for br, got status 200 with encoding ""'
+  assert_output_contains '/ answers gzip to a client that asks for it'
+}
