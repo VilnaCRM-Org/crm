@@ -145,9 +145,10 @@ saves it under a rolling `actions/cache` key (unique run-id key + prefix `restor
 restores it and writes its own `incrementalFile` (`reports/stryker-incremental-<index>.json`) with
 `make slice-mutation-baseline`. Per-index caches sent every file a repack moved cold (issue #409),
 and an unsliced baseline makes Stryker carry the whole scope into each shard report. Hash only what
-classifies a mutant into the key, never the shard count or packing. A `push: main` trigger keeps
-the base warm; the scheduled workflow runs cold and from scratch as the authoritative baseline and to
-refresh it. The merge gate always scores the full set, so incremental never weakens it.
+classifies a mutant into the key, never the shard count or packing. The nightly
+run restores the base and saves it; it runs cold on the night to Monday, after every run that was
+not green, and by default when it is started by hand. The merge gate always scores the full set, so
+incremental never weakens it.
 
 ## Accessibility scope
 

@@ -13,6 +13,7 @@ printf 'gh %s\n' "$*" >> "${COMMAND_LOG:?}"
 case "$1 $2" in
   'run list') [ -z "${FAKE_RUN_LIST_FAILS:-}" ] || exit 1; printf '%s\n' "${FAKE_LAST_RUN:-none none}" ;;
   'issue list') printf '%s' "${FAKE_OPEN_ISSUES:-}" ;;
+  'api repos/o/r/commits/main') printf '%s\n' "${FAKE_MAIN_TIP:-abc}" ;;
   'issue view') printf 'an older body\n' ;;
   'issue create' | 'issue edit')
     while [ "$#" -gt 0 ]; do
@@ -29,8 +30,12 @@ needed() {
 }
 
 report() {
-  run env RUN_URL=https://example.test/run/7 HEAD_SHA=abc "$@" \
+  run env RUN_URL=https://example.test/run/7 HEAD_SHA=abc GH_REPO=o/r "$@" \
     sh "$PROJECT_ROOT/scripts/ci/report-nightly-suites.sh"
+}
+
+assert_log_not_closed() {
+  ! grep -qF 'gh issue close' "$COMMAND_LOG"
 }
 
 ALL_GREEN='needed=success mutation=success bats=success memory-leak=success load=success'
@@ -95,6 +100,15 @@ ALL_GREEN='needed=success mutation=success bats=success memory-leak=success load
 @test "a green run closes the open issue" {
   report FAKE_OPEN_ISSUES=42 SUITE_RESULTS="$ALL_GREEN"
   [ "$status" -eq 0 ]
+  assert_log_contains 'gh issue close 42'
+}
+
+@test "a repeated old run does not close the issue of a newer commit" {
+  report FAKE_OPEN_ISSUES=42 RUN_ATTEMPT=2 FAKE_MAIN_TIP=newer SUITE_RESULTS="$ALL_GREEN"
+  [ "$status" -eq 0 ]
+  assert_log_not_closed
+
+  report FAKE_OPEN_ISSUES=42 RUN_ATTEMPT=2 FAKE_MAIN_TIP=abc SUITE_RESULTS="$ALL_GREEN"
   assert_log_contains 'gh issue close 42'
 }
 

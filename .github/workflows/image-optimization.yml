@@ -2,7 +2,6 @@ name: image optimization
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - '**.jpg'
       - '**.jpeg'
@@ -21,7 +20,7 @@ concurrency:
 
 jobs:
   build:
-    if: ${{ !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: github.event.pull_request.head.repo.full_name == github.repository
     name: calibreapp/image-actions
     runs-on: ubuntu-latest
     timeout-minutes: 15

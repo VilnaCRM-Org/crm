@@ -523,6 +523,7 @@ checks. The other rows start when the pull request is ready for review.
 | `generate changelog and create release` | Changelog, version bump, tag, release assets     |
 | `publish`                               | Cluster image, behind `CRM_PUBLISH_ENABLED`      |
 | `deployed site`                         | The test site serves a merged release whole      |
+| `uptime check`                          | Scheduled check of prod to a tracking issue      |
 | `release health`                        | Daily release-train check to a tracking issue    |
 | `sentry release and source maps`        | Sentry release with uploaded source maps         |
 | `storybook deploy`                      | Storybook published to GitHub Pages from `main`  |

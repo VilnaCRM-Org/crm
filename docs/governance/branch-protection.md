@@ -13,15 +13,18 @@ the reason in the same pull request.
 A classic branch protection rule and the ruleset `main: checks` (30418955) require these checks. The
 rules match the job name only. Read them back with the command in "Ruleset: require merge queue".
 
-| Required check                 | Workflow file             | Rule    | Drafts       |
-| ------------------------------ | ------------------------- | ------- | ------------ |
-| `quick checks`                 | `quick-checks.yml`        | classic | run          |
-| `static`                       | `static-testing.yml`      | classic | run          |
-| `conventional commit contract` | `commitlint.yml`          | classic | run          |
-| `integration`                  | `integration-testing.yml` | classic | fail at once |
-| `Analyze (typescript)`         | `security-testing.yml`    | classic | run          |
-| `crm chart`                    | `chart-testing.yml`       | ruleset | run          |
-| `release / Release shape`      | `service-ci.yml`          | ruleset | run          |
+| Required check                        | Workflow file               | Rule    | Drafts       |
+| ------------------------------------- | --------------------------- | ------- | ------------ |
+| `quick checks`                        | `quick-checks.yml`          | classic | run          |
+| `static`                              | `static-testing.yml`        | classic | run          |
+| `conventional commit contract`        | `commitlint.yml`            | classic | run          |
+| `integration`                         | `integration-testing.yml`   | classic | fail at once |
+| `Analyze (typescript)`                | `security-testing.yml`      | classic | run          |
+| `unit`                                | `unit-testing.yml`          | classic | run          |
+| `supply-chain scan`                   | `supply-chain-security.yml` | classic | run          |
+| `auth seed gate and security headers` | `security-testing.yml`      | classic | run          |
+| `crm chart`                           | `chart-testing.yml`         | ruleset | run          |
+| `release / Release shape`             | `service-ci.yml`            | ruleset | run          |
 
 bootstrap-infrastructure#949 joined the short checks and moved the long ones to the night. The list
 above holds once the owner has run this command, right before that pull request is merged. It
@@ -29,7 +32,8 @@ removes `bats` (now nightly, except the six suites of the security gates, which 
 `quick checks`), `OpenAPI breaking-change gate`, `eslint-suppressions`,
 `no binding threshold weakened`, `zizmor` and `yamlfmt` (now steps of `quick checks`), and
 `dependency-cruiser` and `rust-code-analysis` (both already part of `make lint`, so `static` is
-required instead). 15368 is GitHub Actions:
+required instead). It adds `unit`, `supply-chain scan` and `auth seed gate and security headers`,
+which reported before but did not block. 15368 is GitHub Actions:
 
 ```bash
 gh api -X PATCH repos/VilnaCRM-Org/crm/branches/main/protection/required_status_checks --input - <<'JSON'
@@ -38,7 +42,10 @@ gh api -X PATCH repos/VilnaCRM-Org/crm/branches/main/protection/required_status_
   {"context": "static", "app_id": 15368},
   {"context": "conventional commit contract", "app_id": 15368},
   {"context": "integration", "app_id": 15368},
-  {"context": "Analyze (typescript)", "app_id": 15368}
+  {"context": "Analyze (typescript)", "app_id": 15368},
+  {"context": "unit", "app_id": 15368},
+  {"context": "supply-chain scan", "app_id": 15368},
+  {"context": "auth seed gate and security headers", "app_id": 15368}
 ]}
 JSON
 ```
@@ -61,9 +68,6 @@ request would wait on a status that never arrives.
 but skips itself by its own `if:` — a skipped check counts as satisfied, so requiring it would imply
 a gate that does not exist. The audit job is skipped on purpose: the dev-tooling advisories it
 reports go to a `dependency-audit` tracking issue rather than a red check.
-
-> **Outstanding prerequisite.** `supply-chain scan` is not required on `main` yet. Adding it is a
-> maintainer action.
 
 ### Cluster release checks — issue #417
 

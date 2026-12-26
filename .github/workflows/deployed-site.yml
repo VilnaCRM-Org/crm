@@ -4,8 +4,7 @@
 # sends GET and HEAD requests to the public site, and it has no secret.
 #
 # While the file is the placeholder of a service without a release, the job ends green and asks
-# nothing. Prod is checked by hand (`make check-deployed-site`), because a promotion does not push
-# to `main`.
+# nothing. A promotion to prod does not push to `main`: uptime-check.yml checks prod on a schedule.
 name: deployed site
 
 on:

@@ -704,27 +704,16 @@ gh cache list --key mutation-incremental-baseline- --limit 100 --json id --jq '.
 parallel matrix cells (`lighthouse desktop` / `lighthouse mobile`) instead of sequentially in one
 job.
 
-**Required status checks (maintainer action).** The checks that `main` requires are listed in
-[`docs/governance/branch-protection.md`](docs/governance/branch-protection.md). A maintainer should
-also require these jobs under **Settings → Branches → Branch protection rules**
-(the rule matches the job name, without the workflow name):
+**Required status checks.** The checks that `main` requires are listed in
+[`docs/governance/branch-protection.md`](docs/governance/branch-protection.md). A rule matches the
+job name only, without the workflow name. A maintainer can also require `lighthouse desktop` and
+`lighthouse mobile` under **Settings → Branches → Branch protection rules**. These jobs must not be
+required:
 
-- `conventional commit contract` (the job in `commitlint.yml` — issue #184; without a required
-  status the `edited` trigger is decorative, since a title can be changed after the last green run)
-- `lighthouse desktop`
-- `lighthouse mobile`
-- `auth seed gate and security headers` (issue #113; the header baseline is
-  proven against the deployable image, so the check only protects a merge once it is required)
-- `quick checks` (the job in `quick-checks.yml`; it holds the OpenAPI and GraphQL breaking-change
-  gates of issues #177 and #178, the gate ratchet, zizmor, the YAML format check and the ESLint
-  suppression report; `contract drift`, `nightly flake audit` and the jobs of `nightly suites` must
-  not be added, because none has a `pull_request` trigger)
-- `supply-chain scan` (secrets, dependencies, image and SBOMs of issue #140;
-  the `full-tree dependency audit` of the same workflow is skipped on a pull request by its `if:`,
-  and a skipped job satisfies a required check, so requiring it would gate nothing)
-
-The first two are the check-run names GitHub reports, which is what the required-checks search box
-matches: a job's check-run name is its `name:` when it declares one, and its job id otherwise.
+- `contract drift`, `nightly flake audit` and the jobs of `nightly suites`: none has a
+  `pull_request` trigger, so a pull request would wait for them forever.
+- `full-tree dependency audit`: it is skipped on a pull request by its `if:`, and a skipped job
+  satisfies a required check, so requiring it would gate nothing.
 
 The mutation merge job runs `if: ${{ !cancelled() }}` and fails closed if any shard did not succeed,
 so a crashed shard turns the night red. It must not be required: it does not run on a pull request.

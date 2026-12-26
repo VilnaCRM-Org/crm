@@ -1,7 +1,6 @@
 ---
 name: make-target-maintenance
-description: Keep the Bats make-target contract in sync when adding or renaming a Makefile target so
-the nightly bats run stays green
+description: Keep the Bats make-target contract in sync when adding or renaming a Makefile target
 ---
 
 ## When to Use

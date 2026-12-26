@@ -37,6 +37,8 @@ const NIGHTLY_SUITES = {
 const ON_DRAFTS = [
   'chart-testing.yml#chart',
   'commitlint.yml#commitlint',
+  // The action accepts only `opened` and `synchronize`, so it cannot wait for `ready_for_review`.
+  'image-optimization.yml#build',
   'quick-checks.yml#quick',
   'quick-checks.yml#comment',
   'security-testing.yml#analyze',

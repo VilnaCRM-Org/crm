@@ -52,6 +52,12 @@ if [ "$green" -eq 0 ]; then
   exit 0
 fi
 
+# A second attempt of an old run says nothing about a newer commit, whose failure the issue may record.
+if [ "${RUN_ATTEMPT:-1}" != '1' ] && [ "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" != "$HEAD_SHA" ]; then
+  printf 'nightly suites: green, but not on the newest commit, the tracking issue stays as it is\n'
+  exit 0
+fi
+
 open="$(gh issue list --label "$LABEL" --state open --json number --jq '.[].number')"
 for number in $open; do
   gh issue close "$number" --comment "The nightly suites are green again on \`$HEAD_SHA\`. Run: $RUN_URL"

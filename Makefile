@@ -28,7 +28,7 @@ SERVING_IMAGE_TEST_SCRIPT   = scripts/ci/test-image.sh
 # with the helm-unittest plugin, python3 with PyYAML and node on the host; chart-testing.yml has them.
 CHART_TEST_SCRIPT           = scripts/ci/test-chart.sh
 CHART_BATS                  ?= bats
-CHART_BATS_SUITES           = $(addprefix tests/bats/,helm_chart.bats check_chart_config.bats check_deployed_site.bats check_released_site.bats runbook_references.bats)
+CHART_BATS_SUITES           = $(addprefix tests/bats/,helm_chart.bats check_chart_config.bats check_deployed_site.bats check_released_site.bats check_prod_site.bats runbook_references.bats)
 DEPLOYED_SITE_SCRIPT        = scripts/ci/check-deployed-site.mjs
 RELEASED_SITE_SCRIPT        = scripts/ci/check-released-site.sh
 SITE_ENV                    ?= test
