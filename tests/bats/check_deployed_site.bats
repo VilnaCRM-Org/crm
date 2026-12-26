@@ -401,6 +401,14 @@ cloudflare_site() {
   ! grep -q '^::' <<< "$output"
 }
 
+@test "prints a NUL in a title as an escape, because Bash drops it and joins the command again" {
+  check_site test '.["/"].body |= sub("<title>VilnaCRM</title>"; "<title>x#\u0000#[error]z</title>")'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'the title is "x#\0#[error]z", expected "VilnaCRM"'
+  run grep -F '##[' <<< "$output"
+  [ "$status" -eq 1 ]
+}
+
 @test "prints a config value with a line break on one line, so it is no workflow command" {
   check_site test '.["/runtime-config.js"].body |= sub("https://api.vilnacrmtest.com/graphql"; "x\\\\n::error::injected")'
   [ "$status" -eq 1 ]

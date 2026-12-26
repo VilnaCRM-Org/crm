@@ -52,11 +52,13 @@ if [ "$status" -eq 3 ]; then
 fi
 
 if [ "$status" -eq 0 ]; then
-  existing="$(gh issue list --label "$label" --state open --limit 1 --json number --jq '.[0].number // empty')" ||
+  existing="$(gh issue list --label "$label" --state open --limit 100 --json number --jq '.[].number')" ||
     fail "could not list open ${label} issues"
-  [ -z "$existing" ] ||
-    gh issue close "$existing" --comment "${url} passes its check again: ${RUN_URL}." ||
-    fail "could not close issue #${existing}"
+  # A person may have opened a second one, and upsert-audit-issue.sh refuses to choose between two.
+  for number in $existing; do
+    gh issue close "$number" --comment "${url} passes its check again: ${RUN_URL}." ||
+      fail "could not close issue #${number}"
+  done
   exit 0
 fi
 
