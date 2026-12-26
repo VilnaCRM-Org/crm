@@ -1,5 +1,4 @@
 import http from 'k6/http';
-import { Trend } from 'k6/metrics';
 
 import ScenarioUtils from './utils/scenario-utils.js';
 import Utils from './utils/utils.js';
@@ -18,20 +17,23 @@ const scenarioUtils = new ScenarioUtils(
   'homepage'
 );
 const utils = new Utils('homepage');
-const waiting = {
-  page: new Trend('ttfb_page', true),
-  file: new Trend('ttfb_file', true),
-};
-const total = {
-  page: new Trend('duration_page', true),
-  file: new Trend('duration_file', true),
-};
+// k6 reports a tag apart only when it has a threshold, so each kind gets the one of all requests.
+const FLOOR = [`p(99)<${config.endpoints.homepage.smoke.threshold}`];
+const metricOf = (name, kind) => `${name}{kind:${kind}}`;
+const floorsByKind = Object.fromEntries(
+  CLASSES.flatMap((kind) => [
+    [metricOf('http_req_waiting', kind), FLOOR],
+    [metricOf('http_req_duration', kind), FLOOR],
+  ])
+);
+const defaults = scenarioUtils.getOptions();
 const params = {
   headers: { 'User-Agent': 'crm-deployed-load-smoke', 'Accept-Encoding': 'br, gzip' },
 };
 
 export const options = {
-  ...scenarioUtils.getOptions(),
+  ...defaults,
+  thresholds: { ...floorsByKind, ...defaults.thresholds },
   // A deployed site has a real certificate.
   insecureSkipTLSVerify: false,
   summaryTrendStats: ['count', 'min', 'med', 'avg', 'p(95)', 'p(99)', 'max'],
@@ -52,8 +54,6 @@ export default function deployedSmoke({ script }) {
   const path = kind === 'file' ? script : PAGES[(__VU + __ITER) % PAGES.length];
   const response = http.get(`${utils.getBaseUrl()}${path}`, { ...params, tags: { kind } });
 
-  waiting[kind].add(response.timings.waiting);
-  total[kind].add(response.timings.duration);
   utils.checkResponse(response, `a ${kind} is status 200`, (res) => res.status === 200);
   utils.checkResponse(response, `a ${kind} has the cache class of its kind`, (res) =>
     kind === 'file'
@@ -67,8 +67,8 @@ const round = (value) => Math.round(value * 10) / 10;
 function rowsOf(metrics) {
   return CLASSES.flatMap((kind) =>
     [
-      ['time to first byte', metrics[`ttfb_${kind}`]],
-      ['whole request', metrics[`duration_${kind}`]],
+      ['time to first byte', metrics[metricOf('http_req_waiting', kind)]],
+      ['whole request', metrics[metricOf('http_req_duration', kind)]],
     ]
       .filter(([, metric]) => metric)
       .map(([measure, { values }]) => ({

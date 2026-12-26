@@ -112,9 +112,9 @@ describe('the suites on a deployed site', () => {
     const smoke = read('tests/load/deployed-smoke.js');
 
     expect(smoke).toContain("open('config.json.dist')");
-    expect(smoke).toContain('...scenarioUtils.getOptions(),');
+    expect(smoke).toContain('thresholds: { ...floorsByKind, ...defaults.thresholds },');
     expect(smoke).toContain('insecureSkipTLSVerify: false,');
-    expect(smoke).not.toMatch(/thresholds\s*:/);
+    expect(smoke).toContain('const defaults = scenarioUtils.getOptions();');
     expect(smoke).not.toMatch(/http\.(?!get\b|js)\w+\(/);
   });
 
