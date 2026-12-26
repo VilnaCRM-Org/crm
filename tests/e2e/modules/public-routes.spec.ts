@@ -4,6 +4,7 @@ import ROUTE_PATHS from '@/routes/route-paths';
 import { buildCredentials, buildResetToken } from '@tests/builders';
 import { test, expect } from '@tests/e2e/utils/fixtures';
 import { t } from '@tests/e2e/utils/initialize-localization';
+import startSignedOut from '@tests/e2e/utils/signed-out-visitor';
 import { stubSignIn } from '@tests/e2e/utils/two-factor-responses';
 import expectNoAxeViolations from '@tests/utils/a11y/expect-no-axe-violations';
 
@@ -54,6 +55,8 @@ function readRuntimeConfig(page: Page): Promise<{ graphqlUrl?: string }> {
 }
 
 test.describe('Public routes without a session', { tag: ['@deployed', '@prod-safe'] }, () => {
+  test.beforeEach(({ page }) => startSignedOut(page));
+
   for (const route of PUBLIC_ROUTES) {
     test(`renders ${route.path.replace(/=.*/, '=…')} with one h1 and no axe violation`, async ({
       page,
@@ -81,9 +84,9 @@ test.describe('Runtime configuration of the served site', { tag: '@deployed' }, 
     page,
   }) => {
     const credentials = buildCredentials();
-    const signIn = await stubSignIn(page, ['session']);
     await openRoute(page, { path: ROUTE_PATHS.signIn, ready: FORM });
     const { graphqlUrl } = await readRuntimeConfig(page);
+    const signIn = await stubSignIn(page, ['session'], graphqlUrl || undefined);
 
     await page.locator('#email').fill(credentials.email);
     await page.locator('#password').fill(credentials.password);

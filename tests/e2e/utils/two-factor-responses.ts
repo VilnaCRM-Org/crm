@@ -115,14 +115,15 @@ export async function stubOperation<TOutcome extends string>(
   operation: string,
   replies: Readonly<Record<TOutcome, SignInReply>>,
   fallback: TOutcome,
-  outcomes: readonly (TOutcome | SignInReply)[]
+  outcomes: readonly (TOutcome | SignInReply)[],
+  address: string = GRAPHQL_URL
 ): Promise<StubbedSignIn> {
   const calls: RecordedSignIn[] = [];
   const count = (): number => calls.length;
   const pick = (outcome: TOutcome | SignInReply | undefined): SignInReply =>
     typeof outcome === 'function' ? outcome : replies[outcome ?? fallback];
 
-  await page.route(GRAPHQL_URL, async (route: Route) => {
+  await page.route(address, async (route: Route) => {
     if (bodyOf(route.request())?.operationName !== operation) return route.fallback();
     calls.push(recordOf(route.request()));
     return pick(outcomes[Math.min(count(), outcomes.length) - 1])(route);
@@ -132,9 +133,10 @@ export async function stubOperation<TOutcome extends string>(
 
 export function stubSignIn(
   page: Page,
-  outcomes: readonly (SignInOutcome | SignInReply)[] = ['session']
+  outcomes: readonly (SignInOutcome | SignInReply)[] = ['session'],
+  address?: string
 ): Promise<StubbedSignIn> {
-  return stubOperation(page, SIGN_IN_OPERATION, SIGN_IN_REPLIES, 'session', outcomes);
+  return stubOperation(page, SIGN_IN_OPERATION, SIGN_IN_REPLIES, 'session', outcomes, address);
 }
 
 export type ChallengeOutcome =

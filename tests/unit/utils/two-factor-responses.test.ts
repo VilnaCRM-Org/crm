@@ -66,6 +66,13 @@ describe('stubSignIn', () => {
     expect(route.mock.calls[0]?.[0]).toBe('**/graphql');
   });
 
+  it('registers on the given address instead of the glob', async () => {
+    const route = jest.fn().mockResolvedValue(undefined);
+    await stubSignIn({ route } as unknown as PageTarget, ['session'], ENDPOINT);
+
+    expect(route.mock.calls[0]?.[0]).toBe(ENDPOINT);
+  });
+
   it('answers SignInUser with a session by default', async () => {
     const { handler } = await register();
     const route = fakeRoute(signInBody());
