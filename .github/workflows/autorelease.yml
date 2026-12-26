@@ -136,8 +136,8 @@ jobs:
             if grep -qE 'GH006|GH013' "$push_log"; then
               echo "::error::main's protection declined the release commit (GH006 or GH013)." \
                 "The release App '${APP_SLUG}' cannot bypass the required status checks, so" \
-                "no release can land until an admin grants it a bypass. Nothing was pushed" \
-                "and no tag exists on the remote. Steps: CONTRIBUTING.md, 'Releases and the" \
+                "no release can land until an admin moves them to the ruleset. Nothing was" \
+                "pushed and no tag exists on the remote. Steps: CONTRIBUTING.md, 'Releases and the" \
                 "changelog'."
             fi
             exit 1

@@ -25,9 +25,10 @@ changes no issue.
    Cloudflare, not in the crm.
 3. Every line fails with a network error or a 5xx: the pods, the gateway or the tunnel. A person of
    the team `infra-admins` looks at `crm-prod` in `https://cluster.vilnacrm.com`.
-4. `Cloudflare refused this check`: Cloudflare answered the runner of GitHub itself, so the run says
-   nothing about the site. See [below](#cloudflare-refuses-the-check). Step 1 and the uptime page tell
-   whether the site is up.
+4. `Cloudflare refused this check`: Cloudflare answered the runner of GitHub itself, so the run cannot
+   tell whether the site is up. Step 1 and the uptime page can.
+   See [below](#cloudflare-refuses-the-check). Only `/version.json` gets this text. When other lines
+   name status 403 and the site works in a browser, the cause is the same.
 5. `the check itself broke`: the site may be up. The log of the run shows the error of the script.
 6. Only `the document differs from the shell of /` fails: compare two answers of the site. Cloudflare
    puts a script into each page. The check knows its exact text (`scripts/ci/deployed-site/cloudflare.mjs`)
@@ -42,7 +43,7 @@ The first run, on 2026-12-26 (issue #462), got 403 four times for `/version.json
 `cf-cache-status` header that Cloudflare adds to each answer of the site. So Cloudflare answered, not
 the site. The same check passes from a workstation, and from GitHub against the test site. The check
 of `website` had 403 as well and passes since 2026-12-24, when it got its own name; it uses curl. So
-a setting of the production zone refuses some clients. The likely one is the bot protection:
+something in the production zone probably refuses some clients. The likely one is the bot protection:
 Cloudflare puts its bot script into the pages of production and not into those of test. Nobody has
 proven it.
 

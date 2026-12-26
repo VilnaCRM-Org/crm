@@ -115,6 +115,23 @@ check_site() {
   assert_output_contains 'cf-mitigated "challenge"'
 }
 
+@test "a refusal by Cloudflare does not hide a failure of the site" {
+  check_site prod '.["/version.json"] = {answers: [
+    {status: 403, headers: {"cf-ray": "a7027e7a4e282dcd-IAD"}},
+    {status: 500, headers: {"cf-ray": "a7027e7a4e282dce-IAD", "cf-cache-status": "DYNAMIC"}},
+    {status: 403, headers: {"cf-ray": "a7027e7a4e282dcf-IAD"}}]}'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'FAIL /version.json: expected 200, JSON with a 40-character commit and no-store, got 500'
+  [[ "$output" != *'Cloudflare refused'* ]]
+}
+
+@test "a header of a refusal cannot write a command of the runner" {
+  check_site prod '.["/version.json"] = {status: 403, headers: {"cf-mitigated": "##[error]x ::error::y"}}'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'FAIL Cloudflare refused this check: 403 to /version.json, cf-mitigated "# #[error]x ::error::y"'
+  [[ "$output" != *'##['* ]]
+}
+
 @test "a 403 of the site itself is not blamed on Cloudflare" {
   local headers
   for headers in '{}' '{"cf-ray": "a7027e7a4e282dcd-IAD", "cf-cache-status": "DYNAMIC"}'; do

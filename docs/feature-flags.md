@@ -83,8 +83,9 @@ off, it answers the value of the block or the default.
 - **T18.3.6**: the gate in front of the user-service transports. The relay has no public host yet,
   and a gate that is off would block sign-in. The optional `cohort` for testers belongs here too, and
   so does a Playwright test of the app without a relay. Today only Jest proves that case.
-- Before the endpoint is set in a values file, `scripts/ci/check-chart-config.mjs` must learn the
-  `flagsEndpoint` key: it compares the rendered script and policy with a fixed list of settings.
+- Before the endpoint is set in a values file, `scripts/ci/check-chart-config.mjs` and
+  `scripts/ci/deployed-site.mjs` must learn the `flagsEndpoint` key: they compare the script and the
+  policy with a fixed list of settings.
 
 ## Lifecycle
 

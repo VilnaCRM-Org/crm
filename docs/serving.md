@@ -163,11 +163,11 @@ other suites only read, so their twins run the same.
 - **Tags.** A spec gets `@deployed` when it needs neither a mock server nor the preloaded-auth
   seed. A route that Playwright answers inside the browser is fine. A request that would write and
   that no stub answers is aborted, and the test fails (`tests/e2e/utils/read-only-test.ts`). Memlab
-  has no such guard; its scenarios here send no form. `tests/unit/tooling/deployed-suites.test.ts`
+  and Lighthouse have no such guard; what they open here sends no form. `tests/unit/tooling/deployed-suites.test.ts`
   keeps the number of tagged files from falling.
 - **Not covered.** Pages behind the sign-in have no session here, so the app shell and the settings
   run only in the pull request lanes, and the Memlab scenario `home` only at night. The specs
-  without the tag also stay in the pull request lanes: the accessibility specs, those that submit
+  without the tag also stay in the pull request lanes: the other accessibility specs, those that submit
   the sign-in, registration, two-factor and social forms, and the visual specs of notifications, the
   submit loader and phones. Nobody has checked yet which of them could run here with their stubs,
   and S18.7 asks for all that can. Lighthouse and the visual suite leave out the page for an unknown
@@ -208,7 +208,9 @@ Every suite writes to `reports/deployed/<suite>` and deletes what an older run l
 
 `deployed-verify.yml` of bootstrap-infrastructure runs the suites on GitHub runners and is not on
 its `main` yet (pull request 926). It prepares each job with
-`.github/actions/deployed-verify-setup`, which takes no input. When it is merged, one pull request
+`.github/actions/deployed-verify-setup`, which takes no input. Its checkout needs
+`persist-credentials: false` and its job only `contents: read`, because the browser container mounts
+the whole checkout. When it is merged, one pull request
 here replaces `deployed-site.yml` with `.github/workflows/deployed-verify.yml`, made from the
 platform's `docs/examples/deployed-verify.yml` and pinned to a commit of its `main`, with these
 inputs:
@@ -223,8 +225,9 @@ reports: reports/deployed
 
 The workflow adds `-prod-safe` itself for the profile `prod`. It then needs the seeded failures of
 S18.7 as a dispatched run, and the variables `DEPLOYED_VERIFY_ENABLED` here and
-`DEPLOYED_VERIFY_REQUIRED` in the platform. Cloudflare answered GitHub runners with 403 on
-2026-12-23 (website issue 549). While it does, every run is red.
+`DEPLOYED_VERIFY_REQUIRED` in the platform. Cloudflare can answer a run on GitHub
+against production with 403
+([runbook](./runbooks/uptime-alert.md#cloudflare-refuses-the-check)). That run is then red.
 
 Also open in S18.7, and not part of the suites here: the k6 scenarios average, stress and spike as
 a job inside the cluster, their start from the analysis of a rollout (S37.4), and the link from the
