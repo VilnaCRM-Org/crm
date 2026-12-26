@@ -1,18 +1,16 @@
+# Called by nightly-suites.yml, not by a pull request (bootstrap-infrastructure#949). It declares no
+# `concurrency`: in a called workflow `github.workflow` is the caller, so the suites would share one group.
 name: mutation testing
 
 on:
-  pull_request:
-    branches:
-      - main
-  push:
-    branches:
-      - main
+  workflow_call:
+    inputs:
+      cold:
+        description: 'Start from scratch and reuse no result of the incremental baseline'
+        type: boolean
+        default: false
 
 permissions: {}
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
 
 jobs:
   shard:
@@ -155,7 +153,9 @@ jobs:
       # only invalidates on source and test changes, so without the hash a run would reuse
       # statuses decided under different classification settings. The shard count and the
       # packing are not hashed: the slice step below cuts the baseline to the current packing.
+      # A cold run skips this step and the slice, so its score cannot inherit a stale result.
       - name: Restore mutation incremental baseline
+        if: ${{ !inputs.cold }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: reports/mutation-baseline.json
@@ -169,9 +169,10 @@ jobs:
       # Stryker carries every result of a file outside its mutate scope into its own report, so
       # the shard reads only its files' part of the baseline.
       - name: Slice the incremental baseline for this shard
+        if: ${{ !inputs.cold }}
         run: make slice-mutation-baseline MUTATION_SHARD_INDEX=${{ matrix.index }} MUTATION_SHARD_TOTAL=96
 
-      - name: Run mutation shard (incremental)
+      - name: Run mutation shard
         run: make test-mutation-shard MUTATION_SHARD_INDEX=${{ matrix.index }} MUTATION_SHARD_TOTAL=96 MUTATION_INCREMENTAL=1
 
       - name: Upload shard report
@@ -189,8 +190,7 @@ jobs:
   merge:
     name: merge and enforce gate
     needs: shard
-    # Run even when a shard failed so the gate fails CLOSED. A skipped required
-    # check would otherwise count as a pass and bypass the mutation gate.
+    # Run even when a shard failed so the gate fails CLOSED and the baseline is still saved.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     # Hang guard only — this job runs no mutants. It measures ~1m30s (container

@@ -1,15 +1,11 @@
+# Called by nightly-suites.yml, not by a pull request (bootstrap-infrastructure#949). It declares no
+# `concurrency`: in a called workflow `github.workflow` is the caller, so the suites would share one group.
 name: memory leak testing
 
 on:
-  pull_request:
-    branches:
-      - main
+  workflow_call:
 
 permissions: {}
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
 
 jobs:
   memory-leak-testing:

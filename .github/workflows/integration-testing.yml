@@ -3,6 +3,7 @@ on:
   pull_request:
     branches:
       - main
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions: {}
 
@@ -17,6 +18,14 @@ jobs:
     permissions:
       contents: read
     steps:
+      # A required check: skipped, it would count as passed, so it fails on a draft and runs in full
+      # when the pull request becomes ready.
+      - name: Stop on a draft
+        if: github.event.pull_request.draft
+        run: |
+          echo "::error::This check runs when the pull request is ready for review."
+          exit 1
+
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

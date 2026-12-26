@@ -7,16 +7,16 @@ description: Use when configuring, running, sharding, or setting the threshold f
 
 Stryker config lives in `stryker.config.mjs` (base), `stryker.shard.config.mjs` (per-shard),
 `jest.mutation.config.ts` (the Jest config Stryker runs), and `scripts/ci/mutation-scope.mjs` (the
-mutated file list). CI: `.github/workflows/mutation-testing.yml` (PR, incremental) and
-`mutation-testing-full.yml` (scheduled, authoritative). See CONTRIBUTING.md → "CI speed and the
-mutation-testing gate" and CLAUDE.md → "Mutation testing scope and baseline".
+mutated file list). CI: `.github/workflows/mutation-testing.yml`, called every night by
+`nightly-suites.yml` (incremental, and cold on the night to Monday). See CONTRIBUTING.md → "CI speed
+and the mutation-testing gate" and CLAUDE.md → "Mutation testing scope and baseline".
 
 ## Run it
 
 ```bash
 make test-mutation  # full local run (heavy — prefer CI)
 make test-mutation-shard MUTATION_SHARD_INDEX=0 MUTATION_SHARD_TOTAL=8  # one shard
-# add MUTATION_INCREMENTAL=1 for PR/incremental mode
+# add MUTATION_INCREMENTAL=1 for incremental mode
 make merge-mutation-reports MUTATION_SHARD_TOTAL=8  # merge shards + enforce gate
 ```
 
@@ -145,9 +145,10 @@ saves it under a rolling `actions/cache` key (unique run-id key + prefix `restor
 restores it and writes its own `incrementalFile` (`reports/stryker-incremental-<index>.json`) with
 `make slice-mutation-baseline`. Per-index caches sent every file a repack moved cold (issue #409),
 and an unsliced baseline makes Stryker carry the whole scope into each shard report. Hash only what
-classifies a mutant into the key, never the shard count or packing. A `push: main` trigger keeps
-the base warm; the scheduled workflow runs cold and from scratch as the authoritative baseline and to
-refresh it. The merge gate always scores the full set, so incremental never weakens it.
+classifies a mutant into the key, never the shard count or packing. The nightly
+run restores the base and saves it; it runs cold on the night to Monday, after every run that was
+not green, and by default when it is started by hand. The merge gate always scores the full set, so
+incremental never weakens it.
 
 ## Accessibility scope
 

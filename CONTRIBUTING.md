@@ -108,7 +108,7 @@ fork would land straight in git history. The tracked file is `.env.example`, and
   template, because codegen and the contract gates read the pins from `.env.example` and the mock
   containers read them from `.env`. Copy the new line over; never bump a pin only locally.
 
-The full-history secret scan (`make scan-secrets`, the `supply-chain security / secret scan`
+The full-history secret scan (`make scan-secrets`, the `supply-chain security / supply-chain scan`
 check) is the backstop: a credential that does reach a commit fails the pull request.
 
 #### Adding a module or feature
@@ -198,7 +198,7 @@ check. Four gates cover it. Each one turns its own check red on a regression; th
 merge-blocking once the check is in the branch-protection required list (see the end of this
 section for which ones belong there).
 
-- **`workflow security / zizmor`** (pull-request gate) runs
+- **The zizmor step of `quick checks`** (pull-request gate) runs
   [zizmor](https://github.com/zizmorcore/zizmor) over `.github/workflows/`. Reproduce it locally
   with `make lint-zizmor` (Docker, digest-pinned; deliberately not part of `make lint`, so it stays
   independent of the dev container). It fails on medium-or-higher findings: an action pinned to a
@@ -209,11 +209,11 @@ section for which ones belong there).
   **Fix the workflow, never the gate.** Pin to a release commit, narrow the permission, or pass the
   value through `env:` and reference it as a shell variable. Do not add a `zizmor.yml` ignore, raise
   `--min-severity`, drop `--persona pedantic`, or shrink the audit scope.
-- **`format yaml files / yamlfmt`** (pull-request gate) runs `prettier --check` over every
-  `*.yml` / `*.yaml` file. It replaced a `norwd/fmtya` step that could not push its own fix and so
-  verified nothing. It catches format drift and YAML that does not parse. It does **not** catch
-  duplicate mapping keys — prettier's bundled YAML plugin passes `uniqueKeys: false`, so both keys
-  survive `--write` and `--check` exits 0. Fix a red check with `make format`;
+- **The YAML format step of `quick checks`** (pull-request gate) runs `prettier --check` over
+  every `*.yml` / `*.yaml` file. It replaced a `norwd/fmtya` step that could not push its own fix
+  and so verified nothing. It catches format drift and YAML that does not parse. It does **not**
+  catch duplicate mapping keys — prettier's bundled YAML plugin passes `uniqueKeys: false`, so both
+  keys survive `--write` and `--check` exits 0. Fix a red check with `make format`;
   `make lint-prettier` verifies the same files inside the dev container.
 - **`make lint-compose`** (part of `make lint`, so it runs in `static testing`) validates every
   docker compose file combination the repository actually starts. Compose's own loader rejects a
@@ -227,18 +227,17 @@ section for which ones belong there).
   A scheduled run cannot block a merge; treat a score regression as a bug to file, not a warning to
   dismiss.
 
-`workflow security / zizmor` and `format yaml files / yamlfmt` should be added to the
-branch-protection required checks for `main`; until they are, they report but do not block. Do not
-add `scorecard / analysis` — it has no `pull_request` trigger, so requiring it would leave every PR
-waiting forever on a check that never reports.
+`quick checks` must be a required check for `main`; it holds both. Do not add `scorecard / analysis`
+— it has no `pull_request` trigger, so requiring it would leave every PR waiting forever on a check
+that never reports.
 
 The same standalone-Docker shape gates the supply chain (issue #140). `supply-chain security`
 runs `make scan-secrets` (gitleaks over the full git history, then a seeded-credential positive
 control that fails if the scanner detects nothing), `make scan-dependencies` (Trivy over the
 production closure of `bun.lock`) and `make scan-image` (Trivy over the built `production` image
 and the cluster image); the dependency and image scans block on a fixable HIGH/CRITICAL finding,
-while the secret scan fails on any detected secret or a failed positive control. `sbom` runs
-`make sbom` and uploads the CycloneDX documents, attaching them to a release after it is published
+while the secret scan fails on any detected secret or a failed positive control. The scan job
+also runs `make sbom`; `sbom` attaches the CycloneDX documents to a release after it is published
 (a failed attachment files an `sbom-missing` tracking issue; retry with `gh workflow run sbom.yml -f
 release_tag=<tag>`). Reproduce any of them with the same target — the Makefile owns the digest pins,
 severity floor and flags, so the local run and CI cannot disagree. `make scan-secrets` needs a
@@ -279,7 +278,7 @@ be proven by the pull request that changes it — it is covered by Bats fixtures
 `gh workflow run <workflow>`. Note that GitHub disables scheduled workflows after 60 days without
 repository activity.
 
-The one contract check that _does_ run on every pull request is `contract testing`
+The one contract check that _does_ run on every pull request is a step of `quick checks`
 (`make contract-diff`). It fast-exits when `OPENAPI_SPEC_VERSION` and `GRAPHQL_SCHEMA_VERSION`
 are unchanged, and runs `oasdiff breaking` or `graphql-inspector diff` on the pin you bump; see
 [`src/api/contracts/README.md`](src/api/contracts/README.md).
@@ -332,9 +331,9 @@ three invariants that keep the guard foldable.
 Run it locally with `make check-auth-seed-gate`. It builds `--target production` and `--target
 serving`, the cluster image, scans the files of both for the seam, and then re-scans a deliberately
 opted-in build that **must** still contain it, so the check cannot pass against the wrong artifact.
-In CI it is the `preloaded-auth seed gate` job of the `security testing` workflow, and it is the
-only job that exercises the deployable `--target production` image — every other prod-side suite
-builds the ephemeral `test-harness` target.
+In CI it is the `auth seed gate and security headers` job of the `security testing` workflow, and it
+is the only job that exercises the deployable `--target production` image — every other prod-side
+suite builds the ephemeral `test-harness` target.
 
 Satisfy it by keeping the seam gated. Never relax the scan, narrow its file set, move a seed read
 out of the guarded method, or set `ENABLE_PRELOADED_AUTH_TOKEN_SEED` anywhere but the Dockerfile's
@@ -529,24 +528,46 @@ headers without the CSP ([`docs/serving.md`](docs/serving.md)). The full directi
 
 Change a header by editing the policy, running `make security-headers-generate`, and committing the
 regenerated files. `make lint-security-headers` (part of `make lint`) fails when they
-disagree, and `make check-security-headers` — the `security headers` job of the `security testing`
-workflow — builds `--target production`, boots it, asserts every header on the HTML shell, a deep
-route, the manifest and a hashed asset, then boots it again with `APP_CONFIG_*` API overrides that
-must reach `connect-src`, and the API and `APP_CONFIG_AVATAR_ORIGIN` origins that must reach
-`img-src`. The policy loader refuses a weakened baseline outright (no `nosniff`, a
+disagree, and `make check-security-headers` — the `auth seed gate and security headers` job of the
+`security testing` workflow — builds `--target production`, boots it, asserts every header on the
+HTML shell, a deep route, the manifest and a hashed asset, then boots it again with `APP_CONFIG_*`
+API overrides that must reach `connect-src`, and the API and `APP_CONFIG_AVATAR_ORIGIN` origins that
+must reach `img-src`. The policy loader refuses a weakened baseline outright (no `nosniff`, a
 short HSTS, a widened `frame-ancestors`, `'unsafe-eval'` on scripts), so satisfy the gate by fixing
 the policy, never by editing `serve.json` by hand or by relaxing a floor to make a run pass.
 
 ### CI speed and the mutation-testing gate
 
 GitHub runs the pull-request workflows in parallel, so PR feedback is gated by the slowest single
-job. Two things keep that fast without dropping or weakening any check — every gate still runs on
-every PR, and no threshold (Stryker, metrics, jscpd, dependency-cruiser, Lighthouse) is relaxed.
+job. Four things keep that fast without weakening any check: no threshold (Stryker, metrics, jscpd,
+dependency-cruiser, Lighthouse) is relaxed.
 
-**Cancel superseded runs.** Every workflow declares a `concurrency` group keyed on the workflow and
-the PR (or ref) with `cancel-in-progress: true`, so pushing a new commit aborts the previous run for
-that PR instead of letting it finish. `autorelease`, on its `build` job, and `publish` use
-`cancel-in-progress: false`, so a release or a publish that has started is never aborted.
+**The long suites run at night, not on a pull request.** `nightly-suites.yml` starts at 23:00 UTC
+and calls `mutation-testing.yml`, `bats-testing.yml`, `memory-leak-testing.yml` and
+`load-testing.yml`. They run when `main` changed since the last finished run, or when that run was
+red. A red night opens or updates one issue with the label `nightly-failure` and a link to the run,
+and the next green night closes it. The price is that a survived mutant, a leak or a broken script
+is found the next morning, so run the suite by hand when a change touches its area
+(`make test-bats`, `make test-memory-leak`, `make test-load`, or the shard commands below).
+
+**A draft runs only the fast checks and the security checks.** Lint, types, unit tests, the commit
+contract, `quick checks`, the chart checks, CodeQL and the supply-chain scan run on a draft. The
+browser suites, Lighthouse, the k6 smoke scenarios and the other builds start when the pull request
+is ready for review. `integration` is required, so on a draft it fails at once instead of being
+skipped: a skipped check counts as passed.
+
+**Short checks share one job.** `quick checks` runs every check that needs no dev container and
+takes less than a minute, one step per check. That includes the bats suites which prove that a
+security gate still rejects a bad input; the other bats suites run at night. dependency-cruiser and
+rust-code-analysis run only inside `make lint`, the jest-axe component gate only inside
+`make test-unit-all`, and the coverage upload uses the coverage of that same run.
+
+**Cancel superseded runs.** Every pull-request workflow except `service-ci.yml`, whose job is
+called from bootstrap-infrastructure, declares a `concurrency` group keyed on the
+workflow and the PR (or ref) and cancels a superseded run of a pull request, so pushing a new commit
+aborts the previous run for that PR instead of letting it finish. `autorelease`, on its `build` job,
+`publish` and `nightly suites` use `cancel-in-progress: false`, so a release, a publish or a night
+that has started is never aborted.
 
 **Mutation testing is sharded and incremental, not slowed.** Stryker mutates the whole logic layer
 plus module UI — repositories, `src/services/**`, auth stores/state, validation policies, and the
@@ -603,21 +624,19 @@ Every shard job and the merge job count each file's
 mutants at run time with the instrumenter the pinned Stryker core resolves (about 4 s for the whole
 scope), so they all derive the same packing from the same commit; the merge fails if a sharded file
 is missing from its owner's report.
-On pull requests the shards run
+The shards run
 **incrementally** (`MUTATION_INCREMENTAL=1` → Stryker `--incremental`): every shard restores one
 shared incremental baseline from an `actions/cache` rolling key, cuts its own files out of it with
-`make slice-mutation-baseline`, and only re-runs mutants the diff touches — the report still lists
-every mutant, so the gate stays exact. One baseline rather than one cache per matrix index means a
-repack never sends a moved file cold (issue #409). The key carries a hash of the mutation
-configuration, because Stryker's incremental file invalidates only on source and test changes:
-without it a shard would reuse statuses decided under different classification settings and skip
-the checker for them entirely. It hashes nothing about the split, so a new shard count or packing
-keeps the baseline. The first run (no baseline) is a full sharded pass; the merge job then runs
-`make merge-mutation-baseline` and saves the union of the shard reports as the next baseline,
-keeping a failed shard's previous results only while their test files are unchanged, and a
-`push:` trigger on `main` refreshes it so PRs branch off a warm base. Only the merge job saves it, so
-a run cancelled by a newer push saves nothing and the next run redoes that work from the last
-completed baseline. Refreshing and saving the baseline are bookkeeping, not the gate: both steps
+`make slice-mutation-baseline`, and only re-runs mutants that the changes since then touch — the
+report still lists every mutant, so the gate stays exact. One baseline rather than one cache per
+matrix index means a repack never sends a moved file cold (issue #409). The key carries a hash of
+the mutation configuration, because Stryker's incremental file invalidates only on source and test
+changes: without it a shard would reuse statuses decided under different classification settings and
+skip the checker for them entirely. It hashes nothing about the split, so a new shard count or
+packing keeps the baseline. The first run (no baseline) is a full sharded pass; the merge job then
+runs `make merge-mutation-baseline` and saves the union of the shard reports as the next baseline,
+keeping a failed shard's previous results only while their test files are unchanged. Only the merge
+job saves it. Refreshing and saving the baseline are bookkeeping, not the gate: both steps
 continue on error under a 2-minute step timeout, the save runs only after a successful refresh, and
 a run that saved nothing leaves a `::warning::` annotation while the gate still decides on the shard
 reports. A previous result is carried forward when every test file behind it is unchanged or absent
@@ -630,10 +649,10 @@ set. A missing shard report makes the merge fail closed. The merge math is unit-
 `tests/unit/mutation-report.test.ts`. Shards run against a lean dev-only container
 (`make start-dev`) because mutation tests mock all backends and need neither Mockoon nor Apollo.
 
-`mutation-testing-full.yml` runs weekly (`schedule:` + `workflow_dispatch`) as the authoritative
-pass: the same 96-way matrix, but **cold and from scratch** so the score can't inherit stale reused
-results, and its merge job saves the fresh baseline PRs restore. Tune its cadence (e.g. nightly
-`0 3 * * *`) against CI cost. It is not a pull-request required check.
+On the night to Monday (`0 23 * * 0`), after every run that was not green, and by default when
+`nightly suites` is started by hand, the run is the authoritative pass: the same 96-way matrix, but
+**cold and from scratch** so the score can't inherit stale reused results, whether `main` changed or
+not. Its merge job saves the fresh baseline that the next nights restore.
 
 **Scope, threshold band, and ratchet policy.** `stryker.config.mjs` sets
 `thresholds: { high, low, break }` as a coherent band. `break` is the enforced floor, set at/just
@@ -656,20 +675,19 @@ make test-mutation                                   # full, gated, single-proce
 # or reproduce the sharded CI flow against a running dev service:
 make start-dev
 make test-mutation-shard MUTATION_SHARD_INDEX=0 MUTATION_SHARD_TOTAL=96  # repeat for 1..95
-# PR mode (incremental): only mutants the diff touches re-run
+# incremental mode: only mutants that the changes touch re-run
 make slice-mutation-baseline MUTATION_SHARD_INDEX=0 MUTATION_SHARD_TOTAL=96  # needs reports/mutation-baseline.json
 make test-mutation-shard MUTATION_SHARD_INDEX=0 MUTATION_SHARD_TOTAL=96 MUTATION_INCREMENTAL=1
 make merge-mutation-reports MUTATION_SHARD_TOTAL=96
 make merge-mutation-baseline                         # union the shard reports into the baseline
 ```
 
-To change the shard count, keep the `index` matrix in both `mutation-testing.yml` and
-`mutation-testing-full.yml` and every `MUTATION_SHARD_TOTAL` in them (the shard job's slice and run
-steps and the merge job's) in lock-step (`index` must be `[0 .. TOTAL-1]`). The incremental
-baseline's cache key carries no shard count, so a new count keeps the baseline;
-`tests/unit/tooling/mutation-checker-config.test.ts` fails when they disagree or when the heaviest
-cold shard at that count passes 240 mutants, and a mismatch that reached CI would still fail closed
-at the merge gate rather than passing silently.
+To change the shard count, keep the `index` matrix in `mutation-testing.yml` and every
+`MUTATION_SHARD_TOTAL` in it (the shard job's slice and run steps and the merge job's) in lock-step
+(`index` must be `[0 .. TOTAL-1]`). The incremental baseline's cache key carries no shard count, so
+a new count keeps the baseline; `tests/unit/tooling/mutation-checker-config.test.ts` fails when they
+disagree or when the heaviest cold shard at that count passes 240 mutants, and a mismatch that
+reached CI would still fail closed at the merge gate rather than passing silently.
 
 **Discarding a bad baseline.** The baseline scripts (`scripts/ci/mutation-baseline*.ts`,
 `scripts/ci/restored-baseline.ts` and the merge and slice entry points) are deliberately outside the
@@ -686,43 +704,23 @@ gh cache list --key mutation-incremental-baseline- --limit 100 --json id --jq '.
 parallel matrix cells (`lighthouse desktop` / `lighthouse mobile`) instead of sequentially in one
 job.
 
-**Required status checks (maintainer action).** Because the single `mutation testing` and
-`performance testing` checks no longer exist as one job each, a maintainer must update
-**Settings → Branches → Branch protection rules** to require these jobs in place of the old single
-checks:
+**Required status checks.** The checks that `main` requires are listed in
+[`docs/governance/branch-protection.md`](docs/governance/branch-protection.md). A rule matches the
+job name only, without the workflow name. A maintainer can also require `lighthouse desktop` and
+`lighthouse mobile` under **Settings → Branches → Branch protection rules**. These jobs must not be
+required:
 
-- `conventional commit contract` (the job in `commitlint.yml` — issue #184; without a required
-  status the `edited` trigger is decorative, since a title can be changed after the last green run)
-- `memory-leak-testing` (the job in `memory-leak-testing.yml` — issue #183; the gate only became
-  binding once it could fail)
-- `mutation testing / merge and enforce gate`
-- `performance testing / lighthouse desktop`
-- `performance testing / lighthouse mobile`
-- `security testing / preloaded-auth seed gate`
-- `security testing / security headers` (issue #113; the header baseline is proven against the
-  deployable image, so the check only protects a merge once it is required)
-- `contract testing / OpenAPI breaking-change gate` (the job in `contract-testing.yml` — issue
-  #177; it also runs the GraphQL schema diff from issue #178 phase 2 under the same name;
-  `contract drift` and `nightly flake audit` must not be added, because neither has a
-  `pull_request` trigger)
-- `supply-chain security / secret scan`
-- `supply-chain security / dependency scan`
-- `supply-chain security / image scan`
-- `sbom / generate` (with the three above, the issue-#140 jobs that run on every pull request;
-  the same workflows' `full-tree dependency audit` and `attach to release` jobs are skipped on a
-  pull request by their `if:`, and a skipped job satisfies a required check, so requiring them
-  would gate nothing)
+- `contract drift`, `nightly flake audit` and the jobs of `nightly suites`: none has a
+  `pull_request` trigger, so a pull request would wait for them forever.
+- `full-tree dependency audit`: it is skipped on a pull request by its `if:`, and a skipped job
+  satisfies a required check, so requiring it would gate nothing.
 
-The first two are the check-run names GitHub reports, which is what the required-checks search box
-matches: a job's check-run name is its `name:` when it declares one, and its job id otherwise.
-
-The merge job runs `if: ${{ !cancelled() }}` and fails closed if any shard did not succeed (a skipped
-required check would otherwise count as a pass), so requiring the merge job alone is sufficient — a
-crashed shard turns the gate red rather than bypassing it.
+The mutation merge job runs `if: ${{ !cancelled() }}` and fails closed if any shard did not succeed,
+so a crashed shard turns the night red. It must not be required: it does not run on a pull request.
 
 ### Relaxing a gate threshold
 
-The `gate ratchet` check compares every binding budget named in
+The gate ratchet, a step of `quick checks`, compares every binding budget named in
 [`config/gate-thresholds.manifest.json`](config/gate-thresholds.manifest.json) at your PR head
 against the merge base. If a value moved in the weakening direction — a Lighthouse `minScore` or a
 coverage/mutation threshold **lowered**, a metrics/jscpd/bundle ceiling **raised**, a coverage
@@ -755,8 +753,8 @@ docker compose exec -T dev bun x jest tests/unit/tooling/gate-ratchet.test.ts
 Exit code `2` means the ratchet could not evaluate a guarded config (an unparseable or newly broken
 file). That is an evaluation failure, not a weakening, and the waiver label does **not** clear it.
 
-**Required status check (maintainer action).** Add `gate ratchet / no binding threshold weakened` to
-**Settings → Branches → Branch protection rules**. The job triggers on `labeled`/`unlabeled` in
+**Required status check (maintainer action).** The ratchet is part of the required check
+`quick checks`. The job triggers on `labeled`/`unlabeled` in
 addition to the default PR events, so applying the waiver label re-runs it without a manual retry.
 
 ### Pull Request
@@ -864,9 +862,9 @@ The same run **gates the release** (issue #185). Its `release` job calls the reu
 `autorelease.yml` only after `lint` and `unit` succeed, so a red run releases nothing and a
 release is only ever cut from a verified tree; see "Releases and the changelog".
 
-The preventive half is the merge queue. `static testing`, `unit testing`, `bats testing`,
-`eslint suppressions` and `dependency cruiser` also trigger on `merge_group`, so once a
-maintainer enables the queue on `main`, GitHub re-runs those five against the speculative merge
+The preventive half is the merge queue. `static testing`, `unit testing` and
+`quick checks` also trigger on `merge_group`, so once a
+maintainer enables the queue on `main`, GitHub re-runs those three against the speculative merge
 result before the squash lands, and a pull request that is green on its branch but red against
 the merged tree is rejected instead of breaking `main`. The event fires only for a branch with a
 merge queue, so nothing changes on a pull request until then; the ruleset settings, the
@@ -908,7 +906,7 @@ which of the two workflows pushes. Unless it is `true`, `publish.yml` skips ever
 `true`, the release skips the login, push, attestation and signature of the old image, keeps its
 tarball, and `release health` stops expecting an image tagged with the version. `publish.yml` first
 runs `make ci-publish-gate`, and any red check there stops the publish. That gate is not `make ci`:
-mutation testing and the browser suites take hours and run on every pull request. See
+mutation testing runs every night and the browser suites on every pull request that is ready. See
 [`docs/serving.md`](docs/serving.md#publish-and-promote).
 
 The release commit (`chore(release): <version> [skip ci]`, the changelog action's default message

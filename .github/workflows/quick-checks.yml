@@ -1,0 +1,159 @@
+# The checks that need no dev container and take less than a minute each, one step per check
+# (bootstrap-infrastructure#949). They also report when the compose stack cannot start. Every step runs
+# even when an earlier one failed, so one push shows every verdict. Drafts run them too.
+#
+# `labeled` and `unlabeled` are here for the gate ratchet, whose waiver is a label.
+name: quick checks
+
+on:
+  pull_request:
+    branches: ['main']
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  merge_group:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.event.merge_group.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  quick:
+    name: quick checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      # fetch-depth: 0 so the contract gates and the ratchet can read the base branch.
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+
+      # Issue #174. Version, severity threshold, and audit scope live in the Makefile so the local
+      # reproduction (`make lint-zizmor`) and this gate can never disagree.
+      - name: Audit the workflows with zizmor
+        run: make lint-zizmor
+
+      # Issue #161. `make lint-prettier` covers the same files inside the dev container; this step is the
+      # container-free half: a malformed `docker-compose.yml` is exactly the defect that stops
+      # `make start`, and therefore `make lint`, from ever running. Prettier does NOT report duplicate
+      # mapping keys; `make lint-compose` and actionlint do.
+      #
+      # Pinned to the exact version bun.lock resolves; tests/unit/tooling/ci-config-gates.test.ts fails
+      # the build if the two drift. `npx` fetches that pin on every run, and npm's default fetch-timeout
+      # of 300 s once stalled three runs past their budget, so the fetch is bounded and retried.
+      - name: Check YAML formatting
+        if: ${{ !cancelled() }}
+        env:
+          PRETTIER_VERSION: 3.10.1
+          npm_config_fetch_timeout: '60000'
+          npm_config_fetch_retries: '3'
+        run: npx --yes "prettier@$PRETTIER_VERSION" "**/*.{yml,yaml}" --check --ignore-path .prettierignore
+
+      - name: Report ESLint suppressions
+        if: ${{ !cancelled() }}
+        run: make lint-eslint-suppressions
+
+      # The nightly run holds the bats suites, but the proof that a security gate still rejects a bad
+      # input stays on every pull request. These suites need no dev container. The version is the one
+      # bun.lock resolves; tests/unit/tooling/nightly-and-draft-gates.test.ts holds both.
+      - name: Test that the security gates still reject
+        if: ${{ !cancelled() }}
+        env:
+          BATS_VERSION: 1.13.0
+          npm_config_fetch_timeout: '60000'
+          npm_config_fetch_retries: '3'
+        run: >-
+          npx --yes "bats@$BATS_VERSION"
+          tests/bats/lockfile_registries.bats
+          tests/bats/contract_diff.bats
+          tests/bats/graphql_contract_diff.bats
+          tests/bats/supply_chain.bats
+          tests/bats/supply_chain_targets.bats
+          tests/bats/security_headers.bats
+
+      # The three gates below compare with the base branch, which a merge_group event does not name; their
+      # verdict was decided on the pull request.
+      - name: Diff the OpenAPI contract on pin bumps
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: sh scripts/ci/contract-diff.sh
+        env:
+          CONTRACT_BASE_REF: origin/${{ github.base_ref }}
+
+      - name: Diff the GraphQL schema on pin bumps
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: sh scripts/ci/graphql-contract-diff.sh
+        env:
+          CONTRACT_BASE_REF: origin/${{ github.base_ref }}
+
+      - name: Compare guarded thresholds against the merge base
+        id: ratchet
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        env:
+          GATE_RATCHET_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GATE_RATCHET_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GATE_RATCHET_REPORT_FILE: gate-ratchet-report.md
+        run: |
+          set +e
+          node scripts/ci/check-gate-ratchet.mjs
+          status=$?
+          echo "exit_code=$status" >> "$GITHUB_OUTPUT"
+          exit "$status"
+
+      - name: Upload report
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gate-ratchet-report
+          path: gate-ratchet-report.md
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Fail when a binding threshold was weakened without a waiver
+        if: ${{ !cancelled() && steps.ratchet.outcome == 'failure' }}
+        env:
+          RATCHET_EXIT: ${{ steps.ratchet.outputs.exit_code }}
+        run: |
+          if [ "$RATCHET_EXIT" = "2" ]; then
+            echo "The gate ratchet could not evaluate the guarded configs (see the report above)."
+            echo "This is an evaluation failure, not a detected weakening; the waiver label does not apply."
+          else
+            echo "A binding CI budget was weakened relative to the merge base."
+            echo "Strengthen the value, or apply the gate-relaxation label to record the decision."
+          fi
+          exit 1
+
+  comment:
+    name: gate ratchet report
+    needs: quick
+    # Its own job, because only it may write to the pull request.
+    if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Download report
+        id: download
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: gate-ratchet-report
+          path: .
+
+      - name: Post or update PR comment
+        if: steps.download.outcome == 'success'
+        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
+        with:
+          header: gate-ratchet
+          path: gate-ratchet-report.md

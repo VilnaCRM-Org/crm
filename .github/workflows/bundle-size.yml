@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'src/**'
       - 'public/**'
@@ -41,6 +42,7 @@ concurrency:
 jobs:
   build:
     name: measure and gate
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -129,7 +131,7 @@ jobs:
   comment:
     name: PR report
     needs: build
-    if: always() && github.event.pull_request.head.repo.full_name == github.repository
+    if: always() && !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

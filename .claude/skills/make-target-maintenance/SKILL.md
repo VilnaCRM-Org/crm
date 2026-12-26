@@ -1,13 +1,13 @@
 ---
 name: make-target-maintenance
-description: Keep the Bats make-target contract in sync when adding or renaming a Makefile target so the bats CI check stays green
+description: Keep the Bats make-target contract in sync when adding or renaming a Makefile target
 ---
 
 ## When to Use
 
-Use this skill whenever you add or rename any non-dot `Makefile` target. The `bats` CI check
-enforces a hard contract that every target is accounted for; skipping the sync below fails CI
-(and the local pre-push hook).
+Use this skill whenever you add or rename any non-dot `Makefile` target. The bats suites
+enforce a hard contract that every target is accounted for; skipping the sync below fails
+`make test-bats` and the nightly run, not the pull request, so run the target yourself.
 
 ## The Contract
 
@@ -55,7 +55,7 @@ For CI-friendly TAP output:
 make test-bats BATS_FORMATTER=tap
 ```
 
-The `bats` CI check fails if the manifest and the actual `Makefile` targets drift, or if a
+The bats run fails if the manifest and the actual `Makefile` targets drift, or if a
 `bats`-covered target has no matching evidence.
 
 ## Root Cause

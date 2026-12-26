@@ -480,35 +480,26 @@ a row names a workflow that does not exist.
 
 ### Pull-request checks
 
+A draft runs only the static, unit, commit and quick checks, the chart checks and the security
+checks. The other rows start when the pull request is ready for review.
+
 | Workflow                 | What it enforces                                       |
 | ------------------------ | ------------------------------------------------------ |
 | `static testing`         | `make lint`, ADR drift, and fresh generated contracts  |
-| `unit testing`           | Jest unit suites at 100% coverage thresholds           |
+| `quick checks`           | zizmor, YAML format, suppressions, contracts, ratchet  |
+| `unit testing`           | Jest unit suites at 100% coverage, coverage upload     |
 | `integration testing`    | Jest integration suite over the DI graph               |
 | `e2e testing`            | Playwright E2E, mobile touch lane, route coverage      |
 | `visual tests`           | Playwright visual regression against baselines         |
-| `accessibility testing`  | WCAG 2.1 AA axe gate on components and routes          |
-| `mutation testing`       | Sharded Stryker run gated at 100% (also on push)       |
-| `performance testing`    | Lighthouse desktop and mobile budgets                  |
+| `accessibility testing`  | WCAG 2.1 AA axe scans of the routes, keyboard contract |
+| `performance testing`    | Lighthouse budgets and the k6 smoke scenarios          |
 | `bundle size`            | Gzip budgets per entrypoint and chunk                  |
-| `memory leak testing`    | memlab scenarios, fail-closed on a leak                |
-| `load testing`           | k6 latency, error-rate and check-pass thresholds       |
-| `contract testing`       | Semantic OpenAPI and GraphQL breaking-change gates     |
-| `dependency cruiser`     | Architecture boundary rules                            |
-| `rust-code-analysis`     | Complexity, size, Halstead and maintainability metrics |
-| `eslint-suppressions`    | No inline lint suppressions in the tree                |
-| `gate ratchet`           | No silent relaxation of a guarded threshold            |
 | `security testing`       | CodeQL `security-extended` and the auth-seed gate      |
-| `supply-chain security`  | gitleaks history scan, Trivy on dependencies and image |
-| `sbom`                   | CycloneDX SBOMs for the image and dependencies         |
-| `workflow security`      | zizmor audit of the workflows themselves               |
+| `supply-chain security`  | gitleaks history scan, Trivy scans, CycloneDX SBOMs    |
 | `commitlint`             | Conventional-commit contract incl. the squash header   |
-| `format yaml files`      | Container-free Prettier check over YAML                |
-| `bats testing`           | Bats contracts for the Makefile and CI scripts         |
 | `scaffold testing`       | A generated module clears every static gate            |
 | `storybook testing`      | Storybook builds                                       |
 | `dockerfile performance` | Image size budget, hadolint and dive efficiency        |
-| `codecov`                | Coverage upload                                        |
 | `image optimization`     | Lossless compression of committed images               |
 | `image testing`          | The cluster image runs as the cluster runs it          |
 | `chart testing`          | The Helm chart passes its tests and the platform rules |
@@ -518,7 +509,11 @@ a row names a workflow that does not exist.
 
 | Workflow                                | What it enforces                                 |
 | --------------------------------------- | ------------------------------------------------ |
-| `mutation testing (scheduled full)`     | Weekly cold, 96-shard Stryker baseline           |
+| `nightly suites`                        | Runs the next four rows when `main` changed      |
+| `mutation testing`                      | Sharded Stryker run gated at 100%, cold weekly   |
+| `bats testing`                          | Bats contracts for the Makefile and CI scripts   |
+| `memory leak testing`                   | memlab scenarios, fail-closed on a leak          |
+| `load testing`                          | k6 latency, error-rate and check-pass thresholds |
 | `security testing`                      | Weekly CodeQL re-scan and the `main` baseline    |
 | `supply-chain security`                 | Weekly full-tree dependency audit to an issue    |
 | `sbom`                                  | SBOMs attached after release, tracked on failure |

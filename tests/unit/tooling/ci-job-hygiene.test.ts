@@ -51,7 +51,7 @@ const walk = (dir: string): string[] =>
 
 describe('CI job hygiene (issue #144)', () => {
   it('parses the known workflow count, so the guard cannot pass on an empty directory', () => {
-    expect(workflows().length).toBeGreaterThanOrEqual(38);
+    expect(workflows().length).toBeGreaterThanOrEqual(36);
   });
 
   it('bounds every job with timeout-minutes so a hung job cannot burn the 6-hour default', () => {

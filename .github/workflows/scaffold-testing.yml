@@ -3,6 +3,7 @@ name: scaffold testing
 on:
   pull_request:
     branches: ['main']
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions: {}
 
@@ -12,6 +13,7 @@ concurrency:
 
 jobs:
   scaffold:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
