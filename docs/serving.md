@@ -153,7 +153,7 @@ and a local address, and refuses anything else.
 - `test-deployed-memory-leak`: the Memlab scenarios that need no session, with the gate of the
   pull request lane.
 - `test-deployed-load`: the k6 smoke on pages and one script, about 50 `GET`, with the floors of
-  the homepage smoke in `config.json.dist`. The heavier k6 scenarios do not run here.
+  the homepage smoke in `config.json.dist`. The scenarios average, stress and spike do not run here.
 
 Each target has a twin that ends in `-prod-safe`. The production address accepts only the twins. A
 twin runs what submits no form: the Playwright specs that also have the tag `@prod-safe`, and
@@ -162,26 +162,31 @@ other suites only read, so their twins run the same.
 
 - **Tags.** A spec gets `@deployed` when it needs neither a mock server nor the preloaded-auth
   seed. A route that Playwright answers inside the browser is fine. A request that would write and
-  that no stub answers is aborted, and the test fails (`tests/e2e/utils/refuse-writes.ts`).
-  `tests/unit/tooling/deployed-suites.test.ts` keeps the number of tagged files from falling.
+  that no stub answers is aborted, and the test fails (`tests/e2e/utils/read-only-test.ts`). Memlab
+  has no such guard; its scenarios here send no form. `tests/unit/tooling/deployed-suites.test.ts`
+  keeps the number of tagged files from falling.
 - **Not covered.** Pages behind the sign-in have no session here, so the Memlab scenario `home`,
-  the app shell and the settings run only in the pull request lanes. Lighthouse and the visual
-  suite leave out the page for an unknown address, because both refuse a page with status 404. The
-  e2e suite opens it.
+  the app shell and the settings run only in the pull request lanes. So do the specs without the
+  tag: the accessibility specs, those that submit the sign-in, registration, two-factor and social
+  forms, and the visual specs of notifications, the submit loader and phones. Nobody has checked
+  yet which of them could run here with their stubs, and S18.7 asks for all that can. Lighthouse
+  and the visual suite leave out the page for an unknown address, because both refuse a page with
+  status 404. The e2e suite opens it.
 - **One audit less in test.** Lighthouse skips `is-crawlable` on the test site, which must not be
   indexed. The floor of the category stays. Its floor of `best-practices` checks nothing
   today, here and in the pull request lanes, because the configs name the category wrongly (issue
   #337).
 - **Tools.** The browser suites run in the Playwright image of `Playwright.Dockerfile`, and k6 in
-  a pinned `grafana/k6` image. `DEPLOYED_SUITE_HOST=1` with `CHROME_PATH` uses the browser of the
-  machine instead, for a proof by hand. The visual suite refuses that, because its baselines need
-  the fonts of the image. With Google Chrome the three tests of `error-pages-offline.spec.ts` fail:
-  it also loads the favicon, which is not there offline.
+  the pinned image of `tests/load/deployed.Dockerfile`. `DEPLOYED_SUITE_HOST=1` with `CHROME_PATH`
+  uses the browser of the machine instead, for a proof by hand. The visual suite refuses that,
+  because its baselines need the fonts of the image. With Google Chrome the three tests of
+  `error-pages-offline.spec.ts` fail: it also loads the favicon, which is not there offline.
 - **Console.** Cloudflare adds two scripts to the pages of a browser: its bot detection (prod) and
   the beacon of Web Analytics (test and prod). The policy blocks both, and the browser logs an
-  error for each. The console guard of the e2e suite passes over exactly those lines on a deployed
-  site. In Lighthouse the same errors lower `best-practices` to 0.92 on the test site, below the 0.95
-  of the desktop config. So turn both additions off at Cloudflare before issue #337 is fixed.
+  error for each. The console guard of the e2e suite passes over those lines on a deployed site.
+  The line about an inline script names no source, so any other blocked inline script passes too.
+  In Lighthouse the same errors lower `best-practices` to 0.92 on the test site, below the 0.95 of
+  the desktop config. So turn both additions off at Cloudflare before issue #337 is fixed.
 
 ### Reports
 
@@ -217,6 +222,10 @@ The workflow adds `-prod-safe` itself for the profile `prod`. It then needs the 
 S18.7 as a dispatched run, and the variables `DEPLOYED_VERIFY_ENABLED` here and
 `DEPLOYED_VERIFY_REQUIRED` in the platform. Cloudflare answered GitHub runners with 403 on
 2026-12-23 (website issue 549). While it does, every run is red.
+
+Also open in S18.7, and not part of the suites here: the k6 scenarios average, stress and spike as
+a job inside the cluster, their start from the analysis of a rollout (S37.4), and the link from the
+commit status to the reports, which the platform writes.
 
 ## Metrics
 

@@ -79,7 +79,8 @@ off, it answers the value of the block or the default.
 - **T18.3.5**: the first flag, `user-service.k8s-exposure`, and the mapping from its camelCase name
   in the app to its key in the relay. Today the app asks for a flag by its own name.
 - **T18.3.6**: the gate in front of the user-service transports. The relay has no public host yet,
-  and a gate that is off would block sign-in. The optional `cohort` for testers belongs here too.
+  and a gate that is off would block sign-in. The optional `cohort` for testers belongs here too, and
+  so does a Playwright test of the app without a relay. Today only Jest proves that case.
 - Before the endpoint is set in a values file, `scripts/ci/check-chart-config.mjs` must learn the
   `flagsEndpoint` key: it compares the rendered script and policy with a fixed list of settings.
 

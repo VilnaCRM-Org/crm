@@ -1,7 +1,8 @@
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, type Page, type Route } from '@playwright/test';
 
 import { buildPassword, buildResetToken, seedFaker } from '@tests/builders';
 import { t } from '@tests/e2e/utils/initialize-localization';
+import test from '@tests/e2e/utils/read-only-test';
 
 import { currentLanguage, notFoundScreens, PAGES, type ScreenSize, screenSizes } from './constants';
 import stabilizePage from './stabilize-page';

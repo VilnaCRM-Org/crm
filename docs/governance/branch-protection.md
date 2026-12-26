@@ -38,22 +38,31 @@ missing:
 
 1. Settings, Rules, Rulesets, `main: checks`: add the eleven checks, each with the source GitHub
    Actions. Leave the bypass list as it is, and never add `vilna-release` to it.
-2. Check that thirteen checks are there:
+2. Compare the two lists. The command prints the checks of the classic rule that the ruleset lacks,
+   with the App that must report them. Go on only when it prints `active` and nothing else:
 
    ```bash
-   gh api repos/VilnaCRM-Org/crm/rulesets/30418955 \
-     --jq '.rules[] | select(.type == "required_status_checks")
-       | .parameters.required_status_checks | length'
+   repo=repos/VilnaCRM-Org/crm
+   gh api "$repo/rulesets/30418955" --jq .enforcement
+   comm -23 \
+     <(gh api "$repo/branches/main/protection/required_status_checks" \
+       --jq '.checks[] | "\(.context) \(.app_id)"' | sort) \
+     <(gh api "$repo/rulesets/30418955" --jq '.rules[]
+       | select(.type == "required_status_checks") | .parameters.required_status_checks[]
+       | "\(.context) \(.integration_id)"' | sort)
    ```
+
+   The App is 15368, GitHub Actions. A check with any other source could be reported by another App.
 
 3. Settings, Branches, `main`: remove the eleven checks from the classic rule. Leave the reviews,
    the linear history and the conversations as they are.
 4. Re-run the failed jobs of the newest `main verification` run. It must push `v0.4.0`.
 
-What changes: `@Kravalg` and `vilnacrm-app` can then pass the eleven checks as well, as they can
-pass the two others today. A branch need not be up to date any more. To keep that, switch on
-"Require branches to be up to date" in the ruleset; an automatic merge of a release then fails when
-`main` has moved.
+What changes: `@Kravalg` and `vilnacrm-app` can then pass the eleven checks, as they can pass the
+two others today. The other administrators no longer can: the classic rule does not bind
+administrators ("Do not allow bypassing the above settings" is off), and the ruleset does. A branch
+need not be up to date any more. To keep that, switch on "Require branches to be up to date" in the
+ruleset; an automatic merge of a release then fails when `main` has moved.
 
 Way back: add the eleven checks to the classic rule, then remove them from the ruleset.
 
@@ -361,8 +370,10 @@ The release workflow names this case in its failure annotation and stops before 
 always`, and to no human role — including administrators — so the exemption is exactly as wide as
 the automation that needs it.
 
-The classic rule lets `@Kravalg` and `vilnacrm-app` skip the pull request and its reviews. It has no
-such list for the checks, which is why the release is refused
+The settings are wider than that today. `main: checks` also names `@Kravalg`. The classic rule lets
+`@Kravalg` and `vilnacrm-app` skip the pull request and its reviews, and it does not bind
+administrators at all, so each of them can pass the reviews and the eleven checks. It has no list of
+exceptions for the checks, and an App is no administrator, which is why the release is refused
 ([the fix](#move-the-required-checks-to-the-ruleset)).
 
 ### Automatic merges of a release

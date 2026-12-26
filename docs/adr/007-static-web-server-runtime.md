@@ -77,7 +77,8 @@ Decided on 2026-12-26 for S18.10 and S18.11:
   loses a working address. Universal SSL does not cover a second-level host either. _To be
   confirmed by the owner._
 - **The metrics of static-web-server stay off.** They would be public on the port of the site.
-  Traefik counts the requests by service ([Serving](../serving.md#metrics)).
+  Traefik counts the requests by service ([Serving](../serving.md#metrics)). This replaces a
+  criterion of S18.11. _To be confirmed by the owner._
 - **`check-deployed-site.mjs` proves the transport of a public host:** plain http redirects for
   good to the same address, TLS 1.1 is refused, the certificate matches the name for 14 more days
   or longer, and brotli and gzip are answered. Cloudflare renews a certificate of 90 days about 30

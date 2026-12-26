@@ -1,5 +1,7 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
+
+import test from '@tests/e2e/utils/read-only-test';
 
 import { interceptAuthFormChunks, AUTH_ASYNC_JS_GLOB } from '../utils/intercept-auth-form-chunks';
 

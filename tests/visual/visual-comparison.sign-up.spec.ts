@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import test from '@tests/e2e/utils/read-only-test';
 
 import { PAGES, screenSizes } from './constants';
 import takeVisualSnapshot from './take-visual-snapshot';

@@ -1,8 +1,8 @@
-import { test as base, expect, type ConsoleMessage } from '@playwright/test';
+import { expect, type ConsoleMessage } from '@playwright/test';
 
 import cloudflareConsoleErrors from '@tests/e2e/utils/cloudflare-console';
 import stubCurrentUserBackend from '@tests/e2e/utils/current-user-backend';
-import refuseWrites from '@tests/e2e/utils/refuse-writes';
+import readOnlyTest from '@tests/e2e/utils/read-only-test';
 import stubSignOutBackend, { type SignOutBackend } from '@tests/e2e/utils/sign-out-backend';
 
 /**
@@ -53,13 +53,7 @@ interface ConsoleGuardFixtures {
 // (`ChunkLoadError`), which is caught with zero tolerance.
 const SYNTHETIC_NETWORK_ERROR = /^Failed to load resource:/;
 
-export const test = base.extend<ConsoleGuardFixtures>({
-  // Before every stub, so that on a deployed site a request that no stub answers never leaves.
-  context: async ({ context }, runTest): Promise<void> => {
-    const refused = await refuseWrites(context);
-    await runTest(context);
-    expect(refused, 'requests that would have written to the deployed site').toEqual([]);
-  },
+export const test = readOnlyTest.extend<ConsoleGuardFixtures>({
   allowedConsoleErrors: [[], { option: true }],
   consoleGuard: [
     async ({ page, allowedConsoleErrors }, use): Promise<void> => {

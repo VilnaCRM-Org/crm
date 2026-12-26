@@ -827,6 +827,11 @@ first-visit lazy-chunk allocations fall outside the measured window; that was tr
 to hang the second Chromium launch (`Network.enable` never returns, the run dies on memlab's
 5-minute `protocolTimeout`), so it stays a follow-up on #183 rather than a broken gate.
 
+Without warmup a worker still hangs now and then at the first DevTools call, before the page loads,
+until the same timeout. Chromium did not start properly, so a longer timeout only makes the hang
+longer. The CI job sets `MEMLAB_DIAGNOSTICS=1`, which prints the state of the processes. The cause
+inside Chromium is not known yet.
+
 If the gate flags a leak you believe is not yours to fix (for example retention inside a
 third-party component), waive it with a reviewed entry in
 `tests/memory-leak/leak-allowlist.json`, keyed on the reported detached-node summary:

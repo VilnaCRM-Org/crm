@@ -21,8 +21,6 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-# Smaller than the image of tests/load/dockerfile, which builds extensions that only sign-up needs.
-K6_IMAGE='grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276'
 LANGUAGES=(REACT_APP_MAIN_LANGUAGE=uk REACT_APP_FALLBACK_LANGUAGE=en)
 
 refuse() {
@@ -121,7 +119,10 @@ run_k6() {
     k6 run -e "LOAD_TARGET_URL=$url" -e "RESULTS_DIR=$root/$reports" tests/load/deployed-smoke.js
     return
   fi
-  in_container -v "$root/tests/load:/loadTests:ro" -v "$root/$reports:/results" "$K6_IMAGE" \
+  local image
+  image="$(sed -n 's/^FROM \(grafana\/k6:[^ ]*\)$/\1/p' tests/load/deployed.Dockerfile)"
+  [ -n "$image" ] || refuse 'tests/load/deployed.Dockerfile names no k6 image'
+  in_container -v "$root/tests/load:/loadTests:ro" -v "$root/$reports:/results" "$image" \
     run -e "LOAD_TARGET_URL=$url" -e RESULTS_DIR=/results /loadTests/deployed-smoke.js
 }
 
@@ -148,4 +149,10 @@ esac
 rm -rf "$reports"
 mkdir -p "$reports"
 echo "Suite ${suite} against ${url}, reports in ${reports}"
+# The tools quote the site. The runner must not read a line of theirs as a workflow command.
+if [ "${GITHUB_ACTIONS:-}" = true ]; then
+  token="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+  echo "::stop-commands::${token}"
+  trap 'echo "::${token}::"' EXIT
+fi
 "${run[@]}"

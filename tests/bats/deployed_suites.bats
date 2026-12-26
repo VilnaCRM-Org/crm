@@ -21,6 +21,8 @@ setup() {
   setup_makefile_test_env
   cp "$PROJECT_ROOT/scripts/ci/deployed-suite.sh" "$MAKEFILE_SANDBOX/scripts/ci/"
   cp "$PROJECT_ROOT/Playwright.Dockerfile" "$MAKEFILE_SANDBOX/"
+  mkdir -p "$MAKEFILE_SANDBOX/tests/load"
+  cp "$PROJECT_ROOT/tests/load/deployed.Dockerfile" "$MAKEFILE_SANDBOX/tests/load/"
   local tool
   for tool in docker node k6; do
     printf '#!/usr/bin/env bash\nprintf "%%s\\n" "%s $*" >> "$COMMAND_LOG"\necho "output of the suite"\nexit "${STUB_STATUS:-0}"\n' \
@@ -100,6 +102,22 @@ nothing_ran() { ! grep -E 'docker run|k6 run|check-deployed-site|cli\.js' "$COMM
   suite test-deployed-e2e-prod-safe "$PROD_SITE"
   assert_log_contains 'DEPLOYED_PROD_SAFE=1'
   assert_log_contains '--project=deployed-e2e --project=deployed-mobile'
+}
+
+@test "the k6 suite runs in the pinned image" {
+  suite test-deployed-load "$TEST_SITE"
+  assert_log_contains "$(sed -n 's/^FROM //p' "$PROJECT_ROOT/tests/load/deployed.Dockerfile") run"
+}
+
+@test "the runner reads no workflow command in what a suite prints" {
+  local token
+  suite test-deployed-e2e "$TEST_SITE" GITHUB_ACTIONS=true STUB_STATUS=1
+  [ "$status" -ne 0 ]
+  token="$(sed -n 's/^::stop-commands:://p' <<< "$output")"
+  [[ "$token" =~ ^[0-9a-f]{32}$ ]]
+  [[ "$output" == *"::stop-commands::$token"*"output of the suite"*"::$token::"* ]]
+  suite test-deployed-e2e "$TEST_SITE" GITHUB_ACTIONS=
+  ! grep -q 'stop-commands' <<< "$output"
 }
 
 @test "the visual suite refuses the fonts of another machine" {

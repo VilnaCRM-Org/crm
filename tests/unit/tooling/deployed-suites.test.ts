@@ -61,6 +61,13 @@ describe('the suites on a deployed site', () => {
     expect(taggedWith(DEPLOYED)).toEqual(expect.arrayContaining(taggedWith(PROD_SAFE)));
   });
 
+  it.each(taggedWith(DEPLOYED))('%s cannot write to the site', (file) => {
+    expect(read(file)).toMatch(
+      /import .*\btest\b.* from '@tests\/e2e\/utils\/(fixtures|read-only-test)'/
+    );
+    expect(read(file)).not.toMatch(/import [^;]*\btest\b[^;]* from '@playwright\/test'/);
+  });
+
   it.each(taggedWith(DEPLOYED))('%s needs no preloaded-auth seed', (file) => {
     expect(read(file)).not.toMatch(/preloaded-?auth|PRELOADED_AUTH|utils\/sign-out'/i);
   });

@@ -1254,6 +1254,11 @@ removing it, but enabling warmup was measured to wedge the second Chromium launc
 never returns and the run dies on memlab's 5-minute `protocolTimeout`. That is tracked as a
 follow-up on #183 rather than shipped as a broken gate.
 
+Without warmup a worker still hangs now and then at the first DevTools call, before the page loads,
+until the same timeout. Chromium did not start properly, so a longer timeout only makes the hang
+longer. The CI job sets `MEMLAB_DIAGNOSTICS=1`, which prints the state of the processes. The cause
+inside Chromium is not known yet.
+
 **The squash-merge header is linted (`#184`).**
 `.github/workflows/commitlint.yml` runs on `pull_request` (`opened`, `edited`, `synchronize`,
 `reopened`) and lints `"$PR_TITLE (#$PR_NUMBER)"` — the exact header GitHub writes onto `main`
