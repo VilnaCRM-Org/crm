@@ -84,8 +84,9 @@ values, so the policy never names `localhost`.
 
   It does not prove that the API answers or that anyone can sign in.
 
-- The analysis of the canary proves that the new version has no more errors, no slower answers and
-  no more restarts than the old one. It does not prove that a feature works.
+- The analysis of the canary compares the errors, the answer times and the restarts of the new
+  version with the old one. A slower version passes while its p95 stays under 0.25 seconds
+  (`latencyFloorSeconds` in `deploy/chart/values.yaml`). It does not prove that a feature works.
 
 A script that only another script names at run time is out of the sight of the check, which requests
 what the shell names. The image build keeps the hashed files of the previous release for that reason
