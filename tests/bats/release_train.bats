@@ -699,11 +699,11 @@ run_push() {
   [ "$branch_line" -lt "$tag_line" ]
 }
 
-@test "autorelease names the App and the recovery doc on GH006, and still exits non-zero before the tag push" {
+@test "autorelease names the App and the recovery doc on GH006 and GH013, and still exits non-zero before the tag push" {
   local step error_line exit_line tag_line
   step="$(step_code 'Push the release commit, then its tag')"
   printf '%s\n' "$step" | grep -qE "^[0-9]+: +if: \\\$\{\{ steps\.changelog\.outputs\.skipped == 'false' \}\}$"
-  printf '%s\n' "$step" | grep -qE "grep -q 'GH006'"
+  printf '%s\n' "$step" | grep -qF "grep -qE 'GH006|GH013'"
   printf '%s\n' "$step" | grep -qF '${APP_SLUG}'
   printf '%s\n' "$step" | grep -qF 'APP_SLUG: ${{ steps.generate_token.outputs.app-slug }}'
   printf '%s\n' "$step" | grep -qF "CONTRIBUTING.md, 'Releases and the"

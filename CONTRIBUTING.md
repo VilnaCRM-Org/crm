@@ -991,22 +991,22 @@ it when the train recovers. A run whose `lint` or `unit` job failed skips the re
   `v0.3.0` pointed at a rewritten release commit while `package.json` stayed at `0.2.0`, so every
   push recomputed `v0.3.0` and died on `git tag`; the version was raised to `0.3.0` and the lost
   `0.3.0` changelog section restored.
-- `GH006` on the branch push — `main`'s branch protection declined the release commit. A classic
-  rule with required status checks rejects every direct push whose commit carries no check runs,
-  and the release App cannot be an administrator, so the fix is a repository setting: move `main`
-  to a **ruleset** whose `bypass_actors` lists the VilnaCRM release App with `bypass_mode: always`
-  (or add it to the classic rule's bypass list where the plan allows), then re-run the failed
-  jobs of that `main verification` run. Use **Re-run failed jobs**, not **Re-run all jobs**: the
-  passed `release / verify main tip` job keeps its decision, while a fresh one would skip the
-  release as soon as anything else has landed on `main`. Record the change in
-  [`docs/governance/branch-protection.md`](docs/governance/branch-protection.md).
+- `GH006` or `GH013` on the branch push: the protection of `main` declined the release commit,
+  because a direct push carries no check runs. GitHub reports `GH006` when only the classic rule
+  applies, and `GH013` since a ruleset applies too. The required checks of the classic rule have no
+  exception for an App, so the fix is a repository setting: move them to the ruleset
+  `main: checks`, whose bypass list has the release App. The steps are in
+  [`docs/governance/branch-protection.md`](docs/governance/branch-protection.md#move-the-required-checks-to-the-ruleset).
+  Then re-run the failed jobs of that `main verification` run. Use **Re-run failed jobs**, not
+  **Re-run all jobs**: the passed `release / verify main tip` job keeps its decision, while a fresh
+  one would skip the release as soon as anything else has landed on `main`.
 - A failure **after** the tag push (`Pack the release tarball`, `Create Release`, the GHCR login,
   `Publish the production image`, an `Attest …` step, or a cosign step) cannot be recovered by
   re-running the job. The re-run checks out the verified commit again, where `package.json` still
-  holds the old version while `v<version>` already exists, so `make check-release-version` stops
-  it before the changelog action. Only a failure before the tag push — the tip read, the version guard,
-  `GH006` — is recovered the usual way above. Finish a stranded tag by hand from a checkout of
-  the tag itself, whose `package.json` carries the new version, publishing only what is missing:
+  holds the old version while `v<version>` already exists, so `make check-release-version` stops it
+  before the changelog action. Only a failure before the tag push — the tip read, the version guard,
+  `GH006`, `GH013` — is recovered the usual way above. Finish a stranded tag by hand from a checkout
+  of the tag itself, whose `package.json` carries the new version, publishing only what is missing:
 
   ```bash
   git fetch --tags && git checkout v<version>

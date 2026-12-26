@@ -43,7 +43,7 @@ nothing to attach to. The issue body names the offence; the same tag can carry s
 
 Which fix applies depends on whether the tag reached the remote.
 
-- **Before the tag push** (the tip read, the version guard, `GH006`): nothing reached the remote.
+- **Before the tag push** (the tip read, the version guard, `GH006`, `GH013`): nothing reached the remote.
   Repair the cause, then re-run the failed jobs of that run (`gh run rerun <run-id> --failed`), or
   let the next push to `main` verify and release afresh. Re-run only the failed jobs: a fresh
   `release / verify main tip` skips the release as soon as anything else has landed on `main`.
