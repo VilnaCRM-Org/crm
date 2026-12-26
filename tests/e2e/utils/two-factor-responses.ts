@@ -110,13 +110,18 @@ const recordOf = (request: Request): RecordedSignIn => ({
   url: request.url(),
 });
 
+/** A GraphQL operation, and where the page sends it when that is not `/graphql`. */
+export interface StubTarget {
+  readonly operation: string;
+  readonly address?: string | undefined;
+}
+
 export async function stubOperation<TOutcome extends string>(
   page: Page,
-  operation: string,
+  { operation, address = GRAPHQL_URL }: StubTarget,
   replies: Readonly<Record<TOutcome, SignInReply>>,
   fallback: TOutcome,
-  outcomes: readonly (TOutcome | SignInReply)[],
-  address: string = GRAPHQL_URL
+  outcomes: readonly (TOutcome | SignInReply)[]
 ): Promise<StubbedSignIn> {
   const calls: RecordedSignIn[] = [];
   const count = (): number => calls.length;
@@ -136,7 +141,9 @@ export function stubSignIn(
   outcomes: readonly (SignInOutcome | SignInReply)[] = ['session'],
   address?: string
 ): Promise<StubbedSignIn> {
-  return stubOperation(page, SIGN_IN_OPERATION, SIGN_IN_REPLIES, 'session', outcomes, address);
+  const target = { operation: SIGN_IN_OPERATION, address };
+
+  return stubOperation(page, target, SIGN_IN_REPLIES, 'session', outcomes);
 }
 
 export type ChallengeOutcome =
@@ -194,5 +201,11 @@ export function stubChallenge(
   page: Page,
   outcomes: readonly (ChallengeOutcome | SignInReply)[] = ['completed']
 ): Promise<StubbedSignIn> {
-  return stubOperation(page, CHALLENGE_OPERATION, CHALLENGE_REPLIES, 'completed', outcomes);
+  return stubOperation(
+    page,
+    { operation: CHALLENGE_OPERATION },
+    CHALLENGE_REPLIES,
+    'completed',
+    outcomes
+  );
 }

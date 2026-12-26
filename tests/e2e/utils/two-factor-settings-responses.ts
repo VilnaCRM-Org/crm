@@ -100,14 +100,20 @@ export function stubSetup(
   page: Page,
   outcomes: readonly (SetupOutcome | SignInReply)[] = ['created']
 ): Promise<StubbedSignIn> {
-  return stubOperation(page, SETUP_OPERATION, SETUP_REPLIES, 'created', outcomes);
+  return stubOperation(page, { operation: SETUP_OPERATION }, SETUP_REPLIES, 'created', outcomes);
 }
 
 export function stubConfirm(
   page: Page,
   outcomes: readonly (ConfirmOutcome | SignInReply)[] = ['confirmed']
 ): Promise<StubbedSignIn> {
-  return stubOperation(page, CONFIRM_OPERATION, CONFIRM_REPLIES, 'confirmed', outcomes);
+  return stubOperation(
+    page,
+    { operation: CONFIRM_OPERATION },
+    CONFIRM_REPLIES,
+    'confirmed',
+    outcomes
+  );
 }
 
 const NOT_ENABLED = 'Two-factor authentication is not enabled.';
@@ -139,12 +145,24 @@ export function stubDisable(
   page: Page,
   outcomes: readonly (DisableOutcome | SignInReply)[] = ['disabled']
 ): Promise<StubbedSignIn> {
-  return stubOperation(page, DISABLE_OPERATION, DISABLE_REPLIES, 'disabled', outcomes);
+  return stubOperation(
+    page,
+    { operation: DISABLE_OPERATION },
+    DISABLE_REPLIES,
+    'disabled',
+    outcomes
+  );
 }
 
 export function stubRegenerate(
   page: Page,
   outcomes: readonly (RegenerateOutcome | SignInReply)[] = ['regenerated']
 ): Promise<StubbedSignIn> {
-  return stubOperation(page, REGENERATE_OPERATION, REGENERATE_REPLIES, 'regenerated', outcomes);
+  return stubOperation(
+    page,
+    { operation: REGENERATE_OPERATION },
+    REGENERATE_REPLIES,
+    'regenerated',
+    outcomes
+  );
 }
