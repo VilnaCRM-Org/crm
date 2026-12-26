@@ -1,0 +1,116 @@
+# The suites that are too long for a pull request (bootstrap-infrastructure#949): mutation testing,
+# bats, memory leaks and the full load tests. They run on `main` only when it changed since the last
+# green run. On the night to Monday mutation testing also starts from scratch, changed or not.
+name: nightly suites
+
+on:
+  schedule:
+    # 23:00 UTC is 03:00 in Tbilisi. The start differs per repository, because they share the runners.
+    - cron: '0 23 * * 1-6'
+    - cron: '0 23 * * 0'
+  workflow_dispatch:
+    inputs:
+      cold:
+        description: 'Run mutation testing from scratch, without the incremental baseline'
+        type: boolean
+        default: true
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  needed:
+    name: has main changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+      cold: ${{ steps.decide.outputs.cold }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare main with the last finished run
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.sha }}
+          # A run by hand always runs every suite.
+          FORCE: ${{ github.event_name == 'workflow_dispatch' }}
+          COLD: ${{ inputs.cold || github.event.schedule == '0 23 * * 0' }}
+        run: sh scripts/ci/nightly-needed.sh >> "$GITHUB_OUTPUT"
+
+  mutation:
+    name: mutation
+    needs: needed
+    if: ${{ needs.needed.outputs.run == 'true' || needs.needed.outputs.cold == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/mutation-testing.yml
+    with:
+      cold: ${{ needs.needed.outputs.cold == 'true' }}
+
+  bats:
+    name: bats
+    needs: needed
+    if: ${{ needs.needed.outputs.run == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/bats-testing.yml
+
+  memory-leak:
+    name: memory leak
+    needs: needed
+    if: ${{ needs.needed.outputs.run == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/memory-leak-testing.yml
+
+  load:
+    name: load
+    needs: needed
+    if: ${{ needs.needed.outputs.run == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/load-testing.yml
+
+  report:
+    name: report to the tracking issue
+    needs: [needed, mutation, bats, memory-leak, load]
+    # A suite that timed out can end as `cancelled`, so only success and skipped count as green. A run of
+    # another branch says nothing about `main`.
+    if: ${{ always() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Open, update or close the tracking issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          HEAD_SHA: ${{ github.sha }}
+          SUITE_RESULTS: >-
+            needed=${{ needs.needed.result }}
+            mutation=${{ needs.mutation.result }}
+            bats=${{ needs.bats.result }}
+            memory-leak=${{ needs.memory-leak.result }}
+            load=${{ needs.load.result }}
+        run: sh scripts/ci/report-nightly-suites.sh

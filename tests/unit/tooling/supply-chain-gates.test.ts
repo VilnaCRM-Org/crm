@@ -159,12 +159,27 @@ describe('supply-chain security workflow (issue #140)', () => {
   });
 
   it('scans the full history, not a shallow tip', () => {
-    const secrets = workflow.slice(
-      workflow.indexOf('  secrets:'),
-      workflow.indexOf('  dependencies:')
+    const scan = workflow.slice(workflow.indexOf('  scan:'), workflow.indexOf('  audit:'));
+
+    expect(scan).toMatch(/fetch-depth: 0/);
+    expect(scan).toContain('run: make scan-secrets');
+  });
+
+  it('runs every scan of the joined job even when an earlier one failed, on drafts too', () => {
+    const { jobs } = parse(readWorkflow('supply-chain-security.yml')) as {
+      jobs: Record<string, { if?: string; steps?: { run?: string; if?: string }[] }>;
+    };
+    const conditions = Object.fromEntries(
+      (jobs.scan?.steps ?? []).filter(({ run }) => run).map((step) => [step.run, step.if])
     );
 
-    expect(secrets).toMatch(/fetch-depth: 0/);
+    expect(jobs.scan?.if).toBeUndefined();
+    expect(conditions).toEqual({
+      'make scan-secrets': undefined,
+      'make scan-dependencies': '${{ !cancelled() }}',
+      'make scan-image': '${{ !cancelled() }}',
+      'make sbom': "${{ !cancelled() && github.event_name == 'pull_request' }}",
+    });
   });
 
   it('routes the weekly audit to a tracking issue and keeps it off pull requests', () => {
@@ -180,6 +195,7 @@ describe('sbom workflow (issue #140)', () => {
   const workflow = directivesOf(readWorkflow('sbom.yml'));
 
   it('generates the CycloneDX documents on every PR and attaches them to releases', () => {
+    expect(directivesOf(readWorkflow('supply-chain-security.yml'))).toContain('run: make sbom');
     expect(workflow).toMatch(/^ {2}release:\n {4}types: \[published\]/m);
     expect(workflow).toContain('run: make sbom');
     expect(workflow).toContain('path: sbom/*.cdx.json');

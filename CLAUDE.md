@@ -269,6 +269,7 @@ make test-load             # K6 load testing (homepage)
 make test-load-signup      # K6 load testing (signup API)
 make test-load-error-pages # K6 load testing (403, 5xx and 404 error pages)
 make test-load-password-recovery # K6 load testing (password recovery pages)
+make test-load-smoke       # only the smoke scenario of the four K6 suites (what a ready PR runs)
 make lighthouse-desktop    # Lighthouse audit (desktop)
 make lighthouse-mobile     # Lighthouse audit (mobile)
 make test-mutation         # Stryker mutation testing
@@ -297,18 +298,29 @@ Load test scenarios (configurable in `./test/load/config.json.dist`):
 
 ### CI parallelization
 
-`make test-mutation` runs the full, gated Stryker suite locally. In CI it is **sharded** across a
-96-way matrix (`make test-mutation-shard`, lean `make start-dev` container) and a final
-`merge and enforce gate` job merges the per-shard JSON reports and re-enforces the same `break`
-threshold read from `stryker.config.mjs` (`make merge-mutation-reports`). On pull requests the shards
+`make test-mutation` runs the full, gated Stryker suite locally. In the nightly run it is
+**sharded** across a 96-way matrix (`make test-mutation-shard`, lean `make start-dev` container) and
+a final `merge and enforce gate` job merges the per-shard JSON reports and re-enforces the same
+`break` threshold read from `stryker.config.mjs` (`make merge-mutation-reports`). The shards
 run **incrementally** (`MUTATION_INCREMENTAL=1`, from one shared incremental baseline), so only
-mutants the diff touches re-run while the gate still scores the whole set;
-`mutation-testing-full.yml` runs the same matrix weekly, cold and from scratch, as the authoritative
-baseline. Lighthouse desktop/mobile run as
-a parallel matrix (`performance-testing.yml`). Every workflow declares `concurrency` with
-`cancel-in-progress: true` (release/sandbox workflows use `false`) so a new push cancels the previous
-run. No gate is weakened. See "CI speed and the mutation-testing gate" in `CONTRIBUTING.md` for the
-full flow and the branch-protection required-checks update.
+mutants the changes touch re-run while the gate still scores the whole set; on the night to Monday
+the same matrix runs cold and from scratch, as the authoritative baseline.
+
+**Pull request or night (bootstrap-infrastructure#949).** `nightly-suites.yml` calls mutation
+testing, bats, the memlab scenarios and the full load tests at 23:00 UTC when `main` changed since
+the last finished run or that run was red; a red night opens or updates one `nightly-failure` issue
+and the next green night closes it. None of the four runs on a pull request, so run the matching
+`make` target yourself when a change touches its area. A draft runs only the fast checks and the
+security checks; the browser suites, Lighthouse and `make test-load-smoke` start when the pull
+request is ready.
+[`tests/unit/tooling/nightly-and-draft-gates.test.ts`](tests/unit/tooling/nightly-and-draft-gates.test.ts)
+holds the split: a new pull-request job must either wait for `ready_for_review` or be listed there.
+
+Lighthouse desktop/mobile run as a parallel matrix (`performance-testing.yml`). Every pull-request
+workflow declares `concurrency` with `cancel-in-progress: true` (release and nightly workflows use
+`false`) so a new push cancels the previous run. No gate is weakened. See "CI speed and the
+mutation-testing gate" in `CONTRIBUTING.md` for the full flow and the branch-protection
+required-checks update.
 
 ### Mutation testing scope and baseline
 
@@ -618,10 +630,9 @@ result is unchanged; a result decided against a test that has since changed woul
 reused without a re-run, because the baseline would already hold the new test source. The cache
 key hashes what decides how a mutant is classified (the Stryker and Jest mutation configs, the
 tsconfig chain, the lockfile, the container inputs) and nothing about the split, so changing the
-shard count or the packing no longer starts every shard cold. The weekly full run still mutates
+shard count or the packing no longer starts every shard cold. The weekly cold run still mutates
 cold and from scratch, and its merge job refreshes the baseline. Only the merge job saves the
-baseline, so a run that a newer push cancels (`cancel-in-progress: true`) saves nothing and the next
-run redoes the finished shards' work from the last completed baseline; no run is colder than that.
+baseline.
 Refreshing and saving are bookkeeping, not the gate: both continue on error under a 2-minute step
 timeout, the save waits for a successful refresh, and a run that saved nothing leaves a
 `::warning::` while the gate still decides on the shard reports. Discarding a baseline a buggy
@@ -963,7 +974,7 @@ the attestation steps and the cosign signing steps.
 fresh. Two gates close what it cannot see; both are documented in full in
 [`src/api/contracts/README.md`](src/api/contracts/README.md).
 
-- **`make contract-diff`** (`contract testing`, every PR) runs digest-pinned
+- **`make contract-diff`** (`quick checks`, every PR) runs digest-pinned
   `oasdiff breaking --fail-on ERR` when `OPENAPI_SPEC_VERSION` moves against the base branch,
   and digest-pinned `graphql-inspector diff` (breaking changes fail; dangerous ones are only
   reported) when `GRAPHQL_SCHEMA_VERSION` moves; each half fast-exits 0 when its pin does not,
@@ -1004,10 +1015,11 @@ Docker but not the dev container. Trivy runs as the invoking user against a read
 the checkout and, for the image lane, against a `docker save` archive, so no job ever hands the
 scanner the Docker socket.
 
-`supply-chain security` runs three PR-blocking jobs on every pull request to `main`, and again
-weekly and on `workflow_dispatch`:
+`supply-chain security` runs one PR-blocking job, `supply-chain scan`, on every pull request to
+`main`, and again weekly and on `workflow_dispatch`. Every scan runs even when an earlier one
+failed:
 
-- **`secret scan`** — `make scan-secrets` runs gitleaks over the **full git history**, redacting
+- **Secrets** — `make scan-secrets` runs gitleaks over the **full git history**, redacting
   matches from the log (the job checks out with `fetch-depth: 0`; a shallow clone scans only the
   tip). It then runs `scripts/ci/assert-secret-scan-detects.sh`, which seeds a synthetic AWS
   access key id in a throwaway directory and fails unless the scanner rejects it — a positive
@@ -1017,10 +1029,10 @@ weekly and on `workflow_dispatch`:
   `ARG OPENAPI_SPEC_SHA256=<64 hex>` line in `Mockoon.Dockerfile` (a content checksum, not a
   credential). An entry names a generated path or an exact line shape and carries a
   `description`; it never disables a rule.
-- **`dependency scan`** — `make scan-dependencies` runs Trivy over `bun.lock` and fails on a
+- **Dependencies** — `make scan-dependencies` runs Trivy over `bun.lock` and fails on a
   fixable HIGH/CRITICAL advisory in the **production dependency closure** — Trivy suppresses
   `devDependencies` unless `--include-dev-deps` is passed, and this lane does not pass it.
-- **`image scan`** — `make scan-image` builds the `production` target — never `test-harness` —
+- **Image** — `make scan-image` builds the `production` target — never `test-harness` —
   and runs the same policy over the image's OS packages and bundled libraries.
 
 **Why the blocking scope is the production closure plus the deployable image.** At the time of
@@ -1090,9 +1102,8 @@ shared upsert helper) naming the tag and the retry command,
 and attaches them. Moving generation in front of `gh release create` belongs to the release
 pipeline repair tracked in issue #138.
 
-Add `supply-chain security / secret scan`, `supply-chain security / dependency scan`,
-`supply-chain security / image scan` and `sbom / generate` to the branch-protection required
-checks; until then they report but do not block. Do not add `full-tree dependency audit`,
+Add `supply-chain security / supply-chain scan` to the branch-protection required checks; until then
+it reports but does not block. Do not add `full-tree dependency audit`,
 `attach to release` or `report a release without SBOM` — none of them runs on a pull request.
 
 **Honest scope.** Every release now carries SLSA build provenance (issue #136): the release
@@ -1290,23 +1301,21 @@ The same run also cuts the release: its `release` job calls the reusable `autore
 once `lint` and `unit` succeed, and releases only while `main` is still at the verified commit
 (see "Release train"). A red run therefore releases nothing.
 
-**The merge queue re-runs the fast gates on the merge result (`#185`, phase 2).** Five
-workflows — `static testing`, `unit testing`, `bats testing`, `eslint suppressions` and
-`dependency cruiser` — declare `merge_group:` beside `pull_request`, with a concurrency group
-keyed on `github.event.merge_group.head_ref` and `cancel-in-progress` true only for a
-pull-request run, so a push to a pull request never cancels a queue entry. `static testing`
-skips its ADR-drift steps on a queue run (the gate needs `github.base_ref`, the pull-request
-body and its labels, which `merge_group` does not carry; its verdict was already decided on the
-pull request). `mutation testing` stays out — a 96-way matrix queued on every merge is
-wall-clock and runner cost, not a gate — as do the browser and measurement suites, the
-workflows that read the pull-request payload, and every path-filtered workflow.
+**The merge queue re-runs the fast gates on the merge result (`#185`, phase 2).** Three
+workflows — `static testing`, `unit testing` and `quick checks` — declare `merge_group:` beside
+`pull_request`, with a concurrency group keyed on `github.event.merge_group.head_ref` and
+`cancel-in-progress` true only for a pull-request run, so a push to a pull request never cancels a
+queue entry. `static testing` skips its ADR-drift steps on a queue run (the gate needs
+`github.base_ref`, the pull-request body and its labels, which `merge_group` does not carry; its
+verdict was already decided on the pull request). The nightly suites stay out — a 96-way matrix
+queued on every merge is wall-clock and runner cost, not a gate — as do the browser and measurement
+suites, the workflows that read the pull-request payload, and every path-filtered workflow.
 [`tests/unit/tooling/merge-queue-gates.test.ts`](tests/unit/tooling/merge-queue-gates.test.ts)
 pins the set both ways. The triggers are inert until an admin enables the queue in a `main`
 ruleset whose required status-check contexts are exactly `static testing / static`,
-`unit testing / unit`, `bats testing / bats`, `eslint-suppressions / eslint-suppressions` and
-`dependency cruiser / dependency-cruiser`, after reconciling the eleven contexts the classic rule
-requires today — see [`docs/governance/branch-protection.md`](docs/governance/branch-protection.md),
-"Merge queue".
+`unit testing / unit` and `quick checks / quick checks`, after reconciling the contexts the classic
+rule requires today — see
+[`docs/governance/branch-protection.md`](docs/governance/branch-protection.md), "Merge queue".
 Never satisfy a waiting queue by giving a heavy workflow a `merge_group:` trigger whose job
 skips itself: a skipped required check counts as a pass.
 
@@ -1568,8 +1577,8 @@ that would go red could historically edit the threshold in the same diff and mer
 not hypothetical: the mobile Lighthouse budget was quietly lowered three times
 (`ae179ad` 0.90→0.85, `908566d` 0.85→0.84, `d30f418` 0.85→0.84) inside PRs about other things.
 
-The `gate ratchet` check
-([`.github/workflows/gate-ratchet.yml`](.github/workflows/gate-ratchet.yml))
+The gate ratchet, a step of `quick checks`
+([`.github/workflows/quick-checks.yml`](.github/workflows/quick-checks.yml)),
 compares each guarded value at the PR head against the merge base **and** the base tip, keeping only
 findings present against both, so a PR is never blamed for a relaxation that already landed on
 `main`. The guarded set is the authoritative
@@ -1634,7 +1643,7 @@ leaks into another fixture.
 CodeQL (`security testing`) is dataflow SAST with cloud latency. The deterministic,
 seconds-fast, pre-commit-capable layer is a frozen set of ESLint rules scoped to
 `src/**/*.{ts,tsx}`, delivered by the existing `make lint` → `lint-eslint` path — no new
-workflow. Because `eslint-suppressions.yml` forbids inline `eslint-disable` repo-wide,
+workflow. Because `quick-checks.yml` forbids inline `eslint-disable` repo-wide,
 these rules cannot be bypassed at the call site.
 
 | Rule                                          | Sink class it closes                      |
@@ -1720,7 +1729,7 @@ and an entry here in the same change. `tests/unit/config/eslint-policy.test.ts` 
 
 **No suppression:** fix the finding at the source — merge the duplicated branch, use the
 ignored return value, throw the constructed error. Never `eslint-disable` (the
-`eslint-suppressions` workflow rejects it), never narrow the scope, and never drop a rule
+`quick checks` workflow rejects it), never narrow the scope, and never drop a rule
 to clear a finding; a rule that turns out noisy is removed by a reviewed change to this section,
 the list and its fixtures together.
 
@@ -1849,14 +1858,14 @@ The CI configuration surface — every file under `.github/workflows/`, the comp
 shared healthchecks —
 **is** the enforcement boundary, so it is linted like source rather than trusted as convention.
 
-| Gate                          | Where it runs                     | What it enforces         |
-| ----------------------------- | --------------------------------- | ------------------------ |
-| `make lint-actionlint`        | `make lint` → `static testing`    | Workflow **correctness** |
-| `make lint-zizmor`            | `workflow security / zizmor` (PR) | Workflow **security**    |
-| `make lint-prettier`          | `make lint` → `static testing`    | Formatting, incl. YAML   |
-| `make lint-compose`           | `make lint` → `static testing`    | Compose file validity    |
-| `format yaml files / yamlfmt` | PR, container-free                | YAML formatting          |
-| `scorecard / analysis`        | weekly cron + push to `main`      | Repository **state**     |
+| Gate                   | Where it runs                  | What it enforces         |
+| ---------------------- | ------------------------------ | ------------------------ |
+| `make lint-actionlint` | `make lint` → `static testing` | Workflow **correctness** |
+| `make lint-zizmor`     | `quick checks` (PR)            | Workflow **security**    |
+| `make lint-prettier`   | `make lint` → `static testing` | Formatting, incl. YAML   |
+| `make lint-compose`    | `make lint` → `static testing` | Compose file validity    |
+| YAML format step       | `quick checks` (PR)            | YAML formatting          |
+| `scorecard / analysis` | weekly cron + push to `main`   | Repository **state**     |
 
 - **Correctness vs. security.** actionlint answers "does this workflow do what it says?";
   zizmor answers "is it safe?" — mutable action refs, over-broad `permissions`, pwn-requests,
@@ -1869,8 +1878,8 @@ shared healthchecks —
   **`make lint-compose`** (compose's own loader: `mapping key X already defined at line N`) and
   by **actionlint** (`syntax-check` reports duplicated keys) for the workflows.
 - **Two Prettier YAML paths, one config.** `lint-prettier` covers YAML inside the dev container;
-  the `yamlfmt` job is the container-free half, the one YAML signal that still reports when
-  `make start` cannot run. Both catch format drift and unparseable YAML.
+  the YAML step of `quick checks` is the container-free half, the one YAML signal that still reports
+  when `make start` cannot run. Both catch format drift and unparseable YAML.
 - **Scorecard is the meter, not the fix.** A scheduled run cannot block a merge; it makes
   posture drift no PR diff can show — branch protection, required checks, dependency-update
   health, pin coverage on `main` — diffable run over run. It does **not** discharge the
@@ -1881,24 +1890,23 @@ Notes that matter when touching these:
 - **zizmor is pinned exactly** — `ZIZMOR_IMAGE` is digest-pinned and `ZIZMOR_ARGS` runs offline
   audits at medium severity. A new zizmor minor adds audits and would redden unrelated PRs, so
   bump it deliberately. It is intentionally **not** in `make lint`: it needs no dev container,
-  so the dedicated workflow reports in seconds and still reports when `make start` fails.
+  so `quick checks` reports in seconds and still reports when `make start` fails.
 - **`--persona pedantic` is load-bearing.** At the default persona, `excessive-permissions` does
   not fire on a workflow-level `permissions: write-all` in a single-job workflow — measured:
   default exits 0 on that fixture, pedantic reports it high and exits 14. Do not drop the flag.
   The stricter `auditor` persona is not adopted: it adds four pre-existing medium
   `secrets-outside-env` findings whose fix (GitHub Environments for the release, Codecov, and
   Sentry jobs) is a separate decision.
-- **The Makefile owns the flags, the workflow does not.** `workflow-security.yml` runs
+- **The Makefile owns the flags, the workflow does not.** `quick-checks.yml` runs
   `make lint-zizmor`; version, severity, persona, and audit scope live only in the Makefile so
   the CI gate and the local run cannot diverge.
-- **The yamlfmt job pins Prettier to the version `bun.lock` resolves.**
+- **The YAML format step pins Prettier to the version `bun.lock` resolves.**
   [`tests/unit/tooling/ci-config-gates.test.ts`](tests/unit/tooling/ci-config-gates.test.ts) fails
   the build if that pin, the digest pin, the severity threshold, the persona, or the pin hygiene
   of any workflow drifts.
 
-Add `workflow security / zizmor` and `format yaml files / yamlfmt` to the branch-protection
-required checks; until then they are advisory and a PR that trips them stays mergeable (the
-repository currently has no branch protection or ruleset configured at all). Do **not** add
+`quick checks` is a required check of `main`, so a pull request that trips one of them cannot merge.
+Do **not** add
 `scorecard / analysis`: it has no `pull_request` trigger, so requiring it would leave every PR
 waiting on a check that never reports. #175 asks for it; that part of the issue is not adoptable
 as written, and the scheduled run is the monitor instead.
@@ -2677,10 +2685,9 @@ they cannot drift:
 | dependency-cruiser | `injectable-classes-no-value-imports`         | resolved paths + aliases |
 
 Both run under `make lint` (`lint-eslint` and `lint-deps`), which the `static testing` workflow
-executes, and both are in `CI_LINT_TARGETS` for the parallel lint runner; `lint-deps` additionally
-runs in the standalone `dependency-cruiser.yml` workflow. The **project-module** ban is enforced
-by both layers; the **third-party allowlist** is ESLint-only, because the dependency-cruiser rule
-scopes its `to` clause to `^src/`.
+executes, and both are in `CI_LINT_TARGETS` for the parallel lint runner. The **project-module** ban
+is enforced by both layers; the **third-party allowlist** is ESLint-only, because the
+dependency-cruiser rule scopes its `to` clause to `^src/`.
 [`tests/unit/tooling/di-collaborator-gate.test.ts`](tests/unit/tooling/di-collaborator-gate.test.ts)
 fails the build when a policy entry goes stale, when the two layers disagree, when a carve-out
 starts hiding an `@injectable()` class, or when an allowlisted barrel starts re-exporting one.

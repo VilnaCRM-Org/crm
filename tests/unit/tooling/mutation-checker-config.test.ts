@@ -180,10 +180,7 @@ describe('mutation shard slicing', () => {
   // A cold shard holding more mutants than this is the one the 15-minute kill switch catches: the
   // 24-to-30 change measured a 443-mutant shard killed at 250 tested, and 240 was the cap it set.
   const SHARD_MUTANT_CAP = 240;
-  const WORKFLOWS = [
-    '.github/workflows/mutation-testing.yml',
-    '.github/workflows/mutation-testing-full.yml',
-  ];
+  const WORKFLOWS = ['.github/workflows/mutation-testing.yml'];
   const BASELINE_KEY = /mutation-incremental-baseline-\$\{\{ (hashFiles\([^)]*\)) \}\}-/g;
 
   const workflowTotals = WORKFLOWS.map((workflow) => {
@@ -258,14 +255,15 @@ describe('mutation shard slicing', () => {
         text.split('path: reports/mutation-baseline.json').length
       );
     }
-    const pullRequest = workflowTotals[0]?.text ?? '';
-    const shardJob = pullRequest.slice(0, pullRequest.indexOf('\n  merge:'));
+    const workflow = workflowTotals[0]?.text ?? '';
+    const shardJob = workflow.slice(0, workflow.indexOf('\n  merge:'));
     const shard = inOrder(shardJob, [
       'actions/cache/restore@',
       'make slice-mutation-baseline',
       'make test-mutation-shard',
     ]);
     expect(shard).toEqual(sorted(shard));
+    expect(shardJob.split('        if: ${{ !inputs.cold }}\n')).toHaveLength(3);
   });
 
   it('keeps a failed baseline refresh or save out of the mutation-score verdict', () => {

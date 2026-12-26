@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions: {}
 
@@ -14,6 +15,7 @@ concurrency:
 jobs:
   performance:
     name: lighthouse ${{ matrix.formFactor }}
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -51,3 +53,25 @@ jobs:
           path: lhci-reports-${{ matrix.formFactor }}
           if-no-files-found: ignore
           retention-days: 7
+
+  load-smoke:
+    name: load smoke
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+
+      # The smoke scenario of all four k6 suites; the nightly suites run every scenario.
+      - name: Run the k6 smoke scenarios
+        run: make test-load-smoke

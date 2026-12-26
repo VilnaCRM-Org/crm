@@ -7,16 +7,16 @@ description: Use when configuring, running, sharding, or setting the threshold f
 
 Stryker config lives in `stryker.config.mjs` (base), `stryker.shard.config.mjs` (per-shard),
 `jest.mutation.config.ts` (the Jest config Stryker runs), and `scripts/ci/mutation-scope.mjs` (the
-mutated file list). CI: `.github/workflows/mutation-testing.yml` (PR, incremental) and
-`mutation-testing-full.yml` (scheduled, authoritative). See CONTRIBUTING.md → "CI speed and the
-mutation-testing gate" and CLAUDE.md → "Mutation testing scope and baseline".
+mutated file list). CI: `.github/workflows/mutation-testing.yml`, called every night by
+`nightly-suites.yml` (incremental, and cold on the night to Monday). See CONTRIBUTING.md → "CI speed
+and the mutation-testing gate" and CLAUDE.md → "Mutation testing scope and baseline".
 
 ## Run it
 
 ```bash
 make test-mutation  # full local run (heavy — prefer CI)
 make test-mutation-shard MUTATION_SHARD_INDEX=0 MUTATION_SHARD_TOTAL=8  # one shard
-# add MUTATION_INCREMENTAL=1 for PR/incremental mode
+# add MUTATION_INCREMENTAL=1 for incremental mode
 make merge-mutation-reports MUTATION_SHARD_TOTAL=8  # merge shards + enforce gate
 ```
 

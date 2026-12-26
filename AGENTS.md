@@ -1270,11 +1270,11 @@ scenario file that exports nothing fails, and zero executed scenarios fails inst
 vacuously. Waive a third-party false positive only through a reviewed `trace` + `reason` entry in
 `tests/memory-leak/leak-allowlist.json`.
 
-`make test-mutation` runs the full, gated Stryker suite locally. In CI it is sharded across a 96-way
-matrix (`make test-mutation-shard`) and a final job merges the per-shard reports and re-enforces the
-same `break` threshold (`make merge-mutation-reports`) — same gate, much faster. Lighthouse runs
-as a desktop/mobile matrix, and every workflow cancels superseded runs via `concurrency`. See
-CONTRIBUTING.md ("CI speed and the mutation-testing gate") for the full flow.
+`make test-mutation` runs the full, gated Stryker suite locally. In the nightly run it is sharded
+across a 96-way matrix (`make test-mutation-shard`) and a final job merges the per-shard reports and
+re-enforces the same `break` threshold (`make merge-mutation-reports`) — same gate, much faster.
+Lighthouse runs as a desktop/mobile matrix, and every workflow cancels superseded runs via
+`concurrency`. See CONTRIBUTING.md ("CI speed and the mutation-testing gate") for the full flow.
 
 ### Step 2 — Cover Every Applicable Scenario Class
 
@@ -1740,11 +1740,11 @@ See `.github/workflows/` for configuration
 Three checks exist specifically to catch the shortcuts an agent is most likely to take when a
 build goes red. Know them before you touch a config file:
 
-- **`gate ratchet`** (`.github/workflows/gate-ratchet.yml`) — compares every binding budget named
-  in `config/gate-thresholds.manifest.json` (Lighthouse, Stryker, Jest coverage + its exclusion
-  list, metrics policy, jscpd, bundle budgets, `tsconfig` strictness flags, the k6 load budgets,
-  and the manifest itself) at the PR head against the merge base, and fails on any move in the
-  weakening direction. **Never** lower a threshold, grow a coverage-exclusion list, disable a
+- **`gate ratchet`** (a step of `.github/workflows/quick-checks.yml`) — compares every binding
+  budget named in `config/gate-thresholds.manifest.json` (Lighthouse, Stryker, Jest coverage + its
+  exclusion list, metrics policy, jscpd, bundle budgets, `tsconfig` strictness flags, the k6 load
+  budgets, and the manifest itself) at the PR head against the merge base, and fails on any move in
+  the weakening direction. **Never** lower a threshold, grow a coverage-exclusion list, disable a
   strictness flag, or delete a manifest entry to go green. Strengthen the value instead; if a
   relaxation is genuinely right, apply the `gate-relaxation` label so it is reviewed — see
   "Relaxing a gate threshold" in `CONTRIBUTING.md` for the local reproduction commands.

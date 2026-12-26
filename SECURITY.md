@@ -123,17 +123,17 @@ is in [README.md](README.md#ci-checks).
   one `dependency-audit` tracking issue instead of failing a build, because an advisory in a test
   runner is a maintenance item rather than a shipped exposure.
 - **SBOM** — [`sbom.yml`](.github/workflows/sbom.yml); `make sbom`. CycloneDX 1.7 JSON for the
-  production image and for the production dependency closure, uploaded as a workflow artifact on
-  every pull request and attached to a release after it is published. The attachment is best
-  effort: a failure files an `sbom-missing` tracking issue naming the retry command, so a release
-  without its inventory is visible rather than silent.
-- **Workflow security** — [`workflow-security.yml`](.github/workflows/workflow-security.yml);
+  production image and for the production dependency closure, uploaded as a workflow artifact by
+  the `supply-chain scan` of every pull request and attached to a release after it is published. The
+  attachment is best effort: a failure files an `sbom-missing` tracking issue naming the retry
+  command, so a release without its inventory is visible rather than silent.
+- **Workflow security** — [`quick-checks.yml`](.github/workflows/quick-checks.yml);
   `make lint-zizmor`. zizmor over the workflows themselves: mutable action refs, over-broad
   permissions, restored credential persistence, script injection.
 - **Scorecard** — [`scorecard.yml`](.github/workflows/scorecard.yml), push to `main` and weekly.
   OpenSSF Scorecard over the live repository state no pull-request diff can show; results land in
   the Security tab beside the CodeQL findings.
-- **Gate ratchet** — [`gate-ratchet.yml`](.github/workflows/gate-ratchet.yml), every pull
+- **Gate ratchet** — [`quick-checks.yml`](.github/workflows/quick-checks.yml), every pull
   request. No binding threshold in `config/gate-thresholds.manifest.json` can be weakened without
   the `gate-relaxation` label turning the relaxation into a reviewed decision.
 - **Lockfile provenance** — `make lint-lockfile`, part of `make lint` and therefore of
