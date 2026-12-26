@@ -239,7 +239,22 @@ files, is in no series.
 
 ## Delivery
 
-The numbers of `test-deployed-load` on both sites are added here with the first run.
+`test-deployed-load` prints the time to first byte and the time of the whole request for the two
+cache classes, without the time to connect. On 2026-12-26 a workstation in Georgia sent 52 `GET` to
+each site, five a second. A page is `no-cache` and comes from the origin; a hashed script was a `HIT`
+at Cloudflare:
+
+| Site | Cache class   | Requests | First byte, median | First byte, p95 | Whole, p95 |
+| ---- | ------------- | -------- | ------------------ | --------------- | ---------- |
+| test | page          | 26       | 108 ms             | 269 ms          | 270 ms     |
+| test | hashed script | 25       | 13 ms              | 26 ms           | 31 ms      |
+| prod | page          | 26       | 148 ms             | 374 ms          | 374 ms     |
+| prod | hashed script | 25       | 15 ms              | 26 ms           | 35 ms      |
+
+Cloudflare answers with brotli or gzip, as the client asks (`check-deployed-content`). A page always
+comes from the cluster, so its time depends on the distance to it. This is one place and a small
+sample. The second region of S18.11 is still open: the first run of `test-deployed-load` on a GitHub
+runner prints the same table in its log and writes it to `summary.md`.
 
 ## Publish and promote
 
