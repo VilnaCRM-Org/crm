@@ -70,13 +70,13 @@ async function checkRedirect({ options, report }) {
 /**
  * OpenSSL refuses TLS 1.1 on the side of the client at its normal security level, which would prove
  * nothing about the server. So the level is lowered here, and only the alert of the server counts.
+ * The alert comes before any certificate, so the certificate is verified here too.
  */
 async function checkOldTls({ options, report }) {
   const { protocol, error } = await handshake(options, {
     minVersion: 'TLSv1',
     maxVersion: 'TLSv1.1',
     ciphers: 'DEFAULT:@SECLEVEL=0',
-    rejectUnauthorized: false,
   });
 
   report.expect(
