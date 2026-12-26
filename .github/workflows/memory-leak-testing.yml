@@ -28,5 +28,9 @@ jobs:
         with:
           node-version-file: '.nvmrc'
 
+      # Chromium sometimes hangs at start until the protocol timeout. This prints the state of its
+      # processes and the limits of the container beside the result, and changes no result.
       - name: Run memory leak testing
+        env:
+          MEMLAB_DIAGNOSTICS: '1'
         run: make test-memory-leak
