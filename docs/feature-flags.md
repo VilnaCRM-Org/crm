@@ -33,13 +33,55 @@ export default class SomeService {
 }
 ```
 
-Both paths resolve to the same singleton. The value is constant for the lifetime of the document,
-so a flag read needs no subscription and no live-region announcement.
+Both paths resolve to the same singleton. `isEnabled(flag)` takes the first of these that is a
+boolean:
 
-`isEnabled(flag)` returns the value from the runtime configuration when it is a boolean, and the
-flag's declared default otherwise. An unknown flag name is a **compile error** (the `FeatureFlag`
+1. the value of the flag relay, when it is switched on and has answered ([below](#the-flag-relay));
+2. the value from the runtime configuration block;
+3. the flag's declared default.
+
+The first value read for a flag is kept (latched) for the document, even when the relay answers
+later, so the UI never flips and a flag read needs no subscription and no live-region announcement.
+A flag that is read during the first render therefore keeps its value from the block or its default.
+Code that must act on the relay asks `waitForFlag(name, maxMs)` instead.
+
+An unknown flag name is a **compile error** (the `FeatureFlag`
 union), and an `APP_CONFIG_FLAG_*` variable naming a flag that does not exist **fails container
 start** — a typo can never silently do nothing.
+
+## The flag relay
+
+The relay is optional and **switched off in every environment**. `APP_CONFIG_FLAGS_ENDPOINT` (chart
+value `runtimeConfig.flagsEndpoint`, https only) switches it on. While it is unset or empty, no
+request is sent and the OpenFeature SDK is not loaded.
+
+When it is set, the app loads `@openfeature/web-sdk` with the generic OFREP provider in a separate
+chunk, after the first paint, and sends one `POST <endpoint>/ofrep/v1/evaluate/flags`. Nothing waits
+for the answer. The relay must allow the origin of the app through CORS, with the `Content-Type`
+request header, and the origin of the endpoint is added to the CSP `connect-src`.
+
+- **What is sent.** Only `targetingKey` and `app: crm`. The key is a random id in `sessionStorage`
+  (`crm.flags.targetingKey`), so a rollout percentage counts browser sessions. No user id, e-mail
+  address or token is sent.
+- **When the relay fails.** An unreachable or slow relay, or an answer that makes no sense, leaves
+  the block and the defaults in force. The app throws and logs nothing. The browser itself still
+  lists a failed request in its console. There is no second attempt before the next page load.
+- **After the relay has answered.** The flags are read again when the tab becomes visible, and
+  `waitForFlag` then sees the new values. Nothing is stored in `localStorage`.
+
+`waitForFlag(name, maxMs)` of `FeatureFlagService` ignores the latch and never rejects. It answers
+at once when the relay is ready, and waits at most `maxMs` otherwise. A relay that failed or is too
+slow means `false`, whatever the block says, so a gate stays closed. While the relay is switched
+off, it answers the value of the block or the default.
+
+### Not built yet (S18.3)
+
+- **T18.3.5**: the first flag, `user-service.k8s-exposure`, and the mapping from its camelCase name
+  in the app to its key in the relay. Today the app asks for a flag by its own name.
+- **T18.3.6**: the gate in front of the user-service transports. The relay has no public host yet,
+  and a gate that is off would block sign-in. The optional `cohort` for testers belongs here too.
+- Before the endpoint is set in a values file, `scripts/ci/check-chart-config.mjs` must learn the
+  `flagsEndpoint` key: it compares the rendered script and policy with a fixed list of settings.
 
 ## Lifecycle
 
@@ -101,9 +143,10 @@ housekeeping: while a flag exists, one of its two branches is running untested i
 
 ## Current flags
 
-None. The mechanism stays in place for the next rollout: the `FeatureFlag` union is `never`,
-`FEATURE_FLAG_DEFAULTS` is empty, the committed block ships `{ "flags": {} }`, and the schema's
-`flags` object is strict, so a block or an environment that still names a removed flag fails fast.
+None, and no relay is configured. The mechanism stays in place for the next rollout: the
+`FeatureFlag` union is `never`, `FEATURE_FLAG_DEFAULTS` is empty, the committed block ships
+`{ "flags": {} }`, and the schema's `flags` object is strict, so a block or an environment that
+still names a removed flag fails fast.
 
 ### `forgotPassword` (removed)
 
@@ -134,7 +177,7 @@ it, and the sign-in challenge at `/sign-in/two-factor` is registered in every en
   kill switch retrofitted onto behaviour that already ships, and that should be rare enough to
   argue for in review.
 - **Boolean only.** Flags are on/off. Anything that needs a value is a configuration setting
-  (`apiBaseUrl`, `graphqlUrl`, `notificationEventsUrl`), not a flag.
+  (`apiBaseUrl`, `graphqlUrl`, `notificationEventsUrl`, `flagsEndpoint`), not a flag.
 - **No nesting.** Do not gate a flag on another flag; the combinations are untestable.
 - **No flag in a hot loop.** Read it once per component, not per iteration.
 - **Give it an owner and a removal trigger** in the pull request that introduces it — "remove when

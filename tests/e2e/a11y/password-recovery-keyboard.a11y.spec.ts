@@ -60,7 +60,7 @@ async function expectDarkRing(page: Page, name: string): Promise<void> {
   await expect(target).toHaveCSS('outline-color', 'rgb(64, 65, 66)');
 }
 
-test.describe('Password recovery keyboard contract (issue #315)', () => {
+test.describe('Password recovery keyboard contract (issue #315)', { tag: '@deployed' }, () => {
   test('the request form is operable in reading order', async ({ page }) => {
     await openRequestForm(page);
 

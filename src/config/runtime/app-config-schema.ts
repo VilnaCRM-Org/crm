@@ -16,6 +16,7 @@ const AppConfigSchema = z.strictObject({
   apiBaseUrl: HttpUrl.optional(),
   graphqlUrl: HttpUrl.optional(),
   notificationEventsUrl: HttpUrl.optional(),
+  flagsEndpoint: HttpUrl.optional(),
   flags: z.strictObject({}).optional(),
 });
 

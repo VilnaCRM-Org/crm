@@ -10,6 +10,8 @@
     "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.6.0",
     "@mui/system": "^9.6.0",
+    "@openfeature/ofrep-web-provider": "0.4.3",
+    "@openfeature/web-sdk": "1.10.0",
     "@sentry/react": "^10.75.0",
     "@vilnacrm/ui-toolkit": "https://github.com/VilnaCRM-Org/ui-toolkit/releases/download/v0.8.0/vilnacrm-ui-toolkit-0.8.0.tgz",
     "dotenv": "^18.0.7",

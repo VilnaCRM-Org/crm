@@ -63,6 +63,7 @@ Same reasoning as `@/config/env`, and measured on this codebase before choosing:
 | `app-config.ts`        | `zod` | once, frozen   | container-resolved code wanting typing |
 | `app-config-schema.ts` | `zod` | —              | the zod contract (constraints)         |
 | `types/*.ts`           | none  | —              | the hand-authored interfaces           |
+| `flags/*.ts`           | below | on demand      | `feature-flag-service.ts` and `di.ts`  |
 
 Importing `zod` from the boot path was measured against a production build: the eager entrypoint
 grows from 373 kB to 436 kB raw (+62 kB) with `zod`, or to 418 kB (+45 kB) with `zod/mini`,
@@ -108,6 +109,7 @@ Fail-fast happens at the earliest point that can act on it, not only in the brow
 | `apiBaseUrl`            | `APP_CONFIG_API_BASE_URL`            | `REACT_APP_MOCKOON_URL` |
 | `graphqlUrl`            | `APP_CONFIG_GRAPHQL_URL`             | `REACT_APP_GRAPHQL_URL` |
 | `notificationEventsUrl` | `APP_CONFIG_NOTIFICATION_EVENTS_URL` | none (no stream)        |
+| `flagsEndpoint`         | `APP_CONFIG_FLAGS_ENDPOINT`          | none (relay off)        |
 | `flags.<name>`          | `APP_CONFIG_FLAG_<UPPER_SNAKE_NAME>` | the declared default    |
 
 `graphqlUrl` is injected into `GraphQLUrl` (the Apollo endpoint), and flags are read through
@@ -191,6 +193,14 @@ React components read a flag through `useFeatureFlag(name)` (`@/hooks/use-featur
 The flag name is a `FeatureFlag` union member, so a typo is a compile error. Flag lifecycle —
 introduce, roll out, remove — is documented in `docs/feature-flags.md`.
 
+`flagsEndpoint` names an optional flag relay and is set nowhere today. `flagRelaySource`
+(`flags/flag-relay-source.ts`) has no SDK dependency. Only when the setting is present does it load
+`flags/flag-relay-client.ts`, the one module that imports OpenFeature, through a dynamic import, so
+the main bundle does not grow. `di.ts` starts it when the DI graph loads, after the first paint, and
+does not wait for it. `flags/flag-targeting-key-source.ts` holds the random key of the session. The
+precedence, the latch, `waitForFlag` and the open work are in
+[`docs/feature-flags.md`](../../../docs/feature-flags.md#the-flag-relay).
+
 ## Adding a setting
 
 1. Add the key to the JSON block in `public/index.html` (this block is the source of truth for
@@ -200,7 +210,8 @@ introduce, roll out, remove — is documented in `docs/feature-flags.md`.
    `FEATURE_FLAG_DEFAULTS` in `feature-flag-service.ts`.
 4. For a URL setting: add the `APP_CONFIG_*` variable to `URL_SETTINGS` in
    `scripts/render-app-config.js`, and add the key to `requiredRuntimeConfig` in
-   `config/serving-policy.json` when the cluster cannot run without it.
+   `config/serving-policy.json` when the cluster cannot run without it. An optional one is excepted
+   by name in `tests/unit/tooling/serving-image.test.ts`.
 5. Declare the environment variable in the tracked `.env.example` and in your local `.env`
    (`make check-env-sync`), and pass it through the `prod` service in `docker-compose.test.yml`.
 6. Read it through `appConfigSource` (paint path) or `appConfig` (container-resolved code) — never

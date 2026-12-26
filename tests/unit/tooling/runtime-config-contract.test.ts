@@ -192,6 +192,7 @@ describe('runtime configuration contract', () => {
   describe.each([
     ['graphqlUrl', 'APP_CONFIG_GRAPHQL_URL'],
     ['notificationEventsUrl', 'APP_CONFIG_NOTIFICATION_EVENTS_URL'],
+    ['flagsEndpoint', 'APP_CONFIG_FLAGS_ENDPOINT'],
   ])('%s alone', (setting, variable) => {
     it.each([
       ['http://localhost:4000/graphql', true],

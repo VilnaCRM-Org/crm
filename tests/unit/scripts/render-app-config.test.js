@@ -15,6 +15,7 @@ const projectRoot = path.resolve(__dirname, '../../..');
 const API_BASE_URL_VAR = 'APP_CONFIG_API_BASE_URL';
 const GRAPHQL_URL_VAR = 'APP_CONFIG_GRAPHQL_URL';
 const EVENTS_URL_VAR = 'APP_CONFIG_NOTIFICATION_EVENTS_URL';
+const FLAGS_ENDPOINT_VAR = 'APP_CONFIG_FLAGS_ENDPOINT';
 const DEMO_FLAG_VAR = `${FLAG_ENV_PREFIX}DEMO_FLAG`;
 const RETIRED_FLAG_VAR = `${FLAG_ENV_PREFIX}FORGOT_PASSWORD`;
 const UNKNOWN_FLAG_VAR = `${FLAG_ENV_PREFIX}DARK_MODE`;
@@ -125,6 +126,19 @@ describe('scripts/render-app-config.js', () => {
       expect(() =>
         renderAppConfig(defaultShell(), { [EVENTS_URL_VAR]: 'javascript:alert(1)' })
       ).toThrow(new RegExp(`^${EVENTS_URL_VAR} must`));
+    });
+
+    it('applies the flag relay URL, and leaves the key out when it is empty', () => {
+      const flagsEndpoint = buildHttpUrl();
+
+      const set = renderAppConfig(defaultShell(), { [FLAGS_ENDPOINT_VAR]: flagsEndpoint });
+      const empty = renderAppConfig(defaultShell(), { [FLAGS_ENDPOINT_VAR]: '' });
+
+      expect(readBlockConfig(set).flagsEndpoint).toBe(flagsEndpoint);
+      expect(readBlockConfig(empty)).toEqual({ flags: { demoFlag: false } });
+      expect(() =>
+        renderAppConfig(defaultShell(), { [FLAGS_ENDPOINT_VAR]: 'ftp://flags.example' })
+      ).toThrow(new RegExp(`^${FLAGS_ENDPOINT_VAR} must`));
     });
 
     it('applies both URL settings', () => {
