@@ -39,10 +39,12 @@ changes no issue.
 ## Cloudflare refuses the check
 
 The first run, on 2026-12-26 (issue #462), got 403 four times for `/version.json`, without the
-`cf-cache-status` header that Cloudflare adds to each answer of the site. The same check passed from a
-workstation. The check of `website` had 403 too, until it named itself on 2026-12-24. This check names
-itself as well, so a name alone is not enough. The likely reason is the bot protection of Cloudflare;
-nobody has proven it.
+`cf-cache-status` header that Cloudflare adds to each answer of the site. So Cloudflare answered, not
+the site. The same check passes from a workstation, and from GitHub against the test site. The check
+of `website` had 403 as well and passes since 2026-12-24, when it got its own name; it uses curl. So
+a setting of the production zone refuses some clients. The likely one is the bot protection:
+Cloudflare puts its bot script into the pages of production and not into those of test. Nobody has
+proven it.
 
 The run stays red and the issue stays open, because the check is blind and a real outage would not show.
 Watch `https://uptime.vilnacrm.com` until then. The remedy is a decision of the owner of the zone:
