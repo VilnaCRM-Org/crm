@@ -3319,7 +3319,8 @@ the runtime image ships beside the entrypoint:
   runs `scripts/render-security-headers.js` after `render-app-config.js`, rendering the served
   `/app/serve.json` from the immutable baseline the image ships at `/app/config/serve.json`
   plus the origins of `APP_CONFIG_API_BASE_URL` / `APP_CONFIG_GRAPHQL_URL` /
-  `APP_CONFIG_NOTIFICATION_EVENTS_URL` / `APP_CONFIG_FLAGS_ENDPOINT` in `connect-src`, and of `APP_CONFIG_API_BASE_URL` /
+  `APP_CONFIG_NOTIFICATION_EVENTS_URL` / `APP_CONFIG_FLAGS_ENDPOINT` in
+  `connect-src`, and of `APP_CONFIG_API_BASE_URL` /
   `APP_CONFIG_AVATAR_ORIGIN` in `img-src`, so a repointed API, a configured notification event
   stream or a CDN serving profile photos is reachable under the enforced policy without a rebuild,
   and an override that is changed or cleared between restarts leaves no stale origin behind.
