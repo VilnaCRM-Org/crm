@@ -1,8 +1,6 @@
 import { test as base, expect, type ConsoleMessage } from '@playwright/test';
 
-import cloudflareConsoleErrors from '@tests/e2e/utils/cloudflare-console';
 import stubCurrentUserBackend from '@tests/e2e/utils/current-user-backend';
-import refuseWrites from '@tests/e2e/utils/refuse-writes';
 import stubSignOutBackend, { type SignOutBackend } from '@tests/e2e/utils/sign-out-backend';
 
 /**
@@ -54,12 +52,6 @@ interface ConsoleGuardFixtures {
 const SYNTHETIC_NETWORK_ERROR = /^Failed to load resource:/;
 
 export const test = base.extend<ConsoleGuardFixtures>({
-  // Before every stub, so that on a deployed site a request that no stub answers never leaves.
-  context: async ({ context }, runTest): Promise<void> => {
-    const refused = await refuseWrites(context);
-    await runTest(context);
-    expect(refused, 'requests that would have written to the deployed site').toEqual([]);
-  },
   allowedConsoleErrors: [[], { option: true }],
   consoleGuard: [
     async ({ page, allowedConsoleErrors }, use): Promise<void> => {
@@ -76,7 +68,7 @@ export const test = base.extend<ConsoleGuardFixtures>({
         // Match against a clone stripped of the global/sticky flags so a reused
         // `/g` or `/y` allowlist pattern's `lastIndex` can never skip a later
         // console error within the same test.
-        const allowed = [...allowedConsoleErrors, ...cloudflareConsoleErrors].some((pattern) =>
+        const allowed = allowedConsoleErrors.some((pattern) =>
           new RegExp(pattern.source, pattern.flags.replace(/[gy]/g, '')).test(text)
         );
         if (allowed) return;

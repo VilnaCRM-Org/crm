@@ -51,7 +51,7 @@ async function expectNoHorizontalOverflow(page: Page): Promise<void> {
     .toBeLessThanOrEqual(0);
 }
 
-test.describe('Mobile device emulation', { tag: ['@deployed', '@prod-safe'] }, () => {
+test.describe('Mobile device emulation', () => {
   test('serves the auth pages to a touch-primary, high-DPR context', async ({ page }) => {
     await gotoAuthPage(page, SIGN_IN_URL, signIn.submitLabel);
 
@@ -74,7 +74,7 @@ test.describe('Mobile device emulation', { tag: ['@deployed', '@prod-safe'] }, (
   });
 });
 
-test.describe('Touch target sizing', { tag: ['@deployed', '@prod-safe'] }, () => {
+test.describe('Touch target sizing', () => {
   test('keeps the primary /sign-in controls tappable', async ({ page }) => {
     const submit = await gotoAuthPage(page, SIGN_IN_URL, signIn.submitLabel);
 
@@ -116,7 +116,7 @@ test.describe('Touch target sizing', { tag: ['@deployed', '@prod-safe'] }, () =>
   });
 });
 
-test.describe('Touch-only affordances', { tag: ['@deployed', '@prod-safe'] }, () => {
+test.describe('Touch-only affordances', () => {
   test('toggles password visibility by tap, not hover', async ({ page }) => {
     await gotoAuthPage(page, SIGN_IN_URL, signIn.submitLabel);
 
@@ -152,33 +152,29 @@ test.describe('Touch-only affordances', { tag: ['@deployed', '@prod-safe'] }, ()
 
 // Playwright cannot open a native on-screen keyboard, so the layout viewport is shrunk to
 // keyboard height as the closest available proxy for that state.
-test.describe(
-  'Short viewport (on-screen-keyboard proxy)',
-  { tag: ['@deployed', '@prod-safe'] },
-  () => {
-    test('keeps the focused sign-in form submittable at keyboard-height viewport', async ({
-      page,
-    }) => {
-      const submit = await gotoAuthPage(page, SIGN_IN_URL, signIn.submitLabel);
+test.describe('Short viewport (on-screen-keyboard proxy)', () => {
+  test('keeps the focused sign-in form submittable at keyboard-height viewport', async ({
+    page,
+  }) => {
+    const submit = await gotoAuthPage(page, SIGN_IN_URL, signIn.submitLabel);
 
-      const viewport = page.viewportSize();
-      expect(viewport).not.toBeNull();
-      const width = viewport?.width ?? 0;
-      const height = viewport?.height ?? 0;
-      const shrunkHeight = Math.round(height * KEYBOARD_VIEWPORT_RATIO);
+    const viewport = page.viewportSize();
+    expect(viewport).not.toBeNull();
+    const width = viewport?.width ?? 0;
+    const height = viewport?.height ?? 0;
+    const shrunkHeight = Math.round(height * KEYBOARD_VIEWPORT_RATIO);
 
-      await page.getByPlaceholder(signIn.passwordPlaceholder).tap();
-      await page.setViewportSize({ width, height: shrunkHeight });
+    await page.getByPlaceholder(signIn.passwordPlaceholder).tap();
+    await page.setViewportSize({ width, height: shrunkHeight });
 
-      await expect
-        .poll(() => page.evaluate(() => window.visualViewport?.height ?? window.innerHeight), {
-          message: 'the visual viewport must follow the shrunk layout viewport',
-        })
-        .toBeLessThanOrEqual(shrunkHeight);
+    await expect
+      .poll(() => page.evaluate(() => window.visualViewport?.height ?? window.innerHeight), {
+        message: 'the visual viewport must follow the shrunk layout viewport',
+      })
+      .toBeLessThanOrEqual(shrunkHeight);
 
-      await submit.scrollIntoViewIfNeeded();
-      await expectTouchTarget(submit, 'sign-in submit button under a shrunk viewport');
-      await expectNoHorizontalOverflow(page);
-    });
-  }
-);
+    await submit.scrollIntoViewIfNeeded();
+    await expectTouchTarget(submit, 'sign-in submit button under a shrunk viewport');
+    await expectNoHorizontalOverflow(page);
+  });
+});

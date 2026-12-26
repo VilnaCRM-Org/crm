@@ -10,7 +10,7 @@ const toSignUpLabel: string = t('sign_up.form.switcher_text_no_account');
 
 type ReloadMarkedWindow = Window & { __noReloadMarker?: boolean };
 
-test.describe('Auth swap-link navigation', { tag: ['@deployed', '@prod-safe'] }, () => {
+test.describe('Auth swap-link navigation', () => {
   test('navigates /sign-up → /sign-in client-side without a full reload', async ({ page }) => {
     await page.goto(SIGN_UP_URL);
     await page.evaluate(() => {

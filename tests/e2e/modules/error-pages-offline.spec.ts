@@ -41,28 +41,24 @@ async function warmedFaces(page: Page): Promise<boolean[]> {
   );
 }
 
-test.describe(
-  'Error pages after the post-load warm-up (issue #309)',
-  { tag: ['@deployed', '@prod-safe'] },
-  () => {
-    test.afterEach(async ({ context }) => {
-      await context.setOffline(false);
+test.describe('Error pages after the post-load warm-up (issue #309)', () => {
+  test.afterEach(async ({ context }) => {
+    await context.setOffline(false);
+  });
+
+  for (const { path, title } of offlineCases) {
+    test(`renders ${path} offline from the warmed chunk and fonts`, async ({ page, context }) => {
+      await gotoAndSettleWarmUp(page, SIGN_IN_PATH);
+      expect(await warmedFaces(page)).toEqual(ALL_FACES_LOADED);
+
+      const failures = collectFailures(page);
+      await context.setOffline(true);
+      await navigateInApp(page, path);
+
+      await expect(page.locator('main h1')).toHaveText(title);
+      await expect(page.locator('#error-page-actions')).toBeVisible();
+      expect(await warmedFaces(page)).toEqual(ALL_FACES_LOADED);
+      expect(failures).toEqual([]);
     });
-
-    for (const { path, title } of offlineCases) {
-      test(`renders ${path} offline from the warmed chunk and fonts`, async ({ page, context }) => {
-        await gotoAndSettleWarmUp(page, SIGN_IN_PATH);
-        expect(await warmedFaces(page)).toEqual(ALL_FACES_LOADED);
-
-        const failures = collectFailures(page);
-        await context.setOffline(true);
-        await navigateInApp(page, path);
-
-        await expect(page.locator('main h1')).toHaveText(title);
-        await expect(page.locator('#error-page-actions')).toBeVisible();
-        expect(await warmedFaces(page)).toEqual(ALL_FACES_LOADED);
-        expect(failures).toEqual([]);
-      });
-    }
   }
-);
+});

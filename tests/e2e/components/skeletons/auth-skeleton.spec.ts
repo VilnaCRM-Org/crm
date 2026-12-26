@@ -7,7 +7,7 @@ import {
 
 const AUTH_URL = '/sign-up';
 
-test.describe('AuthSkeleton Component E2E Tests', { tag: ['@deployed', '@prod-safe'] }, () => {
+test.describe('AuthSkeleton Component E2E Tests', () => {
   test.describe('Loading State', () => {
     let releaseDelayedChunk: (() => Promise<void>) | undefined;
 

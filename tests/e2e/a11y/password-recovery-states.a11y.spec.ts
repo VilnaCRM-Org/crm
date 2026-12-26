@@ -33,47 +33,43 @@ async function answerOperation(page: Page, operationName: string, data: object):
   });
 }
 
-test.describe(
-  'WCAG 2.1 AA scans of the password recovery states (issue #315)',
-  { tag: '@deployed' },
-  () => {
-    test('the sent step has no axe violations outside the allowlist', async ({ page }) => {
-      await answerOperation(page, 'RequestPasswordReset', {
-        requestPasswordResetUser: { clientMutationId: 'e2e-client-mutation-id' },
-      });
-      await page.goto(ROUTE_PATHS.passwordRecovery, { waitUntil: 'domcontentloaded' });
-      await fillInput(page.locator('#email'), EMAIL);
-      await page.getByRole('button', { name: submitLabel }).click();
-      await expect(page.getByRole('heading', { level: 1, name: sentTitle })).toBeFocused();
-      await expect(page.getByRole('contentinfo')).toBeVisible();
-
-      await expectNoAxeViolations(page);
+test.describe('WCAG 2.1 AA scans of the password recovery states (issue #315)', () => {
+  test('the sent step has no axe violations outside the allowlist', async ({ page }) => {
+    await answerOperation(page, 'RequestPasswordReset', {
+      requestPasswordResetUser: { clientMutationId: 'e2e-client-mutation-id' },
     });
+    await page.goto(ROUTE_PATHS.passwordRecovery, { waitUntil: 'domcontentloaded' });
+    await fillInput(page.locator('#email'), EMAIL);
+    await page.getByRole('button', { name: submitLabel }).click();
+    await expect(page.getByRole('heading', { level: 1, name: sentTitle })).toBeFocused();
+    await expect(page.getByRole('contentinfo')).toBeVisible();
 
-    test('the invalid-link state has no axe violations outside the allowlist', async ({ page }) => {
-      await page.goto(ROUTE_PATHS.passwordReset, { waitUntil: 'domcontentloaded' });
-      await expect(page.getByRole('heading', { level: 1, name: invalidTitle })).toBeFocused();
-      await expect(page.getByRole('contentinfo')).toBeVisible();
+    await expectNoAxeViolations(page);
+  });
 
-      await expectNoAxeViolations(page);
+  test('the invalid-link state has no axe violations outside the allowlist', async ({ page }) => {
+    await page.goto(ROUTE_PATHS.passwordReset, { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('heading', { level: 1, name: invalidTitle })).toBeFocused();
+    await expect(page.getByRole('contentinfo')).toBeVisible();
+
+    await expectNoAxeViolations(page);
+  });
+
+  test('/sign-in with the password-changed notice has no axe violations', async ({ page }) => {
+    await answerOperation(page, 'ConfirmPasswordReset', {
+      confirmPasswordResetUser: { clientMutationId: 'e2e' },
     });
-
-    test('/sign-in with the password-changed notice has no axe violations', async ({ page }) => {
-      await answerOperation(page, 'ConfirmPasswordReset', {
-        confirmPasswordResetUser: { clientMutationId: 'e2e' },
-      });
-      await page.goto(`${ROUTE_PATHS.passwordReset}?token=${buildResetToken()}`, {
-        waitUntil: 'domcontentloaded',
-      });
-      await expect(page.getByRole('heading', { level: 1, name: resetTitle })).toBeVisible();
-      await fillInput(page.getByLabel(newPasswordLabel), NEW_PASSWORD);
-      await fillInput(page.getByLabel(confirmLabel), NEW_PASSWORD);
-      await page.getByRole('button', { name: submitLabel }).click();
-      await expect(page).toHaveURL(ROUTE_PATHS.signIn);
-      await expect(page.getByRole('status').filter({ hasText: passwordChanged })).toBeVisible();
-      await expect(page.getByRole('contentinfo')).toBeVisible();
-
-      await expectNoAxeViolations(page);
+    await page.goto(`${ROUTE_PATHS.passwordReset}?token=${buildResetToken()}`, {
+      waitUntil: 'domcontentloaded',
     });
-  }
-);
+    await expect(page.getByRole('heading', { level: 1, name: resetTitle })).toBeVisible();
+    await fillInput(page.getByLabel(newPasswordLabel), NEW_PASSWORD);
+    await fillInput(page.getByLabel(confirmLabel), NEW_PASSWORD);
+    await page.getByRole('button', { name: submitLabel }).click();
+    await expect(page).toHaveURL(ROUTE_PATHS.signIn);
+    await expect(page.getByRole('status').filter({ hasText: passwordChanged })).toBeVisible();
+    await expect(page.getByRole('contentinfo')).toBeVisible();
+
+    await expectNoAxeViolations(page);
+  });
+});

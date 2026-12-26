@@ -85,9 +85,7 @@ function expectInside(inner: Rect, outer: Rect, inset: number): void {
   expect(outer.bottom - inner.bottom).toBeGreaterThanOrEqual(inset);
 }
 
-const onDeployedSites = { tag: ['@deployed', '@prod-safe'] };
-
-test.describe('Error-page WCAG 1.4.12 text spacing (issue #309)', onDeployedSites, () => {
+test.describe('Error-page WCAG 1.4.12 text spacing (issue #309)', () => {
   for (const viewport of spacingViewports) {
     test(`keeps spaced 403 content in the card at ${viewport.width} x ${viewport.height}`, async ({
       page,
