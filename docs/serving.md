@@ -172,6 +172,9 @@ other suites only read, so their twins run the same.
   yet which of them could run here with their stubs, and S18.7 asks for all that can. Lighthouse
   and the visual suite leave out the page for an unknown address, because both refuse a page with
   status 404. The e2e suite opens it.
+- **Links in an e-mail.** The pages that confirm an address redeem their token as soon as they load,
+  which is a mutation. Lighthouse opens them without a token here, so it audits the message for a
+  broken link.
 - **One audit less in test.** Lighthouse skips `is-crawlable` on the test site, which must not be
   indexed. The floor of the category stays. Its floor of `best-practices` checks nothing
   today, here and in the pull request lanes, because the configs name the category wrongly (issue

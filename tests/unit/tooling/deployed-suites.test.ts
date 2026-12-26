@@ -103,6 +103,21 @@ describe('the suites on a deployed site', () => {
     expect(deployed.ci.collect.url).not.toContain(`${SITE}/definitely-not-a-route`);
   });
 
+  it.each(['desktop', 'mobile'])('opens no link that Lighthouse %s would redeem', (form) => {
+    const { url } = loadLighthouse(`lighthouserc.deployed.${form}.js`, SITE).ci.collect;
+
+    expect(url.filter((page) => page.includes('token='))).toEqual([
+      expect.stringContaining('/password-reset?token='),
+    ]);
+    expect(url).toEqual(
+      expect.arrayContaining(
+        ['confirm-email', 'email-change/confirm', 'email-change/cancel'].map(
+          (route) => `${SITE}/${route}`
+        )
+      )
+    );
+  });
+
   it('skips the audit for indexing on the test site only, which must not be indexed', () => {
     const skipped = (site: string): string[] | undefined =>
       loadLighthouse('lighthouserc.deployed.desktop.js', site).ci.collect.settings.skipAudits;

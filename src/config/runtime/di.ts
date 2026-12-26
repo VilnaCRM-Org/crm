@@ -16,7 +16,7 @@ class RuntimeConfigRegistrar implements ModuleRegistrar {
   public register(container: DependencyContainer): void {
     container.register(RUNTIME_TOKENS.AppConfig, { useValue: appConfig });
     container.register(RUNTIME_TOKENS.FeatureFlagService, { useValue: featureFlagService });
-    // Not awaited: this graph loads after the first paint, and nothing waits for the relay.
+    // Not awaited: nothing waits for the relay, and the first paint never needs this graph.
     void flagRelaySource.connect();
   }
 }

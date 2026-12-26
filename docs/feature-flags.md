@@ -56,8 +56,10 @@ value `runtimeConfig.flagsEndpoint`, https only) switches it on. While it is uns
 request is sent and the OpenFeature SDK is not loaded.
 
 When it is set, the app loads `@openfeature/web-sdk` with the generic OFREP provider in a separate
-chunk, after the first paint, and sends one `POST <endpoint>/ofrep/v1/evaluate/flags`. Nothing waits
-for the answer. The relay must allow the origin of the app through CORS, with the `Content-Type`
+chunk and sends one `POST <endpoint>/ofrep/v1/evaluate/flags`. It starts when the DI container first
+loads or at the first `waitForFlag`. On a page without a session that is usually the first submit of
+a form, so a flag that such a page reads before then keeps the value of the block. Nothing waits for
+the answer. The relay must allow the origin of the app through CORS, with the `Content-Type`
 request header, and the origin of the endpoint is added to the CSP `connect-src`.
 
 - **What is sent.** Only `targetingKey` and `app: crm`. The key is a random id in `sessionStorage`
