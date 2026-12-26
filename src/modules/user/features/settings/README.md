@@ -327,7 +327,7 @@ An account with `hasPassword: false` (a social sign-up) sets its first password 
 Each section sends only its own field (`ProfileChangeDetector.detect`), and a
 form remounts only on its own successful save (`key=saved`), so a draft in another form survives.
 `ProfileSectionForm` calls one compose hook, `useProfileFormModel`, which calls `useProfileSave` and
-`useProfileFormRules`; `EmailNotes` (in `section-fields.tsx`, under `EmailField`) calls
+`useProfileFormRules`; `EmailNotes` (in `email-field.tsx`, under `EmailField`) calls
 `useEmailRow` (over `useEmailResend`) and draws one wrapping row holding `EmailStatusRow` while the
 address is unconfirmed and the full-width pending line while `pendingEmail` is set, and nothing
 when neither applies; all take the hook-owned

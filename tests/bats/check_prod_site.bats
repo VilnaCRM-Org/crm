@@ -125,6 +125,13 @@ calls() { grep -c "^$1" "$COMMAND_LOG" || true; }
   assert_log_contains 'gh issue close 7 --comment https://app.vilnacrm.com passes its check again: https://example.test/run.'
 }
 
+@test "the next pass closes every open issue" {
+  OPEN_ISSUE=$'7\n9' prod_site 0
+  [ "$status" -eq 0 ]
+  assert_log_contains 'gh issue close 7 '
+  assert_log_contains 'gh issue close 9 '
+}
+
 @test "a canary gives no result and leaves the issue alone" {
   export OPEN_ISSUE=7
   prod_site '1 3'
