@@ -51,6 +51,16 @@ ALL_GREEN='needed=success mutation=success bats=success memory-leak=success load
   done
 }
 
+@test "mutation testing uses its baseline after a green run and starts from scratch after any other" {
+  needed FAKE_LAST_RUN='success old'
+  assert_output_contains 'cold=false'
+
+  for last in 'failure old' 'cancelled abc' 'none none'; do
+    needed FAKE_LAST_RUN="$last" COLD=false
+    assert_output_contains 'cold=true'
+  done
+}
+
 @test "a run by hand and the weekly cold run do not depend on a change" {
   needed FAKE_LAST_RUN='success abc' FORCE=true
   assert_output_contains 'run=true'

@@ -565,7 +565,7 @@ lint-actionlint: ## Lint the GitHub Actions workflows with actionlint (requires 
 	docker run --rm -v "$(CURDIR):/repo" -w /repo $(ACTIONLINT_IMAGE) -shellcheck=
 
 # Standalone by design, not part of `make lint`: needing no dev container is what lets the
-# `workflow security` job report in seconds and still report when the compose stack cannot start.
+# `quick checks` job report in seconds and still report when the compose stack cannot start.
 lint-zizmor: ## Audit the workflows for security regressions with zizmor (Docker; standalone)
 	docker run --rm -v "$(CURDIR):/repo" -w /repo $(ZIZMOR_IMAGE) $(ZIZMOR_ARGS) .github/workflows/
 

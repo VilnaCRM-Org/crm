@@ -141,14 +141,14 @@ context leaves every queue entry waiting until its status-check timeout expires 
 | Status check timeout                     | 60 minutes                              |
 | Required status checks                   | Exactly the three contexts listed below |
 
-A workflow is not a status-check context. GitHub matches a required check by
-`<workflow name> / <job name>`, and only these three contexts report on `merge_group`:
+A workflow is not a status-check context. A rule matches the
+job name only, without the workflow name, and only these three contexts report on `merge_group`:
 
 | Required status-check context | Workflow file        | On `merge_group` |
 | ----------------------------- | -------------------- | ---------------- |
-| `static testing / static`     | `static-testing.yml` | Yes              |
-| `unit testing / unit`         | `unit-testing.yml`   | Yes              |
-| `quick checks / quick checks` | `quick-checks.yml`   | Yes              |
+| `static`                      | `static-testing.yml` | Yes              |
+| `unit`                        | `unit-testing.yml`   | Yes              |
+| `quick checks`                | `quick-checks.yml`   | Yes              |
 
 The required-check list is what makes or breaks the queue. GitHub applies one list to both the
 pull-request and the queue context, and a required context that never reports on `merge_group`

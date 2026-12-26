@@ -62,6 +62,24 @@ jobs:
         if: ${{ !cancelled() }}
         run: make lint-eslint-suppressions
 
+      # The nightly run holds the bats suites, but the proof that a security gate still rejects a bad
+      # input stays on every pull request. These suites need no dev container. The version is the one
+      # bun.lock resolves; tests/unit/tooling/nightly-and-draft-gates.test.ts holds both.
+      - name: Test that the security gates still reject
+        if: ${{ !cancelled() }}
+        env:
+          BATS_VERSION: 1.13.0
+          npm_config_fetch_timeout: '60000'
+          npm_config_fetch_retries: '3'
+        run: >-
+          npx --yes "bats@$BATS_VERSION"
+          tests/bats/lockfile_registries.bats
+          tests/bats/contract_diff.bats
+          tests/bats/graphql_contract_diff.bats
+          tests/bats/supply_chain.bats
+          tests/bats/supply_chain_targets.bats
+          tests/bats/security_headers.bats
+
       # The three gates below compare with the base branch, which a merge_group event does not name; their
       # verdict was decided on the pull request.
       - name: Diff the OpenAPI contract on pin bumps

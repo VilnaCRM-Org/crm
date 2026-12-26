@@ -327,7 +327,7 @@ change, not a header-policy change.
 
 - `make lint-security-headers` (in `make lint`, so in `static testing` on every pull request)
   regenerates the `headers` block from the policy and fails when `serve.json` differs.
-- `make check-security-headers` (the `security headers` job of
+- `make check-security-headers` (the `auth seed gate and security headers` job of
   [`security-testing.yml`](.github/workflows/security-testing.yml), every pull request) builds
   the deployable `production` image, boots it, and asserts every header on the HTML shell, a deep
   route, the manifest and a hashed static asset — then boots it again with the

@@ -1081,17 +1081,17 @@ that only a script, a mock or a build step
 imports belongs in `devDependencies`, or the blocking scan scores a closure the browser never
 loads.
 
-**SBOMs.** The `sbom` workflow runs `make sbom` on every pull request, on `workflow_dispatch` and
-on `release: published`: it builds the `production` image and writes CycloneDX JSON for the image
+**SBOMs.** The `supply-chain scan` job runs `make sbom` on every pull request and keeps the
+documents for 14 days; the `sbom` workflow runs it on `workflow_dispatch` and on
+`release: published`: it builds the `production` image and writes CycloneDX JSON for the image
 (`sbom/crm-image.cdx.json`) and the production lockfile closure (`sbom/crm-dependencies.cdx.json`),
-uploaded as a 90-day workflow artifact. Its `attach to release` job runs on the release event and
-on a `workflow_dispatch` that names a `release_tag`, signs each document with keyless
-`cosign sign-blob --bundle` (the job's only addition to `contents: write` is `id-token: write`),
-and `gh release upload`s both documents with their `.sigstore.json` bundles. The
-release event reaches the workflow because `autorelease.yml` publishes with a GitHub App token; a
-release created with `GITHUB_TOKEN` triggers no workflow at all. The workflow restores no cache
-on purpose — a restored cache on a job that writes release assets is the cache-poisoning shape
-zizmor flags.
+uploaded by `sbom` as a 90-day workflow artifact. Its `attach to release` job runs on the release
+event and on a `workflow_dispatch` that names a `release_tag`, signs each document with keyless
+`cosign sign-blob --bundle` (the job's only addition to `contents: write` is `id-token: write`), and
+`gh release upload`s both documents with their `.sigstore.json` bundles. The release event reaches
+the workflow because `autorelease.yml` publishes with a GitHub App token; a release created with
+`GITHUB_TOKEN` triggers no workflow at all. The workflow restores no cache on purpose — a restored
+cache on a job that writes release assets is the cache-poisoning shape zizmor flags.
 
 Attachment is **best effort after publication**, not a gate in front of it: the release exists
 before this workflow starts, so a failed `generate` or `attach` leaves a published release with no
@@ -1312,8 +1312,8 @@ queued on every merge is wall-clock and runner cost, not a gate — as do the br
 suites, the workflows that read the pull-request payload, and every path-filtered workflow.
 [`tests/unit/tooling/merge-queue-gates.test.ts`](tests/unit/tooling/merge-queue-gates.test.ts)
 pins the set both ways. The triggers are inert until an admin enables the queue in a `main`
-ruleset whose required status-check contexts are exactly `static testing / static`,
-`unit testing / unit` and `quick checks / quick checks`, after reconciling the contexts the classic
+ruleset whose required status-check contexts are exactly `static`,
+`unit` and `quick checks`, after reconciling the contexts the classic
 rule requires today — see
 [`docs/governance/branch-protection.md`](docs/governance/branch-protection.md), "Merge queue".
 Never satisfy a waiting queue by giving a heavy workflow a `merge_group:` trigger whose job
@@ -3226,16 +3226,16 @@ Two checks enforce this:
 
 - [`tests/unit/tooling/preloaded-auth-seed-gate.test.ts`](tests/unit/tooling/preloaded-auth-seed-gate.test.ts)
   pins invariants 1-3 as source contracts.
-- `make check-auth-seed-gate` (the `preloaded-auth seed gate` job of the `security testing`
-  workflow) proves them against the **emitted bundle**, not config source text. It scans the
-  `--target production` image itself, then a deliberately opted-in build that must still contain
-  the seam, so the scan cannot pass vacuously against the wrong artifact. It is also the only
-  unconditional CI job that builds the deployable image: every prod-side suite builds
+- `make check-auth-seed-gate` (the `auth seed gate and security headers` job of the
+  `security testing` workflow) proves them against the **emitted bundle**, not config source text.
+  It scans the `--target production` image itself, then a deliberately opted-in build that must
+  still contain the seam, so the scan cannot pass vacuously against the wrong artifact. It is also
+  the only unconditional CI job that builds the deployable image: every prod-side suite builds
   `test-harness`, and `dockerfile performance` only builds `production` when the `Dockerfile`
   itself changes.
 
-Add `security testing / preloaded-auth seed gate` to the branch-protection required checks; until
-then the gate is advisory and a PR that trips it stays mergeable.
+Add `security testing / auth seed gate and security headers` to the branch-protection required
+checks; until then the gate is advisory and a PR that trips it stays mergeable.
 
 **Honest scope:** this stops the seam from reaching a deployable artifact; it is not a server-side
 authorization boundary. `ProtectedRoute` is a client-only UI guard, so route protection still rests
@@ -3356,19 +3356,19 @@ Verified in headless Chromium against the production image: fully styled, fonts 
 console violations; `serve`'s clean URLs redirect `/index.html` to `/`, so the shell is probed
 at `/`.
 
-**Enforcement.** `make check-security-headers` (the `security headers` job of the `security testing`
-workflow, pull requests only) builds `--target production`, boots it, and asserts the response
-headers on `/`, `/sign-in`, `/site.webmanifest` and a hashed `/static/**` asset and the document
-headers plus the CSP on the two documents; then boots it again with the `APP_CONFIG_API_BASE_URL`,
-`APP_CONFIG_GRAPHQL_URL`, `APP_CONFIG_NOTIFICATION_EVENTS_URL` and `APP_CONFIG_AVATAR_ORIGIN`
-overrides and asserts the API and the notification events origins reached `connect-src` and the API
-and avatar origins reached `img-src` (`scripts/ci/check-security-headers.sh`), so the entrypoint
-step cannot go dead unnoticed. `connect-src` and `img-src` are compared as exact sets — the
-committed `serve.json` sources plus the expected overrides, nothing more — every other directive
-must equal the policy, a directive the policy does not declare is a finding
-(`script-src-elem 'unsafe-inline'` would otherwise slip past a strict `script-src`), and a repeated
-directive is rejected outright, because browsers enforce the first occurrence and a checker that
-kept the last one could be talked past. `loadPolicy()` refuses a
+**Enforcement.** `make check-security-headers` (the `auth seed gate and security headers` job of the
+`security testing` workflow, pull requests only) builds `--target production`, boots it, and asserts
+the response headers on `/`, `/sign-in`, `/site.webmanifest` and a hashed `/static/**` asset and the
+document headers plus the CSP on the two documents; then boots it again with the
+`APP_CONFIG_API_BASE_URL`, `APP_CONFIG_GRAPHQL_URL`, `APP_CONFIG_NOTIFICATION_EVENTS_URL` and
+`APP_CONFIG_AVATAR_ORIGIN` overrides and asserts the API and the notification events origins reached
+`connect-src` and the API and avatar origins reached `img-src`
+(`scripts/ci/check-security-headers.sh`), so the entrypoint step cannot go dead unnoticed.
+`connect-src` and `img-src` are compared as exact sets — the committed `serve.json` sources plus the
+expected overrides, nothing more — every other directive must equal the policy, a directive the
+policy does not declare is a finding (`script-src-elem 'unsafe-inline'` would otherwise slip past a
+strict `script-src`), and a repeated directive is rejected outright, because browsers enforce the
+first occurrence and a checker that kept the last one could be talked past. `loadPolicy()` refuses a
 weakened policy — no `nosniff`, HSTS under 180 days or without `includeSubDomains`,
 `X-Frame-Options` outside `DENY`/`SAMEORIGIN`, a widened
 `default-src`/`frame-ancestors`/`base-uri`/`object-src`, `'unsafe-inline'` / `'unsafe-eval'` / a
@@ -3383,8 +3383,8 @@ pins the schema, the generated `serve.json`, the Dockerfile and entrypoint wirin
 hook, the Makefile aggregate, the workflow job, and the `SECURITY.md` documentation.
 `tests/bats/security_headers.bats` covers the runner script and the make targets.
 
-Add `security testing / security headers` to the branch-protection required checks; until then
-the gate is advisory and a PR that trips it stays mergeable.
+Add `security testing / auth seed gate and security headers` to the branch-protection required
+checks; until then the gate is advisory and a PR that trips it stays mergeable.
 
 **Honest scope:** the CSP is enforced by the browser on responses `serve` emits; a reverse proxy
 or CDN in front of the container must forward, not strip, these headers, and HSTS only takes

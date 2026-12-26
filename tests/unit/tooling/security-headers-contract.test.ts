@@ -252,7 +252,7 @@ describe('browser security-header baseline (issue #113)', () => {
 
   it('runs the production-image probe on every pull request from the security workflow', () => {
     const workflow = directivesOf(readRepoFile('.github/workflows/security-testing.yml'));
-    const job = workflow.slice(workflow.indexOf('security-headers:'));
+    const job = workflow.slice(workflow.indexOf('auth-seed-gate:'));
 
     expect(job).toContain("if: github.event_name == 'pull_request'");
     expect(job).toContain('run: make check-security-headers');

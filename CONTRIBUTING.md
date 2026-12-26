@@ -331,9 +331,9 @@ three invariants that keep the guard foldable.
 Run it locally with `make check-auth-seed-gate`. It builds `--target production` and `--target
 serving`, the cluster image, scans the files of both for the seam, and then re-scans a deliberately
 opted-in build that **must** still contain it, so the check cannot pass against the wrong artifact.
-In CI it is the `preloaded-auth seed gate` job of the `security testing` workflow, and it is the
-only job that exercises the deployable `--target production` image — every other prod-side suite
-builds the ephemeral `test-harness` target.
+In CI it is the `auth seed gate and security headers` job of the `security testing` workflow, and it
+is the only job that exercises the deployable `--target production` image — every other prod-side
+suite builds the ephemeral `test-harness` target.
 
 Satisfy it by keeping the seam gated. Never relax the scan, narrow its file set, move a seed read
 out of the guarded method, or set `ENABLE_PRELOADED_AUTH_TOKEN_SEED` anywhere but the Dockerfile's
@@ -528,11 +528,11 @@ headers without the CSP ([`docs/serving.md`](docs/serving.md)). The full directi
 
 Change a header by editing the policy, running `make security-headers-generate`, and committing the
 regenerated files. `make lint-security-headers` (part of `make lint`) fails when they
-disagree, and `make check-security-headers` — the `security headers` job of the `security testing`
-workflow — builds `--target production`, boots it, asserts every header on the HTML shell, a deep
-route, the manifest and a hashed asset, then boots it again with `APP_CONFIG_*` API overrides that
-must reach `connect-src`, and the API and `APP_CONFIG_AVATAR_ORIGIN` origins that must reach
-`img-src`. The policy loader refuses a weakened baseline outright (no `nosniff`, a
+disagree, and `make check-security-headers` — the `auth seed gate and security headers` job of the
+`security testing` workflow — builds `--target production`, boots it, asserts every header on the
+HTML shell, a deep route, the manifest and a hashed asset, then boots it again with `APP_CONFIG_*`
+API overrides that must reach `connect-src`, and the API and `APP_CONFIG_AVATAR_ORIGIN` origins that
+must reach `img-src`. The policy loader refuses a weakened baseline outright (no `nosniff`, a
 short HSTS, a widened `frame-ancestors`, `'unsafe-eval'` on scripts), so satisfy the gate by fixing
 the policy, never by editing `serve.json` by hand or by relaxing a floor to make a run pass.
 
@@ -557,11 +557,13 @@ is ready for review. `integration` is required, so on a draft it fails at once i
 skipped: a skipped check counts as passed.
 
 **Short checks share one job.** `quick checks` runs every check that needs no dev container and
-takes less than a minute, one step per check. dependency-cruiser and rust-code-analysis run only
-inside `make lint`, the jest-axe component gate only inside `make test-unit-all`, and the coverage
-upload uses the coverage of that same run.
+takes less than a minute, one step per check. That includes the bats suites which prove that a
+security gate still rejects a bad input; the other bats suites run at night. dependency-cruiser and
+rust-code-analysis run only inside `make lint`, the jest-axe component gate only inside
+`make test-unit-all`, and the coverage upload uses the coverage of that same run.
 
-**Cancel superseded runs.** Every pull-request workflow declares a `concurrency` group keyed on the
+**Cancel superseded runs.** Every pull-request workflow except `service-ci.yml`, whose job is
+called from bootstrap-infrastructure, declares a `concurrency` group keyed on the
 workflow and the PR (or ref) with `cancel-in-progress: true`, so pushing a new commit aborts the
 previous run for that PR instead of letting it finish. `autorelease`, on its `build` job, `publish`
 and `nightly suites` use `cancel-in-progress: false`, so a release, a publish or a night that has
@@ -647,10 +649,10 @@ set. A missing shard report makes the merge fail closed. The merge math is unit-
 `tests/unit/mutation-report.test.ts`. Shards run against a lean dev-only container
 (`make start-dev`) because mutation tests mock all backends and need neither Mockoon nor Apollo.
 
-On the night to Monday (`0 23 * * 0`), and by default when `nightly suites` is started by hand, the
-run is the authoritative pass: the same 96-way matrix, but **cold and from scratch** so the score
-can't inherit stale reused results, whether `main` changed or not. Its merge job saves the fresh
-baseline that the next nights restore.
+On the night to Monday (`0 23 * * 0`), after every run that was not green, and by default when
+`nightly suites` is started by hand, the run is the authoritative pass: the same 96-way matrix, but
+**cold and from scratch** so the score can't inherit stale reused results, whether `main` changed or
+not. Its merge job saves the fresh baseline that the next nights restore.
 
 **Scope, threshold band, and ratchet policy.** `stryker.config.mjs` sets
 `thresholds: { high, low, break }` as a coherent band. `break` is the enforced floor, set at/just
@@ -704,15 +706,15 @@ job.
 
 **Required status checks (maintainer action).** The checks that `main` requires are listed in
 [`docs/governance/branch-protection.md`](docs/governance/branch-protection.md). A maintainer should
-also require these jobs under **Settings → Branches → Branch protection rules**:
+also require these jobs under **Settings → Branches → Branch protection rules**
+(the rule matches the job name, without the workflow name before the slash):
 
 - `conventional commit contract` (the job in `commitlint.yml` — issue #184; without a required
   status the `edited` trigger is decorative, since a title can be changed after the last green run)
 - `performance testing / lighthouse desktop`
 - `performance testing / lighthouse mobile`
-- `security testing / preloaded-auth seed gate`
-- `security testing / security headers` (issue #113; the header baseline is proven against the
-  deployable image, so the check only protects a merge once it is required)
+- `security testing / auth seed gate and security headers` (issue #113; the header baseline is
+  proven against the deployable image, so the check only protects a merge once it is required)
 - `quick checks` (the job in `quick-checks.yml`; it holds the OpenAPI and GraphQL breaking-change
   gates of issues #177 and #178, the gate ratchet, zizmor, the YAML format check and the ESLint
   suppression report; `contract drift`, `nightly flake audit` and the jobs of `nightly suites` must
@@ -724,9 +726,8 @@ also require these jobs under **Settings → Branches → Branch protection rule
 The first two are the check-run names GitHub reports, which is what the required-checks search box
 matches: a job's check-run name is its `name:` when it declares one, and its job id otherwise.
 
-The merge job runs `if: ${{ !cancelled() }}` and fails closed if any shard did not succeed (a skipped
-required check would otherwise count as a pass), so requiring the merge job alone is sufficient — a
-crashed shard turns the gate red rather than bypassing it.
+The mutation merge job runs `if: ${{ !cancelled() }}` and fails closed if any shard did not succeed,
+so a crashed shard turns the night red. It must not be required: it does not run on a pull request.
 
 ### Relaxing a gate threshold
 

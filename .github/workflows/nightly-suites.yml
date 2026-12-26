@@ -1,6 +1,7 @@
 # The suites that are too long for a pull request (bootstrap-infrastructure#949): mutation testing,
 # bats, memory leaks and the full load tests. They run on `main` only when it changed since the last
-# green run. On the night to Monday mutation testing also starts from scratch, changed or not.
+# green run. Mutation testing starts from scratch on the night to Monday, changed or not, and after
+# every run that was not green.
 name: nightly suites
 
 on:

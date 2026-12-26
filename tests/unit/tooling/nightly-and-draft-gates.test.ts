@@ -12,7 +12,7 @@ type Job = {
   uses?: string;
   needs?: string | string[];
   with?: Record<string, string>;
-  steps?: { if?: string; run?: string }[];
+  steps?: { if?: string; run?: string; env?: Record<string, string> }[];
 };
 
 type Workflow = {
@@ -41,11 +41,20 @@ const ON_DRAFTS = [
   'quick-checks.yml#comment',
   'security-testing.yml#analyze',
   'security-testing.yml#auth-seed-gate',
-  'security-testing.yml#security-headers',
   'service-ci.yml#release',
   'static-testing.yml#static',
   'supply-chain-security.yml#scan',
   'unit-testing.yml#unit',
+];
+
+/** They prove that a security gate still rejects a bad input, so they do not wait for the night. */
+const SECURITY_BATS = [
+  'lockfile_registries',
+  'contract_diff',
+  'graphql_contract_diff',
+  'supply_chain',
+  'supply_chain_targets',
+  'security_headers',
 ];
 
 const NOT_ON_PULL_REQUESTS = ['supply-chain-security.yml#audit'];
@@ -118,6 +127,19 @@ describe('draft pull requests (bootstrap-infrastructure#949)', () => {
 
       expect([id, types]).toEqual([id, ['opened', 'synchronize', 'reopened', 'ready_for_review']]);
     }
+  });
+
+  it('runs the tests of the security gates on every pull request, with the pinned bats', () => {
+    const lock = fs.readFileSync(path.resolve(workflowsDir, '../../bun.lock'), 'utf8');
+    const version = /"bats": \["bats@([\d.]+)"/.exec(lock)?.[1];
+    const steps = readWorkflow('quick-checks.yml').jobs.quick?.steps ?? [];
+    const step = steps.find(({ run }) => run?.startsWith('npx --yes "bats@'));
+
+    expect(step?.if).toBe('${{ !cancelled() }}');
+    expect(step?.env?.BATS_VERSION).toBe(version);
+    expect(step?.run?.match(/tests\/bats\/\w+\.bats/g)).toEqual(
+      SECURITY_BATS.map((suite) => `tests/bats/${suite}.bats`)
+    );
   });
 
   it('skips on a draft every heavy job that is not a required check', () => {
