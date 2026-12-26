@@ -99,6 +99,33 @@ check_site() {
   assert_output_contains '/version.json: expected 200'
 }
 
+@test "a refusal by Cloudflare fails the check and is named as one" {
+  local ray='"cf-ray": "a7027e7a4e282dcd-IAD"' refused
+  for refused in \
+    "{status: 403, headers: {$ray}}" \
+    "{status: 429, headers: {$ray}}" \
+    "{status: 503, headers: {$ray, \"cf-mitigated\": \"challenge\", \"cf-cache-status\": \"DYNAMIC\"}}"; do
+    check_site prod ".[\"/version.json\"] = $refused"
+    kill "$ORIGIN_PID"; wait "$ORIGIN_PID" 2> /dev/null || true
+    [ "$status" -eq 1 ]
+    assert_output_contains 'FAIL Cloudflare refused this check: '
+    assert_output_contains 'cf-ray "a7027e7a4e282dcd-IAD"'
+    [[ "$output" != *'expected 200'* ]]
+  done
+  assert_output_contains 'cf-mitigated "challenge"'
+}
+
+@test "a 403 of the site itself is not blamed on Cloudflare" {
+  local headers
+  for headers in '{}' '{"cf-ray": "a7027e7a4e282dcd-IAD", "cf-cache-status": "DYNAMIC"}'; do
+    check_site prod ".[\"/version.json\"] = {status: 403, headers: $headers}"
+    kill "$ORIGIN_PID"; wait "$ORIGIN_PID" 2> /dev/null || true
+    [ "$status" -eq 1 ]
+    assert_output_contains 'FAIL /version.json: expected 200'
+    [[ "$output" != *'Cloudflare refused'* ]]
+  done
+}
+
 @test "blocks on an app route that answers another document than the shell" {
   check_site test '.["/sign-in"] = {headers: .["/"].headers, body: "<html>other</html>"}'
   [ "$status" -eq 1 ]

@@ -44,6 +44,15 @@ export const cacheControl = (response) => header(response, 'cache-control');
 export const contentType = (response) => header(response, 'content-type');
 /** The status, or the error when no answer came. */
 export const statusOf = (response) => response.status || response.error;
+/**
+ * Whether Cloudflare refused the request itself: a 403 or 429 with a `cf-ray` and without the
+ * `cf-cache-status` that it sets on what the site answered, or any answer with `cf-mitigated`.
+ */
+export const refusedByCloudflare = (response) =>
+  header(response, 'cf-mitigated') !== '' ||
+  ([403, 429].includes(response.status) &&
+    header(response, 'cf-ray') !== '' &&
+    header(response, 'cf-cache-status') === '');
 export const text = (response) => response.body.toString('utf8');
 export const looksLikeHtml = (response) =>
   /text\/html/i.test(contentType(response)) ||

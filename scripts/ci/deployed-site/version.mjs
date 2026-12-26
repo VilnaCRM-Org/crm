@@ -1,5 +1,5 @@
 /** Which commit a deployed site serves, from several answers of /version.json. */
-import { cacheControl, contentType, header, statusOf, text } from './http.mjs';
+import { cacheControl, contentType, header, refusedByCloudflare, statusOf, text } from './http.mjs';
 
 const short = (commit) => commit.slice(0, 12);
 
@@ -21,6 +21,16 @@ const isSound = (response, commit) =>
     /^[0-9a-f]{40}$/.test(commit ?? ''),
   ].every(Boolean);
 
+/** Its first words name no path: the issue of check-prod-site.sh then changes when the reason does. */
+const refusal = (response) =>
+  `Cloudflare refused this check: ${response.status} to /version.json, ` +
+  `cf-mitigated "${header(response, 'cf-mitigated')}" cf-ray "${header(response, 'cf-ray')}". ` +
+  'It says nothing about the site.';
+
+const unsound = (response) =>
+  `/version.json: expected 200, JSON with a 40-character commit and no-store, got ${statusOf(response)} ` +
+  `cache-control "${cacheControl(response)}" cf-cache-status "${header(response, 'cf-cache-status')}"`;
+
 /** The commits of `count` answers, or null when one of them is bad. The first bad one is reported. */
 async function sample({ request, report, options }, count = options.samples) {
   const commits = new Set();
@@ -36,10 +46,7 @@ async function sample({ request, report, options }, count = options.samples) {
 
   if (!bad) return commits;
 
-  report.fail(
-    `/version.json: expected 200, JSON with a 40-character commit and no-store, got ${statusOf(bad)} ` +
-      `cache-control "${cacheControl(bad)}" cf-cache-status "${header(bad, 'cf-cache-status')}"`
-  );
+  report.fail(refusedByCloudflare(bad) ? refusal(bad) : unsound(bad));
 
   return null;
 }
