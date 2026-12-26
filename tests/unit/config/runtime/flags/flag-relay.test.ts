@@ -147,6 +147,7 @@ describe('flag relay', () => {
 
       await expect(relay.connect()).resolves.toBe(true);
 
+      expect(relay.flag(FLAG)).toBeUndefined();
       expect(flags.isEnabled(FLAG)).toBe(true);
     });
   });
