@@ -10,12 +10,12 @@ the run. `needed` in that list means that the run could not read its own history
 
 ## Reproduce
 
-| Suite         | Command                                                                              |
-| ------------- | ------------------------------------------------------------------------------------ |
-| `mutation`    | the shard command in [CONTRIBUTING.md](../../CONTRIBUTING.md), one shard only        |
-| `bats`        | `make test-bats`                                                                     |
-| `memory-leak` | `make test-memory-leak`                                                              |
-| `load`        | `make test-load`, or the same with `-signup`, `-error-pages` or `-password-recovery` |
+| Suite         | Command                                                                       |
+| ------------- | ----------------------------------------------------------------------------- |
+| `mutation`    | the shard command in [CONTRIBUTING.md](../../CONTRIBUTING.md), one shard only |
+| `bats`        | `make test-bats`                                                              |
+| `memory-leak` | `make test-memory-leak`                                                       |
+| `load`        | `make test-load`, or `-signup`, `-error-pages`, `-password-recovery` after it |
 
 A cancelled suite usually passed its time limit. Look at the job that ended last.
 
