@@ -78,7 +78,10 @@ absent or is not an `http(s)` URL ([runtime configuration](../src/config/runtime
 | `apiBaseUrl`            | `APP_CONFIG_API_BASE_URL`            |
 | `graphqlUrl`            | `APP_CONFIG_GRAPHQL_URL`             |
 | `notificationEventsUrl` | `APP_CONFIG_NOTIFICATION_EVENTS_URL` |
+| `flagsEndpoint`         | `APP_CONFIG_FLAGS_ENDPOINT`          |
 | `flags.<name>`          | `APP_CONFIG_FLAG_<NAME>`             |
+
+`flagsEndpoint` is optional, and no environment sets it ([feature flags](feature-flags.md)).
 
 `APP_CONFIG_AVATAR_ORIGIN` is not in the script. It only widens the Content-Security-Policy.
 

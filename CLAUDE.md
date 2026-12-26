@@ -2833,7 +2833,9 @@ and callback (ADR-006), the social link start, and the profile-photo upload — 
 `REACT_APP_MOCKOON_URL`; its origin also widens the CSP `connect-src` and `img-src`), `graphqlUrl`
 (`APP_CONFIG_GRAPHQL_URL`, injected into `GraphQLUrl`, falling back to `REACT_APP_GRAPHQL_URL`),
 `notificationEventsUrl` (`APP_CONFIG_NOTIFICATION_EVENTS_URL`, the origin of notification-service,
-empty by default: the bell then opens no stream; broadcast events only, issue #391), and
+empty by default: the bell then opens no stream; broadcast events only, issue #391),
+`flagsEndpoint` (`APP_CONFIG_FLAGS_ENDPOINT`, the feature flag relay, optional and set nowhere: no
+request goes out and the SDK is not loaded, [`docs/feature-flags.md`](docs/feature-flags.md)), and
 `flags.<name>` (`APP_CONFIG_FLAG_<UPPER_SNAKE_NAME>`). Languages stay build-time — `src/i18n.js`
 initializes i18next at module evaluation and `src/config/i18n-config.js` is `require`d by node
 tooling without a TypeScript loader, so that is an i18n boot-path restructuring, not a config
@@ -3317,7 +3319,7 @@ the runtime image ships beside the entrypoint:
   runs `scripts/render-security-headers.js` after `render-app-config.js`, rendering the served
   `/app/serve.json` from the immutable baseline the image ships at `/app/config/serve.json`
   plus the origins of `APP_CONFIG_API_BASE_URL` / `APP_CONFIG_GRAPHQL_URL` /
-  `APP_CONFIG_NOTIFICATION_EVENTS_URL` in `connect-src`, and of `APP_CONFIG_API_BASE_URL` /
+  `APP_CONFIG_NOTIFICATION_EVENTS_URL` / `APP_CONFIG_FLAGS_ENDPOINT` in `connect-src`, and of `APP_CONFIG_API_BASE_URL` /
   `APP_CONFIG_AVATAR_ORIGIN` in `img-src`, so a repointed API, a configured notification event
   stream or a CDN serving profile photos is reachable under the enforced policy without a rebuild,
   and an override that is changed or cleared between restarts leaves no stale origin behind.

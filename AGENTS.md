@@ -1844,7 +1844,7 @@ build goes red. Know them before you touch a config file:
 - `connect-src` is derived from the API variables: the build-time
   `REACT_APP_MOCKOON_URL` / `REACT_APP_GRAPHQL_URL` / `REACT_APP_SENTRY_DSN` origins at
   generation time, and the runtime `APP_CONFIG_API_BASE_URL` / `APP_CONFIG_GRAPHQL_URL` /
-  `APP_CONFIG_NOTIFICATION_EVENTS_URL` origins
+  `APP_CONFIG_NOTIFICATION_EVENTS_URL` / `APP_CONFIG_FLAGS_ENDPOINT` origins
   appended by the container entrypoint. The REST pair is read by server sign-out, the social
   sign-in start and callback, the social link start and the profile-photo upload. A new foreign
   origin is a new environment variable in `connectSrcFromEnv`,

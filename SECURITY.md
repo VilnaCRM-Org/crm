@@ -268,8 +268,9 @@ script cannot execute, which is the property the CSP exists to protect.
 **How `connect-src` is derived.** It admits the origins RSBuild inlined at build time
 (`REACT_APP_MOCKOON_URL`, `REACT_APP_GRAPHQL_URL`, and the Sentry ingest host from
 `REACT_APP_SENTRY_DSN` when it is set), and the runtime overrides an operator sets at container
-start (`APP_CONFIG_API_BASE_URL`, `APP_CONFIG_GRAPHQL_URL`; issue #145, and
-`APP_CONFIG_NOTIFICATION_EVENTS_URL`; issue #391). The browser talks to the GraphQL, REST API and
+start (`APP_CONFIG_API_BASE_URL`, `APP_CONFIG_GRAPHQL_URL`; issue #145,
+`APP_CONFIG_NOTIFICATION_EVENTS_URL`; issue #391, and `APP_CONFIG_FLAGS_ENDPOINT`, the feature flag
+relay, which no environment sets; issue #417). The browser talks to the GraphQL, REST API and
 Sentry origins today, and to notification-service where that last setting names it. That connection
 is the GraphQL subscription `events` on `/api/graphql`, and the CRM calls no REST or WebSocket route
 of the service ([ADR-004](docs/adr/004-notification-service-graphql-only.md)). The setting is absent
