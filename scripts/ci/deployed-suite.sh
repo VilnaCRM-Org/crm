@@ -151,8 +151,9 @@ mkdir -p "$reports"
 echo "Suite ${suite} against ${url}, reports in ${reports}"
 # The tools quote the site. The runner must not read a line of theirs as a workflow command.
 if [ "${GITHUB_ACTIONS:-}" = true ]; then
-  token="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
-  echo "::stop-commands::${token}"
-  trap 'echo "::${token}::"' EXIT
+  resume_token="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+  echo "::stop-commands::${resume_token}"
+  # On a line of its own, even when the suite ended without a line break.
+  trap 'printf "\n::%s::\n" "$resume_token"' EXIT
 fi
 "${run[@]}"

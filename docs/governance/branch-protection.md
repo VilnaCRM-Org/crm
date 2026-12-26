@@ -50,7 +50,8 @@ missing:
      ruleset="$(gh api "$repo/rulesets/30418955" --jq '.rules[]
        | select(.type == "required_status_checks") | .parameters.required_status_checks[]
        | "\(.context) \(.integration_id)"')" &&
-     comm -23 <(sort <<< "$classic") <(sort <<< "$ruleset") && echo compared
+     LC_ALL=C comm -23 <(LC_ALL=C sort <<< "$classic") <(LC_ALL=C sort <<< "$ruleset") &&
+     echo compared
    ```
 
    The App is 15368, GitHub Actions. A check with any other source could be reported by another App.
