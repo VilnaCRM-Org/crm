@@ -175,11 +175,13 @@ other suites only read, so their twins run the same.
 - **Tools.** The browser suites run in the Playwright image of `Playwright.Dockerfile`, and k6 in
   a pinned `grafana/k6` image. `DEPLOYED_SUITE_HOST=1` with `CHROME_PATH` uses the browser of the
   machine instead, for a proof by hand. The visual suite refuses that, because its baselines need
-  the fonts of the image.
+  the fonts of the image. With Google Chrome the three tests of `error-pages-offline.spec.ts` fail:
+  it also loads the favicon, which is not there offline.
 - **Console.** Cloudflare adds two scripts to the pages of a browser: its bot detection (prod) and
   the beacon of Web Analytics (test and prod). The policy blocks both, and the browser logs an
   error for each. The console guard of the e2e suite passes over exactly those lines on a deployed
-  site.
+  site. In Lighthouse the same errors lower `best-practices` to 0.92 on the test site, below the 0.95
+  of the desktop config. So turn both additions off at Cloudflare before issue #337 is fixed.
 
 ### Reports
 
