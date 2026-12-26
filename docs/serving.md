@@ -165,13 +165,13 @@ other suites only read, so their twins run the same.
   that no stub answers is aborted, and the test fails (`tests/e2e/utils/read-only-test.ts`). Memlab
   has no such guard; its scenarios here send no form. `tests/unit/tooling/deployed-suites.test.ts`
   keeps the number of tagged files from falling.
-- **Not covered.** Pages behind the sign-in have no session here, so the app shell and
-  the settings run only in the pull request lanes, and the Memlab scenario `home` only at night. The
-  specs without the tag also stay in the pull request lanes: the accessibility specs, those that submit the sign-in, registration, two-factor and social
-  forms, and the visual specs of notifications, the submit loader and phones. Nobody has checked
-  yet which of them could run here with their stubs, and S18.7 asks for all that can. Lighthouse
-  and the visual suite leave out the page for an unknown address, because both refuse a page with
-  status 404. The e2e suite opens it.
+- **Not covered.** Pages behind the sign-in have no session here, so the app shell and the settings
+  run only in the pull request lanes, and the Memlab scenario `home` only at night. The specs
+  without the tag also stay in the pull request lanes: the accessibility specs, those that submit
+  the sign-in, registration, two-factor and social forms, and the visual specs of notifications, the
+  submit loader and phones. Nobody has checked yet which of them could run here with their stubs,
+  and S18.7 asks for all that can. Lighthouse and the visual suite leave out the page for an unknown
+  address, because both refuse a page with status 404. The e2e suite opens it.
 - **Links in an e-mail.** The pages that confirm an address redeem their token as soon as they load,
   which is a mutation. Lighthouse opens them without a token here, so it audits the message for a
   broken link.

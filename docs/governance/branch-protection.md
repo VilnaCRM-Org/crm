@@ -11,7 +11,7 @@ the reason in the same pull request.
 ## Required status checks on `main`
 
 A classic branch protection rule and the ruleset `main: checks` (30418955) require these checks. The
-rules match the job name only. Read them back with the two commands in "Ruleset: require merge queue".
+rules match the job name only. Read them back with the commands in "Ruleset: require merge queue".
 
 | Required check                        | Workflow file               | Rule    | Drafts       |
 | ------------------------------------- | --------------------------- | ------- | ------------ |
