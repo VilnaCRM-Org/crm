@@ -28,7 +28,7 @@ const workflowEntries = (): [string, string][] =>
 
 describe('workflow-security gate (issue #174)', () => {
   const makefile = readRepoFile('Makefile');
-  const workflow = readWorkflow('workflow-security.yml');
+  const workflow = readWorkflow('quick-checks.yml');
 
   it('pins zizmor by digest and audits every workflow at the medium severity threshold', () => {
     expect(makefile).toMatch(
@@ -50,6 +50,7 @@ describe('workflow-security gate (issue #174)', () => {
   it('blocks every pull request to main rather than a filtered subset', () => {
     expect(workflow).toMatch(/on:\n {2}pull_request:\n {4}branches: \['main'\]/);
     expect(directivesOf(workflow)).not.toContain('paths:');
+    expect(directivesOf(workflow)).not.toContain('pull_request.draft');
   });
 
   it('keeps the gate out of `make lint`, whose aggregate is mirrored by CI_LINT_TARGETS', () => {
@@ -77,7 +78,15 @@ describe('workflow action-pin hygiene (issue #174)', () => {
       usesRefsOf(contents).filter((ref) => LOCAL_WORKFLOW_REF.test(ref))
     );
 
-    expect(local).toEqual(['    uses: ./.github/workflows/autorelease.yml']);
+    expect(local.sort()).toEqual(
+      [
+        'autorelease',
+        'bats-testing',
+        'load-testing',
+        'memory-leak-testing',
+        'mutation-testing',
+      ].map((name) => `    uses: ./.github/workflows/${name}.yml`)
+    );
   });
 
   it.each(workflows)('%s uses no archived or mutable-branch action', (_name, contents) => {
@@ -124,7 +133,7 @@ describe('scorecard posture monitor (issue #175)', () => {
 });
 
 describe('binding YAML format gate (issue #161)', () => {
-  const workflow = readWorkflow('yaml-formater.yml');
+  const workflow = readWorkflow('quick-checks.yml');
   const makefile = readRepoFile('Makefile');
 
   it('replaces the auto-format-and-commit no-op with a real check', () => {
@@ -155,9 +164,9 @@ describe('binding YAML format gate (issue #161)', () => {
     expect(makefile).toMatch(/^CI_LINT_TARGETS\s+=.*\blint-compose\b/m);
   });
 
-  it('keeps the workflow file name and the yamlfmt job identity', () => {
-    expect(workflow).toContain('name: format yaml files');
-    expect(workflow).toMatch(/^ {2}yamlfmt:$/m);
+  it('runs in the required job of the quick checks, without the dev container', () => {
+    expect(workflow).toMatch(/^ {4}name: quick checks$/m);
+    expect(directivesOf(workflow)).not.toContain('make start');
   });
 
   it('pins prettier to the version bun.lock resolves, so the YAML paths cannot disagree', () => {

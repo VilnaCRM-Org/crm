@@ -11,13 +11,13 @@ permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  secrets:
-    name: secret scan
+  scan:
+    name: supply-chain scan
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -30,49 +30,36 @@ jobs:
       - name: Scan the git history for secrets
         run: make scan-secrets
 
-  dependencies:
-    name: dependency scan
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
       - name: Restore the vulnerability database
+        if: ${{ !cancelled() }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .trivy-cache
           key: trivy-db-${{ github.run_id }}
           restore-keys: trivy-db-
 
+      # Each scan runs even when an earlier one failed, so one run shows every verdict.
       - name: Scan the production dependency closure
+        if: ${{ !cancelled() }}
         run: make scan-dependencies
 
-  image:
-    name: image scan
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Restore the vulnerability database
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .trivy-cache
-          key: trivy-db-${{ github.run_id }}
-          restore-keys: trivy-db-
-
       - name: Build and scan the deployable production image
+        if: ${{ !cancelled() }}
         run: make scan-image
+
+      # sbom.yml attaches the documents to a release; here a pull request proves they can be made.
+      - name: Generate the CycloneDX SBOMs
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: make sbom
+
+      - name: Upload the SBOMs
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: sbom/*.cdx.json
+          if-no-files-found: error
+          retention-days: 14
 
   audit:
     name: full-tree dependency audit

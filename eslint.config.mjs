@@ -903,7 +903,7 @@ export default [
   // Source (issue #173): deterministic lint-level SAST over the dominant SPA XSS and
   // code-execution sink classes. This is the only security analysis that runs pre-commit
   // (Husky) and fails in seconds; CodeQL (`security testing`) is the complementary
-  // dataflow layer. `eslint-suppressions.yml` already forbids inline suppression
+  // dataflow layer. `quick-checks.yml` already forbids inline suppression
   // directives, so these rules cannot be bypassed at the call site — fix the sink,
   // never silence it.
   // The rule set is deliberately frozen: `eslint-plugin-security`'s recommended preset is
@@ -929,7 +929,7 @@ export default [
   // Source (issue #136): the curated eslint-plugin-sonarjs bug-pattern set, at `error` because a
   // `warn` never fails `eslint .` (the issue-#164 lesson). Same scope as the #173 SAST block. No
   // later block sets a `sonarjs/*` rule, so flat config's per-rule replacement cannot drop one.
-  // Fix a finding at the source; `eslint-suppressions.yml` rejects any inline directive.
+  // Fix a finding at the source; `quick-checks.yml` rejects any inline directive.
   {
     files: ['src/**/*.ts', 'src/**/*.tsx'],
     ignores: ['**/*.stories.*', '**/*.test.*', '**/*.spec.*', '**/*.d.ts'],

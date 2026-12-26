@@ -1,8 +1,6 @@
 name: sbom
 
 on:
-  pull_request:
-    branches: ['main']
   release:
     types: [published]
   workflow_dispatch:
@@ -15,8 +13,8 @@ on:
 permissions: {}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag || '' }}

@@ -388,8 +388,8 @@ ci: ## Run the full local CI flow: setup, lint, dev tests, mutation, prod setup,
 	make ci-test-prod
 
 # What must pass before the cluster image is published (publish.yml, issue #417). It is `make ci`
-# without mutation testing and without the suites that need the prod stack: every pull request runs
-# those in workflows of their own, and a push to main would wait for hours here.
+# without mutation testing and without the suites that need the prod stack: the nightly run and every
+# pull request that is ready run those in workflows of their own, and a push to main would wait for hours here.
 ci-publish-gate: ## Run every check that must pass before the cluster image is published (issue #417)
 	make ci-setup
 	make ci-lint
@@ -565,7 +565,7 @@ lint-actionlint: ## Lint the GitHub Actions workflows with actionlint (requires 
 	docker run --rm -v "$(CURDIR):/repo" -w /repo $(ACTIONLINT_IMAGE) -shellcheck=
 
 # Standalone by design, not part of `make lint`: needing no dev container is what lets the
-# `workflow security` job report in seconds and still report when the compose stack cannot start.
+# `quick checks` job report in seconds and still report when the compose stack cannot start.
 lint-zizmor: ## Audit the workflows for security regressions with zizmor (Docker; standalone)
 	docker run --rm -v "$(CURDIR):/repo" -w /repo $(ZIZMOR_IMAGE) $(ZIZMOR_ARGS) .github/workflows/
 
@@ -1023,6 +1023,15 @@ test-load-error-pages: start-prod wait-for-prod-health prepare-results-dir ## Ex
 	$(LOAD_TESTS_RUN_ERROR_PAGES)
 
 test-load-password-recovery: start-prod wait-for-prod-health prepare-results-dir ## Execute load tests against the password-recovery request and reset pages of the prod container (issue #315).
+	$(LOAD_TESTS_RUN_PASSWORD_RECOVERY)
+
+# A `run_*` variable set to `true` in the k6 container leaves that scenario OUT (tests/load/utils/utils.js).
+test-load-smoke: K6 = $(DOCKER_COMPOSE) $(DOCKER_COMPOSE_TEST_FILE) --profile load run --rm \
+	-e run_average=true -e run_stress=true -e run_spike=true k6
+test-load-smoke: start-prod wait-for-prod-health prepare-results-dir ## Execute only the smoke scenario of the four load suites; every pull request that is ready runs it.
+	$(LOAD_TESTS_RUN)
+	$(LOAD_TESTS_RUN_SIGNUP)
+	$(LOAD_TESTS_RUN_ERROR_PAGES)
 	$(LOAD_TESTS_RUN_PASSWORD_RECOVERY)
 
 lighthouse-desktop: lighthouse-setup ## Run a Lighthouse audit using desktop viewport settings to evaluate performance and best practices

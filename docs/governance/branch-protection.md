@@ -10,46 +10,64 @@ the reason in the same pull request.
 
 ## Required status checks on `main`
 
-A classic branch protection rule on `main` now requires status checks: the release App's push
-on 2026-09-20 was declined with `GH006` and "11 of 11 required status checks are expected"
-(issue #280). Which eleven is not readable back with a contributor-scope token — the
-branch-protection endpoint answers `404` and `rules/branches/main` lists no ruleset — so this
-document cannot yet name them, and no ruleset exists on `main` (the only ruleset targets the
-`v*` tags). The checks a maintainer has to require, and why each one matters, are enumerated in
-CONTRIBUTING.md under "Required status checks (maintainer action)", "Relaxing a gate threshold",
-and "Workflow, YAML, and repository-posture gates"; the workflow files under
-`.github/workflows/` are the source of truth for which checks exist. Until the list is read back
-and recorded here, treat every gate not known to be among the eleven as advisory at the merge
-boundary and binding only by convention.
+A classic branch protection rule and the ruleset `main: checks` (30418955) require these checks. The
+rules match the job name only. Read them back with the command in "Ruleset: require merge queue".
+
+| Required check                        | Workflow file               | Rule    | Drafts       |
+| ------------------------------------- | --------------------------- | ------- | ------------ |
+| `quick checks`                        | `quick-checks.yml`          | classic | run          |
+| `static`                              | `static-testing.yml`        | classic | run          |
+| `conventional commit contract`        | `commitlint.yml`            | classic | run          |
+| `integration`                         | `integration-testing.yml`   | classic | fail at once |
+| `Analyze (typescript)`                | `security-testing.yml`      | classic | run          |
+| `unit`                                | `unit-testing.yml`          | classic | run          |
+| `supply-chain scan`                   | `supply-chain-security.yml` | classic | run          |
+| `auth seed gate and security headers` | `security-testing.yml`      | classic | run          |
+| `crm chart`                           | `chart-testing.yml`         | ruleset | run          |
+| `release / Release shape`             | `service-ci.yml`            | ruleset | run          |
+
+bootstrap-infrastructure#949 joined the short checks and moved the long ones to the night. The list
+above holds once the owner has run this command, right before that pull request is merged. It
+removes `bats` (now nightly, except the six suites of the security gates, which are a step of
+`quick checks`), `OpenAPI breaking-change gate`, `eslint-suppressions`,
+`no binding threshold weakened`, `zizmor` and `yamlfmt` (now steps of `quick checks`), and
+`dependency-cruiser` and `rust-code-analysis` (both already part of `make lint`, so `static` is
+required instead). It adds `unit`, `supply-chain scan` and `auth seed gate and security headers`,
+which reported before but did not block. 15368 is GitHub Actions:
+
+```bash
+gh api -X PATCH repos/VilnaCRM-Org/crm/branches/main/protection/required_status_checks --input - <<'JSON'
+{"strict": true, "checks": [
+  {"context": "quick checks", "app_id": 15368},
+  {"context": "static", "app_id": 15368},
+  {"context": "conventional commit contract", "app_id": 15368},
+  {"context": "integration", "app_id": 15368},
+  {"context": "Analyze (typescript)", "app_id": 15368},
+  {"context": "unit", "app_id": 15368},
+  {"context": "supply-chain scan", "app_id": 15368},
+  {"context": "auth seed gate and security headers", "app_id": 15368}
+]}
+JSON
+```
+
+A pull request that was opened before needs `main` merged into it, because its old workflows never
+report the new names.
 
 ### Supply-chain gates — issues #140 and #141
 
-The supply-chain workflows added by issue #140 report on every pull request, so their jobs join
-the list CONTRIBUTING.md enumerates. GitHub matches a required check by
-`<workflow name> / <job name>`, which is the string to type into the required-checks search box:
+The supply-chain checks of issue #140 report on every pull request, drafts included, as one job.
+Its name is `supply-chain scan`. A red run means a committed secret,
+a scanner that detects none, a fixable HIGH/CRITICAL CVE in the production tree or in the deployable
+image, or a release that could ship no SBOM.
 
-| Required check                            | What a red run means                               |
-| ----------------------------------------- | -------------------------------------------------- |
-| `supply-chain security / secret scan`     | A committed secret, or a scanner that detects none |
-| `supply-chain security / dependency scan` | A fixable HIGH/CRITICAL CVE in the production tree |
-| `supply-chain security / image scan`      | The same policy over the deployable image          |
-| `sbom / generate`                         | A release that could ship with no SBOM             |
-
-Six jobs must **not** be required, because a check that never reports on a pull request either
-leaves every pull request pending forever or gates nothing. `contract drift`,
-`nightly flake audit`, and `scorecard / analysis` have no `pull_request` trigger, so a pull
+These jobs must **not** be required, because a check that never reports on a pull request either
+leaves every pull request pending forever or gates nothing. `contract drift`, `nightly flake audit`,
+`nightly suites`, `sbom` and `scorecard / analysis` have no `pull_request` trigger, so a pull
 request would wait on a status that never arrives.
-`supply-chain security / full-tree dependency audit`, `sbom / attach to release` and
-`sbom / report a release without SBOM` do trigger on the workflow's pull-request run but skip
-themselves by their own `if:` — a skipped check counts as satisfied, so requiring any of them
-would imply a gate that does not exist. The audit job
-is skipped on purpose: the dev-tooling advisories it reports go to a `dependency-audit` tracking
-issue rather than a red check.
-
-> **Outstanding prerequisite.** These four rows extend the list in CONTRIBUTING.md. Whether the
-> classic rule on `main` already requires any of them cannot be read back with a contributor
-> token (see the top of this section), so treat them as not yet applied until the eleven
-> required checks are recorded here. Adding them is a maintainer action.
+`supply-chain security / full-tree dependency audit` does trigger on the workflow's pull-request run
+but skips itself by its own `if:` — a skipped check counts as satisfied, so requiring it would imply
+a gate that does not exist. The audit job is skipped on purpose: the dev-tooling advisories it
+reports go to a `dependency-audit` tracking issue rather than a red check.
 
 ### Cluster release checks — issue #417
 
@@ -84,27 +102,25 @@ boundary: GitHub builds the speculative merge result on a `gh-readonly-queue/mai
 dispatches a `merge_group` event for it, and merges only once the required checks report green
 on that ref.
 
-The in-repo half is applied. Five workflows declare `merge_group:` beside their `pull_request`
-trigger — `static testing`, `unit testing`, `bats testing`, `eslint suppressions` and
-`dependency cruiser` — and their concurrency group keys on
+The in-repo half is applied. Three workflows declare `merge_group:` beside their `pull_request`
+trigger — `static testing`, `unit testing` and `quick checks` — and their concurrency group keys on
 `github.event.merge_group.head_ref` with `cancel-in-progress` true **only** for a pull-request
 run, so a push to a pull request cannot cancel a queue entry that is already being verified.
 `static testing` skips its three ADR-drift steps on a queue run: that gate diffs against
 `github.base_ref` and reads the pull-request body and labels, none of which a `merge_group`
 event carries, and its verdict was already decided on the pull request the entry was built from.
-`tests/unit/tooling/merge-queue-gates.test.ts` pins the set both ways, so a sixth workflow
-cannot join the queue silently and none of the five can leave it.
+`quick checks` skips the contract gates and the gate ratchet for the same reason.
+`tests/unit/tooling/merge-queue-gates.test.ts` pins the set both ways, so a fourth workflow
+cannot join the queue silently and none of the three can leave it.
 
 Every other workflow stays pull-request-only, each for a stated reason:
 
-- **`mutation testing`** is a 96-way sharded matrix; queuing it would add its wall-clock and
+- **`nightly suites`** holds a 96-way sharded matrix; queuing it would add its wall-clock and
   96 runners to every merge.
-- **`e2e testing`, `visual tests`, `performance testing`, `load testing`,
-  `memory-leak testing` and `integration testing`** are minutes of browser or measurement
-  wall-clock each; the queue is for the fast, deterministic gates.
-- **`gate ratchet`, `conventional commit contract`, `contract testing` and `codecov`** read the
-  pull-request payload — the merge base and base tip, the title, the labels, the body — which a
-  `merge_group` event does not carry.
+- **`e2e testing`, `visual tests`, `performance testing` and `integration testing`** are minutes of
+  browser or measurement wall-clock each; the queue is for the fast, deterministic gates.
+- **`conventional commit contract`** reads the pull-request payload — the title and the base — which
+  a `merge_group` event does not carry.
 - **`bundle size`, `dockerfile performance`, `storybook testing` and `image optimization`** are
   path-filtered; a filtered workflow can skip itself, and a skipped required check counts as
   satisfied.
@@ -117,45 +133,42 @@ must be migrated into the same ruleset, because required checks and the merge qu
 evaluated by one rule set and a check required by the classic rule but absent from the queue
 context leaves every queue entry waiting until its status-check timeout expires and fails.
 
-| Setting                                  | Value                                  |
-| ---------------------------------------- | -------------------------------------- |
-| Ruleset name                             | `main merge queue`                     |
-| Target                                   | Branch — default branch (`main`)       |
-| Rule                                     | Require merge queue                    |
-| Merge method                             | Squash and merge                       |
-| Build concurrency                        | 1                                      |
-| Minimum / maximum group size             | 1 / 5                                  |
-| Wait time to meet minimum group size     | 5 minutes                              |
-| Require all queue entries to pass checks | Enabled                                |
-| Status check timeout                     | 60 minutes                             |
-| Required status checks                   | Exactly the five contexts listed below |
+| Setting                                  | Value                                   |
+| ---------------------------------------- | --------------------------------------- |
+| Ruleset name                             | `main merge queue`                      |
+| Target                                   | Branch — default branch (`main`)        |
+| Rule                                     | Require merge queue                     |
+| Merge method                             | Squash and merge                        |
+| Build concurrency                        | 1                                       |
+| Minimum / maximum group size             | 1 / 5                                   |
+| Wait time to meet minimum group size     | 5 minutes                               |
+| Require all queue entries to pass checks | Enabled                                 |
+| Status check timeout                     | 60 minutes                              |
+| Required status checks                   | Exactly the three contexts listed below |
 
-A workflow is not a status-check context. GitHub matches a required check by
-`<workflow name> / <job name>`, and only these five contexts report on `merge_group`:
+A workflow is not a status-check context. A rule matches the
+job name only, without the workflow name, and only these three contexts report on `merge_group`:
 
-| Required status-check context               | Workflow file             | On `merge_group` |
-| ------------------------------------------- | ------------------------- | ---------------- |
-| `static testing / static`                   | `static-testing.yml`      | Yes              |
-| `unit testing / unit`                       | `unit-testing.yml`        | Yes              |
-| `bats testing / bats`                       | `bats-testing.yml`        | Yes              |
-| `eslint-suppressions / eslint-suppressions` | `eslint-suppressions.yml` | Yes              |
-| `dependency cruiser / dependency-cruiser`   | `dependency-cruiser.yml`  | Yes              |
+| Required status-check context | Workflow file        | On `merge_group` |
+| ----------------------------- | -------------------- | ---------------- |
+| `static`                      | `static-testing.yml` | Yes              |
+| `unit`                        | `unit-testing.yml`   | Yes              |
+| `quick checks`                | `quick-checks.yml`   | Yes              |
 
 The required-check list is what makes or breaks the queue. GitHub applies one list to both the
 pull-request and the queue context, and a required context that never reports on `merge_group`
 leaves every queue entry pending until the status-check timeout expires and fails it. The
-classic rule on `main` requires eleven contexts today, and this document cannot name them (see
-the top of the file). **Enabling the queue therefore starts with an admin reading that list**:
+required checks are listed at the top of this file. **Enabling the queue starts with an admin
+reading that list back**:
 
 ```bash
 gh api repos/VilnaCRM-Org/crm/branches/main/protection/required_status_checks --jq '.contexts[]'
 ```
 
-and reconciling every context against the table above. A context that is one of the five stays
-required. A context that is not — `mutation testing / merge and enforce gate`, the Lighthouse
-jobs, the browser suites, `conventional commit contract`, or any other job listed as
-pull-request-only earlier in this section — has exactly two honest futures, and the admin picks
-one per context before the queue goes on:
+and reconciling every context against the table above. A context that is one of the three stays
+required. A context that is not — the Lighthouse jobs, the browser suites,
+`conventional commit contract`, or any other job listed as pull-request-only earlier in this section
+— has exactly two honest futures, and the admin picks one per context before the queue goes on:
 
 - **Keep it required and give its workflow a real `merge_group` run.** That is a decision to
   spend its wall-clock on every merge, which this document deliberately does not make for the
@@ -166,7 +179,7 @@ one per context before the queue goes on:
   the pull request. `main verification` after the merge detects a breakage it would have caught
   and attributes it — it does not prevent it.
 
-Until every one of the eleven has been placed in one of those two rows, the queue must stay off:
+Until every one of them has been placed in one of those two rows, the queue must stay off:
 turning it on with an unreconciled list does not weaken a gate quietly, it stalls every merge.
 Never satisfy a waiting queue by adding a `merge_group:` trigger to a workflow whose job then
 skips itself — a skipped required check counts as a pass, which is a gate that does not exist.
@@ -179,9 +192,9 @@ Record the ruleset ID here once it is created:
 > GitHub dispatches that event only for a branch with a merge queue, so nothing changes on a pull
 > request today. Enabling the queue is an admin action with a cascade: the moment it is on, the
 > merge button becomes "Merge when ready" and any required context that does not report on
-> `merge_group` stalls the queue, which is why the eleven-context reconciliation above has to
+> `merge_group` stalls the queue, which is why the reconciliation above has to
 > land in the same ruleset edit, and why its outcome — which contexts were kept, which were
-> dropped — is recorded here. Verify it by queuing one pull request and confirming the five
+> dropped — is recorded here. Verify it by queuing one pull request and confirming the three
 > contexts reported once more on the `gh-readonly-queue/main/...` ref before it merged.
 
 ## Code scanning results (CodeQL) — issue #172
@@ -248,8 +261,8 @@ duplication.
 ## Secret scanning and push protection
 
 Secret detection has two halves, and only one of them lives in this repository. The in-repo half
-is `make scan-secrets` — the `supply-chain security / secret scan` job — which runs gitleaks over
-the full git history on every pull request and weekly, then proves the scanner still detects a
+is `make scan-secrets` — the `supply-chain security / supply-chain scan` job — which runs gitleaks
+over the full git history on every pull request and weekly, then proves the scanner still detects a
 seeded synthetic key so a misconfigured run cannot pass vacuously. It is a detective control: by
 the time it reports, the secret has already been pushed and is already compromised.
 

@@ -18,13 +18,7 @@ type Workflow = {
   jobs: Record<string, { steps?: Step[] }>;
 };
 
-const MERGE_QUEUE_WORKFLOWS = [
-  'bats-testing.yml',
-  'dependency-cruiser.yml',
-  'eslint-suppressions.yml',
-  'static-testing.yml',
-  'unit-testing.yml',
-];
+const MERGE_QUEUE_WORKFLOWS = ['quick-checks.yml', 'static-testing.yml', 'unit-testing.yml'];
 
 const PR_ONLY_CANCEL = "${{ github.event_name == 'pull_request' }}";
 
@@ -70,6 +64,7 @@ describe('merge-queue gating (issue #185, phase 2)', () => {
 
   it('keeps the sharded mutation matrix and the browser suites out of the queue', () => {
     for (const file of [
+      'nightly-suites.yml',
       'mutation-testing.yml',
       'e2e-testing.yml',
       'visual-testing.yml',
@@ -92,6 +87,23 @@ describe('merge-queue gating (issue #185, phase 2)', () => {
     }
     for (const run of ['make start', 'make lint', 'make codegen-check']) {
       expect(steps.find((step) => step.run === run)?.if).toBeUndefined();
+    }
+  });
+
+  it('skips only the base-branch gates of the quick checks on a queue run', () => {
+    const steps = readWorkflow('quick-checks.yml').jobs.quick?.steps ?? [];
+    const onPullRequestOnly = steps
+      .filter((step) => step.if?.includes("github.event_name == 'pull_request'"))
+      .map((step) => step.name);
+
+    expect(onPullRequestOnly).toEqual([
+      'Diff the OpenAPI contract on pin bumps',
+      'Diff the GraphQL schema on pin bumps',
+      'Compare guarded thresholds against the merge base',
+      'Upload report',
+    ]);
+    for (const step of steps.filter(readsPullRequestContext)) {
+      expect(onPullRequestOnly).toContain(step.name);
     }
   });
 });

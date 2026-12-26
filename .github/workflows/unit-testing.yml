@@ -33,3 +33,10 @@ jobs:
 
       - name: Run unit tests
         run: make test-unit-all
+
+      # The coverage of the run above, so the suite does not run a second time only to upload it.
+      - name: Upload coverage to Codecov
+        if: github.event_name == 'pull_request'
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
