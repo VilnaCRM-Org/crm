@@ -151,7 +151,7 @@ and a local address, and refuses anything else.
   `lighthouse/constants.js` that answer 200, with the floors of `lighthouserc.desktop.js` and
   `lighthouserc.mobile.js`.
 - `test-deployed-memory-leak`: the Memlab scenarios that need no session, with the gate of the
-  pull request lane.
+  nightly run.
 - `test-deployed-load`: the k6 smoke on pages and one script, about 50 `GET`, with the floors of
   the homepage smoke in `config.json.dist`. The scenarios average, stress and spike do not run here.
 
@@ -165,9 +165,9 @@ other suites only read, so their twins run the same.
   that no stub answers is aborted, and the test fails (`tests/e2e/utils/read-only-test.ts`). Memlab
   has no such guard; its scenarios here send no form. `tests/unit/tooling/deployed-suites.test.ts`
   keeps the number of tagged files from falling.
-- **Not covered.** Pages behind the sign-in have no session here, so the Memlab scenario `home`,
-  the app shell and the settings run only in the pull request lanes. So do the specs without the
-  tag: the accessibility specs, those that submit the sign-in, registration, two-factor and social
+- **Not covered.** Pages behind the sign-in have no session here, so the app shell and
+  the settings run only in the pull request lanes, and the Memlab scenario `home` only at night. The
+  specs without the tag also stay in the pull request lanes: the accessibility specs, those that submit the sign-in, registration, two-factor and social
   forms, and the visual specs of notifications, the submit loader and phones. Nobody has checked
   yet which of them could run here with their stubs, and S18.7 asks for all that can. Lighthouse
   and the visual suite leave out the page for an unknown address, because both refuse a page with

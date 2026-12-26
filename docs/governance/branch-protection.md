@@ -11,7 +11,7 @@ the reason in the same pull request.
 ## Required status checks on `main`
 
 A classic branch protection rule and the ruleset `main: checks` (30418955) require these checks. The
-rules match the job name only. Read them back with the command in "Ruleset: require merge queue".
+rules match the job name only. Read them back with the two commands in "Ruleset: require merge queue".
 
 | Required check                        | Workflow file               | Rule    | Drafts       |
 | ------------------------------------- | --------------------------- | ------- | ------------ |
@@ -66,7 +66,8 @@ required checks only in the ruleset.
 **Owner step, not done yet.** An administrator does it in this order, so that no check is ever
 missing:
 
-1. Settings, Rules, Rulesets, `main: checks`: add the eight checks of the classic rule, each with
+1. Run the command above first, if the classic rule still names `bats`. Then open Settings, Rules,
+   Rulesets, `main: checks`: add the eight checks of the classic rule, each with
    the source GitHub Actions. Leave the bypass list as it is, and never add `vilna-release` to it.
 2. Compare the two lists. The command prints the checks of the classic rule that the ruleset lacks,
    with the App that must report them. Go on only when it prints exactly `active` and `compared`; a
@@ -208,6 +209,8 @@ reading that list back**:
 
 ```bash
 gh api repos/VilnaCRM-Org/crm/branches/main/protection/required_status_checks --jq '.contexts[]'
+gh api repos/VilnaCRM-Org/crm/rulesets/30418955 --jq '.rules[]
+  | select(.type == "required_status_checks") | .parameters.required_status_checks[].context'
 ```
 
 and reconciling every context against the table above. A context that is one of the three stays
@@ -416,8 +419,7 @@ The robot waits 15 minutes for the checks, which took 7, 10 and 16 minutes on th
 requests of 2026-12-25. When they are slower, its run is red, and a person merges. A longer wait is
 a change of `MERGE_WAIT` in bootstrap-infrastructure.
 
-[auto]:
-https://github.com/VilnaCRM-Org/bootstrap-infrastructure/blob/main/docs/automatic-releases.md
+[auto]: https://github.com/VilnaCRM-Org/bootstrap-infrastructure/blob/main/docs/automatic-releases.md
 
 ## Commit and tag signing
 
