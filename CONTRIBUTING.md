@@ -1061,6 +1061,11 @@ reverted on its own. `open-pull-requests-limit` is 10 for `bun` (the grouped min
 request takes one slot and each pending major takes one) and 5 for `github-actions` and
 `docker`.
 
+Dependabot does not rebase an open request by itself (`rebase-strategy: 'disabled'`), because every
+merge to `main` would restart its CI. Before you merge one that is behind or has a conflict, comment
+`@dependabot rebase` on it and wait for its checks. This covers security updates too: take those
+first, because one with a conflict waits until somebody comments.
+
 Four updates are declined standing, as `ignore` entries in `.github/dependabot.yml`, so they
 stop reopening:
 

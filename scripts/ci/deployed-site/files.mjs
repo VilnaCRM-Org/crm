@@ -23,6 +23,9 @@ const MIME = [
   [/\.woff2$/, /woff2/i],
 ];
 
+const fromCloudflareCache = (response) =>
+  /HIT|STALE|UPDATING/i.test(header(response, 'cf-cache-status'));
+
 const isImmutable = (response) =>
   /immutable/i.test(cacheControl(response)) && maxAge(response) >= YEAR;
 
@@ -53,16 +56,39 @@ const fileProblems = (file, response, head, direct) =>
   ]);
 
 /** Every script, style and icon that a shell names. The runtime config has its own check. */
-export async function checkFiles({ request, report, options }, files, owner = '') {
+export async function checkFiles({ request, report, options }, files) {
   for (const file of files.filter((name) => name !== '/runtime-config.js')) {
     const response = await request('GET', file);
     const head = await request('HEAD', file);
     const problems = fileProblems(file, response, head, options.direct);
 
+    report.expect(problems.length === 0, `${file} answers`, `${file}: ${problems.join('; ')}`);
+  }
+}
+
+/**
+ * The files of the release before. Cloudflare may still hold a copy of one that the image has lost.
+ * The query is new in every request, so no copy matches it and the site itself has to answer.
+ */
+export async function checkRetainedFiles({ request, report, options }, files) {
+  for (const file of files) {
+    const fresh = () => `${file}?retained=${randomBytes(6).toString('hex')}`;
+    const response = await request('GET', fresh);
+    const head = await request('HEAD', fresh);
+    const problems = [
+      ...fileProblems(file, response, head, options.direct),
+      ...problemsOf([
+        [
+          [response, head].some(fromCloudflareCache),
+          'the answer came from the Cloudflare cache, not the site',
+        ],
+      ]),
+    ];
+
     report.expect(
       problems.length === 0,
-      `${file}${owner} answers`,
-      `${file}${owner}: ${problems.join('; ')}`
+      `${file} of the previous release answers`,
+      `${file} of the previous release: ${problems.join('; ')}`
     );
   }
 }
@@ -82,10 +108,7 @@ const missingProblems = (response, label) =>
       mayBeStored(response),
       `${label} answer has cache-control "${cacheControl(response)}", which may be stored`,
     ],
-    [
-      /HIT/i.test(header(response, 'cf-cache-status')),
-      `${label} answer came from the Cloudflare cache`,
-    ],
+    [fromCloudflareCache(response), `${label} answer came from the Cloudflare cache`],
   ]);
 
 /** A missing file must be a 404 that nobody keeps, so it is asked twice. */

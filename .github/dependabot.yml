@@ -1,11 +1,14 @@
 version: 2
 
+# No automatic rebase: each merge to main would restart the CI of every open update request. See
+# CONTRIBUTING.md ("Dependency updates").
 updates:
   - package-ecosystem: 'bun'
     directory: '/'
     schedule:
       interval: 'weekly'
       day: 'monday'
+    rebase-strategy: 'disabled'
     open-pull-requests-limit: 10
     labels:
       - 'dependencies'
@@ -37,6 +40,7 @@ updates:
     schedule:
       interval: 'weekly'
       day: 'monday'
+    rebase-strategy: 'disabled'
     open-pull-requests-limit: 5
     labels:
       - 'dependencies'
@@ -63,6 +67,7 @@ updates:
     schedule:
       interval: 'weekly'
       day: 'monday'
+    rebase-strategy: 'disabled'
     open-pull-requests-limit: 5
     labels:
       - 'dependencies'

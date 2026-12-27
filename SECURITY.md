@@ -367,6 +367,12 @@ observability boundary (`src/services/observability/`), which means it inherits 
 IDs, the PII scrubbing pass, and the DSN gate. With an empty `REACT_APP_SENTRY_DSN` the whole
 path is a verified no-op.
 
+A QA run sets the cookie `vilna_synthetic=qa-agent` before the first page. Every Sentry event of that
+browser then has the tag `synthetic: qa-agent`, so its errors can be told from those of visitors.
+Anyone can set the cookie, so it only labels events: nothing is allowed, hidden or skipped because
+of it. For the same reason a Sentry filter or alert must never leave out events with this tag. The app
+loads no analytics, with or without the cookie.
+
 ### Emitted events
 
 | Event                   | Category                 | Raised by                                  |

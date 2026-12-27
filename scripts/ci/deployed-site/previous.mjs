@@ -1,9 +1,9 @@
 /** The files of the release that another site still serves, asked from the site under test. */
-import { checkFiles } from './files.mjs';
+import { checkRetainedFiles } from './files.mjs';
 import { referencedFiles } from './html.mjs';
 import { client, statusOf, text } from './http.mjs';
 import { shellHashProblem } from './shell.mjs';
-import { commitOf, versionProblem } from './version.mjs';
+import { commitOf, indexHashOf, versionProblem } from './version.mjs';
 
 const isStatic = (file) => file.startsWith('/static/');
 
@@ -50,5 +50,11 @@ export async function checkPreviousFiles(site, commit) {
     return;
   }
 
-  await checkFiles(site, files, ' of the previous release');
+  if (indexHashOf(version) === undefined) {
+    report.ok(
+      `the previous release at ${options.previous} names no indexSha256, so its shell was not compared`
+    );
+  }
+
+  await checkRetainedFiles(site, files);
 }
