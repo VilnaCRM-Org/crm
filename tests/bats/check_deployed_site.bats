@@ -19,11 +19,18 @@ setup() {
 }
 
 teardown() {
+  if [ -n "${PREVIOUS_PID:-}" ]; then
+    kill "$PREVIOUS_PID" 2> /dev/null || true
+    wait "$PREVIOUS_PID" 2> /dev/null || true
+  fi
   if [ -n "$ORIGIN_PID" ]; then
     kill "$ORIGIN_PID" 2> /dev/null || true
     wait "$ORIGIN_PID" 2> /dev/null || true
   fi
 }
+
+# A jq filter for a shell that is right but not the one of the fixture: without the hash of that one.
+OTHER_SHELL='.["/version.json"].body |= (fromjson | del(.indexSha256) | tojson)'
 
 # Serves the healthy site of $1 (test or prod) changed by the jq filter $2, then runs the check
 # with the remaining arguments after `--env $1`.
@@ -193,6 +200,148 @@ cloudflare_site() {
   check_site prod "$(cloudflare_site '.')" --direct
   [ "$status" -eq 1 ]
   assert_output_contains '/sign-in: the document differs from the shell of /'
+}
+
+@test "compares the shell with the SHA-256 that the release names" {
+  check_site test '.'
+  [ "$status" -eq 0 ]
+  assert_output_contains 'ok   the shell has the SHA-256 that /version.json names'
+}
+
+@test "passes on the same shell with the Cloudflare script and with letters beyond ASCII" {
+  local body='.["/"].body | sub("</body>"; "<p>Вхід</p></body>")' hash
+  hash="$(node "$FIXTURES/deployed-site-healthy.mjs" prod "$COMMIT" | jq -rj "$body" | sha256sum | cut -d' ' -f1)"
+  check_site prod "map_values(if (.body // \"\" | contains(\"</body>\")) then .body |= sub(\"</body>\"; \"<p>Вхід</p></body>\") else . end)
+    | .[\"/version.json\"].body = ({commit: \"$COMMIT\", indexSha256: \"$hash\"} | tojson)
+    | $(cloudflare_site '.')"
+  echo "$output"
+  [ "$status" -eq 0 ]
+  assert_output_contains 'ok   the shell has the SHA-256'
+}
+
+@test "blocks when every route answers the same shell, but not the one of the release" {
+  check_site test 'map_values(if (.body // "" | contains("</body>")) then .body |= sub("</head>"; "<script>window.x=1</script></head>") else . end)'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'ok   /sign-in answers the shell'
+  assert_output_contains 'FAIL the SHA-256 of the shell is '
+}
+
+@test "blocks on an indexSha256 that is empty or no hash" {
+  local value
+  for value in '""' null '"sha256"'; do
+    check_site test ".[\"/version.json\"].body |= (fromjson | .indexSha256 = $value | tojson)"
+    kill "$ORIGIN_PID"; wait "$ORIGIN_PID" 2> /dev/null || true
+    [ "$status" -eq 1 ]
+    assert_output_contains 'FAIL the SHA-256 of the shell is '
+  done
+}
+
+@test "says that nothing was compared for an image without the indexSha256" {
+  check_site test '.["/version.json"].body |= (fromjson | del(.indexSha256) | tojson)'
+  [ "$status" -eq 0 ]
+  assert_output_contains 'names no indexSha256: the image is older than the field'
+}
+
+@test "blocks when the answer that should name the indexSha256 is an error" {
+  # Three samples come first, so the fourth answer is the one that the hash is read from.
+  check_site test '.["/version.json"] as $good | .["/version.json"] = {answers:
+    [$good, $good, $good, ($good | .status = 503), $good, $good, $good, $good]}' --samples 3
+  [ "$status" -eq 1 ]
+  assert_output_contains 'FAIL /version.json: expected 200'
+  [[ "$output" != *'older than the field'* ]]
+}
+
+# Serves the previous release, whose shell names other files, changed by the jq filter $1.
+previous_site() {
+  local config="$BATS_TEST_TMPDIR/previous.json" log="$BATS_TEST_TMPDIR/previous.log" port=''
+  node "$FIXTURES/deployed-site-healthy.mjs" prod "$OTHER" |
+    jq 'walk(if type == "string" then gsub("abc12345"; "old67890") else . end)' | jq "$1" > "$config.shell"
+  # The hash of its own shell, unless $2 is given instead.
+  jq --arg hash "${2:-$(jq -rj '.["/"].body' "$config.shell" | sha256sum | cut -d' ' -f1)}" \
+    'if .["/version.json"] then .["/version.json"].body |= (fromjson | .indexSha256 = $hash | tojson) else . end' \
+    "$config.shell" > "$config"
+  node "$FIXTURES/deployed-site-origin.mjs" "$config" > "$log" 2>&1 &
+  PREVIOUS_PID=$!
+  for _ in $(seq 1 50); do
+    port="$(sed -n 's/^PORT=//p' "$log" | head -n 1)"
+    [ -n "$port" ] && break
+    sleep 0.1
+  done
+  [ -n "$port" ]
+  PREVIOUS="http://127.0.0.1:${port}"
+}
+
+KEEPS_PREVIOUS='.["/static/js/index.old67890.js"] = .["/static/js/index.abc12345.js"]
+  | .["/static/css/index.old67890.css"] = .["/static/css/index.abc12345.css"]'
+
+@test "passes when the site still has the files that the previous release names" {
+  previous_site '.'
+  check_site test "$KEEPS_PREVIOUS" --previous "$PREVIOUS/"
+  [ "$status" -eq 0 ]
+  assert_output_contains 'ok   /static/js/index.old67890.js of the previous release answers'
+  assert_output_contains 'ok   /static/css/index.old67890.css of the previous release answers'
+}
+
+@test "blocks when a file of the previous release is gone, empty, the shell or not immutable" {
+  local broken
+  previous_site '.'
+  for broken in 'del(.["/static/js/index.old67890.js"])' \
+    '.["/static/js/index.old67890.js"].body = ""' \
+    '.["/static/js/index.old67890.js"] = .["/"]' \
+    '.["/static/js/index.old67890.js"].headers["cache-control"] = "no-cache"'; do
+    check_site test "$KEEPS_PREVIOUS | $broken" --previous "$PREVIOUS"
+    kill "$ORIGIN_PID"; wait "$ORIGIN_PID" 2> /dev/null || true
+    [ "$status" -eq 1 ] || { echo "passed with: $broken" >&2; return 1; }
+    assert_output_contains 'FAIL /static/js/index.old67890.js of the previous release: '
+  done
+}
+
+@test "blocks when the previous site does not answer or names no file" {
+  local broken
+  for broken in '.["/"].status = 503' '.["/"].body = "<html></html>"'; do
+    previous_site "$broken"
+    check_site test "$KEEPS_PREVIOUS" --previous "$PREVIOUS"
+    kill "$ORIGIN_PID" "$PREVIOUS_PID"; wait "$ORIGIN_PID" "$PREVIOUS_PID" 2> /dev/null || true
+    [ "$status" -eq 1 ] || { echo "passed with: $broken" >&2; return 1; }
+    assert_output_contains "FAIL the previous release at $PREVIOUS"
+  done
+}
+
+@test "blocks when the previous site serves the same commit, or does not say which" {
+  previous_site ".[\"/version.json\"].body |= sub(\"$OTHER\"; \"$COMMIT\")"
+  check_site test "$KEEPS_PREVIOUS" --previous "$PREVIOUS"
+  [ "$status" -eq 1 ]
+  assert_output_contains 'it serves the same commit, so nothing can be compared'
+  kill "$ORIGIN_PID" "$PREVIOUS_PID"; wait "$ORIGIN_PID" "$PREVIOUS_PID" 2> /dev/null || true
+
+  previous_site 'del(.["/version.json"])'
+  check_site test "$KEEPS_PREVIOUS" --previous "$PREVIOUS"
+  [ "$status" -eq 1 ]
+  assert_output_contains "FAIL the previous release at $PREVIOUS: /version.json: expected 200"
+}
+
+@test "blocks when the previous site answers with the shell of another release than it names" {
+  previous_site '.' "$(printf other | sha256sum | cut -d' ' -f1)"
+  check_site test "$KEEPS_PREVIOUS" --previous "$PREVIOUS"
+  [ "$status" -eq 1 ]
+  assert_output_contains "FAIL the previous release at $PREVIOUS: the SHA-256 of the shell is "
+}
+
+@test "is void when only the answer with the indexSha256 comes from another release" {
+  check_site test ".[\"/version.json\"] as \$good
+    | (\$good | .body = ({commit: \"$OTHER\", indexSha256: \"x\"} | tojson)) as \$other
+    | .[\"/version.json\"] = {answers: [\$good, \$good, \$good, \$other, \$good, \$good, \$good]}" --samples 3
+  [ "$status" -eq 3 ]
+  [[ "$output" != *FAIL* ]]
+}
+
+@test "refuses a previous site that is no address or has a path" {
+  local value
+  for value in app.vilnacrm.com ftp://app.vilnacrm.com https://app.vilnacrm.com/sign-in 'https://app.vilnacrm.com/?a=1'; do
+    run node "$SCRIPT" http://127.0.0.1:9 --env test --previous "$value"
+    [ "$status" -eq 2 ]
+    assert_output_contains '--previous must be the address of a site, without a path'
+  done
 }
 
 @test "blocks on an app route that is a 404" {
@@ -386,14 +535,14 @@ cloudflare_site() {
 }
 
 @test "accepts a minified shell whose attributes have no quotes" {
-  check_site test 'with_entries(.value.body |= (if type == "string" then gsub("id=\"root\""; "id=root") | gsub("id=\"app-runtime-config\""; "id=app-runtime-config") | gsub("src=\"/runtime-config.js\""; "src=/runtime-config.js") | gsub("href=\"/favicon.ico\""; "href=/favicon.ico") else . end))'
+  check_site test "$OTHER_SHELL"' | with_entries(.value.body |= (if type == "string" then gsub("id=\"root\""; "id=root") | gsub("id=\"app-runtime-config\""; "id=app-runtime-config") | gsub("src=\"/runtime-config.js\""; "src=/runtime-config.js") | gsub("href=\"/favicon.ico\""; "href=/favicon.ico") else . end))'
   [ "$status" -eq 0 ]
   assert_output_contains 'the shell holds the #app-runtime-config block'
   assert_output_contains 'the shell loads /runtime-config.js'
 }
 
 @test "accepts a shell whose attributes use single quotes" {
-  check_site test 'with_entries(.value.body |= (if type == "string" then gsub("id=\"root\""; "id=\u0027root\u0027") | gsub("id=\"app-runtime-config\""; "id=\u0027app-runtime-config\u0027") else . end))'
+  check_site test "$OTHER_SHELL"' | with_entries(.value.body |= (if type == "string" then gsub("id=\"root\""; "id=\u0027root\u0027") | gsub("id=\"app-runtime-config\""; "id=\u0027app-runtime-config\u0027") else . end))'
   [ "$status" -eq 0 ]
 }
 
@@ -414,7 +563,7 @@ cloudflare_site() {
 }
 
 @test "reads src and href, not the data-src or data-href before them" {
-  check_site test 'with_entries(.value.body |= (if type == "string" then gsub("defer src="; "defer data-src=\"/static/js/gone.js\" src=") | gsub("href=\"/favicon.ico\""; "data-href=\"/gone.ico\" href=\"/favicon.ico\"") else . end))'
+  check_site test "$OTHER_SHELL"' | with_entries(.value.body |= (if type == "string" then gsub("defer src="; "defer data-src=\"/static/js/gone.js\" src=") | gsub("href=\"/favicon.ico\""; "data-href=\"/gone.ico\" href=\"/favicon.ico\"") else . end))'
   [ "$status" -eq 0 ]
   assert_output_contains '/static/js/index.abc12345.js'
   [[ "$output" != *gone* ]]

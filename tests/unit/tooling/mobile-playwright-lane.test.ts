@@ -37,7 +37,9 @@ describe('mobile device emulation lane', () => {
 
   it('defines the lane globs the projects are scoped by', () => {
     expect(playwrightConfig).toContain("const MOBILE_LANE = '**/mobile/**/*.spec.ts';");
-    expect(playwrightConfig).toContain("const DESKTOP_LANE_IGNORE = '**/mobile/**';");
+    expect(playwrightConfig).toContain(
+      "const DESKTOP_LANE_IGNORE = ['**/mobile/**', '**/flag-relay/**'];"
+    );
   });
 
   it('keeps the desktop projects out of the mobile lane', () => {

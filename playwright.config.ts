@@ -41,8 +41,9 @@ const devSnapshotPathTemplate =
 // Mobile lane (#154). Specs under a `mobile/` folder run ONLY on the mobile-device
 // projects, which carry isMobile/hasTouch/DPR from the built-in descriptors; the
 // desktop projects must skip them or `tap()` fails and the touch signal is lost.
+// Specs under `flag-relay/` need a local relay: only `make test-image-e2e` runs them (S28.3).
 const MOBILE_LANE = '**/mobile/**/*.spec.ts';
-const DESKTOP_LANE_IGNORE = '**/mobile/**';
+const DESKTOP_LANE_IGNORE = ['**/mobile/**', '**/flag-relay/**'];
 
 // Snapshot path: relies on Playwright defaults, which match the repo convention
 // of `{spec-file-name}-snapshots/{snapshot-name}-{projectName}-{platform}.png`.

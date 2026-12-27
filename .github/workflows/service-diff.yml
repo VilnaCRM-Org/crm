@@ -1,0 +1,27 @@
+# Shows what a pull request changes in the cluster (platform story S36.28): the org workflow renders
+# deploy/chart for test and prod on both sides and keeps one comment with the difference. It is no
+# required check, so it has a path filter; a release pull request changes release.yaml below that path.
+#
+# `pull_request` and never `pull_request_target`: the job runs helm on files of the pull request.
+name: service-diff
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'deploy/chart/**'
+      - '.github/workflows/service-diff.yml'
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  manifests:
+    permissions:
+      contents: read
+      pull-requests: write # the one comment
+    uses: VilnaCRM-Org/bootstrap-infrastructure/.github/workflows/service-diff.yml@036cfaf8e260906fcd76efee54c4fb06645e1bb3 # v0.83.0

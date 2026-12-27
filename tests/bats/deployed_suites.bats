@@ -203,3 +203,17 @@ nothing_ran() { ! grep -E 'docker run|k6 run|check-deployed-site|cli\.js' "$COMM
   run env MEMLAB_SCENARIOS= node --require ./tests/memory-leak/utils/select-scenarios.js -e "$list"
   [ "$status" -ne 0 ]
 }
+
+@test "the flag relay suite runs on a local address only" {
+  local site
+  for site in "$TEST_SITE" "$PROD_SITE"; do
+    run env PATH="$STUB_BIN_DIR:$PATH" COMMAND_LOG="$COMMAND_LOG" SITE_URL="$site" \
+      bash "$MAKEFILE_SANDBOX/scripts/ci/deployed-suite.sh" flag-relay --prod-safe
+    [ "$status" -eq 2 ]
+  done
+  nothing_ran
+  run env PATH="$STUB_BIN_DIR:$PATH" COMMAND_LOG="$COMMAND_LOG" SITE_URL=http://localhost:18087 \
+    bash "$MAKEFILE_SANDBOX/scripts/ci/deployed-suite.sh" flag-relay
+  [ "$status" -eq 0 ]
+  assert_log_contains '--project=flag-relay'
+}

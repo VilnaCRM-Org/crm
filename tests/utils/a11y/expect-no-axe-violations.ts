@@ -4,6 +4,7 @@ import { expect, type Page } from '@playwright/test';
 import applyA11yExceptions from './apply-a11y-exceptions';
 import type { ElementMatcher } from './apply-a11y-exceptions';
 import { WCAG_AA_TAGS } from './axe-config';
+import settleTransitions from './settle-transitions';
 
 const pageElementMatcher =
   (page: Page): ElementMatcher =>
@@ -25,6 +26,7 @@ const pageElementMatcher =
  * shared tag set and fails on any violation not covered by the allowlist.
  */
 export default async function expectNoAxeViolations(page: Page): Promise<void> {
+  await settleTransitions(page);
   const results = await new AxeBuilder({ page })
     .options({ xpath: true })
     .withTags([...WCAG_AA_TAGS])

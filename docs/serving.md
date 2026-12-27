@@ -20,12 +20,19 @@ Its files come from the stage `build`, never from the test harness.
 | Server configuration          | `/etc/static-web-server/static-web-server.toml`     |
 | Runtime configuration         | one mounted file, `/srv/crm/site/runtime-config.js` |
 | Commit of the running release | `/version.json`, field `commit`                     |
+| SHA-256 of its app shell      | `/version.json`, field `indexSha256`                |
 
 Build it with `make build-image` and test it with `make test-image`. The test runs the image as the
 cluster does and checks the table above, every route, the headers and the compressed copies. The
 workflow `image testing` does the same on every pull request, and `publish.yml` on the published
 image. In both the image may have at most 71.25 MB uncompressed. The published one also holds the
 files of earlier releases.
+
+`make test-image-e2e` runs the E2E specs tagged `@deployed` on that image in Chromium, and then
+`tests/e2e/flag-relay` with a local flag relay beside it
+([Feature flags](feature-flags.md#the-flag-relay)). The job `cluster image` runs it on every pull
+request that is no draft. All other browser lanes use the image `test-harness`, which has another
+server. The specs without the tag need its mock server or its seed.
 
 `make scan-image` scans this image too, but Trivy finds no package list in it: the server is one
 static binary. A green scan therefore says nothing about the server. Follow the advisories of
@@ -134,6 +141,22 @@ When the job `smoke` fails on the size, nothing is proposed for release and the 
 release. Do not delete files from the image. Release less often until old releases leave the image,
 and publish again with the next merge. If the release cannot wait, raise the limit in `publish.yml`
 and `image-testing.yml` in a reviewed pull request.
+
+### Check that an image has the files of the release before
+
+`PREVIOUS_SITE_URL` names a site that still serves the release before. The check then asks `SITE_URL`
+for the files under `/static/` that the shell of that other site names. Run it for a release that is
+on test, before its promotion to prod:
+
+```bash
+make check-deployed-site SITE_ENV=test PREVIOUS_SITE_URL=https://app.vilnacrm.com
+```
+
+It is red when a file is missing, empty, answered with the shell or not cached for a year. It is
+also red when the other site does not answer or serves the same commit, as it does after the
+promotion, because then nothing can be compared. It cannot see the lazy chunks, because no page names
+them. For those the image build compares the files with the retention manifest and stops when one is
+missing.
 
 ## The suites on a deployed site
 

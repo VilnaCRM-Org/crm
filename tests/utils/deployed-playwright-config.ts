@@ -69,5 +69,12 @@ export default defineConfig({
       snapshotPathTemplate: '{testDir}/{testFilePath}-snapshots/{arg}-chromium-linux{ext}',
       use: { ...devices['Desktop Chrome'], launchOptions },
     },
+    {
+      // Only on a local image with a local relay (S28.3): deployed-suite.sh refuses a public site.
+      name: 'flag-relay',
+      testDir: path.join(root, 'tests/e2e/flag-relay'),
+      grep: /@flag-relay/,
+      use: { ...devices['Desktop Chrome'], launchOptions },
+    },
   ],
 });

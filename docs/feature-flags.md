@@ -76,6 +76,13 @@ at once when the relay is ready, and waits at most `maxMs` otherwise. A relay th
 slow means `false`, whatever the block says, so a gate stays closed. While the relay is switched
 off, it answers the value of the block or the default.
 
+### Why this provider
+
+The [spike record of S28.3](../specs/417-k8s-static-web-server/planning-artifacts/spike-417-web-flag-provider-2026-12-27.md)
+compares it with the provider of GO Feature Flag: routes, gzip cost, and a relay that is down or allows
+another origin. `make test-image-e2e` repeats the browser part with a local relay in CI.
+The relay cannot refuse an origin itself, so the edge must do it before its public host opens.
+
 ### Not built yet (S18.3)
 
 - **T18.3.5**: the first flag, `user-service.k8s-exposure`, and the mapping from its camelCase name

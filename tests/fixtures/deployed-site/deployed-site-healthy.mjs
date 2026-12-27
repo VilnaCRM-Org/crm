@@ -1,5 +1,6 @@
 // Prints the description of a healthy deployed crm site for deployed-site-origin.mjs.
 // Usage: node deployed-site-healthy.mjs <test|prod> <commit>
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -61,7 +62,10 @@ console.log(
     '/': shellEntry,
     '/version.json': {
       headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
-      body: JSON.stringify({ commit }),
+      body: JSON.stringify({
+        commit,
+        indexSha256: createHash('sha256').update(shell).digest('hex'),
+      }),
     },
     '/runtime-config.js': {
       headers: { 'content-type': 'text/javascript', 'cache-control': 'no-store', ...route },

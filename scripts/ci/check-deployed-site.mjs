@@ -11,8 +11,11 @@
  *      the title `VilnaCRM`, exactly one #root, and the headers of config/security-headers.json,
  *      the derived Content-Security-Policy and the robots header of the environment. An unknown
  *      address answers 404 with the shell (ADR 007) and the same headers, not 200.
+ *      Its SHA-256 is the `indexSha256` of /version.json, which the image build writes. An image
+ *      from before that field has no hash to compare.
  *   4. Every script, style and icon that the shell names: 200, the right type, not HTML, and
- *      `immutable` under /static/.
+ *      `immutable` under /static/. With --previous, the same for the files under /static/ that the
+ *      shell of that other site names: an open page of that release asks this one for them.
  *   5. A missing file under /static/: 404 (the image sends the shell with it, which is fine with
  *      that status), never 200, never cached, asked twice.
  *   6. /health, and HEAD on the shell, the files and the config, which must agree with GET.
@@ -25,9 +28,10 @@
  * against the canary Service with --direct (docs/runbooks/k8s-release-and-rollback.md).
  *
  * Usage: check-deployed-site.mjs <base-url> --env <test|prod> [--commit <sha>] [--direct]
- *          [--route <path>]... [--samples <n>] [--timeout <ms>] [--http-port <n>]
+ *          [--previous <base-url>] [--route <path>]... [--samples <n>] [--timeout <ms>] [--http-port <n>]
  *   --direct  the address is a Service or a pod, with no gateway in front: the headers that the
  *             route sets are not checked
+ *   --previous  a site that still serves the previous release, prod for a release that is on test
  *   --http-port  the port of the plain http address, default 80
  * Exit: 0 passed, 1 a check failed, 2 wrong usage, 3 void (two versions answered).
  */
@@ -39,6 +43,7 @@ import { baselineHeaders, loadPolicy } from './deployed-site.mjs';
 import { checkFiles, checkMissingFiles } from './deployed-site/files.mjs';
 import { client, statusOf } from './deployed-site/http.mjs';
 import { parseOptions } from './deployed-site/options.mjs';
+import { checkPreviousFiles } from './deployed-site/previous.mjs';
 import { createReport, oneLine } from './deployed-site/report.mjs';
 import { checkRuntimeConfig } from './deployed-site/runtime-config.mjs';
 import { checkShell } from './deployed-site/shell.mjs';
@@ -68,6 +73,7 @@ async function run(options) {
     policy,
     request: client(options),
     baseline: baselineHeaders(policy),
+    seen: new Set(),
   };
   const { commit, rollout } = await servedCommit(site);
 
@@ -76,9 +82,10 @@ async function run(options) {
 
   site.config = await checkRuntimeConfig(site);
 
-  const files = await checkShell(site);
+  const files = await checkShell(site, commit);
 
   await checkFiles(site, files);
+  await checkPreviousFiles(site, commit);
   await checkMissingFiles(site);
   await checkHealth(site);
 

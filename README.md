@@ -146,6 +146,7 @@ Linting & Formatting
   make check-auth-seed-gate: scans the built bundles so the test-only preloaded-auth seed cannot ship
   make build-image: builds the cluster image, the last stage of the Dockerfile
   make test-image: runs that image as the cluster does and probes it
+  make test-image-e2e: runs the @deployed E2E specs and the flag relay slice on that image
   make test-chart: lints, unit-tests and renders deploy/chart (needs helm and helm-unittest)
   make test-chart-scripts: runs the Bats suites of the chart and the deployed-site checks on the host
   make check-deployed-site: checks once that the app on test or prod is whole (SITE_ENV, SITE_COMMIT)
@@ -504,6 +505,7 @@ checks. The other rows start when the pull request is ready for review.
 | `image testing`          | The cluster image runs as the cluster runs it          |
 | `chart testing`          | The Helm chart passes its tests and the platform rules |
 | `service-ci`             | Only the release App changes `release.yaml`            |
+| `service-diff`           | Shows the manifest diff of a chart change, not a gate  |
 
 ### Scheduled, push and release monitors
 

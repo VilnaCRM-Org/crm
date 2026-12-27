@@ -11,7 +11,7 @@ DIGEST="sha256:$(printf 'ab%.0s' $(seq 32))"
 
 setup() {
   # `make test-chart-scripts` exports the variables of the Makefile, and these must be the defaults.
-  unset SITE_URL SITE_ENV SITE_COMMIT SITE_SAMPLES
+  unset SITE_URL SITE_ENV SITE_COMMIT SITE_SAMPLES PREVIOUS_SITE_URL
   setup_makefile_test_env
   RELEASE_FILE="$BATS_TEST_TMPDIR/release.yaml"
   RESULTS="$BATS_TEST_TMPDIR/results"
@@ -121,6 +121,11 @@ calls() { grep -c '^node ' "$COMMAND_LOG" || true; }
   assert_log_contains 'check-deployed-site.mjs https://app.vilnacrmtest.com --env test --samples 20'
   run grep -F -- '--commit' "$COMMAND_LOG"
   [ "$status" -ne 0 ]
+  run grep -F -- '--previous' "$COMMAND_LOG"
+  [ "$status" -ne 0 ]
+  run_make_target check-deployed-site PREVIOUS_SITE_URL=https://app.vilnacrm.com
+  [ "$status" -eq 0 ]
+  assert_log_contains '--samples 20 --previous https://app.vilnacrm.com'
   run_make_target check-deployed-site SITE_ENV=prod SITE_COMMIT="$COMMIT"
   [ "$status" -eq 0 ]
   assert_log_contains "check-deployed-site.mjs https://app.vilnacrm.com --env prod --samples 20 --commit $COMMIT"

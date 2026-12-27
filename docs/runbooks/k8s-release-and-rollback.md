@@ -328,7 +328,9 @@ All of them run on the host, not in the dev container:
   with PyYAML. `chart-testing.yml` runs it.
 - `make test-chart-scripts` runs the bats suites of the chart, of the site checks and of this
   runbook. `chart-testing.yml` runs it too.
-- `make check-deployed-site` checks a site once: `SITE_ENV=test` or `prod`, and `SITE_COMMIT`.
+- `make check-deployed-site` checks a site once: `SITE_ENV=test` or `prod`, and `SITE_COMMIT`. With
+  `PREVIOUS_SITE_URL` it also asks for the files of the release before
+  ([Serving](../serving.md#check-that-an-image-has-the-files-of-the-release-before)).
 - `make check-deployed-content` and the targets `test-deployed-*` run the suites on a deployed site
   ([Serving](../serving.md#the-suites-on-a-deployed-site)). Prod accepts only the targets that end in
   `-prod-safe`.
