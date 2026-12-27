@@ -4,6 +4,7 @@ import type { ModuleRegistrar } from '@/config/types/module-registrar';
 
 import appConfig from './app-config';
 import featureFlagService from './feature-flag-service';
+import flagRelaySource from './flags/flag-relay-source';
 import RUNTIME_TOKENS from './tokens';
 
 class RuntimeConfigRegistrar implements ModuleRegistrar {
@@ -15,6 +16,8 @@ class RuntimeConfigRegistrar implements ModuleRegistrar {
   public register(container: DependencyContainer): void {
     container.register(RUNTIME_TOKENS.AppConfig, { useValue: appConfig });
     container.register(RUNTIME_TOKENS.FeatureFlagService, { useValue: featureFlagService });
+    // Not awaited: nothing waits for the relay, and the first paint never needs this graph.
+    void flagRelaySource.connect();
   }
 }
 

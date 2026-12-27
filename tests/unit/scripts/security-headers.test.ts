@@ -110,6 +110,7 @@ describe('scripts/security-headers.js (issue #113)', () => {
       'APP_CONFIG_API_BASE_URL',
       'APP_CONFIG_GRAPHQL_URL',
       'APP_CONFIG_NOTIFICATION_EVENTS_URL',
+      'APP_CONFIG_FLAGS_ENDPOINT',
       'APP_CONFIG_AVATAR_ORIGIN',
     ])('names %s when it points a production browser at its own machine', (variable) => {
       const env = { [variable]: 'http://localhost:4000/graphql' };
@@ -253,12 +254,14 @@ describe('scripts/security-headers.js (issue #113)', () => {
         APP_CONFIG_API_BASE_URL: 'https://api.example/api',
         APP_CONFIG_GRAPHQL_URL: 'https://graphql.example/graphql',
         APP_CONFIG_NOTIFICATION_EVENTS_URL: 'https://events.example',
+        APP_CONFIG_FLAGS_ENDPOINT: 'https://flags.example/relay',
       };
 
       expect(extendRuntimeConnectSrc(serveConfig, policy, env)).toEqual([
         'https://api.example',
         'https://graphql.example',
         'https://events.example',
+        'https://flags.example',
       ]);
       extendRuntimeConnectSrc(serveConfig, policy, env);
 
@@ -268,6 +271,7 @@ describe('scripts/security-headers.js (issue #113)', () => {
         'https://api.example',
         'https://graphql.example',
         'https://events.example',
+        'https://flags.example',
       ]);
     });
 

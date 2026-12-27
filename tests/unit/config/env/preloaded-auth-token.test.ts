@@ -48,10 +48,16 @@ describe('preloadedAuthTokenSeed', () => {
       expect(preloadedAuthTokenSeed.read()).toBe(windowToken);
     });
 
-    it('ignores a blank window token and a blank env token', () => {
+    it('ignores a blank env token', () => {
       process.env[ENV_KEY] = '   ';
 
-      expect(preloadedAuthTokenSeed.read({ [PRELOADED_AUTH_TOKEN_WINDOW_KEY]: '   ' })).toBeNull();
+      expect(preloadedAuthTokenSeed.read({})).toBeNull();
+    });
+
+    it.each(['', '   '])('starts signed out when the window token is "%s"', (blank) => {
+      process.env[ENV_KEY] = buildToken();
+
+      expect(preloadedAuthTokenSeed.read({ [PRELOADED_AUTH_TOKEN_WINDOW_KEY]: blank })).toBeNull();
     });
   });
 

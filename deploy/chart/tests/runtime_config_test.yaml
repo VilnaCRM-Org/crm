@@ -40,6 +40,74 @@ tests:
     asserts:
       - notMatchRegex: { path: data.RUNTIME_CONFIG_JS, pattern: 'cdn' }
 
+  - it: renders the flag relay into the script when it is set
+    template: templates/crm.tpl
+    values:
+      - ../values-prod.yaml
+    set:
+      runtimeConfig.flagsEndpoint: https://flags.vilnacrm.com/relay
+    documentSelector: { path: '$[?(@.kind == "ConfigMap")].metadata.name', value: crm }
+    asserts:
+      - matchRegex:
+          path: data.RUNTIME_CONFIG_JS
+          pattern: '\\"flagsEndpoint\\":\\"https://flags\.vilnacrm\.com/relay\\"'
+
+  - it: adds the origin of the flag relay to connect-src when it is set
+    template: templates/crm.tpl
+    values:
+      - ../values-prod.yaml
+    set:
+      runtimeConfig.flagsEndpoint: https://flags.vilnacrm.com/relay
+    documentSelector: { path: '$[?(@.kind == "HTTPRoute")].metadata.name', value: crm }
+    asserts:
+      - matchRegex:
+          path: spec.rules[0].filters[0].responseHeaderModifier.set[6].value
+          pattern: "connect-src 'self' https://api\\.vilnacrm\\.com https://flags\\.vilnacrm\\.com; "
+
+  - it: treats an empty flag relay as switched off in the script
+    template: templates/crm.tpl
+    values:
+      - ../values-prod.yaml
+    set:
+      runtimeConfig.flagsEndpoint: ''
+    documentSelector: { path: '$[?(@.kind == "ConfigMap")].metadata.name', value: crm }
+    asserts:
+      - notMatchRegex: { path: data.RUNTIME_CONFIG_JS, pattern: flagsEndpoint }
+
+  - it: names the API origin only in connect-src while the flag relay is switched off
+    template: templates/crm.tpl
+    values:
+      - ../values-prod.yaml
+    documentSelector: { path: '$[?(@.kind == "HTTPRoute")].metadata.name', value: crm }
+    asserts:
+      - matchRegex:
+          path: spec.rules[0].filters[0].responseHeaderModifier.set[6].value
+          pattern: "connect-src 'self' https://api\\.vilnacrm\\.com; "
+
+  - it: refuses a clear-text flag relay in prod
+    values:
+      - ../values-prod.yaml
+    set:
+      runtimeConfig.flagsEndpoint: http://flags.vilnacrm.com
+    asserts:
+      - failedTemplate: { errorPattern: flagsEndpoint }
+
+  - it: refuses a clear-text flag relay in test
+    values:
+      - ../values-test.yaml
+    set:
+      runtimeConfig.flagsEndpoint: http://flags.vilnacrmtest.com
+    asserts:
+      - failedTemplate: { errorPattern: flagsEndpoint }
+
+  - it: refuses a flag relay in the zone of the other environment
+    values:
+      - ../values-test.yaml
+    set:
+      runtimeConfig.flagsEndpoint: https://flags.vilnacrm.com
+    asserts:
+      - failedTemplate: { errorPattern: flagsEndpoint }
+
   - it: accepts a flag set to true or false
     template: templates/crm.tpl
     values:

@@ -32,6 +32,9 @@ vilna-service:
   analysis:
     enabled: true
     minRequestRate: 0.5
+    # A canary may be slower than stable while its p95 stays under 0.25 s: this floor times
+    # maxLatencyFactor 1.5. Without it, 0.13 s against 0.08 s stops a good release.
+    latencyFloorSeconds: 0.1666
   # Supplies these requests while a rollout runs, because the app has too few visitors.
   syntheticLoad:
     enabled: true

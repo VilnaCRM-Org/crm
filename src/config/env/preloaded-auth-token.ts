@@ -16,10 +16,11 @@ class PreloadedAuthTokenSeed {
     const activeWindow =
       currentWindow ?? (globalThis as { window?: PreloadedAuthTokenWindow }).window;
 
+    // A blank window token wins over the token of the build: it starts the visit signed out.
     return (
-      activeWindow?.__PRELOADED_AUTH_TOKEN__?.trim() ||
-      process.env.REACT_APP_LHCI_PRELOADED_AUTH_TOKEN?.trim() ||
-      null
+      (
+        activeWindow?.__PRELOADED_AUTH_TOKEN__ ?? process.env.REACT_APP_LHCI_PRELOADED_AUTH_TOKEN
+      )?.trim() || null
     );
   }
 }

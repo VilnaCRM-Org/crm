@@ -67,6 +67,27 @@ Two headers that the plan asked for are not sent, which is a deviation too:
 `X-XSS-Protection` is not sent either. Browsers removed the filter that it controlled.
 `Referrer-Policy` stays `strict-origin`, which never sends a path or a query to another site.
 
+### Public host
+
+Decided on 2026-12-26 for S18.10 and S18.11:
+
+- **No record for `www.app.<domain>`.** The plan let 30 days of access logs decide. AWS and its
+  logs are gone, so nobody can read them. On 2026-12-26 neither `www.app.vilnacrm.com` nor
+  `www.app.vilnacrmtest.com` had an address in public DNS (1.1.1.1 and 8.8.8.8), so no visitor
+  loses a working address. Universal SSL does not cover a second-level host either. _To be
+  confirmed by the owner._
+- **The metrics of static-web-server stay off.** They would be public on the port of the site.
+  Traefik counts the requests by service ([Serving](../serving.md#metrics)). This replaces a
+  criterion of S18.11. _To be confirmed by the owner._
+- **`check-deployed-site.mjs` proves the transport of a public host:** plain http redirects for
+  good to the same address, TLS 1.1 is refused, the certificate matches the name for 14 more days
+  or longer, and brotli and gzip are answered. Cloudflare renews a certificate of 90 days about 30
+  days before its end. With less than 14 days left, the renewal has failed for two weeks and two
+  weeks remain.
+- **Open: no firewall rule answers an injection.** `/?id=1' OR 1=1--` gets status 200 on both
+  hosts and not 403. The rules are the stories S36.7 and S36.8 of bootstrap-infrastructure. The
+  check asks for 403 only when they are live.
+
 ## Positive Consequences
 
 - The pod runs with a read-only root, without a shell and without a writable path.

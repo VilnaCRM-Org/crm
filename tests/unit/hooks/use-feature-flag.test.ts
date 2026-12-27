@@ -4,6 +4,7 @@ import useFeatureFlag from '@/hooks/use-feature-flag';
 import { clearConfigBlock, writeConfigBlock } from '@tests/utils/config-block';
 
 const PROBE_FLAG = 'probeFlag';
+const DISABLED_FLAG = 'disabledProbeFlag';
 
 describe('useFeatureFlag', () => {
   afterEach(() => {
@@ -19,9 +20,9 @@ describe('useFeatureFlag', () => {
   });
 
   it('reports a flag as disabled when the runtime configuration turns it off', () => {
-    writeConfigBlock(JSON.stringify({ flags: { [PROBE_FLAG]: false } }));
+    writeConfigBlock(JSON.stringify({ flags: { [DISABLED_FLAG]: false } }));
 
-    const { result } = renderHook(() => useFeatureFlag(PROBE_FLAG as never));
+    const { result } = renderHook(() => useFeatureFlag(DISABLED_FLAG as never));
 
     expect(result.current).toBe(false);
   });

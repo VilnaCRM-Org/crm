@@ -107,6 +107,7 @@ describe('browser security-header baseline (issue #113)', () => {
         'APP_CONFIG_API_BASE_URL',
         'APP_CONFIG_GRAPHQL_URL',
         'APP_CONFIG_NOTIFICATION_EVENTS_URL',
+        'APP_CONFIG_FLAGS_ENDPOINT',
       ],
     });
 

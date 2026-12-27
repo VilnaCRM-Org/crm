@@ -1,10 +1,12 @@
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, type Page, type Route } from '@playwright/test';
 
 import { buildPassword, buildResetToken, seedFaker } from '@tests/builders';
 import { t } from '@tests/e2e/utils/initialize-localization';
+import test from '@tests/e2e/utils/read-only-test';
 
 import { currentLanguage, notFoundScreens, PAGES, type ScreenSize, screenSizes } from './constants';
 import stabilizePage from './stabilize-page';
+import submitAfterFill from './submit-after-fill';
 import takeStableSnapshot from './take-stable-snapshot';
 
 seedFaker();
@@ -55,9 +57,11 @@ async function answer(page: Page, operation: string, data: unknown): Promise<voi
   });
 }
 
+const onDeployedSites = { tag: ['@deployed', '@prod-safe'] };
+
 test.describe.parallel('Password recovery visual tests (issue #315)', () => {
   for (const screen of screenSizes) {
-    test(`[password-recovery] request form ${screen.name}`, async ({ page }) => {
+    test(`[password-recovery] request form ${screen.name}`, onDeployedSites, async ({ page }) => {
       await page.setViewportSize({ width: screen.width, height: screen.height });
       await stabilizePage(page, PAGES.PASSWORD_RECOVERY);
       await expect(page.getByRole('button', { name: submitLabel })).toBeVisible();
@@ -65,7 +69,7 @@ test.describe.parallel('Password recovery visual tests (issue #315)', () => {
       await takeRecoverySnapshot(page, screen, 'request-form');
     });
 
-    test(`[password-reset] new-password form ${screen.name}`, async ({ page }) => {
+    test(`[password-reset] new-password form ${screen.name}`, onDeployedSites, async ({ page }) => {
       await openNewPasswordForm(page, screen);
 
       await takeRecoverySnapshot(page, screen, 'new-password-form');
@@ -77,20 +81,21 @@ test.describe.parallel('Password recovery visual tests (issue #315)', () => {
       await answer(page, 'RequestPasswordReset', { requestPasswordResetUser: null });
       await page.setViewportSize({ width: screen.width, height: screen.height });
       await stabilizePage(page, PAGES.PASSWORD_RECOVERY);
-      await page.getByPlaceholder(emailPlaceholder).fill('eirene@gmail.com');
+      const emailField = page.getByPlaceholder(emailPlaceholder);
+      await emailField.fill('eirene@gmail.com');
       const answered = page.waitForResponse(
         (response) =>
           response.url().includes('/graphql') &&
           operationOf(response.request().postDataJSON()) === 'RequestPasswordReset'
       );
-      await page.getByRole('button', { name: submitLabel }).click();
+      await submitAfterFill(emailField, page.getByRole('button', { name: submitLabel }));
       await answered;
       await expect(page.getByRole('heading', { level: 1, name: sentTitle })).toBeVisible();
 
       await takeRecoverySnapshot(page, screen, 'sent-step');
     });
 
-    test(`[password-reset] invalid link ${screen.name}`, async ({ page }) => {
+    test(`[password-reset] invalid link ${screen.name}`, onDeployedSites, async ({ page }) => {
       await page.setViewportSize({ width: screen.width, height: screen.height });
       await stabilizePage(page, PAGES.PASSWORD_RESET);
       await expect(page.getByRole('heading', { level: 1, name: invalidTitle })).toBeVisible();
@@ -102,8 +107,9 @@ test.describe.parallel('Password recovery visual tests (issue #315)', () => {
       await answer(page, 'ConfirmPasswordReset', { confirmPasswordResetUser: null });
       await openNewPasswordForm(page, screen);
       await page.getByLabel(newPasswordLabel).fill(NEW_PASSWORD);
-      await page.getByLabel(confirmLabel).fill(NEW_PASSWORD);
-      await page.getByRole('button', { name: submitLabel }).click();
+      const confirmField = page.getByLabel(confirmLabel);
+      await confirmField.fill(NEW_PASSWORD);
+      await submitAfterFill(confirmField, page.getByRole('button', { name: submitLabel }));
       await expect(page.getByRole('status').filter({ hasText: notice })).toBeVisible();
 
       await takeRecoverySnapshot(page, screen, 'sign-in-notice');
@@ -111,15 +117,19 @@ test.describe.parallel('Password recovery visual tests (issue #315)', () => {
   }
 
   for (const [width, recoveryWidth, signInWidth] of CARD_WIDTHS) {
-    test(`[password-recovery] card width follows Figma at ${width}px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 1000 });
-      await stabilizePage(page, PAGES.SIGN_IN);
-      const signInCard = await page.locator(CARD).boundingBox();
-      await stabilizePage(page, PAGES.PASSWORD_RECOVERY);
-      const recoveryCard = await page.locator(CARD).boundingBox();
+    test(
+      `[password-recovery] card width follows Figma at ${width}px`,
+      onDeployedSites,
+      async ({ page }) => {
+        await page.setViewportSize({ width, height: 1000 });
+        await stabilizePage(page, PAGES.SIGN_IN);
+        const signInCard = await page.locator(CARD).boundingBox();
+        await stabilizePage(page, PAGES.PASSWORD_RECOVERY);
+        const recoveryCard = await page.locator(CARD).boundingBox();
 
-      expect(Math.round(recoveryCard?.width ?? 0)).toBe(recoveryWidth);
-      expect(Math.round(signInCard?.width ?? 0)).toBe(signInWidth);
-    });
+        expect(Math.round(recoveryCard?.width ?? 0)).toBe(recoveryWidth);
+        expect(Math.round(signInCard?.width ?? 0)).toBe(signInWidth);
+      }
+    );
   }
 });

@@ -1,5 +1,7 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
+
+import test from '@tests/e2e/utils/read-only-test';
 
 import { interceptAuthFormChunks, AUTH_ASYNC_JS_GLOB } from '../utils/intercept-auth-form-chunks';
 
@@ -34,9 +36,11 @@ async function takeSkeletonSnapshot(page: Page, screen: ScreenSize): Promise<voi
   }
 }
 
+const onDeployedSites = { tag: ['@deployed', '@prod-safe'] };
+
 test.describe.parallel('Auth Skeleton Visual Tests', () => {
   for (const screen of screenSizes) {
-    test(`[auth-skeleton] ${screen.name}`, async ({ page }) => {
+    test(`[auth-skeleton] ${screen.name}`, onDeployedSites, async ({ page }) => {
       await takeSkeletonSnapshot(page, screen);
     });
   }

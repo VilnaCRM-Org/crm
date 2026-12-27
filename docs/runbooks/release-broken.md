@@ -21,10 +21,11 @@ nothing to attach to. The issue body names the offence; the same tag can carry s
    - `Check the release version cannot collide with an existing tag` — `package.json`'s
      version is below an existing `v*` tag; bump it (`make check-release-version` reproduces
      the check locally).
-   - `Push the release commit, then its tag` with `GH006` — `main`'s branch protection declined
-     the release App's direct push. This is a settings change, not a code change: grant the
-     release App a bypass on the ruleset, as `docs/governance/branch-protection.md` ("Review
-     and merge policy") specifies. Nothing was pushed and no tag exists, so a re-run is safe.
+   - `Push the release commit, then its tag` with `GH006` or `GH013` — the rules of `main`
+     declined the release App's direct push. This is a settings change, not a code change: the
+     classic rule cannot let an App skip the required checks, so follow
+     `docs/governance/branch-protection.md`, "Move the required checks to the ruleset". Nothing
+     was pushed and no tag exists, so a re-run is safe.
    - `Pack the release tarball` / `Create Release` / `Publish the production image` — the tag
      is already on the remote; reproduce with `make release-tarball` or `make publish-image` and
      fix the input. A publish that reports no manifest digest fails too, because the image
@@ -43,7 +44,7 @@ nothing to attach to. The issue body names the offence; the same tag can carry s
 
 Which fix applies depends on whether the tag reached the remote.
 
-- **Before the tag push** (the tip read, the version guard, `GH006`): nothing reached the remote.
+- **Before the tag push** (the tip read, the version guard, `GH006`, `GH013`): nothing reached the remote.
   Repair the cause, then re-run the failed jobs of that run (`gh run rerun <run-id> --failed`), or
   let the next push to `main` verify and release afresh. Re-run only the failed jobs: a fresh
   `release / verify main tip` skips the release as soon as anything else has landed on `main`.

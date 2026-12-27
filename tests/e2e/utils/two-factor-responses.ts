@@ -110,9 +110,15 @@ const recordOf = (request: Request): RecordedSignIn => ({
   url: request.url(),
 });
 
+/** A GraphQL operation, and where the page sends it when that is not `/graphql`. */
+export interface StubTarget {
+  readonly operation: string;
+  readonly address?: string | undefined;
+}
+
 export async function stubOperation<TOutcome extends string>(
   page: Page,
-  operation: string,
+  { operation, address = GRAPHQL_URL }: StubTarget,
   replies: Readonly<Record<TOutcome, SignInReply>>,
   fallback: TOutcome,
   outcomes: readonly (TOutcome | SignInReply)[]
@@ -122,7 +128,7 @@ export async function stubOperation<TOutcome extends string>(
   const pick = (outcome: TOutcome | SignInReply | undefined): SignInReply =>
     typeof outcome === 'function' ? outcome : replies[outcome ?? fallback];
 
-  await page.route(GRAPHQL_URL, async (route: Route) => {
+  await page.route(address, async (route: Route) => {
     if (bodyOf(route.request())?.operationName !== operation) return route.fallback();
     calls.push(recordOf(route.request()));
     return pick(outcomes[Math.min(count(), outcomes.length) - 1])(route);
@@ -132,9 +138,12 @@ export async function stubOperation<TOutcome extends string>(
 
 export function stubSignIn(
   page: Page,
-  outcomes: readonly (SignInOutcome | SignInReply)[] = ['session']
+  outcomes: readonly (SignInOutcome | SignInReply)[] = ['session'],
+  address?: string
 ): Promise<StubbedSignIn> {
-  return stubOperation(page, SIGN_IN_OPERATION, SIGN_IN_REPLIES, 'session', outcomes);
+  const target = { operation: SIGN_IN_OPERATION, address };
+
+  return stubOperation(page, target, SIGN_IN_REPLIES, 'session', outcomes);
 }
 
 export type ChallengeOutcome =
@@ -192,5 +201,11 @@ export function stubChallenge(
   page: Page,
   outcomes: readonly (ChallengeOutcome | SignInReply)[] = ['completed']
 ): Promise<StubbedSignIn> {
-  return stubOperation(page, CHALLENGE_OPERATION, CHALLENGE_REPLIES, 'completed', outcomes);
+  return stubOperation(
+    page,
+    { operation: CHALLENGE_OPERATION },
+    CHALLENGE_REPLIES,
+    'completed',
+    outcomes
+  );
 }

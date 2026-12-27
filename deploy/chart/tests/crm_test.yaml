@@ -215,6 +215,24 @@ tests:
             - templateName: latency-p95
             - templateName: restarts
 
+  - it: lets a canary be slower than stable while its p95 stays under 0.25 seconds
+    documentSelector: { path: metadata.name, value: latency-p95 }
+    asserts:
+      - equal: { path: 'spec.metrics[0].name', value: latency-p95 }
+      - equal: &factor
+          path: 'spec.metrics[0].successCondition'
+          value: len(result) == 1 && result[0] <= 1.5
+      - matchRegex: &floor
+          path: 'spec.metrics[0].provider.prometheus.query'
+          pattern: 'clamp_max\(clamp_min\(.*, 0\.1666\), '
+      - equal: { path: 'spec.metrics[2].name', value: visitor-latency }
+      - equal:
+          <<: *factor
+          path: 'spec.metrics[2].successCondition'
+      - matchRegex:
+          <<: *floor
+          path: 'spec.metrics[2].provider.prometheus.query'
+
   - it: lets the gateway split the requests between the two versions
     documentSelector: { path: kind, value: Rollout }
     asserts:

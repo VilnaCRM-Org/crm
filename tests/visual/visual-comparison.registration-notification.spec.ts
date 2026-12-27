@@ -15,6 +15,7 @@ import { t } from '../e2e/utils/initialize-localization';
 import { currentLanguage, screenSizes } from './constants';
 import getRegistrationNotificationSnapshotName from './get-registration-notification-snapshot-name';
 import stabilizePage from './stabilize-page';
+import submitAfterFill from './submit-after-fill';
 
 const successDescription: string = t('notifications.success.description');
 const errorTitle: string = t('notifications.error.title');
@@ -36,7 +37,7 @@ async function submitRegistration(page: Page, reply: RegistrationReply): Promise
   await fillInput(initialsInput, userData.fullName);
   await fillInput(emailInput, userData.email);
   await fillInput(passwordInput, userData.password);
-  await signupButton.click();
+  await submitAfterFill(passwordInput, signupButton);
   await expect(signupButton).toBeDisabled();
   release();
 }

@@ -28,9 +28,11 @@ SERVING_IMAGE_TEST_SCRIPT   = scripts/ci/test-image.sh
 # with the helm-unittest plugin, python3 with PyYAML and node on the host; chart-testing.yml has them.
 CHART_TEST_SCRIPT           = scripts/ci/test-chart.sh
 CHART_BATS                  ?= bats
-CHART_BATS_SUITES           = $(addprefix tests/bats/,helm_chart.bats check_chart_config.bats check_deployed_site.bats check_released_site.bats check_prod_site.bats runbook_references.bats)
+CHART_BATS_SUITES           = $(addprefix tests/bats/,helm_chart.bats check_chart_config.bats check_deployed_site.bats check_released_site.bats check_prod_site.bats deployed_suites.bats runbook_references.bats)
 DEPLOYED_SITE_SCRIPT        = scripts/ci/check-deployed-site.mjs
 RELEASED_SITE_SCRIPT        = scripts/ci/check-released-site.sh
+# These suites take no default address: SITE_URL must come from the caller, so an empty one is refused.
+DEPLOYED_SUITE              = $(if $(filter file,$(origin SITE_URL)),SITE_URL= )bash scripts/ci/deployed-suite.sh
 SITE_ENV                    ?= test
 SITE_URL                    ?= $(if $(filter prod,$(SITE_ENV)),https://app.vilnacrm.com,https://app.vilnacrmtest.com)
 SITE_COMMIT                 ?=
@@ -521,6 +523,48 @@ check-deployed-site: ## Check once that a deployed site is whole, with GET and H
 
 check-released-site: ## Wait until the site serves the commit of deploy/chart/release.yaml, then check it (issue #417)
 	bash $(RELEASED_SITE_SCRIPT)
+
+check-deployed-content: ## Run check-deployed-site on the deployed test site SITE_URL (docs/serving.md; issue #417)
+	$(DEPLOYED_SUITE) content
+
+check-deployed-content-prod-safe: ## The same with only what reads, for production too (issue #417)
+	$(DEPLOYED_SUITE) content --prod-safe
+
+test-deployed-e2e: ## Run the @deployed Playwright specs on the deployed test site SITE_URL (docs/serving.md; issue #417)
+	$(DEPLOYED_SUITE) e2e
+
+test-deployed-e2e-prod-safe: ## The same with only what reads, for production too (issue #417)
+	$(DEPLOYED_SUITE) e2e --prod-safe
+
+test-deployed-visual: ## Run the @deployed visual specs against the committed baselines on the deployed test site SITE_URL (docs/serving.md; issue #417)
+	$(DEPLOYED_SUITE) visual
+
+test-deployed-visual-prod-safe: ## The same with only what reads, for production too (issue #417)
+	$(DEPLOYED_SUITE) visual --prod-safe
+
+test-deployed-lighthouse-desktop: ## Run Lighthouse with the desktop floors on the deployed test site SITE_URL (docs/serving.md; issue #417)
+	$(DEPLOYED_SUITE) lighthouse-desktop
+
+test-deployed-lighthouse-desktop-prod-safe: ## The same with only what reads, for production too (issue #417)
+	$(DEPLOYED_SUITE) lighthouse-desktop --prod-safe
+
+test-deployed-lighthouse-mobile: ## Run Lighthouse with the mobile floors on the deployed test site SITE_URL (docs/serving.md; issue #417)
+	$(DEPLOYED_SUITE) lighthouse-mobile
+
+test-deployed-lighthouse-mobile-prod-safe: ## The same with only what reads, for production too (issue #417)
+	$(DEPLOYED_SUITE) lighthouse-mobile --prod-safe
+
+test-deployed-memory-leak: ## Run the Memlab scenarios that need no session on the deployed test site SITE_URL (docs/serving.md; issue #417)
+	$(DEPLOYED_SUITE) memory-leak
+
+test-deployed-memory-leak-prod-safe: ## The same with only what reads, for production too (issue #417)
+	$(DEPLOYED_SUITE) memory-leak --prod-safe
+
+test-deployed-load: ## Run the k6 smoke, GET only on the deployed test site SITE_URL (docs/serving.md; issue #417)
+	$(DEPLOYED_SUITE) load
+
+test-deployed-load-prod-safe: ## The same with only what reads, for production too (issue #417)
+	$(DEPLOYED_SUITE) load --prod-safe
 
 build-out: ## Build production artifacts to ./out directory (via Docker)
 	@echo "🏗️ Building production Docker image for Rsbuild bundle..."

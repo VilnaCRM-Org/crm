@@ -77,12 +77,16 @@ values, so the policy never names `localhost`.
     exist (ADR 007 of the image). The check demands 404, and a 200 fails it;
   - every script and style the shell names answers with its type, is not HTML and is `immutable`;
   - a missing file is a 404 that nobody keeps;
-  - the headers, the policy, the robots header and the runtime config are right.
+  - the headers, the policy, the robots header and the runtime config are right;
+  - on a public address, plain http redirects for good to the same address, TLS 1.1 is refused, the
+    certificate matches the name for at least 14 more days, and brotli and gzip are answered. With
+    `--direct` these are not checked, because Cloudflare gives them.
 
   It does not prove that the API answers or that anyone can sign in.
 
-- The analysis of the canary proves that the new version has no more errors, no slower answers and
-  no more restarts than the old one. It does not prove that a feature works.
+- The analysis of the canary compares the errors, the answer times and the restarts of the new
+  version with the old one. A slower version passes while its p95 stays under 0.25 seconds
+  (`latencyFloorSeconds` in `deploy/chart/values.yaml`). It does not prove that a feature works.
 
 A script that only another script names at run time is out of the sight of the check, which requests
 what the shell names. The image build keeps the hashed files of the previous release for that reason
@@ -325,6 +329,9 @@ All of them run on the host, not in the dev container:
 - `make test-chart-scripts` runs the bats suites of the chart, of the site checks and of this
   runbook. `chart-testing.yml` runs it too.
 - `make check-deployed-site` checks a site once: `SITE_ENV=test` or `prod`, and `SITE_COMMIT`.
+- `make check-deployed-content` and the targets `test-deployed-*` run the suites on a deployed site
+  ([Serving](../serving.md#the-suites-on-a-deployed-site)). Prod accepts only the targets that end in
+  `-prod-safe`.
 - `make check-released-site` waits until test serves the commit of `deploy/chart/release.yaml`, then
   checks the site. `deployed-site.yml` runs it.
 

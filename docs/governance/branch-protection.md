@@ -11,7 +11,7 @@ the reason in the same pull request.
 ## Required status checks on `main`
 
 A classic branch protection rule and the ruleset `main: checks` (30418955) require these checks. The
-rules match the job name only. Read them back with the command in "Ruleset: require merge queue".
+rules match the job name only. Read them back with the commands in "Ruleset: require merge queue".
 
 | Required check                        | Workflow file               | Rule    | Drafts       |
 | ------------------------------------- | --------------------------- | ------- | ------------ |
@@ -53,6 +53,52 @@ JSON
 A pull request that was opened before needs `main` merged into it, because its old workflows never
 report the new names.
 
+### Move the required checks to the ruleset
+
+**No release has landed on `main` after `v0.3.0` because of the classic rule** (issue #280, first
+seen on 2026-09-20). The release job commits the changelog and the version and pushes them to `main`
+as `vilnacrm-app`. A direct push has no check runs, so GitHub refuses it with "11 of 11 required
+status checks are expected": `GH006` until 2026-12-24, and `GH013` since the rulesets exist. The
+classic rule can let an App skip the review, but not the checks. A ruleset can, and
+`main: checks` already names `vilnacrm-app` and `@Kravalg` as exceptions. The website has its
+required checks only in the ruleset.
+
+**Owner step, not done yet.** An administrator does it in this order, so that no check is ever
+missing:
+
+1. Run the command above first, if the classic rule still names `bats`. Then open Settings, Rules,
+   Rulesets, `main: checks`: add the eight checks of the classic rule, each with
+   the source GitHub Actions. Leave the bypass list as it is, and never add `vilna-release` to it.
+2. Compare the two lists. The command prints the checks of the classic rule that the ruleset lacks,
+   with the App that must report them. Go on only when it prints exactly `active` and `compared`; a
+   failed request prints no `compared`:
+
+   ```bash
+   repo=repos/VilnaCRM-Org/crm
+   gh api "$repo/rulesets/30418955" --jq .enforcement &&
+     classic="$(gh api "$repo/branches/main/protection/required_status_checks" \
+       --jq '.checks[] | "\(.context) \(.app_id)"')" &&
+     ruleset="$(gh api "$repo/rulesets/30418955" --jq '.rules[]
+       | select(.type == "required_status_checks") | .parameters.required_status_checks[]
+       | "\(.context) \(.integration_id)"')" &&
+     LC_ALL=C comm -23 <(LC_ALL=C sort <<< "$classic") <(LC_ALL=C sort <<< "$ruleset") &&
+     echo compared
+   ```
+
+   The App is 15368, GitHub Actions. A check with any other source could be reported by another App.
+
+3. Settings, Branches, `main`: remove the eight checks from the classic rule. Leave the reviews,
+   the linear history and the conversations as they are.
+4. Re-run the failed jobs of the newest `main verification` run. It must push `v0.4.0`.
+
+What changes: `@Kravalg` and `vilnacrm-app` can then pass the eight checks, as they can pass the
+two others today. The other administrators no longer can: the classic rule does not bind
+administrators ("Do not allow bypassing the above settings" is off), and the ruleset does. A branch
+need not be up to date any more. To keep that, switch on "Require branches to be up to date" in the
+ruleset; an automatic merge of a release then fails when `main` has moved.
+
+Way back: add the eight checks to the classic rule, then remove them from the ruleset.
+
 ### Supply-chain gates — issues #140 and #141
 
 The supply-chain checks of issue #140 report on every pull request, drafts included, as one job.
@@ -80,15 +126,15 @@ Both must be required before `CRM_PUBLISH_ENABLED` is set
 | `release / Release shape` | Someone else than the org App changes `release.yaml`               |
 
 `release / Release shape` comes from `service-ci.yml`, whose event `pull_request_target` takes the
-workflow from `main`. So it cannot report on the pull request that adds it. Require it only after that
-merge, or no pull request can be merged.
+workflow from `main`. So it cannot report on the pull request that adds it. Require it only after
+that merge, or no pull request can be merged.
 
 That event is the one exception in the scan of the workflows. `zizmor` reports it as
 `dangerous-triggers`, and the owner approved an inline `zizmor: ignore[dangerous-triggers]` on
 2026-12-24 for this rule in this file only. It is safe because the file only calls the org workflow
 with read rights: it has no checkout, no run step and no secret, and
-`tests/unit/tooling/service-ci-workflow.test.ts` fails when that changes. Every other rule of the scan
-stays as it is, for this file too.
+`tests/unit/tooling/service-ci-workflow.test.ts` fails when that changes. Every other rule of the
+scan stays as it is, for this file too.
 
 `deployed site` must **not** be required, because it has no `pull_request` trigger.
 
@@ -163,6 +209,8 @@ reading that list back**:
 
 ```bash
 gh api repos/VilnaCRM-Org/crm/branches/main/protection/required_status_checks --jq '.contexts[]'
+gh api repos/VilnaCRM-Org/crm/rulesets/30418955 --jq '.rules[]
+  | select(.type == "required_status_checks") | .parameters.required_status_checks[].context'
 ```
 
 and reconciling every context against the table above. A context that is one of the three stays
@@ -309,21 +357,19 @@ The merge method is already settled at the repository level and was read back th
 squash merge is the only method enabled (`allow_squash_merge` true, `allow_merge_commit` and
 `allow_rebase_merge` false), the squash title is `COMMIT_OR_PR_TITLE`, and the head branch is
 deleted on merge. Everything else in this table is a branch protection or ruleset setting whose
-state cannot be read back with a contributor token; the classic rule on `main` is known to
-require status checks (see the top of this document) and nothing more is known about it, so
-each "No" row is recorded as not yet verified rather than as absent.
+state an administrator read back on 2026-12-26.
 
 | Setting                                         | Value                | Already applied |
 | ----------------------------------------------- | -------------------- | --------------- |
 | Allowed merge methods                           | Squash only          | Yes             |
 | Squash commit title                             | `COMMIT_OR_PR_TITLE` | Yes             |
 | Delete head branch on merge                     | Enabled              | Yes             |
-| Require a pull request before merging           | Enabled              | No              |
-| Required approving reviews                      | 1                    | No              |
-| Require review from Code Owners                 | Enabled              | No              |
-| Dismiss stale approvals when new commits arrive | Enabled              | No              |
-| Require conversation resolution before merging  | Enabled              | No              |
-| Require linear history                          | Enabled              | No              |
+| Require a pull request before merging           | Enabled              | Yes             |
+| Required approving reviews                      | 3                    | Yes             |
+| Require review from Code Owners                 | Enabled              | Yes             |
+| Dismiss stale approvals when new commits arrive | Enabled              | Yes             |
+| Require conversation resolution before merging  | Enabled              | Yes             |
+| Require linear history                          | Enabled              | Yes             |
 
 Squash-only merging is what makes the rest coherent. Linear history is satisfied structurally —
 every merge produces exactly one commit on `main` — so the rule costs nothing and stops a merge
@@ -337,16 +383,43 @@ One writer needs a bypass. `autorelease.yml` pushes the changelog and version-bu
 release tag straight to `main` with the GitHub App token, and that push is rejected by a
 pull-request requirement it cannot satisfy — and equally by the required status checks already
 applied to `main`: a direct push carries no check runs, so the classic rule declines it with
-`GH006` ("N of N required status checks are expected") whatever the actor's token can do. The
-release workflow names this case in its failure annotation and stops before any tag is pushed
+`GH006` or `GH013` ("N of N required status checks are expected") whatever the actor's token can do.
+The release workflow names this case in its failure annotation and stops before any tag is pushed
 (issue #138). Grant the bypass to that App alone, as a ruleset bypass actor with `bypass_mode:
 always`, and to no human role — including administrators — so the exemption is exactly as wide as
 the automation that needs it.
 
-> **Outstanding prerequisite.** Every "No" row is a maintainer action under **Settings → Rules →
-> Rulesets** (preferred: rulesets carry an explicit bypass list, which classic branch protection
-> lacks). Until it lands, one approving review is a convention and the code-owner assignment
-> binds nothing.
+The settings are wider than that today. `main: checks` also names `@Kravalg`. The classic rule lets
+`@Kravalg` and `vilnacrm-app` skip the pull request and its reviews, and it does not bind
+administrators at all, so each of them can pass the reviews and the required checks. It has no list
+of exceptions for the checks, and an App is no administrator, which is why the release is refused
+([the fix](#move-the-required-checks-to-the-ruleset)).
+
+### Automatic merges of a release
+
+The owner allowed it for this repository on 2026-12-24. The settings, the reasons, the checks and
+the way back are in [Automatic releases][auto]. The switch `RELEASE_AUTO_MERGE` counts for the
+website and the CRM, and it is on. So the merge waits only for these **owner steps**, in this order:
+
+1. Create the team `crm-owners` with `@Kravalg` as its only member, and give it write access to this
+   repository.
+2. Create the ruleset `main: code needs a person` with the command of that page and `SERVICE=crm`.
+   It asks the team for a review of every file but `deploy/chart/release.yaml`.
+3. Check the five kinds of pull requests that the page lists. If one is wrong, delete the ruleset
+   and stop.
+4. Only then add `vilna-release` to "Allow specified actors to bypass required pull requests" of the
+   classic rule. Keep 3 approvals; the command of the page has 1, the value of the website.
+5. Move the checks of the classic rule to the ruleset, as described above. Otherwise the classic
+   rule refuses every release pull request that is behind `main`.
+
+Never add `vilna-release` to the bypass list of a ruleset of `main`. Way back: first step 4, then
+the ruleset of step 2.
+
+The robot waits 15 minutes for the checks, which took 7, 10 and 16 minutes on the three release pull
+requests of 2026-12-25. When they are slower, its run is red, and a person merges. A longer wait is
+a change of `MERGE_WAIT` in bootstrap-infrastructure.
+
+[auto]: https://github.com/VilnaCRM-Org/bootstrap-infrastructure/blob/main/docs/automatic-releases.md
 
 ## Commit and tag signing
 
@@ -380,12 +453,11 @@ identity that produced it (`CONTRIBUTING.md`, "Releases and the changelog"). Non
 until the release App can bypass this rule and the pull-request requirement above: the tag push
 precedes every signature, so a declined branch push signs nothing.
 
-> **Outstanding prerequisite.** Both rulesets are maintainer actions. Record their IDs here once
-> they exist so drift can be checked against `gh api repos/VilnaCRM-Org/crm/rulesets`, which
-> currently returns an empty list.
+Read back on 2026-12-26: the ruleset `Protect release tags` (23182960) refuses an update, a deletion
+and a rewrite of `v*` tags, and has no exception. It does not restrict who creates one.
 
-- Commit-signing ruleset ID: _not yet created_
-- Tag ruleset ID: _not yet created_
+> **Outstanding prerequisite.** `main` does not require signed commits yet, and anybody with write
+> access can create a `v*` tag. Both are maintainer actions.
 
 ## Code ownership
 
@@ -408,6 +480,5 @@ field of that line (`SCAFFOLD_OWNER_DEFAULT` in the `Makefile`, `defaultOwner` i
 and the scaffolder appends `/src/modules/<name>/ <owner>` at the end of the file. Keep the
 fallback first, and never delete it.
 
-> **Outstanding prerequisite.** Ownership only binds once **Require review from Code Owners** is
-> enabled (see "Review and merge policy"); until then the file auto-requests a reviewer and
-> nothing more.
+Ownership binds, because the classic rule requires a review from Code Owners (see "Review and merge
+policy").

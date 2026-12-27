@@ -72,12 +72,13 @@ describe('the cluster image (issue #417)', () => {
     expect([...policy.shellRoutes].sort()).toEqual([...expected].sort());
   });
 
-  it('requires at start the URL settings that a container can be given', () => {
+  // `flagsEndpoint` is optional: without it the flag relay is switched off (docs/feature-flags.md).
+  it('requires at start every URL setting that a container can be given but the flag relay', () => {
     const renderer = readRepoFile('scripts/render-app-config.js');
     const settings = /const URL_SETTINGS = \[([\s\S]*?)\];/.exec(renderer)?.[1] ?? '';
     const keys = [...settings.matchAll(/key:\s*'([^']+)'/g)].map(([, key]) => key);
 
-    expect([...policy.requiredRuntimeConfig].sort()).toEqual(keys.sort());
+    expect([...policy.requiredRuntimeConfig, 'flagsEndpoint'].sort()).toEqual(keys.sort());
   });
 
   it('keeps the contract with the chart', () => {

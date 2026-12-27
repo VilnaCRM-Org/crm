@@ -131,6 +131,10 @@
           "type": "string",
           "description": "Optional: an origin that serves profile photos other than the API (a CDN). Only widens img-src."
         },
+        "flagsEndpoint": {
+          "type": "string",
+          "description": "Optional: the base URL of the flag relay (OFREP), https only. Absent or empty means switched off: no request and no origin in connect-src."
+        },
         "flags": {
           "description": "APP_CONFIG_FLAG_*: exactly true or false. scripts/ci/test-chart.sh checks the names against src/config/runtime/types/feature-flag.ts.",
           "type": "object",
@@ -192,6 +196,9 @@
               },
               "avatarOrigin": {
                 "$ref": "#/$defs/prodUrl"
+              },
+              "flagsEndpoint": {
+                "anyOf": [{ "const": "" }, { "$ref": "#/$defs/prodUrl" }]
               }
             }
           },
@@ -239,6 +246,9 @@
               },
               "avatarOrigin": {
                 "$ref": "#/$defs/testUrl"
+              },
+              "flagsEndpoint": {
+                "anyOf": [{ "const": "" }, { "$ref": "#/$defs/testUrl" }]
               }
             }
           },

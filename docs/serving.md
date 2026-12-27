@@ -78,7 +78,10 @@ absent or is not an `http(s)` URL ([runtime configuration](../src/config/runtime
 | `apiBaseUrl`            | `APP_CONFIG_API_BASE_URL`            |
 | `graphqlUrl`            | `APP_CONFIG_GRAPHQL_URL`             |
 | `notificationEventsUrl` | `APP_CONFIG_NOTIFICATION_EVENTS_URL` |
+| `flagsEndpoint`         | `APP_CONFIG_FLAGS_ENDPOINT`          |
 | `flags.<name>`          | `APP_CONFIG_FLAG_<NAME>`             |
+
+`flagsEndpoint` is optional, and no environment sets it ([feature flags](feature-flags.md)).
 
 `APP_CONFIG_AVATAR_ORIGIN` is not in the script. It only widens the Content-Security-Policy.
 
@@ -131,6 +134,145 @@ When the job `smoke` fails on the size, nothing is proposed for release and the 
 release. Do not delete files from the image. Release less often until old releases leave the image,
 and publish again with the next merge. If the release cannot wait, raise the limit in `publish.yml`
 and `image-testing.yml` in a reviewed pull request.
+
+## The suites on a deployed site
+
+Seven suites run against a published site (S18.7). Each is one make target that reads `SITE_URL`
+and ends with an error when its suite fails, misses a floor or lacks a baseline.
+`scripts/ci/deployed-suite.sh` accepts `https://app.vilnacrmtest.com`, `https://app.vilnacrm.com`
+and a local address, and refuses anything else. These targets have no default address: without
+`SITE_URL` they end with an error.
+
+- `check-deployed-content`: `check-deployed-site.mjs`. The environment follows the address.
+- `test-deployed-e2e`: the Playwright specs tagged `@deployed`, desktop and phone, in Chromium. No
+  retry.
+- `test-deployed-visual`: the visual specs tagged `@deployed`, against the committed baselines of
+  the project `chromium`. A missing baseline is a failure.
+- `test-deployed-lighthouse-desktop` and `test-deployed-lighthouse-mobile`: the pages of
+  `lighthouse/constants.js` that answer 200, with the floors of `lighthouserc.desktop.js` and
+  `lighthouserc.mobile.js`.
+- `test-deployed-memory-leak`: the Memlab scenarios that need no session, with the gate of the
+  nightly run.
+- `test-deployed-load`: the k6 smoke on pages and one script, about 50 `GET`, with the floors of
+  the homepage smoke in `config.json.dist`. The scenarios average, stress and spike do not run here.
+
+Each target has a twin that ends in `-prod-safe`. The production address accepts only the twins. A
+twin runs what submits no form: the Playwright specs that also have the tag `@prod-safe`, and
+Memlab without `password-recovery`, which presses the submit button of an incomplete form. The
+other suites only read, so their twins run the same.
+
+- **Tags.** A spec gets `@deployed` when it needs neither a mock server nor the preloaded-auth
+  seed. A route that Playwright answers inside the browser is fine. A request that would write and
+  that no stub answers is aborted, and the test fails (`tests/e2e/utils/read-only-test.ts`). Memlab
+  and Lighthouse have no such guard; what they open here sends no form. `tests/unit/tooling/deployed-suites.test.ts`
+  keeps the number of tagged files from falling.
+- **Not covered.** Pages behind the sign-in have no session here, so the app shell and the settings
+  run only in the pull request lanes, and the Memlab scenario `home` only at night. The specs
+  without the tag also stay in the pull request lanes: the other accessibility specs, those that submit
+  the sign-in, registration, two-factor and social forms, and the visual specs of notifications, the
+  submit loader and phones. Nobody has checked yet which of them could run here with their stubs,
+  and S18.7 asks for all that can. Lighthouse and the visual suite leave out the page for an unknown
+  address, because both refuse a page with status 404. The e2e suite opens it.
+- **Links in an e-mail.** The pages that confirm an address redeem their token as soon as they load,
+  which is a mutation. Lighthouse opens them without a token here, so it audits the message for a
+  broken link.
+- **One audit less in test.** Lighthouse skips `is-crawlable` on the test site, which must not be
+  indexed. The floor of the category stays. Its floor of `best-practices` checks nothing
+  today, here and in the pull request lanes, because the configs name the category wrongly (issue
+  #337).
+- **Tools.** The browser suites run in the Playwright image of `Playwright.Dockerfile`, and k6 in
+  the pinned image of `tests/load/deployed.Dockerfile`. `DEPLOYED_SUITE_HOST=1` with `CHROME_PATH`
+  uses the browser of the machine instead, for a proof by hand. The visual suite refuses that,
+  because its baselines need the fonts of the image. With Google Chrome the three tests of
+  `error-pages-offline.spec.ts` fail: it also loads the favicon, which is not there offline.
+- **Console.** Cloudflare adds two scripts to the pages of a browser: its bot detection (prod) and
+  the beacon of Web Analytics (test and prod). The policy blocks both, and the browser logs an
+  error for each. The console guard of the e2e suite passes over those lines on a deployed site.
+  The line about an inline script names no source, so any other blocked inline script passes too.
+  In Lighthouse the same errors lower `best-practices` to 0.92 on the test site, below the 0.95 of
+  the desktop config. So turn both additions off at Cloudflare before issue #337 is fixed.
+
+### Reports
+
+Every suite writes to `reports/deployed/<suite>` and deletes what an older run left there:
+
+| Folder below `reports/deployed`           | Content                               |
+| ----------------------------------------- | ------------------------------------- |
+| `content`                                 | `check.log`                           |
+| `e2e`                                     | `html`; `output` (traces of failures) |
+| `visual`                                  | the same, with the differing images   |
+| `lighthouse-desktop`, `lighthouse-mobile` | the reports as HTML and JSON          |
+| `memory-leak`                             | `memlab.log`                          |
+| `load`                                    | `summary.md` and `summary.json`       |
+
+### The caller, still to be added
+
+`deployed-verify.yml` of bootstrap-infrastructure runs the suites on GitHub runners and is not on
+its `main` yet (pull request 926). It prepares each job with
+`.github/actions/deployed-verify-setup`, which takes no input. Its checkout needs
+`persist-credentials: false` and its job only `contents: read`, because the browser container mounts
+the whole checkout. When it is merged, one pull request
+here replaces `deployed-site.yml` with `.github/workflows/deployed-verify.yml`, made from the
+platform's `docs/examples/deployed-verify.yml` and pinned to a commit of its `main`, with these
+inputs:
+
+```yaml
+suites: >-
+  ["check-deployed-content", "test-deployed-e2e", "test-deployed-visual",
+  "test-deployed-lighthouse-desktop", "test-deployed-lighthouse-mobile",
+  "test-deployed-memory-leak", "test-deployed-load"]
+reports: reports/deployed
+```
+
+The workflow adds `-prod-safe` itself for the profile `prod`. It then needs the seeded failures of
+S18.7 as a dispatched run, and the variables `DEPLOYED_VERIFY_ENABLED` here and
+`DEPLOYED_VERIFY_REQUIRED` in the platform. Cloudflare can answer a run on GitHub
+against production with 403
+([runbook](./runbooks/uptime-alert.md#cloudflare-refuses-the-check)). That run is then red.
+
+Also open in S18.7, and not part of the suites here: the k6 scenarios average, stress and spike as
+a job inside the cluster, their start from the analysis of a rollout (S37.4), and the link from the
+commit status to the reports, which the platform writes.
+
+## Metrics
+
+The metrics of static-web-server stay off. It would serve them on the port that serves the site,
+so anyone could read them, and the chart library has one port. The platform counts the requests at
+Traefik instead, by service and status, on a Service that no route reaches (`docs/edge.md` and
+`scripts/platform_edge.py` of bootstrap-infrastructure). This replaces the metrics endpoint of
+S18.11:
+
+- The analysis of a canary reads those series: `charts/vilna-service/templates/_analysis.tpl`,
+  with the rules in `platform/addons/observability/templates/rules.yaml`.
+- On its `main` these alerts exist: `ErrorBudgetBurnFast`, `ErrorBudgetBurnSlow` and
+  `CanaryNeedsAttention` for each service, and `MetricsSourceMissing`, `MetricsVolumeFilling`,
+  `MetricsDiskLow` and `AlertsReachNobody` for the measurement itself. Nobody receives them yet
+  (`docs/observability.md`).
+- Its pull request 906, a draft, adds a receiver and, for each service, `ServiceDown`,
+  `ServerErrors`, `SlowResponses`, `TrafficFlood`, `TrafficDrop`, `ReplicasMissing` and
+  `ContainerRestarts`. It also adds alerts for the tunnel, the nodes and Argo CD.
+
+Traefik counts what reaches the cluster. An answer from the Cloudflare cache, which is most hashed
+files, is in no series.
+
+## Delivery
+
+`test-deployed-load` prints the time to first byte and the time of the whole request for the two
+cache classes, without the time to connect. On 2026-12-26 a workstation in Georgia sent 52 `GET` to
+each site, five a second. A page is `no-cache` and comes from the origin; a hashed script was a `HIT`
+at Cloudflare:
+
+| Site | Cache class   | Requests | First byte, median | First byte, p95 | Whole, p95 |
+| ---- | ------------- | -------- | ------------------ | --------------- | ---------- |
+| test | page          | 26       | 108 ms             | 269 ms          | 270 ms     |
+| test | hashed script | 25       | 13 ms              | 26 ms           | 31 ms      |
+| prod | page          | 26       | 148 ms             | 374 ms          | 374 ms     |
+| prod | hashed script | 25       | 15 ms              | 26 ms           | 35 ms      |
+
+Cloudflare answers with brotli or gzip, as the client asks (`check-deployed-content`). A page always
+comes from the cluster, so its time depends on the distance to it. This is one place and a small
+sample. The second region of S18.11 is still open: the first run of `test-deployed-load` on a GitHub
+runner prints the same table in its log and writes it to `summary.md`.
 
 ## Publish and promote
 

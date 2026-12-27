@@ -8,7 +8,8 @@ the string or a script element.
 
 Only the keys that the app reads from the block: `avatarOrigin` was never rendered into it (it only
 widens the CSP img-src), so it is not here either. It is optional: user-service answers the photo
-URL on the API origin, so the plan has no other origin and the value stays unset.
+URL on the API origin, so the plan has no other origin and the value stays unset. `flagsEndpoint` is
+optional too: without it the app sends no request for flags.
 */}}
 {{- define "crm.runtimeConfigScript" -}}
 {{- $r := .Values.runtimeConfig -}}
@@ -17,6 +18,9 @@ URL on the API origin, so the plan has no other origin and the value stays unset
   "graphqlUrl" (required "crm: runtimeConfig.graphqlUrl is required" $r.graphqlUrl)
   "notificationEventsUrl" (required "crm: runtimeConfig.notificationEventsUrl is required" $r.notificationEventsUrl)
   "flags" (default dict $r.flags) -}}
+{{- if $r.flagsEndpoint -}}
+{{- $_ := set $config "flagsEndpoint" $r.flagsEndpoint -}}
+{{- end -}}
 document.getElementById("app-runtime-config").textContent = {{ $config | toJson | toJson }};
 {{- end -}}
 
@@ -33,10 +37,13 @@ and nothing else, so no localhost origin can get in (the schema allows https in 
 */}}
 {{- define "crm.csp" -}}
 {{- $r := .Values.runtimeConfig -}}
-{{- $connect := uniq (list
+{{- $connect := list
   (include "crm.origin" (required "crm: runtimeConfig.apiBaseUrl is required" $r.apiBaseUrl))
   (include "crm.origin" (required "crm: runtimeConfig.graphqlUrl is required" $r.graphqlUrl))
-  (include "crm.origin" (required "crm: runtimeConfig.notificationEventsUrl is required" $r.notificationEventsUrl))) -}}
+  (include "crm.origin" (required "crm: runtimeConfig.notificationEventsUrl is required" $r.notificationEventsUrl)) -}}
+{{- if $r.flagsEndpoint -}}
+{{- $connect = append $connect (include "crm.origin" $r.flagsEndpoint) -}}
+{{- end -}}
 {{- $img := list (include "crm.origin" $r.apiBaseUrl) -}}
 {{- if $r.avatarOrigin -}}
 {{- $img = uniq (append $img (include "crm.origin" $r.avatarOrigin)) -}}
@@ -47,7 +54,7 @@ and nothing else, so no localhost origin can get in (the schema allows https in 
   "style-src 'self' 'unsafe-inline'"
   (printf "img-src 'self' data: %s" (join " " $img))
   "font-src 'self'"
-  (printf "connect-src 'self' %s" (join " " $connect))
+  (printf "connect-src 'self' %s" (join " " (uniq $connect)))
   "manifest-src 'self'"
   "frame-ancestors 'none'"
   "form-action 'self'"

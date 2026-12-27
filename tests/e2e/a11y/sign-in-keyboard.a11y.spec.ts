@@ -27,7 +27,7 @@ async function openSignIn(page: Page): Promise<void> {
   await expect(page.locator('form button[type="submit"]')).toBeVisible();
 }
 
-test.describe('Sign-in form keyboard contract (issue #118)', () => {
+test.describe('Sign-in form keyboard contract (issue #118)', { tag: '@deployed' }, () => {
   test.beforeEach(async ({ page }) => {
     await openSignIn(page);
   });

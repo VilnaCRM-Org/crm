@@ -92,7 +92,8 @@ longer declares the template's keys, or when a contract pin in it differs. A sep
 
 `preloaded-auth-token.ts` seeds the auth store's initial token from
 `window.__PRELOADED_AUTH_TOKEN__` or `REACT_APP_LHCI_PRELOADED_AUTH_TOKEN`, so the Playwright,
-visual, and Lighthouse suites reach the protected `/` route without a real login. Since
+visual, and Lighthouse suites reach the protected `/` route without a real login. The window value
+wins, and a blank one starts the visit signed out (`tests/e2e/utils/signed-out-visitor.ts`). Since
 `isAuthenticated` is `!!token`, an ungated seed is an auth bypass, so the whole seam sits behind
 
 ```ts
