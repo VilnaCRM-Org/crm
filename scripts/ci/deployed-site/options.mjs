@@ -18,7 +18,7 @@ function usage(message) {
   console.error(`check-deployed-site: ${message}`);
   console.error(
     'usage: check-deployed-site.mjs <base-url> --env <test|prod> [--commit <40-hex sha>] [--direct]\n' +
-      '         [--route <path>]... [--samples <n>] [--timeout <ms>] [--http-port <n>]'
+      '         [--previous <base-url>] [--route <path>]... [--samples <n>] [--timeout <ms>] [--http-port <n>]'
   );
   process.exit(2);
 }
@@ -31,6 +31,7 @@ function parse(argv) {
       options: {
         env: { type: 'string' },
         commit: { type: 'string' },
+        previous: { type: 'string' },
         direct: { type: 'boolean', default: false },
         route: { type: 'string', multiple: true },
         samples: { type: 'string', default: '10' },
@@ -45,11 +46,15 @@ function parse(argv) {
 
 const isWhole = (value, least, most = Infinity) =>
   Number.isInteger(value) && value >= least && value <= most;
+const isSite = (value) =>
+  URL.canParse(value) &&
+  /^https?:$/.test(new URL(value).protocol) &&
+  new URL(value).href === `${new URL(value).origin}/`;
 const isPath = (route) => route.startsWith('/') && !route.startsWith('//');
 
 export function parseOptions(argv) {
   const { values, positionals } = parse(argv);
-  const { env, commit, direct } = values;
+  const { env, commit, direct, previous } = values;
   const [base] = positionals;
   const url = URL.canParse(base) ? new URL(base) : null;
   const samples = Number(values.samples);
@@ -64,6 +69,10 @@ export function parseOptions(argv) {
     [!FULL_SHA.test(commit ?? '0'.repeat(40)), '--commit must be a 40-character lowercase SHA'],
     [url === null, `not an absolute URL: ${base}`],
     [!/^https?:$/.test(url?.protocol), 'the base URL must use http or https'],
+    [
+      previous !== undefined && !isSite(previous),
+      '--previous must be the address of a site, without a path',
+    ],
     [!isWhole(samples, 1, 100), '--samples is 1 to 100'],
     [!isWhole(timeout, 100), '--timeout is at least 100 ms'],
     [!isWhole(httpPort, 1, 65535), '--http-port is 1 to 65535'],
@@ -77,6 +86,7 @@ export function parseOptions(argv) {
     env,
     commit,
     direct,
+    previous: previous && new URL(previous).origin,
     routes: routes.includes('/') ? routes : ['/', ...routes],
     samples,
     timeout,

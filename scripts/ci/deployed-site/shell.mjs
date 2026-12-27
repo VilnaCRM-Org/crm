@@ -14,6 +14,7 @@ import {
   statusOf,
   text,
 } from './http.mjs';
+import { indexHashOf, versionProblem } from './version.mjs';
 
 /** An address that no route knows. The image answers it with the shell and status 404 (ADR 007). */
 const UNKNOWN_ROUTE = '/no/such/route';
@@ -22,6 +23,11 @@ const sha = (content) => createHash('sha256').update(content).digest('hex');
 /** A Service or a pod has no Cloudflare in front, so nothing may be added to its documents. */
 const documentHash = ({ body }, { options }) =>
   sha(options.direct ? body : withoutCloudflareScript(body.toString('latin1')));
+/** The bytes as the image holds them: latin1 keeps every byte through the text and back. */
+const servedHash = ({ body }, { options }) =>
+  sha(
+    options.direct ? body : Buffer.from(withoutCloudflareScript(body.toString('latin1')), 'latin1')
+  );
 const isScript = (file) => /\.m?js$/.test(file);
 
 const documentProblems = (response, status) =>
@@ -116,6 +122,34 @@ async function checkUnknownRoute(site) {
   );
 }
 
+/** The shell is the one that the release was built with: nothing on the way changed or replaced it. */
+async function checkShellHash(site, shell) {
+  const { request, report } = site;
+  const version = await request('GET', '/version.json');
+  const problem = versionProblem(version);
+
+  if (problem) {
+    report.fail(problem);
+
+    return;
+  }
+
+  const expected = indexHashOf(version);
+  const served = servedHash(shell, site);
+
+  if (expected === undefined) {
+    report.ok('/version.json names no indexSha256: the image is older than the field');
+
+    return;
+  }
+
+  report.expect(
+    served === expected,
+    'the shell has the SHA-256 that /version.json names',
+    `the SHA-256 of the shell is ${served}, but /version.json names ${expected}`
+  );
+}
+
 function checkDocument(report, html, files) {
   const scripts = files.filter(isScript);
   const config = scripts.indexOf('/runtime-config.js');
@@ -154,6 +188,7 @@ export async function checkShell(site) {
   const shell = await request('GET', '/');
 
   await checkRoutes(site, shell);
+  await checkShellHash(site, shell);
   await checkUnknownRoute(site);
 
   const head = await request('HEAD', '/');

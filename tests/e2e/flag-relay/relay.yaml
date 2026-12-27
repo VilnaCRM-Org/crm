@@ -1,0 +1,9 @@
+# The relay as the add-on `flags` of bootstrap-infrastructure runs it, with a file in place of GitHub.
+envVariablePrefix: FLAGS_
+hideBanner: true
+logLevel: info
+pollingInterval: 30000
+startWithRetrieverError: false
+retrievers:
+  - kind: file
+    path: /config/flags.yaml

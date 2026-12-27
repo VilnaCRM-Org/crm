@@ -24,6 +24,7 @@ PLAYWRIGHT_BIN              = $(BIN_DIR)/playwright
 RSBUILD_BUILD               = bun x rsbuild build
 SERVING_IMAGE               ?= crm-serving:local
 SERVING_IMAGE_TEST_SCRIPT   = scripts/ci/test-image.sh
+SERVING_IMAGE_E2E_SCRIPT    = scripts/ci/test-image-e2e.sh
 # The chart of the cluster and the checks of the deployed site (issue #417). `test-chart` needs helm
 # with the helm-unittest plugin, python3 with PyYAML and node on the host; chart-testing.yml has them.
 CHART_TEST_SCRIPT           = scripts/ci/test-chart.sh
@@ -36,6 +37,8 @@ DEPLOYED_SUITE              = $(if $(filter file,$(origin SITE_URL)),SITE_URL= )
 SITE_ENV                    ?= test
 SITE_URL                    ?= $(if $(filter prod,$(SITE_ENV)),https://app.vilnacrm.com,https://app.vilnacrmtest.com)
 SITE_COMMIT                 ?=
+# A site that still serves the previous release: its files must answer on SITE_URL too.
+PREVIOUS_SITE_URL           ?=
 SITE_SAMPLES                ?= 20
 AUTH_SEED_GATE_SCRIPT       = scripts/ci/check-auth-seed-gate.mjs
 AUTH_SEED_PROBE_TOKEN       = auth-seed-gate-probe-token
@@ -512,14 +515,17 @@ build-image: ## Build the cluster image, the last stage of the Dockerfile, as $(
 test-image: ## Run $(SERVING_IMAGE) as the cluster does and probe it (issue #417)
 	bash $(SERVING_IMAGE_TEST_SCRIPT) $(SERVING_IMAGE)
 
+test-image-e2e: ## Run the @deployed E2E specs and the flag relay slice on $(SERVING_IMAGE), run as the cluster does (issue #417)
+	bash $(SERVING_IMAGE_E2E_SCRIPT) $(SERVING_IMAGE)
+
 test-chart: ## Lint, unit-test and render deploy/chart and check it against the platform rules (host-only; issue #417)
 	bash $(CHART_TEST_SCRIPT)
 
 test-chart-scripts: ## Run the Bats suites of the chart, the deployed-site checks and the runbook on the host (issue #417)
 	$(CHART_BATS) --formatter "$(BATS_FORMATTER)" $(CHART_BATS_SUITES)
 
-check-deployed-site: ## Check once that a deployed site is whole, with GET and HEAD only (SITE_ENV=test|prod, SITE_URL, SITE_COMMIT; issue #417)
-	node $(DEPLOYED_SITE_SCRIPT) "$(SITE_URL)" --env "$(SITE_ENV)" --samples "$(SITE_SAMPLES)" $(if $(SITE_COMMIT),--commit "$(SITE_COMMIT)")
+check-deployed-site: ## Check once that a deployed site is whole, with GET and HEAD only (SITE_ENV=test|prod, SITE_URL, SITE_COMMIT, PREVIOUS_SITE_URL; issue #417)
+	node $(DEPLOYED_SITE_SCRIPT) "$(SITE_URL)" --env "$(SITE_ENV)" --samples "$(SITE_SAMPLES)" $(if $(SITE_COMMIT),--commit "$(SITE_COMMIT)") $(if $(PREVIOUS_SITE_URL),--previous "$(PREVIOUS_SITE_URL)")
 
 check-released-site: ## Wait until the site serves the commit of deploy/chart/release.yaml, then check it (issue #417)
 	bash $(RELEASED_SITE_SCRIPT)

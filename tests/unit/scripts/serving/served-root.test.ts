@@ -1,6 +1,8 @@
 /**
  * @jest-environment @stryker-mutator/jest-runner/jest-env/node
  */
+
+import { createHash } from 'crypto';
 import fs from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
@@ -89,6 +91,7 @@ describe('buildServedRoot (issue #417)', () => {
       version: '1.2.3',
       commit: COMMIT,
       builtAt: '2026-12-23T12:00:00.000Z',
+      indexSha256: createHash('sha256').update(site(built, 'index.html')).digest('hex'),
     });
   });
 

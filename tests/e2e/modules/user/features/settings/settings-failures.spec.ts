@@ -1,5 +1,6 @@
 import { buildEmail, buildFullName, buildPassword } from '@tests/builders';
 import { test, expect } from '@tests/e2e/utils/fixtures';
+import settleFonts from '@tests/e2e/utils/settle-fonts';
 
 import {
   holdReply,
@@ -171,7 +172,7 @@ test.describe('Settings save failures (issues #330, #391)', () => {
   }) => {
     stub = await stubProfile(page);
     await openLoadedSettings(page);
-    await page.evaluate(() => document.fonts.ready);
+    await settleFonts(page);
     await editName(page, NEW_NAME);
 
     await context.setOffline(true);

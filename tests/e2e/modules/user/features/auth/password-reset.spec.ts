@@ -12,6 +12,7 @@ seedFaker();
 
 const GRAPHQL_URL = '**/graphql';
 const NEW_PASSWORD = buildPassword();
+const SLOW_FONT_MS = 600;
 
 const heading: string = t('password_reset.title');
 const newPasswordLabel: string = t('password_reset.new_password.label');
@@ -164,7 +165,6 @@ test.describe('Create new password (issue #315)', () => {
     expect(bodies[0]?.variables?.input?.token).toBe(token);
     expect(bodies[0]?.variables?.input?.newPassword).toBe(NEW_PASSWORD);
 
-    await page.evaluate(() => document.fonts.ready);
     await page.reload();
     await expect(page.getByRole('heading', { level: 1, name: signInHeading })).toBeVisible();
     await expect(page.getByLabel(emailLabel)).toBeVisible();
@@ -254,9 +254,24 @@ test.describe('Create new password (issue #315)', () => {
     });
   }
 
+  test('reloads while the fonts are still on their way, with no aborted download', async ({
+    page,
+  }) => {
+    await page.route('**/static/font/**', async (route) => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, SLOW_FONT_MS);
+      });
+      await route.continue();
+    });
+    await openWithToken(page);
+
+    await page.reload();
+
+    await expect(page.getByRole('heading', { level: 1, name: invalidTitle })).toBeVisible();
+  });
+
   test('shows the invalid-link state after a reload strips the token', async ({ page }) => {
     await openWithToken(page);
-    await page.evaluate(() => document.fonts.ready);
 
     await page.reload();
 

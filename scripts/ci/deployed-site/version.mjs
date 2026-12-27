@@ -3,13 +3,17 @@ import { cacheControl, contentType, header, refusedByCloudflare, statusOf, text 
 
 const short = (commit) => commit.slice(0, 12);
 
-function commitOf(response) {
+function fieldOf(response, name) {
   try {
-    return JSON.parse(text(response)).commit;
+    return JSON.parse(text(response))[name];
   } catch {
     return undefined;
   }
 }
+
+export const commitOf = (response) => fieldOf(response, 'commit');
+/** The SHA-256 of the app shell in the image, or undefined for an image without the field. */
+export const indexHashOf = (response) => fieldOf(response, 'indexSha256');
 
 /** One commit, and not an answer that Cloudflare kept. */
 const isSound = (response, commit) =>
@@ -20,6 +24,13 @@ const isSound = (response, commit) =>
     !/HIT/i.test(header(response, 'cf-cache-status')),
     /^[0-9a-f]{40}$/.test(commit ?? ''),
   ].every(Boolean);
+
+/** What is wrong with one answer of /version.json, or undefined. */
+export const versionProblem = (response) => {
+  if (isSound(response, commitOf(response))) return undefined;
+
+  return refusedByCloudflare(response) ? refusal(response) : unsound(response);
+};
 
 /** Its first words name no path: the issue of check-prod-site.sh then changes when the reason does. */
 const refusal = (response) =>

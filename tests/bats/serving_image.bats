@@ -75,6 +75,50 @@ serving_release() {
   assert_log_contains 'test-image.sh crm-serving:other'
 }
 
+@test "test-image-e2e hands the image to the browser test" {
+  printf '#!/usr/bin/env bash\nprintf "test-image-e2e.sh %%s\\n" "$*" >> "${COMMAND_LOG:?}"\n' \
+    > "$MAKEFILE_SANDBOX/scripts/ci/test-image-e2e.sh"
+  run_make_target test-image-e2e SERVING_IMAGE=crm-serving:other
+  [ "$status" -eq 0 ]
+  assert_log_contains 'test-image-e2e.sh crm-serving:other'
+}
+
+# Runs the real script; the suite behind it ends with $1.
+image_e2e() {
+  local sandbox="$BATS_TEST_TMPDIR/image-e2e"
+  mkdir -p "$sandbox/scripts/ci"
+  cp "$PROJECT_ROOT/scripts/ci/test-image-e2e.sh" "$sandbox/scripts/ci/"
+  printf '#!/usr/bin/env bash\necho "suite $1 on $SITE_URL" >> "%s"\nexit %s\n' "$COMMAND_LOG" "$1" \
+    > "$sandbox/scripts/ci/deployed-suite.sh"
+  create_generic_stub docker
+  printf '#!/usr/bin/env bash\nexit "%s"\n' "${2:-0}" > "$STUB_BIN_DIR/curl"
+  chmod +x "$STUB_BIN_DIR/curl"
+  run env PATH="$STUB_BIN_DIR:$PATH" COMMAND_LOG="$COMMAND_LOG" \
+    bash "$sandbox/scripts/ci/test-image-e2e.sh" crm-serving:other
+}
+
+@test "the browser test runs the image as the cluster does, then both suites, and cleans up" {
+  image_e2e 0
+  [ "$status" -eq 0 ]
+  assert_log_contains 'suite flag-relay on http://localhost:18087'
+  assert_log_contains '/go-feature-flag --config=/config/relay.yaml'
+  assert_log_contains '--read-only --cap-drop ALL --security-opt no-new-privileges:true --network bridge --user 65532:65532'
+  assert_log_contains ':/srv/crm/site/runtime-config.js:ro crm-serving:other'
+  assert_log_contains 'suite e2e on http://localhost:18087'
+  assert_log_contains 'docker rm -f crm-image-e2e-'
+}
+
+@test "the browser test is red when the suite is red or the image does not answer" {
+  image_e2e 1
+  [ "$status" -eq 1 ]
+  : > "$COMMAND_LOG"
+  image_e2e 0 22
+  [ "$status" -eq 1 ]
+  assert_output_contains 'does not answer'
+  run grep -F 'suite e2e' "$COMMAND_LOG"
+  [ "$status" -ne 0 ]
+}
+
 # --- released-image.sh ----------------------------------------------------------
 
 @test "the released image is the digest under image, not the one of the chart" {

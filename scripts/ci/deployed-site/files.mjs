@@ -52,14 +52,18 @@ const fileProblems = (file, response, head, direct) =>
     ],
   ]);
 
-/** Every script, style and icon that the shell names. The runtime config has its own check. */
-export async function checkFiles({ request, report, options }, files) {
+/** Every script, style and icon that a shell names. The runtime config has its own check. */
+export async function checkFiles({ request, report, options }, files, owner = '') {
   for (const file of files.filter((name) => name !== '/runtime-config.js')) {
     const response = await request('GET', file);
     const head = await request('HEAD', file);
     const problems = fileProblems(file, response, head, options.direct);
 
-    report.expect(problems.length === 0, `${file} answers`, `${file}: ${problems.join('; ')}`);
+    report.expect(
+      problems.length === 0,
+      `${file}${owner} answers`,
+      `${file}${owner}: ${problems.join('; ')}`
+    );
   }
 }
 

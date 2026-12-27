@@ -3,6 +3,7 @@ import { expect, type ConsoleMessage } from '@playwright/test';
 import cloudflareConsoleErrors from '@tests/e2e/utils/cloudflare-console';
 import stubCurrentUserBackend from '@tests/e2e/utils/current-user-backend';
 import readOnlyTest from '@tests/e2e/utils/read-only-test';
+import settleFonts from '@tests/e2e/utils/settle-fonts';
 import stubSignOutBackend, { type SignOutBackend } from '@tests/e2e/utils/sign-out-backend';
 
 /**
@@ -55,6 +56,26 @@ const SYNTHETIC_NETWORK_ERROR = /^Failed to load resource:/;
 
 export const test = readOnlyTest.extend<ConsoleGuardFixtures>({
   allowedConsoleErrors: [[], { option: true }],
+  // A test that navigates away must not abort a font download, see settle-fonts.ts.
+  page: [
+    async ({ page }, use): Promise<void> => {
+      const goto = page.goto.bind(page);
+      const reload = page.reload.bind(page);
+
+      Object.assign(page, {
+        goto: async (...args: Parameters<typeof goto>) => {
+          await settleFonts(page);
+          return goto(...args);
+        },
+        reload: async (...args: Parameters<typeof reload>) => {
+          await settleFonts(page);
+          return reload(...args);
+        },
+      });
+      await use(page);
+    },
+    { scope: 'test' },
+  ],
   consoleGuard: [
     async ({ page, allowedConsoleErrors }, use): Promise<void> => {
       const pageErrors: string[] = [];

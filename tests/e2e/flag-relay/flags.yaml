@@ -1,0 +1,14 @@
+# The flags of the local relay (S28.3; scripts/ci/test-image-e2e.sh). No flag of the app: it has none.
+crm.slice-on:
+  variations:
+    enabled: true
+    disabled: false
+  defaultRule:
+    variation: enabled
+
+crm.slice-off:
+  variations:
+    enabled: true
+    disabled: false
+  defaultRule:
+    variation: disabled

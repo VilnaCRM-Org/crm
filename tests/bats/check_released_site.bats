@@ -121,6 +121,11 @@ calls() { grep -c '^node ' "$COMMAND_LOG" || true; }
   assert_log_contains 'check-deployed-site.mjs https://app.vilnacrmtest.com --env test --samples 20'
   run grep -F -- '--commit' "$COMMAND_LOG"
   [ "$status" -ne 0 ]
+  run grep -F -- '--previous' "$COMMAND_LOG"
+  [ "$status" -ne 0 ]
+  run_make_target check-deployed-site PREVIOUS_SITE_URL=https://app.vilnacrm.com
+  [ "$status" -eq 0 ]
+  assert_log_contains '--samples 20 --previous https://app.vilnacrm.com'
   run_make_target check-deployed-site SITE_ENV=prod SITE_COMMIT="$COMMIT"
   [ "$status" -eq 0 ]
   assert_log_contains "check-deployed-site.mjs https://app.vilnacrm.com --env prod --samples 20 --commit $COMMIT"

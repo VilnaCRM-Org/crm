@@ -79,6 +79,20 @@ jobs:
           tests/bats/supply_chain.bats
           tests/bats/supply_chain_targets.bats
           tests/bats/security_headers.bats
+          tests/bats/ui_toolkit_signature.bats
+
+      # S20.2. `make lint-ui-toolkit` holds the installed files to the committed digests; this proves that
+      # those digests are the ones of a release that the ui-toolkit release workflow signed.
+      - name: Read whether the pinned ui-toolkit release must be signed
+        id: ui-toolkit
+        if: ${{ !cancelled() }}
+        run: bash scripts/ci/ui-toolkit-signature-gate.sh >> "$GITHUB_OUTPUT"
+
+      - name: Verify the signature of the pinned ui-toolkit release
+        if: ${{ !cancelled() && steps.ui-toolkit.outputs.required == 'true' }}
+        uses: VilnaCRM-Org/ui-toolkit/.github/actions/verify-release@13a08fa3e111299cf60f09b5572c4abc572ef7e1
+        with:
+          public-key: config/cosign.pub
 
       # The three gates below compare with the base branch, which a merge_group event does not name; their
       # verdict was decided on the pull request.

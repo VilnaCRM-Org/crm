@@ -44,6 +44,7 @@ const ON_DRAFTS = [
   'security-testing.yml#analyze',
   'security-testing.yml#auth-seed-gate',
   'service-ci.yml#release',
+  'service-diff.yml#manifests',
   'static-testing.yml#static',
   'supply-chain-security.yml#scan',
   'unit-testing.yml#unit',
@@ -57,6 +58,7 @@ const SECURITY_BATS = [
   'supply_chain',
   'supply_chain_targets',
   'security_headers',
+  'ui_toolkit_signature',
 ];
 
 const NOT_ON_PULL_REQUESTS = ['supply-chain-security.yml#audit'];

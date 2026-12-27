@@ -137,6 +137,11 @@ run_content() {
 case "$suite" in
   content) run=(run_content) ;;
   e2e) run=(run_playwright --project=deployed-e2e --project=deployed-mobile) ;;
+  # The app with a flag relay beside it (S28.3). No public site has one, so only a local image is asked.
+  flag-relay)
+    [ "${#network[@]}" -gt 0 ] || refuse 'the suite flag-relay runs only on a local address'
+    run=(run_playwright --project=flag-relay)
+    ;;
   visual)
     [ "$on_host" != 1 ] || refuse 'the visual suite needs the fonts of the Playwright image'
     run=(run_playwright --project=deployed-visual)

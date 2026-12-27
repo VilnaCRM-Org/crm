@@ -22,6 +22,7 @@ const DIGEST = /^sha256:[0-9a-f]{64}$/;
 /** The block of public/index.html; an HTML minifier may drop the quotes. */
 const CONFIG_BLOCK = /<script\b(?=[^>]*\bid="?app-runtime-config\b)/;
 
+const sha256 = (contents) => createHash('sha256').update(contents).digest('hex');
 const isCopy = (file) => COPIES.includes(path.posix.extname(file));
 
 /** Every file below `dir` as a sorted path from it. Links and devices are refused. */
@@ -94,7 +95,7 @@ function releaseOf(commit, shell) {
     throw new Error('COMMIT_SHA must be "unknown" or a 40-character lowercase commit SHA');
   }
 
-  return `unknown-${createHash('sha256').update(shell).digest('hex').slice(0, 16)}`;
+  return `unknown-${sha256(shell).slice(0, 16)}`;
 }
 
 /** Fails closed: a predecessor that cannot be read would silently drop the files of open pages. */
@@ -201,7 +202,12 @@ export function buildServedRoot(input) {
     writeFile(site, file, fs.readFileSync(path.join(dist, file)));
   }
   writeFile(site, SHELL, shell);
-  const version = { version: input.version, commit: input.commit, builtAt: input.date };
+  const version = {
+    version: input.version,
+    commit: input.commit,
+    builtAt: input.date,
+    indexSha256: sha256(shell),
+  };
   writeFile(site, '/version.json', `${JSON.stringify(version)}\n`);
   copyRetained(manifest.entries.slice(0, -1), previousSite, site);
 

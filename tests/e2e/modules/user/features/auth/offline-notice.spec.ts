@@ -3,6 +3,7 @@ import { type Page } from '@playwright/test';
 import { buildResetToken } from '@tests/builders';
 import gotoAndSettleWarmUp from '@tests/e2e/utils/error-page-warm-up';
 import { test, expect } from '@tests/e2e/utils/fixtures';
+import settleFonts from '@tests/e2e/utils/settle-fonts';
 
 import { t } from '../../../../utils/initialize-localization';
 
@@ -28,7 +29,7 @@ function submitButton(page: Page, label: string): ReturnType<Page['locator']> {
 async function settleOnline(page: Page, label: string): Promise<ReturnType<Page['locator']>> {
   const submit = submitButton(page, label);
   await expect(submit).toBeEnabled();
-  await page.evaluate(() => document.fonts.ready);
+  await settleFonts(page);
   return submit;
 }
 

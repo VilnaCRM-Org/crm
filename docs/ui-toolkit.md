@@ -27,6 +27,14 @@ reason recorded below. The installation was scoped by issue
   the `TOOLKIT_URL` literal in
   [`scripts/ci/check-lockfile-registries.sh`](../scripts/ci/check-lockfile-registries.sh).
   `make lint-ui-toolkit` and a tooling test fail when any of them disagree.
+- **Signature:** releases after v0.8.0 are signed. The step `Verify the signature of the pinned
+ui-toolkit release` of `quick-checks.yml` runs the action `verify-release` of the toolkit with the
+  public key in [`config/cosign.pub`](../config/cosign.pub). It checks the signature of the key, the
+  keyless signature of the release workflow and the provenance, and that `bun.lock` and the
+  committed digests are those of the signed tarball. `scripts/ci/ui-toolkit-signature-gate.sh` leaves
+  out only the six releases from v0.3.0 to v0.8.0, which it names and which have no signature. The
+  key is the one in `platform/signing` of `bootstrap-infrastructure`; when it is rotated, replace the
+  file. `make update-ui-toolkit` does not check the signature.
 - **Peers:** all nine required peers are already satisfied, so the install changed none of
   them:
   - `react` and `react-dom` ^19 (19.3.0)
