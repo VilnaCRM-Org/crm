@@ -2,6 +2,7 @@
 import { checkFiles } from './files.mjs';
 import { referencedFiles } from './html.mjs';
 import { client, statusOf, text } from './http.mjs';
+import { shellHashProblem } from './shell.mjs';
 import { commitOf, versionProblem } from './version.mjs';
 
 const isStatic = (file) => file.startsWith('/static/');
@@ -35,6 +36,16 @@ export async function checkPreviousFiles(site, commit) {
     report.fail(
       `the previous release at ${options.previous}: / answers ${statusOf(shell)} and names ${files.length} file(s) under /static/`
     );
+
+    return;
+  }
+
+  // A rollout there can mix two releases, and the files would then be those of the wrong one. The site
+  // is public, so Cloudflare may add its script, also when the site under test is asked directly.
+  const mixed = shellHashProblem({ options: { direct: false } }, shell, version);
+
+  if (mixed) {
+    report.fail(`the previous release at ${options.previous}: ${mixed}`);
 
     return;
   }

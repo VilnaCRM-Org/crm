@@ -11,7 +11,7 @@ DIGEST="sha256:$(printf 'ab%.0s' $(seq 32))"
 
 setup() {
   # `make test-chart-scripts` exports the variables of the Makefile, and these must be the defaults.
-  unset SITE_URL SITE_ENV SITE_COMMIT SITE_SAMPLES
+  unset SITE_URL SITE_ENV SITE_COMMIT SITE_SAMPLES PREVIOUS_SITE_URL
   setup_makefile_test_env
   RELEASE_FILE="$BATS_TEST_TMPDIR/release.yaml"
   RESULTS="$BATS_TEST_TMPDIR/results"

@@ -255,7 +255,11 @@ cloudflare_site() {
 previous_site() {
   local config="$BATS_TEST_TMPDIR/previous.json" log="$BATS_TEST_TMPDIR/previous.log" port=''
   node "$FIXTURES/deployed-site-healthy.mjs" prod "$OTHER" |
-    jq 'walk(if type == "string" then gsub("abc12345"; "old67890") else . end)' | jq "$1" > "$config"
+    jq 'walk(if type == "string" then gsub("abc12345"; "old67890") else . end)' | jq "$1" > "$config.shell"
+  # The hash of its own shell, unless $2 is given instead.
+  jq --arg hash "${2:-$(jq -rj '.["/"].body' "$config.shell" | sha256sum | cut -d' ' -f1)}" \
+    'if .["/version.json"] then .["/version.json"].body |= (fromjson | .indexSha256 = $hash | tojson) else . end' \
+    "$config.shell" > "$config"
   node "$FIXTURES/deployed-site-origin.mjs" "$config" > "$log" 2>&1 &
   PREVIOUS_PID=$!
   for _ in $(seq 1 50); do
@@ -314,6 +318,21 @@ KEEPS_PREVIOUS='.["/static/js/index.old67890.js"] = .["/static/js/index.abc12345
   check_site test "$KEEPS_PREVIOUS" --previous "$PREVIOUS"
   [ "$status" -eq 1 ]
   assert_output_contains "FAIL the previous release at $PREVIOUS: /version.json: expected 200"
+}
+
+@test "blocks when the previous site answers with the shell of another release than it names" {
+  previous_site '.' "$(printf other | sha256sum | cut -d' ' -f1)"
+  check_site test "$KEEPS_PREVIOUS" --previous "$PREVIOUS"
+  [ "$status" -eq 1 ]
+  assert_output_contains "FAIL the previous release at $PREVIOUS: the SHA-256 of the shell is "
+}
+
+@test "is void when only the answer with the indexSha256 comes from another release" {
+  check_site test ".[\"/version.json\"] as \$good
+    | (\$good | .body = ({commit: \"$OTHER\", indexSha256: \"x\"} | tojson)) as \$other
+    | .[\"/version.json\"] = {answers: [\$good, \$good, \$good, \$other, \$good, \$good, \$good]}" --samples 3
+  [ "$status" -eq 3 ]
+  [[ "$output" != *FAIL* ]]
 }
 
 @test "refuses a previous site that is no address or has a path" {

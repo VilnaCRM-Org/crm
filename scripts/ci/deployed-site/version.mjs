@@ -112,11 +112,14 @@ export async function servedCommit(site) {
   return { commit };
 }
 
-/** The result stands only if the same version answers at the end: why it does not, or nothing. */
+/** The result stands only if the same version answered in between and at the end: why it does not, or nothing. */
 export async function changedVersion(site, commit) {
-  const commits = await sample(site);
+  const last = await sample(site);
 
-  if (!commits) return undefined;
+  if (!last) return undefined;
+
+  const commits = new Set([...site.seen, ...last]);
+
   if (commits.size === 1 && commits.has(commit)) {
     site.report.ok('the same commit answered at the end of the run');
 

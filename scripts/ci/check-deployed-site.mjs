@@ -73,6 +73,7 @@ async function run(options) {
     policy,
     request: client(options),
     baseline: baselineHeaders(policy),
+    seen: new Set(),
   };
   const { commit, rollout } = await servedCommit(site);
 
@@ -81,7 +82,7 @@ async function run(options) {
 
   site.config = await checkRuntimeConfig(site);
 
-  const files = await checkShell(site);
+  const files = await checkShell(site, commit);
 
   await checkFiles(site, files);
   await checkPreviousFiles(site, commit);

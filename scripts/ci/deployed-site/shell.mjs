@@ -14,7 +14,7 @@ import {
   statusOf,
   text,
 } from './http.mjs';
-import { indexHashOf, versionProblem } from './version.mjs';
+import { commitOf, indexHashOf, versionProblem } from './version.mjs';
 
 /** An address that no route knows. The image answers it with the shell and status 404 (ADR 007). */
 const UNKNOWN_ROUTE = '/no/such/route';
@@ -122,8 +122,18 @@ async function checkUnknownRoute(site) {
   );
 }
 
+/** Why the shell is not the one that its /version.json names; nothing for an image without the field. */
+export function shellHashProblem(site, shell, version) {
+  const expected = indexHashOf(version);
+  const served = servedHash(shell, site);
+
+  if (expected === undefined || served === expected) return undefined;
+
+  return `the SHA-256 of the shell is ${served}, but /version.json names ${expected}`;
+}
+
 /** The shell is the one that the release was built with: nothing on the way changed or replaced it. */
-async function checkShellHash(site, shell) {
+async function checkShellHash(site, shell, commit) {
   const { request, report } = site;
   const version = await request('GET', '/version.json');
   const problem = versionProblem(version);
@@ -134,20 +144,19 @@ async function checkShellHash(site, shell) {
     return;
   }
 
-  const expected = indexHashOf(version);
-  const served = servedHash(shell, site);
+  // The hash of another release says nothing about this shell. changedVersion then makes the run void.
+  site.seen.add(commitOf(version));
+  if (commitOf(version) !== commit) return;
 
-  if (expected === undefined) {
+  if (indexHashOf(version) === undefined) {
     report.ok('/version.json names no indexSha256: the image is older than the field');
 
     return;
   }
 
-  report.expect(
-    served === expected,
-    'the shell has the SHA-256 that /version.json names',
-    `the SHA-256 of the shell is ${served}, but /version.json names ${expected}`
-  );
+  const mismatch = shellHashProblem(site, shell, version);
+
+  report.expect(!mismatch, 'the shell has the SHA-256 that /version.json names', mismatch);
 }
 
 function checkDocument(report, html, files) {
@@ -183,12 +192,12 @@ function checkDocument(report, html, files) {
 }
 
 /** Checks the shell and returns the files that it names. */
-export async function checkShell(site) {
+export async function checkShell(site, commit) {
   const { request, report, options } = site;
   const shell = await request('GET', '/');
 
   await checkRoutes(site, shell);
-  await checkShellHash(site, shell);
+  await checkShellHash(site, shell, commit);
   await checkUnknownRoute(site);
 
   const head = await request('HEAD', '/');
