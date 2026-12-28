@@ -70,9 +70,12 @@ file, when the copy is smaller.
 
 The server logs nothing of a request. The configuration sets `log-level = "error"` and turns off the
 logging of the remote address, `X-Real-IP` and `X-Forwarded-For`; at `warn` it would write whole URIs
-with their queries. The file overrides the `SERVER_LOG_*` variables and the command line, and
-`make test-image` fails if `deploy/` sets such a variable or `SERVER_CONFIG_FILE`. The same test sends
-marked requests and fails when a marker is in the container log.
+with their queries. The file overrides the `SERVER_LOG_*` variables and the command line.
+
+`make test-image` checks this. It fails if `deploy/` sets such a variable, names another config file
+or mounts below `/etc`. It runs the server with variables that ask for every line, sends marked
+requests and fails when a marker is in the container log. A second server at `warn` must log the
+query marker, so an unread log cannot pass.
 
 ## Runtime configuration
 
