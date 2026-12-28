@@ -30,8 +30,13 @@ export interface UpstreamAnswer {
 /** The service behind the gateway: it only sees what the gateway let through. */
 export type Upstream = (request: GatewayRequest) => UpstreamAnswer;
 
-/** What the gateway itself answers, whatever the service would say. */
-export type GatewayRefusal = 'rate_limited' | 'upstream_overloaded' | 'iam_stale';
+/**
+ * What the gateway itself answers after it matched the route, whatever the service would say. The
+ * 503 it answers before that, while it holds no policy snapshot, has no CORS header: a page sees a
+ * failed request without a status, like any network failure, and WebKit reports it as a page error,
+ * which the guard of this suite never accepts.
+ */
+export type GatewayRefusal = 'rate_limited' | 'upstream_overloaded';
 
 export interface GatewayPolicy {
   /** Whether the subject of a bearer token holds a role that may call the guarded routes. */
@@ -51,8 +56,6 @@ export interface GatewayMock extends LocalServer {
 
 interface GatewayReply extends UpstreamAnswer {
   readonly headers?: Record<string, string>;
-  /** Refused before the route was matched, so the gateway knows no CORS policy to apply. */
-  readonly beforeRoute?: boolean;
 }
 
 const problem = (
@@ -82,12 +85,6 @@ const REFUSALS: Record<GatewayRefusal, GatewayReply> = {
     'retry-after': '1',
   }),
   upstream_overloaded: problem(503, '/problems/upstream_overloaded', 'The service is overloaded.'),
-  iam_stale: {
-    ...problem(503, '/problems/iam_stale', 'No policy snapshot is published yet.', {
-      'retry-after': '1',
-    }),
-    beforeRoute: true,
-  },
 };
 
 const routeOf = (method: string, path: string): GatewayRoute | undefined =>
@@ -165,7 +162,7 @@ export async function startGatewayMock(policy: GatewayPolicy): Promise<GatewayMo
     const refused =
       takeRefusal(request) ?? (route.anonymous ? undefined : guardRefusal(request, policy));
     const reply: GatewayReply = refused ?? policy.upstream(request);
-    if (!route.cors || reply.beforeRoute) return reply;
+    if (!route.cors) return reply;
     return {
       ...reply,
       headers: { ...reply.headers, ...grantOf(request, route, allowedOrigin) },

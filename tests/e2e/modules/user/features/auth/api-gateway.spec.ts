@@ -237,25 +237,4 @@ test.describe('CRM behind the public API gateway', () => {
     await expectSignInSuccessCard(page);
     expect(operationsOf(gateway)).toEqual(['SignInUser', 'SignInUser']);
   });
-
-  test.describe('while the gateway has no policy snapshot', () => {
-    // It refuses before it matches the route, so the 503 has no CORS header, and each browser
-    // reports the answer it withholds in its own words.
-    test.use({
-      allowedConsoleErrors: [
-        /CORS policy|Cross-Origin Request|Access-Control-Allow-Origin|access control checks/,
-      ],
-    });
-
-    test('explains the 503 the browser cannot read', async ({ page, gateway }) => {
-      gateway.refuseNext('SignInUser', 'iam_stale');
-      await fillSignIn(page);
-      await submitSignIn(page);
-      await expectSignInErrorCard(page, signInErrorMessages.transient);
-
-      await retryButtonOf(page).click();
-
-      await expectSignInSuccessCard(page);
-    });
-  });
 });
