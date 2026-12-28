@@ -1,4 +1,13 @@
-# 0.4.0 (2026-12-28)
+## [0.4.1](https://github.com/VilnaCRM-Org/crm/compare/v0.4.0...v0.4.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **#438:** keep the generated changelog out of the format check ([#481](https://github.com/VilnaCRM-Org/crm/issues/481)) ([1cb97f9](https://github.com/VilnaCRM-Org/crm/commit/1cb97f95d9f990db607e5b3a99be3d209aa1b766)), closes [#438](https://github.com/VilnaCRM-Org/crm/issues/438)
+
+
+
+# [0.4.0](https://github.com/VilnaCRM-Org/crm/compare/414ba71d7b32d43752230c3d101bacbcfb572ac0...v0.4.0) (2026-12-28)
 
 
 ### Bug Fixes
