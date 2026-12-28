@@ -42,6 +42,19 @@ describe('buildServingConfig (issue #417)', () => {
     expect(config.match(/destination = "\/index\.html"/g)).toHaveLength(4);
   });
 
+  it('lets nothing of a request reach the log', () => {
+    const config = buildServingConfig(input());
+
+    expect(config).toContain(
+      [
+        'log-level = "error"',
+        'log-remote-address = false',
+        'log-x-real-ip = false',
+        'log-forwarded-for = false',
+      ].join('\n')
+    );
+  });
+
   it('answers an unknown address with the shell and its real status', () => {
     const config = buildServingConfig(input());
 

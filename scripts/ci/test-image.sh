@@ -15,11 +15,12 @@ root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 policy="$root_dir/config/serving-policy.json"
 server="crm-image-test-$$"
 mounted="crm-image-test-mounted-$$"
-runtime_config="$(mktemp)"
+workdir="$(mktemp -d)"
+runtime_config="$workdir/runtime-config.js"
 
 cleanup() {
   docker rm -f "$server" "$mounted" > /dev/null 2>&1 || true
-  rm -f "$runtime_config"
+  rm -rf "$workdir"
 }
 trap cleanup EXIT
 
@@ -55,6 +56,12 @@ header() { # header <name> <path> [<curl argument>...]
   curl -s -o /dev/null -w "%header{$name}" --max-time 10 "$@" "$base$path"
 }
 
+# The log settings come from the config of the image, which a variable cannot override; one in
+# deploy/ would claim otherwise, and another config file would replace them.
+if grep -rnE 'SERVER_(LOG_|CONFIG_FILE)' "$root_dir/deploy"; then
+  fail 'deploy/ must not set SERVER_LOG_* or SERVER_CONFIG_FILE'
+fi
+
 inspect() { docker image inspect --format "$1" "$image"; }
 check 'the image runs as 65532:65532' '65532:65532' "$(inspect '{{.Config.User}}')"
 check 'the image is for linux/amd64' 'linux/amd64' "$(inspect '{{.Os}}/{{.Architecture}}')"
@@ -72,6 +79,12 @@ if [ -n "${SERVING_IMAGE_MAX_BYTES:-}" ]; then
 fi
 wait_for "$base/health"
 echo 'ok  /health answers'
+served_config="$(docker cp "$server:/etc/static-web-server/static-web-server.toml" - | tar -xO)"
+for setting in 'log-level = "error"' 'log-remote-address = false' 'log-x-real-ip = false' \
+  'log-forwarded-for = false'; do
+  grep -qxF "$setting" <<< "$served_config" || fail "the server config lacks: $setting"
+  echo "ok  the server config has $setting"
+done
 
 shell="$(curl -fsS --max-time 10 "$base/")"
 while read -r route; do
@@ -130,5 +143,35 @@ for encoding in identity 'gzip, br, zstd'; do
     "$(curl -fsS --max-time 10 -H "Accept-Encoding: $encoding" "$base/runtime-config.js")"
 done
 check 'the runtime configuration is not stored' 'no-store' "$(header cache-control /runtime-config.js)"
+
+# Nothing of a request may reach the pod log (docs/serving.md, "Logs"). Every request value here
+# carries a marker, and the server is stopped before its log is read, so buffered lines are out.
+marker="leak-$$-${RANDOM}"
+forwarded_for="203.0.113.$((RANDOM % 254 + 1))"
+real_ip="198.51.100.$((RANDOM % 254 + 1))"
+# Five headers of 90 kB are more than the server reads; curl refuses a single line of that size.
+filler="$(head -c 90000 /dev/zero | tr '\0' a)"
+for part in 1 2 3 4 5; do
+  printf 'X-Oversized-%s: %s-oversized-%s\n' "$part" "$marker" "$filler"
+done > "$workdir/oversized-header"
+base="http://127.0.0.1:${port}"
+probe() { # probe <path> [<curl argument>...]
+  local path="$1"
+  shift
+  curl -s -o /dev/null -w '%{http_code}' --max-time 10 --path-as-is -A "$marker-user-agent" \
+    -e "https://$marker-referer.invalid/" -H "Cookie: session=$marker-cookie" \
+    -H "Authorization: Bearer $marker-authorization" -H "X-Forwarded-For: $forwarded_for" \
+    -H "X-Real-IP: $real_ip" "$@" "$base$path?token=$marker-query" || true
+}
+check 'a marked request is 200' '200' "$(probe /)"
+check 'a marked request for a missing page is 404' '404' "$(probe "/$marker-missing")"
+check 'a marked malformed path is refused' '404' "$(probe "/%ff%zz/$marker-malformed/%00")"
+check 'a marked oversized header is refused' '431' "$(probe / -H "@$workdir/oversized-header")"
+docker stop "$server" > /dev/null
+docker logs "$server" > "$workdir/server.log" 2>&1 || fail 'the server log cannot be read'
+leaked="$(grep -oE -e "$marker-(query|referer|cookie|authorization|user-agent|missing|malformed|oversized)" \
+  -e "${forwarded_for//./\\.}" -e "${real_ip//./\\.}" "$workdir/server.log" | sort -u)" || true
+[ -z "$leaked" ] || fail "request data reached the server log: $(xargs <<< "$leaked")"
+echo 'ok  no request data reached the server log'
 
 echo "test-image: $image passed"

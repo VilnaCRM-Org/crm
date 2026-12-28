@@ -66,6 +66,14 @@ everything else below `/static/` is `no-store`.
 The server compresses nothing itself. The build writes a brotli and a gzip copy beside each text
 file, when the copy is smaller.
 
+## Logs
+
+The server logs nothing of a request. The configuration sets `log-level = "error"` and turns off the
+logging of the remote address, `X-Real-IP` and `X-Forwarded-For`; at `warn` it would write whole URIs
+with their queries. The file overrides the `SERVER_LOG_*` variables and the command line, and
+`make test-image` fails if `deploy/` sets such a variable or `SERVER_CONFIG_FILE`. The same test sends
+marked requests and fails when a marker is in the container log.
+
 ## Runtime configuration
 
 The chart mounts one generated script. The shell loads it before the app starts, and it replaces the
