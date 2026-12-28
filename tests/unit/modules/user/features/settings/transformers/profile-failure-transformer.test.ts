@@ -30,7 +30,7 @@ const failure = (
 describe('ProfileFailureTransformer.failed', () => {
   it.each([
     ['unauthenticated', 'session_ended'],
-    ['access_denied', 'rejected'],
+    ['access_denied', 'forbidden'],
     ['rate_limited', 'rate_limited'],
     ['reauth_required', 'reauth_required'],
     ['two_factor_required', 'rejected'],
@@ -40,7 +40,6 @@ describe('ProfileFailureTransformer.failed', () => {
     ['server', 'transient'],
     ['aborted', 'transient'],
     ['violation', 'rejected'],
-    ['access_denied', 'rejected'],
     ['unknown', 'rejected'],
     ['invalid_password', 'rejected'],
   ] as const)('maps %s to %s', async (reason, expected) => {

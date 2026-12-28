@@ -326,17 +326,17 @@ describe('scripts/render-app-config.js', () => {
 
       const rendered = renderAppConfig(html, { [GRAPHQL_URL_VAR]: graphqlUrl });
 
-      expect(readBlockConfig(rendered)).toEqual({ flags: {}, graphqlUrl });
+      expect(readBlockConfig(rendered)).toEqual({ flags: { broadcastEvents: false }, graphqlUrl });
       expect(stripBlockBody(rendered)).toBe(stripBlockBody(html));
     });
 
-    it('ships an empty flags object as the committed default', () => {
-      expect(readBlockConfig(committedShell())).toEqual({ flags: {} });
+    it('ships every flag switched off as the committed default', () => {
+      expect(readBlockConfig(committedShell())).toEqual({ flags: { broadcastEvents: false } });
     });
 
-    it('rejects the retired APP_CONFIG_FLAG_FORGOT_PASSWORD, listing no known flags', () => {
+    it('rejects the retired APP_CONFIG_FLAG_FORGOT_PASSWORD, listing the known flags', () => {
       expect(() => renderAppConfig(committedShell(), { [RETIRED_FLAG_VAR]: 'false' })).toThrow(
-        /names unknown feature flag "forgotPassword"\. Known flags: \(none\)\./
+        /names unknown feature flag "forgotPassword"\. Known flags: broadcastEvents\./
       );
     });
   });

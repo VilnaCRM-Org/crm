@@ -176,7 +176,7 @@ describe('ErrorHandler', () => {
     const error = new Error('Test error');
     errorHandler.handle(error);
 
-    expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', error);
+    expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', { name: 'Error' });
     expect(observability.captureError).toHaveBeenCalledWith(error);
   });
 
@@ -184,33 +184,33 @@ describe('ErrorHandler', () => {
     const error = 'String error';
     errorHandler.handle(error);
 
-    expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', error);
+    expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', { name: 'string' });
   });
 
   it('should handle null error', () => {
     errorHandler.handle(null);
 
-    expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', null);
+    expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', { name: 'object' });
   });
 
   it('should handle undefined error', () => {
     errorHandler.handle(undefined);
 
-    expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', undefined);
+    expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', { name: 'undefined' });
   });
 
   it('should handle object error', () => {
     const error = { message: 'Object error', code: 123 };
     errorHandler.handle(error);
 
-    expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', error);
+    expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', { name: 'object' });
   });
 
   it('should handle ApiError', () => {
     const error = new ApiError({ message: 'API error', code: ApiErrorCodes.SERVER, status: 500 });
     errorHandler.handle(error);
 
-    expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', error);
+    expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', { name: 'ApiError' });
     expect(observability.captureError).toHaveBeenCalledWith(error);
   });
 });

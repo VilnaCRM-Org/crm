@@ -2844,7 +2844,8 @@ and callback (ADR-006), the social link start, and the profile-photo upload — 
 `REACT_APP_MOCKOON_URL`; its origin also widens the CSP `connect-src` and `img-src`), `graphqlUrl`
 (`APP_CONFIG_GRAPHQL_URL`, injected into `GraphQLUrl`, falling back to `REACT_APP_GRAPHQL_URL`),
 `notificationEventsUrl` (`APP_CONFIG_NOTIFICATION_EVENTS_URL`, the origin of notification-service,
-empty by default: the bell then opens no stream; broadcast events only, issue #391),
+empty by default, broadcast events only, issue #391: the bell opens no stream while it is empty or
+while the flag `broadcastEvents` is off),
 `flagsEndpoint` (`APP_CONFIG_FLAGS_ENDPOINT`, the feature flag relay, optional and set nowhere: no
 request goes out and the SDK is not loaded, [`docs/feature-flags.md`](docs/feature-flags.md)), and
 `flags.<name>` (`APP_CONFIG_FLAG_<UPPER_SNAKE_NAME>`). Languages stay build-time — `src/i18n.js`
@@ -2853,11 +2854,11 @@ tooling without a TypeScript loader, so that is an i18n boot-path restructuring,
 change.
 
 **Reading a flag** — components call `useFeatureFlag(name)` from `@/hooks/use-feature-flag`, the
-container-free bridge; `name` is a `FeatureFlag` union member, so a typo is a compile error. No
-flag is declared today: the last one, `forgotPassword`, was removed in #309 when the sign-in
-"Забули пароль?" link started rendering unconditionally, so the union is `never` and the committed
-block ships `{ "flags": {} }`. An environment that still sets `APP_CONFIG_FLAG_FORGOT_PASSWORD`
-to a non-empty value fails container start with `Known flags: (none).` and must unset it. The
+container-free bridge; `name` is a `FeatureFlag` union member, so a typo is a compile error. One
+flag is declared, `broadcastEvents` (issue #417), off in every environment: it keeps the bell from
+opening an event stream until the public gateway routes notification-service. An environment that
+still sets `APP_CONFIG_FLAG_FORGOT_PASSWORD` to a non-empty value fails container start as an
+unknown flag and must unset it. The
 settings page (issue #330), its three coming-soon sub-pages and their app-shell entry points
 (issue #362) ship without a flag: the four routes are registered in every environment, the
 sidebar and the drawer always link to all four, and the user menu always links to `/settings`.
@@ -3619,7 +3620,8 @@ override replaces.
     `create*Router` / `import * as` from `react-router` outside `src/routes/routes.tsx`
     (re-listed in every `src/` block — flat config replaces the rule per file), and no route
     literal in `src/routes/**` with an `element` and no own `errorElement`. Boundaries never
-    write to the console: React 19 logs every caught error through `onCaughtError`, so a test
+    write to the console: React 19 logs every caught error through `onCaughtError` (`src/index.tsx`
+    prints only its name, see "Raw errors stay out of the console" in `SECURITY.md`), so a test
     that renders a throwing child passes `onCaughtError` to `render` / `renderWithProviders` and
     asserts it — never a file-wide spy. Chunk-load recovery with a reload policy is pattern 15
     (issue #147); never auto-reload a protected route, because the auth token is memory-only.

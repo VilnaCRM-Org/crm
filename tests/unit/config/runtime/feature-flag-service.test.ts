@@ -24,12 +24,12 @@ describe('featureFlagService', () => {
     clearConfigBlock();
   });
 
-  it('declares no flags, so its names and snapshot are empty', async () => {
+  it('declares the broadcast events flag, off by default', async () => {
     const { default: featureFlagService, FeatureFlagService } = await loadFeatureFlagService();
 
     expect(featureFlagService).toBeInstanceOf(FeatureFlagService);
-    expect(featureFlagService.names()).toEqual({ items: [] });
-    expect(featureFlagService.snapshot()).toEqual({});
+    expect(featureFlagService.names()).toEqual({ items: [{ name: 'broadcastEvents' }] });
+    expect(featureFlagService.snapshot()).toEqual({ broadcastEvents: false });
   });
 
   it('names each declared flag as a FeatureFlagName', async () => {

@@ -36,7 +36,7 @@ const FAILURE_REASONS = new Map<UserServiceFailureReason, TwoFactorSettingsFailu
   ['violation', 'invalid_code'],
   ['reauth_required', 'reauth_required'],
   ['unauthenticated', 'session_ended'],
-  ['access_denied', 'session_ended'],
+  ['access_denied', 'forbidden'],
   ['rate_limited', 'rate_limited'],
   ['network', 'network'],
   ['aborted', 'network'],

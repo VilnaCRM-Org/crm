@@ -14,7 +14,7 @@ const zone = env === 'prod' ? 'vilnacrm.com' : 'vilnacrmtest.com';
 const config = {
   apiBaseUrl: `https://api.${zone}`,
   flags: {},
-  graphqlUrl: `https://api.${zone}/graphql`,
+  graphqlUrl: `https://api.${zone}/api/graphql`,
   notificationEventsUrl: `https://api.${zone}`,
 };
 const route = {

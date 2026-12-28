@@ -24,7 +24,7 @@ describe('deferred auth actions integration', () => {
     await authActions.registerUser(registration);
     expect(consoleError).toHaveBeenCalledWith(
       'Auth module failed to load; surfacing retryable error to the user.',
-      chunkLoadFailure
+      { name: chunkLoadFailure.name }
     );
     expect(useAuthStore.getState()).toMatchObject({
       registerLoading: false,

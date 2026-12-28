@@ -540,7 +540,7 @@ describe('ErrorHandler', () => {
       errorHandler.setLogger(logger);
       errorHandler.handle(error);
 
-      expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', error);
+      expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', { name: 'Error' });
     });
 
     it('logs unknown error types through the configured logger', () => {
@@ -548,7 +548,7 @@ describe('ErrorHandler', () => {
       errorHandler.setLogger(logger);
       errorHandler.handle(unknownError);
 
-      expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', unknownError);
+      expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', { name: 'object' });
     });
 
     it('logs string errors through the configured logger', () => {
@@ -556,35 +556,35 @@ describe('ErrorHandler', () => {
       errorHandler.setLogger(logger);
       errorHandler.handle(stringError);
 
-      expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', stringError);
+      expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', { name: 'string' });
     });
 
     it('logs null errors through the configured logger', () => {
       errorHandler.setLogger(logger);
       errorHandler.handle(null);
 
-      expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', null);
+      expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', { name: 'object' });
     });
 
     it('logs undefined errors through the configured logger', () => {
       errorHandler.setLogger(logger);
       errorHandler.handle(undefined);
 
-      expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', undefined);
+      expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', { name: 'undefined' });
     });
 
     it('logs number errors through the configured logger', () => {
       errorHandler.setLogger(logger);
       errorHandler.handle(42);
 
-      expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', 42);
+      expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', { name: 'number' });
     });
 
     it('logs boolean errors through the configured logger', () => {
       errorHandler.setLogger(logger);
       errorHandler.handle(false);
 
-      expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', false);
+      expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', { name: 'boolean' });
     });
 
     it('logs array errors through the configured logger', () => {
@@ -592,7 +592,7 @@ describe('ErrorHandler', () => {
       errorHandler.setLogger(logger);
       errorHandler.handle(arrayError);
 
-      expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', arrayError);
+      expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', { name: 'object' });
     });
 
     it('falls back to console when no logger is configured', () => {
@@ -600,7 +600,7 @@ describe('ErrorHandler', () => {
       const error = new Error('No console');
 
       expect(() => errorHandler.handle(error)).not.toThrow();
-      expect(consoleSpy).toHaveBeenCalledWith('[ErrorHandler]', error);
+      expect(consoleSpy).toHaveBeenCalledWith('[ErrorHandler]', { name: 'Error' });
       expect(logger.error).not.toHaveBeenCalled();
       expect(observability.captureError).toHaveBeenCalledWith(error);
 
@@ -677,7 +677,7 @@ describe('ErrorHandler', () => {
 
         handler.handle(error);
 
-        expect(consoleErrorSpy).toHaveBeenCalledWith('[ErrorHandler]', error);
+        expect(consoleErrorSpy).toHaveBeenCalledWith('[ErrorHandler]', { name: 'Error' });
       } finally {
         consoleErrorSpy.mockRestore();
       }

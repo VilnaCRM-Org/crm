@@ -10,6 +10,7 @@ export type SocialLinkFailureKind =
   | 'unavailable'
   | 'reauthenticate'
   | 'two_factor'
+  | 'forbidden'
   | 'generic';
 
 export interface LinkedProviderSet {

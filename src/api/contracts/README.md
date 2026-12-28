@@ -199,7 +199,8 @@ Social account linking (`specs/social-account-linking/`) spans both transports i
   `REAUTHENTICATION_REQUIRED`, `SOCIAL_IDENTITY_NOT_FOUND`, `LAST_SIGN_IN_METHOD`,
   `TWO_FACTOR_CODE_INVALID` and `FORBIDDEN`. `FORBIDDEN` is user-service's code for any 403
   without a code of its own, so only `FORBIDDEN` with the message `Two-factor code required.`
-  means a missing second factor; any other `FORBIDDEN`, such as `Access Denied.`, is generic.
+  means a missing second factor. `Access Denied.` means an account without a role, and any other
+  `FORBIDDEN` is generic.
 - **Link start (REST):** `POST /api/social-identities/{provider}/link` with the session's bearer
   token and `credentials: 'include'`, because the answer sets the `oauth_flow_binding` cookie. It
   answers `200 {"authorization_url": "…"}`. user-service has no GraphQL link start.

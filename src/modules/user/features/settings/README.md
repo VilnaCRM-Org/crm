@@ -257,7 +257,8 @@ before it becomes `failed: rejected`.
 | `update`         | `failed: password_already_set` | `PASSWORD_ALREADY_SET` (409)               |
 | any              | `failed: transient`            | network, 5xx, time-out or abort            |
 | `update`         | `ok` or `failed: unconfirmed`  | no answer, then the re-read decides        |
-| any              | `failed: rejected`             | any other answer, even "Access Denied."    |
+| any              | `failed: forbidden`            | "Access Denied.": the account has no role  |
+| any              | `failed: rejected`             | any other answer                           |
 
 An `update` that gets no answer at all (a dropped connection or the request deadline) may still
 have been applied, so `ProfileProvider` reads the profile again. When it finds the change in
@@ -270,8 +271,8 @@ A 5xx keeps `transient` and its retry.
 
 `session_ended` is the one outcome the page answers with nothing, because the link has already
 cleared the token and `ProtectedRoute` redirects. "Access Denied." clears no token, so a page that
-receives it is still signed in; it is `rejected` and gets the same error notification as any refused
-Save, read or resend (amended 2026-11-02, superseding the earlier `session_ended` mapping).
+receives it is still signed in; it is `forbidden`, and a refused Save or resend then says that the
+account has no access yet and offers no retry (issue #417). A refused read keeps the load error.
 
 Field error reasons are `name_rejected`, `email_taken`, `email_invalid`, `password_wrong`,
 `new_password_rejected`, `code_required` and `code_invalid`; a taken e-mail arrives as the
@@ -380,6 +381,7 @@ second change is ignored until it settles.
 | 503           | —                      | `unavailable`   | `…failures.unavailable`              |
 | 0, other 5xx  | network, server, abort | `transient`     | `…failures.transient`                |
 | 401           | `unauthenticated`      | `session_ended` | `…failures.session_ended`            |
+| 403           | `access_denied`        | `forbidden`     | `…failures.forbidden`                |
 | anything else | anything else          | `rejected`      | `…failures.rejected`, reported once  |
 
 A 401 upload hands the token it carried to `session.rejected(token)`: a refreshed session uploads
@@ -461,8 +463,9 @@ Figma section `6242:41691` is the source of truth; the frames are 1440 (`313:102
   sign-in older than five minutes (REST 403 `Re-authentication required.`, GraphQL
   `REAUTHENTICATION_REQUIRED`) and, with two-factor on, a missing or wrong code (REST 403 / 401,
   GraphQL `FORBIDDEN` with the message `Two-factor code required.` /
-  `TWO_FACTOR_CODE_INVALID`; any other `FORBIDDEN`, such as `Access Denied.`, is generic); each
-  shows a notice (`reauthenticate`, `two_factor`) and nothing prompts for a code yet.
+  `TWO_FACTOR_CODE_INVALID`). An account without a role is refused with `Access Denied.` or, by the
+  API gateway, with REST 403 `/problems/permission_missing` (`forbidden`, issue #417). Each shows a
+  notice (`reauthenticate`, `two_factor`, `forbidden`) and nothing prompts for a code yet.
   A link start refused with a 401 other than the wrong-code answer hands the token it was sent
   with to `session.rejected(token)`, the renewal the GraphQL link uses. A refused refresh has ended
   the session and shows nothing; a refreshed or transient one keeps it and answers `unavailable`,

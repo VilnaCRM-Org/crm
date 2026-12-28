@@ -23,6 +23,7 @@ export interface ProfileFieldErrorSet {
 
 export type ProfileFailureReason =
   | 'session_ended'
+  | 'forbidden'
   | 'rate_limited'
   | 'reauth_required'
   | 'password_already_set'

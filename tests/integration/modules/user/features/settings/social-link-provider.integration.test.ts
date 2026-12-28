@@ -337,7 +337,7 @@ describe('SocialLinkProvider over the container clients (integration)', () => {
       ['LAST_SIGN_IN_METHOD', 409, 'refused', 'last_method'],
       ['REAUTHENTICATION_REQUIRED', 403, 'refused', 'reauthenticate'],
       ['FORBIDDEN', 403, 'Two-factor code required.', 'two_factor'],
-      ['FORBIDDEN', 403, 'Access Denied.', 'generic'],
+      ['FORBIDDEN', 403, 'Access Denied.', 'forbidden'],
       ['TWO_FACTOR_CODE_INVALID', 401, 'refused', 'two_factor'],
       ['SOMETHING_ELSE', 400, 'refused', 'generic'],
     ] as const)(

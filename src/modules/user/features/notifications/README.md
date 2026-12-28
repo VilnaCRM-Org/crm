@@ -140,8 +140,9 @@ repository through `useNotificationRepository()`.
   everything below. A claim that rejects fails the waiting operation, which its caller reports, and
   the next operation claims again; nothing is read or written before a claim succeeds.
 - `useBroadcastEvents(report)` opens the GraphQL subscription `events` while the
-  `notificationEventsUrl` setting names a service, records each event as unread through
-  `useBroadcastRecorder`, reports a refused subscription as `app-shell:notifications-subscription`
+  `notificationEventsUrl` setting names a service and the flag `broadcastEvents` is on, records each
+  event as unread through `useBroadcastRecorder`, reports a refused subscription as
+  `app-shell:notifications-subscription`
   (a `BroadcastRefusalSignal`), and returns how many events were recorded; the slot adds it to the
   recorder's revision, so the bell reloads for either.
 - `useBroadcastRecorder(report)` records one broadcast draft, counts the drafts whose write
@@ -152,10 +153,12 @@ repository through `useNotificationRepository()`.
 [notification-service](https://github.com/VilnaCRM-Org/notification-service) streams the events of
 one Kafka topic. It stores nothing and authorizes no subscriber: its `SECURITY.md` forbids anything
 meant for one user on the topic. The owner therefore decided on 2026-11-23 that the bell takes
-**broadcast events only**, and only when `APP_CONFIG_NOTIFICATION_EVENTS_URL` is set. Personal
-notifications wait for authorized subscriptions there (filtering by user). user-service #526
-publishes account events to the topic behind a switch that stays off until then, and #527 was
-closed as not planned. The CRM reads the service through GraphQL only (owner decision of
+**broadcast events only**, and only when `APP_CONFIG_NOTIFICATION_EVENTS_URL` is set. The flag
+`broadcastEvents` must be on as well (issue #417), because the public gateway has no route for the
+service yet ([`docs/feature-flags.md`](../../../../../docs/feature-flags.md#broadcastevents)).
+Personal notifications wait for authorized subscriptions there (filtering by user).
+user-service #526 publishes account events to the topic behind a switch that stays off until then,
+and #527 was closed as not planned. The CRM reads the service through GraphQL only (owner decision of
 2026-12-01, [ADR-004](../../../../../docs/adr/004-notification-service-graphql-only.md)) and never
 calls its REST stream, its WebSocket route or a REST inbox route.
 

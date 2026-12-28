@@ -64,7 +64,7 @@ describe('deferred auth actions composition root', () => {
 
     await authActions.registerUser(registration);
 
-    expect(consoleError).toHaveBeenCalledWith(loadFailureLog, loadError);
+    expect(consoleError).toHaveBeenCalledWith(loadFailureLog, { name: 'Error' });
     expect(consoleError).toHaveBeenCalledTimes(1);
     expect(useAuthStore.getState()).toMatchObject({
       registerLoading: false,
@@ -104,7 +104,7 @@ describe('deferred auth actions composition root', () => {
 
     await authActions.registerUser(registration);
     expect(useAuthStore.getState().registerError).not.toBeNull();
-    expect(consoleError).toHaveBeenCalledWith(loadFailureLog, loadError);
+    expect(consoleError).toHaveBeenCalledWith(loadFailureLog, { name: 'Error' });
 
     await authActions.registerUser(registration);
     expect(actions.register).toHaveBeenCalledWith(registration, undefined);

@@ -1222,15 +1222,16 @@ Apollo cache, a log or a type that is not named.
 **Decision.** `TwoFactorSettingsProvider` (`settings/data-providers/`) takes exactly three
 collaborators: `GraphQLTwoFactorSettingsRepository`, `GraphQLTwoFactorSettingsTransformer` and the
 shared `UserServiceErrorTransformer`. Each of its four methods resolves a
-`TwoFactorSettingsOutcome`: `changed` with a `TwoFactorSettingsEntity`, or `failed` with one of nine
+`TwoFactorSettingsOutcome`: `changed` with a `TwoFactorSettingsEntity`, or `failed` with one of ten
 reasons. The repository only sends: one uncached `mutate` per call with a fresh `clientMutationId`,
 the caller's signal and, for confirm and disable, the `TwoFactorDto` code; an already aborted signal
 throws an `AbortError` before Apollo is called. The transformer holds the failure table as
 module-level data and narrows each answer through the zod schemas in
 `settings/utils/response-schemas.ts`, so a recovery code list that is not an array of strings is a
 `server` failure. The documents select only `otpauthUri` and `secret`, `recoveryCodes`, or
-`success`. The provider records no security signal; `session_ended` covers a transport 401 and
-"Access Denied.", and the session link has already ended the session by then.
+`success`. The provider records no security signal; `session_ended` covers a transport 401, and the
+session link has already ended the session by then. "Access Denied." is `forbidden` since issue #417:
+the section shows a banner that names the missing access, without a retry.
 
 **Code fact (2026-10-27).** The settings feature gains `data-providers/index.ts`, which default
 exports the profile provider and names the 2FA one. `repositories/` and `transformers/` already had
@@ -1248,8 +1249,9 @@ secret, the otpauth URI and the recovery codes must live only as long as the vie
 `useRecoveryCodesRegenerate`. Nothing is sent on mount. Each operation is a `TwoFactorOperationPlan`:
 typed module-level data naming the view after a changed outcome, the status to record and one row
 per expected failure. `useTwoFactorSettle` applies a plan; a failure with no row becomes the
-`rate_limited` banner or the Retry-able `transient` one, and `session_ended` publishes nothing and
-calls neither `recordStatus` nor a sign-out, because the session link has ended the session and the
+`rate_limited` or `forbidden` banner or the Retry-able `transient` one, and `session_ended`
+publishes nothing and calls neither `recordStatus` nor a sign-out, because the session link has
+ended the session and the
 `ProtectedRoute` redirect unmounts the section. `useSettledSubmit` and `useCodeSubmit` wrap
 `useAbortableSubmit` with the settle step and the code normalisation (six digits to confirm, six
 digits or `XXXX-XXXX` to disable). Retry keeps no captured input: the banner action clicks the

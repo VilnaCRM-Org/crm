@@ -35,6 +35,7 @@ const UNLINK_MESSAGE_KINDS = new Map<string, SocialLinkFailureKind>([
 ]);
 
 const REASON_KINDS = new Map<UserServiceFailureReason, SocialLinkFailureKind>([
+  ['access_denied', 'forbidden'],
   ['network', 'unavailable'],
   ['server', 'unavailable'],
   ['rate_limited', 'unavailable'],

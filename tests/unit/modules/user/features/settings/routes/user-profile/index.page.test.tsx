@@ -451,7 +451,7 @@ describe('settings page save outcomes (page)', () => {
     expect(signOut).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the generic notice for "Access Denied." and keeps the session', async () => {
+  it('names the missing access for "Access Denied." and keeps the session', async () => {
     await mount();
     await editName();
     const { token } = useAuthStore.getState();
@@ -460,7 +460,13 @@ describe('settings page save outcomes (page)', () => {
       graphQLError({ message: 'Access Denied.', extensions: { code: 'FORBIDDEN', status: 403 } })
     );
 
-    expect(await screen.findByText(GENERIC)).toBeVisible();
+    expect(
+      await screen.findByText(
+        'Ваш обліковий запис ще не має доступу до цієї дії. ' +
+          'Зверніться до адміністратора, щоб отримати доступ.'
+      )
+    ).toBeVisible();
+    expect(screen.queryByText(GENERIC)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: RETRY })).not.toBeInTheDocument();
     await waitFor(() => expect(saveButton()).toHaveFocus());
     expect(field(NAME)).toHaveValue(NEW_NAME);

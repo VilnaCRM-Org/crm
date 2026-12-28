@@ -7,6 +7,7 @@ export type AvatarFailureReason =
   | 'unavailable'
   | 'transient'
   | 'session_ended'
+  | 'forbidden'
   | 'rejected';
 
 export type AvatarIntent = 'upload' | 'remove';

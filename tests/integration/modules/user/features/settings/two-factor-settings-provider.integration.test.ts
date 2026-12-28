@@ -177,10 +177,10 @@ describe('TwoFactorSettingsProvider over the container client (integration)', ()
         'FORBIDDEN without a status',
         { message: 'Access Denied.', extensions: { code: 'FORBIDDEN' } },
       ],
-    ])('ends the session on "Access Denied." with %s and keeps the token', async (_n, error) => {
+    ])('answers "Access Denied." with %s as forbidden and keeps the token', async (_n, error) => {
       answerTwoFactorSettings(operation, (): Response => graphQLError(error));
 
-      await expect(run(operation)).resolves.toEqual(failed('session_ended'));
+      await expect(run(operation)).resolves.toEqual(failed('forbidden'));
       expect(useAuthStore.getState().token).toBe(token);
     });
 

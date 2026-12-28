@@ -43,6 +43,12 @@ describe('useTwoFactorBanner', () => {
 describe('useTwoFactorBanner table loaded inside the test', () => {
   it.each([
     ['rate_limited', 'Забагато спроб. Зачекайте хвилину і спробуйте знову.', false],
+    [
+      'forbidden',
+      'Ваш обліковий запис ще не має доступу до цієї дії. ' +
+        'Зверніться до адміністратора, щоб отримати доступ.',
+      false,
+    ],
     ['transient', "Не вдалося надіслати запит. Перевірте з'єднання та спробуйте ще раз.", true],
   ] as const)('speaks the %s banner as "%s"', async (banner, text, hasRetry) => {
     const hook = await loadIsolated(async () => {

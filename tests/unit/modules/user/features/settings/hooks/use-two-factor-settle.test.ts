@@ -133,6 +133,7 @@ describe('useTwoFactorSettle', () => {
 
   it.each([
     ['rate_limited', 'rate_limited'],
+    ['forbidden', 'forbidden'],
     ['network', 'transient'],
     ['server', 'transient'],
     ['already_enabled', 'transient'],
@@ -245,6 +246,7 @@ describe('useTwoFactorSettle tables loaded inside the test', () => {
     ['reauth_required', 'transient'],
     ['session_ended', null],
     ['rate_limited', 'rate_limited'],
+    ['forbidden', 'forbidden'],
     ['network', 'transient'],
     ['server', 'transient'],
   ] as const)('shows the unplanned %s failure as the %s banner', async (reason, banner) => {

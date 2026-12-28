@@ -194,6 +194,11 @@ describe('server sign-out through the container (integration)', () => {
 
   it.each([
     ['a 401', (): Response => new HttpResponse(null, { status: 401 })],
+    [
+      'the 403 of the gateway for a caller without a role',
+      (): Response =>
+        HttpResponse.json({ type: '/problems/permission_missing', status: 403 }, { status: 403 }),
+    ],
     ['a 500', (): Response => new HttpResponse(null, { status: 500 })],
     ['a network failure', (): Response => HttpResponse.error()],
   ])('still clears the local session after %s', async (_label, respond) => {

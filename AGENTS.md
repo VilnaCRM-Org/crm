@@ -940,10 +940,11 @@ Both `RUNTIME_TOKENS.AppConfig` and `RUNTIME_TOKENS.FeatureFlagService` are regi
 render-path pattern (issue #115).
 
 Components read a flag through `useFeatureFlag(name)` (`@/hooks/use-feature-flag`), the
-container-free bridge; `name` is a `FeatureFlag` union member, so a typo is a compile error. No
-flag is declared today: `forgotPassword`, the last one, was removed in #309, and an environment
-that still sets `APP_CONFIG_FLAG_FORGOT_PASSWORD` to a non-empty value fails container start.
-Container start fails on two flag shapes (`scripts/render-app-config.js`): an `APP_CONFIG_FLAG_*`
+container-free bridge; `name` is a `FeatureFlag` union member, so a typo is a compile error. One
+flag is declared, `broadcastEvents` (issue #417), off in every environment; `forgotPassword` was
+removed in #309, and an environment that still sets `APP_CONFIG_FLAG_FORGOT_PASSWORD` to a non-empty
+value fails container start. Container start fails on two flag shapes
+(`scripts/render-app-config.js`): an `APP_CONFIG_FLAG_*`
 name that matches no declared flag, and a declared flag whose value is not exactly `true` or
 `false`. The user settings page (issue #330), its three coming-soon sub-pages and their app-shell
 entry points (issue #362), and the page's two-factor section (issue #331) ship without a flag.

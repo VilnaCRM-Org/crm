@@ -59,12 +59,23 @@ describe('deferred auth actions load-failure diagnostics', () => {
     expect(useAuthStore.getState().registerLoading).toBe(false);
   });
 
-  it('logs the load failure with its diagnostic message and the raw cause', async () => {
+  it('logs the load failure with its message and only the name of the cause', async () => {
     const { authActions } = await loadBarrel();
 
     await authActions.registerUser(registration);
 
-    expect(consoleSpy).toHaveBeenCalledWith(CONSOLE_MESSAGE, failure);
+    expect(consoleSpy).toHaveBeenCalledWith(CONSOLE_MESSAGE, { name: failure.name });
+  });
+
+  it('logs the type of a cause that is not an error', async () => {
+    const { authActions } = await loadBarrel();
+    resolveMock.mockImplementation(() => {
+      throw Object.assign(Object.create(null), { detail: 'private' });
+    });
+
+    await authActions.registerUser(registration);
+
+    expect(consoleSpy).toHaveBeenCalledWith(CONSOLE_MESSAGE, { name: 'object' });
   });
 
   it('reports the load failure to observability with the auth module-load source', async () => {

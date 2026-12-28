@@ -13,6 +13,8 @@ import {
 import FakeEventSource from '@tests/unit/utils/fake-event-source';
 import { clearConfigBlock, writeConfigBlock } from '@tests/utils/config-block';
 
+const SUBSCRIBED = { broadcastEvents: true };
+
 const MAXIMUM_CURSOR = '18446744073709551615';
 
 const resultOf = (envelope = buildBroadcastEvent()): unknown => buildBroadcastResult({ envelope });
@@ -33,7 +35,12 @@ const variablesOf = (source: FakeEventSource): Record<string, unknown> =>
 const mount = (
   report = jest.fn()
 ): { report: jest.Mock; view: ReturnType<typeof renderHook<number, unknown>> } => {
-  writeConfigBlock(JSON.stringify({ notificationEventsUrl: 'https://events.example' }));
+  writeConfigBlock(
+    JSON.stringify({
+      notificationEventsUrl: 'https://events.example',
+      flags: SUBSCRIBED,
+    })
+  );
   const view = renderHook(() => useBroadcastEvents(report));
   FakeEventSource.last().open();
 
@@ -54,8 +61,11 @@ describe('broadcast events into the notification history', () => {
   });
 
   it.each([
-    ['no setting', { flags: {} }],
-    ['a value that is not an absolute http(s) URL', { notificationEventsUrl: '/api/graphql' }],
+    ['no setting', { flags: SUBSCRIBED }],
+    [
+      'a value that is not an absolute http(s) URL',
+      { notificationEventsUrl: '/api/graphql', flags: SUBSCRIBED },
+    ],
   ])('opens no stream for %s', (_name, block) => {
     writeConfigBlock(JSON.stringify(block));
 

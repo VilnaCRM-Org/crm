@@ -1,4 +1,4 @@
-export type FeatureFlag = never;
+export type FeatureFlag = 'broadcastEvents';
 
 export interface FeatureFlagName {
   readonly name: FeatureFlag;

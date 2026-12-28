@@ -55,7 +55,8 @@
         "unavailable": "The service is not responding, so it is not known whether {{provider}} changed. Try again in a minute.",
         "reauthenticate": "For your security, sign in again, then come back to change the {{provider}} link.",
         "two_factor": "Changing the {{provider}} link is not available yet while two-factor authentication is on.",
-        "generic": "The {{provider}} link could not be changed. Try again."
+        "generic": "The {{provider}} link could not be changed. Try again.",
+        "forbidden": "Your account does not have access to change the {{provider}} link yet. Ask your administrator for access."
       }
     },
     "toasts": {
@@ -71,7 +72,8 @@
       "resend_failed": "The link could not be sent. Try again.",
       "password_set": "You have set a password",
       "password_already_set": "Your account already has a password. Enter the current one to change it.",
-      "sign_in_again": "Sign in again"
+      "sign_in_again": "Sign in again",
+      "forbidden": "Your account does not have access to this action yet. Ask your administrator for access."
     },
     "errors": {
       "password_wrong": "The current password is incorrect",
@@ -115,7 +117,8 @@
       },
       "banner": {
         "rate_limited": "Too many attempts. Wait a minute and try again.",
-        "transient": "The request could not be sent. Check your connection and try again."
+        "transient": "The request could not be sent. Check your connection and try again.",
+        "forbidden": "Your account does not have access to this action yet. Ask your administrator for access."
       },
       "codes": {
         "title": "Recovery codes",
@@ -178,7 +181,8 @@
         "unavailable": "Photo storage is unavailable right now. Try again later",
         "transient": "The photo was not saved. Check your connection and try again",
         "session_ended": "Your session has ended. Sign in again to change your photo",
-        "rejected": "The photo could not be changed. Try again"
+        "rejected": "The photo could not be changed. Try again",
+        "forbidden": "Your account does not have access to change the photo yet. Ask your administrator for access"
       }
     }
   }

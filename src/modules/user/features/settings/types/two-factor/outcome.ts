@@ -9,6 +9,7 @@ export type TwoFactorSettingsFailureReason =
   | 'invalid_code'
   | 'reauth_required'
   | 'session_ended'
+  | 'forbidden'
   | 'rate_limited'
   | 'network'
   | 'server';

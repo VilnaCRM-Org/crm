@@ -69,3 +69,16 @@ which would skip the context route; `overrideRuntimeConfig` does so.
 `stubProfile` answers `SocialIdentities` the same way, so the social networks card of
 `/settings` renders with no linked accounts. A spec that tests linking registers
 `stubSocialLinks(page, …)` after `stubProfile`, so its replies win.
+
+## `api-gateway/` — the site behind a mock of the public API gateway (issue #417)
+
+`gateway-test.ts` exports a `test` whose page is served from its own origin with a mock of the API
+gateway as its API, both on free ports of the machine the browser runs on. The mock routes only what
+`gateway-routes.ts` lists, answers preflights and refuses like the gateway (401, 403, 429, 503);
+`user-service-stub.ts` is the service behind it. Nothing is intercepted with `page.route`, because
+Playwright answers a preflight itself while a route handler is present, and the web security that
+the `chromium` project disables is on again, so the browser applies CORS and withholds what the
+gateway does not allow. Keep `gateway-routes.ts` equal to the reviewed routes of the gateway.
+
+The spec needs a production build (`make test-e2e`): in the `ENV=dev` lane the page cannot load,
+because the dev server compiles pages over a live connection that this server does not pass on.

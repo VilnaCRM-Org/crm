@@ -276,7 +276,7 @@ The frontend never talks to a microservice directly. It calls the BFF / API
 gateway, and the repository layer hides which service answered. The one exception is the
 notification broadcast subscription: the GraphQL subscription `events` over SSE on `/api/graphql`
 of the origin `notificationEventsUrl` names. It stays off while the setting is absent
-(`SECURITY.md`).
+or the flag `broadcastEvents` is off (`SECURITY.md`).
 
 - **user-service** (PHP, API Platform) — auth, registration, 2FA, OAuth,
   profile, password reset.

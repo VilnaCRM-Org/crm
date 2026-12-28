@@ -85,7 +85,10 @@ test.describe('Broadcast subscription (issue #408)', () => {
     footprint = await watchNotificationFootprint(page);
     page.on('request', (request) => requests.push(request.url()));
     page.on('websocket', (socket) => sockets.push(socket.url()));
-    await overrideRuntimeConfig(page, { notificationEventsUrl: origin, flags: {} });
+    await overrideRuntimeConfig(page, {
+      notificationEventsUrl: origin,
+      flags: { broadcastEvents: true },
+    });
     log = await stubBroadcastSubscription(page, bodyOf(text));
     await signInToSettings(page);
     await stubProfile(page);

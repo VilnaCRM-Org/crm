@@ -17,7 +17,7 @@ const AppConfigSchema = z.strictObject({
   graphqlUrl: HttpUrl.optional(),
   notificationEventsUrl: HttpUrl.optional(),
   flagsEndpoint: HttpUrl.optional(),
-  flags: z.strictObject({}).optional(),
+  flags: z.strictObject({ broadcastEvents: z.boolean().optional() }).optional(),
 });
 
 export default AppConfigSchema;

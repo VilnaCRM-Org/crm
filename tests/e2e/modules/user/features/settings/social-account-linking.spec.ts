@@ -48,7 +48,7 @@ const START_REFUSALS: readonly (readonly [string, SocialLinkStartProblem, string
 const UNLINK_REFUSALS: readonly (readonly [string, string, string])[] = [
   ['REAUTHENTICATION_REQUIRED', 'Re-authentication required.', 'reauthenticate'],
   ['FORBIDDEN', 'Two-factor code required.', 'two_factor'],
-  ['FORBIDDEN', 'Access Denied.', 'generic'],
+  ['FORBIDDEN', 'Access Denied.', 'forbidden'],
   ['TWO_FACTOR_CODE_INVALID', 'Invalid two-factor code.', 'two_factor'],
 ];
 

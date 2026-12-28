@@ -92,6 +92,7 @@ export const SocialLinkStartResultSchema = z.object({
 });
 
 export const SocialLinkProblemSchema = z.object({
+  type: z.string().optional(),
   detail: z.string().optional(),
   error_code: z.string().optional(),
 });

@@ -39,6 +39,20 @@ describe('UserServiceGraphQLClient', () => {
     });
   });
 
+  // The gateway answers GraphQL without Access-Control-Allow-Credentials, so a browser would
+  // withhold every answer to a request that includes credentials.
+  it('never asks the browser to include credentials', async () => {
+    const fetchSpy = answer();
+
+    await new UserServiceGraphQLClient().send({
+      body: BODY,
+      token: buildToken(),
+      requestId: crypto.randomUUID(),
+    });
+
+    expect(fetchSpy.mock.calls[0]?.[1]).not.toHaveProperty('credentials');
+  });
+
   it('sends no authorization header without a token', async () => {
     const fetchSpy = answer();
 

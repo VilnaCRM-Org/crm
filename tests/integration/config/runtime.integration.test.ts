@@ -76,7 +76,7 @@ describe('runtime configuration Integration', () => {
     );
   });
 
-  it('exposes empty configuration and no flags when no block is rendered', async () => {
+  it('exposes empty configuration and the default flags when no block is rendered', async () => {
     const { container, tokens } = await loadRuntimeGraph();
     const { default: appConfigSource } = await import('@/config/runtime/app-config-source');
     const appConfig = container.resolve<AppConfig>(tokens.appConfig);
@@ -90,9 +90,9 @@ describe('runtime configuration Integration', () => {
     expect(appConfig.get()).toEqual(buildAppConfigValues());
     expect(appConfig.apiBaseUrl()).toBeUndefined();
     expect(appConfig.graphqlUrl()).toBeUndefined();
-    expect(flags.names()).toEqual({ items: [] });
+    expect(flags.names()).toEqual({ items: [{ name: 'broadcastEvents' }] });
     expect(flags.isEnabled(PROBE_FLAG as never)).toBeUndefined();
-    expect(flags.snapshot()).toEqual({});
+    expect(flags.snapshot()).toEqual({ broadcastEvents: false });
     expect(appConfigSource.url('apiBaseUrl')).toBeUndefined();
   });
 
@@ -120,7 +120,9 @@ describe('runtime configuration Integration', () => {
     expect(appConfig.get()).toEqual({ apiBaseUrl, graphqlUrl, flags: {} });
     expect(appConfig.apiBaseUrl()).toBe(apiBaseUrl);
     expect(container.resolve<GraphQLUrl>(tokens.graphQlUrl).resolve()).toBe(graphqlUrl);
-    expect(container.resolve<FeatureFlagService>(tokens.featureFlagService).snapshot()).toEqual({});
+    expect(container.resolve<FeatureFlagService>(tokens.featureFlagService).snapshot()).toEqual({
+      broadcastEvents: false,
+    });
     expect(appConfigSource.url('apiBaseUrl')).toBe(apiBaseUrl);
   });
 
@@ -144,12 +146,14 @@ describe('runtime configuration Integration', () => {
     }
   );
 
-  it('accepts the empty flags object the committed block ships', async () => {
-    renderRuntimeConfig(buildFeatureFlagConfig({}));
+  it('accepts the flags object the committed block ships', async () => {
+    renderRuntimeConfig(buildFeatureFlagConfig({ broadcastEvents: false }));
 
     const { container, tokens } = await loadRuntimeGraph();
 
-    expect(container.resolve<AppConfig>(tokens.appConfig).get()).toEqual({ flags: {} });
+    expect(container.resolve<AppConfig>(tokens.appConfig).get()).toEqual({
+      flags: { broadcastEvents: false },
+    });
   });
 
   it('names each declared flag through the container-resolved service', async () => {

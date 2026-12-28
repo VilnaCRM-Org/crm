@@ -91,7 +91,10 @@ export class ErrorHandler {
   }
 
   public handle(error: unknown): void {
-    this.logger.error('[ErrorHandler]', error);
+    // The console gets the kind of the error only: its message and cause can hold personal data.
+    this.logger.error('[ErrorHandler]', {
+      name: error instanceof Error ? error.name : typeof error,
+    });
     this.observability.captureError(error);
   }
 }

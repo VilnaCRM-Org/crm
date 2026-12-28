@@ -29,6 +29,7 @@ const PROBLEM_KINDS = new Map<string, SocialLinkFailureKind>([
   ['409 provider_already_linked', 'provider_linked'],
   ['403 Two-factor code required.', 'two_factor'],
   ['401 Invalid two-factor code.', 'two_factor'],
+  ['403 Access Denied.', 'forbidden'],
 ]);
 
 const STATUS_KINDS = new Map<number, SocialLinkFailureKind>([
@@ -36,6 +37,9 @@ const STATUS_KINDS = new Map<number, SocialLinkFailureKind>([
   [403, 'reauthenticate'],
   [429, 'unavailable'],
 ]);
+
+/** The gateway refuses a caller without a role before user-service sees the request. */
+const GATEWAY_PERMISSION_MISSING = '/problems/permission_missing';
 
 const FIRST_SERVER_STATUS = 500;
 
@@ -73,7 +77,8 @@ export default class SocialLinkStartTransformer {
 
   private kindOf({ status, cause }: SocialLinkHttpFailure): SocialLinkFailureKind {
     if (status >= FIRST_SERVER_STATUS) return 'unavailable';
-    const { detail, error_code: code } = this.problemOf(cause);
+    const { type, detail, error_code: code } = this.problemOf(cause);
+    if (type === GATEWAY_PERMISSION_MISSING) return 'forbidden';
     return (
       PROBLEM_KINDS.get(`${status} ${code ?? detail}`) ?? STATUS_KINDS.get(status) ?? 'generic'
     );
