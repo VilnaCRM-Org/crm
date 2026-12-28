@@ -367,7 +367,7 @@ artifact can be promoted across environments. Set `APP_CONFIG_*` variables and r
 rebuild:
 
 ```bash
-  APP_CONFIG_GRAPHQL_URL=https://api.example.com/graphql \
+  APP_CONFIG_GRAPHQL_URL=https://api.example.com/api/graphql \
   docker compose -f docker-compose.yml -f docker-compose.test.yml up -d --force-recreate prod
 ```
 

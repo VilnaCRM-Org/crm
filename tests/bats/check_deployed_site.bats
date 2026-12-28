@@ -416,7 +416,7 @@ KEEPS_PREVIOUS='.["/static/js/index.old67890.js"] = .["/static/js/index.abc12345
 }
 
 @test "blocks on a policy that lacks an origin of the runtime config" {
-  check_site test '.["/"].headers["content-security-policy"] |= gsub(" https://api.vilnacrmtest.com/graphql"; "")
+  check_site test '.["/"].headers["content-security-policy"] |= gsub(" https://api.vilnacrmtest.com/api/graphql"; "")
     | .["/"].headers["content-security-policy"] |= sub("connect-src '"'"'self'"'"' https://api.vilnacrmtest.com"; "connect-src '"'"'self'"'"'")'
   [ "$status" -eq 1 ]
   assert_output_contains '/: connect-src is'
@@ -470,7 +470,7 @@ KEEPS_PREVIOUS='.["/static/js/index.old67890.js"] = .["/static/js/index.abc12345
 }
 
 @test "blocks on a runtime config with a local, clear-text, foreign or unknown value" {
-  check_site test '.["/runtime-config.js"].body = "document.getElementById(\"app-runtime-config\").textContent = \"{\\\"apiBaseUrl\\\":\\\"http://localhost:8080\\\",\\\"graphqlUrl\\\":\\\"https://api.vilnacrm.com/graphql\\\",\\\"notificationEventsUrl\\\":\\\"https://api.vilnacrmtest.com\\\",\\\"flags\\\":{\\\"x\\\":\\\"yes\\\"},\\\"extra\\\":1}\";"'
+  check_site test '.["/runtime-config.js"].body = "document.getElementById(\"app-runtime-config\").textContent = \"{\\\"apiBaseUrl\\\":\\\"http://localhost:8080\\\",\\\"graphqlUrl\\\":\\\"https://api.vilnacrm.com/api/graphql\\\",\\\"notificationEventsUrl\\\":\\\"https://api.vilnacrmtest.com\\\",\\\"flags\\\":{\\\"x\\\":\\\"yes\\\"},\\\"extra\\\":1}\";"'
   [ "$status" -eq 1 ]
   assert_output_contains 'apiBaseUrl must use https'
   assert_output_contains 'apiBaseUrl names a local address'
@@ -603,7 +603,7 @@ KEEPS_PREVIOUS='.["/static/js/index.old67890.js"] = .["/static/js/index.abc12345
 }
 
 @test "prints a config value with a line break on one line, so it is no workflow command" {
-  check_site test '.["/runtime-config.js"].body |= sub("https://api.vilnacrmtest.com/graphql"; "x\\\\n::error::injected")'
+  check_site test '.["/runtime-config.js"].body |= sub("https://api.vilnacrmtest.com/api/graphql"; "x\\\\n::error::injected")'
   [ "$status" -eq 1 ]
   assert_output_contains 'graphqlUrl must use https: x\n::error::injected'
   run grep '^::' <<< "$output"

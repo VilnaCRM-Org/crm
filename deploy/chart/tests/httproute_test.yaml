@@ -85,7 +85,7 @@ tests:
     values: [../values-test.yaml]
     release: { name: crm, namespace: crm-test }
     set:
-      runtimeConfig.graphqlUrl: https://graphql.vilnacrmtest.com/graphql
+      runtimeConfig.graphqlUrl: https://graphql.vilnacrmtest.com/api/graphql
       runtimeConfig.notificationEventsUrl: https://events.vilnacrmtest.com
       runtimeConfig.avatarOrigin: https://cdn.vilnacrmtest.com
     documentSelector: { path: '$[?(@.kind == "HTTPRoute")].metadata.name', value: crm }

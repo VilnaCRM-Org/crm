@@ -13,9 +13,9 @@ bats_require_minimum_version 1.5.0
 
 load './test_helper.bash'
 
-STAGING_GRAPHQL_URL='https://staging.vilnacrm.example/graphql'
+STAGING_GRAPHQL_URL='https://staging.vilnacrm.example/api/graphql'
 PRODUCTION_API_BASE_URL='https://api.vilnacrm.example'
-PRODUCTION_GRAPHQL_URL='https://api.vilnacrm.example/graphql'
+PRODUCTION_GRAPHQL_URL='https://api.vilnacrm.example/api/graphql'
 
 STAGING_CONFIG='{"flags":{}'
 STAGING_CONFIG="$STAGING_CONFIG,\"graphqlUrl\":\"$STAGING_GRAPHQL_URL\"}"

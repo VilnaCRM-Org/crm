@@ -17,7 +17,7 @@ tests:
       - equal:
           path: data
           value:
-            RUNTIME_CONFIG_JS: 'document.getElementById("app-runtime-config").textContent = "{\"apiBaseUrl\":\"https://api.vilnacrm.com\",\"flags\":{},\"graphqlUrl\":\"https://api.vilnacrm.com/graphql\",\"notificationEventsUrl\":\"https://api.vilnacrm.com\"}";'
+            RUNTIME_CONFIG_JS: 'document.getElementById("app-runtime-config").textContent = "{\"apiBaseUrl\":\"https://api.vilnacrm.com\",\"flags\":{},\"graphqlUrl\":\"https://api.vilnacrm.com/api/graphql\",\"notificationEventsUrl\":\"https://api.vilnacrm.com\"}";'
 
   - it: generates the test script from the structured values
     template: templates/crm.tpl
@@ -28,7 +28,7 @@ tests:
       - equal:
           path: data
           value:
-            RUNTIME_CONFIG_JS: 'document.getElementById("app-runtime-config").textContent = "{\"apiBaseUrl\":\"https://api.vilnacrmtest.com\",\"flags\":{},\"graphqlUrl\":\"https://api.vilnacrmtest.com/graphql\",\"notificationEventsUrl\":\"https://api.vilnacrmtest.com\"}";'
+            RUNTIME_CONFIG_JS: 'document.getElementById("app-runtime-config").textContent = "{\"apiBaseUrl\":\"https://api.vilnacrmtest.com\",\"flags\":{},\"graphqlUrl\":\"https://api.vilnacrmtest.com/api/graphql\",\"notificationEventsUrl\":\"https://api.vilnacrmtest.com\"}";'
 
   - it: does not render the avatar origin into the script, only into the policy
     template: templates/crm.tpl
@@ -166,7 +166,7 @@ tests:
     values:
       - ../values-prod.yaml
     set:
-      runtimeConfig.graphqlUrl: https://api.vilnacrmtest.com/graphql
+      runtimeConfig.graphqlUrl: https://api.vilnacrmtest.com/api/graphql
     asserts:
       - failedTemplate: { errorPattern: graphqlUrl }
 

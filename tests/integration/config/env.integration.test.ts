@@ -15,13 +15,13 @@ describe('env config Integration', () => {
   });
 
   it('parses the environment and exposes typed config through the barrel', async () => {
-    process.env.REACT_APP_GRAPHQL_URL = 'https://api.example.com/graphql';
+    process.env.REACT_APP_GRAPHQL_URL = 'https://api.example.com/api/graphql';
     process.env.NODE_ENV = 'production';
 
     const { env, EnvSchema } = await import('@/config/env');
 
-    expect(env.get().graphqlUrl).toBe('https://api.example.com/graphql');
-    expect(env.graphqlUrl()).toBe('https://api.example.com/graphql');
+    expect(env.get().graphqlUrl).toBe('https://api.example.com/api/graphql');
+    expect(env.graphqlUrl()).toBe('https://api.example.com/api/graphql');
     expect(env.isProduction()).toBe(true);
     expect(EnvSchema.safeParse({}).success).toBe(true);
   });

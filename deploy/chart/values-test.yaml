@@ -6,7 +6,7 @@ noindex: true
 # The hosts are the plan's `api.<domain>`; the owner confirms them (open question in the PR).
 runtimeConfig:
   apiBaseUrl: https://api.vilnacrmtest.com
-  graphqlUrl: https://api.vilnacrmtest.com/graphql
+  graphqlUrl: https://api.vilnacrmtest.com/api/graphql
   notificationEventsUrl: https://api.vilnacrmtest.com
   flags: {}
 

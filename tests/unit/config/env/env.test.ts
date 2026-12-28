@@ -11,14 +11,14 @@ describe('env', () => {
   });
 
   it('parses, exposes, and freezes a valid environment', async () => {
-    process.env.REACT_APP_GRAPHQL_URL = 'https://api.example.com/graphql';
+    process.env.REACT_APP_GRAPHQL_URL = 'https://api.example.com/api/graphql';
     process.env.NODE_ENV = 'production';
 
     const { env } = await import('@/config/env');
 
-    expect(env.graphqlUrl()).toBe('https://api.example.com/graphql');
+    expect(env.graphqlUrl()).toBe('https://api.example.com/api/graphql');
     expect(env.isProduction()).toBe(true);
-    expect(env.get().graphqlUrl).toBe('https://api.example.com/graphql');
+    expect(env.get().graphqlUrl).toBe('https://api.example.com/api/graphql');
     expect(Object.isFrozen(env.get())).toBe(true);
   });
 
