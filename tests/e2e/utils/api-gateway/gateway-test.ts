@@ -1,4 +1,5 @@
 import { test as base } from '@tests/e2e/utils/fixtures';
+import { seedPreloadedAuthToken } from '@tests/utils/seed-preloaded-auth-token';
 
 import startAppOrigin from './app-origin-server';
 import { startGatewayMock, type GatewayMock } from './gateway-mock';
@@ -32,6 +33,11 @@ export const test = base.extend<GatewayFixtures>({
   },
   signOutBackend: async ({ browserName: _name }, runTest): Promise<void> => {
     await runTest({ calls: [] });
+  },
+  // The build under test may carry a session; a blank token starts every visit signed out.
+  page: async ({ page }, runTest): Promise<void> => {
+    await seedPreloadedAuthToken(page, '');
+    await runTest(page);
   },
   userService: async ({ browserName: _name }, runTest): Promise<void> => {
     await runTest(stubUserService());
