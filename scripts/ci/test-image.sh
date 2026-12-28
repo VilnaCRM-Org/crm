@@ -15,11 +15,13 @@ root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 policy="$root_dir/config/serving-policy.json"
 server="crm-image-test-$$"
 mounted="crm-image-test-mounted-$$"
-runtime_config="$(mktemp)"
+control="crm-image-test-control-$$"
+workdir="$(mktemp -d)"
+runtime_config="$workdir/runtime-config.js"
 
 cleanup() {
-  docker rm -f "$server" "$mounted" > /dev/null 2>&1 || true
-  rm -f "$runtime_config"
+  docker rm -f "$server" "$mounted" "$control" > /dev/null 2>&1 || true
+  rm -rf "$workdir"
 }
 trap cleanup EXIT
 
@@ -55,13 +57,23 @@ header() { # header <name> <path> [<curl argument>...]
   curl -s -o /dev/null -w "%header{$name}" --max-time 10 "$@" "$base$path"
 }
 
+# The server's log settings come from the config of the image, which a variable cannot override; one in
+# deploy/ would claim otherwise. Another config file, named by a variable, by args or command, or
+# mounted over the one in the image, would replace them.
+if grep -rnE -e 'SERVER_(LOG_|CONFIG_FILE)' -e '--config-file' \
+  -e "(^|[][[:space:]\"',])-w($|[][[:space:]\"',=/])" \
+  -e "mountPath[\"']?[[:space:]]*:[[:space:]]*[\"']?/etc(/|[\"'[:space:],}]|$)" "$root_dir/deploy"; then
+  fail 'deploy/ must not set SERVER_LOG_*, name another config file or mount over the server config'
+fi
+
 inspect() { docker image inspect --format "$1" "$image"; }
 check 'the image runs as 65532:65532' '65532:65532' "$(inspect '{{.Config.User}}')"
 check 'the image is for linux/amd64' 'linux/amd64' "$(inspect '{{.Os}}/{{.Architecture}}')"
 check 'the image declares 8080/tcp' 'true' \
   "$(inspect '{{json .Config.ExposedPorts}}' | jq 'has("8080/tcp")')"
 
-run "$server" "$port"
+# The variables ask for every line; the marker check at the end proves that the config file wins.
+run "$server" "$port" -e SERVER_LOG_LEVEL=trace -e SERVER_LOG_REMOTE_ADDRESS=true
 # The size in `docker image inspect` depends on the image store and can include the compressed layers,
 # so this is the size of the exported file system.
 if [ -n "${SERVING_IMAGE_MAX_BYTES:-}" ]; then
@@ -72,6 +84,12 @@ if [ -n "${SERVING_IMAGE_MAX_BYTES:-}" ]; then
 fi
 wait_for "$base/health"
 echo 'ok  /health answers'
+served_config="$(docker cp "$server:/etc/static-web-server/static-web-server.toml" - | tar -xO)"
+for setting in 'log-level = "error"' 'log-remote-address = false' 'log-x-real-ip = false' \
+  'log-forwarded-for = false'; do
+  grep -qxF "$setting" <<< "$served_config" || fail "the server config lacks: $setting"
+  echo "ok  the server config has $setting"
+done
 
 shell="$(curl -fsS --max-time 10 "$base/")"
 while read -r route; do
@@ -130,5 +148,53 @@ for encoding in identity 'gzip, br, zstd'; do
     "$(curl -fsS --max-time 10 -H "Accept-Encoding: $encoding" "$base/runtime-config.js")"
 done
 check 'the runtime configuration is not stored' 'no-store' "$(header cache-control /runtime-config.js)"
+
+# Nothing of a request may reach the pod log (docs/serving.md, "Logs"). Every request value here
+# carries a marker, and the server is stopped before its log is read, so buffered lines are out.
+marker="leak-$$-${RANDOM}"
+forwarded_for="203.0.113.$((RANDOM % 254 + 1))"
+real_ip="198.51.100.$((RANDOM % 254 + 1))"
+# Five headers of 90 kB are more than the server reads; curl refuses a single line of that size.
+filler="$(head -c 90000 /dev/zero | tr '\0' a)"
+for part in 1 2 3 4 5; do
+  printf 'X-Oversized-%s: %s-oversized-%s\n' "$part" "$marker" "$filler"
+done > "$workdir/oversized-header"
+# An empty or unread log would pass the search below, so a second server of the same image, at
+# `warn`, has to show the query marker first.
+docker cp "$server:/etc/static-web-server/static-web-server.toml" "$workdir/control.toml" > /dev/null
+sed -i 's/^log-level = "error"$/log-level = "warn"/' "$workdir/control.toml"
+grep -qxF 'log-level = "warn"' "$workdir/control.toml" || fail 'the control config is not at warn'
+chmod 644 "$workdir/control.toml"
+docker run -d --name "$control" --read-only --user 65532:65532 --cap-drop ALL \
+  --security-opt no-new-privileges:true --network bridge -p 127.0.0.1::8080 \
+  -v "$workdir/control.toml:/etc/static-web-server/static-web-server.toml:ro" "$image" > /dev/null
+control_url="http://$(docker port "$control" 8080/tcp | head -n 1)"
+curl -fsS --retry 30 --retry-delay 1 --retry-all-errors --max-time 5 -o /dev/null \
+  "$control_url/health" 2> /dev/null || fail 'the control server did not answer'
+curl -s -o /dev/null --max-time 10 "$control_url/$marker-missing?token=$marker-query" || true
+docker stop "$control" > /dev/null
+docker logs "$control" > "$workdir/control.log" 2>&1 || fail 'the control log cannot be read'
+grep -aqF "$marker-query" "$workdir/control.log" ||
+  fail 'the log check is blind: a server at warn did not log the query marker'
+echo 'ok  a server at warn logs the query marker, so the log check can see a leak'
+base="http://127.0.0.1:${port}"
+probe() { # probe <path> [<curl argument>...]
+  local path="$1"
+  shift
+  curl -s -o /dev/null -w '%{http_code}' --max-time 10 --path-as-is -A "$marker-user-agent" \
+    -e "https://$marker-referer.invalid/" -H "Cookie: session=$marker-cookie" \
+    -H "Authorization: Bearer $marker-authorization" -H "X-Forwarded-For: $forwarded_for" \
+    -H "X-Real-IP: $real_ip" "$@" "$base$path?token=$marker-query" || true
+}
+check 'a marked request is 200' '200' "$(probe /)"
+check 'a marked request for a missing page is 404' '404' "$(probe "/$marker-missing")"
+check 'a marked malformed path is refused' '404' "$(probe "/%ff%zz/$marker-malformed/%00")"
+check 'a marked oversized header is refused' '431' "$(probe / -H "@$workdir/oversized-header")"
+docker stop "$server" > /dev/null
+docker logs "$server" > "$workdir/server.log" 2>&1 || fail 'the server log cannot be read'
+leaked="$(grep -aoE -e "$marker-(query|referer|cookie|authorization|user-agent|missing|malformed|oversized)" \
+  -e "${forwarded_for//./\\.}" -e "${real_ip//./\\.}" "$workdir/server.log" | sort -u)" || [ "$?" -eq 1 ] || fail 'the server log cannot be searched'
+[ -z "$leaked" ] || fail "request data reached the server log: $(xargs <<< "$leaked")"
+echo 'ok  no request data reached the server log'
 
 echo "test-image: $image passed"
