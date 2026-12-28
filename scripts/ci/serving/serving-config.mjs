@@ -48,6 +48,12 @@ function general({ root, port }) {
     'disable-symlinks = true',
     'health = true',
     'metrics = false',
+    // Nothing of a request may reach the pod log: at `warn` the server writes whole URIs with
+    // their queries. The config file overrides SERVER_LOG_* and the command line.
+    'log-level = "error"',
+    'log-remote-address = false',
+    'log-x-real-ip = false',
+    'log-forwarded-for = false',
   ].join('\n');
 }
 
