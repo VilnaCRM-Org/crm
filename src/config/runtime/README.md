@@ -16,7 +16,7 @@ The configuration is an inline JSON block in the HTML shell, `public/index.html`
 { "flags": { "broadcastEvents": false } }
 ```
 
-No feature flag is declared today, so the committed `flags` object is empty (see
+One feature flag is declared today, `broadcastEvents`, off by default (see
 `docs/feature-flags.md`, "Current flags").
 
 It is carried by a `script` element with `id="app-runtime-config"` and

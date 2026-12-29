@@ -150,7 +150,7 @@ export async function startGatewayMock(policy: GatewayPolicy): Promise<GatewayMo
   const refusals = new Map<string, GatewayRefusal>();
 
   const takeRefusal = ({ operation, path }: GatewayRequest): GatewayReply | undefined => {
-    const target = operation ?? path;
+    const target = operation !== undefined && refusals.has(operation) ? operation : path;
     const refusal = refusals.get(target);
     refusals.delete(target);
     return refusal === undefined ? undefined : REFUSALS[refusal];

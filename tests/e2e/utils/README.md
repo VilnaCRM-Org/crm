@@ -80,5 +80,5 @@ Playwright answers a preflight itself while a route handler is present, and the 
 the `chromium` project disables is on again, so the browser applies CORS and withholds what the
 gateway does not allow. Keep `gateway-routes.ts` equal to the reviewed routes of the gateway.
 
-The spec needs a production build (`make test-e2e`): in the `ENV=dev` lane the page cannot load,
-because the dev server compiles pages over a live connection that this server does not pass on.
+The spec needs a production build (`make test-e2e`): the pages of the dev server do not load through
+this server, so `playwright.config.ts` leaves the spec out of the `ENV=dev` lane.

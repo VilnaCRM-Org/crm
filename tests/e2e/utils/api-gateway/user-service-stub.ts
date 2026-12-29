@@ -23,7 +23,14 @@ export const INVALID_TOKEN: UpstreamAnswer = {
   body: { type: 'about:blank', title: 'Unauthorized', status: 401 },
 };
 
-/** What user-service answers to an operation for which the account has no role. */
+/** What user-service answers to a REST call that the account may not make. */
+export const REST_ACCESS_DENIED: UpstreamAnswer = {
+  status: 403,
+  contentType: 'application/problem+json',
+  body: { type: 'about:blank', title: 'Forbidden', status: 403, detail: 'Access Denied.' },
+};
+
+/** What user-service answers to an operation that the account may not run. */
 export const ACCESS_DENIED: UpstreamAnswer = {
   status: 200,
   body: {

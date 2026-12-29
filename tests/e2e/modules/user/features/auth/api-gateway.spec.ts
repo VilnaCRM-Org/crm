@@ -22,10 +22,15 @@ import {
   nameField,
   saveEditedName,
 } from '@tests/e2e/modules/user/features/settings/utils/settings-page';
+import { linkButton } from '@tests/e2e/modules/user/features/settings/utils/social-links-page';
 import type { GatewayMock } from '@tests/e2e/utils/api-gateway/gateway-mock';
 import { ALLOWED_HEADERS } from '@tests/e2e/utils/api-gateway/gateway-routes';
 import { expect, test } from '@tests/e2e/utils/api-gateway/gateway-test';
-import { ACCESS_DENIED, INVALID_TOKEN } from '@tests/e2e/utils/api-gateway/user-service-stub';
+import {
+  ACCESS_DENIED,
+  INVALID_TOKEN,
+  REST_ACCESS_DENIED,
+} from '@tests/e2e/utils/api-gateway/user-service-stub';
 import { bellOf, chipOf, sidebarSettingsOf, sidebarSignOutOf } from '@tests/e2e/utils/app-shell';
 import fillInput from '@tests/e2e/utils/fill-input';
 import { t } from '@tests/e2e/utils/initialize-localization';
@@ -45,6 +50,8 @@ seedFaker();
 const GRAPHQL_PATH = '/api/graphql';
 const SIGN_OUT_PATH = '/api/signout';
 const AVATAR_PATH = `${PROFILE_NODE.id}/avatar`;
+const LINK_PATH = '/api/social-identities/google/link';
+const GOOGLE = { provider: 'Google' };
 const BEARER = /^Bearer \S+$/;
 
 const operationsOf = (gateway: GatewayMock): (string | undefined)[] =>
@@ -162,49 +169,68 @@ test.describe('CRM behind the public API gateway', () => {
     expect(operationsOf(gateway)).toEqual(['SignInUser', 'CurrentUser', 'RefreshTokenUser']);
   });
 
+  test('names the missing access when user-service refuses a photo', async ({
+    page,
+    gateway,
+    userService,
+  }) => {
+    userService.answer(AVATAR_PATH, REST_ACCESS_DENIED);
+    await openSettings(page);
+
+    await avatarFileInput(page).setInputFiles({
+      name: 'photo.webp',
+      mimeType: 'image/webp',
+      buffer: MOCK_PHOTO,
+    });
+
+    await expectErrorOutcome(page, t('settings.avatar.failures.forbidden'));
+    await expect(avatarButton(page)).toBeEnabled();
+    await expect(page.getByText(avatarText.uploaded)).toHaveCount(0);
+    expect(gateway.requests.filter(({ path }) => path === AVATAR_PATH)).toHaveLength(1);
+  });
+
+  test('names the missing access when user-service refuses a change', async ({
+    page,
+    userService,
+  }) => {
+    userService.answer('UpdateUser', ACCESS_DENIED);
+    await openSettings(page);
+    const fullName = buildFullName();
+
+    await saveEditedName(page, fullName);
+
+    await expectErrorOutcome(page, t('settings.toasts.forbidden'));
+    await expect(nameField(page)).toHaveValue(fullName);
+  });
+
+  test('ends the local session even when user-service refuses the sign-out', async ({
+    page,
+    gateway,
+    userService,
+  }) => {
+    userService.answer(SIGN_OUT_PATH, REST_ACCESS_DENIED);
+    await signIn(page);
+    await sidebarSignOutOf(page).click();
+
+    await expectSignInPage(page);
+    expect(gateway.requests.at(-1)?.path).toBe(SIGN_OUT_PATH);
+    await page.goto('/settings');
+    await expectSignInPage(page);
+  });
+
   test.describe('for an account without a role', () => {
     test.use({ accountHasRole: false });
 
-    test('names the missing access when the gateway answers 403', async ({ page, gateway }) => {
-      await openSettings(page);
-
-      await avatarFileInput(page).setInputFiles({
-        name: 'photo.webp',
-        mimeType: 'image/webp',
-        buffer: MOCK_PHOTO,
-      });
-
-      await expectErrorOutcome(page, t('settings.avatar.failures.forbidden'));
-      await expect(avatarButton(page)).toBeEnabled();
-      await expect(page.getByText(avatarText.uploaded)).toHaveCount(0);
-      expect(gateway.requests.filter(({ path }) => path === AVATAR_PATH)).toHaveLength(1);
-    });
-
-    test('names the missing access when user-service refuses the change', async ({
-      page,
-      userService,
-    }) => {
-      userService.answer('UpdateUser', ACCESS_DENIED);
-      await openSettings(page);
-      const fullName = buildFullName();
-
-      await saveEditedName(page, fullName);
-
-      await expectErrorOutcome(page, t('settings.toasts.forbidden'));
-      await expect(nameField(page)).toHaveValue(fullName);
-    });
-
-    test('still ends the local session when the sign-out answers 403', async ({
+    test('names the missing access when the gateway refuses a social link', async ({
       page,
       gateway,
     }) => {
-      await signIn(page);
-      await sidebarSignOutOf(page).click();
+      await openSettings(page);
 
-      await expectSignInPage(page);
-      expect(gateway.requests.at(-1)?.path).toBe(SIGN_OUT_PATH);
-      await page.goto('/settings');
-      await expectSignInPage(page);
+      await linkButton(page, GOOGLE.provider).click();
+
+      await expectErrorOutcome(page, t('settings.social.failures.forbidden', GOOGLE));
+      expect(gateway.requests.filter(({ path }) => path === LINK_PATH)).toHaveLength(1);
     });
   });
 

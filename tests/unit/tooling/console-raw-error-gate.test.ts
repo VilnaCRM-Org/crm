@@ -14,10 +14,18 @@ import ts from 'typescript';
 const projectRoot = path.resolve(__dirname, '..', '..', '..');
 const SOURCE_ROOT = path.join(projectRoot, 'src');
 
-/** The one place that may hold the console as a value: the default logger of `ErrorHandler`. */
+/** `ErrorHandler` holds the console as a value, as its default logger, in these two places only. */
 const LOGGER_OWNER = 'src/services/error/error-handler.ts';
+const DEFAULT_LOGGERS = new Set([
+  'private logger: ErrorLogger = console;',
+  'this.logger = logger ?? console',
+]);
 
-const SAFE_PROPERTIES = new Set(['length', 'name', 'status']);
+/** Facts by their whole source: a safe last name alone would let `user.name` through. */
+const SAFE_FACTS = new Set(['parsed.error.issues.length', 'response.status']);
+
+/** The kind of a caught value, and nothing else of it. */
+const ERROR_KIND = /^(\w+) instanceof Error \? \1\.name : typeof \1$/;
 
 const sourceFiles = (directory: string): string[] =>
   fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -31,20 +39,25 @@ const sourceFiles = (directory: string): string[] =>
 const isFixedText = (node: ts.Node | undefined): boolean =>
   node !== undefined && ts.isStringLiteralLike(node);
 
-function isSafeValue(node: ts.Expression): boolean {
-  if (ts.isStringLiteralLike(node) || ts.isNumericLiteral(node)) return true;
-  if (ts.isTypeOfExpression(node)) return true;
-  if (ts.isConditionalExpression(node)) {
-    return isSafeValue(node.whenTrue) && isSafeValue(node.whenFalse);
-  }
-  return ts.isPropertyAccessExpression(node) && SAFE_PROPERTIES.has(node.name.text);
-}
+const isSafeValue = (node: ts.Expression): boolean =>
+  ts.isStringLiteralLike(node) ||
+  ts.isNumericLiteral(node) ||
+  SAFE_FACTS.has(node.getText()) ||
+  ERROR_KIND.test(node.getText());
 
 const isSafeFacts = (node: ts.Expression): boolean =>
   ts.isObjectLiteralExpression(node) &&
   node.properties.every(
-    (property) => ts.isPropertyAssignment(property) && isSafeValue(property.initializer)
+    (property) =>
+      ts.isPropertyAssignment(property) &&
+      ts.isIdentifier(property.name) &&
+      isSafeValue(property.initializer)
   );
+
+const isDefaultLogger = (file: string, node: ts.Node): boolean => {
+  const holder = ts.isPropertyDeclaration(node.parent) ? node.parent : node.parent.parent;
+  return file === LOGGER_OWNER && DEFAULT_LOGGERS.has(holder.getText());
+};
 
 const isSafeCall = ({ arguments: [text, ...facts] }: ts.CallExpression): boolean =>
   isFixedText(text) && facts.length <= 1 && facts.every(isSafeFacts);
@@ -73,7 +86,9 @@ function violationsOf(file: string, text: string): string[] {
       call.arguments.forEach(visit);
       return;
     }
-    if (ts.isIdentifier(node) && node.text === 'console' && file !== LOGGER_OWNER) reject(node);
+    if (ts.isIdentifier(node) && node.text === 'console' && !isDefaultLogger(file, node)) {
+      reject(node);
+    }
     ts.forEachChild(node, visit);
   };
   visit(source);
@@ -103,23 +118,33 @@ describe('raw errors stay out of the browser console', () => {
     );
   });
 
-  it.each([
-    ['the error itself', "console.error('Failed', error);"],
-    ['the error alone', 'console.error(error);'],
-    ['a message in the text', 'console.warn(`Failed: ${error.message}`);'],
-    ['a message in the facts', "console.warn('Failed', { message: error.message });"],
-    ['a shorthand fact', "console.warn('Failed', { message });"],
-    ['a spread', "console.warn('Failed', { ...error });"],
-    ['a stack', "console.warn('Failed', { stack: error.stack });"],
-    ['a branch that is the error', "console.warn('Failed', { name: ok ? 'x' : error });"],
-    ['a logger that gets the error', "this.logger.error('Failed', error);"],
-    ['an optional call', "console?.error('Failed', error);"],
-    ['a console of the window', "window.console.error('Failed', error);"],
-    ['the console as a value', 'promise.catch(console.error);'],
-    ['an element access', "console['error']('Failed', error);"],
-    ['a destructured console', 'const { error: log } = console;'],
-  ])('rejects %s', (_name, code) => {
-    expect(violationsOf('src/fixture.ts', code)).toHaveLength(1);
+  describe.each(['src/fixture.ts', LOGGER_OWNER])('in %s', (file) => {
+    it.each([
+      ['the error itself', "console.error('Failed', error);"],
+      ['the error alone', 'console.error(error);'],
+      ['a message in the text', 'console.warn(`Failed: ${error.message}`);'],
+      ['a message in the facts', "console.warn('Failed', { message: error.message });"],
+      ['a shorthand fact', "console.warn('Failed', { message });"],
+      ['a spread', "console.warn('Failed', { ...error });"],
+      ['a stack', "console.warn('Failed', { stack: error.stack });"],
+      ['a branch that is the error', "console.warn('Failed', { name: ok ? 'x' : error });"],
+      ['a logger that gets the error', "this.logger.error('Failed', error);"],
+      ['an optional call', "console?.error('Failed', error);"],
+      ['a console of the window', "window.console.error('Failed', error);"],
+      ['the console as a value', 'promise.catch(console.error);'],
+      ['an element access', "console['error']('Failed', error);"],
+      ['a destructured console', 'const { error: log } = console;'],
+      ['an alias of the console', 'const log = console.error;'],
+      ['an error behind a safe name', "console.error('Failed', { name: details.name });"],
+      ['the name of a person', "console.error('Failed', { name: user.name });"],
+      [
+        'the name of another value than the tested one',
+        "console.error('Failed', { name: error instanceof Error ? user.name : typeof error });",
+      ],
+      ['a message as a key', "console.error('Failed', { [error.message]: 'Error' });"],
+    ])('rejects %s', (_name, code) => {
+      expect(violationsOf(file, code)).toHaveLength(1);
+    });
   });
 
   it.each([
@@ -128,7 +153,10 @@ describe('raw errors stay out of the browser console', () => {
       'the kind of the error',
       "console.error('Failed', { name: error instanceof Error ? error.name : typeof error });",
     ],
-    ['a status and a count', "console.warn('Failed', { status: r.status, issues: list.length });"],
+    [
+      'a status and a count',
+      "console.warn('Failed', { status: response.status, issues: parsed.error.issues.length });",
+    ],
     ['a log line in a comment', "// console.error('Failed', error);"],
   ])('accepts %s', (_name, code) => {
     expect(violationsOf('src/fixture.ts', code)).toEqual([]);

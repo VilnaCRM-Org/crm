@@ -1,12 +1,12 @@
 /**
  * The routes of the public API gateway that the CRM calls, as reviewed in api-gateway-service
- * (`deploy/routes/prod/user-service.json` at ca5b5fe; GraphQL without credentials follows its
- * security review of 2026-12-28). A route that the gateway does not have must
+ * (`deploy/routes/prod/user-service.json` at 0746e95). A route that the gateway does not have must
  * not be added here: the mock answers it 404 without a CORS header, like the gateway.
  */
 export interface GatewayRoute {
   readonly method: string;
   readonly path: RegExp;
+  /** Whether the gateway asks for no token and no role, and leaves both to the service. */
   readonly anonymous: boolean;
   readonly cors: boolean;
   /**
@@ -18,18 +18,18 @@ export interface GatewayRoute {
 
 export const GATEWAY_ROUTES: readonly GatewayRoute[] = [
   { method: 'POST', path: /^\/api\/graphql$/, anonymous: true, cors: true, credentials: false },
-  { method: 'POST', path: /^\/api\/signout$/, anonymous: false, cors: true, credentials: true },
+  { method: 'POST', path: /^\/api\/signout$/, anonymous: true, cors: true, credentials: true },
   {
     method: 'POST',
     path: /^\/api\/users\/[^/]+\/avatar$/,
-    anonymous: false,
+    anonymous: true,
     cors: true,
     credentials: true,
   },
   {
     method: 'DELETE',
     path: /^\/api\/users\/[^/]+\/avatar$/,
-    anonymous: false,
+    anonymous: true,
     cors: true,
     credentials: true,
   },
