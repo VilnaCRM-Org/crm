@@ -76,7 +76,7 @@ tests:
           path: spec.rules[0].filters[0].responseHeaderModifier.set
           content:
             name: content-security-policy
-            value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://api.vilnacrm.com; font-src 'self'; connect-src 'self' https://api.vilnacrm.com; manifest-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none'"
+            value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://api.vilnacrm.com https://avatars.vilnacrm.com; font-src 'self'; connect-src 'self' https://api.vilnacrm.com; manifest-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none'"
       - notMatchRegex:
           path: spec.rules[0].filters[0].responseHeaderModifier.set[6].value
           pattern: 'localhost|127\.0\.0\.1|\[::1\]|http:'

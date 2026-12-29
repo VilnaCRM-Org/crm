@@ -7,9 +7,8 @@ JavaScript string. It also escapes <, >, & and the two Unicode line separators, 
 the string or a script element.
 
 Only the keys that the app reads from the block: `avatarOrigin` was never rendered into it (it only
-widens the CSP img-src), so it is not here either. It is optional: user-service answers the photo
-URL on the API origin, so the plan has no other origin and the value stays unset. `flagsEndpoint` is
-optional too: without it the app sends no request for flags.
+widens the CSP img-src), so it is not here either. It is optional: a photo on the API origin needs
+no other one. test and prod set the host that user-service names. `flagsEndpoint` is optional too: without it the app sends no request for flags.
 */}}
 {{- define "crm.runtimeConfigScript" -}}
 {{- $r := .Values.runtimeConfig -}}

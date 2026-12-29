@@ -368,8 +368,8 @@ The workflows:
 ## Open questions
 
 - **Before test:** the addresses of the runtime config. The values use `api.<domain>` for the API,
-  GraphQL and the notification stream, as the plan says. The photo origin has no source in the plan,
-  and user-service answers a photo on the API origin, so `avatarOrigin` stays unset. Set it only
-  when photos come from another origin. The owner confirms the hosts or names the real ones.
+  GraphQL and the notification stream, as the plan says. `avatarOrigin` is the host in the photo
+  links of user-service, its `AVATAR_PUBLIC_BASE_URL` (`avatars.<domain>`): change both together, or
+  the browser blocks the photos. The owner confirms the hosts or names the real ones.
 - **Request rate:** `minRequestRate: 0.5` is calculated, not measured on a cluster, as for the
   website. The first canary in test measures it.

@@ -156,11 +156,23 @@ tests:
     template: templates/crm.tpl
     values:
       - ../values-prod.yaml
+    set:
+      runtimeConfig.avatarOrigin: null
     documentSelector: { path: '$[?(@.kind == "HTTPRoute")].metadata.name', value: crm }
     asserts:
       - matchRegex:
           path: spec.rules[0].filters[0].responseHeaderModifier.set[6].value
           pattern: "img-src 'self' data: https://api\\.vilnacrm\\.com; "
+
+  - it: lets the test page show the photos of user-service
+    template: templates/crm.tpl
+    values:
+      - ../values-test.yaml
+    documentSelector: { path: '$[?(@.kind == "HTTPRoute")].metadata.name', value: crm }
+    asserts:
+      - matchRegex:
+          path: spec.rules[0].filters[0].responseHeaderModifier.set[6].value
+          pattern: "img-src 'self' data: https://api\\.vilnacrmtest\\.com https://avatars\\.vilnacrmtest\\.com; "
 
   - it: refuses an address in the other environment's zone
     values:

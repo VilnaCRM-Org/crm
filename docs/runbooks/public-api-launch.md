@@ -40,8 +40,10 @@ The output has statuses and header values, and never the body of an answer. It n
 ## What it does not prove
 
 Sign-up, the confirmation mail, a sign-in that works and every call after it. They need an account.
-Social sign-in and stored profile photos do not work through the gateway yet: their routes ask for a
-token that a browser does not send there.
+Social sign-in does not work through the gateway yet: its routes ask for a token that a browser does
+not send there. Profile photos do not come through the gateway: they need the bucket of user-service
+and its public host `avatars.vilnacrm.com`. Without the bucket token an upload answers 503, and the
+CRM says that the photo storage is unavailable.
 
 ## When it fails
 

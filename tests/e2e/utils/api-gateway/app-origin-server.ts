@@ -17,13 +17,15 @@ const HOP_HEADERS = new Set([
 
 /**
  * Serves the site under test from its own origin, with the gateway in the runtime config and in
- * `connect-src` and `img-src`, as the container start and the chart do it. It replaces
+ * `connect-src` and `img-src`, as the container start and the chart do it. The photo host is in
+ * `img-src` alone, like `avatarOrigin` of the chart. It replaces
  * `page.route`: while a page has a route handler, Playwright answers CORS preflights itself, and
  * the preflight is what the gateway specs are about.
  */
 export default async function startAppOrigin(
   siteUrl: string,
-  gatewayOrigin: () => string
+  gatewayOrigin: () => string,
+  photoOrigin: string
 ): Promise<LocalServer> {
   const withGateway = (html: string): string => {
     if (!CONFIG_BLOCK.test(html)) {
@@ -38,7 +40,9 @@ export default async function startAppOrigin(
     return html.replace(CONFIG_BLOCK, (_match, open, close) => `${open}${config}${close}`);
   };
   const policyFor = (policy: string): string =>
-    policy.replace(/\b(connect-src|img-src) 'self'/g, `$& ${gatewayOrigin()}`);
+    policy
+      .replace(/\b(connect-src|img-src) 'self'/g, `$& ${gatewayOrigin()}`)
+      .replace(/\bimg-src 'self'/, `$& ${photoOrigin}`);
 
   return startLocalServer(async (request, response) => {
     const accept = request.headers.accept ?? '*/*';
