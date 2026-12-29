@@ -150,6 +150,7 @@ Linting & Formatting
   make test-chart: lints, unit-tests and renders deploy/chart (needs helm and helm-unittest)
   make test-chart-scripts: runs the Bats suites of the chart and the deployed-site checks on the host
   make check-deployed-site: checks once that the app on test or prod is whole (SITE_ENV, SITE_COMMIT)
+  make check-public-api: checks once that the app on test or prod reaches its public API (SITE_ENV)
   make check-deployed-content and the test-deployed-* targets: run one suite on the site
     SITE_URL; prod accepts only the targets that end in -prod-safe (docs/serving.md)
   make check-released-site: waits for the released commit on test, then runs that check

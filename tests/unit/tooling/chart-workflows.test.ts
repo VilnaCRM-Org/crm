@@ -115,7 +115,7 @@ describe('the chart test workflow (issue #417)', () => {
       fs
         .readdirSync(path.join(repoRoot, 'tests/bats'))
         .filter((file) =>
-          /^(?:helm_|check_chart_|check_.*_site|deployed_|runbook_).*\.bats$/.test(file)
+          /^(?:helm_|check_(?:chart_|public_api|.*_site)|deployed_|runbook_).*\.bats$/.test(file)
         )
         .sort()
     );

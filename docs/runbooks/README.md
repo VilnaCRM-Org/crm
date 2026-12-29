@@ -18,7 +18,8 @@ of the gates `CLAUDE.md` describes; the gate itself is documented there.
 | [`sbom-missing`](./sbom-missing.md)         | `sbom`, on a published release      | No           |
 | [`nightly-failure`](./nightly-failure.md)   | `nightly suites`, nightly           | Yes          |
 
-One more runbook belongs to no monitor: [cluster release and rollback](./k8s-release-and-rollback.md)
+Two more runbooks belong to no monitor. [Opening the public API](./public-api-launch.md) is the check
+for the hour after the API gets its public address (issue #417). [Cluster release and rollback](./k8s-release-and-rollback.md)
 describes how the crm reaches the clusters, how a release is checked, and the way back (issue #417).
 
 Two rules hold for all monitors:
