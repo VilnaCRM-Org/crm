@@ -8,7 +8,8 @@ the string or a script element.
 
 Only the keys that the app reads from the block: `avatarOrigin` was never rendered into it (it only
 widens the CSP img-src), so it is not here either. It is optional: a photo on the API origin needs
-no other one. test and prod set the host that user-service names. `flagsEndpoint` is optional too: without it the app sends no request for flags.
+no other one. test and prod set the host that user-service names. `flagsEndpoint` is optional too:
+without it the app sends no request for flags.
 */}}
 {{- define "crm.runtimeConfigScript" -}}
 {{- $r := .Values.runtimeConfig -}}
