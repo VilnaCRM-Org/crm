@@ -66,8 +66,8 @@ route_set='.docs[1].spec.rules[0].filters[0].responseHeaderModifier.set'
 }
 
 @test "refuses an address outside the zone, even if the schema were bypassed" {
-  check_chart prod '.runtimeConfig.graphqlUrl = "https://api.vilnacrmtest.com/graphql"
-    | .docs[0].data.RUNTIME_CONFIG_JS |= gsub("https://api.vilnacrm.com/graphql"; "https://api.vilnacrmtest.com/graphql")'
+  check_chart prod '.runtimeConfig.graphqlUrl = "https://api.vilnacrmtest.com/api/graphql"
+    | .docs[0].data.RUNTIME_CONFIG_JS |= gsub("https://api.vilnacrm.com/api/graphql"; "https://api.vilnacrmtest.com/api/graphql")'
   [ "$status" -eq 1 ]
   assert_output_contains 'graphqlUrl must be a host of vilnacrm.com'
 }

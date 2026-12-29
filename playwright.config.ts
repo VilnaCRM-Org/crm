@@ -44,6 +44,9 @@ const devSnapshotPathTemplate =
 // Specs under `flag-relay/` need a local relay: only `make test-image-e2e` runs them (S28.3).
 const MOBILE_LANE = '**/mobile/**/*.spec.ts';
 const DESKTOP_LANE_IGNORE = ['**/mobile/**', '**/flag-relay/**'];
+// The gateway spec serves the site from an origin of its own, which the pages of the dev server do
+// not load from, so it runs against the production build only (issue #417).
+const DEV_LANE_IGNORE = [...DESKTOP_LANE_IGNORE, '**/api-gateway.spec.ts'];
 
 // Snapshot path: relies on Playwright defaults, which match the repo convention
 // of `{spec-file-name}-snapshots/{snapshot-name}-{projectName}-{platform}.png`.
@@ -80,7 +83,7 @@ export default defineConfig({
     ? [
         {
           name: 'chromium-dev',
-          testIgnore: DESKTOP_LANE_IGNORE,
+          testIgnore: DEV_LANE_IGNORE,
           use: {
             ...devices['Desktop Chrome'],
             launchOptions: { args: chromiumLaunchArgs, executablePath: devChromiumPath },

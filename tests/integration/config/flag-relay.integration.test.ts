@@ -26,7 +26,7 @@ describe('flag relay Integration', () => {
     jest.resetModules();
     Reflect.deleteProperty(globalThis, Symbol.for('@openfeature/web-sdk/api'));
     window.sessionStorage.clear();
-    // The schema of the app declares no flag, so the block holds the endpoint only.
+    // The probe flag is not in the schema of the app, so the block holds the endpoint only.
     writeConfigBlock(JSON.stringify({ flagsEndpoint: RELAY_ENDPOINT }));
   });
 

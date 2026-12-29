@@ -168,7 +168,7 @@ describe('GraphQLSocialLinkTransformer', () => {
     ['network', 'unavailable'],
     ['server', 'unavailable'],
     ['rate_limited', 'unavailable'],
-    ['access_denied', 'generic'],
+    ['access_denied', 'forbidden'],
     ['reauth_required', 'generic'],
     ['unknown', 'generic'],
   ] as const)('reads a %s failure as %s', (cause, reason) => {

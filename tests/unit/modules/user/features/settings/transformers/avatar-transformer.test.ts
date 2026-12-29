@@ -85,7 +85,7 @@ describe('AvatarTransformer', () => {
     [502, 'transient'],
     [499, 'rejected'],
     [400, 'rejected'],
-    [403, 'rejected'],
+    [403, 'forbidden'],
     [404, 'rejected'],
     [415, 'rejected'],
   ])('maps an upload HTTP %i to %s', (status, reason) => {
@@ -109,7 +109,7 @@ describe('AvatarTransformer', () => {
     ['server', 'transient'],
     ['aborted', 'transient'],
     ['unknown', 'rejected'],
-    ['access_denied', 'rejected'],
+    ['access_denied', 'forbidden'],
   ] as const)('maps a removal failure normalized as %s to %s', (normalized, reason) => {
     const caught = new Error('remove failed');
     errors.normalize.mockReturnValueOnce(failureOf(normalized));

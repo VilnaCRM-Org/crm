@@ -104,7 +104,9 @@ class DeferredAuthActions implements AuthActions {
     try {
       return await this.loader.load();
     } catch (error) {
-      console.error('Auth module failed to load; surfacing retryable error to the user.', error);
+      console.error('Auth module failed to load; surfacing retryable error to the user.', {
+        name: error instanceof Error ? error.name : typeof error,
+      });
       observabilityCore.captureError(error, { source: 'auth:module-load' });
       onFailure(this.loadFailure);
       return null;

@@ -3,6 +3,7 @@ export interface SocialLinkStartResult {
 }
 
 export interface SocialLinkProblem {
+  readonly type?: string | undefined;
   readonly detail?: string | undefined;
   readonly error_code?: string | undefined;
 }

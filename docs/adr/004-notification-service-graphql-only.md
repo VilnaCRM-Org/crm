@@ -64,6 +64,11 @@ trips none of the five gates, needs no preflight, and lets the browser carry `La
 - **Retry rule.** The browser keeps the one reconnect that follows a cut of a stream that had
   opened, and in every other case the page closes the source and reopens it after a jittered,
   growing delay, passing its last position as the `lastEventId` variable.
+- **Amendment of 2026-12-28 (issue #417).** The stream also needs the feature flag
+  `broadcastEvents`, off by default. `notificationEventsUrl` is a required setting that names the
+  public API gateway, which has no route for the subscription yet, so the setting alone would make
+  every protected page retry for good. See
+  [`docs/feature-flags.md`](../feature-flags.md#broadcastevents).
 
 ## Positive Consequences
 

@@ -218,6 +218,11 @@ describe('SocialLinkProvider over the container clients (integration)', () => {
         problem(403, { detail: 'Two-factor code required.' }),
         'two_factor',
       ],
+      [
+        'an account that the gateway refuses',
+        problem(403, { type: '/problems/permission_missing', detail: 'Not allowed.' }),
+        'forbidden',
+      ],
       ['a wrong second factor', problem(401, { detail: 'Invalid two-factor code.' }), 'two_factor'],
       [
         'a provider already linked',
@@ -337,7 +342,7 @@ describe('SocialLinkProvider over the container clients (integration)', () => {
       ['LAST_SIGN_IN_METHOD', 409, 'refused', 'last_method'],
       ['REAUTHENTICATION_REQUIRED', 403, 'refused', 'reauthenticate'],
       ['FORBIDDEN', 403, 'Two-factor code required.', 'two_factor'],
-      ['FORBIDDEN', 403, 'Access Denied.', 'generic'],
+      ['FORBIDDEN', 403, 'Access Denied.', 'forbidden'],
       ['TWO_FACTOR_CODE_INVALID', 401, 'refused', 'two_factor'],
       ['SOMETHING_ELSE', 400, 'refused', 'generic'],
     ] as const)(

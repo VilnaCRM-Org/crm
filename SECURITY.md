@@ -417,6 +417,17 @@ address, and the user id are never passed to the reporter. `piiScrubber` remains
 second line of defence in Sentry's `beforeSend`. Aborted attempts (navigation away, cancelled
 requests) emit nothing, so user-initiated cancellation is not mistaken for abuse.
 
+### Raw errors stay out of the console (issue #417)
+
+An error object can hold personal data: a server message, the body of an answer or an address. Every
+`console.*` and logger call under `src/` therefore prints a fixed text and, at most, facts such as
+the name of the error and an HTTP status. The error itself goes to the observability boundary, which
+scrubs it. `src/index.tsx` replaces React's own output for errors a boundary caught for the same
+reason. `tests/unit/tooling/console-raw-error-gate.test.ts` reads every source file and fails on any
+other argument. The browser itself still prints an uncaught exception and the address of a failed
+request; the page cannot change that, and no address the CRM requests holds an e-mail address or a
+token of the session.
+
 ### Two-factor authentication (issue #331)
 
 Two-factor adds one emitter, `AuthSecuritySignals.challengeSettled`, and no event. The sign-in

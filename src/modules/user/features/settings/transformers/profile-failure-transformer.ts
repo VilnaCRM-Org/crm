@@ -18,6 +18,7 @@ import type {
 
 const FAILURE_REASONS = new Map<UserServiceFailureReason, ProfileFailureReason>([
   ['unauthenticated', 'session_ended'],
+  ['access_denied', 'forbidden'],
   ['rate_limited', 'rate_limited'],
   ['reauth_required', 'reauth_required'],
   ['password_already_set', 'password_already_set'],

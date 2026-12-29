@@ -247,6 +247,7 @@ describe('FetchHttpsClient Response Processing Coverage', () => {
       try {
         await expect(
           parser.parse({
+            status: 500,
             headers: { get: () => 'application/json' },
             clone: () => {
               throw new Error('clone failed');
@@ -254,12 +255,10 @@ describe('FetchHttpsClient Response Processing Coverage', () => {
           } as unknown as Response)
         ).resolves.toEqual({ message: 'clone failed', body: undefined });
 
-        expect(warnSpy).toHaveBeenCalledWith(
-          'Failed to parse HTTP error response',
-          expect.objectContaining({
-            message: 'clone failed',
-          })
-        );
+        expect(warnSpy).toHaveBeenCalledWith('Failed to parse HTTP error response', {
+          name: 'Error',
+          status: 500,
+        });
       } finally {
         warnSpy.mockRestore();
       }
@@ -273,6 +272,7 @@ describe('FetchHttpsClient Response Processing Coverage', () => {
       try {
         await expect(
           parser.parse({
+            status: 500,
             headers: { get: () => 'text/plain' },
             clone: () => {
               throw thrown;
@@ -280,10 +280,10 @@ describe('FetchHttpsClient Response Processing Coverage', () => {
           } as unknown as Response)
         ).resolves.toEqual({ message: 'string failure', body: undefined });
 
-        expect(warnSpy).toHaveBeenCalledWith(
-          'Failed to parse HTTP error response',
-          expect.objectContaining({ message: 'string failure', stack: undefined })
-        );
+        expect(warnSpy).toHaveBeenCalledWith('Failed to parse HTTP error response', {
+          name: 'string',
+          status: 500,
+        });
       } finally {
         warnSpy.mockRestore();
       }

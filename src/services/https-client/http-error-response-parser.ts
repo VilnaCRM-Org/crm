@@ -55,8 +55,8 @@ export default class HttpErrorResponseParser {
       const message = error instanceof Error ? error.message : String(error);
 
       console.warn('Failed to parse HTTP error response', {
-        message,
-        stack: error instanceof Error ? error.stack : undefined,
+        name: error instanceof Error ? error.name : typeof error,
+        status: response.status,
       });
 
       return { message, body: undefined };

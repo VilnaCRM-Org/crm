@@ -17,6 +17,7 @@ import { RemoveAvatarResultSchema } from '../utils/response-schemas';
 const UPLOAD_STATUS_REASONS = new Map<number, AvatarFailureReason>([
   [0, 'transient'],
   [401, 'session_ended'],
+  [403, 'forbidden'],
   [413, 'too_large'],
   [422, 'invalid'],
   [429, 'rate_limited'],
@@ -25,6 +26,7 @@ const UPLOAD_STATUS_REASONS = new Map<number, AvatarFailureReason>([
 
 const REMOVE_REASONS = new Map<UserServiceFailure['reason'], AvatarFailureReason>([
   ['unauthenticated', 'session_ended'],
+  ['access_denied', 'forbidden'],
   ['rate_limited', 'rate_limited'],
   ['network', 'transient'],
   ['server', 'transient'],

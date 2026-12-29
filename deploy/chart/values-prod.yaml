@@ -8,7 +8,7 @@ missingChunksNotCached: true
 # `avatarOrigin` is optional (see the schema).
 runtimeConfig:
   apiBaseUrl: https://api.vilnacrm.com
-  graphqlUrl: https://api.vilnacrm.com/graphql
+  graphqlUrl: https://api.vilnacrm.com/api/graphql
   notificationEventsUrl: https://api.vilnacrm.com
   flags: {}
 

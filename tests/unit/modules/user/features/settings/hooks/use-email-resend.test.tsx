@@ -168,6 +168,7 @@ describe('useEmailResend', () => {
 
   it.each([
     ['rate_limited', 'settings.toasts.rate_limited'],
+    ['forbidden', 'settings.toasts.forbidden'],
     ['transient', 'settings.toasts.resend_failed'],
     ['rejected', 'settings.toasts.resend_failed'],
   ] as const)('raises the %s failure once as an error', async (reason, messageKey) => {
@@ -185,6 +186,7 @@ describe('useEmailResend', () => {
 
   it.each([
     ['rate_limited', 'settings.toasts.rate_limited'],
+    ['forbidden', 'settings.toasts.forbidden'],
     ['transient', 'settings.toasts.resend_failed'],
     ['rejected', 'settings.toasts.resend_failed'],
   ] as const)(

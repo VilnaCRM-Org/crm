@@ -1,5 +1,5 @@
 import type {
-  TwoFactorBannerCode,
+  TwoFactorSettingsBannerCode,
   TwoFactorFieldError,
 } from '@/modules/user/types/two-factor/code';
 
@@ -16,8 +16,9 @@ import type {
   TwoFactorSettle,
 } from '../types/two-factor/settings-view';
 
-const BANNERS = new Map<TwoFactorSettingsFailureReason, TwoFactorBannerCode>([
+const BANNERS = new Map<TwoFactorSettingsFailureReason, TwoFactorSettingsBannerCode>([
   ['rate_limited', 'rate_limited'],
+  ['forbidden', 'forbidden'],
   ['network', 'transient'],
   ['server', 'transient'],
   ['already_enabled', 'transient'],

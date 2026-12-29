@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
 import appConfigSource from '@/config/runtime/app-config-source';
+import useFeatureFlag from '@/hooks/use-feature-flag';
 import type { ShellChunkFailureHandler } from '@/routes/types/shell-slot';
 
 import type { BroadcastRefusalReceiver } from '../types/broadcast-subscription';
@@ -14,17 +15,18 @@ import useBroadcastRecorder from './use-broadcast-recorder';
 
 export default function useBroadcastEvents(report: ShellChunkFailureHandler): number {
   const { received, receive } = useBroadcastRecorder(report);
+  const enabled = useFeatureFlag('broadcastEvents');
 
   useEffect(() => {
     const base = appConfigSource.url('notificationEventsUrl');
-    if (base === undefined) return undefined;
+    if (!enabled || base === undefined) return undefined;
     const events = new BroadcastEventParser();
     const refuse: BroadcastRefusalReceiver = (refusal) =>
       report('app-shell:notifications-subscription', new BroadcastRefusalSignal(refusal));
     const address = new BroadcastSubscriptionUrl({ base, type: events.type });
     const results = new BroadcastResultParser(events);
     return new BroadcastEventClient({ address, results, receive, refuse }).open();
-  }, [receive, report]);
+  }, [enabled, receive, report]);
 
   return received;
 }

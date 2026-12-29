@@ -46,7 +46,13 @@ describe('mobile device emulation lane', () => {
     DESKTOP_PROJECTS.forEach((name) => {
       expect(projectSource(name)).toContain('testIgnore: DESKTOP_LANE_IGNORE,');
     });
-    expect(projectSource('chromium-dev')).toContain('testIgnore: DESKTOP_LANE_IGNORE,');
+    expect(projectSource('chromium-dev')).toContain('testIgnore: DEV_LANE_IGNORE,');
+  });
+
+  it('leaves out of the dev lane only the spec that needs a production build', () => {
+    expect(playwrightConfig).toContain(
+      "const DEV_LANE_IGNORE = [...DESKTOP_LANE_IGNORE, '**/api-gateway.spec.ts'];"
+    );
   });
 
   it('keeps the mobile projects inside the mobile lane only', () => {

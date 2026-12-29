@@ -3,7 +3,7 @@ import { clearConfigBlock, writeConfigBlock } from '@tests/utils/config-block';
 
 const COMPLETE = {
   apiBaseUrl: 'https://api.vilnacrm.example',
-  graphqlUrl: 'https://api.vilnacrm.example/graphql',
+  graphqlUrl: 'https://api.vilnacrm.example/api/graphql',
   notificationEventsUrl: 'https://events.vilnacrm.example',
 };
 

@@ -154,10 +154,22 @@ housekeeping: while a flag exists, one of its two branches is running untested i
 
 ## Current flags
 
-None, and no relay is configured. The mechanism stays in place for the next rollout: the
-`FeatureFlag` union is `never`, `FEATURE_FLAG_DEFAULTS` is empty, the committed block ships
-`{ "flags": {} }`, and the schema's `flags` object is strict, so a block or an environment that
-still names a removed flag fails fast.
+One, and no relay is configured. The schema's `flags` object is strict, so a block or an environment
+that still names a removed flag fails fast.
+
+### `broadcastEvents`
+
+`APP_CONFIG_FLAG_BROADCAST_EVENTS`, chart value `runtimeConfig.flags.broadcastEvents`, off in every
+environment (issue #417). It gates the live broadcast stream of the bell. `notificationEventsUrl`
+is a required setting and names the public API gateway, but the gateway routes `POST /api/graphql`
+only and has no route for notification-service. With the setting alone, every protected page would
+therefore open a stream that fails and try again every 30 seconds at most, for as long as it is
+open. While the flag is off no stream is opened, and the bell shows the notifications of the page.
+
+- **Owner:** [@kravalg](https://github.com/kravalg).
+- **Turn on:** when the gateway serves the subscription of notification-service on the origin
+  `notificationEventsUrl` names.
+- **Remove:** once the stream runs in production.
 
 ### `forgotPassword` (removed)
 
@@ -171,7 +183,7 @@ retryable transient error rather than a missing page.
 `tests/unit/tooling/runtime-config-contract.test.ts` pins that the link is rendered and the
 route is registered, with e2e rows in `tests/e2e/route-coverage.tsv`. Any environment that still
 sets `APP_CONFIG_FLAG_FORGOT_PASSWORD` to a non-empty value fails container start with
-`Known flags: (none).` and must unset it.
+an unknown-flag error and must unset it.
 
 ### `/settings` ships without a flag
 

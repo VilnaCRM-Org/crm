@@ -12,7 +12,7 @@ const policy = JSON.parse(readFileSync(resolve(root, 'config/security-headers.js
 const zone = environment === 'prod' ? 'vilnacrm.com' : 'vilnacrmtest.com';
 const runtimeConfig = {
   apiBaseUrl: `https://api.${zone}`,
-  graphqlUrl: `https://api.${zone}/graphql`,
+  graphqlUrl: `https://api.${zone}/api/graphql`,
   notificationEventsUrl: `https://api.${zone}`,
   avatarOrigin: `https://cdn.${zone}`,
   flags: {},

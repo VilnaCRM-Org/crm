@@ -78,7 +78,7 @@ describe('ErrorHandler Coverage Tests', () => {
     const testError = new Error('Test error');
     errorHandler.handle(testError);
 
-    expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', testError);
+    expect(logger.error).toHaveBeenCalledWith('[ErrorHandler]', { name: 'Error' });
   });
 
   it('should handle different error types in handle method', () => {
@@ -99,7 +99,7 @@ describe('ErrorHandler Coverage Tests', () => {
     try {
       expect(() => errorHandler.handle(error)).not.toThrow();
 
-      expect(consoleError).toHaveBeenCalledWith('[ErrorHandler]', error);
+      expect(consoleError).toHaveBeenCalledWith('[ErrorHandler]', { name: 'Error' });
       expect(observability.captureError).toHaveBeenCalledWith(error);
     } finally {
       consoleError.mockRestore();
@@ -121,7 +121,7 @@ describe('ErrorHandler Coverage Tests', () => {
       handler.handle(handledError);
 
       expect(result.displayMessage).toBeTruthy();
-      expect(consoleSpy).toHaveBeenCalledWith('[ErrorHandler]', handledError);
+      expect(consoleSpy).toHaveBeenCalledWith('[ErrorHandler]', { name: 'Error' });
       expect(injected.captureError).toHaveBeenCalledWith(handledError);
       expect(observability.captureError).not.toHaveBeenCalled();
     } finally {

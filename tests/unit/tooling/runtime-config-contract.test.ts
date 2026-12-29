@@ -199,7 +199,7 @@ describe('runtime configuration contract', () => {
       ['http://prod:3001', true],
       ['http://mockoon:8080/api', true],
       ['http://127.0.0.1:8080', true],
-      ['https://api.example.com/graphql', true],
+      ['https://api.example.com/api/graphql', true],
       ['mailto:someone@example.com', false],
       ['ftp://files.example/api', false],
       ['javascript:alert(1)', false],

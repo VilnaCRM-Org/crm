@@ -49,6 +49,28 @@ describe('ApolloLinkFactory', () => {
     expect(link).toBeInstanceOf(ApolloLink);
   });
 
+  // The gateway answers GraphQL without Access-Control-Allow-Credentials, so a browser would
+  // withhold every answer to a request that includes credentials.
+  it('never asks the browser to include credentials', async () => {
+    const fetchSpy = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => new Response('{"data":{"field":1}}', { status: 200 }));
+    const link = new ApolloLinkFactory({
+      observability: createObservability(),
+      correlationIds: correlationIdProvider,
+      sessionCorrelation: sessionCorrelation,
+      deadlineFetch: deadlineFetch,
+    }).build('http://localhost/api/graphql');
+
+    await new Promise<void>((resolve, reject) => {
+      execute(link, { query }).subscribe({ complete: resolve, error: reject });
+    });
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(fetchSpy.mock.calls[0]?.[1]?.credentials ?? 'same-origin').not.toBe('include');
+    fetchSpy.mockRestore();
+  });
+
   it('adds a generated correlation id header to each operation', (done) => {
     const factory = new ApolloLinkFactory({
       observability: createObservability(),

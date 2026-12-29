@@ -151,11 +151,7 @@ describe('TwoFactorSettingsProvider', () => {
       graphQLFailure('Again.', 403, 'REAUTHENTICATION_REQUIRED'),
       'reauth_required',
     ],
-    [
-      'FORBIDDEN Access Denied.',
-      graphQLFailure('Access Denied.', 403, 'FORBIDDEN'),
-      'session_ended',
-    ],
+    ['FORBIDDEN Access Denied.', graphQLFailure('Access Denied.', 403, 'FORBIDDEN'), 'forbidden'],
   ])('settles %s as the %s failure for every operation', async (_code, caught, reason) => {
     const { provider, repository } = build();
     for (const method of ['setup', 'confirm', 'disable', 'regenerate'] as const) {

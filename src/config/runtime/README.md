@@ -13,10 +13,10 @@ values remain as defaults; runtime values win.
 The configuration is an inline JSON block in the HTML shell, `public/index.html`:
 
 ```json
-{ "flags": {} }
+{ "flags": { "broadcastEvents": false } }
 ```
 
-No feature flag is declared today, so the committed `flags` object is empty (see
+One feature flag is declared today, `broadcastEvents`, off by default (see
 `docs/feature-flags.md`, "Current flags").
 
 It is carried by a `script` element with `id="app-runtime-config"` and
@@ -112,8 +112,11 @@ Fail-fast happens at the earliest point that can act on it, not only in the brow
 | `flagsEndpoint`         | `APP_CONFIG_FLAGS_ENDPOINT`          | none (relay off)        |
 | `flags.<name>`          | `APP_CONFIG_FLAG_<UPPER_SNAKE_NAME>` | the declared default    |
 
-`graphqlUrl` is injected into `GraphQLUrl` (the Apollo endpoint), and flags are read through
-`featureFlagService`. `apiBaseUrl` is read by `UserServiceApiUrl` (`src/utils/user-service-api-url.ts`),
+`graphqlUrl` is injected into `GraphQLUrl` (the Apollo endpoint). Behind the public API gateway it
+must be `<apiBaseUrl>/api/graphql`, the only GraphQL path the gateway routes. GraphQL requests carry
+the token in `Authorization` and never include credentials
+(`tests/unit/tooling/api-gateway-contract.test.ts`). Flags are read
+through `featureFlagService`. `apiBaseUrl` is read by `UserServiceApiUrl` (`src/utils/user-service-api-url.ts`),
 the base of user-service's REST paths; the one REST caller today is the social link start,
 `POST /api/social-identities/{provider}/link`, because user-service has no GraphQL link start. A
 trailing slash is dropped and `/api/…` is appended, so the value is the user-service origin, with a
@@ -131,7 +134,9 @@ adds that origin to `img-src` and refuses to start on a value that is not an abs
 It is empty by default.
 
 `notificationEventsUrl` is read by the notifications shell slot (`useBroadcastEvents`) and is off
-by default: while it is absent no stream is opened. While it names notification-service, each
+by default: while it is absent, or while the flag `broadcastEvents` is off
+([`docs/feature-flags.md`](../../../docs/feature-flags.md#broadcastevents)), no stream is opened.
+While the flag is on and it names notification-service, each
 protected page keeps one server-sent-events stream open: the GraphQL subscription `events` on
 `/api/graphql` of that origin, for broadcast events only
 ([ADR-004](../../../docs/adr/004-notification-service-graphql-only.md)). The named service must

@@ -30,7 +30,15 @@ if (!rootElement) {
   throw new Error(i18n.t('root_element_missing'));
 }
 
-const root = createRoot(rootElement);
+// By default React prints the whole error a boundary caught, and its text can hold personal data.
+// The boundary reports the error itself, so the console only says that one was caught.
+const root = createRoot(rootElement, {
+  onCaughtError: (error) => {
+    console.error('A render error was caught by a boundary', {
+      name: error instanceof Error ? error.name : typeof error,
+    });
+  },
+});
 
 observabilityCore.init();
 muiThemeShellLoader.load().catch(() => undefined);

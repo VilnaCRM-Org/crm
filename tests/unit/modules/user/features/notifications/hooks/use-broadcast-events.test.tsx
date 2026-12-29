@@ -2,6 +2,7 @@ import { faker } from '@faker-js/faker';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
 
+import featureFlagService from '@/config/runtime/feature-flag-service';
 import useBroadcastEvents from '@/modules/user/features/notifications/hooks/use-broadcast-events';
 import * as seam from '@/modules/user/features/notifications/hooks/use-notification-repository';
 import { InMemoryNotificationRepository } from '@/modules/user/features/notifications/repositories';
@@ -50,14 +51,18 @@ const variablesOf = (source: FakeEventSource): Record<string, unknown> =>
   >;
 
 describe('useBroadcastEvents', () => {
+  let enabled: jest.SpyInstance;
+
   beforeEach(() => {
     FakeEventSource.opened = [];
     Object.defineProperty(window, 'EventSource', { configurable: true, value: FakeEventSource });
     writeConfigBlock(JSON.stringify({ notificationEventsUrl: 'https://events.example' }));
+    enabled = jest.spyOn(featureFlagService, 'isEnabled').mockReturnValue(true);
   });
 
   afterEach(() => {
     clearConfigBlock();
+    enabled.mockRestore();
     Reflect.deleteProperty(window, 'EventSource');
   });
 
@@ -70,6 +75,16 @@ describe('useBroadcastEvents', () => {
 
     const { view } = setup();
 
+    expect(FakeEventSource.opened).toHaveLength(0);
+    expect(view.result.current).toBe(0);
+  });
+
+  it('opens nothing for a configured service while the flag is off', () => {
+    enabled.mockReturnValue(false);
+
+    const { view } = setup();
+
+    expect(enabled).toHaveBeenCalledWith('broadcastEvents');
     expect(FakeEventSource.opened).toHaveLength(0);
     expect(view.result.current).toBe(0);
   });

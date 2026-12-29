@@ -161,12 +161,12 @@ describe('ProfileProvider over the container client (integration)', () => {
     });
 
     it.each([
-      ['FORBIDDEN', buildCodedError('FORBIDDEN', 403, 'Access Denied.')],
-      ['no code', { message: 'Access Denied.', extensions: { status: 403 } }],
-    ])('rejects "Access Denied." with %s and keeps the live session', async (_n, error) => {
+      ['FORBIDDEN', buildCodedError('FORBIDDEN', 403, 'Access Denied.'), 'forbidden'],
+      ['no code', { message: 'Access Denied.', extensions: { status: 403 } }, 'rejected'],
+    ])('refuses "Access Denied." with %s and keeps the session', async (_n, error, reason) => {
       answerProfileOperation(operation, { respond: (): Response => graphQLError(error) });
 
-      await expect(run(operation)).resolves.toEqual(failed('rejected'));
+      await expect(run(operation)).resolves.toEqual(failed(reason));
       expect(useAuthStore.getState().token).toBe(token);
     });
 

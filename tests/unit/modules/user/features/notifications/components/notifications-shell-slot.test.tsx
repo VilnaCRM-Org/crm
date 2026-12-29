@@ -12,6 +12,7 @@ import { MemoryRouter } from 'react-router';
 import type { ShellLayout } from '@/components/types/ui-app-shell';
 import BellSlotFrame from '@/components/ui-app-header/bell-slot-frame';
 import UINotificationOutlet from '@/components/ui-notification-outlet';
+import featureFlagService from '@/config/runtime/feature-flag-service';
 import useNotifications from '@/hooks/use-notifications';
 import useNotificationOutletStore from '@/lib/notifications/use-notification-outlet-store';
 import type {
@@ -154,6 +155,7 @@ describe('NotificationsShellSlot', () => {
       FakeEventSource.opened = [];
       Object.defineProperty(window, 'EventSource', { configurable: true, value: FakeEventSource });
       writeConfigBlock(JSON.stringify({ notificationEventsUrl: 'https://events.example' }));
+      jest.spyOn(featureFlagService, 'isEnabled').mockReturnValue(true);
     });
 
     afterEach(() => Reflect.deleteProperty(window, 'EventSource'));

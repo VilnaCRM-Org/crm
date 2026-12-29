@@ -1,6 +1,6 @@
 import type TwoFactorCodeNormalizer from '@/modules/user/lib/two-factor-code-normalizer';
 import type {
-  TwoFactorBannerCode,
+  TwoFactorSettingsBannerCode,
   TwoFactorFieldError,
 } from '@/modules/user/types/two-factor/code';
 import type { TwoFactorDto } from '@/modules/user/types/user/two-factor-dto';
@@ -20,7 +20,7 @@ export interface TwoFactorSettingsViewState {
   readonly view: TwoFactorSettingsView;
   readonly fieldError: TwoFactorFieldError | null;
   readonly fieldErrorOccurrence: number;
-  readonly banner: TwoFactorBannerCode | null;
+  readonly banner: TwoFactorSettingsBannerCode | null;
   readonly bannerOccurrence: number;
   readonly statusCode: TwoFactorStatusCode | null;
 }

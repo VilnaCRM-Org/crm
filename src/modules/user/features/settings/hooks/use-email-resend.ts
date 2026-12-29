@@ -15,6 +15,7 @@ const FAILURE_TOASTS = new Map<ProfileFailureReason, string>([
   ['rate_limited', 'settings.toasts.rate_limited'],
   ['transient', 'settings.toasts.resend_failed'],
   ['rejected', 'settings.toasts.resend_failed'],
+  ['forbidden', 'settings.toasts.forbidden'],
 ]);
 
 function applyConfirmed(confirmed: boolean, email: string, adoption: UserEntityAdoption): void {
