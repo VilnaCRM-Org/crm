@@ -1,3 +1,12 @@
+## [0.4.2](https://github.com/VilnaCRM-Org/crm/compare/v0.4.1...v0.4.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **#417:** make the crm ready for the public api gateway ([#479](https://github.com/VilnaCRM-Org/crm/issues/479)) ([fafd7e3](https://github.com/VilnaCRM-Org/crm/commit/fafd7e3bc0045647714484a525a61b9338492a73)), closes [#417](https://github.com/VilnaCRM-Org/crm/issues/417)
+
+
+
 ## [0.4.1](https://github.com/VilnaCRM-Org/crm/compare/v0.4.0...v0.4.1) (2026-12-28)
 
 
