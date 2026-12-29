@@ -154,10 +154,22 @@ tests:
 
   - it: needs no avatar origin, and then img-src holds the API origin only
     template: templates/crm.tpl
-    values:
-      - ../values-prod.yaml
+    # Not from values-prod.yaml: it sets the avatar origin, and the schema refuses to unset it.
     set:
-      runtimeConfig.avatarOrigin: null
+      runtimeConfig:
+        apiBaseUrl: https://api.vilnacrm.com
+        graphqlUrl: https://api.vilnacrm.com/api/graphql
+        notificationEventsUrl: https://api.vilnacrm.com
+        flags: {}
+      vilna-service.priorityClassName: vilna-prod
+      vilna-service.httpRoute.hostnames: [app.vilnacrm.com]
+      vilna-service.canary.steps:
+        - setWeight: 25
+        - analysis:
+            templates:
+              - templateName: error-rate
+              - templateName: latency-p95
+              - templateName: restarts
     documentSelector: { path: '$[?(@.kind == "HTTPRoute")].metadata.name', value: crm }
     asserts:
       - matchRegex:
