@@ -143,24 +143,57 @@ function guardRefusal(request: GatewayRequest, policy: GatewayPolicy): GatewayRe
   return policy.hasRole(authorization) ? undefined : FORBIDDEN;
 }
 
+/** Refusals that are queued for one request each, by operation or by path. */
+class QueuedRefusals {
+  private readonly queued = new Map<string, GatewayRefusal>();
+
+  public add(target: string, refusal: GatewayRefusal): void {
+    this.queued.set(target, refusal);
+  }
+
+  /** The refusal of the operation comes first; the one of the path stays for a later request. */
+  public take({ operation, path }: GatewayRequest): GatewayReply | undefined {
+    return (operation === undefined ? undefined : this.takeOne(operation)) ?? this.takeOne(path);
+  }
+
+  private takeOne(target: string): GatewayReply | undefined {
+    const refusal = this.queued.get(target);
+    this.queued.delete(target);
+    return refusal === undefined ? undefined : REFUSALS[refusal];
+  }
+}
+
+const requestOf = (incoming: http.IncomingMessage, bytes: Buffer): GatewayRequest => {
+  const body = parsedBody(bytes);
+  return {
+    method: incoming.method ?? 'GET',
+    path: new URL(incoming.url ?? '/', 'http://gateway').pathname,
+    operation: body.operationName,
+    headers: incoming.headers,
+    body,
+  };
+};
+
+const isPreflight = ({ headers }: GatewayRequest): boolean =>
+  headers.origin !== undefined && headers['access-control-request-method'] !== undefined;
+
+function send(response: http.ServerResponse, reply: GatewayReply): void {
+  const type = { 'content-type': reply.contentType ?? 'application/json' };
+  response.writeHead(reply.status, { ...(reply.body === undefined ? {} : type), ...reply.headers });
+  response.end(reply.body === undefined ? undefined : JSON.stringify(reply.body));
+}
+
 export async function startGatewayMock(policy: GatewayPolicy): Promise<GatewayMock> {
   let allowedOrigin = '';
   const requests: GatewayRequest[] = [];
   const preflights: GatewayRequest[] = [];
-  const refusals = new Map<string, GatewayRefusal>();
-
-  const takeRefusal = ({ operation, path }: GatewayRequest): GatewayReply | undefined => {
-    const target = operation !== undefined && refusals.has(operation) ? operation : path;
-    const refusal = refusals.get(target);
-    refusals.delete(target);
-    return refusal === undefined ? undefined : REFUSALS[refusal];
-  };
+  const refusals = new QueuedRefusals();
 
   const answer = (request: GatewayRequest): GatewayReply => {
     const route = routeOf(request.method, request.path);
     if (route === undefined) return NOT_FOUND;
     const refused =
-      takeRefusal(request) ?? (route.anonymous ? undefined : guardRefusal(request, policy));
+      refusals.take(request) ?? (route.anonymous ? undefined : guardRefusal(request, policy));
     const reply: GatewayReply = refused ?? policy.upstream(request);
     if (!route.cors) return reply;
     return {
@@ -170,26 +203,10 @@ export async function startGatewayMock(policy: GatewayPolicy): Promise<GatewayMo
   };
 
   const server = await startLocalServer((incoming, response, bytes) => {
-    const body = parsedBody(bytes);
-    const request: GatewayRequest = {
-      method: incoming.method ?? 'GET',
-      path: new URL(incoming.url ?? '/', 'http://gateway').pathname,
-      operation: body.operationName,
-      headers: incoming.headers,
-      body,
-    };
-    const isPreflight =
-      incoming.headers.origin !== undefined &&
-      incoming.headers['access-control-request-method'] !== undefined;
-    (isPreflight ? preflights : requests).push(request);
-    const reply = isPreflight ? answerPreflight(request, allowedOrigin) : answer(request);
-    response.writeHead(reply.status, {
-      ...(reply.body === undefined
-        ? {}
-        : { 'content-type': reply.contentType ?? 'application/json' }),
-      ...reply.headers,
-    });
-    response.end(reply.body === undefined ? undefined : JSON.stringify(reply.body));
+    const request = requestOf(incoming, bytes);
+    const preflight = isPreflight(request);
+    (preflight ? preflights : requests).push(request);
+    send(response, preflight ? answerPreflight(request, allowedOrigin) : answer(request));
   });
 
   return {
@@ -200,7 +217,7 @@ export async function startGatewayMock(policy: GatewayPolicy): Promise<GatewayMo
       allowedOrigin = origin;
     },
     refuseNext: (target, refusal): void => {
-      refusals.set(target, refusal);
+      refusals.add(target, refusal);
     },
   };
 }

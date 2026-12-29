@@ -95,6 +95,29 @@ function violationsOf(file: string, text: string): string[] {
   return found;
 }
 
+const REJECTED: Readonly<Record<string, string>> = {
+  'the error itself': "console.error('Failed', error);",
+  'the error alone': 'console.error(error);',
+  'a message in the text': 'console.warn(`Failed: ${error.message}`);',
+  'a message in the facts': "console.warn('Failed', { message: error.message });",
+  'a shorthand fact': "console.warn('Failed', { message });",
+  'a spread': "console.warn('Failed', { ...error });",
+  'a stack': "console.warn('Failed', { stack: error.stack });",
+  'a branch that is the error': "console.warn('Failed', { name: ok ? 'x' : error });",
+  'a logger that gets the error': "this.logger.error('Failed', error);",
+  'an optional call': "console?.error('Failed', error);",
+  'a console of the window': "window.console.error('Failed', error);",
+  'the console as a value': 'promise.catch(console.error);',
+  'an element access': "console['error']('Failed', error);",
+  'a destructured console': 'const { error: log } = console;',
+  'an alias of the console': 'const log = console.error;',
+  'an error behind a safe name': "console.error('Failed', { name: details.name });",
+  'the name of a person': "console.error('Failed', { name: user.name });",
+  'the name of another value than the tested one':
+    "console.error('Failed', { name: error instanceof Error ? user.name : typeof error });",
+  'a message as a key': "console.error('Failed', { [error.message]: 'Error' });",
+};
+
 describe('raw errors stay out of the browser console', () => {
   const files = sourceFiles(SOURCE_ROOT).map((file) => ({
     name: path.relative(projectRoot, file),
@@ -119,30 +142,7 @@ describe('raw errors stay out of the browser console', () => {
   });
 
   describe.each(['src/fixture.ts', LOGGER_OWNER])('in %s', (file) => {
-    it.each([
-      ['the error itself', "console.error('Failed', error);"],
-      ['the error alone', 'console.error(error);'],
-      ['a message in the text', 'console.warn(`Failed: ${error.message}`);'],
-      ['a message in the facts', "console.warn('Failed', { message: error.message });"],
-      ['a shorthand fact', "console.warn('Failed', { message });"],
-      ['a spread', "console.warn('Failed', { ...error });"],
-      ['a stack', "console.warn('Failed', { stack: error.stack });"],
-      ['a branch that is the error', "console.warn('Failed', { name: ok ? 'x' : error });"],
-      ['a logger that gets the error', "this.logger.error('Failed', error);"],
-      ['an optional call', "console?.error('Failed', error);"],
-      ['a console of the window', "window.console.error('Failed', error);"],
-      ['the console as a value', 'promise.catch(console.error);'],
-      ['an element access', "console['error']('Failed', error);"],
-      ['a destructured console', 'const { error: log } = console;'],
-      ['an alias of the console', 'const log = console.error;'],
-      ['an error behind a safe name', "console.error('Failed', { name: details.name });"],
-      ['the name of a person', "console.error('Failed', { name: user.name });"],
-      [
-        'the name of another value than the tested one',
-        "console.error('Failed', { name: error instanceof Error ? user.name : typeof error });",
-      ],
-      ['a message as a key', "console.error('Failed', { [error.message]: 'Error' });"],
-    ])('rejects %s', (_name, code) => {
+    it.each(Object.entries(REJECTED))('rejects %s', (_name, code) => {
       expect(violationsOf(file, code)).toHaveLength(1);
     });
   });
