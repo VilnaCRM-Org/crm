@@ -169,6 +169,11 @@ promotion, because then nothing can be compared. It cannot see the lazy chunks, 
 them. For those the image build compares the files with the retention manifest and stops when one is
 missing.
 
+Each file is asked with a query that is new in every request (`?retained=…`). Cloudflare keeps a
+copy per address, query included, so it has none and the site itself answers. An answer that
+Cloudflare still marks as cached is red. When the other site names no `indexSha256`, the check says
+that it did not compare that shell, and a mix of two releases there stays unseen.
+
 ## The suites on a deployed site
 
 Seven suites run against a published site (S18.7). Each is one make target that reads `SITE_URL`

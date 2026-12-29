@@ -10,6 +10,15 @@ export type SentryEvent = Event;
 
 export type SentryBeforeSend = (event: SentryEvent) => SentryEvent | null;
 
+/** The tags of every event. `synthetic` marks the browser of a QA run (S37.16). */
+export interface SentryTags {
+  synthetic: 'qa-agent';
+}
+
+export interface SentryInitialScope {
+  tags: SentryTags;
+}
+
 export interface SentryInitOptions {
   dsn: string;
   environment?: string;
@@ -17,6 +26,7 @@ export interface SentryInitOptions {
   tracesSampleRate?: number;
   sendDefaultPii?: boolean;
   beforeSend?: SentryBeforeSend;
+  initialScope?: SentryInitialScope;
 }
 
 export interface SentryCaptureHint {
