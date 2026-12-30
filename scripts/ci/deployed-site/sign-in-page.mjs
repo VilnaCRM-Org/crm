@@ -5,8 +5,8 @@ import {
   parseCsp,
   parseRuntimeConfigScript,
 } from '../deployed-site.mjs';
-import { referencedFiles, shellMarkerProblems } from './html.mjs';
-import { header, looksLikeHtml, refusedByCloudflare, statusOf, text } from './http.mjs';
+import { attributeOf, referencedFiles, shellMarkerProblems } from './html.mjs';
+import { contentType, header, refusedByCloudflare, statusOf, text } from './http.mjs';
 
 const PATH = '/api/graphql';
 
@@ -46,11 +46,19 @@ export async function graphqlUrlOf({ request, report, options }) {
   return all.length === 0 ? config.graphqlUrl : undefined;
 }
 
-/** The shell of the app, which names at least one script to start it. */
+/** The script tags that a browser runs: a preload link or a data block starts nothing. */
+const runnableScripts = (html) =>
+  (html.match(/<script\b[^>]*>/gi) ?? []).filter((tag) =>
+    /^(module|(text|application)\/javascript)?$/i.test(attributeOf(tag, 'type') ?? '')
+  );
+
+/** The shell of the app, sent as HTML, with at least one script of its own to start it. */
 const isShell = (page, origin) =>
-  looksLikeHtml(page) &&
+  /^text\/html\s*(;|$)/i.test(contentType(page)) &&
   shellMarkerProblems(text(page)).length === 0 &&
-  referencedFiles(text(page), origin).some((file) => /^\/static\/.+\.js$/.test(file));
+  referencedFiles(runnableScripts(text(page)).join(''), origin).some((file) =>
+    /^\/static\/.+\.js$/.test(file)
+  );
 
 /** A browser obeys every policy of a list and the first of two equal directives, so one is asked. */
 const callsAllowed = (policy, origin) => {

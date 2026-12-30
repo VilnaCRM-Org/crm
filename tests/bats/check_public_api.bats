@@ -86,6 +86,18 @@ fails_with() { # fails_with <JSON> <text of the FAIL line>
   fails_with "{\"page\": {\"headers\": {\"content-security-policy\": \"connect-src SELF , default-src 'none'\"}}}" 'must have one connect-src'
 }
 
+@test "blocks on a page that a browser shows as text or cannot start" {
+  local script page='<!doctype html><title>VilnaCRM</title><div id=root></div>'
+  fails_with '{"page": {"headers": {"content-type": "text/plain"}}}' '/sign-in answered without the page'
+  fails_with '{"page": {"headers": {"content-type": null}}}' '/sign-in answered without the page'
+  for script in '<link rel="preload" as="script" href="/static/js/index.js">' \
+    '<script type="application/json" src="/static/js/index.js"></script>'; do
+    fails_with "$(jq -n --arg body "$page$script" '{page: {body: $body}}')" '/sign-in answered without the page'
+  done
+  check_api "$(jq -n --arg body "$page<script type=module src=/static/js/index.js></script>" '{page: {body: $body}}')"
+  [ "$status" -eq 0 ]
+}
+
 @test "blocks on an API that is slower than the CRM waits" {
   grep -q '^REACT_APP_REQUEST_TIMEOUT_MS=10000$' "$PROJECT_ROOT/.env.example"
   grep -q "^const CRM_TIMEOUT = '10000';" "$SCRIPT"

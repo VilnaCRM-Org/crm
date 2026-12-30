@@ -3,7 +3,7 @@
 const TITLE = 'VilnaCRM';
 
 /** The value of an attribute, quoted or not. White space before the name: `data-src` is another one. */
-function attributeOf(tag, name) {
+export function attributeOf(tag, name) {
   const value = new RegExp(`\\s${name}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s>"']+))`, 'i').exec(tag);
 
   return value?.slice(2).find((part) => part !== undefined);
