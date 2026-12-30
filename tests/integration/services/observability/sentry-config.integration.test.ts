@@ -84,6 +84,24 @@ describe('sentry config (integration)', () => {
     expect(optionsFrom(Sentry).environment).toBe('development');
   });
 
+  it('tags the events of a browser that a QA run marked, and of no other', async () => {
+    process.env.REACT_APP_SENTRY_DSN = 'https://key@sentry.io/1';
+    const cookies = jest.spyOn(document, 'cookie', 'get');
+
+    cookies.mockReturnValue('theme=dark; vilna_synthetic=qa-agent');
+    const marked = await loadClient();
+    await marked.sentryClient.init();
+    expect(optionsFrom(marked.Sentry).initialScope).toEqual({ tags: { synthetic: 'qa-agent' } });
+
+    jest.resetModules();
+    cookies.mockReturnValue('theme=dark');
+    const visitor = await loadClient();
+    await visitor.sentryClient.init();
+    expect(optionsFrom(visitor.Sentry)).not.toHaveProperty('initialScope');
+
+    cookies.mockRestore();
+  });
+
   it('exposes the config as a shared singleton', async () => {
     const { SentryConfig } = await import('@/services/observability/sentry-config');
     const sentryConfig = (await import('@/services/observability/sentry-config')).default;

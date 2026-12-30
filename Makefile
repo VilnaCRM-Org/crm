@@ -29,9 +29,10 @@ SERVING_IMAGE_E2E_SCRIPT    = scripts/ci/test-image-e2e.sh
 # with the helm-unittest plugin, python3 with PyYAML and node on the host; chart-testing.yml has them.
 CHART_TEST_SCRIPT           = scripts/ci/test-chart.sh
 CHART_BATS                  ?= bats
-CHART_BATS_SUITES           = $(addprefix tests/bats/,helm_chart.bats check_chart_config.bats check_deployed_site.bats check_released_site.bats check_prod_site.bats deployed_suites.bats runbook_references.bats)
+CHART_BATS_SUITES           = $(addprefix tests/bats/,helm_chart.bats check_chart_config.bats check_deployed_site.bats check_public_api.bats check_released_site.bats check_prod_site.bats deployed_suites.bats runbook_references.bats)
 DEPLOYED_SITE_SCRIPT        = scripts/ci/check-deployed-site.mjs
 RELEASED_SITE_SCRIPT        = scripts/ci/check-released-site.sh
+PUBLIC_API_SCRIPT           = scripts/ci/check-public-api.mjs
 # These suites take no default address: SITE_URL must come from the caller, so an empty one is refused.
 DEPLOYED_SUITE              = $(if $(filter file,$(origin SITE_URL)),SITE_URL= )bash scripts/ci/deployed-suite.sh
 SITE_ENV                    ?= test
@@ -526,6 +527,9 @@ test-chart-scripts: ## Run the Bats suites of the chart, the deployed-site check
 
 check-deployed-site: ## Check once that a deployed site is whole, with GET and HEAD only (SITE_ENV=test|prod, SITE_URL, SITE_COMMIT, PREVIOUS_SITE_URL; issue #417)
 	node $(DEPLOYED_SITE_SCRIPT) "$(SITE_URL)" --env "$(SITE_ENV)" --samples "$(SITE_SAMPLES)" $(if $(SITE_COMMIT),--commit "$(SITE_COMMIT)") $(if $(PREVIOUS_SITE_URL),--previous "$(PREVIOUS_SITE_URL)")
+
+check-public-api: ## Check once that the CRM reaches its public API, with one refused sign-in and no account (SITE_ENV=test|prod, SITE_URL; docs/runbooks/public-api-launch.md; issue #417)
+	node $(PUBLIC_API_SCRIPT) "$(SITE_URL)" --env "$(SITE_ENV)"
 
 check-released-site: ## Wait until the site serves the commit of deploy/chart/release.yaml, then check it (issue #417)
 	bash $(RELEASED_SITE_SCRIPT)

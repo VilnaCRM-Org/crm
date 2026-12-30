@@ -256,9 +256,10 @@ previous_site() {
   local config="$BATS_TEST_TMPDIR/previous.json" log="$BATS_TEST_TMPDIR/previous.log" port=''
   node "$FIXTURES/deployed-site-healthy.mjs" prod "$OTHER" |
     jq 'walk(if type == "string" then gsub("abc12345"; "old67890") else . end)' | jq "$1" > "$config.shell"
-  # The hash of its own shell, unless $2 is given instead.
+  # The hash of its own shell, unless $2 is given instead; `none` leaves the field out.
   jq --arg hash "${2:-$(jq -rj '.["/"].body' "$config.shell" | sha256sum | cut -d' ' -f1)}" \
-    'if .["/version.json"] then .["/version.json"].body |= (fromjson | .indexSha256 = $hash | tojson) else . end' \
+    'if .["/version.json"] then .["/version.json"].body |= (fromjson
+      | if $hash == "none" then del(.indexSha256) else .indexSha256 = $hash end | tojson) else . end' \
     "$config.shell" > "$config"
   node "$FIXTURES/deployed-site-origin.mjs" "$config" > "$log" 2>&1 &
   PREVIOUS_PID=$!
@@ -280,6 +281,63 @@ KEEPS_PREVIOUS='.["/static/js/index.old67890.js"] = .["/static/js/index.abc12345
   [ "$status" -eq 0 ]
   assert_output_contains 'ok   /static/js/index.old67890.js of the previous release answers'
   assert_output_contains 'ok   /static/css/index.old67890.css of the previous release answers'
+  [[ "$output" != *'its shell was not compared'* ]]
+}
+
+@test "asks for a file of the previous release at an address that no cache can hold yet" {
+  local first second
+  previous_site '.'
+  check_site test "$KEEPS_PREVIOUS" --previous "$PREVIOUS"
+  [ "$status" -eq 0 ]
+  first="$(grep -oE 'GET /static/js/index\.old67890\.js\?retained=[0-9a-f]{12}$' "$METHODS")"
+  kill "$ORIGIN_PID"; wait "$ORIGIN_PID" 2> /dev/null || true
+  : > "$METHODS"
+  check_site test "$KEEPS_PREVIOUS" --previous "$PREVIOUS"
+  second="$(grep -oE 'GET /static/js/index\.old67890\.js\?retained=[0-9a-f]{12}$' "$METHODS")"
+  [ -n "$first" ] && [ -n "$second" ] && [ "$first" != "$second" ]
+  run grep -E 'old67890\.(js|css)$' "$METHODS"
+  [ "$status" -ne 0 ]
+}
+
+@test "asks another address when it repeats a request whose address is a function" {
+  run node --input-type=module -e "
+    import { client } from '$PROJECT_ROOT/scripts/ci/deployed-site/http.mjs';
+    const asked = [];
+    globalThis.fetch = async (url) => {
+      asked.push(url);
+      if (asked.length === 1) throw new Error('reset');
+      return new Response('ok');
+    };
+    let turn = 0;
+    await client({ origin: 'http://x', timeout: 1000 })('GET', () => '/a?' + (turn += 1));
+    console.log(asked.join(' '));"
+  [ "$status" -eq 0 ]
+  [ "$output" = 'http://x/a?1 http://x/a?2' ]
+}
+
+@test "blocks on a file of the previous release that Cloudflare answers from its cache" {
+  local state
+  previous_site '.'
+  for state in HIT STALE UPDATING; do
+    check_site test "$KEEPS_PREVIOUS
+      | .[\"/static/js/index.old67890.js\"].headers[\"cf-cache-status\"] = \"$state\"" --previous "$PREVIOUS"
+    kill "$ORIGIN_PID"; wait "$ORIGIN_PID" 2> /dev/null || true
+    [ "$status" -eq 1 ] || { echo "passed with: $state" >&2; return 1; }
+    assert_output_contains 'the answer came from the Cloudflare cache, not the site'
+  done
+
+  # Only the answer to HEAD comes from the cache.
+  check_site test "$KEEPS_PREVIOUS | .[\"/static/js/index.old67890.js\"] |=
+    (.head = {headers: (.headers + {\"cf-cache-status\": \"HIT\"})})" --previous "$PREVIOUS"
+  [ "$status" -eq 1 ]
+  assert_output_contains 'the answer came from the Cloudflare cache, not the site'
+}
+
+@test "says that the shell of a previous release without the indexSha256 was not compared" {
+  previous_site '.' none
+  check_site test "$KEEPS_PREVIOUS" --previous "$PREVIOUS"
+  [ "$status" -eq 0 ]
+  assert_output_contains 'names no indexSha256, so its shell was not compared'
 }
 
 @test "blocks when a file of the previous release is gone, empty, the shell or not immutable" {

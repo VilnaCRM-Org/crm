@@ -934,7 +934,8 @@ its shared pieces and its layer stack are described in the
 **Context.** user-service v2.9.2 accepts a profile photo only as `multipart/form-data` on
 `POST /api/users/{id}/avatar` (no GraphQL upload), removes it both over REST
 (`DELETE /api/users/{id}/avatar`) and over GraphQL (`removeAvatarUser`), and answers `avatarUrl`
-on its own `GET /api/avatars/{key}` (PR #416, story S8). The header reads the photo from the
+on its own `GET /api/avatars/{key}`, or on the public host of its photo bucket in test and prod
+(PR #416, story S8). The header reads the photo from the
 loaded profile, but the app-shell chip reads the signed-in user through its own container-free
 `currentUserSource`, so a change adopted by the page does not reach it.
 

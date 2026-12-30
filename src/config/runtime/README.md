@@ -126,12 +126,13 @@ container entrypoint adds its origin to the CSP `connect-src`.
 
 The same `apiBaseUrl` also bases the profile-photo upload, `POST /api/users/{id}/avatar`
 (multipart, PR #416 story S8), and its origin is added to the CSP `img-src` as well, because
-user-service answers `avatarUrl` on that origin.
+user-service answers `avatarUrl` on that origin when it keeps the photos itself.
 
 `APP_CONFIG_AVATAR_ORIGIN` is not an `app-config` key and nothing in the browser reads it. When
 profile photos are served from another origin (a CDN or an object store), the container entrypoint
 adds that origin to `img-src` and refuses to start on a value that is not an absolute `http(s)` URL.
-It is empty by default.
+It is empty by default. The chart sets the same thing as `runtimeConfig.avatarOrigin`: in test and
+prod it is the host of the photo links of user-service.
 
 `notificationEventsUrl` is read by the notifications shell slot (`useBroadcastEvents`) and is off
 by default: while it is absent, or while the flag `broadcastEvents` is off

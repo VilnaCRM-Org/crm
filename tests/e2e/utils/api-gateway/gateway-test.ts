@@ -1,8 +1,10 @@
+import { MOCK_PHOTO } from '@tests/e2e/modules/user/features/settings/utils/avatar-stub';
 import { test as base } from '@tests/e2e/utils/fixtures';
 import { seedPreloadedAuthToken } from '@tests/utils/seed-preloaded-auth-token';
 
 import startAppOrigin from './app-origin-server';
 import { startGatewayMock, type GatewayMock } from './gateway-mock';
+import { startLocalServer, type LocalServer } from './local-server';
 import { stubUserService, type UserServiceStub } from './user-service-stub';
 
 interface GatewayFixtures {
@@ -11,6 +13,8 @@ interface GatewayFixtures {
   /** The accounts service behind the gateway. */
   readonly userService: UserServiceStub;
   readonly gateway: GatewayMock;
+  /** The public host of the photo bucket, which is not the gateway. */
+  readonly photoHost: LocalServer;
 }
 
 /**
@@ -50,8 +54,16 @@ export const test = base.extend<GatewayFixtures>({
     await runTest(gateway);
     await gateway.close();
   },
-  baseURL: async ({ baseURL, gateway }, runTest): Promise<void> => {
-    const app = await startAppOrigin(baseURL ?? '', () => gateway.origin);
+  photoHost: async ({ browserName: _name }, runTest): Promise<void> => {
+    const host = await startLocalServer((_request, response) => {
+      response.writeHead(200, { 'content-type': 'image/webp' });
+      response.end(MOCK_PHOTO);
+    });
+    await runTest(host);
+    await host.close();
+  },
+  baseURL: async ({ baseURL, gateway, photoHost }, runTest): Promise<void> => {
+    const app = await startAppOrigin(baseURL ?? '', () => gateway.origin, photoHost.origin);
     gateway.allowOrigin(app.origin);
     await runTest(app.origin);
     await app.close();

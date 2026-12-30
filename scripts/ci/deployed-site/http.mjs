@@ -2,7 +2,10 @@
 
 const ATTEMPTS = 3;
 
-/** Sends GET and HEAD only: any other method is a bug of the check and stops it. */
+/**
+ * Sends GET and HEAD only: any other method is a bug of the check and stops it. A path that is a
+ * function is called for each attempt, so a retry can ask another address.
+ */
 export function client({ origin, timeout }) {
   const send = async (method, path, headers) => {
     const response = await fetch(`${origin}${path}`, {
@@ -23,7 +26,7 @@ export function client({ origin, timeout }) {
 
     for (let attempt = 1; attempt <= ATTEMPTS; attempt += 1) {
       try {
-        return await send(method, path, headers);
+        return await send(method, typeof path === 'function' ? path() : path, headers);
       } catch (error) {
         lastError = error;
         await new Promise((done) => setTimeout(done, 500 * attempt));

@@ -289,8 +289,9 @@ a real environment before production enablement.
   `null` and `removeAvatarUser` sets it back to `null`; it never learns of a Mockoon upload, so a
   reload after a local upload shows the monogram again. The page and the chip keep the uploaded
   URL until then through the adopted profile and the per-user override.
-- **MD-32 — Photo origin.** Real: `avatarUrl` is absolute on the user-service origin, or 404s with
-  the s3 driver when a CDN serves the photos (hence `APP_CONFIG_AVATAR_ORIGIN`); Mockoon answers
+- **MD-32 — Photo origin.** Real: `avatarUrl` is absolute on the host that user-service names in
+  `AVATAR_PUBLIC_BASE_URL`. In test and prod that is `avatars.<zone>`, not the API, so the chart sets
+  `runtimeConfig.avatarOrigin` (`APP_CONFIG_AVATAR_ORIGIN` of the container start); Mockoon answers
   it on the `Host` the upload reached, and the Playwright stubs on the app's own origin.
 - **MD-16 — `warning`, `id`, `_id`.** Never selected, so differences cannot reach the client.
 - **MD-17, MD-18 — Dropped (2026-10-08).** The mock holds no state, and no REST login remains.

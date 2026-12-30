@@ -62,11 +62,19 @@ const created = ({ body }: GatewayRequest): UpstreamAnswer => {
   });
 };
 
+const updated = ({ body }: GatewayRequest): UpstreamAnswer =>
+  data({
+    updateUser: { user: { ...PROFILE_NODE, initials: String(body.variables?.input?.initials) } },
+  });
+
 const OPERATIONS: Readonly<Record<string, Upstream>> = {
   CreateUser: created,
   ConfirmUser: () => data({ confirmUser: { clientMutationId: buildClientMutationId() } }),
   SignInUser: session,
   CurrentUser: () => data({ meUser: PROFILE_NODE }),
+  UpdateUser: updated,
+  RemoveAvatarUser: () =>
+    data({ removeAvatarUser: { user: { id: PROFILE_NODE.id, avatarUrl: null } } }),
   SocialIdentities: () => data({ socialIdentities: { edges: [] } }),
 };
 

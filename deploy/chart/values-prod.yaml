@@ -10,6 +10,9 @@ runtimeConfig:
   apiBaseUrl: https://api.vilnacrm.com
   graphqlUrl: https://api.vilnacrm.com/api/graphql
   notificationEventsUrl: https://api.vilnacrm.com
+  # The host in the photo links of user-service (its AVATAR_PUBLIC_BASE_URL). Without it the CSP
+  # blocks every photo and the page shows the initials.
+  avatarOrigin: https://avatars.vilnacrm.com
   flags: {}
 
 vilna-service:

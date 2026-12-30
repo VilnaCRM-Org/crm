@@ -1,6 +1,7 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import {
+  buildAvatarKey,
   buildCredentials,
   buildEmailToken,
   buildFullName,
@@ -10,6 +11,7 @@ import {
 import {
   avatarButton,
   avatarFileInput,
+  avatarMenuItem,
   avatarText,
   MOCK_PHOTO,
 } from '@tests/e2e/modules/user/features/settings/utils/avatar-stub';
@@ -19,6 +21,7 @@ import {
 } from '@tests/e2e/modules/user/features/settings/utils/profile-stub';
 import {
   expectErrorOutcome,
+  expectSuccessOutcome,
   nameField,
   saveEditedName,
 } from '@tests/e2e/modules/user/features/settings/utils/settings-page';
@@ -79,6 +82,16 @@ async function openSettings(page: Page): Promise<void> {
   await sidebarSettingsOf(page).click();
   await expect(nameField(page)).toHaveValue(PROFILE_NODE.initials);
 }
+
+const choosePhoto = (page: Page): Promise<void> =>
+  avatarFileInput(page).setInputFiles({
+    name: 'photo.webp',
+    mimeType: 'image/webp',
+    buffer: MOCK_PHOTO,
+  });
+
+const loadedWidthOf = (photo: Locator): Promise<number> =>
+  photo.evaluate((image) => (image as HTMLImageElement).naturalWidth);
 
 test.describe('CRM behind the public API gateway', () => {
   test('signs up after a preflight the gateway accepts', async ({ page, gateway, baseURL }) => {
@@ -177,11 +190,7 @@ test.describe('CRM behind the public API gateway', () => {
     userService.answer(AVATAR_PATH, REST_ACCESS_DENIED);
     await openSettings(page);
 
-    await avatarFileInput(page).setInputFiles({
-      name: 'photo.webp',
-      mimeType: 'image/webp',
-      buffer: MOCK_PHOTO,
-    });
+    await choosePhoto(page);
 
     await expectErrorOutcome(page, t('settings.avatar.failures.forbidden'));
     await expect(avatarButton(page)).toBeEnabled();
@@ -220,6 +229,39 @@ test.describe('CRM behind the public API gateway', () => {
 
   test.describe('for an account without a role', () => {
     test.use({ accountHasRole: false });
+
+    test('changes the profile and the photo, and signs out', async ({
+      page,
+      gateway,
+      userService,
+      photoHost,
+    }) => {
+      const avatarUrl = `${photoHost.origin}/avatars/${buildAvatarKey()}`;
+      userService.answer(AVATAR_PATH, { status: 200, body: { avatarUrl } });
+      const fullName = buildFullName();
+      const photos = page.locator(`img[src="${avatarUrl}"]`);
+      await openSettings(page);
+
+      await saveEditedName(page, fullName);
+      await expectSuccessOutcome(page, t('settings.toasts.saved'));
+      await expect(nameField(page)).toHaveValue(fullName);
+      await choosePhoto(page);
+      await expectSuccessOutcome(page, avatarText.uploaded);
+      // In the page and in the header. A photo that the CSP blocks falls back to the initials.
+      await expect(photos).toHaveCount(2);
+      await expect.poll(() => loadedWidthOf(photos.first())).toBeGreaterThan(0);
+
+      await avatarButton(page).click();
+      await avatarMenuItem(page, avatarText.remove).click();
+      await expectSuccessOutcome(page, avatarText.removed);
+      await expect(photos).toHaveCount(0);
+
+      await sidebarSignOutOf(page).click();
+      await expectSignInPage(page);
+      expect(gateway.requests.map(({ operation, path }) => operation ?? path)).toEqual(
+        expect.arrayContaining(['UpdateUser', AVATAR_PATH, 'RemoveAvatarUser', SIGN_OUT_PATH])
+      );
+    });
 
     test('names the missing access when the gateway refuses a social link', async ({
       page,

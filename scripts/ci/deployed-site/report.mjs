@@ -17,7 +17,7 @@ export const oneLine = (message) =>
     .replace(/\n/g, '\\n')
     .replace(/##\[/g, '# #[');
 
-export function createReport(writeLine) {
+export function createReport(writeLine, verdict = 'do not serve this release') {
   const write = (message) => writeLine(oneLine(message));
   let failures = 0;
 
@@ -47,7 +47,7 @@ export function createReport(writeLine) {
     end(summary) {
       if (failures === 0 && !summary) fail('the run ended before every check was done');
       if (failures > 0) {
-        write(`${failures} problem(s): do not serve this release`);
+        write(`${failures} problem(s): ${verdict}`);
 
         return FAILED;
       }
