@@ -1,3 +1,12 @@
+# [0.5.0](https://github.com/VilnaCRM-Org/crm/compare/v0.4.2...v0.5.0) (2026-12-30)
+
+
+### Features
+
+* **#417:** check the public api from outside after it opens ([#485](https://github.com/VilnaCRM-Org/crm/issues/485)) ([7e888b9](https://github.com/VilnaCRM-Org/crm/commit/7e888b92d88545ea5855c0b4447bbf7e5c7d9de9)), closes [#417](https://github.com/VilnaCRM-Org/crm/issues/417)
+
+
+
 ## [0.4.2](https://github.com/VilnaCRM-Org/crm/compare/v0.4.1...v0.4.2) (2026-12-29)
 
 
