@@ -134,7 +134,7 @@ RUN npm install -g serve@14.2.8
 
 
 # -------- Static Server Stage --------
-FROM mirror.gcr.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS serve-base
+FROM mirror.gcr.io/library/alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS serve-base
 
 ARG CURL_VERSION=8.23.0-r0
 ARG LIBSTDCPP_VERSION=15.2.0-r5
